@@ -19,9 +19,7 @@
 pub mod cargo_auditable;
 pub(crate) mod device_code;
 pub mod elf;
-pub(crate) mod fingerprints;
 pub(crate) mod identity;
-pub(crate) mod source_binding;
 pub mod jdk_collapse;
 pub mod linkage;
 pub mod macho;
@@ -29,8 +27,7 @@ pub mod packer; // stub
 pub mod pe;
 pub mod python_collapse;
 pub mod role;
-pub mod symbol_fingerprint;
-pub(crate) mod bundled_fingerprints;
+pub(crate) mod symbol_match;
 pub(crate) mod owned;
 pub mod version_strings;
 
@@ -338,7 +335,7 @@ pub(crate) const ANN_BINARY_SCAN_SKIPPED_TEST_INPUTS: &str =
     "waybill:binary-scan-skipped-test-inputs";
 use entry::{
     cargo_auditable_packages_to_entries, make_file_level_component_hashed, note_package_to_entry,
-    symbol_match_to_entry, v2_match_to_entry, version_match_to_entry,
+    symbol_match_to_entry, version_match_to_entry,
 };
 use predicates::{
     detect_rootfs_kind, has_rpmdb_at, is_host_system_path, is_os_managed_directory, RootfsKind,
@@ -448,75 +445,6 @@ pub fn read(
     // workflow on real fixtures). Gated to zero cost when unset.
     let walker_debug = std::env::var_os("WAYBILL_WALKER_DEBUG").is_some();
 
-    // Milestone 108 — load the external fingerprint corpus exactly
-    // once per scan when the operator opted in via `--fingerprints-corpus`
-    // (the clap derive sets `WAYBILL_FINGERPRINTS_CORPUS=1`; the offline
-    // signal rides the existing `WAYBILL_OFFLINE` env var set in
-    // main.rs). The bundled fallback path is the no-op default and
-    // costs nothing — the per-binary loop calls the legacy `scan()`
-    // wrapper which preserves SC-003 byte-identity. Hoisted out of the
-    // loop so cache I/O (or the one-shot fetch) doesn't repeat per
-    // binary.
-    let fingerprints_opts = fingerprints::LoadOptions::from_env();
-    let external_corpus = if fingerprints_opts.external_enabled {
-        Some(fingerprints::load_corpus(fingerprints_opts.clone()))
-    } else {
-        None
-    };
-
-    // Milestone 110 Phase 5-Slim PR 3 — dispatch v2 record loading
-    // through the multi-source orchestrator. Behavior matrix:
-    //
-    //   - No `--fingerprints-source` configured: orchestrator runs
-    //     with `[milestone_108_default]` as the only source. This is
-    //     functionally identical to the milestone-108 single-source
-    //     path (cache-hit short-circuits the re-fetch); byte-identity
-    //     goldens are preserved.
-    //   - One or more `--fingerprints-source` configured: orchestrator
-    //     fetches each source in turn (default + extras, minus the
-    //     default if `--fingerprints-source-no-default` is set),
-    //     keeps records grouped per source so the matcher stamps the
-    //     right `source_id` on each `MatchResult`.
-    //
-    // FR-007 / FR-008 / FR-012a remain deferred per the slim slice.
-    let v2_records_by_source: Vec<(fingerprints::source_config::CorpusSourceId, Vec<fingerprints::record::CorpusRecordV2>)> =
-        if external_corpus.is_some() {
-            let sources = fingerprints_opts.sources.materialize();
-            let result = fingerprints::multi_source::fetch_and_load_multi_source(
-                &sources,
-                fingerprints_opts.offline,
-                fingerprints_opts.sha_override,
-            );
-            result
-                .per_source
-                .into_iter()
-                .filter(|s| !s.records.is_empty())
-                .map(|s| (s.source_id, s.records))
-                .collect()
-        } else {
-            Vec::new()
-        };
-
-    // Milestone 109 — build the source-tier attribution registry exactly
-    // once per scan when the operator opted in via `--fingerprints-corpus`.
-    // The registry maps (library_name_lc, scope_path) → cmake build-dir
-    // observation; the per-binary matcher loop rewrites fingerprint-
-    // match PURLs from `pkg:generic/<library>` to the source-tier PURL
-    // when the binary lives under a cmake project that declared the
-    // library via `FetchContent_Declare`. Empty registry (no cmake
-    // projects in the scan root) is the no-op fallback — matcher
-    // behavior is byte-identical to milestone 108 in that case.
-    //
-    // The cmake reader is re-invoked here because `binary::read()`
-    // doesn't otherwise see the source-tier declarations from the
-    // package_db layer. Cost: microseconds (regex + line iteration on
-    // CMakeLists.txt files at depth 1 + Modules/ + third_party/).
-    let attribution_registry = if external_corpus.is_some() {
-        let cmake_decls = crate::scan_fs::package_db::cmake::read(rootfs, false, exclude_set);
-        source_binding::build_attribution_registry(rootfs, &cmake_decls)
-    } else {
-        source_binding::BuildAttributionRegistry::from_observations(Vec::new())
-    };
 
     // #1611 follow-up: where the binary tier's time goes, one INFO line per
     // scan. Wall time per stage, summed over binaries.
@@ -1195,8 +1123,8 @@ pub fn read(
 
         // Curated embedded-version-string scanner per FR-025 / R6
         // PLUS milestone-096 FR-004 symbol-fingerprint scanner.
-        // Confined to read-only string sections (versions) and ELF
-        // `.dynsym` (symbols) — both attempt to identify libraries
+        // Confined to read-only string sections (versions) and the
+        // symbols a file defines — both attempt to identify libraries
         // statically linked into unknown binaries.
         //
         // Per milestone-096 Clarification Q1: when BOTH techniques fire
@@ -1213,9 +1141,9 @@ pub fn read(
         // alongside the package-db scanner's authoritative entry.
         if !skip_secondary_evidence {
             // Per-binary, per-library composite-evidence collector.
-            // Key: lowercase library name (matches both `version_strings`
-            // `CuratedLibrary::slug()` and `symbol_fingerprint`'s
-            // `library` field — both already lowercase).
+            // Key: the library's slug (`version_strings`
+            // `CuratedLibrary::slug()` and `symbol_match::SymbolMatch::library`
+            // are both the identity corpus's slugs).
             let mut by_library: std::collections::HashMap<
                 String,
                 PackageDbEntry,
@@ -1227,79 +1155,17 @@ pub fn read(
                     by_library.insert(m.library.slug().to_string(), entry);
                 }
             }
-            // Milestone 108 — when the operator opted in to the
-            // external corpus, run the matcher against it (stamping
-            // `waybill:fingerprint-corpus-sha` on every emitted match
-            // per FR-005). Otherwise stick with the bundled path
-            // through the legacy `scan()` wrapper — preserves the
-            // SC-003 byte-identity contract for the 33 byte-identity
-            // goldens.
+            // Spec 1965 (#1999 slice 2): every library's symbol sets, data
+            // in the identity corpus, matched on what this file defines
+            // (`.dynsym`, `.symtab` global and weak, Mach-O externals, PE
+            // exports). A library already on this file (a curated version
+            // string) takes the match as corroboration (spec 1685 R6);
+            // otherwise the match is a component of its own. Every library
+            // reached is identified (Decision 7).
             let t = std::time::Instant::now();
-            let symbol_matches = match &external_corpus {
-                Some(corpus) => symbol_fingerprint::scan_with_corpus(
-                    &scan.symbol_names,
-                    corpus,
-                    true,
-                    // Milestone 109 — feed the attribution registry +
-                    // this binary's path so the matcher can rewrite
-                    // generic PURLs to source-tier PURLs when the
-                    // cmake build-dir observation matches.
-                    Some(&attribution_registry),
-                    Some(&path),
-                ),
-                None => symbol_fingerprint::scan(&scan.symbol_names),
-            };
+            let symbol_matches = symbol_match::match_symbols(&scan.symbol_names, &scan.symtab_defined, catalog);
             timing.symbols += t.elapsed();
             for m in symbol_matches {
-                // Q1: if the version-string scanner already produced an
-                // entry for this library on this binary, just record the
-                // symbol-fingerprint corroboration on that entry. The
-                // higher-confidence version-string PURL pins identity.
-                if let Some(existing) = by_library.get_mut(&m.library) {
-                    existing.extra_annotations.insert(
-                        "waybill:fingerprint-symbols-matched".to_string(),
-                        serde_json::Value::String(format!(
-                            "{}/{}",
-                            m.matched_count, m.total_count
-                        )),
-                    );
-                    // Milestone 108: the corpus-sha annotation rides
-                    // along on the corroboration path so the SBOM still
-                    // attributes the symbol-fingerprint signal to a
-                    // specific corpus when the operator is opted in.
-                    //
-                    // Milestone 110 FR-017 (US3): when corpus-sha is
-                    // emitted, ALSO emit the numeric fused-confidence
-                    // value as `waybill:fingerprint-confidence`. Distinct
-                    // from the existing C16 `waybill:confidence` enum
-                    // (value=`"heuristic"`) so no carrier collision.
-                    if let Some(ref sha) = m.corpus_sha_annotation {
-                        existing.extra_annotations.insert(
-                            "waybill:fingerprint-corpus-sha".to_string(),
-                            serde_json::Value::String(sha.clone()),
-                        );
-                        existing.extra_annotations.insert(
-                            "waybill:fingerprint-confidence".to_string(),
-                            serde_json::Value::String("0.70".to_string()),
-                        );
-                    }
-                    continue;
-                }
-                let library_key = m.library.clone();
-                if let Some(entry) = symbol_match_to_entry(&m, &path) {
-                    by_library.insert(library_key, entry);
-                }
-            }
-
-            // Spec 1685 (#1527): the bundled-library fingerprints, matched on
-            // the symbols this file DEFINES (FR-012), on every scan whether
-            // or not the external corpus is in use (FR-005, research R4). A
-            // library already on this file (a curated version string, or the
-            // table above) takes the match as corroboration (research R6).
-            let t = std::time::Instant::now();
-            let bundled_matches = bundled_fingerprints::match_defined(&scan.defined_symbols);
-            timing.symbols += t.elapsed();
-            for m in bundled_matches {
                 timing.bundled_matched += 1;
                 *timing.bundled_per_library.entry(m.library.clone()).or_default() += 1;
                 if let Some(existing) = by_library.get_mut(&m.library) {
@@ -1313,53 +1179,6 @@ pub fn read(
                 let library_key = m.library.clone();
                 if let Some(entry) = symbol_match_to_entry(&m, &path) {
                     by_library.insert(library_key, entry);
-                }
-            }
-
-            // Milestone 110 Phase 4 Slice B-2 — v2 matcher pass.
-            //
-            // After the v1 path has settled, run the v2 matcher against
-            // any v2 records the cache loaded. v2 records carry typed
-            // multi-indicator specs + canonical (often versioned) PURLs;
-            // each non-suppressed match becomes a PackageDbEntry via
-            // entry::v2_match_to_entry.
-            //
-            // CRITICAL ordering: v2 results are merged AFTER v1 + only
-            // for libraries the v1 path didn't already cover (the
-            // `entry()`-vacant gate below). This preserves
-            // milestone-108 byte-identity for the 33 existing
-            // byte-identity goldens — a v2 record that happens to
-            // share a library name with a v1 record does NOT override
-            // the v1 emission. Cross-tier collision handling +
-            // waybill:fingerprint-also-matched (C242) cross-references ship in a
-            // follow-on slice (Phase 6 / US4).
-            // Milestone 110 Phase 5-Slim PR 3 — dispatch the matcher
-            // per source so each `MatchResult` carries the correct
-            // `source_id` for downstream annotation emission. When
-            // no extras are configured this loop runs once with the
-            // milestone-108 default's records, preserving the existing
-            // single-source behavior.
-            if !v2_records_by_source.is_empty() {
-                let artifact = fingerprints::v2_bridge::binary_artifact_from_scan(
-                    &scan.symbol_names,
-                    &scan.string_region,
-                    scan.build_id.as_deref(),
-                    scan.macho_uuid.as_deref(),
-                    scan.pe_pdb_id.as_deref(),
-                );
-                for (source_id, records) in &v2_records_by_source {
-                    let v2_results = fingerprints::matcher::match_binary(
-                        &artifact,
-                        records,
-                        None, // self-identity ladder lands Phase 6.
-                        source_id,
-                    );
-                    for r in v2_results {
-                        let key = r.purl.name().to_lowercase();
-                        by_library
-                            .entry(key)
-                            .or_insert_with(|| v2_match_to_entry(&r, &path));
-                    }
                 }
             }
 
@@ -1880,6 +1699,8 @@ struct TierTiming {
     bundled_corroborated: usize,
     bundled_per_library: std::collections::BTreeMap<String, usize>,
     bytes: u64,
+    /// Spec 1965: files whose `.symtab` held global or weak definitions.
+    symtab_files: usize,
     discover: std::time::Duration,
     read: std::time::Duration,
     parse: std::time::Duration,
@@ -1893,6 +1714,7 @@ struct TierTiming {
 impl TierTiming {
     fn add(&mut self, p: &Prepared) {
         self.bytes += p.len;
+        self.symtab_files += usize::from(p.scan.as_ref().is_some_and(|s| !s.symtab_defined.is_empty()));
         self.read += p.read;
         self.parse += p.parse;
         self.hash += p.hash;
@@ -1948,7 +1770,7 @@ impl TierTiming {
             matched = self.bundled_matched,
             corroborated = self.bundled_corroborated,
             per_library = %per_library,
-            "binary tier bundled-library fingerprints (spec 1685)"
+            "binary tier symbol sets (spec 1965)"
         );
         tracing::info!(
             device_code_objects = self.device_code_objects,
@@ -1976,6 +1798,7 @@ impl TierTiming {
             copies_folded = self.copies_folded,
             binaries_naming_files = self.binaries_naming_files,
             mib_read = self.bytes / (1024 * 1024),
+            symtab_files = self.symtab_files,
             discover_ms = ms(self.discover),
             prepare_wall_ms = ms(self.prepare_wall),
             worker_read_ms = ms(self.read),

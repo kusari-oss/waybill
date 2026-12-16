@@ -1145,149 +1145,16 @@ milestone 080 flag recipes.
 
 ---
 
-## Section 11 — Milestone 108: External corpus provenance (`waybill:fingerprint-corpus-sha`)
+## Section 11 — Fingerprint provenance (retired by spec 1965)
 
-Milestone 108 ships a per-component annotation that lets SBOM
-consumers trace a symbol-fingerprint identification back to the
-EXACT corpus snapshot that produced it. Unlike the document-level
-identifiers in sections 1–10 (which carry stable identity for the
-SBOM as a whole), `waybill:fingerprint-corpus-sha` is a
-per-component provenance marker — useful only on components whose
-identification came from the symbol-fingerprint matcher.
+Milestone 108 wrote `waybill:fingerprint-corpus-sha` (C58) and milestone 110 `waybill:fingerprint-confidence` (C59) on each component a fingerprint identified, naming the external corpus commit that matched it; milestone 108's FR-013 wrote `waybill:fingerprint-also-matched` (C242) when two records matched one file. Milestone 109 rewrote such a match to a CMake project's source-tier package URL.
 
-### 11.1 When the annotation appears
+Since spec 1965 (#1999) none of these is written:
+- The symbol sets are the identity corpus's data (`symbols/`), and every document names the corpus commit it used once, in `waybill:identity-corpus` (C332) and, in CycloneDX, a `metadata.tools.components[]` `data` component. A set from a `--corpus-source` directory is named on the component in `waybill:identity-source` (C333). See [identity corpus](identity-corpus.md#what-documents-record).
+- Sets of different libraries share no symbol, so a file reaching two libraries' sets gives two components, and C242 has nothing to record.
+- Milestone 109's attribution is retired.
 
-Only on components carrying `waybill:source-mechanism =
-"symbol-fingerprint"` AND only when the operator passed
-`--fingerprints-corpus` (or `WAYBILL_FINGERPRINTS_CORPUS=1`).
-Without the opt-in, NO annotation is emitted (preserves
-byte-identity with pre-108 SBOMs — the SC-003 contract).
-
-### 11.2 Value space
-
-| Value          | Meaning                                                                 |
-|----------------|-------------------------------------------------------------------------|
-| 12-hex string  | `git rev-parse --short` of the corpus commit at scan time               |
-| `bundled`      | Opt-in operator hit a cache miss + network failure / `--offline`; the in-source bundled corpus produced the match |
-
-The 12-hex truncation matches `git rev-parse --short` default
-(GitHub's API resolves it). The full 40-hex SHA lives in the
-operator's per-host cache directory name (`~/.cache/waybill/fingerprints/<full-sha>/`)
-— consumers don't need it for the lookup recipe in 11.4.
-
-### 11.3 Per-format carriers
-
-Rides the existing parity-bridging annotation envelopes (per
-Constitution Principle V's documented-exception path):
-
-| Format       | Container                                                                |
-|--------------|--------------------------------------------------------------------------|
-| CDX 1.6      | `components[].properties[]` (name=`waybill:fingerprint-corpus-sha`)       |
-| SPDX 2.3     | `packages[].annotations[]` (`annotator: "Tool: waybill"`, comment carries the envelope) |
-| SPDX 3.0.1   | Annotation graph element targeting the component, `statement.value`      |
-
-### 11.4 Consumer lookup recipe (CDX 1.6 example)
-
-```bash
-# Step 1 — pull the SHA prefix off the component
-SHA=$(jq -r '.components[]
-        | select((.properties // [])[] | (.name == "waybill:fingerprint-corpus-sha"))
-        | .properties[]
-        | select(.name == "waybill:fingerprint-corpus-sha")
-        | .value' sbom.cdx.json | head -1)
-echo "annotation prefix: $SHA"
-
-# Step 2 — resolve to full SHA via GitHub's git-API
-FULL=$(curl -fsSL "https://api.github.com/repos/kusari-sandbox/waybill-fingerprints/commits/$SHA" \
-       | jq -r '.sha')
-echo "full SHA: $FULL"
-
-# Step 3 — download the corpus snapshot at that SHA
-curl -fsSL "https://github.com/kusari-sandbox/waybill-fingerprints/archive/$FULL.tar.gz" \
-    | tar -xz -C /tmp
-
-# Step 4 — read the matching corpus record (one per identified library)
-jq '.' "/tmp/waybill-fingerprints-$FULL/corpus/openssl.json"
-```
-
-If `$SHA` is the literal `bundled`, skip steps 2-4 — the matching
-rules live in `waybill-cli/src/scan_fs/binary/symbol_fingerprint.rs::FINGERPRINTS`
-at the same `waybill-cli` version that emitted the SBOM (visible in
-the SBOM's `creationInfo.creators` / `metadata.tools`).
-
-### 11.5 FR-013 collision: `waybill:fingerprint-also-matched`
-
-When a binary's symbol set satisfies ≥2 corpus records with
-OVERLAPPING matched-symbol sets (e.g., LibreSSL + OpenSSL both
-match via shared `SSL_*` symbols), waybill emits one component
-per record AND adds a `waybill:fingerprint-also-matched` annotation
-(C242) listing the OTHER matching records' library names, sorted.
-Independent co-resident libraries (disjoint matched sets — e.g.,
-OpenSSL + zlib in one binary) do NOT trigger this annotation.
-
-Until spec 1639 this was written under `waybill:also-detected-via`,
-which is C56 and names source mechanisms. The rename has no alias.
-
-Decode recipe:
-
-```bash
-jq '.components[]
-    | select((.properties // [])[] | (.name == "waybill:fingerprint-also-matched"))
-    | {library: .name,
-       also_matched: (.properties[] | select(.name == "waybill:fingerprint-also-matched").value)}' \
-   sbom.cdx.json
-```
-
-A consumer triaging a CVE against `openssl` should check whether
-the same component carries `waybill:fingerprint-also-matched:
-["libressl"]` — that's the signal to widen the triage to LibreSSL
-advisories too.
-
-### 11.6 Why prefix, not full SHA?
-
-Operator-visible SBOMs occasionally grow to hundreds of components,
-and the annotation appears once per fingerprint-identified
-component. The 12-hex prefix is the smallest collision-resistant
-representation that's still copy-pasteable into a browser address
-bar. Full SHA in the cache directory key resolves the prefix-
-ambiguity edge case at lookup time (GitHub's API resolves the
-prefix to the canonical full SHA before the consumer fetches the
-tarball).
-
-### 11.7 Milestone 109 — source-tier PURL attribution
-
-The `waybill:fingerprint-corpus-sha` annotation also surfaces on
-components whose PURL was REWRITTEN from the milestone-108 generic
-form (`pkg:generic/zlib`) to a source-tier PURL
-(`pkg:github/madler/zlib@v1.3.1`) by milestone-109's cmake build-
-directory observer. The annotation value space is unchanged
-(12-hex SHA OR `bundled` sentinel); only the carrier component's
-PURL changes.
-
-How to tell whether an emitted component's identity is source-tier
-or binary-tier:
-
-- **Source-tier PURL + `waybill:source-mechanism = cmake-fetchcontent-git`**
-  (or `cmake-fetchcontent-url`) + `waybill:fingerprint-corpus-sha`
-  present: this component was DECLARED by the cmake source tree
-  AND OBSERVED in a built binary. The fingerprint corroborated the
-  source-tier identity claim. Consumers can treat this as a high-
-  confidence dep identification (multi-evidence merge).
-- **Source-tier PURL + `waybill:source-mechanism = cmake-fetchcontent-{git,url}`**
-  but NO `waybill:fingerprint-corpus-sha`: declared but not linked
-  into any scanned binary (declared-but-unused). Operator might
-  want to investigate dead deps.
-- **Generic PURL `pkg:generic/<library>` + `waybill:fingerprint-corpus-sha`
-  present**: fingerprint-only identification (no cmake declaration
-  to attribute against). Operator was either scanning a single
-  binary in isolation or the cmake project doesn't use FetchContent.
-
-The 4-step consumer recipe in §11.4 above applies unchanged to
-both PURL forms — the corpus-sha resolution against the sibling
-repo works identically whether the carrier component is source-
-tier or binary-tier.
-
----
+Documents written before spec 1965 may still carry C58, C59 and C242; their meaning is unchanged ([format mapping](sbom-format-mapping.md)).
 
 ## See also
 

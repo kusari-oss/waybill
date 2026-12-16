@@ -289,12 +289,12 @@ static LIBRARY_IDENTITY: Simple = Simple {
 /// joins the record's component (FR-003, FR-013).
 static LIBRARY_FINGERPRINTS: Simple = Simple {
     id: "pass:library-fingerprints",
-    reads: &[Entries],
+    reads: &[Entries, IdentityCatalog],
     writes: &[Entries],
     inputs: &[],
     after: &[],
     run: |s| {
-        library_identity::reconcile_fingerprints(&mut s.entries);
+        library_identity::reconcile_fingerprints(&mut s.entries, s.identity);
     },
 };
 

@@ -223,15 +223,22 @@ pub fn decode_entry(bytes: &[u8], file: &str) -> Result<Decoded, EntryError> {
 
 /// A layer from `(file name, bytes)` pairs: `index.json` and the files it
 /// lists. Every listed file must be present, and every entry's slug must
-/// equal its index line's.
+/// equal its index line's. `symbols`, when present, is the `symbols/`
+/// directory's files (spec 1965).
 pub fn layer_from_files(
     files: &BTreeMap<String, Vec<u8>>,
+    symbols: Option<&BTreeMap<String, Vec<u8>>>,
     source: &str,
     shown: &str,
 ) -> Result<Layer, EntryError> {
     let index_bytes = files.get("index.json").ok_or_else(|| err("index.json", "missing"))?;
     let listed = decode_index(index_bytes, "index.json")?;
-    let mut layer = Layer { source: source.to_string(), shown: shown.to_string(), entries: Vec::new(), skipped: Vec::new() };
+    let symbols = match symbols {
+        Some(s) => super::symbols::decode_symbols(s)?,
+        None => Vec::new(),
+    };
+    let mut layer =
+        Layer { source: source.to_string(), shown: shown.to_string(), entries: Vec::new(), skipped: Vec::new(), symbols };
     for (slug, path) in listed {
         let bytes = files.get(&path).ok_or_else(|| err(&path, format!("listed for entry {slug:?} but missing")))?;
         match decode_entry(bytes, &path)? {
@@ -251,7 +258,9 @@ pub fn layer_from_files(
 
 /// `local:<12-hex>`: SHA-256 over the source's files in name order, each
 /// as its name, a NUL, its length and its bytes. Paths never reach a
-/// document; the digest names the source reproducibly (research R10).
+/// document; the digest names the source reproducibly (research R10). A
+/// `symbols/` subdirectory's files count under names prefixed `symbols/`
+/// (spec 1965).
 pub fn local_digest(files: &BTreeMap<String, Vec<u8>>) -> String {
     let mut h = Sha256::new();
     for (name, bytes) in files {
@@ -281,11 +290,17 @@ pub fn json_files(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, EntryError> {
 }
 
 /// A local directory as a layer: `index.json` and the `.json` files beside
-/// it. Only the directory's own files are read.
+/// it, and an optional `symbols/` subdirectory with its own `index.json`
+/// (spec 1965). Nothing else is read.
 pub fn layer_from_dir(dir: &Path) -> Result<Layer, EntryError> {
     let files = json_files(dir)?;
-    let source = local_digest(&files);
-    layer_from_files(&files, &source, &dir.display().to_string())
+    let symbols = if dir.join("symbols").is_dir() { Some(json_files(&dir.join("symbols"))?) } else { None };
+    let mut digested = files.clone();
+    for (name, bytes) in symbols.iter().flatten() {
+        digested.insert(format!("symbols/{name}"), bytes.clone());
+    }
+    let source = local_digest(&digested);
+    layer_from_files(&files, symbols.as_ref(), &source, &dir.display().to_string())
 }
 
 mod generated {
@@ -297,6 +312,14 @@ mod generated {
 /// its entries' sample banners as text and identify them in itself.
 pub fn snapshot_files() -> BTreeMap<String, Vec<u8>> {
     generated::SNAPSHOT_FILES.iter().map(|(n, b)| ((*n).to_string(), b.iter().map(|x| !x).collect())).collect()
+}
+
+/// The embedded snapshot's `symbols/` files, by name (spec 1965), stored
+/// inverted like `libraries/`; `None` when the pinned commit has none.
+pub fn snapshot_symbol_files() -> Option<BTreeMap<String, Vec<u8>>> {
+    generated::SNAPSHOT_HAS_SYMBOLS.then(|| {
+        generated::SNAPSHOT_SYMBOL_FILES.iter().map(|(n, b)| ((*n).to_string(), b.iter().map(|x| !x).collect())).collect()
+    })
 }
 
 /// The embedded snapshot's `snapshot.json`: the pinned commit and its date.
@@ -319,7 +342,8 @@ pub fn snapshot_info() -> Result<super::record::CorpusInfo, String> {
 
 /// The embedded snapshot as the corpus layer.
 pub fn snapshot_layer() -> Result<Layer, String> {
-    layer_from_files(&snapshot_files(), "corpus", "the embedded identity snapshot").map_err(|e| e.to_string())
+    layer_from_files(&snapshot_files(), snapshot_symbol_files().as_ref(), "corpus", "the embedded identity snapshot")
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -437,21 +461,63 @@ mod tests {
         let mut files = BTreeMap::new();
         files.insert("index.json".to_string(), br#"{"version": 1, "entries": [{"slug": "waybill-fixture", "path": "waybill-fixture.json"}]}"#.to_vec());
         files.insert("waybill-fixture.json".to_string(), serde_json::to_vec(&entry_json()).unwrap());
-        let layer = layer_from_files(&files, "local:000000000000", "fixture").unwrap();
+        let layer = layer_from_files(&files, None, "local:000000000000", "fixture").unwrap();
         assert_eq!(layer.entries.len(), 1);
         assert!(local_digest(&files).starts_with("local:") && local_digest(&files).len() == 18);
 
         let mut newer = files.clone();
         newer.insert("index.json".into(), br#"{"version": 2, "entries": []}"#.to_vec());
-        assert!(layer_from_files(&newer, "s", "fixture").unwrap_err().to_string().contains("format version 2"));
+        assert!(layer_from_files(&newer, None, "s", "fixture").unwrap_err().to_string().contains("format version 2"));
         let mut missing = files.clone();
         missing.remove("waybill-fixture.json");
-        assert!(layer_from_files(&missing, "s", "fixture").unwrap_err().to_string().contains("missing"));
+        assert!(layer_from_files(&missing, None, "s", "fixture").unwrap_err().to_string().contains("missing"));
         let mut renamed = files.clone();
         renamed.insert("index.json".into(), br#"{"version": 1, "entries": [{"slug": "other", "path": "waybill-fixture.json"}]}"#.to_vec());
-        assert!(layer_from_files(&renamed, "s", "fixture").unwrap_err().to_string().contains("lists it as \"other\""));
+        assert!(layer_from_files(&renamed, None, "s", "fixture").unwrap_err().to_string().contains("lists it as \"other\""));
         let mut escape = files.clone();
         escape.insert("index.json".into(), br#"{"version": 1, "entries": [{"slug": "x", "path": "../x.json"}]}"#.to_vec());
-        assert!(layer_from_files(&escape, "s", "fixture").unwrap_err().to_string().contains("must be a file name"));
+        assert!(layer_from_files(&escape, None, "s", "fixture").unwrap_err().to_string().contains("must be a file name"));
+    }
+
+    /// Spec 1965 (T008): a local directory's `symbols/` subdirectory is
+    /// read with its own index, and counts in the source's digest.
+    #[test]
+    fn s1965_a_local_directory_with_symbols() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("index.json"), br#"{"version": 1, "entries": [{"slug": "waybill-fixture", "path": "waybill-fixture.json"}]}"#).unwrap();
+        std::fs::write(dir.path().join("waybill-fixture.json"), serde_json::to_vec(&entry_json()).unwrap()).unwrap();
+        let without = layer_from_dir(dir.path()).unwrap();
+        assert!(without.symbols.is_empty());
+        let sym = dir.path().join("symbols");
+        std::fs::create_dir(&sym).unwrap();
+        std::fs::write(sym.join("index.json"), br#"{"version": 1, "entries": [{"slug": "waybill-fixture-lib", "path": "waybill-fixture-lib.json"}]}"#).unwrap();
+        let set = |defined: &[&str]| {
+            serde_json::to_vec(&json!({"slug": "waybill-fixture-lib", "symbols": [{"file": "libwaybill-fixture", "defined": defined,
+                "min_share": 0.75, "builds": [], "curated": {"record": "local", "waybill_file": "n/a", "waybill_file_sha256": "0".repeat(64), "required": 3}}]}))
+            .unwrap()
+        };
+        std::fs::write(sym.join("waybill-fixture-lib.json"), set(&["wf_a", "wf_b", "wf_c", "wf_d"])).unwrap();
+        let with = layer_from_dir(dir.path()).unwrap();
+        assert_eq!(with.symbols.len(), 1);
+        assert_ne!(with.source, without.source, "the sets count in the digest");
+        std::fs::write(sym.join("waybill-fixture-lib.json"), set(&["wf_a", "wf_b", "wf_c", "wf_e"])).unwrap();
+        assert_ne!(layer_from_dir(dir.path()).unwrap().source, with.source, "changing only a set changes the digest");
+    }
+
+    /// Spec 1965 (T009, FR-003): the embedded symbol sets are stored
+    /// inverted, so waybill's own binary does not carry their names as text.
+    #[test]
+    fn s1965_the_embedded_sets_carry_no_symbol_as_text() {
+        assert!(generated::SNAPSHOT_HAS_SYMBOLS);
+        let decoded = snapshot_symbol_files().unwrap();
+        for name in ["deflateInit_", "XML_ParserCreate", "ADMISSIONS_free", "lzma_code"] {
+            assert!(
+                decoded.values().any(|b| b.windows(name.len()).any(|w| w == name.as_bytes())),
+                "CONTROL: {name} is in the decoded sets"
+            );
+            for (file, stored) in generated::SNAPSHOT_SYMBOL_FILES {
+                assert!(!stored.windows(name.len()).any(|w| w == name.as_bytes()), "{name} is stored as text in {file}");
+            }
+        }
     }
 }

@@ -1,0 +1,47 @@
+{
+ "slug": "libdw",
+ "names": [
+  "libdw"
+ ],
+ "symbols": [
+  {
+   "file": "libdw",
+   "defined": [
+    "dwarf_attr",
+    "dwarf_begin",
+    "dwarf_diename",
+    "dwarf_end",
+    "dwarf_formstring",
+    "dwarf_nextcu",
+    "dwarf_offdie",
+    "dwarf_tag",
+    "dwfl_begin",
+    "dwfl_end",
+    "dwfl_errmsg",
+    "dwfl_report_elf"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled libdw",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "libdw/libdw.map",
+     "project": "elfutils",
+     "sha256": "824d33478cfdccccebc0e061aaa6aa40db60e8a08ea419d9555d00f2be9f48c6",
+     "tag": "elfutils-0.193"
+    }
+   },
+   "builds": [
+    {
+     "version": "0.190",
+     "package": "usr-lib libdw1t64 0.190-1.1ubuntu0.2",
+     "sha256": "c9c30507c7208141e8bd4178fedca1e34dfe818fee62181f84621339c2e4a46d",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

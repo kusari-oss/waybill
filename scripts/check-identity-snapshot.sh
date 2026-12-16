@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Spec 1962 (#1667, FR-005): the identity snapshot a release embeds must be
-# byte for byte the identity corpus repository's libraries/ at the commit
-# snapshot.json names. Run by CI's lint job.
+# byte for byte the identity corpus repository's libraries/ and symbols/
+# (spec 1965) at the commit snapshot.json names. Run by CI's lint job.
 #
 #   scripts/check-identity-snapshot.sh [--snapshot DIR] [--against DIR]
 #
 # --snapshot: the snapshot directory (default: the one waybill embeds).
-# --against:  compare with this directory instead of downloading the
-#             commit's libraries/ (the tests use it; no network).
+# --against:  a corpus root (holding libraries/ and, at commits that have
+#             it, symbols/) to compare with instead of downloading the
+#             commit (the tests use it; no network).
 #
 # Fails when the snapshot is unpinned ("commit": "unpinned"), and on any
-# file added, missing or different.
+# file or directory added, missing or different.
 
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -40,14 +41,25 @@ if [ -z "$against" ]; then
   curl -fsSL "https://github.com/kusari-sandbox/waybill-fingerprints/archive/$commit.tar.gz" -o "$work/corpus.tar.gz"
   mkdir "$work/x"
   tar -xzf "$work/corpus.tar.gz" -C "$work/x"
-  src=("$work"/x/*/libraries)
+  src=("$work"/x/*)
   against="${src[0]}"
 fi
 
-if diff -r "$against" "$snap/libraries" > /dev/null; then
+status=0
+for d in libraries symbols; do
+  if [ ! -e "$against/$d" ] && [ ! -e "$snap/$d" ]; then
+    continue
+  fi
+  if [ ! -d "$against/$d" ] || [ ! -d "$snap/$d" ]; then
+    echo "error: the identity snapshot differs from $d/ at $commit: present in only one of them" >&2
+    status=1
+  elif ! diff -r "$against/$d" "$snap/$d" > /dev/null; then
+    echo "error: the identity snapshot differs from $d/ at $commit:" >&2
+    diff -r "$against/$d" "$snap/$d" >&2 || true
+    status=1
+  fi
+done
+if [ "$status" -eq 0 ]; then
   echo "identity snapshot matches $commit"
-else
-  echo "error: the identity snapshot differs from libraries/ at $commit:" >&2
-  diff -r "$against" "$snap/libraries" >&2 || true
-  exit 1
 fi
+exit "$status"

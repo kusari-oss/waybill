@@ -1,0 +1,4804 @@
+{
+ "corpus_commit": "f7cf3e7689e12da04d296e4d64a2a32ec61623f3",
+ "files": {
+  "01e05a4b5268805a10a2414a8904fb1fb45c60626dce53b5ea19c1d491049b99": {
+   "entry": "liblzma",
+   "format": "elf",
+   "reached": {
+    "liblzma": {
+     "matched": 12,
+     "set": "liblzma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "5.8.1"
+  },
+  "02d7582c5d391e460e56aa67a414360e3183b968206645b9123f9dc7bff5d009": {
+   "entry": "numactl",
+   "format": "elf",
+   "reached": {
+    "numactl": {
+     "matched": 12,
+     "set": "libnuma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libnuma.so.1.0.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.0.18"
+  },
+  "02f4eb9db36391dc38427c9ad8cb60ee261119bcb194faff6d7eced23f1daff8": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/ocspcheck",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.2"
+  },
+  "03332e9f8f8bdabc3072458e57f9ce6bf82e8eb0c634ee8bc1466252101b71e1": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/lib/engines-3/loader_attic.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "03e637e8ddcf7df6ea761db3ca0bcdba11b304bf01a2d592f61eb1171c94d1f4": {
+   "entry": "boringssl",
+   "format": "pe",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "grpc/_cython/cygrpc.cp39-win_amd64.pyd",
+     "root": "grpcio-1.51.3",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "062372f2053424d8bafd9378ebdcc29a08d7e1850342b3fd5a0e73462ed84901": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libz.so.1.2.11",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.2.11.dfsg"
+  },
+  "06f9c38d25eea69bac92f727589ab0013a43c5ffa532e39f13c12c4941368a54": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libubsec.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "070b21004e424165f1759206147a9b0c12af49645279e2b6ac73ca97c995f8ac": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 205,
+     "set": "libcrypto",
+     "share": 0.7093,
+     "total": 289
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-sha256",
+     "root": "static-boringssl-0.20261208.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20261208.0"
+  },
+  "072ae554df205fdea5da6491ad04d431253b6c311610a039a9293e8c3c50f717": {
+   "entry": "expat",
+   "format": "elf",
+   "reached": {
+    "expat": {
+     "matched": 12,
+     "set": "libexpat",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libexpat.so.1.9.1",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.6.1"
+  },
+  "07650c3af7f0396fee8811a2ffe6518acb2a5e9b3e798a2057f09aadc40d3f9f": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "shared/libssl.so",
+     "root": "static-boringssl-0.20240913.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20240913.0"
+  },
+  "0a1202dfaf04c355ec9f83fca405452a7f3f6aae7de11f364352e194d4640ea0": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/lib4758cca.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "0a2128bc10841fb29e76d08d945864dfb0b6a66da5df6df5d8299197439e54bb": {
+   "entry": "zstd",
+   "format": "elf",
+   "reached": {
+    "zstd": {
+     "matched": 12,
+     "set": "libzstd",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libzstd.so.1.5.5",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.5.5+dfsg2"
+  },
+  "0c8efd477d82b230c5be54dba6f881dfa8396ae629c6f56e599b3db34909ba25": {
+   "entry": "libelf",
+   "format": "elf",
+   "reached": {
+    "libelf": {
+     "matched": 12,
+     "set": "libelf",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libelf-0.190.so",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.190"
+  },
+  "0c8f38ba5ade030c15f38b1f38ce87afc978f19ca0f8f7f1482ae3c906e673cd": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-3/padlock.so",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "0ccdfb6d6f5c039465f6d002cf7e4c072d48ac6a2cffc8dd6c748dec31592804": {
+   "entry": "gmp",
+   "format": "elf",
+   "reached": {
+    "gmp": {
+     "matched": 11,
+     "set": "libgmp",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libgmp.so.10.5.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "6.3.0+dfsg"
+  },
+  "0f59a1a9e0a369c403fa7fc3a5aa6fc92d3087bd9f9b9eb07da712f549553bbf": {
+   "entry": "liblzma",
+   "format": "elf",
+   "reached": {
+    "liblzma": {
+     "matched": 12,
+     "set": "liblzma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/liblzma.so.5.0.0",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "5.1.1alpha+20120614"
+  },
+  "13bbf733c6f15565a8999c19678d5c5d74e087c9b5bd9aa86a368d7075233207": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libssl.so.1.1",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "14c4418a06c5c2e30f5fb57bc8add93762236ae17898c6708984cf15e680ca71": {
+   "entry": "sqlite",
+   "format": "elf",
+   "reached": {
+    "sqlite": {
+     "matched": 10,
+     "set": "libsqlite3",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.46.1"
+  },
+  "1538f42ab02c830fc4f6e04941b639b7267e254eaa426619b12f449c4feb9f49": {
+   "entry": "sqlite",
+   "format": "macho",
+   "reached": {
+    "sqlite": {
+     "matched": 10,
+     "set": "libsqlite3",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "sqlite/3.54.1/lib/libsqlite3.3.54.1.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.54.1"
+  },
+  "1743eadf0a9405497516a69de212a3498b93d655d579dc9ce638de96b7f5e4b0": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libssl.so.48.0.1",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.2"
+  },
+  "18c95e1789f166717822bf526c2e847263856dc98e56c1d38c857bb324d1eb59": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/capi.so",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "18ca8a1d4debf3d887925deb6e5ba7a458ba9bfde2502ac97ac442f9201312dc": {
+   "entry": "boringssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "grpc/_cython/cygrpc.cpython-39-darwin.so",
+     "root": "grpcio-1.80.1",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "1aa1893b9c109f3f9c1b28b97f91de5ad5ce73b62dc5b578b96d606aa3782104": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl-ocspcheck",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.4"
+  },
+  "1b1af3298ef3f861119a767f7a64e3a33a2f212c9b39613f437328b4fbf7dbc4": {
+   "entry": "gnutls",
+   "format": "elf",
+   "reached": {
+    "gnutls": {
+     "matched": 10,
+     "set": "libgnutls",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libgnutls.so.30.29.1",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.1"
+  },
+  "1ce1c61a3bb0eff2c58b3ff3a473972dc7d95d45fba8abaa0e5e993d923e80c2": {
+   "entry": "gmp",
+   "format": "elf",
+   "reached": {
+    "gmp": {
+     "matched": 11,
+     "set": "libgmp",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "6.2.1+dfsg"
+  },
+  "1d93e984498b4777963858a6e44af170806baa841beeee0bb596fad66cad5c25": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@4/4.1.1/lib/libcrypto.4.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.1"
+  },
+  "2092419b9bb1af871aa32974656de72e83ea6637bcdfb1b383e1e8bb4e3984db": {
+   "entry": "pcre",
+   "format": "elf",
+   "reached": {
+    "pcre": {
+     "matched": 10,
+     "set": "libpcre",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libpcre.so.3.13.3",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "8.39"
+  },
+  "210bb35b0c64bbea0d409454141e784947a0599421aedbc906d0b0c623ec07d5": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/afalg.so",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "214243d6c3cce0490765300bd7285308cba99b85068260a4a260e38d7e88fe01": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 89,
+     "set": "libtls",
+     "share": 1.0,
+     "total": 89
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libtls.so.32.0.1",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "2156351fa3dedd04a7381c6ac7a8a26efa2d6fb08b80f8a2d644ccdd653710ae": {
+   "entry": "mpfr",
+   "format": "elf",
+   "reached": {
+    "mpfr": {
+     "matched": 12,
+     "set": "libmpfr",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libmpfr.so.6.2.1",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.2.1"
+  },
+  "222ee25b1f26135b4f4bba4d2ecb6245179c917d2242dd5413c1056f00dba3bd": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libaep.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "23247e0f669d5cfe0ad0deeeabfb90ee8163a6163508e88bf04715c9a41174c9": {
+   "entry": "libblkid",
+   "format": "elf",
+   "reached": {
+    "libblkid": {
+     "matched": 12,
+     "set": "libblkid",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.41"
+  },
+  "24750fef21c3a4df0daaeb54b5faf1adbf8cbe92f5f8df574a69ab526a4ea270": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/engines-3/afalg.so",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d": {
+   "entry": "liblzma",
+   "format": "elf",
+   "reached": {
+    "liblzma": {
+     "matched": 12,
+     "set": "liblzma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/liblzma.so.5.4.5",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "5.6.1+really5.4.5"
+  },
+  "27f07c9a49c2c956bcfb64cd4712976586a66facbf15fc7f09bc37413b5f2b21": {
+   "entry": "zstd",
+   "format": "elf",
+   "reached": {
+    "zstd": {
+     "matched": 12,
+     "set": "libzstd",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.5.7+dfsg"
+  },
+  "2ae874975f385a7d1de55c6ad946ca9eed928db69915b5d1b94cd07dac7edc55": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/lib/engines-3/padlock.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "2c53115b22f9dc743711289ccf2aeda934f5d4c646824fbc66bd7825d041082f": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libatalla.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "2cd9c4e1a485a63de13d800674a464645c723327b5932c7eaeb864569c134eb2": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl-openssl",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "2d9bdbacbf9e81c3aeda07bd72116aaebfd1c7b43c5dba4118f2931d352b36f7": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libgmp.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "2f62d869ad849444f37f82a456fb110a826d69cac1696d6efb7a760262f5a9ed": {
+   "entry": "libmount",
+   "format": "elf",
+   "reached": {
+    "libmount": {
+     "matched": 12,
+     "set": "libmount",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libmount.so.1.1.0",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.27.1"
+  },
+  "309f86e189ed267eaac642b0ff6b7854883b1b0fe984f76eba319ef12560d0f9": {
+   "entry": "libblkid",
+   "format": "elf",
+   "reached": {
+    "libblkid": {
+     "matched": 12,
+     "set": "libblkid",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.27.1"
+  },
+  "3220e3faef57ffc4052938c9a4c5dac23f5c9190af598ac2524c5d1e07339955": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libcrypto.so.1.1",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "32a882c9954bbae1faa9f1c5713f58126e0436fd696c59738c4c24c69245cae1": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "electron",
+     "root": "electron-45.7.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": null
+  },
+  "34bcc8c725279f7d8395cae005f714744dcc1c0653b9343fbd81a4f1ddf20dc2": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libssl.so.3",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "3657d314b5f4915f2bdd8086e71d31dc8267bca04df236c4755c8d3b7c5fa24f": {
+   "entry": "libmount",
+   "format": "elf",
+   "reached": {
+    "libmount": {
+     "matched": 12,
+     "set": "libmount",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libmount.so.1.1.0",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.41"
+  },
+  "380ec16cf796593c3c955c29a4c158639656c3b553b2b87ccdb6fe9c76debed1": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl",
+     "run": "49712171001"
+    },
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-ubuntu-24.04",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r11"
+  },
+  "38633817061f9d161c8b14c1ff72c9f223e8208d977a4c15d843010611a5dded": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/openssl",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "3874c49800dce2d1b86aa372b544bad9889472f9e25c10032663e1286179e44b": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libz.so.1.2.12",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.2.12"
+  },
+  "38ec6b09214544b49bdbedc5434ac3d1c6fb124ae3d48ecdd0bea340789b8a0b": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-sha256",
+     "root": "static-libressl",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "3b2bea12fbe05f7759e04d3e1ddfe4a480c307fc32f0eb9ee9bb75c281b7668d": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/lib4758cca.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "3bcf49b46e24a9bb293c2e2a155fc170372f7eff2af72f577c1aee0c6656b61b": {
+   "entry": "mpfr",
+   "format": "macho",
+   "reached": {
+    "mpfr": {
+     "matched": 12,
+     "set": "libmpfr",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "mpfr/4.2.2/lib/libmpfr.6.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.2.2"
+  },
+  "3bdcb7f589145be49a5fadfa042ba8302d31e8c2db52c2600e89fc1c17d87cbb": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "shared/libcrypto.so.3",
+     "root": "static",
+     "run": "49712171001"
+    },
+    {
+     "job": "linux",
+     "path": "shared/libcrypto.so.3-stripped",
+     "root": "static",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "3e51df20a6b52879ee83a207115a9bc6891092741ce2f5ec791606e6caf859fa": {
+   "entry": "curl",
+   "format": "elf",
+   "reached": {
+    "curl": {
+     "matched": 10,
+     "set": "libcurl",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libcurl.so.4.8.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "8.5.0"
+  },
+  "3fcdec32ca876dbec511a97446049e4b38b0f55594d81c5c7f32feaa09e7622a": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/padlock.so",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "41217b0af128444f66dee8adda52b2ceaf19da00e5b0b155e2b87b857671286b": {
+   "entry": "libcap",
+   "format": "elf",
+   "reached": {
+    "libcap": {
+     "matched": 10,
+     "set": "libcap",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libcap.so.2.75",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.75"
+  },
+  "41379ea2809a777e41959e2c187fbd9937c837d47c7ce3f6500efd9a19995ae8": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "shared/libcrypto.so",
+     "root": "static-boringssl-0.20261208.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20261208.0"
+  },
+  "42bc86a241ee9949c71d7acbeea5a91d144d4d7f91b8de069ededf4de81abda7": {
+   "entry": "libressl",
+   "format": "macho",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "libressl/4.4.1/bin/ocspcheck",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.4.1"
+  },
+  "434ad522ed4d9e12bd04a5544ee4ad3be6a8824c06cc17dc75828259ba26f1ac": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-ubuntu-25.10",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "45b82cab2adba8b514f35bb9bbfc300319d7c6b4faf0a17921bd9f379f3b1a53": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libcswift.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "46c3813b46ef6991d0319936579749283e7ce5bc13b224447927bc776c465942": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libz.so.1.2.8",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.2.8.dfsg"
+  },
+  "471cb9eb905f082f5837a796c5a32b9f630c76a12a2ef026fb9029091630898d": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-zlib",
+     "root": "static",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.4"
+  },
+  "47c2caa55f38b0e47d6014725effe057cb1edd842e3fd6b3e3af9b840eced202": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@4/4.1.1/lib/libssl.4.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.1"
+  },
+  "47e4aa7dbcc325bf87b9117d3e4d216a874ee547920068538f79d6a9aa2f8197": {
+   "entry": "pcre",
+   "format": "elf",
+   "reached": {
+    "pcre": {
+     "matched": 10,
+     "set": "libpcre",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libpcre.so.3.13.2",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "8.38"
+  },
+  "486c13661ca5a001147ac3e0f01b6ed67b570892264f53b5a175b45a9a0e9291": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 150,
+     "set": "libssl",
+     "share": 0.9934,
+     "total": 151
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-tls",
+     "root": "static",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "4a1b0f1e40dc10690a964fe15bf19a6606eb45af8454e4ecc130a0a2eb6362cc": {
+   "entry": "libmount",
+   "format": "elf",
+   "reached": {
+    "libmount": {
+     "matched": 12,
+     "set": "libmount",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libmount.so.1.1.0",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.36.1"
+  },
+  "4b14edde42e7cbeefd8a6d88d035e096f2e6412a535388bb1d073a1c196e2822": {
+   "entry": "gnutls",
+   "format": "elf",
+   "reached": {
+    "gnutls": {
+     "matched": 10,
+     "set": "libgnutls",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libgnutls.so.30.40.3",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.9"
+  },
+  "4c07100f55c1417dd50147f817f7e501bc78b106870e6c32912c73f018a11d6f": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libsureware.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "4c4b1b11fccad018cb4b989bb35d114d00f692e7b2e1b481b7764874695431dc": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libz.so.1.2.8",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.2.8.dfsg"
+  },
+  "4c87991acdefa2b9bad4d2360228268d52673186055d8c07c1aa19c7dfc8f683": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-1.1/afalg.so",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1n"
+  },
+  "4e58da57c125db9499fb33cb9ea287284e925cc86d4075233b957682b3aac939": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libchil.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "4f913f7e53348b701ea61fbf330f430967596570b1a3e16c70bab3d989d652c2": {
+   "entry": "ncurses",
+   "format": "elf",
+   "reached": {
+    "ncurses": {
+     "matched": 11,
+     "set": "libncurses",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libncurses.so.6.4",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "6.4+20240113"
+  },
+  "507e071624347ea99fbd3c0d54109854de1741dec88844ba62ae597119ba547e": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "grpc/_cython/cygrpc.cpython-39-x86_64-linux-gnu.so",
+     "root": "grpcio-1.51.3",
+     "run": "49712171001"
+    }
+   ],
+   "version": null
+  },
+  "50a77e5830b3997f91f138f970caf930c5df3787d714ad7c1aae198b0abb3662": {
+   "entry": "zstd",
+   "format": "elf",
+   "reached": {
+    "zstd": {
+     "matched": 11,
+     "set": "libzstd",
+     "share": 0.9167,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libzstd.so.1.3.1",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.3.1+dfsg"
+  },
+  "50ed30a7e83b690ed10547f9fac0354c88bdf8c66683bcd18bf78a4aa1eba443": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-1.1/capi.so",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1n"
+  },
+  "50fe57cccdb47ea6878e7af7940980b50af986a5edf0e5f8f410736fb7de5e4a": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libcrypto.so.3",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "510787885addf2ae963e2a0ce37d278592074ec2fca8cdef914e531852c54eae": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "bin/libcrypto-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "libcrypto-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "tests/fuzz/libcrypto-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "tests/libcrypto-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.6.5"
+  },
+  "52742396b967444df7b701ed146637800950fa7e3f144d77e850d6a0052286c1": {
+   "entry": "libmount",
+   "format": "elf",
+   "reached": {
+    "libmount": {
+     "matched": 12,
+     "set": "libmount",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libmount.so.1.1.0",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.29.2"
+  },
+  "52b32f67b09c8a341c8b69d2e703481e533a89cf987ccd91d457d9df2d873ef6": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-debian-sid",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "548910ccc2035bb2a367b77b6b8492fcf5058025239b4ebedc9f5aa1e04ae2a9": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libcrypto.so.1.1",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1n"
+  },
+  "571ffb9eb5b5110cda32f62197c1f039e5627d66524ba47bb0774eca184532b9": {
+   "entry": "gmp",
+   "format": "macho",
+   "reached": {
+    "gmp": {
+     "matched": 11,
+     "set": "libgmp",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "gmp/6.3.0/lib/libgmp.10.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "6.3.0"
+  },
+  "57da8013e549db687a5a937652b2f1d606c847e8dc03ef3a74d350da0ee76e93": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libpadlock.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "588354ec8b770bf2fe77a02c85190edcf07696cae2708efae7d26bc59c52b905": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libgmp.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "58f60b2cb0504e32872210a69573b89fcab8ea1bc4e2f0a67151a18d2fcb7e34": {
+   "entry": "libressl",
+   "format": "macho",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "libressl/4.4.1/bin/openssl",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.4.1"
+  },
+  "59df271d0724894ffe7bb988123171b555b213fe7bc21557d4b2228523779cbe": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@4/4.1.1/bin/openssl",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.1"
+  },
+  "5a0e4cafa1bc072d228731a8b0fcaa83c6ed04af0ebb2aded5999ba085b0a95d": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "shared/libcrypto.so",
+     "root": "static-boringssl-0.20240913.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20240913.0"
+  },
+  "5ad76173edb7c20bbdca08b73cc4f76b0e9ba2d7dd1376e127a4ff3d33e7b623": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 208,
+     "set": "libcrypto",
+     "share": 0.7197,
+     "total": 289
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-sha256",
+     "root": "static-boringssl-0.20240913.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20240913.0"
+  },
+  "5ae222555b87afc109d8c8b90b9c90da097d871349314a56b58b4c6b2cdc207f": {
+   "entry": "boringssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "grpc/_cython/cygrpc.cpython-39-darwin.so",
+     "root": "grpcio-1.51.3",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "5b89b8e4d28d4d760f26f966d6c7cc9b1d2b283e802dd686d24fa1bc08c77619": {
+   "entry": "boringssl",
+   "format": "pe",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "grpc/_cython/cygrpc.cp39-win_amd64.pyd",
+     "root": "grpcio-1.62.3",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "5be7305740c6e5f7f234d5832340143f6fa9d12d151d917df53ef15f811c244c": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libcrypto.so.49.0.0",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.3"
+  },
+  "5c55f1b940f7ca237e626677a6c5b2b6c70ef050c0008e8fbb7e6de6f06f5b32": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-ubuntu-22.04",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.0.0+r36"
+  },
+  "5d7006f6501de961a512b4974a876ab95f4887733a8e9620bb7d814b66e99e88": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libnuron.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "5daf7f4314816d3d9098413da00b6379285149ea5dff93401a1d793d685a1378": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 178,
+     "set": "libssl",
+     "share": 0.9889,
+     "total": 180
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-tls",
+     "root": "static-boringssl-0.20261208.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20261208.0"
+  },
+  "5ff8e9fcf7eae349e4024484979ac40beebc91153c2b23930455ef7a3f9e31f8": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-debian-11",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.0.0+r36"
+  },
+  "6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f": {
+   "entry": "pcre2",
+   "format": "elf",
+   "reached": {
+    "pcre2": {
+     "matched": 10,
+     "set": "libpcre2",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libpcre2-8.so.0.11.2",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.42"
+  },
+  "62957cd2e71735e1578cd02ee126215220f0dbc026d345a4174e56cd489b1bc5": {
+   "entry": "boringssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "root": "electron-45.7.0",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "6370c3f3f0c87614f4ad1eab37e95a41fc3bf285d5ea227c24a975a6819b789b": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/lib/engines-3/capi.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "666eb7ed6aa2e835e412c07288763e6c8ec241773e7f1287e0ea57490b6cd2fd": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libz.so.1.2.12",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.2.12"
+  },
+  "6866ed711dab8927e1bf82bf1cd30e828bdfc34f3cc1e83b1c9eb01ce6c37d9a": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libcrypto.so.3",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "6ac6abc86ac891c6e13486470e26f1d939f47fda9e6b5d5508a7f5ec881adc84": {
+   "entry": "libcap",
+   "format": "elf",
+   "reached": {
+    "libcap": {
+     "matched": 10,
+     "set": "libcap",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libcap.so.2.66",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.66"
+  },
+  "6caea5db858b6d8bb760bceaba6d1b116b13a7f2647af72ab5d34af819785fa3": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/openssl",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.0l"
+  },
+  "6cd15e2221d2d6d8693a44f6bf137c22882a1f6fa12fb4793dd5d9eed745a03e": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-ubuntu-22.04",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.0.0+r36"
+  },
+  "6d3fafe666515244cac688c5cce39d066b97b0adf6a5c92d481069abf5f345f1": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-1.1/padlock.so",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1n"
+  },
+  "6db47647b776d7c26de5a0c704c99b2b34cc0c2e0bf41e0dccbd286e3d5fd1a8": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "c/bin/libcrypto-3-x64__.dll",
+     "root": "strawberry",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.3.0"
+  },
+  "6db5df621ab48095bdb5ecd9a31736652896bd45fb9c48a27714ac6ec0f01d7d": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 92,
+     "set": "libssl",
+     "share": 0.6093,
+     "total": 151
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libssl.so.1.1",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.0l"
+  },
+  "6f37586d0b0ce9a0618374f88c3b125784c0e514a94a71ad42d2a0f47d0a1e1e": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libssl.so.55.0.0",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.4"
+  },
+  "6f45fad33320a48f79db64c613143cc1ac5850f451ef11a7c4cc5addc64cfd3a": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/capi.so",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "7048d6d1a02ef6462e0e781721ab6e7612503a29682f6e259aecc3e27967c0b2": {
+   "entry": "libelf",
+   "format": "elf",
+   "reached": {
+    "libelf": {
+     "matched": 12,
+     "set": "libelf",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libelf-0.168.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.168"
+  },
+  "71bbfbe796af7ad52160cfa7083dc71cf84d92e8d2353a9aeabdc8dd8d874649": {
+   "entry": "liblzma",
+   "format": "elf",
+   "reached": {
+    "liblzma": {
+     "matched": 12,
+     "set": "liblzma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/liblzma.so.5.2.5",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "5.2.5"
+  },
+  "72ab54290c3c3c83b67a6dd4a47e5b917814d8bec5b1186a2391c449acb56b3b": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libcapi.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "73443856a733c7b71404a86b4e9d3a043edf5f55f9fac4521ab916e8f391010e": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/loader_attic.so",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "73f8294cd448e59ed6bd35bed14239ab77c6d5c95ef89a56f04b2ddca5b1c7cf": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/ossl-modules/legacy.so",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "7472255ae5799059b37ddd544788f5665dbd3e1cb78259f52180293039efc2a5": {
+   "entry": "libmount",
+   "format": "elf",
+   "reached": {
+    "libmount": {
+     "matched": 12,
+     "set": "libmount",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libmount.so.1.1.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.39.3"
+  },
+  "74a17c8cc1d425da0a6317e2817d1a9617f033aeb717d250bb0619bd42ee52f5": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-ubuntu-26.04",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "756f4344b1113f279962403eb9eb2f2b3a53b316cbae4f3fd6c2ab4a5bf01368": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-1.1/afalg.so",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "766f4f0b89792d714fe95696fabf3d2c08e909423dd20c57630c5a9c66e4f489": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl-ocspcheck",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "771720dcadbfe222b6b9d9568bc0c1af44ea72dd35a7df038f3727257b2ff349": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-debian-12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "13.0.0+r24"
+  },
+  "777d30bb788777e7755b3d057ef8478cbb7d52f7a929aa3cb0976bdf4740de17": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 89,
+     "set": "libtls",
+     "share": 1.0,
+     "total": 89
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libtls.so.26.0.2",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.3"
+  },
+  "78253f6770265ff26f5e59fa753b9fa1d39d4eb921978301823b06038eea3e09": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libssl.so.1.1",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "783f803ec035e11f81571957a27ae882a51d96c7c2f8ea47929ae89bada69d0e": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.1.1",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "79d67f532db5769b3100b99643395eb5fbcffa4161a5af2aa224f79b614b8c14": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-1.1/capi.so",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "7a23e530908e3e1bfcc7502df155cef63f1816b69dae74ff6b70aff6957645fd": {
+   "entry": "liblzma",
+   "format": "macho",
+   "reached": {
+    "liblzma": {
+     "matched": 12,
+     "set": "liblzma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "xz/5.8.5/lib/liblzma.5.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "5.8.5"
+  },
+  "7ad7668e7b5693cf1399e46f2430542c5ee92dbbc9aa9f616a08d11d4fa6d238": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libcrypto.so.3",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "7ae80dd96ec01e7a9e56044b930b0fd58baa4982ba2d8c148586c486ac56becc": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl-ocspcheck",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.3"
+  },
+  "7ec067bc4917a9ba64560980f92d28de0dc3774a966d031bcbab93e3a5db3ef5": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libaep.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "81a2b751e9ecdf3372616bfe54ca071d4c3403fd63c8747d968dd7b2d4f6ccbf": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libcrypto.so.1.0.0",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "823f4397bd8d459b2aed30397f17624710375114df28bddf3c22600e8e7a83f6": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl-openssl",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.3"
+  },
+  "83f783be410435ef15c7f0d30de9f0d11f2fc64b9ca0567fb956ab29842214c8": {
+   "entry": "curl",
+   "format": "elf",
+   "reached": {
+    "curl": {
+     "matched": 10,
+     "set": "libcurl",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libcurl-gnutls.so.4.8.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "8.5.0"
+  },
+  "85590dd58edf5445e18bc7193e5ebc01ac5841f1ae187e97705a662e90c6421e": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.3.dfsg+really1.3.1"
+  },
+  "879b67699f587b4e1c5ce23c444f587f01a4fbe10f0cdf0374414e37bd606331": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "ucrt64/bin/libssl-4-x64.dll",
+     "root": "git",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "ucrt64/libexec/git-core/libssl-4-x64.dll",
+     "root": "git",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.0"
+  },
+  "87b42e5771561e7a5a176904acd1e5198c1d22ccafdc779417edb5bf1b65cb49": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/padlock.so",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "881d3df22f418941f289dc289ddbb9f4b1799542e1862aa391b31d230d9f208c": {
+   "entry": "zstd",
+   "format": "macho",
+   "reached": {
+    "zstd": {
+     "matched": 12,
+     "set": "libzstd",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "zstd/1.6.0/lib/libzstd.1.6.0.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "1.6.0"
+  },
+  "8dd50e9ba0e4f1b6f434c104c9f25a9b022cd8ee7a8442598d632482a0f596ac": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-1.1/padlock.so",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "8e472c698a67150907281f8ef307f1b4df3f32e8a993f4943abd8182898b7b17": {
+   "entry": "pcre",
+   "format": "elf",
+   "reached": {
+    "pcre": {
+     "matched": 10,
+     "set": "libpcre",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libpcre.so.3.13.3",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "8.39"
+  },
+  "8e66cf43cc3338989830b849ef89d7efc0d800a3cdc39e230ab6753b4e016da2": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/engines-3/padlock.so",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "8ee551e7f9645d6212c017df0938062ba046608a5378aab7d7c01c47b81a9f50": {
+   "entry": "pcre2",
+   "format": "elf",
+   "reached": {
+    "pcre2": {
+     "matched": 10,
+     "set": "libpcre2",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.14.0",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.46"
+  },
+  "8f00f18ba6ea6c97b459e169af87cd5862da364add712c78b14c592b3d8a5210": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libcrypto.so.56.0.0",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "8f845482c9434283f1f78d5b3493f3bc7781e170ab615025320b1394a1e6be68": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libsureware.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "8fc2125f47fae1c67be9b199495b61259153613fa57252645bbd10645c05b4ac": {
+   "entry": "boringssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "grpc/_cython/cygrpc.cpython-39-darwin.so",
+     "root": "grpcio-1.62.3",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "8fe87ed9ac58c7faa48fedfdd0d09d8498b276925d56121bcdce07cfee291bb2": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-1.1/capi.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.0l"
+  },
+  "94526a526a119b38955a8c92ba32e08160fb0f464fe83c1b423da9892c40ced2": {
+   "entry": "boringssl",
+   "format": "pe",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "grpc/_cython/cygrpc.cp39-win_amd64.pyd",
+     "root": "grpcio-1.80.1",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "94e2ed2e2a6f0978802007408d6492532172114e8cd98de923385f8b00c434ca": {
+   "entry": "gnutls",
+   "format": "macho",
+   "reached": {
+    "gnutls": {
+     "matched": 10,
+     "set": "libgnutls",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "gnutls/3.8.14/lib/libgnutls.30.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.8.14"
+  },
+  "95780e2f163855c81b56c94c3e40266d7d1b9cfaa472b0d7d252e90d9b6c3a23": {
+   "entry": "libblkid",
+   "format": "elf",
+   "reached": {
+    "libblkid": {
+     "matched": 12,
+     "set": "libblkid",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.29.2"
+  },
+  "96200194950e60c3cee9aed6aea014c7eeec1260212ea2e3cbd4c9f97dd1ab8f": {
+   "entry": "zstd",
+   "format": "elf",
+   "reached": {
+    "zstd": {
+     "matched": 12,
+     "set": "libzstd",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libzstd.so.1.4.8",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.4.8+dfsg"
+  },
+  "9657ea27c0c56465c4e9f48ee15982f16341b30a1c12cfe50b7fd7761266b063": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-debian-12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "13.0.0+r24"
+  },
+  "96eb02a373d36c527ab030513703a2eda50f48be7eddd343eb632b3467ebb8f2": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/ossl-modules/legacy.so",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "9740f97f17365f6937794b5d8626f99667d8c6b5e963b8a74eb4ac8c64d0d306": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/afalg.so",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.8"
+  },
+  "98044e13e4f910be8d3794b64db59ff5ae3b750fb1b32b315582abb3aad5ef27": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libatalla.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "9a5c4fa2e59b1dcc0112ce281295e6522352cbb91b4ed5e5aa213269b0d176ca": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-debian-11",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.0.0+r36"
+  },
+  "9aa6d4d869ccfcfc4f5343959a91241a3f8e13d83b26fcd8d205365052a6a454": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl-openssl",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.4"
+  },
+  "9c0610aa48f2e2485f6df2f81752cfe9e88a4cbd64736eee323a022e96aced65": {
+   "entry": "liblzma",
+   "format": "elf",
+   "reached": {
+    "liblzma": {
+     "matched": 12,
+     "set": "liblzma",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/liblzma.so.5.2.2",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "5.2.2"
+  },
+  "9c3860ffab5422410ff9e073d3e82267f00bc68ff1248cbb191640ee2ff045bc": {
+   "entry": "libblkid",
+   "format": "elf",
+   "reached": {
+    "libblkid": {
+     "matched": 12,
+     "set": "libblkid",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libblkid.so.1.1.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.39.3"
+  },
+  "a01932c85cacb1a0f6bdb6e21a13ee704d62289edd1d95dc151ac1e62eed8c40": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libcapi.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "a26c1f1a62fbb6d559e5682e7c687b2af88ec587ffd64ddf23f23bccca82598e": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libgost.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "a40e7b67489bbd257e432c700ff8f6a1ad796425b5eccecdc2930127fdd86624": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libssl.so.3",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "a519c7e587bfaf23d5c92a83555a717718c6e0cc6c9227ebff7c83e082245c71": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/bin/openssl",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "a766df2e1bf037b2da48db4009b6a2c85bdf79ace0e6f354a0d5cb2e417f67ae": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libssl.so.52.0.0",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.3"
+  },
+  "a7cf21fdc01d7e93a224aad48e416b953ee30514ad2e18be561e120732492003": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libgost.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "aa1ab2a1ba9b1d8d8bcb16510826dd2e0b2b4e10b4201b267f7aff757845d33d": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libssl.so.1.0.0",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "aafc70a4c5eefa8149106bbb9655b039b29d65129139996633ba006b3de2e54d": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "ab9aa3070df4d4f2839fb90589dff47734b94324010c1315df4ea99be0c79f4c": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-debian-sid",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "abaa9aaace1d54d716e6b02a0d514423d25fe240e2a17cc2aee8c38b5264a555": {
+   "entry": "libcap",
+   "format": "elf",
+   "reached": {
+    "libcap": {
+     "matched": 10,
+     "set": "libcap",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libcap.so.2.24",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.24"
+  },
+  "afcb69e2ef0b46c2ce7b7483848332fa9462776d33163f64209acf01f86eddd7": {
+   "entry": "libnl",
+   "format": "elf",
+   "reached": {
+    "libnl": {
+     "matched": 12,
+     "set": "libnl",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libnl-3.so.200.26.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.0"
+  },
+  "b10a4e141d235ab7cf87aa1936d9b0fb5b3e2f487c79cc609c5bd9bd08bd2e2a": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/padlock.so",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "b36f1940fbf73d87da6005a09e6fd40243487c1685c077747ed04af4e2adb6a3": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-ubuntu-25.10",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "b4f547c0f16272d1cc7f870330a6f2c243710c335e7a99c734ff7a0c6fdb2503": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "openssl",
+     "root": "usr-bin",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "b537eda3f6030c6639f3d4c6282cbe4a9420fdf383191d773a5f16239c79eb06": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libssl.so.3",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "b552c698f9f5c7ff8a6f7c11d8595a0d3e6dc3eaf483843895ec76f418080dfb": {
+   "entry": "ncurses",
+   "format": "elf",
+   "reached": {
+    "ncurses": {
+     "matched": 11,
+     "set": "libncurses",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libncursesw.so.6.4",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "6.4+20240113"
+  },
+  "b72fcd4a2527ac762c02a03884b9bc10e7fd6ae03d6389062af0033e5d57d8ee": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libz.so.1.3.2",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.3.2"
+  },
+  "b7cec07f3d43935c1c2b13591105bfe60722272f9d4997e9b27699b23dfb31c0": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-1.1/padlock.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.0l"
+  },
+  "b86b018e9ca807af1a06bb117a0711138e0dd61ca1486e771034c8faada2a433": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-debian-13",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "b8a8d59a4b50e7eb67d139dfd787f09f7931375ccd0faea08b055bc35a1198e7": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-tls",
+     "root": "static-libressl",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "b8bc06cf533dba9dd4b5e20d6c0df63e80b13ef0e92f890dcec276209bd3c543": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libcrypto.so.50.0.2",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.3"
+  },
+  "b953dff99fb782418e037eb815d151da6ea23c3b0afed26f08e8db2147204148": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libssl.so.53.0.2",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.7.3"
+  },
+  "b995924fba80df5e9739f109baa6977a07a3c1299df9ccd30007a42514a90423": {
+   "entry": "libressl",
+   "format": "macho",
+   "reached": {
+    "libressl": {
+     "matched": 89,
+     "set": "libtls",
+     "share": 1.0,
+     "total": 89
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "libressl/4.4.1/lib/libtls.33.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.4.1"
+  },
+  "bcbfc17b2963ec227b49fe883293fbf0abf463b892735465d515e11d45afeafb": {
+   "entry": "curl",
+   "format": "macho",
+   "reached": {
+    "curl": {
+     "matched": 10,
+     "set": "libcurl",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "curl/8.23.0/lib/libcurl.4.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "8.23.0"
+  },
+  "be54ba28ce6c88993763e0fa0113103ad847efe0d508521f7d8b33805590b559": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "usr/bin/msys-ssl-4.dll",
+     "root": "git",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.0"
+  },
+  "beb05d43fb47ef1a94c2248e4fb5bf6cb4ce13451f5e8b26228509d3e9d4639b": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libcrypto.so.52.0.0",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.4"
+  },
+  "beb4bc8217fc24b74e73f31ac48720156ce7858c6f0cd5b8666586ce279bd8e1": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libubsec.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "bedb7d14699797f65a30cbfa84f16681ffed436ea98111817b7d3ebbfbca334e": {
+   "entry": "pcre2",
+   "format": "elf",
+   "reached": {
+    "pcre2": {
+     "matched": 10,
+     "set": "libpcre2",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.10.1",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "10.36"
+  },
+  "bfff9b21711c8f20d24cb6f3986e75ad4b362d0668600b05d7794c357a4a3c4c": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "c/bin/libssl-3-x64__.dll",
+     "root": "strawberry",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.3.0"
+  },
+  "c0504cd1bde374e2411d61a450a88645acb67ba580d82ba701d5b97b892edb7d": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libssl.so.1.0.2",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "c1519b5debe127c121ddd4f07b5d410e65ea71950b1fb5fc6113dd3e0c90887f": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/ossl-modules/legacy.so",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "c154c4ffd10b3acf41f6cadfc49c5dc147b8953f2e1b13fe3facc9a3243494be": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@4/4.1.1/lib/ossl-modules/legacy.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.1"
+  },
+  "c3adcd954967b7e92812831fe12c614a9ca2d12221e897a87ee379df2ac004fd": {
+   "entry": "pcre2",
+   "format": "macho",
+   "reached": {
+    "pcre2": {
+     "matched": 10,
+     "set": "libpcre2",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "pcre2/10.49/lib/libpcre2-8.0.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "10.49"
+  },
+  "c53deb049e68531496c38d1ace102af108d42c56244ab43451a61f491ff63633": {
+   "entry": "expat",
+   "format": "elf",
+   "reached": {
+    "expat": {
+     "matched": 12,
+     "set": "libexpat",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libexpatw.so.1.9.1",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.6.1"
+  },
+  "c5f33708926f664d1e28f0085c1ea6a06363d97950274530a835f2a671bbcc79": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "grpc/_cython/cygrpc.cpython-39-x86_64-linux-gnu.so",
+     "root": "grpcio-1.62.3",
+     "run": "49712171001"
+    }
+   ],
+   "version": null
+  },
+  "c65d37919f8450cb241490d3adf221b94b3a8e4fed144f9a6a951ed9041b9827": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/loader_attic.so",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "c6912d783766e07ef6a851de71be5c8a230baef2bab0dd7f7936833829c68ea9": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libcswift.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "c6f81f66d685c078008eaa4b8baf3ace2e88d47090c84dd007926ac486c2ac28": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.2"
+  },
+  "c7170f88a5ad86ef6b1d68edae025c2a0ae1aefc173f3b89956e5d9a3c331ad3": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/loader_attic.so",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "c75e936db3034f90159e5a658c28e9fc882693a28cf7e0a79b1a22268e1e0cd8": {
+   "entry": "libressl",
+   "format": "macho",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "libressl/4.4.1/lib/libssl.60.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.4.1"
+  },
+  "c8e9c33bc895b72f7f35dd69ac55337e4dc049119d6a39d4df63214c93c932d2": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/engines-3/loader_attic.so",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "c97507f0e64225444c7b68d525e8f5f3c4066aba13bf5a3bb174890caf1c77b7": {
+   "entry": "libblkid",
+   "format": "elf",
+   "reached": {
+    "libblkid": {
+     "matched": 12,
+     "set": "libblkid",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+     "root": "bullseye",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.36.1"
+  },
+  "c9c30507c7208141e8bd4178fedca1e34dfe818fee62181f84621339c2e4a46d": {
+   "entry": "libdw",
+   "format": "elf",
+   "reached": {
+    "libdw": {
+     "matched": 12,
+     "set": "libdw",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libdw-0.190.so",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.190"
+  },
+  "caac96cbdee92283c7ab4a25611503cb63f161dcc7e6569be76158b63830e398": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libssl.so.3",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "cb0b7ad91caee5f3b1448198b1a60b4d202baf916e779e9dbab7f232155991eb": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "cbdaebfc7782614a9040f5d35d94438c6df828453f3e149d0b951553f3a0313b": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-debian-13",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "cd3e4e63e95dad04bbfb8e4ad5cc632eda97a8ed61bef8ab7fb945a5bf3e722a": {
+   "entry": "sqlite",
+   "format": "elf",
+   "reached": {
+    "sqlite": {
+     "matched": 10,
+     "set": "libsqlite3",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libsqlite3.so.0.8.6",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.45.1"
+  },
+  "ce37a510b6dda4e02b1f7e948ef14bacc6957ffeaae93b8b1cfa6df66a1bfffe": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libpadlock.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "d15e1585c6c267296459570c8ac217ca9123044bcd4e896d2f686b32333445d2": {
+   "entry": "gmp",
+   "format": "elf",
+   "reached": {
+    "gmp": {
+     "matched": 11,
+     "set": "libgmp",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "6.3.0+dfsg"
+  },
+  "d18a929c4b113361abce1f16a3051f6149590cfd6d2b5466158173d89366c06f": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-3/afalg.so",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "d304a2fa6a237cfecb166eb4109a0b1185a5349596dbbc765ce61b234ecb24e0": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "shared/libssl.so",
+     "root": "static-boringssl-0.20261208.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20261208.0"
+  },
+  "d3478d749afdf51b3e1f21b056066feb56bf51ab1ddaa3a03d4240e59c5d3eed": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-1.1/afalg.so",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "d5c07be1a046d4318643d52b259ba1f13042b037d9f00d02f6a0e73d0466fac1": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libssl.so.3",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.3.7"
+  },
+  "d8f92608ef7fb1f7b6cc5b93a5268a91547667893bbe2b5fb0604ec05ea9a5d8": {
+   "entry": "libressl",
+   "format": "macho",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "libressl/4.4.1/lib/libcrypto.57.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.4.1"
+  },
+  "d9f45e51c27d7c5a19f307d1709f8b97bc858de51b85fcf3a56f916bbc3eafc8": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/lib/libcrypto.3.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "dbafd417e4a47124975246c5a0ebd3ceab00f9836e17f306f745d5ad07cd46d0": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/engines-3/loader_attic.so",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.6"
+  },
+  "dbbe247cb924249e8260dfaba6ecc88e2b893bd07e1896470f0de055440223f6": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libssl.so.1.1",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1n"
+  },
+  "ddbae2995750875c07bc218d12a062d73f8250678f54dedda7e9be5068781c98": {
+   "entry": "gnutls",
+   "format": "elf",
+   "reached": {
+    "gnutls": {
+     "matched": 10,
+     "set": "libgnutls",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libgnutls.so.30.37.1",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.3"
+  },
+  "ddcbdea8ec4ac2e791854e7e049c9015de22faf96059237ff7a15d000f4c4616": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/afalg.so",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "de15404b7781347424fb8f6d8af1bb56a5066a61bf9e60a4bdafd5733f807f05": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 89,
+     "set": "libtls",
+     "share": 1.0,
+     "total": 89
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libtls.so.25.0.0",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.3"
+  },
+  "df89c506d182b02347a6cbfc2b77d7dc7698127b6edab8c35c45536437b8e58a": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/ocspcheck",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.3"
+  },
+  "e0411add216ac5225fa4fc652d3333110dd582bf733fdde9216d3c4acbfa7a1b": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-1.1/padlock.so",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.1w"
+  },
+  "e0df969fd057eeaeb3064663b0f0af0f776fa42c697b56726a3eec6b13ca6986": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libz.so.1.2.13",
+     "root": "alpine-3.18",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.2.13"
+  },
+  "e106a3e487ff8d0803d32339fc2fe1cbcc5e29378f971a2c3f49ce325a9721d3": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.0/engines/libchil.so",
+     "root": "xenial",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2g"
+  },
+  "e573bd173133e2b9f595f4e91d1ecc14b6352e731a83fbb7e21972d3f0ae7828": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/engines-3/capi.so",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "e639c7121825222dc720bd38aa1fca3ddcedd7d1213dc72ce006b8ccf541b547": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/ossl-modules/legacy.so",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.0.13"
+  },
+  "e6e321c32f82d5ac67692c82d9dd84da581144217537e7679f04a9e7170712f1": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/lib/libssl.3.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "e736132768d87ea4a54b72d6104271d8db7fa9c38b36c72c0efb7fda70da1448": {
+   "entry": "libcap",
+   "format": "elf",
+   "reached": {
+    "libcap": {
+     "matched": 10,
+     "set": "libcap",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/x86_64-linux-gnu/libcap.so.2.25",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.25"
+  },
+  "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c": {
+   "entry": "ncurses",
+   "format": "elf",
+   "reached": {
+    "ncurses": {
+     "matched": 11,
+     "set": "libncurses",
+     "share": 1.0,
+     "total": 11
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libncursesw.so.6.5",
+     "root": "postgres16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "6.5+20250216"
+  },
+  "eaeb3723a1478168dacdac47f251b783c688a5d80b0e2303d302c0c33dc353a8": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.1.0.2",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "ec4ab5bd768c11b5aa5768faabe122ccd007ebb17718c8280cff4b5c608bbe7e": {
+   "entry": "boringssl",
+   "format": "pe",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "electron.exe",
+     "root": "electron-45.7.0",
+     "run": "49695678560"
+    }
+   ],
+   "version": null
+  },
+  "ed447f6ff08bb22c234dd075720b872170fae99f515a1b147dd72b108ce02eb7": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libcrypto.so.46.0.1",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.2"
+  },
+  "ed70ca12df331dacdef730bea0e40ba3eae4246957c59f259097535c82002c7e": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libcrypto.so.3",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.9"
+  },
+  "eda224068962fafa9aa835a6c14472fc3fc15edeeb4490b073b12ee3d2fe6405": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "grpc/_cython/cygrpc.cpython-39-x86_64-linux-gnu.so",
+     "root": "grpcio-1.80.1",
+     "run": "49712171001"
+    }
+   ],
+   "version": null
+  },
+  "f0ebd1ac86e196bf0c08ff4d194778409619d08f472d58eddf573bcd8be62491": {
+   "entry": "openssl",
+   "format": "macho",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "macos",
+     "path": "openssl@3/3.5.10/lib/ossl-modules/legacy.dylib",
+     "root": "brew-cellar",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "f0ec94e4464dd4b1d376e47d5a1b2a09ff2545980be729bad37b66cc2c71bb68": {
+   "entry": "libressl",
+   "format": "pe",
+   "reached": {
+    "libressl": {
+     "matched": 62,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 62
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "libcrypto.dll",
+     "root": "system32-dlls",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.8.2"
+  },
+  "f124b6eadeea4dba19f655ca79cc878daaf0889a4408c13164237122e3f03b74": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/openssl-1.0.2/engines/libnuron.so",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.0.2u"
+  },
+  "f181ee2bafb87f2cdb35e0226d0046e5d5e4469a634d37b2b5395b3286d7c8c5": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libz.so.1.3.2",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.3.2"
+  },
+  "f284f3ef69995f6f9533559ff3915fc9bf2cd94ac96102e2f607975f0f921266": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 289,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 289
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl",
+     "run": "49712171001"
+    },
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+     "root": "boringssl-ubuntu-24.04",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r11"
+  },
+  "f4490bcbae6b04e716aa054ea60ae0c532512f3096f966f95bcf576074cf527c": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/bin/libressl",
+     "root": "alpine-3.16",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.3"
+  },
+  "f46e7ccd849771ca8f23abcf1c7b76bc6a68d9dfd1cbfa9535229a63d1b5ec47": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "usr/bin/msys-crypto-4.dll",
+     "root": "git",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.0"
+  },
+  "f4dbe3d7fe00be89ce94b6434aa79ee47efa3b83c39e2a0a302b5e42613d3564": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 151,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 151
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "bin/libssl-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "libssl-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "tests/fuzz/libssl-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "tests/libssl-3-x64.dll",
+     "root": "openssl",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.6.5"
+  },
+  "f539f054c8c5686a7104ca6d1a83d1b05cc555f3c7f95db598871ae345d4f1cc": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 89,
+     "set": "libtls",
+     "share": 1.0,
+     "total": 89
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "lib/libtls.so.20.0.1",
+     "root": "alpine-3.12",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.1.2"
+  },
+  "f5871c6500e18f1cbdf5a6d20bc99ee40f96c146407dd78e7432e3e585e5ee82": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 333,
+     "set": "libcrypto",
+     "share": 0.6236,
+     "total": 534
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.1.1",
+     "root": "stretch",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.1.0l"
+  },
+  "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libz.so.1.3",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.3.dfsg"
+  },
+  "f74ab2177c3affe1e5b82d5a7a4d4d5011b2acc23a4410d9b3f402fafade9d79": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 89,
+     "set": "libtls",
+     "share": 1.0,
+     "total": 89
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libtls.so.28.0.0",
+     "root": "alpine-3.20",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.8.4"
+  },
+  "f84f3c897f77c764598f7cf22b0d2beba1befd7a7803e634dc8547256cc3533a": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 178,
+     "set": "libssl",
+     "share": 0.9889,
+     "total": 180
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-tls",
+     "root": "static-boringssl-0.20240913.0",
+     "run": "49712171001"
+    }
+   ],
+   "version": "0.20240913.0"
+  },
+  "f8719639ab63743c3f5c4ac097b723e1be8985b35a13bdc1873ab95232eca4c8": {
+   "entry": "libressl",
+   "format": "elf",
+   "reached": {
+    "libressl": {
+     "matched": 4,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 4
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/libssl.so.59.0.1",
+     "root": "alpine-3.22",
+     "run": "49712171001"
+    }
+   ],
+   "version": "4.1.2"
+  },
+  "fbe6639e7e325297a20c8c294ae04974b8ead38d2e2b1c35835df1185dcf2311": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {},
+   "role": "sample",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "bin/openssl.exe",
+     "root": "openssl",
+     "run": "49695678560"
+    }
+   ],
+   "version": "3.6.5"
+  },
+  "fe0957d2ab4085a307dd5f2a0c1de71959b1e2b3e15bdb0b71f6c2434a0bff1a": {
+   "entry": "openssl",
+   "format": "elf",
+   "reached": {
+    "openssl": {
+     "matched": 356,
+     "set": "libcrypto",
+     "share": 0.6667,
+     "total": 534
+    }
+   },
+   "role": "sample",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "waybill-fixture-static-sha256",
+     "root": "static",
+     "run": "49712171001"
+    }
+   ],
+   "version": "3.5.10"
+  },
+  "fe2c7a1a9dda3d9286ec0971c8f5bdbdfd0fd6f5dcafd0c5bebbd27514e96b39": {
+   "entry": "zlib",
+   "format": "elf",
+   "reached": {
+    "zlib": {
+     "matched": 10,
+     "set": "libz",
+     "share": 1.0,
+     "total": 10
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "shared/libz.so.1.4",
+     "root": "static",
+     "run": "49712171001"
+    },
+    {
+     "job": "linux",
+     "path": "shared/libz.so.1.4-stripped",
+     "root": "static",
+     "run": "49712171001"
+    }
+   ],
+   "version": "1.4"
+  },
+  "fe69be5e2ad11f66bc7c8106d52688ad1fa3ba3a3a5fbf684a2acccdd2e165ea": {
+   "entry": "boringssl",
+   "format": "elf",
+   "reached": {
+    "boringssl": {
+     "matched": 180,
+     "set": "libssl",
+     "share": 1.0,
+     "total": 180
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "usr/lib/x86_64-linux-gnu/android/libssl.so.0",
+     "root": "boringssl-ubuntu-26.04",
+     "run": "49712171001"
+    }
+   ],
+   "version": "14.0.0+r45"
+  },
+  "ff39219aa058421e46afd36851342370cd1932d2557eb22f54e129755642bf67": {
+   "entry": "libdrm",
+   "format": "elf",
+   "reached": {
+    "libdrm": {
+     "matched": 12,
+     "set": "libdrm",
+     "share": 1.0,
+     "total": 12
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "linux",
+     "path": "x86_64-linux-gnu/libdrm.so.2.125.0",
+     "root": "usr-lib",
+     "run": "49712171001"
+    }
+   ],
+   "version": "2.4.125"
+  },
+  "ff5bd426835acf70a03e6fd8bb51b60441806bf228de608caf4355b57f0c2340": {
+   "entry": "openssl",
+   "format": "pe",
+   "reached": {
+    "openssl": {
+     "matched": 534,
+     "set": "libcrypto",
+     "share": 1.0,
+     "total": 534
+    }
+   },
+   "role": "build",
+   "seen": [
+    {
+     "job": "windows",
+     "path": "ucrt64/bin/libcrypto-4-x64.dll",
+     "root": "git",
+     "run": "49695678560"
+    },
+    {
+     "job": "windows",
+     "path": "ucrt64/libexec/git-core/libcrypto-4-x64.dll",
+     "root": "git",
+     "run": "49695678560"
+    }
+   ],
+   "version": "4.1.0"
+  }
+ },
+ "libraries": 24,
+ "sets": 31
+}

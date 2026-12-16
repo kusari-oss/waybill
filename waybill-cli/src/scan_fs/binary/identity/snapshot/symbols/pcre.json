@@ -1,0 +1,57 @@
+{
+ "slug": "pcre",
+ "names": [
+  "libpcre",
+  "libpcre16",
+  "libpcre32",
+  "libpcrecpp",
+  "libpcreposix"
+ ],
+ "symbols": [
+  {
+   "file": "libpcre",
+   "defined": [
+    "pcre_compile",
+    "pcre_compile2",
+    "pcre_dfa_exec",
+    "pcre_exec",
+    "pcre_free",
+    "pcre_fullinfo",
+    "pcre_get_substring",
+    "pcre_jit_exec",
+    "pcre_study",
+    "pcre_version"
+   ],
+   "min_share": 0.8,
+   "curated": {
+    "record": "built-in pcre",
+    "waybill_file": "symbol_fingerprint.rs",
+    "waybill_file_sha256": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248",
+    "required": 8
+   },
+   "builds": [
+    {
+     "version": "8.38",
+     "package": "xenial libpcre3 2:8.38-3.1",
+     "sha256": "47e4aa7dbcc325bf87b9117d3e4d216a874ee547920068538f79d6a9aa2f8197",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "8.39",
+     "package": "bullseye libpcre3 2:8.39-13",
+     "sha256": "2092419b9bb1af871aa32974656de72e83ea6637bcdfb1b383e1e8bb4e3984db",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "8.39",
+     "package": "stretch libpcre3 2:8.39-3",
+     "sha256": "8e472c698a67150907281f8ef307f1b4df3f32e8a993f4943abd8182898b7b17",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

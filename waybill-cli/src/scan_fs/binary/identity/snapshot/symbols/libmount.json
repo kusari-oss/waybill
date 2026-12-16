@@ -1,0 +1,75 @@
+{
+ "slug": "libmount",
+ "names": [
+  "mount"
+ ],
+ "symbols": [
+  {
+   "file": "libmount",
+   "defined": [
+    "mnt_context_mount",
+    "mnt_context_umount",
+    "mnt_free_context",
+    "mnt_free_fs",
+    "mnt_free_table",
+    "mnt_fs_get_source",
+    "mnt_fs_get_target",
+    "mnt_new_context",
+    "mnt_new_fs",
+    "mnt_new_table",
+    "mnt_table_find_target",
+    "mnt_table_parse_mtab"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled libmount",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "libmount/src/libmount.sym",
+     "project": "util-linux",
+     "sha256": "0d482fbb908da0f2c7bd1648792af6c155ba9c176826a9b5cf7012fcec18c36f",
+     "tag": "v2.41"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.27.1",
+     "package": "xenial libmount1 2.27.1-6ubuntu3.10",
+     "sha256": "2f62d869ad849444f37f82a456fb110a826d69cac1696d6efb7a760262f5a9ed",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.29.2",
+     "package": "stretch libmount1 2.29.2-1+deb9u1",
+     "sha256": "52742396b967444df7b701ed146637800950fa7e3f144d77e850d6a0052286c1",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.36.1",
+     "package": "bullseye libmount1 2.36.1-8+deb11u2",
+     "sha256": "4a1b0f1e40dc10690a964fe15bf19a6606eb45af8454e4ecc130a0a2eb6362cc",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.39.3",
+     "package": "usr-lib libmount1 2.39.3-9ubuntu6.6",
+     "sha256": "7472255ae5799059b37ddd544788f5665dbd3e1cb78259f52180293039efc2a5",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.41",
+     "package": "postgres16 libmount1 2.41-5",
+     "sha256": "3657d314b5f4915f2bdd8086e71d31dc8267bca04df236c4755c8d3b7c5fa24f",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

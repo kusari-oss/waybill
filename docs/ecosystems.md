@@ -3123,78 +3123,40 @@ both enrichment columns are `—`.
   deferred backlog including per-ecosystem ClearlyDefined expansions and
   sbomqs score-lift items.
 
-## Binary analysis — symbol-fingerprint corpus (milestone 099 + 108)
+## Binary analysis — symbol sets (spec 1965)
 
-Waybill's binary scanner identifies statically-linked C libraries from
-the symbols a file defines: ELF `.dynsym` entries and Mach-O `LC_SYMTAB`
-externals that are not undefined, and PE exports. Since spec 1688
-(#1814), symbols a file only imports do not count, so a program that
-calls a library is not reported as containing it; the program keeps its
-dynamic-linkage edge to the library. The bundled fallback corpus ships 7 libraries
-(openssl, zlib, libcurl, sqlite, pcre, pcre2, gnutls) and stays at
-that size as a stability floor; the source-of-truth corpus lives in
-the sibling repo
-[`kusari-sandbox/waybill-fingerprints`](https://github.com/kusari-sandbox/waybill-fingerprints)
-and grows independently of Waybill releases.
+Waybill's binary scanner identifies C libraries a file contains, including
+statically linked and privately renamed copies, from the symbols the file
+defines: ELF `.dynsym` definitions and `.symtab` global and weak
+definitions, Mach-O defined externals, and PE exports. Symbols a file only
+imports do not count (spec 1688, #1814), so a program that calls a library
+is not reported as containing it; the program keeps its dynamic-linkage
+edge to the library.
 
-A second built-in table (spec 1685) identifies 15 commonly bundled C
-libraries (zstd, expat, liblzma, libelf, libdw, libdrm, numactl,
-ncurses, gmp, mpfr, libnl, libcap, libblkid, libmount, libva) by the
-public API a file *defines*. It applies on every scan, with or without
-the external corpus. See
-[`reference/binary-identity.md`](reference/binary-identity.md#bundled-library-symbol-fingerprints).
+The symbol sets are data in the identity corpus
+([`kusari-sandbox/waybill-fingerprints`](https://github.com/kusari-sandbox/waybill-fingerprints),
+`symbols/`): 24 libraries at the pinned commit, among them OpenSSL,
+LibreSSL and BoringSSL told apart by each fork's own symbols. Each release
+embeds a pinned snapshot; `waybill corpus update` takes a newer commit, and
+`--corpus-source <DIR>` adds sets of your own. Every document names the
+corpus commit it used (`waybill:identity-corpus`). See
+[`reference/binary-identity.md`](reference/binary-identity.md#symbol-sets)
+and [`reference/identity-corpus.md`](reference/identity-corpus.md).
 
-Operators opt into the external corpus per scan via
-`--fingerprints-corpus` (or `WAYBILL_FINGERPRINTS_CORPUS=1`):
+Until spec 1965 these were tables in waybill's code and an opt-in external
+corpus. The old interface is deprecated for one release and changes no
+document:
 
-```bash
-waybill sbom scan --image ghcr.io/myorg/my-app:v1 --fingerprints-corpus
-```
+| Old | Now |
+|---|---|
+| `--fingerprints-rev <SHA>` | an alias of `--corpus-rev` |
+| `--fingerprints-corpus`, `--fingerprints-source`, `--fingerprints-source-no-default` | no effect, one warning each |
+| `waybill fingerprints fetch` | `waybill corpus update` |
+| `waybill fingerprints list`, `cache-clear` | one warning; `waybill corpus status` reports the corpus in use |
 
-The cache-first / fetch-on-miss flow, the
-`waybill:fingerprint-corpus-sha` provenance annotation, the
-`waybill fingerprints fetch/cache-clear/list` subcommands, and the
-4-step consumer lookup recipe are documented end-to-end in:
-
-- [`docs/reference/identifiers.md` §11](reference/identifiers.md#section-11--milestone-108-external-corpus-provenance-mikebomfingerprint-corpus-sha)
-  — annotation value space + per-format carriers + lookup recipe.
-- [`specs/108-fingerprint-corpus/quickstart.md`](../specs/108-fingerprint-corpus/quickstart.md)
-  — operator + air-gapped + hermetic-build scenarios.
-- [`kusari-sandbox/waybill-cmake-demo`](https://github.com/kusari-sandbox/waybill-cmake-demo)
-  — runnable cmake + ninja demo that exercises both the source-tree
-  reader AND the fingerprint matcher end-to-end.
-
-### Milestone 109 — cross-tier PURL attribution for cmake projects
-
-When Waybill scans a cmake project root with `--fingerprints-corpus`
-(alpha.45+), fingerprint matches in built binaries are attributed to
-the source-tier PURL the cmake reader emitted from
-`FetchContent_Declare` (`pkg:github/madler/zlib@v1.3.1`) instead of
-the milestone-108 generic shadow (`pkg:generic/zlib`). The mechanism:
-
-1. Walk the scan root for cmake project build dirs (`CMakeCache.txt`
-   + `_deps/` co-presence at depth ≤6).
-2. For each cmake `FetchContent_Declare` source declaration that
-   produced a `_deps/<name>-build/` directory, register an
-   attribution observation.
-3. When a fingerprint match's library name (case-insensitive)
-   resolves against the registry AND the matched binary lives under
-   the cmake project's build dir, rewrite the match's PURL to the
-   source-tier value.
-4. The dedup pipeline then merges the source-tier + binary-tier
-   components by shared PURL into ONE final component carrying both
-   sources' evidence (`waybill:source-mechanism = cmake-fetchcontent-git`
-   AND `waybill:fingerprint-corpus-sha = <sha>` AND
-   `waybill:fingerprint-symbols-matched = "10/10"`).
-
-Scope: `FetchContent_Declare` only (git + url forms). `ExternalProject_Add`,
-Bazel, Meson, and hand-written Makefiles are out of scope this
-milestone but the architecture accommodates them as follow-on
-observers feeding the same registry. Operators scanning a SINGLE
-binary (no source tree) or running without `--fingerprints-corpus`
-see milestone-108 behavior unchanged.
-
-Full design + contracts in [`specs/109-binary-source-purl-binding/`](../specs/109-binary-source-purl-binding/).
+Milestone 109's CMake attribution, which rewrote a fingerprint match in a
+CMake build directory to the `FetchContent_Declare` package URL under
+`--fingerprints-corpus`, is retired with them.
 
 ## Dep-graph resolution strategy (Maven)
 

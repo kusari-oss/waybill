@@ -1,0 +1,83 @@
+{
+ "slug": "expat",
+ "symbols": [
+  {
+   "file": "libexpat",
+   "defined": [
+    "XML_ErrorString",
+    "XML_ExpatVersion",
+    "XML_GetBuffer",
+    "XML_GetCurrentLineNumber",
+    "XML_GetErrorCode",
+    "XML_Parse",
+    "XML_ParseBuffer",
+    "XML_ParserCreate",
+    "XML_ParserFree",
+    "XML_SetCharacterDataHandler",
+    "XML_SetElementHandler",
+    "XML_SetUserData"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled expat",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "expat/lib/libexpat.def.cmake",
+     "project": "libexpat",
+     "sha256": "f6c882bff8ab40f194c94a69bd237ffd7b58a73cb39dd755910377543e8ed166",
+     "tag": "R_2_7_1"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.6.1",
+     "package": "usr-lib libexpat1 2.6.1-2ubuntu0.7",
+     "sha256": "072ae554df205fdea5da6491ad04d431253b6c311610a039a9293e8c3c50f717",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  },
+  {
+   "file": "libexpatw",
+   "defined": [
+    "XML_ErrorString",
+    "XML_ExpatVersion",
+    "XML_GetBuffer",
+    "XML_GetCurrentLineNumber",
+    "XML_GetErrorCode",
+    "XML_Parse",
+    "XML_ParseBuffer",
+    "XML_ParserCreate",
+    "XML_ParserFree",
+    "XML_SetCharacterDataHandler",
+    "XML_SetElementHandler",
+    "XML_SetUserData"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled expat",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "expat/lib/libexpat.def.cmake",
+     "project": "libexpat",
+     "sha256": "f6c882bff8ab40f194c94a69bd237ffd7b58a73cb39dd755910377543e8ed166",
+     "tag": "R_2_7_1"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.6.1",
+     "package": "usr-lib libexpat1 2.6.1-2ubuntu0.7",
+     "sha256": "c53deb049e68531496c38d1ace102af108d42c56244ab43451a61f491ff63633",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

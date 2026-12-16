@@ -1,0 +1,66 @@
+{
+ "slug": "libcap",
+ "names": [
+  "libcap"
+ ],
+ "symbols": [
+  {
+   "file": "libcap",
+   "defined": [
+    "cap_clear",
+    "cap_compare",
+    "cap_free",
+    "cap_from_text",
+    "cap_get_flag",
+    "cap_get_proc",
+    "cap_init",
+    "cap_set_flag",
+    "cap_set_proc",
+    "cap_to_text"
+   ],
+   "min_share": 0.6,
+   "curated": {
+    "record": "bundled libcap",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "libcap/include/sys/capability.h",
+     "project": "libcap",
+     "sha256": "fe7151e49efea5c0c1aafbd5d7429656ef1a16d1c2e089d028bdae9fd4ed0a16",
+     "tag": "libcap-2.76"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.24",
+     "package": "xenial libcap2 1:2.24-12",
+     "sha256": "abaa9aaace1d54d716e6b02a0d514423d25fe240e2a17cc2aee8c38b5264a555",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.25",
+     "package": "stretch libcap2 1:2.25-1",
+     "sha256": "e736132768d87ea4a54b72d6104271d8db7fa9c38b36c72c0efb7fda70da1448",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.66",
+     "package": "usr-lib libcap2 1:2.66-5ubuntu2.4",
+     "sha256": "6ac6abc86ac891c6e13486470e26f1d939f47fda9e6b5d5508a7f5ec881adc84",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.75",
+     "package": "postgres16 libcap2 1:2.75-10+deb13u1+b1",
+     "sha256": "41217b0af128444f66dee8adda52b2ceaf19da00e5b0b155e2b87b857671286b",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

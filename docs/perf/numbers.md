@@ -40,7 +40,6 @@ macOS runners (m094 noise-class = `Noisy`).
 | mode | median wall-clock (ms) | peak RSS (KB) | output bytes | components | exit | fixture-sha | waybill-sha |
 |---|---:|---:|---:|---:|---|---|---|
 | `default` | 100 | 2560 | 135804 | 75 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
-| `fingerprints-corpus` | 0 | 0 | 0 | 0 | corpus-unreachable | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash` | 100 | 2552 | 135804 | 75 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash-plus-triple-format` | 100 | 3068 | 730029 | 75 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `triple-format` | 100 | 2716 | 730029 | 75 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
@@ -50,7 +49,6 @@ macOS runners (m094 noise-class = `Noisy`).
 | mode | median wall-clock (ms) | peak RSS (KB) | output bytes | components | exit | fixture-sha | waybill-sha |
 |---|---:|---:|---:|---:|---|---|---|
 | `default` | 50 | 2812 | 62425 | 38 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
-| `fingerprints-corpus` | 0 | 0 | 0 | 0 | corpus-unreachable | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash` | 50 | 2716 | 62425 | 38 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash-plus-triple-format` | 50 | 2552 | 351425 | 38 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `triple-format` | 50 | 2828 | 351425 | 38 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
@@ -95,7 +93,6 @@ macOS runners (m094 noise-class = `Noisy`).
 | mode | median wall-clock (ms) | peak RSS (KB) | output bytes | components | exit | fixture-sha | waybill-sha |
 |---|---:|---:|---:|---:|---|---|---|
 | `default` | 100 | 2616 | 144488 | 61 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
-| `fingerprints-corpus` | 0 | 0 | 0 | 0 | corpus-unreachable | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash` | 100 | 2532 | 144488 | 61 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 
 ## `maven-multi-module-medium`
@@ -139,7 +136,6 @@ macOS runners (m094 noise-class = `Noisy`).
 | mode | median wall-clock (ms) | peak RSS (KB) | output bytes | components | exit | fixture-sha | waybill-sha |
 |---|---:|---:|---:|---:|---|---|---|
 | `default` | 100 | 2792 | 126100 | 79 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
-| `fingerprints-corpus` | 0 | 0 | 0 | 0 | corpus-unreachable | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash` | 100 | 2528 | 126100 | 79 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `no-deep-hash-plus-triple-format` | 100 | 2620 | 687405 | 79 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |
 | `triple-format` | 100 | 2500 | 687405 | 79 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `38180b53971809d0d763c4075aed9d8a288593d3` |

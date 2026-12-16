@@ -198,7 +198,6 @@ fn exit_status_label(s: &ExitStatus) -> &'static str {
     match s {
         ExitStatus::Success => "success",
         ExitStatus::Timeout => "timeout",
-        ExitStatus::CorpusUnreachable => "corpus-unreachable",
         ExitStatus::NonZeroExitCode => "non-zero-exit-code",
         ExitStatus::SchemaParseError => "schema-parse-error",
     }

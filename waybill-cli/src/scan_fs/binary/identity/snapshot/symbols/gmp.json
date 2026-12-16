@@ -1,0 +1,64 @@
+{
+ "slug": "gmp",
+ "symbols": [
+  {
+   "file": "libgmp",
+   "defined": [
+    "__gmp_version",
+    "__gmpf_init",
+    "__gmpq_init",
+    "__gmpz_add",
+    "__gmpz_clear",
+    "__gmpz_get_str",
+    "__gmpz_init",
+    "__gmpz_mul",
+    "__gmpz_powm",
+    "__gmpz_set_str",
+    "__gmpz_tdiv_q"
+   ],
+   "min_share": 0.5454,
+   "curated": {
+    "record": "bundled gmp",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "gmp-h.in",
+     "project": "gmp",
+     "sha256": "3e09f57d413e03cbf4c967317748ae83bbae58b9860f150b7c913eaeee0d0542",
+     "tag": "6.3.0"
+    }
+   },
+   "builds": [
+    {
+     "version": "6.2.1+dfsg",
+     "package": "bullseye libgmp10 2:6.2.1+dfsg-1+deb11u1",
+     "sha256": "1ce1c61a3bb0eff2c58b3ff3a473972dc7d95d45fba8abaa0e5e993d923e80c2",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "6.3.0",
+     "package": "brew-cellar gmp 6.3.0",
+     "sha256": "571ffb9eb5b5110cda32f62197c1f039e5627d66524ba47bb0774eca184532b9",
+     "format": "macho",
+     "identity": "keg"
+    },
+    {
+     "version": "6.3.0+dfsg",
+     "package": "usr-lib libgmp10 2:6.3.0+dfsg-2ubuntu6.1",
+     "sha256": "0ccdfb6d6f5c039465f6d002cf7e4c072d48ac6a2cffc8dd6c748dec31592804",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "6.3.0+dfsg",
+     "package": "postgres16 libgmp10 2:6.3.0+dfsg-3",
+     "sha256": "d15e1585c6c267296459570c8ac217ca9123044bcd4e896d2f686b32333445d2",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

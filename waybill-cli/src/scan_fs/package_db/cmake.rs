@@ -286,6 +286,9 @@ fn finalize(
     read_with_downloads(scan_root, include_vendored, exclude_set, Some(marker.files), &marker.config_templates, build_tree.as_ref())
 }
 
+/// Spec 1965: test-only. Its one production caller, milestone 109's
+/// attribution registry, is retired; the unit tests below still use it.
+#[cfg(test)]
 pub fn read(
     scan_root: &Path,
     include_vendored: bool,

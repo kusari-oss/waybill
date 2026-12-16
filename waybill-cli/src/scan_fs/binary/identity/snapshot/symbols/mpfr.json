@@ -1,0 +1,54 @@
+{
+ "slug": "mpfr",
+ "names": [
+  "mpfr"
+ ],
+ "symbols": [
+  {
+   "file": "libmpfr",
+   "defined": [
+    "mpfr_add",
+    "mpfr_clear",
+    "mpfr_div",
+    "mpfr_exp",
+    "mpfr_get_d",
+    "mpfr_get_version",
+    "mpfr_init2",
+    "mpfr_log",
+    "mpfr_mul",
+    "mpfr_set_d",
+    "mpfr_sqrt",
+    "mpfr_strtofr"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled mpfr",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "src/mpfr.h",
+     "project": "mpfr",
+     "sha256": "588c2bd606cba060afb49cd024f9119e996089a341a99d1dc7e0367622335a13",
+     "tag": "4.2.2"
+    }
+   },
+   "builds": [
+    {
+     "version": "4.2.1",
+     "package": "usr-lib libmpfr6 4.2.1-1build1.1",
+     "sha256": "2156351fa3dedd04a7381c6ac7a8a26efa2d6fb08b80f8a2d644ccdd653710ae",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "4.2.2",
+     "package": "brew-cellar mpfr 4.2.2",
+     "sha256": "3bcf49b46e24a9bb293c2e2a155fc170372f7eff2af72f577c1aee0c6656b61b",
+     "format": "macho",
+     "identity": "keg"
+    }
+   ]
+  }
+ ]
+}

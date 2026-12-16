@@ -3,19 +3,145 @@
 //! - **A commit and its date:** GitHub's commits API
 //!   (`GET /repos/kusari-sandbox/waybill-fingerprints/commits/<rev>`,
 //!   unauthenticated, 60 requests an hour).
-//! - **That commit's `libraries/`:** milestone 108's archive download and
-//!   retry policy.
+//! - **That commit's `libraries/` and `symbols/`** (spec 1965): milestone
+//!   108's archive download and retry policy, kept here since the
+//!   version-2 module that held them is retired.
 //!
 //! Only `waybill corpus update` and `--corpus-rev` call these; no scan
 //! fetches by itself (FR-008).
 
 use std::collections::BTreeMap;
 
-use crate::scan_fs::binary::fingerprints::fetch::{build_client, get_with_retry, libraries_from_tarball, FetchError};
+use std::io::Read;
+use std::time::Duration;
 
 const REPOSITORY: &str = "kusari-sandbox/waybill-fingerprints";
 const API_BASE: &str = "https://api.github.com";
 const ARCHIVE_BASE: &str = "https://github.com";
+
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_REDIRECTS: usize = 5;
+const MAX_RETRY_ATTEMPTS: u32 = 3;
+const RETRY_AFTER_CAP: Duration = Duration::from_secs(60);
+
+/// Why one request failed (milestone 108's fetch errors).
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum FetchError {
+    #[error("network error: {0}")]
+    Network(String),
+    #[error("HTTP 404: {sha} not found in {REPOSITORY}")]
+    NotFound { sha: String },
+    #[error("HTTP {status}: corpus fetch failed after {attempts} retries")]
+    HttpError { status: u16, attempts: u32 },
+    #[error("response body decompression failed: {0}")]
+    Decompression(String),
+    #[error("tar archive extraction failed: {0}")]
+    Extraction(String),
+}
+
+pub(crate) fn build_client() -> Result<reqwest::blocking::Client, FetchError> {
+    reqwest::blocking::Client::builder()
+        .timeout(REQUEST_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::limited(MAX_REDIRECTS))
+        .user_agent(format!("waybill/{} (corpus-fetch)", crate::version::VERSION))
+        .build()
+        .map_err(|e| FetchError::Network(e.to_string()))
+}
+
+/// A GET with milestone 108's retry policy: 3 attempts on 5xx and network
+/// errors with backoff (1 s, 2 s, 4 s); `Retry-After` on 429, up to 60 s;
+/// 404 is `not_found()` at once; any other 4xx fails at once.
+pub(crate) fn get_with_retry(
+    client: &reqwest::blocking::Client,
+    url: &str,
+    not_found: impl Fn() -> FetchError,
+) -> Result<reqwest::blocking::Response, FetchError> {
+    let mut last_status: Option<u16> = None;
+    for attempt in 0..MAX_RETRY_ATTEMPTS {
+        match client.get(url).send() {
+            Ok(response) => {
+                let status = response.status();
+                if status.is_success() {
+                    return Ok(response);
+                }
+                if status.as_u16() == 404 {
+                    return Err(not_found());
+                }
+                if status.as_u16() == 429 {
+                    let retry_after = response
+                        .headers()
+                        .get(reqwest::header::RETRY_AFTER)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|s| s.parse::<u64>().ok())
+                        .map(|secs| Duration::from_secs(secs).min(RETRY_AFTER_CAP))
+                        .unwrap_or_else(|| backoff_for(attempt));
+                    tracing::warn!(attempt = attempt + 1, sleep_secs = retry_after.as_secs(), "corpus fetch rate-limited; sleeping per Retry-After");
+                    std::thread::sleep(retry_after);
+                    last_status = Some(429);
+                    continue;
+                }
+                if status.is_server_error() {
+                    let sleep = backoff_for(attempt);
+                    tracing::warn!(attempt = attempt + 1, status = status.as_u16(), sleep_secs = sleep.as_secs(), "corpus fetch server error; retrying");
+                    std::thread::sleep(sleep);
+                    last_status = Some(status.as_u16());
+                    continue;
+                }
+                return Err(FetchError::HttpError { status: status.as_u16(), attempts: attempt + 1 });
+            }
+            Err(e) => {
+                let sleep = backoff_for(attempt);
+                tracing::warn!(attempt = attempt + 1, error = %e, sleep_secs = sleep.as_secs(), "corpus fetch network error; retrying");
+                if attempt + 1 == MAX_RETRY_ATTEMPTS {
+                    return Err(FetchError::Network(e.to_string()));
+                }
+                std::thread::sleep(sleep);
+            }
+        }
+    }
+    Err(FetchError::HttpError { status: last_status.unwrap_or(0), attempts: MAX_RETRY_ATTEMPTS })
+}
+
+fn backoff_for(attempt: u32) -> Duration {
+    Duration::from_secs(1u64 << attempt.min(6))
+}
+
+/// A commit's corpus files, by file name within each directory.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CorpusFiles {
+    pub libraries: BTreeMap<String, Vec<u8>>,
+    /// `None` when the commit has no `symbols/` (before spec 1965's data).
+    pub symbols: Option<BTreeMap<String, Vec<u8>>>,
+}
+
+/// The `libraries/*.json` and `symbols/*.json` files of a corpus archive.
+/// Nothing outside those two directories, nothing nested deeper.
+pub(crate) fn corpus_from_tarball(body: &[u8]) -> Result<CorpusFiles, FetchError> {
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(body));
+    let entries = archive.entries().map_err(|e| FetchError::Decompression(e.to_string()))?;
+    let mut out = CorpusFiles::default();
+    for entry in entries {
+        let mut entry = entry.map_err(|e| FetchError::Extraction(e.to_string()))?;
+        let path = entry.path().map_err(|e| FetchError::Extraction(e.to_string()))?.into_owned();
+        let mut parts = path.components();
+        let (Some(_), Some(dir), Some(file), None) = (parts.next(), parts.next(), parts.next(), parts.next()) else {
+            continue;
+        };
+        let Some(name) = file.as_os_str().to_str().filter(|n| n.ends_with(".json")) else { continue };
+        let target = match dir.as_os_str().to_str() {
+            Some("libraries") => &mut out.libraries,
+            Some("symbols") => out.symbols.get_or_insert_with(BTreeMap::new),
+            _ => continue,
+        };
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).map_err(|e| FetchError::Extraction(e.to_string()))?;
+        target.insert(name.to_string(), bytes);
+    }
+    if out.libraries.is_empty() {
+        return Err(FetchError::Extraction("the archive holds no libraries/*.json entries".to_string()));
+    }
+    Ok(out)
+}
 
 /// One base URL for both the commits API and the archive, for a mirror or
 /// a test server: `<url>/repos/<repo>/commits/<rev>` and
@@ -113,8 +239,8 @@ pub fn commit(endpoints: &Endpoints, rev: Option<&str>) -> Result<Commit, Corpus
     })
 }
 
-/// The `libraries/` files of commit `sha`, by file name.
-pub fn libraries(endpoints: &Endpoints, sha: &str) -> Result<BTreeMap<String, Vec<u8>>, CorpusFetchError> {
+/// The `libraries/` and `symbols/` files of commit `sha`.
+pub fn corpus_files(endpoints: &Endpoints, sha: &str) -> Result<CorpusFiles, CorpusFetchError> {
     let url = format!("{}/{REPOSITORY}/archive/{sha}.tar.gz", endpoints.archive);
     let sha = sha.to_string();
     on_thread(move || {
@@ -124,7 +250,7 @@ pub fn libraries(endpoints: &Endpoints, sha: &str) -> Result<BTreeMap<String, Ve
             other => CorpusFetchError::Fetch(other.to_string()),
         })?;
         let body = response.bytes().map_err(|e| CorpusFetchError::Fetch(e.to_string()))?;
-        libraries_from_tarball(&body).map_err(|e| CorpusFetchError::Fetch(format!("{url}: {e}")))
+        corpus_from_tarball(&body).map_err(|e| CorpusFetchError::Fetch(format!("{url}: {e}")))
     })
 }
 
@@ -138,6 +264,15 @@ pub(crate) mod tests {
     /// A gzipped tar holding `files` under `<wrapper>/libraries/`, plus a
     /// file outside it that must be ignored.
     pub(crate) fn archive(files: &[(&str, &[u8])]) -> Vec<u8> {
+        archive_dirs(&[("libraries", files)])
+    }
+
+    /// One directory of an archive: its name and its `(file, bytes)`.
+    pub(crate) type ArchiveDir<'a> = (&'a str, &'a [(&'a str, &'a [u8])]);
+
+    /// A gzipped tar holding each directory's files under `<wrapper>/<dir>/`,
+    /// plus a file outside them that must be ignored.
+    pub(crate) fn archive_dirs(dirs: &[ArchiveDir<'_>]) -> Vec<u8> {
         let mut tar = tar::Builder::new(Vec::new());
         let mut add = |path: &str, bytes: &[u8]| {
             let mut h = tar::Header::new_gnu();
@@ -147,8 +282,11 @@ pub(crate) mod tests {
             tar.append_data(&mut h, path, bytes).unwrap();
         };
         add("waybill-fingerprints-abc/README.md", b"waybill-fixture");
-        for (name, bytes) in files {
-            add(&format!("waybill-fingerprints-abc/libraries/{name}"), bytes);
+        add("waybill-fingerprints-abc/observations/index.json", b"{}");
+        for (dir, files) in dirs {
+            for (name, bytes) in *files {
+                add(&format!("waybill-fingerprints-abc/{dir}/{name}"), bytes);
+            }
         }
         let raw = tar.into_inner().unwrap();
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
@@ -193,8 +331,20 @@ pub(crate) mod tests {
         assert_eq!(c, Commit { sha: sha.clone(), date: Some("2026-12-01T00:00:00Z".into()) });
         assert!(matches!(commit(&ep, Some("abcd")), Err(CorpusFetchError::UnknownCommit(r)) if r == "abcd"));
         assert!(matches!(commit(&ep, Some("../x")), Err(CorpusFetchError::NotACommit(_))));
-        let files = libraries(&ep, &sha).unwrap();
-        assert_eq!(files.keys().collect::<Vec<_>>(), ["index.json"], "only libraries/ is read");
-        assert!(matches!(libraries(&ep, &"2".repeat(40)), Err(CorpusFetchError::UnknownCommit(_))));
+        let files = corpus_files(&ep, &sha).unwrap();
+        assert_eq!(files.libraries.keys().collect::<Vec<_>>(), ["index.json"], "only libraries/ is read");
+        assert_eq!(files.symbols, None, "a commit with no symbols/");
+        assert!(matches!(corpus_files(&ep, &"2".repeat(40)), Err(CorpusFetchError::UnknownCommit(_))));
+    }
+
+    #[test]
+    fn s1965_symbols_come_with_libraries_and_observations_never() {
+        let body = archive_dirs(&[
+            ("libraries", &[("index.json", b"{}")]),
+            ("symbols", &[("index.json", b"{}"), ("zlib.json", b"{}")]),
+        ]);
+        let files = corpus_from_tarball(&body).unwrap();
+        assert_eq!(files.libraries.keys().collect::<Vec<_>>(), ["index.json"]);
+        assert_eq!(files.symbols.unwrap().keys().collect::<Vec<_>>(), ["index.json", "zlib.json"]);
     }
 }

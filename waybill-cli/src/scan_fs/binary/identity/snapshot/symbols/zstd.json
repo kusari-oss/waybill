@@ -1,0 +1,76 @@
+{
+ "slug": "zstd",
+ "names": [
+  "libzstd",
+  "zstd"
+ ],
+ "symbols": [
+  {
+   "file": "libzstd",
+   "defined": [
+    "ZSTD_compress",
+    "ZSTD_compressStream2",
+    "ZSTD_createCCtx",
+    "ZSTD_createDCtx",
+    "ZSTD_decompress",
+    "ZSTD_decompressStream",
+    "ZSTD_freeCCtx",
+    "ZSTD_freeDCtx",
+    "ZSTD_getErrorName",
+    "ZSTD_getFrameContentSize",
+    "ZSTD_isError",
+    "ZSTD_versionNumber"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled zstd",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "lib/zstd.h",
+     "project": "zstd",
+     "sha256": "9b4bc8245565c98ccfc61c07749928b57e7c0f6fddb0530c4f6aa1971893d88b",
+     "tag": "v1.5.7"
+    }
+   },
+   "builds": [
+    {
+     "version": "1.3.1+dfsg",
+     "package": "xenial libzstd1 1.3.1+dfsg-1~ubuntu0.16.04.1",
+     "sha256": "50a77e5830b3997f91f138f970caf930c5df3787d714ad7c1aae198b0abb3662",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "1.4.8+dfsg",
+     "package": "bullseye libzstd1 1.4.8+dfsg-2.1",
+     "sha256": "96200194950e60c3cee9aed6aea014c7eeec1260212ea2e3cbd4c9f97dd1ab8f",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "1.5.5+dfsg2",
+     "package": "usr-lib libzstd1 1.5.5+dfsg2-2build1.1",
+     "sha256": "0a2128bc10841fb29e76d08d945864dfb0b6a66da5df6df5d8299197439e54bb",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "1.5.7+dfsg",
+     "package": "postgres16 libzstd1 1.5.7+dfsg-1",
+     "sha256": "27f07c9a49c2c956bcfb64cd4712976586a66facbf15fc7f09bc37413b5f2b21",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "1.6.0",
+     "package": "brew-cellar zstd 1.6.0",
+     "sha256": "881d3df22f418941f289dc289ddbb9f4b1799542e1862aa391b31d230d9f208c",
+     "format": "macho",
+     "identity": "keg"
+    }
+   ]
+  }
+ ]
+}

@@ -67,8 +67,9 @@ pub enum Mode {
     /// `--no-deep-hash --format cyclonedx-json --format spdx-2.3-json
     /// --format spdx-3-json` — the "release-representative" combination.
     NoDeepHashPlusTripleFormat,
-    /// `--fingerprints-corpus <cache>` — measures the fingerprint
-    /// matching cost against the m108 corpus.
+    /// Retired by spec 1965: `--fingerprints-corpus` has no effect, and the
+    /// symbol sets are always read. The pinned fixture manifest still lists
+    /// it, so it is parsed and never run (`matrix::enumerate` skips it).
     FingerprintsCorpus,
 }
 
@@ -143,8 +144,6 @@ pub enum ExitStatus {
     Success,
     /// Per-fixture 5-minute timeout hit on any sample (Q3).
     Timeout,
-    /// Fingerprint-corpus mode with cache miss / network flake.
-    CorpusUnreachable,
     /// `waybill` CLI returned non-zero.
     NonZeroExitCode,
     /// Output CycloneDX / SPDX JSON failed to parse.
@@ -564,10 +563,6 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&ExitStatus::Timeout).unwrap(),
             "\"timeout\""
-        );
-        assert_eq!(
-            serde_json::to_string(&ExitStatus::CorpusUnreachable).unwrap(),
-            "\"corpus-unreachable\""
         );
         assert_eq!(
             serde_json::to_string(&ExitStatus::NonZeroExitCode).unwrap(),

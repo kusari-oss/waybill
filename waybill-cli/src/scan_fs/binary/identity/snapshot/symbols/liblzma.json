@@ -1,0 +1,79 @@
+{
+ "slug": "liblzma",
+ "symbols": [
+  {
+   "file": "liblzma",
+   "defined": [
+    "lzma_alone_decoder",
+    "lzma_auto_decoder",
+    "lzma_code",
+    "lzma_crc32",
+    "lzma_crc64",
+    "lzma_easy_buffer_encode",
+    "lzma_easy_encoder",
+    "lzma_end",
+    "lzma_stream_buffer_decode",
+    "lzma_stream_decoder",
+    "lzma_version_number",
+    "lzma_version_string"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled liblzma",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "src/liblzma/liblzma_linux.map",
+     "project": "xz",
+     "sha256": "455ab61119ca5e219855116df838f749123df365bb1f65f611f381dfe1a8a95a",
+     "tag": "v5.8.1"
+    }
+   },
+   "builds": [
+    {
+     "version": "5.1.1alpha+20120614",
+     "package": "xenial liblzma5 5.1.1alpha+20120614-2ubuntu2",
+     "sha256": "0f59a1a9e0a369c403fa7fc3a5aa6fc92d3087bd9f9b9eb07da712f549553bbf",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "5.2.2",
+     "package": "stretch liblzma5 5.2.2-1.2+deb9u1",
+     "sha256": "9c0610aa48f2e2485f6df2f81752cfe9e88a4cbd64736eee323a022e96aced65",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "5.2.5",
+     "package": "bullseye liblzma5 5.2.5-2.1~deb11u2",
+     "sha256": "71bbfbe796af7ad52160cfa7083dc71cf84d92e8d2353a9aeabdc8dd8d874649",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "5.6.1+really5.4.5",
+     "package": "usr-lib liblzma5 5.6.1+really5.4.5-1ubuntu0.4",
+     "sha256": "26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "5.8.1",
+     "package": "postgres16 liblzma5 5.8.1-1+deb13u1",
+     "sha256": "01e05a4b5268805a10a2414a8904fb1fb45c60626dce53b5ea19c1d491049b99",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "5.8.5",
+     "package": "brew-cellar xz 5.8.5",
+     "sha256": "7a23e530908e3e1bfcc7502df155cef63f1816b69dae74ff6b70aff6957645fd",
+     "format": "macho",
+     "identity": "keg"
+    }
+   ]
+  }
+ ]
+}

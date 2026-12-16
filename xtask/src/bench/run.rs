@@ -17,8 +17,7 @@
 // - waybill CLI shape mirrors the m011 sbom-emission surface:
 //   `waybill sbom scan --path <fixture> [--no-deep-hash]
 //     --format cyclonedx-json --output <cdx> [--format spdx-2.3-json
-//     --output <spdx2>] [--format spdx-3-json --output <spdx3>]
-//     [--fingerprints-corpus <path>]`.
+//     --output <spdx2>] [--format spdx-3-json --output <spdx3>]`.
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -48,11 +47,6 @@ pub struct RunConfig {
     /// child is SIGKILLed and the sample's `exit_status` becomes
     /// `Timeout`. Q3 default: 5 minutes.
     pub per_fixture_timeout: Duration,
-    /// Optional path to the fingerprints-corpus cache used by the
-    /// `FingerprintsCorpus` mode (`--fingerprints-corpus <path>`).
-    /// `None` means the corpus is unreachable → those modes emit
-    /// `ExitStatus::CorpusUnreachable` per spec Assumption 9.
-    pub fingerprints_corpus: Option<PathBuf>,
     /// waybill commit SHA — output of `git rev-parse HEAD` in the
     /// waybill main-repo working tree at run start. Non-empty 40-char
     /// lowercase hex per V4.
@@ -82,13 +76,6 @@ pub fn run_one_fixture(
     mode: Mode,
     cfg: &RunConfig,
 ) -> Result<BenchResult, Box<dyn Error>> {
-    // Handle FingerprintsCorpus with an unreachable corpus explicitly
-    // per spec Assumption 9 — synthesize a Result, don't attempt to
-    // spawn waybill without the flag.
-    if matches!(mode, Mode::FingerprintsCorpus) && cfg.fingerprints_corpus.is_none() {
-        return Ok(unreachable_corpus_result(fixture, mode, cfg));
-    }
-
     let target = cfg.fixtures_dir.join(&fixture.path);
     let scratch = tempfile::tempdir()?;
 
@@ -215,17 +202,6 @@ fn build_waybill_cmd(
         out_paths.push(cdx);
     }
 
-    if matches!(mode, Mode::FingerprintsCorpus) {
-        if let Some(corpus) = &cfg.fingerprints_corpus {
-            // #1838: `--fingerprints-corpus` is a switch and takes no
-            // value; the cache it reads is named by the environment. Under
-            // `--offline` waybill loads the corpus from that cache and
-            // never fetches.
-            c.arg("--fingerprints-corpus");
-            c.env("WAYBILL_FINGERPRINTS_CACHE_DIR", corpus);
-        }
-    }
-
     (c, out_paths)
 }
 
@@ -258,25 +234,6 @@ fn aggregate_output_metadata(paths: &[PathBuf]) -> (u64, u64) {
 fn median_of_5(mut samples: [u64; 5]) -> u64 {
     samples.sort_unstable();
     samples[2]
-}
-
-/// Synthesize a "corpus unreachable" Result without spawning waybill.
-/// The wall-clock and RSS dimensions are zero; exit_status is
-/// `CorpusUnreachable`. V3 (median == sorted[2]) still holds because
-/// all-zero samples produce a zero median.
-fn unreachable_corpus_result(fixture: &Fixture, mode: Mode, cfg: &RunConfig) -> BenchResult {
-    BenchResult {
-        fixture_name: fixture.name.clone(),
-        mode,
-        median_wall_clock_ms: 0,
-        max_rss_kb: 0,
-        output_bytes: 0,
-        component_count: 0,
-        exit_status: ExitStatus::CorpusUnreachable,
-        waybill_commit_sha: cfg.waybill_sha.clone(),
-        fixture_sha: cfg.fixture_sha.clone(),
-        raw_samples_ms: [0; 5],
-    }
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -448,7 +405,6 @@ mod tests {
             fixtures_dir: PathBuf::from("/tmp/fixtures"),
             waybill_bin: PathBuf::from("waybill"),
             per_fixture_timeout: Duration::from_secs(300),
-            fingerprints_corpus: None,
             waybill_sha: "0000000000000000000000000000000000000000".into(),
             fixture_sha: "1111111111111111111111111111111111111111".into(),
         }
@@ -545,47 +501,6 @@ mod tests {
         assert_eq!(outs.len(), 3);
         let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
         assert!(args.contains(&"--no-deep-hash"));
-    }
-
-    #[test]
-    fn build_waybill_cmd_fingerprints_corpus_wires_flag_when_set() {
-        let f = stub_fixture("bins", FixtureKind::BinarySet, "x");
-        let mut cfg = stub_cfg();
-        cfg.fingerprints_corpus = Some(PathBuf::from("/tmp/corpus"));
-        let target = PathBuf::from("/x");
-        let scratch = PathBuf::from("/tmp/s");
-        let (cmd, _) = build_waybill_cmd(&f, Mode::FingerprintsCorpus, &cfg, &target, &scratch);
-        let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
-        // #1838: the flag is a switch. The cache directory must not be an
-        // argument (waybill rejects it as unexpected); it goes in the
-        // environment. `waybill-cli/tests/fingerprints_env_flags.rs` holds
-        // waybill's side of this contract.
-        assert!(args.contains(&"--fingerprints-corpus"));
-        assert!(!args.contains(&"/tmp/corpus"), "{args:?}");
-        let cache = cmd
-            .get_envs()
-            .find(|(k, _)| *k == "WAYBILL_FINGERPRINTS_CACHE_DIR")
-            .and_then(|(_, v)| v)
-            .map(|v| v.to_str().unwrap().to_string());
-        assert_eq!(cache.as_deref(), Some("/tmp/corpus"));
-        // No other mode names a cache or turns the corpus on.
-        let (plain, _) = build_waybill_cmd(&f, Mode::Default, &cfg, &target, &scratch);
-        assert!(!plain.get_args().any(|a| a == "--fingerprints-corpus"));
-        assert!(!plain.get_envs().any(|(k, _)| k == "WAYBILL_FINGERPRINTS_CACHE_DIR"));
-    }
-
-    #[test]
-    fn run_one_fixture_fingerprints_corpus_unreachable_synthesizes_result() {
-        // Corpus is None → should synthesize a CorpusUnreachable
-        // Result without ever attempting to spawn waybill.
-        let f = stub_fixture("bins", FixtureKind::BinarySet, "x");
-        let cfg = stub_cfg(); // fingerprints_corpus is None
-        let r = run_one_fixture(&f, Mode::FingerprintsCorpus, &cfg).unwrap();
-        assert_eq!(r.exit_status, ExitStatus::CorpusUnreachable);
-        assert_eq!(r.median_wall_clock_ms, 0);
-        assert_eq!(r.raw_samples_ms, [0, 0, 0, 0, 0]);
-        assert_eq!(r.fixture_name, "bins");
-        assert_eq!(r.mode, Mode::FingerprintsCorpus);
     }
 
     #[test]

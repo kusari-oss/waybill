@@ -1,0 +1,57 @@
+{
+ "slug": "gnutls",
+ "symbols": [
+  {
+   "file": "libgnutls",
+   "defined": [
+    "gnutls_credentials_set",
+    "gnutls_deinit",
+    "gnutls_global_deinit",
+    "gnutls_global_init",
+    "gnutls_handshake",
+    "gnutls_init",
+    "gnutls_record_recv",
+    "gnutls_record_send",
+    "gnutls_session_set_ptr",
+    "gnutls_set_default_priority"
+   ],
+   "min_share": 0.8,
+   "curated": {
+    "record": "built-in gnutls",
+    "waybill_file": "symbol_fingerprint.rs",
+    "waybill_file_sha256": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248",
+    "required": 8
+   },
+   "builds": [
+    {
+     "version": "3.7.1",
+     "package": "bullseye libgnutls30 3.7.1-5+deb11u10",
+     "sha256": "1b1af3298ef3f861119a767f7a64e3a33a2f212c9b39613f437328b4fbf7dbc4",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "3.8.14",
+     "package": "brew-cellar gnutls 3.8.14",
+     "sha256": "94e2ed2e2a6f0978802007408d6492532172114e8cd98de923385f8b00c434ca",
+     "format": "macho",
+     "identity": "keg"
+    },
+    {
+     "version": "3.8.3",
+     "package": "usr-lib libgnutls30t64 3.8.3-1.1ubuntu3.6",
+     "sha256": "ddbae2995750875c07bc218d12a062d73f8250678f54dedda7e9be5068781c98",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "3.8.9",
+     "package": "postgres16 libgnutls30t64 3.8.9-3+deb13u4",
+     "sha256": "4b14edde42e7cbeefd8a6d88d035e096f2e6412a535388bb1d073a1c196e2822",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

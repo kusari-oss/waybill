@@ -1,0 +1,75 @@
+{
+ "slug": "libblkid",
+ "names": [
+  "blkid"
+ ],
+ "symbols": [
+  {
+   "file": "libblkid",
+   "defined": [
+    "blkid_do_probe",
+    "blkid_do_safeprobe",
+    "blkid_evaluate_tag",
+    "blkid_free_probe",
+    "blkid_get_cache",
+    "blkid_get_tag_value",
+    "blkid_new_probe",
+    "blkid_new_probe_from_filename",
+    "blkid_probe_enable_superblocks",
+    "blkid_probe_lookup_value",
+    "blkid_probe_set_device",
+    "blkid_put_cache"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled libblkid",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "libblkid/src/libblkid.sym",
+     "project": "util-linux",
+     "sha256": "60fcb2499e88decf1d8b13dc48e43555ebb161c76f3e98c232b4a248f0b705d9",
+     "tag": "v2.41"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.27.1",
+     "package": "xenial libblkid1 2.27.1-6ubuntu3.10",
+     "sha256": "309f86e189ed267eaac642b0ff6b7854883b1b0fe984f76eba319ef12560d0f9",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.29.2",
+     "package": "stretch libblkid1 2.29.2-1+deb9u1",
+     "sha256": "95780e2f163855c81b56c94c3e40266d7d1b9cfaa472b0d7d252e90d9b6c3a23",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.36.1",
+     "package": "bullseye libblkid1 2.36.1-8+deb11u2",
+     "sha256": "c97507f0e64225444c7b68d525e8f5f3c4066aba13bf5a3bb174890caf1c77b7",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.39.3",
+     "package": "usr-lib libblkid1 2.39.3-9ubuntu6.6",
+     "sha256": "9c3860ffab5422410ff9e073d3e82267f00bc68ff1248cbb191640ee2ff045bc",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "2.41",
+     "package": "postgres16 libblkid1 2.41-5",
+     "sha256": "23247e0f669d5cfe0ad0deeeabfb90ee8163a6163508e88bf04715c9a41174c9",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

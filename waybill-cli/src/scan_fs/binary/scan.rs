@@ -363,14 +363,26 @@ pub(super) fn scan_binary_with(path: &Path, bytes: &[u8], catalog: &super::ident
         Vec::new()
     };
 
-    // Spec 1685 (research R3): the `.dynsym` names this ELF file defines,
-    // for the bundled-library fingerprints (FR-012). ELF only: since spec
-    // 1688 that is exactly `symbol_names` on ELF.
-    let defined_symbols: Vec<String> = if class == BinaryClass::Elf {
-        symbol_names.clone()
-    } else {
-        Vec::new()
-    };
+    // Spec 1965 (FR-007, research R5): the ELF `.symtab` global and weak
+    // definitions, for the identity corpus's symbol sets. Local symbols
+    // (every static function of an unstripped program) are never counted.
+    // Read for every ELF, with no gate: T013 measured the cost
+    // (specs/1965-fingerprint-symbol-engine/measurements/symtab-cost.md).
+    let symtab_defined: Vec<String> =
+        if class == BinaryClass::Elf {
+            use object::Object;
+            use object::ObjectSymbol;
+            let mut v: Vec<String> = file
+                .symbols()
+                .filter(|s| !s.is_undefined() && !s.is_local())
+                .filter_map(|s| s.name().ok().filter(|n| !n.is_empty()).map(str::to_string))
+                .collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        } else {
+            Vec::new()
+        };
 
     // Spec 1644 FR-003 (research R3): the anchor symbols this binary
     // DEFINES; a program that merely links liblzma must not anchor it.
@@ -565,7 +577,7 @@ pub(super) fn scan_binary_with(path: &Path, bytes: &[u8], catalog: &super::ident
         string_region,
         packer: packer_kind,
         symbol_names,
-        defined_symbols,
+        symtab_defined,
         anchor_symbols,
         runner_imports,
         runner_defined,
@@ -773,7 +785,7 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         packer: packer::detect(bytes),
         // Fat Mach-O has no `.dynsym`; symbol fingerprinting is ELF-only in v1.
         symbol_names: Vec::new(),
-        defined_symbols: Vec::new(),
+        symtab_defined: Vec::new(),
         // Spec 1644: fat Mach-O symbols are not read (as `symbol_names`), so
         // liblzma in a fat binary has no anchor and gets no version.
         anchor_symbols: Vec::new(),

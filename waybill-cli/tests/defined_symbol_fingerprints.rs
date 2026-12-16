@@ -30,10 +30,6 @@ const LIBCURL: [&str; 10] = [
     "curl_easy_init", "curl_easy_setopt", "curl_easy_perform", "curl_easy_cleanup", "curl_easy_getinfo", "curl_multi_init",
     "curl_multi_add_handle", "curl_global_init", "curl_version", "curl_slist_append",
 ];
-const OPENSSL: [&str; 10] = [
-    "OPENSSL_init_ssl", "OPENSSL_init_crypto", "SSL_CTX_new", "SSL_library_init", "EVP_DigestInit_ex", "EVP_EncryptInit_ex",
-    "RSA_new", "BN_new", "X509_new", "ERR_get_error",
-];
 const PCRE2: [&str; 10] = [
     "pcre2_compile_8", "pcre2_match_8", "pcre2_match_data_create_8", "pcre2_substring_get_byname_8",
     "pcre2_substring_get_bynumber_8", "pcre2_get_ovector_pointer_8", "pcre2_code_free_8", "pcre2_match_data_free_8",
@@ -149,8 +145,9 @@ fn s1688_us1_macho_imports_only_are_not_identified() {
         ("lib/libwaybill-fixture-user.dylib", macho_dylib_with_symbols(b"waybill-fixture\0", &[], &LIBCURL)),
         ("lib/libwaybill-fixture-curl.dylib", macho_dylib_with_symbols(b"waybill-fixture\0", &LIBCURL, &[])),
     ]);
-    assert!(identified(&docs, "libcurl", "libwaybill-fixture-curl.dylib"), "control: the dylib defining libcurl's API");
-    assert!(!identified(&docs, "libcurl", "libwaybill-fixture-user.dylib"), "a dylib importing libcurl's API does not contain it");
+    // Spec 1965 (Decision 4): the library is named `curl`.
+    assert!(identified(&docs, "curl", "libwaybill-fixture-curl.dylib"), "control: the dylib defining libcurl's API");
+    assert!(!identified(&docs, "curl", "libwaybill-fixture-user.dylib"), "a dylib importing libcurl's API does not contain it");
 }
 
 /// FR-005: losing the identification changes nothing else. A program that
@@ -198,11 +195,13 @@ fn s1688_us1_linkage_edges_are_unchanged() {
 fn s1688_us2_defined_copies_are_identified_in_every_format() {
     let docs = scan(&[
         ("lib/libwaybill-fixture-z.so.1", elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", &ZLIB, &[])),
-        ("lib/libwaybill-fixture-ssl.dylib", macho_dylib_with_symbols(b"waybill-fixture\0", &OPENSSL, &[])),
+        // Spec 1965: sqlite, not OpenSSL. The retired shared `openssl`
+        // record's 10 symbols are not OpenSSL's own set (User Story 1).
+        ("lib/libwaybill-fixture-sql.dylib", macho_dylib_with_symbols(b"waybill-fixture\0", &SQLITE, &[])),
         ("bin/waybill-fixture-pcre2.dll", pe_dll_with_exports(&PCRE2)),
     ]);
     assert_eq!(matched(&docs, "zlib", "libwaybill-fixture-z.so.1").as_deref(), Some("10/10"));
-    assert_eq!(matched(&docs, "openssl", "libwaybill-fixture-ssl.dylib").as_deref(), Some("10/10"));
+    assert_eq!(matched(&docs, "sqlite", "libwaybill-fixture-sql.dylib").as_deref(), Some("10/10"));
     assert_eq!(matched(&docs, "pcre2", "waybill-fixture-pcre2.dll").as_deref(), Some("10/10"));
 }
 
@@ -231,121 +230,4 @@ fn s1688_us2_corroboration_counts_defined_symbols() {
     };
     assert_eq!(annotation(9), [Some("9/10".to_string())]);
     assert_eq!(annotation(7), [None]);
-}
-
-// ---------------------------------------------------------------------
-// US2, FR-006: the external corpus follows the same rule
-// ---------------------------------------------------------------------
-
-const FIXTURE_REV: &str = "1688168816881688168816881688168816881688";
-
-fn fixture_symbols() -> Vec<String> {
-    (0..10).map(|i| format!("waybill_fixture_fp_{i}")).collect()
-}
-
-/// A cache holding the given records at `FIXTURE_REV`, as
-/// `fingerprints_v2_e2e.rs` lays it out: `<cache>/<rev>/corpus/index.json`
-/// plus one file per record.
-fn corpus_cache(records: &[(&str, String)]) -> tempfile::TempDir {
-    let cache = tempfile::tempdir().unwrap();
-    let dir = cache.path().join(FIXTURE_REV).join("corpus");
-    std::fs::create_dir_all(&dir).unwrap();
-    let mut entries = Vec::new();
-    for (library, body) in records {
-        let file = format!("{library}.json");
-        std::fs::write(dir.join(&file), body).unwrap();
-        entries.push(serde_json::json!({"library": library, "path": file}));
-    }
-    std::fs::write(dir.join("index.json"), serde_json::json!({"version": 1, "entries": entries}).to_string()).unwrap();
-    cache
-}
-
-fn v1_record(library: &str) -> String {
-    serde_json::json!({
-        "library": library,
-        "target_purl": format!("pkg:generic/{library}"),
-        "symbols": fixture_symbols(),
-        "min_symbols": 8,
-        "version_hint": null,
-        "notes": "spec 1688 fixture"
-    })
-    .to_string()
-}
-
-fn v2_record(name: &str) -> String {
-    serde_json::json!({
-        "id": format!("{name}-test-fixture"),
-        "purl": format!("pkg:test/waybill-fixture/{name}@v2-0.1.0"),
-        "version_range": "v2-0.1.0",
-        "indicators": {"exported_symbols": {
-            "type": "symbol-set", "required": fixture_symbols(), "min_match": 8, "confidence_baseline": 0.70
-        }},
-        "provenance": {
-            "tier": "manual-curation",
-            "extracted_from": "https://example.com/waybill-1688-fixture",
-            "extracted_from_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-            "extraction_toolchain": "waybill-1688-fixture-test",
-            "extracted_at": "2026-12-04T00:00:00Z"
-        },
-        "schema_version": 2
-    })
-    .to_string()
-}
-
-fn scan_with_corpus(files: &[(&str, Vec<u8>)], cache: &Path) -> Docs {
-    scan_tree(
-        files,
-        &["--fingerprints-corpus"],
-        &[("WAYBILL_FINGERPRINTS_CACHE_DIR", cache)],
-        &[("WAYBILL_FINGERPRINTS_REV", FIXTURE_REV)],
-    )
-}
-
-fn corpus_files() -> Vec<(&'static str, Vec<u8>)> {
-    let syms = fixture_symbols();
-    vec![
-        ("lib/libwaybill-fixture-defines.so", elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", &refs(&syms), &[])),
-        ("lib/libwaybill-fixture-imports.so", elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", &[], &refs(&syms))),
-    ]
-}
-
-#[test]
-fn s1688_us2_corpus_v1_records_count_defined_symbols() {
-    let cache = corpus_cache(&[("waybill-fixture-fplib", v1_record("waybill-fixture-fplib"))]);
-    let docs = scan_with_corpus(&corpus_files(), cache.path());
-    let defines = holders(&docs, "pkg:generic/waybill-fixture-fplib", "libwaybill-fixture-defines.so");
-    assert!(!defines.is_empty(), "control: the file defining the record's symbols. stderr: {}", docs.stderr);
-    assert!(prop(defines[0], "waybill:fingerprint-corpus-sha").is_some());
-    assert!(holders(&docs, "pkg:generic/waybill-fixture-fplib", "libwaybill-fixture-imports.so").is_empty());
-}
-
-/// Two v1 records sharing their symbols (the also-matched path): both are
-/// evaluated on defined symbols, so the importing file matches neither.
-#[test]
-fn s1688_us2_corpus_also_matched_counts_defined_symbols() {
-    let cache = corpus_cache(&[
-        ("waybill-fixture-fpa", v1_record("waybill-fixture-fpa")),
-        ("waybill-fixture-fpb", v1_record("waybill-fixture-fpb")),
-    ]);
-    let docs = scan_with_corpus(&corpus_files(), cache.path());
-    let either = |file: &str| {
-        holders(&docs, "pkg:generic/waybill-fixture-fpa", file).len() + holders(&docs, "pkg:generic/waybill-fixture-fpb", file).len()
-    };
-    assert!(either("libwaybill-fixture-defines.so") > 0, "control. stderr: {}", docs.stderr);
-    assert_eq!(either("libwaybill-fixture-imports.so"), 0);
-}
-
-#[test]
-fn s1688_us2_corpus_v2_records_count_defined_symbols() {
-    let cache = corpus_cache(&[("waybill-fixture-fpv2", v2_record("waybill-fixture-fpv2"))]);
-    let docs = scan_with_corpus(&corpus_files(), cache.path());
-    let v2 = |file: &str| -> usize {
-        components(&docs.cdx)
-            .into_iter()
-            .filter(|c| c["purl"].as_str().is_some_and(|p| p.contains("waybill-fixture-fpv2")))
-            .filter(|c| source_files(c).iter().any(|f| f.ends_with(file)))
-            .count()
-    };
-    assert!(v2("libwaybill-fixture-defines.so") > 0, "control: the v2 record matches the defining file. stderr: {}", docs.stderr);
-    assert_eq!(v2("libwaybill-fixture-imports.so"), 0);
 }

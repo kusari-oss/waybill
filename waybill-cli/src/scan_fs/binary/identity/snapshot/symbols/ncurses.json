@@ -1,0 +1,88 @@
+{
+ "slug": "ncurses",
+ "symbols": [
+  {
+   "file": "libncurses",
+   "defined": [
+    "delwin",
+    "endwin",
+    "init_pair",
+    "initscr",
+    "newwin",
+    "start_color",
+    "waddch",
+    "waddnstr",
+    "wgetch",
+    "wmove",
+    "wrefresh"
+   ],
+   "min_share": 0.5454,
+   "curated": {
+    "record": "bundled ncurses",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "package/ncursesw.map",
+     "project": "ncurses",
+     "sha256": "a5069526f07e0db38301bc3c16774ecb9bdc18ffe302aafd9bbcbd061c7d269b",
+     "tag": "v6_5"
+    }
+   },
+   "builds": [
+    {
+     "version": "6.4+20240113",
+     "package": "usr-lib libncurses6 6.4+20240113-1ubuntu2.2",
+     "sha256": "4f913f7e53348b701ea61fbf330f430967596570b1a3e16c70bab3d989d652c2",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  },
+  {
+   "file": "libncursesw",
+   "defined": [
+    "delwin",
+    "endwin",
+    "init_pair",
+    "initscr",
+    "newwin",
+    "start_color",
+    "waddch",
+    "waddnstr",
+    "wgetch",
+    "wmove",
+    "wrefresh"
+   ],
+   "min_share": 0.5454,
+   "curated": {
+    "record": "bundled ncurses",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "package/ncursesw.map",
+     "project": "ncurses",
+     "sha256": "a5069526f07e0db38301bc3c16774ecb9bdc18ffe302aafd9bbcbd061c7d269b",
+     "tag": "v6_5"
+    }
+   },
+   "builds": [
+    {
+     "version": "6.4+20240113",
+     "package": "usr-lib libncursesw6 6.4+20240113-1ubuntu2.2",
+     "sha256": "b552c698f9f5c7ff8a6f7c11d8595a0d3e6dc3eaf483843895ec76f418080dfb",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "6.5+20250216",
+     "package": "postgres16 libncursesw6 6.5+20250216-2",
+     "sha256": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

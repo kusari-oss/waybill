@@ -1,0 +1,54 @@
+{
+ "slug": "libelf",
+ "names": [
+  "libelf"
+ ],
+ "symbols": [
+  {
+   "file": "libelf",
+   "defined": [
+    "elf_begin",
+    "elf_end",
+    "elf_errmsg",
+    "elf_errno",
+    "elf_getdata",
+    "elf_getshdrstrndx",
+    "elf_kind",
+    "elf_nextscn",
+    "elf_strptr",
+    "elf_version",
+    "gelf_getehdr",
+    "gelf_getshdr"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled libelf",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "libelf/libelf.map",
+     "project": "elfutils",
+     "sha256": "4cb6fd8960e72705a700b6cb36bfc2ac00db505777af7cf4a6bc9411f59043cd",
+     "tag": "elfutils-0.193"
+    }
+   },
+   "builds": [
+    {
+     "version": "0.168",
+     "package": "stretch libelf1 0.168-1+deb9u1",
+     "sha256": "7048d6d1a02ef6462e0e781721ab6e7612503a29682f6e259aecc3e27967c0b2",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "0.190",
+     "package": "usr-lib libelf1t64 0.190-1.1ubuntu0.2",
+     "sha256": "0c8efd477d82b230c5be54dba6f881dfa8396ae629c6f56e599b3db34909ba25",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}
