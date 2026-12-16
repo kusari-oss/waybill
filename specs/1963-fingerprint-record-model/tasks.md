@@ -152,7 +152,7 @@ description: "Tasks for spec 1963: fingerprint records, an investigation"
   - ending with the attribution line, with the measurement half only if every number quoted was executed.
 - [X] T020 Check `design.md` against `contracts/design-note.md` and SC-001–SC-004: 6 case rows, 9 disposition rows, 29 migration rows, 5 decisions. Every number must cite a file under `measurements/`, and every prediction must be labelled. Then confirm SC-006: `git diff --stat main -- waybill-cli waybill-common Cargo.toml Cargo.lock` is empty, so the gate and the corpus run are not needed.
 - [X] T021 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks. Then run `cargo nextest run --test release_gates`, the one suite that reads `CLAUDE.md` (analysis G1). The full gate is not run when no source changes (spec Constraints); the PR says so.
-- [ ] T022 Push, and open the PR (`Refs #1832`), ending with the attribution line.
+- [X] T022 Push, and open the PR (`Refs #1832`), ending with the attribution line.
 
 ## Dependencies
 
