@@ -10,9 +10,46 @@
 
 use std::collections::HashSet;
 
+use serde::{Deserialize, Serialize};
 use waybill_common::types::purl::encode_purl_segment;
 
 use super::identity::IdentityCatalog;
+
+/// Spec 1966 (#1999 slice 3): the internal annotation stating what a file's
+/// symbols concluded and on what evidence. No emitter writes it as such; the
+/// CycloneDX builder writes it natively, as the `binary-analysis` identity
+/// method's value (contract `output.md`).
+pub(crate) const SYMBOL_EVIDENCE_KEY: &str = "waybill:symbol-evidence";
+
+/// Spec 1966 (C335): a versionless symbol identification's version range,
+/// from the identity corpus's `versions` (`identity::symbols::VersionRange`).
+pub(crate) const VERSION_RANGE_KEY: &str = "waybill:version-range";
+
+/// The value of [`SYMBOL_EVIDENCE_KEY`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SymbolEvidence {
+    /// The library's slug.
+    pub(crate) library: String,
+    /// The reached set's library file (`libcrypto`).
+    pub(crate) file: String,
+    pub(crate) matched: usize,
+    pub(crate) total: usize,
+}
+
+impl SymbolEvidence {
+    /// The identity method's value: `defines M of the T symbols in the
+    /// <file> set of pkg:generic/<library>`.
+    pub(crate) fn text(&self) -> String {
+        format!(
+            "defines {} of the {} symbols in the {} set of pkg:generic/{}",
+            self.matched,
+            self.total,
+            self.file,
+            encode_purl_segment(&self.library)
+        )
+    }
+}
 
 /// One library a file's symbols identify.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,10 +60,31 @@ pub(crate) struct SymbolMatch {
     /// the file defines, and how many it has (C283).
     pub(crate) matched_count: usize,
     pub(crate) total_count: usize,
+    /// Spec 1966: that set's library file.
+    pub(crate) file: String,
     /// `pkg:generic/<slug>`.
     pub(crate) target_purl: String,
     /// The local source the set came from (C333); `None` for the corpus.
     pub(crate) origin: Option<String>,
+    /// Spec 1966: the range the library's series place the file in, when it
+    /// has series for a set the file reached.
+    pub(crate) version_range: Option<super::identity::symbols::VersionRange>,
+    /// The library has series for a reached set, and they placed the file
+    /// nowhere a range could state (counted `ranges_declined`).
+    pub(crate) range_declined: bool,
+}
+
+impl SymbolMatch {
+    /// The internal annotation's value (spec 1966).
+    pub(crate) fn evidence(&self) -> serde_json::Value {
+        serde_json::to_value(SymbolEvidence {
+            library: self.library.clone(),
+            file: self.file.clone(),
+            matched: self.matched_count,
+            total: self.total_count,
+        })
+        .unwrap_or(serde_json::Value::Null)
+    }
 }
 
 /// The libraries `defined` (the file's own definitions: `symbol_names`
@@ -39,25 +97,40 @@ pub(crate) fn match_symbols(names: &[String], symtab: &[String], catalog: &Ident
     let mut out = Vec::new();
     for lib in catalog.symbol_libraries() {
         // The reached set with the highest share; a tie keeps the first.
-        let mut best: Option<(usize, usize)> = None;
+        let mut best: Option<(usize, usize, &str)> = None;
+        let mut reached: Vec<&str> = Vec::new();
         for set in &lib.sets {
             let count = set.defined.iter().filter(|s| defined.contains(s.as_str())).count();
             if !set.reaches(count) {
                 continue;
             }
+            reached.push(set.file.as_str());
             let total = set.defined.len();
-            let better = best.is_none_or(|(m, t)| count * t > m * total);
+            let better = best.is_none_or(|(m, t, _)| count * t > m * total);
             if better {
-                best = Some((count, total));
+                best = Some((count, total, set.file.as_str()));
             }
         }
-        if let Some((matched_count, total_count)) = best {
+        if let Some((matched_count, total_count, file)) = best {
+            // Spec 1966: series for a set the file reached place it.
+            let (version_range, range_declined) =
+                match lib.versions.as_ref().filter(|v| reached.contains(&v.file.as_str())) {
+                    Some(t) => {
+                        let r = t.range(&defined);
+                        let declined = r.is_none();
+                        (r, declined)
+                    }
+                    None => (None, false),
+                };
             out.push(SymbolMatch {
                 library: lib.slug.clone(),
                 matched_count,
                 total_count,
+                file: file.to_string(),
                 target_purl: format!("pkg:generic/{}", encode_purl_segment(&lib.slug)),
                 origin: lib.origin.clone(),
+                version_range,
+                range_declined,
             });
         }
     }
@@ -136,6 +209,17 @@ mod tests {
         assert_eq!((got[0].matched_count, got[0].total_count), (2, 2), "2 of 2 beats 2 of 4");
         let tie = match_symbols(&v(&["a1", "a2", "a5"]), &[], &c);
         assert_eq!((tie[0].matched_count, tie[0].total_count), (2, 4), "2 of 4 and 1 of 2 tie; the first set is kept");
+    }
+
+    /// Spec 1966: the match names its set's file, and the evidence text has
+    /// the contract's form.
+    #[test]
+    fn s1966_the_match_names_its_set_and_states_the_evidence() {
+        let c = catalog(&[("waybill-fixture-a", &[(&["a1", "a2"], 1.0)])]);
+        let m = &match_symbols(&v(&["a1", "a2"]), &[], &c)[0];
+        assert_eq!(m.file, "libset0");
+        let e: SymbolEvidence = serde_json::from_value(m.evidence()).unwrap();
+        assert_eq!(e.text(), "defines 2 of the 2 symbols in the libset0 set of pkg:generic/waybill-fixture-a");
     }
 
     #[test]

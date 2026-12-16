@@ -4,12 +4,13 @@
 //! `libraries/`'s decoder, into [`LibrarySymbols`]; the matcher
 //! (`binary::symbol_match`) and the catalog see only the model.
 //!
-//! A file's `builds`, `curated` and `versions` are decoded and checked, and
-//! not kept: they are review data, and `versions` is slice 3's (FR-018).
+//! A file's `builds` and `curated` are decoded and checked, and not kept:
+//! they are review data. Its `versions` is kept as a [`SeriesTable`] (spec
+//! 1966, #1999 slice 3), the release series its symbols place a file in.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::decode::{decode_index, EntryError};
 
@@ -40,6 +41,171 @@ pub struct LibrarySymbols {
     /// with its `libraries/` entry's names by the catalog.
     pub names: Vec<String>,
     pub sets: Vec<SymbolSet>,
+    /// Spec 1966: the release series its symbols place a file in, when the
+    /// corpus has them (OpenSSL's `libcrypto` at `9aa3669`).
+    pub versions: Option<SeriesTable>,
+}
+
+/// Spec 1966 (data-model.md): a library's release series, in data order,
+/// from the corpus's `versions`. `tag` and `ledger_sha256` are review data,
+/// checked and not kept.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SeriesTable {
+    /// The set file the series describe (`libcrypto`).
+    pub file: String,
+    pub series: Vec<Series>,
+    /// Every symbol some series exports.
+    pub known: HashSet<String>,
+}
+
+/// One release series, `major.minor`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Series {
+    pub major: u32,
+    pub minor: u32,
+    /// Exported by this series and not by the one before (the first: all).
+    pub added: HashSet<String>,
+    /// Exported by this series: the previous series' set, plus `added`,
+    /// minus `removed`.
+    pub exported: HashSet<String>,
+}
+
+impl Series {
+    /// `major.minor`.
+    pub fn name(&self) -> String {
+        format!("{}.{}", self.major, self.minor)
+    }
+
+    fn bound(&self) -> String {
+        format!("{}.{}.0", self.major, self.minor)
+    }
+}
+
+/// Spec 1966: a file's version range, the value of `waybill:version-range`
+/// (C335). Keys serialize sorted: `evidence`, then `range`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersionRange {
+    pub evidence: String,
+    pub range: String,
+}
+
+impl VersionRange {
+    /// Spec 1966 (data-model.md): the span of two files' ranges, for a
+    /// component both files make up. Each bound is the wider of the two, and
+    /// open if either is; `None` when the span states nothing. The evidence
+    /// is both evidences' parts, sorted, de-duplicated, joined with `; `.
+    pub fn span(&self, other: &VersionRange) -> Option<VersionRange> {
+        let (a, b) = (bounds_of(&self.range)?, bounds_of(&other.range)?);
+        let lower = match (a.0, b.0) {
+            (Some(x), Some(y)) => Some(x.min(y)),
+            _ => None,
+        };
+        let upper = match (a.1, b.1) {
+            (Some(x), Some(y)) => Some(x.max(y)),
+            _ => None,
+        };
+        let mut parts = Vec::new();
+        if let Some((m, n)) = lower {
+            parts.push(format!(">={m}.{n}.0"));
+        }
+        if let Some((m, n)) = upper {
+            parts.push(format!("<{m}.{n}.0"));
+        }
+        if parts.is_empty() {
+            return None;
+        }
+        let mut evidence: Vec<&str> = self.evidence.split("; ").chain(other.evidence.split("; ")).collect();
+        evidence.sort_unstable();
+        evidence.dedup();
+        Some(VersionRange { evidence: evidence.join("; "), range: format!("vers:generic/{}", parts.join("|")) })
+    }
+}
+
+/// A series as `(major, minor)`.
+type SeriesKey = (u32, u32);
+
+/// The `(lower, upper)` bounds of a range this module wrote; `None` for
+/// anything else.
+fn bounds_of(range: &str) -> Option<(Option<SeriesKey>, Option<SeriesKey>)> {
+    let mut lower = None;
+    let mut upper = None;
+    for c in range.strip_prefix("vers:generic/")?.split('|') {
+        let (slot, v) = match (c.strip_prefix(">="), c.strip_prefix('<')) {
+            (Some(v), _) => (&mut lower, v),
+            (None, Some(v)) => (&mut upper, v),
+            _ => return None,
+        };
+        *slot = Some(series_name(v.strip_suffix(".0")?)?);
+    }
+    Some((lower, upper))
+}
+
+impl SeriesTable {
+    /// The series consistent with a file's definitions, as indexes in data
+    /// order (the corpus's rule): the file defines no symbol of `known` the
+    /// series lacks, and at least one symbol the series added.
+    pub fn consistent(&self, defined: &HashSet<&str>) -> Vec<usize> {
+        let in_known: Vec<&str> = defined.iter().copied().filter(|d| self.known.contains(*d)).collect();
+        self.series
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| in_known.iter().all(|d| s.exported.contains(*d)))
+            .filter(|(_, s)| defined.iter().any(|d| s.added.contains(*d)))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// The range covering the consistent series (research R4): from the
+    /// lowest's `X.Y.0` to the next series in the data after the highest. The
+    /// first series is open below and the last open above, so the range
+    /// holds for every build the data cannot tell apart. `None` when no
+    /// series is consistent, or when the range would state nothing.
+    pub fn range(&self, defined: &HashSet<&str>) -> Option<VersionRange> {
+        let consistent = self.consistent(defined);
+        let range = self.bounds(*consistent.first()?, *consistent.last()?)?;
+        let evidence = consistent
+            .iter()
+            .map(|&i| {
+                let s = &self.series[i];
+                let added = defined.iter().filter(|d| s.added.contains(**d)).count();
+                let lacks = self.known.len() - s.exported.len();
+                format!(
+                    "series {}: defines {} of the {} symbols it added, and none of the {} known symbols it lacks",
+                    s.name(),
+                    added,
+                    s.added.len(),
+                    lacks
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
+        Some(VersionRange { evidence, range })
+    }
+
+    /// The `vers` range from series `lo` to series `hi` (indexes): `>=` the
+    /// lowest's `X.Y.0` unless it is the first, `<` the next series' unless
+    /// `hi` is the last. `None` when both are open: it would state nothing.
+    pub fn bounds(&self, lo: usize, hi: usize) -> Option<String> {
+        let mut bounds = Vec::new();
+        if lo > 0 {
+            bounds.push(format!(">={}", self.series.get(lo)?.bound()));
+        }
+        if let Some(next) = self.series.get(hi + 1) {
+            bounds.push(format!("<{}", next.bound()));
+        }
+        (!bounds.is_empty()).then(|| format!("vers:generic/{}", bounds.join("|")))
+    }
+}
+
+/// `major.minor`, both decimal.
+fn series_name(s: &str) -> Option<(u32, u32)> {
+    let (a, b) = s.split_once('.')?;
+    let digits = |x: &str| !x.is_empty() && x.bytes().all(|c| c.is_ascii_digit());
+    if !(digits(a) && digits(b)) {
+        return None;
+    }
+    Some((a.parse().ok()?, b.parse().ok()?))
 }
 
 #[derive(Deserialize)]
@@ -188,18 +354,33 @@ fn decode_file(bytes: &[u8], file: &str, slug: &str) -> Result<LibrarySymbols, E
         }
         sets.push(SymbolSet { file: s.file, defined: s.defined, need });
     }
-    if let Some(v) = doc.versions {
-        let series_ok = |x: &SeriesDoc| {
-            x.series.split_once('.').is_some_and(|(a, b)| {
-                !a.is_empty() && !b.is_empty() && a.bytes().all(|c| c.is_ascii_digit()) && b.bytes().all(|c| c.is_ascii_digit())
-            }) && is_hex64(&x.ledger_sha256)
-                && x.added.iter().chain(&x.removed).all(|n| is_word(n))
-        };
-        if !is_library_file(&v.file) || v.series.len() < 2 || !v.series.iter().all(series_ok) {
-            return Err(err(file, "versions is not one waybill reads"));
+    let versions = match doc.versions {
+        None => None,
+        Some(v) => {
+            let series_ok = |x: &SeriesDoc| {
+                series_name(&x.series).is_some()
+                    && is_hex64(&x.ledger_sha256)
+                    && x.added.iter().chain(&x.removed).all(|n| is_word(n))
+            };
+            if !is_library_file(&v.file) || v.series.len() < 2 || !v.series.iter().all(series_ok) {
+                return Err(err(file, "versions is not one waybill reads"));
+            }
+            let mut exported: HashSet<String> = HashSet::new();
+            let mut series = Vec::with_capacity(v.series.len());
+            for x in v.series {
+                let (major, minor) = series_name(&x.series).unwrap_or_default();
+                let added: HashSet<String> = x.added.into_iter().collect();
+                exported.extend(added.iter().cloned());
+                for r in &x.removed {
+                    exported.remove(r);
+                }
+                series.push(Series { major, minor, added, exported: exported.clone() });
+            }
+            let known = series.iter().flat_map(|x| x.exported.iter().cloned()).collect();
+            Some(SeriesTable { file: v.file, series, known })
         }
-    }
-    Ok(LibrarySymbols { slug: doc.slug, names, sets })
+    };
+    Ok(LibrarySymbols { slug: doc.slug, names, sets, versions })
 }
 
 /// `symbols/`'s files, by file name: `index.json` and the files it lists,
@@ -303,5 +484,138 @@ mod tests {
         let mut missing = files(base());
         missing.remove("waybill-fixture.json");
         assert!(decode_symbols(&missing).unwrap_err().problem.contains("missing"));
+    }
+
+    // Spec 1966 T004: `versions` kept as a SeriesTable.
+
+    fn series(name: &str, added: &[&str], removed: &[&str]) -> serde_json::Value {
+        json!({"series": name, "tag": format!("waybill-fixture-{name}"), "ledger_sha256": SHA, "added": added, "removed": removed})
+    }
+
+    fn with_versions(series: Vec<serde_json::Value>) -> serde_json::Value {
+        json!({"slug": "waybill-fixture", "symbols": [set(&["a", "b", "c", "d"], 0.5)],
+               "versions": {"file": "libwaybill-fixture", "series": series}})
+    }
+
+    #[test]
+    fn s1966_versions_are_kept_with_cumulative_exports() {
+        let got = decode(with_versions(vec![
+            series("1.1", &["a", "b", "old"], &[]),
+            series("3.0", &["c"], &["old"]),
+            series("3.1", &["d"], &[]),
+        ]))
+        .unwrap();
+        let t = got[0].versions.as_ref().unwrap();
+        assert_eq!(t.file, "libwaybill-fixture");
+        let names: Vec<String> = t.series.iter().map(Series::name).collect();
+        assert_eq!(names, ["1.1", "3.0", "3.1"]);
+        fn sorted(h: &HashSet<String>) -> Vec<&str> {
+            let mut v: Vec<&str> = h.iter().map(String::as_str).collect();
+            v.sort_unstable();
+            v
+        }
+        assert_eq!(sorted(&t.series[0].exported), ["a", "b", "old"]);
+        assert_eq!(sorted(&t.series[1].exported), ["a", "b", "c"], "3.0 removed `old`");
+        assert_eq!(sorted(&t.series[2].exported), ["a", "b", "c", "d"]);
+        assert_eq!(sorted(&t.series[1].added), ["c"]);
+        assert_eq!(sorted(&t.known), ["a", "b", "c", "d", "old"]);
+        assert_eq!((t.series[2].major, t.series[2].minor), (3, 1));
+    }
+
+    #[test]
+    fn s1966_versions_with_one_series_or_a_bad_name_are_refused() {
+        let e = decode(with_versions(vec![series("1.1", &["a"], &[])])).unwrap_err();
+        assert!(e.problem.contains("versions"), "{}", e.problem);
+        assert!(e.file.contains("waybill-fixture"), "the refusal names the library's file: {}", e.file);
+        assert!(decode(with_versions(vec![series("1.1", &["a"], &[]), series("3", &["b"], &[])])).is_err());
+        assert!(decode(with_versions(vec![series("1.1", &["a"], &[]), series("3.x", &["b"], &[])])).is_err());
+    }
+
+    /// Spec 1966 T014: the rule, both halves, and the bounds.
+    fn table() -> SeriesTable {
+        decode(with_versions(vec![
+            series("1.1", &["a", "b", "old"], &[]),
+            series("3.0", &["c"], &["old"]),
+            series("3.1", &["d"], &[]),
+        ]))
+        .unwrap()
+        .remove(0)
+        .versions
+        .unwrap()
+    }
+
+    fn set_of<'a>(xs: &[&'a str]) -> HashSet<&'a str> {
+        xs.iter().copied().collect()
+    }
+
+    #[test]
+    fn s1966_each_series_is_placed_alone() {
+        let t = table();
+        assert_eq!(t.consistent(&set_of(&["a", "b", "old"])), [0]);
+        assert_eq!(t.consistent(&set_of(&["a", "b", "c"])), [1]);
+        assert_eq!(t.consistent(&set_of(&["a", "b", "c", "d"])), [2]);
+    }
+
+    #[test]
+    fn s1966_the_lacks_half_excludes_a_series() {
+        // `old` is known and 3.0 lacks it, so 3.0 and 3.1 are excluded.
+        assert_eq!(table().consistent(&set_of(&["a", "c", "old"])), Vec::<usize>::new());
+        // A symbol no series knows does not exclude anything.
+        assert_eq!(table().consistent(&set_of(&["a", "b", "c", "unknown"])), [1]);
+    }
+
+    #[test]
+    fn s1966_the_added_half_excludes_a_series() {
+        // Only 1.1's symbols, minus `old`: consistent with 1.1 alone (3.0 and
+        // 3.1 added nothing it defines).
+        assert_eq!(table().consistent(&set_of(&["a"])), [0]);
+    }
+
+    #[test]
+    fn s1966_bounds_first_open_below_last_open_above() {
+        let t = table();
+        assert_eq!(t.range(&set_of(&["a", "b", "old"])).unwrap().range, "vers:generic/<3.0.0");
+        assert_eq!(t.range(&set_of(&["a", "b", "c"])).unwrap().range, "vers:generic/>=3.0.0|<3.1.0");
+        assert_eq!(t.range(&set_of(&["a", "b", "c", "d"])).unwrap().range, "vers:generic/>=3.1.0");
+    }
+
+    #[test]
+    fn s1966_no_range_when_none_consistent_or_unbounded() {
+        let t = table();
+        assert_eq!(t.range(&set_of(&["old", "c"])), None, "none consistent");
+        // A span from the first series to the last states nothing. One file
+        // cannot reach it (a later series' added symbol is one an earlier
+        // series lacks); a merge of two files' ranges can.
+        assert_eq!(t.bounds(0, 2), None);
+        assert_eq!(t.bounds(0, 1).as_deref(), Some("vers:generic/<3.1.0"));
+        assert_eq!(t.bounds(1, 2).as_deref(), Some("vers:generic/>=3.0.0"));
+        assert_eq!(t.bounds(1, 1).as_deref(), Some("vers:generic/>=3.0.0|<3.1.0"));
+    }
+
+    #[test]
+    fn s1966_the_span_of_two_ranges() {
+        let r = |range: &str, ev: &str| VersionRange { range: range.into(), evidence: ev.into() };
+        let a = r("vers:generic/>=3.5.0|<3.6.0", "series 3.5: x");
+        let b = r("vers:generic/>=3.6.0|<4.0.0", "series 3.6: y");
+        let s = a.span(&b).unwrap();
+        assert_eq!(s.range, "vers:generic/>=3.5.0|<4.0.0");
+        assert_eq!(s.evidence, "series 3.5: x; series 3.6: y");
+        assert_eq!(a.span(&a).unwrap(), a, "a range spans itself, evidence de-duplicated");
+        assert_eq!(a.span(&r("vers:generic/<3.0.0", "series 1.1: z")).unwrap().range, "vers:generic/<3.6.0", "open below if either is");
+        assert_eq!(r("vers:generic/<3.0.0", "p").span(&r("vers:generic/>=4.1.0", "q")), None, "both open: states nothing");
+        assert_eq!(a.span(&r("not a range", "q")), None);
+    }
+
+    #[test]
+    fn s1966_the_evidence_states_what_placed_the_file() {
+        let r = table().range(&set_of(&["a", "b", "c"])).unwrap();
+        assert_eq!(r.evidence, "series 3.0: defines 1 of the 1 symbols it added, and none of the 2 known symbols it lacks");
+        assert_eq!(serde_json::to_string(&r).unwrap(), format!(r#"{{"evidence":"{}","range":"vers:generic/>=3.0.0|<3.1.0"}}"#, r.evidence));
+    }
+
+    #[test]
+    fn s1966_a_file_without_versions_has_none() {
+        let got = decode(json!({"slug": "waybill-fixture", "symbols": [set(&["a", "b"], 0.5)]})).unwrap();
+        assert!(got[0].versions.is_none());
     }
 }

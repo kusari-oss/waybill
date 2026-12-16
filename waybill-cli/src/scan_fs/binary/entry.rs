@@ -95,6 +95,14 @@ pub(super) fn symbol_match_to_entry(m: &super::symbol_match::SymbolMatch, path: 
     if let Some(source) = m.origin.as_ref().filter(|_| super::identity::record::recording()) {
         extra.insert(super::identity::record::SOURCE_KEY.to_string(), serde_json::json!(source));
     }
+    // Spec 1966: what the symbols concluded, for CycloneDX's identity method.
+    extra.insert(super::symbol_match::SYMBOL_EVIDENCE_KEY.to_string(), m.evidence());
+    // Spec 1966 (C335): the series the file's symbols place it in.
+    if let Some(r) = &m.version_range {
+        if let Ok(v) = serde_json::to_value(r) {
+            extra.insert(super::symbol_match::VERSION_RANGE_KEY.to_string(), v);
+        }
+    }
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -2035,14 +2043,22 @@ mod tests {
             library: "waybill-fixture-ssl".to_string(),
             matched_count: 10,
             total_count: 12,
+            file: "libwaybill-fixture-ssl".to_string(),
             target_purl: "pkg:generic/waybill-fixture-ssl".to_string(),
             origin: None,
+            version_range: None,
+            range_declined: false,
         };
         let e = super::symbol_match_to_entry(&m, std::path::Path::new("/usr/lib/libwaybill-fixture.so")).unwrap();
         assert_eq!(e.purl.as_str(), "pkg:generic/waybill-fixture-ssl");
         assert_eq!(e.version, "");
         assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint));
         assert_eq!(e.extra_annotations["waybill:fingerprint-symbols-matched"], serde_json::json!("10/12"));
+        // Spec 1966: the internal annotation CycloneDX's identity method reads.
+        assert_eq!(
+            e.extra_annotations[super::super::symbol_match::SYMBOL_EVIDENCE_KEY],
+            serde_json::json!({"library": "waybill-fixture-ssl", "file": "libwaybill-fixture-ssl", "matched": 10, "total": 12})
+        );
         for retired in ["waybill:fingerprint-corpus-sha", "waybill:fingerprint-confidence", "waybill:fingerprint-also-matched"] {
             assert!(!e.extra_annotations.contains_key(retired), "{retired}");
         }

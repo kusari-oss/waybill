@@ -1,0 +1,5 @@
+files named by several libraries: 11
+    4 ('openssl', 'php')  e.g. usr-bin:phpdbg8.3
+    4 ('openssl', 'zlib')  e.g. brew-cellar:cmake/4.5.1/share/cmake/Modules/FindOpenSSL.cmake
+    2 ('curl', 'zlib', 'zstd')  e.g. sdk:lib/llvm/lib/cmake/llvm/LLVMConfig.cmake
+    1 ('curl', 'expat', 'pcre2', 'zlib')  e.g. brew-cellar:git/2.56.1/share/git-core/contrib/buildsystems/CMakeLists.txt

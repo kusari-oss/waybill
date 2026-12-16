@@ -241,6 +241,10 @@ pub struct SymbolLibrary {
     /// The local source the sets came from (`local:<12-hex>`); `None` for
     /// the corpus in use (C333).
     pub origin: Option<String>,
+    /// Spec 1966: the release series its symbols place a file in. It travels
+    /// with the symbols file, so a local source replacing the file replaces
+    /// it, or leaves none.
+    pub versions: Option<symbols::SeriesTable>,
 }
 
 /// The entries in use for one scan, after layering.
@@ -389,6 +393,7 @@ impl IdentityCatalog {
                 slug,
                 sets: l.sets,
                 origin: (source != "corpus").then_some(source),
+                versions: l.versions,
             });
         }
         skipped.sort();
@@ -984,5 +989,51 @@ mod tests {
         assert_eq!(c.names("numactl"), ["numa"]);
         assert_eq!(c.names("curl"), ["curl", "libcurl"]);
         assert!(c.symbol_libraries().iter().all(|l| l.origin.is_none()));
+    }
+
+    /// Spec 1966 (T018, research R3 in-tree): every series of the embedded
+    /// snapshot's OpenSSL `versions`, as a build exporting exactly that
+    /// series' set, is consistent with that series alone, and gets R4's
+    /// bounds (the first open below, the last open above).
+    #[test]
+    fn s1966_each_embedded_series_places_its_own_build() {
+        let t = embedded().symbol_libraries().iter().find(|l| l.slug == "openssl").and_then(|l| l.versions.as_ref()).unwrap();
+        let last = t.series.len() - 1;
+        for (i, s) in t.series.iter().enumerate() {
+            let defined: std::collections::HashSet<&str> = s.exported.iter().map(String::as_str).collect();
+            assert_eq!(t.consistent(&defined), [i], "series {}", s.name());
+            let mut want = Vec::new();
+            if i > 0 {
+                want.push(format!(">={}.{}.0", s.major, s.minor));
+            }
+            if i < last {
+                let n = &t.series[i + 1];
+                want.push(format!("<{}.{}.0", n.major, n.minor));
+            }
+            let got = t.range(&defined).unwrap();
+            assert_eq!(got.range, format!("vers:generic/{}", want.join("|")), "series {}", s.name());
+            assert!(got.evidence.starts_with(&format!("series {}: defines {} of the {} symbols it added", s.name(), s.added.len(), s.added.len())), "{}", got.evidence);
+        }
+    }
+
+    /// Spec 1966 (T005): OpenSSL's `libcrypto` series reach the catalog, and
+    /// a local source replacing the file without `versions` leaves none.
+    #[test]
+    fn s1966_versions_reach_the_catalog_and_travel_with_the_file() {
+        let c = embedded();
+        let with: Vec<&str> =
+            c.symbol_libraries().iter().filter(|l| l.versions.is_some()).map(|l| l.slug.as_str()).collect();
+        assert_eq!(with, ["openssl"]);
+        let t = c.symbol_libraries().iter().find(|l| l.slug == "openssl").and_then(|l| l.versions.as_ref()).unwrap();
+        assert_eq!(t.file, "libcrypto");
+        assert_eq!(t.series.iter().map(symbols::Series::name).collect::<Vec<_>>(),
+            ["1.1", "3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "4.0", "4.1"]);
+        assert_eq!(t.known.len(), 6062, "research R3");
+
+        let snapshot = decode::snapshot_layer().unwrap();
+        let local = symbols_layer("local:0123456789ab", &[("openssl", &[], &["waybill_fixture_only_symbol"])]);
+        let c = IdentityCatalog::build(vec![snapshot, local]).unwrap();
+        let o = c.symbol_libraries().iter().find(|l| l.slug == "openssl").unwrap();
+        assert!(o.versions.is_none(), "the local file has no versions");
     }
 }

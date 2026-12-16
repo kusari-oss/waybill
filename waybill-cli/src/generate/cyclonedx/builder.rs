@@ -1440,6 +1440,12 @@ impl CycloneDxBuilder {
                 // the SPDX formats' bridge.
                 continue;
             }
+            if key == "waybill:fingerprint-symbols-matched" {
+                // Spec 1966 (FR-005): the counts are in the `binary-analysis`
+                // identity method's value (below). C283 is the SPDX
+                // formats' bridge.
+                continue;
+            }
             if key == crate::scan_fs::package_db::licence_files::ANN_LICENCE_FILES {
                 // Spec 1713: CycloneDX carries these paths natively, as each
                 // licence's `url` (above). C263 is the SPDX formats' bridge.
@@ -1765,6 +1771,7 @@ impl CycloneDxBuilder {
             if let Some(ev) = entry.get_mut("evidence") {
                 super::evidence::append_cpe_identity(ev, component);
                 super::evidence::append_identity_source(ev, component);
+                super::evidence::append_symbol_evidence(ev, component);
             }
 
             // Milestone 052/part-2: native CDX `scope` field. Per

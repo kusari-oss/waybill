@@ -283,7 +283,8 @@ binary statically links.
 **Rules:**
 - **Defined symbols only.** ELF `.dynsym` definitions and `.symtab` global and weak definitions (static code is found only there), Mach-O defined externals, PE exports. A program that imports a library's API is not identified as that library.
 - **Every library a file reaches.** Sets of different libraries share no symbol, so each library a file reaches is its own component.
-- **No version.** A match gives `pkg:generic/<library>` with `waybill:evidence-kind = "symbol-fingerprint"` and `waybill:fingerprint-symbols-matched = "<n>/<total>"`. A version comes only from the embedded-version-string scanner or an installed-library record.
+- **No version, but a range when the corpus has series.** A match gives `pkg:generic/<library>` with `waybill:evidence-kind = "symbol-fingerprint"`. A version comes only from the embedded-version-string scanner or an installed-library record. Since spec 1966, a library whose corpus entry has `versions` (OpenSSL's `libcrypto`) gives a versionless identification `waybill:version-range` (C335), a `vers:generic` range of the release series its symbols are consistent with, and the evidence. A component several files make up carries the span of their ranges.
+- **What it states** (spec 1966): CycloneDX's purl identity entry concludes the component's purl, and its `binary-analysis` method's `value` states the evidence: `defines <n> of the <total> symbols in the <file> set of pkg:generic/<library>`. Symbol evidence alone is at confidence 0.8, below a banner's 0.85. SPDX carries the counts as `waybill:fingerprint-symbols-matched` (C283).
 
 **When something else already identifies the library:**
 - **A curated version string on the same file:** the match becomes `waybill:fingerprint-symbols-matched` on that versioned component. No second component (curl's banner and curl's symbols give one `pkg:generic/curl@<version>`).
@@ -293,5 +294,5 @@ binary statically links.
   - Otherwise (several records, or a record covering several library files), nothing is merged or renamed.
 
 **Logs:**
-- the INFO line `binary tier symbol sets (spec 1965)` (`matched`, `corroborated`, `per_library`);
+- the INFO line `binary tier symbol sets (spec 1965)` (`matched`, `corroborated`, `ranges`, `ranges_declined`, `per_library`);
 - `bundled-library fingerprint reconciliation (spec 1685)` (`merged`, `renamed`, `name_unrelated`, `ambiguous`).

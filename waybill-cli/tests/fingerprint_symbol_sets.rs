@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use common::installed_lib::{
     components, elf_shared_lib, elf_shared_lib_with_dynsym, elf_with_local_symtab, elf_with_symtab, macho_dylib_with_symbols,
-    pe_dll_with_exports, prop, scan_with, source_files, Docs,
+    pe_dll_with_exports, prop, scan_with, source_files, symbols_matched, Docs,
 };
 use serde_json::{json, Value};
 
@@ -255,7 +255,7 @@ fn s1965_us2_curl() {
     let on_banner = holders(&docs, "curl", "libwaybill-fixture-cb.so");
     assert_eq!(on_banner.len(), 1, "{on_banner:?}");
     assert_eq!(on_banner[0]["purl"], "pkg:generic/curl@8.5.0");
-    assert_eq!(prop(on_banner[0], "waybill:fingerprint-symbols-matched"), Some("10/10"));
+    assert_eq!(symbols_matched(on_banner[0]).as_deref(), Some("10/10"));
 }
 
 /// FR-016: a fingerprint-only component keeps today's shape in all three
@@ -268,16 +268,17 @@ fn s1965_us2_output_unchanged() {
     let c = c[0];
     assert_eq!(c["purl"], "pkg:generic/zlib");
     assert_eq!(prop(c, "waybill:evidence-kind"), Some("symbol-fingerprint"));
-    assert_eq!(prop(c, "waybill:fingerprint-symbols-matched"), Some("10/10"));
+    assert_eq!(symbols_matched(c).as_deref(), Some("10/10"));
     for retired in ["waybill:fingerprint-corpus-sha", "waybill:fingerprint-confidence", "waybill:fingerprint-also-matched"] {
         assert_eq!(prop(c, retired), None, "{retired}");
     }
     let ident = &c["evidence"]["identity"][0];
     assert_eq!(ident["methods"][0]["technique"], "binary-analysis");
-    assert_eq!(ident["confidence"], 0.85);
+    // Spec 1966 (FR-002): symbol evidence alone is at 0.8.
+    assert_eq!(ident["confidence"], 0.8);
     assert_eq!(
         spdx23_annotation(&docs.spdx23, "pkg:generic/zlib", "evidence.identity"),
-        Some(json!({"confidence": 0.85, "technique": "binary-analysis"}))
+        Some(json!({"confidence": 0.8, "technique": "binary-analysis"}))
     );
 }
 
@@ -319,13 +320,13 @@ fn s1965_census_records_under_installed_names_join() {
         let by = |purl: &str| *on_file.iter().find(|c| c["purl"] == purl).unwrap();
         if joins {
             assert_eq!(purls, [rec.as_str()], "{slug}: one component on {file}, the record's");
-            assert!(prop(by(&rec), "waybill:fingerprint-symbols-matched").is_some(), "{slug}: the match joins the record");
+            assert!(symbols_matched(by(&rec)).is_some(), "{slug}: the match joins the record");
         } else {
             let mut want = [fp.as_str(), rec.as_str()];
             want.sort_unstable();
             assert_eq!(purls, want, "{slug}: the record and the match stay apart");
-            assert!(prop(by(&fp), "waybill:fingerprint-symbols-matched").is_some(), "{slug}: the match keeps its library");
-            assert!(prop(by(&rec), "waybill:fingerprint-symbols-matched").is_none());
+            assert!(symbols_matched(by(&fp)).is_some(), "{slug}: the match keeps its library");
+            assert!(symbols_matched(by(&rec)).is_none());
         }
         assert_eq!(prop(by(&rec), "waybill:record-declared-name"), None, "{slug}: not renamed");
     }

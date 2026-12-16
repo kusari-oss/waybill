@@ -298,6 +298,11 @@ pub(crate) fn reconcile_fingerprints(
         let f = &mut entries[fi];
         f.purl = purl;
         f.name = name;
+        // Spec 1966 (FR-007): a record's version takes precedence over the
+        // range the symbols gave.
+        if !version.is_empty() {
+            f.extra_annotations.remove(crate::scan_fs::binary::symbol_match::VERSION_RANGE_KEY);
+        }
         f.version = version;
     }
     if !renamed.is_empty() {
@@ -608,6 +613,24 @@ mod tests {
         let mut v = vec![record("pkg-config", "sqlite3", "3.54.1", &[BLKID]), fingerprint("sqlite", BLKID)];
         assert_eq!(reconcile_fingerprints(&mut v, catalog()), FingerprintOutcome { merged: 1, ..Default::default() });
         assert_eq!(purls(&v), ["pkg:generic/sqlite3@3.54.1", "pkg:generic/sqlite3@3.54.1"]);
+    }
+
+    /// Spec 1966 (FR-007): joining a versioned record drops the symbols'
+    /// range; a versionless record keeps it.
+    #[test]
+    fn s1966_a_versioned_record_drops_the_range() {
+        use crate::scan_fs::binary::symbol_match::VERSION_RANGE_KEY;
+        let ranged = || {
+            let mut f = fingerprint("sqlite", BLKID);
+            f.extra_annotations.insert(VERSION_RANGE_KEY.to_string(), serde_json::json!({"evidence": "e", "range": "vers:generic/<3.0.0"}));
+            f
+        };
+        let mut v = vec![record("pkg-config", "sqlite3", "3.54.1", &[BLKID]), ranged()];
+        reconcile_fingerprints(&mut v, catalog());
+        assert!(!v[1].extra_annotations.contains_key(VERSION_RANGE_KEY), "the record's version stands");
+        let mut v = vec![record("pkg-config", "sqlite3", "", &[BLKID]), ranged()];
+        reconcile_fingerprints(&mut v, catalog());
+        assert!(v[1].extra_annotations.contains_key(VERSION_RANGE_KEY), "a versionless record keeps the range");
     }
 
     /// Spec 1965: a slug with no symbol sets is not reconciled.
