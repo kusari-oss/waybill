@@ -1,0 +1,2707 @@
+{
+ "discriminators": {
+  "alpine-3.12": {
+   "build-id": {
+    "decisive": 0,
+    "files": 2,
+    "present": 0
+   },
+   "file-name": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "section": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "soname": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-present/absent": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 2,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   }
+  },
+  "alpine-3.16": {
+   "build-id": {
+    "decisive": 0,
+    "files": 2,
+    "present": 0
+   },
+   "file-name": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "section": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "soname": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-present/absent": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 2,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   }
+  },
+  "alpine-3.18": {
+   "build-id": {
+    "decisive": 0,
+    "files": 2,
+    "present": 0
+   },
+   "file-name": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "section": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "soname": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-present/absent": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 2,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   }
+  },
+  "alpine-3.20": {
+   "build-id": {
+    "decisive": 0,
+    "files": 2,
+    "present": 2
+   },
+   "file-name": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "section": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "soname": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-present/absent": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 2,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   }
+  },
+  "alpine-3.22": {
+   "build-id": {
+    "decisive": 0,
+    "files": 2,
+    "present": 2
+   },
+   "file-name": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "section": {
+    "decisive": 1,
+    "files": 2,
+    "present": 2
+   },
+   "soname": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-present/absent": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 2,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 2,
+    "files": 2,
+    "present": 2
+   }
+  },
+  "boringssl": {
+   "build-id": {
+    "decisive": 0,
+    "files": 1,
+    "present": 1
+   },
+   "file-name": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "section": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "soname": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-present/absent": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-version": {
+    "decisive": 0,
+    "files": 1,
+    "present": 0
+   },
+   "version-string": {
+    "decisive": 0,
+    "files": 1,
+    "present": 0
+   }
+  },
+  "brew-cellar": {
+   "build-id": {
+    "decisive": 0,
+    "files": 5,
+    "present": 5
+   },
+   "file-name": {
+    "decisive": 5,
+    "files": 5,
+    "present": 5
+   },
+   "section": {
+    "decisive": 0,
+    "files": 5,
+    "present": 5
+   },
+   "soname": {
+    "decisive": 3,
+    "files": 5,
+    "present": 3
+   },
+   "symbol-present/absent": {
+    "decisive": 5,
+    "files": 5,
+    "present": 5
+   },
+   "symbol-version": {
+    "decisive": 0,
+    "files": 5,
+    "present": 0
+   },
+   "version-string": {
+    "decisive": 5,
+    "files": 5,
+    "present": 5
+   }
+  },
+  "bullseye": {
+   "build-id": {
+    "decisive": 0,
+    "files": 1,
+    "present": 1
+   },
+   "file-name": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "section": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "soname": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-present/absent": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   }
+  },
+  "git": {
+   "build-id": {
+    "decisive": 0,
+    "files": 3,
+    "present": 1
+   },
+   "file-name": {
+    "decisive": 3,
+    "files": 3,
+    "present": 3
+   },
+   "section": {
+    "decisive": 3,
+    "files": 3,
+    "present": 3
+   },
+   "soname": {
+    "decisive": 3,
+    "files": 3,
+    "present": 3
+   },
+   "symbol-present/absent": {
+    "decisive": 3,
+    "files": 3,
+    "present": 3
+   },
+   "symbol-version": {
+    "decisive": 0,
+    "files": 3,
+    "present": 0
+   }
+  },
+  "openssl": {
+   "build-id": {
+    "decisive": 0,
+    "files": 4,
+    "present": 4
+   },
+   "file-name": {
+    "decisive": 4,
+    "files": 4,
+    "present": 4
+   },
+   "section": {
+    "decisive": 4,
+    "files": 4,
+    "present": 4
+   },
+   "soname": {
+    "decisive": 4,
+    "files": 4,
+    "present": 4
+   },
+   "symbol-present/absent": {
+    "decisive": 4,
+    "files": 4,
+    "present": 4
+   },
+   "symbol-version": {
+    "decisive": 0,
+    "files": 4,
+    "present": 0
+   }
+  },
+  "postgres16": {
+   "build-id": {
+    "decisive": 0,
+    "files": 1,
+    "present": 1
+   },
+   "file-name": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "section": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "soname": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-present/absent": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   }
+  },
+  "static": {
+   "build-id": {
+    "decisive": 0,
+    "files": 4,
+    "present": 4
+   },
+   "file-name": {
+    "decisive": 4,
+    "files": 4,
+    "present": 4
+   },
+   "section": {
+    "decisive": 3,
+    "files": 4,
+    "present": 4
+   },
+   "soname": {
+    "decisive": 2,
+    "files": 4,
+    "present": 2
+   },
+   "symbol-present/absent": {
+    "decisive": 2,
+    "files": 4,
+    "present": 2
+   },
+   "symbol-version": {
+    "decisive": 2,
+    "files": 4,
+    "present": 2
+   },
+   "version-string": {
+    "decisive": 4,
+    "files": 4,
+    "present": 4
+   }
+  },
+  "strawberry": {
+   "build-id": {
+    "decisive": 0,
+    "files": 1,
+    "present": 0
+   },
+   "file-name": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "section": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "soname": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-present/absent": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-version": {
+    "decisive": 0,
+    "files": 1,
+    "present": 0
+   }
+  },
+  "system32-dlls": {
+   "build-id": {
+    "decisive": 0,
+    "files": 1,
+    "present": 1
+   },
+   "file-name": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "section": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "soname": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-present/absent": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-version": {
+    "decisive": 0,
+    "files": 1,
+    "present": 0
+   }
+  },
+  "usr-lib": {
+   "build-id": {
+    "decisive": 0,
+    "files": 1,
+    "present": 1
+   },
+   "file-name": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "section": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "soname": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-present/absent": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "symbol-version": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   },
+   "version-string": {
+    "decisive": 1,
+    "files": 1,
+    "present": 1
+   }
+  }
+ },
+ "fork_overlap": [
+  {
+   "banner": [],
+   "defined": 2450,
+   "fork": "boringssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+   "root": "boringssl",
+   "soname": "libcrypto.so.0",
+   "symbol_versions": [],
+   "version": "14.0.0"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 3819,
+   "fork": "libressl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "lib/libcrypto.so.46.0.1",
+   "root": "alpine-3.12",
+   "soname": "libcrypto.so.46",
+   "symbol_versions": [],
+   "version": "3.1.2"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 3995,
+   "fork": "libressl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/libcrypto.so.49.0.0",
+   "root": "alpine-3.16",
+   "soname": "libcrypto.so.49",
+   "symbol_versions": [],
+   "version": "3.5.3"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 4062,
+   "fork": "libressl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/libcrypto.so.50.0.2",
+   "root": "alpine-3.18",
+   "soname": "libcrypto.so.50",
+   "symbol_versions": [],
+   "version": "3.7.3"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 3677,
+   "fork": "libressl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/libcrypto.so.52.0.0",
+   "root": "alpine-3.20",
+   "soname": "libcrypto.so.52",
+   "symbol_versions": [],
+   "version": "3.8.4"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 3247,
+   "fork": "libressl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/libcrypto.so.56.0.0",
+   "root": "alpine-3.22",
+   "soname": "libcrypto.so.56",
+   "symbol_versions": [],
+   "version": "4.1.2"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 4909,
+   "fork": "libressl",
+   "format": "macho",
+   "kind": "other",
+   "known_from": "keg",
+   "of": 10,
+   "openssl_dyn": 10,
+   "openssl_tab": 0,
+   "path": "libressl/4.4.1/bin/ocspcheck",
+   "root": "brew-cellar",
+   "soname": null,
+   "symbol_versions": [],
+   "version": "4.4.1"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 4867,
+   "fork": "libressl",
+   "format": "macho",
+   "kind": "ssl",
+   "known_from": "keg",
+   "of": 10,
+   "openssl_dyn": 10,
+   "openssl_tab": 0,
+   "path": "libressl/4.4.1/bin/openssl",
+   "root": "brew-cellar",
+   "soname": null,
+   "symbol_versions": [],
+   "version": "4.4.1"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 3263,
+   "fork": "libressl",
+   "format": "macho",
+   "kind": "crypto",
+   "known_from": "keg",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "libressl/4.4.1/lib/libcrypto.57.dylib",
+   "root": "brew-cellar",
+   "soname": "/opt/homebrew/opt/libressl/lib/libcrypto.57.dylib",
+   "symbol_versions": [],
+   "version": "4.4.1"
+  },
+  {
+   "banner": [
+    "libressl"
+   ],
+   "defined": 3712,
+   "fork": "libressl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "libcrypto.dll",
+   "root": "system32-dlls",
+   "soname": "libcrypto.dll",
+   "symbol_versions": [],
+   "version": "3.8.2"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 4345,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "lib/libcrypto.so.1.1",
+   "root": "alpine-3.12",
+   "soname": "libcrypto.so.1.1",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "1.1.1n"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 4345,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "lib/libcrypto.so.1.1",
+   "root": "alpine-3.16",
+   "soname": "libcrypto.so.1.1",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "1.1.1w"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5325,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "lib/libcrypto.so.3",
+   "root": "alpine-3.18",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "3.1.8"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5433,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "lib/libcrypto.so.3",
+   "root": "alpine-3.20",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "3.3.7"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5811,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/libcrypto.so.3",
+   "root": "alpine-3.22",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "3.5.9"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 8945,
+   "fork": "openssl",
+   "format": "macho",
+   "kind": "crypto",
+   "known_from": "keg",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "openssl@3/3.5.10/lib/libcrypto.3.dylib",
+   "root": "brew-cellar",
+   "soname": "/opt/homebrew/opt/openssl@3/lib/libcrypto.3.dylib",
+   "symbol_versions": [],
+   "version": "3.5.10"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 8881,
+   "fork": "openssl",
+   "format": "macho",
+   "kind": "crypto",
+   "known_from": "keg",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "openssl@4/4.1.1/lib/libcrypto.4.dylib",
+   "root": "brew-cellar",
+   "soname": "/opt/homebrew/opt/openssl@4/lib/libcrypto.4.dylib",
+   "symbol_versions": [],
+   "version": "4.1.1"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 4399,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.1.1",
+   "root": "bullseye",
+   "soname": "libcrypto.so.1.1",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "1.1.1w"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5701,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "ucrt64/bin/libcrypto-4-x64.dll",
+   "root": "git",
+   "soname": "libcrypto-4-x64.dll",
+   "symbol_versions": [],
+   "version": "4.1.0"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5701,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "ucrt64/libexec/git-core/libcrypto-4-x64.dll",
+   "root": "git",
+   "soname": "libcrypto-4-x64.dll",
+   "symbol_versions": [],
+   "version": "4.1.0"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 8900,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/bin/msys-crypto-4.dll",
+   "root": "git",
+   "soname": "msys-crypto-4.dll",
+   "symbol_versions": [],
+   "version": "4.1.0"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5895,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "bin/libcrypto-3-x64.dll",
+   "root": "openssl",
+   "soname": "libcrypto-3-x64.dll",
+   "symbol_versions": [],
+   "version": "3.6.5"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5895,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "libcrypto-3-x64.dll",
+   "root": "openssl",
+   "soname": "libcrypto-3-x64.dll",
+   "symbol_versions": [],
+   "version": "3.6.5"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5895,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "tests/fuzz/libcrypto-3-x64.dll",
+   "root": "openssl",
+   "soname": "libcrypto-3-x64.dll",
+   "symbol_versions": [],
+   "version": "3.6.5"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5895,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "tests/libcrypto-3-x64.dll",
+   "root": "openssl",
+   "soname": "libcrypto-3-x64.dll",
+   "symbol_versions": [],
+   "version": "3.6.5"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5868,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+   "root": "postgres16",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "3.5.6"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5811,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "shared/libcrypto.so.3",
+   "root": "static",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": null
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5811,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "shared/libcrypto.so.3-stripped",
+   "root": "static",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": null
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 9839,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "ssl",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 0,
+   "openssl_tab": 9,
+   "path": "waybill-fixture-static-tls",
+   "root": "static",
+   "soname": null,
+   "symbol_versions": [],
+   "version": null
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 0,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "ssl",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 0,
+   "openssl_tab": 0,
+   "path": "waybill-fixture-static-tls-stripped",
+   "root": "static",
+   "soname": null,
+   "symbol_versions": [],
+   "version": null
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5507,
+   "fork": "openssl",
+   "format": "pe",
+   "kind": "crypto",
+   "known_from": "banner",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "c/bin/libcrypto-3-x64__.dll",
+   "root": "strawberry",
+   "soname": "libcrypto-3-x64__.dll",
+   "symbol_versions": [],
+   "version": "3.3.0"
+  },
+  {
+   "banner": [
+    "openssl"
+   ],
+   "defined": 5367,
+   "fork": "openssl",
+   "format": "elf",
+   "kind": "crypto",
+   "known_from": "package",
+   "of": 10,
+   "openssl_dyn": 7,
+   "openssl_tab": 0,
+   "path": "x86_64-linux-gnu/libcrypto.so.3",
+   "root": "usr-lib",
+   "soname": "libcrypto.so.3",
+   "symbol_versions": [
+    "OPENSSL"
+   ],
+   "version": "3.0.13"
+  }
+ ],
+ "fork_unique_symbols": {
+  "boringssl crypto": {
+   "core": 2450,
+   "examples": [
+    "AES_CMAC",
+    "AES_unwrap_key_padded",
+    "AES_wrap_key_padded",
+    "ASN1_BIT_STRING_num_bytes",
+    "ASN1_ENUMERATED_get_uint64",
+    "ASN1_ENUMERATED_set_uint64",
+    "ASN1_TIME_set_posix",
+    "ASN1_TIME_to_posix"
+   ],
+   "files": 1,
+   "unique": 542
+  },
+  "libressl crypto": {
+   "core": 2940,
+   "examples": [
+    "BIO_get_ex_new_index",
+    "BIO_sock_cleanup",
+    "CRYPTO_THREADID_get_callback",
+    "CRYPTO_add_lock",
+    "CRYPTO_destroy_dynlockid",
+    "CRYPTO_get_add_lock_callback",
+    "CRYPTO_get_dynlock_value",
+    "CRYPTO_get_id_callback"
+   ],
+   "files": 7,
+   "unique": 76
+  },
+  "libressl other": {
+   "core": 4909,
+   "examples": [
+    "ACCESS_DESCRIPTION_free",
+    "ACCESS_DESCRIPTION_it",
+    "ACCESS_DESCRIPTION_new",
+    "AES_cbc_encrypt",
+    "AES_cfb128_encrypt",
+    "AES_cfb1_encrypt",
+    "AES_cfb8_encrypt",
+    "AES_ctr128_encrypt"
+   ],
+   "files": 1,
+   "unique": 4909
+  },
+  "libressl ssl": {
+   "core": 4867,
+   "examples": [
+    "AES_cfb128_encrypt",
+    "AES_cfb1_encrypt",
+    "AES_cfb8_encrypt",
+    "AES_ctr128_encrypt",
+    "AES_ecb_encrypt",
+    "AES_ige_encrypt",
+    "AES_ofb128_encrypt",
+    "AES_unwrap_key"
+   ],
+   "files": 1,
+   "unique": 1785
+  },
+  "openssl crypto": {
+   "core": 3996,
+   "examples": [
+    "ADMISSIONS_free",
+    "ADMISSIONS_get0_admissionAuthority",
+    "ADMISSIONS_get0_namingAuthority",
+    "ADMISSIONS_get0_professionInfos",
+    "ADMISSIONS_it",
+    "ADMISSIONS_new",
+    "ADMISSIONS_set0_admissionAuthority",
+    "ADMISSIONS_set0_namingAuthority"
+   ],
+   "files": 20,
+   "unique": 560
+  },
+  "openssl ssl": {
+   "core": 0,
+   "examples": [],
+   "files": 2,
+   "unique": 0
+  }
+ },
+ "formats": {
+  "elf": {
+   "candidates": 92,
+   "matched": 70,
+   "read": 7906
+  },
+  "macho": {
+   "candidates": 18,
+   "matched": 15,
+   "read": 1338
+  },
+  "pe": {
+   "candidates": 59,
+   "matched": 50,
+   "read": 4789
+  }
+ },
+ "known_answer": {
+  "alpine-3.12": {
+   "built-in": {
+    "both": 0,
+    "predicted": 1,
+    "probe_only": [
+     "lib/libz.so.1.2.12 -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "alpine-3.16": {
+   "built-in": {
+    "both": 0,
+    "predicted": 1,
+    "probe_only": [
+     "lib/libz.so.1.2.12 -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "alpine-3.18": {
+   "built-in": {
+    "both": 0,
+    "predicted": 1,
+    "probe_only": [
+     "lib/libz.so.1.2.13 -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "alpine-3.20": {
+   "built-in": {
+    "both": 0,
+    "predicted": 1,
+    "probe_only": [
+     "lib/libz.so.1.3.2 -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "alpine-3.22": {
+   "built-in": {
+    "both": 0,
+    "predicted": 1,
+    "probe_only": [
+     "usr/lib/libz.so.1.3.2 -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "boringssl": {
+   "built-in": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "brew-cellar": {
+   "built-in": {
+    "both": 6,
+    "predicted": 6,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 9,
+    "probe_only": [
+     "cmake/4.5.1/bin/ccmake -> liblzma",
+     "cmake/4.5.1/bin/cmake -> liblzma",
+     "cmake/4.5.1/bin/cpack -> liblzma",
+     "cmake/4.5.1/bin/ctest -> liblzma",
+     "gmp/6.3.0/lib/libgmp.10.dylib -> gmp",
+     "mpfr/4.2.2/lib/libmpfr.6.dylib -> mpfr",
+     "p7zip/17.06/lib/p7zip/7z.so -> zstd",
+     "xz/5.8.5/lib/liblzma.5.dylib -> liblzma",
+     "zstd/1.6.0/lib/libzstd.1.6.0.dylib -> zstd"
+    ],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "macho"
+   ],
+   "waybill_components": 5,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "bullseye": {
+   "built-in": {
+    "both": 0,
+    "predicted": 4,
+    "probe_only": [
+     "lib/x86_64-linux-gnu/libpcre.so.3.13.3 -> pcre",
+     "lib/x86_64-linux-gnu/libz.so.1.2.11 -> zlib",
+     "usr/lib/x86_64-linux-gnu/libgnutls.so.30.29.1 -> gnutls",
+     "usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.10.1 -> pcre2"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 5,
+    "probe_only": [
+     "lib/x86_64-linux-gnu/liblzma.so.5.2.5 -> liblzma",
+     "usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0 -> libblkid",
+     "usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1 -> gmp",
+     "usr/lib/x86_64-linux-gnu/libmount.so.1.1.0 -> libmount",
+     "usr/lib/x86_64-linux-gnu/libzstd.so.1.4.8 -> zstd"
+    ],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "git": {
+   "built-in": {
+    "both": 14,
+    "predicted": 14,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 14,
+    "probe_only": [
+     "ucrt64/bin/libexpat-1.dll -> expat",
+     "ucrt64/bin/libgmp-10.dll -> gmp",
+     "ucrt64/bin/liblzma-5.dll -> liblzma",
+     "ucrt64/bin/libzstd.dll -> zstd",
+     "ucrt64/libexec/git-core/libexpat-1.dll -> expat",
+     "ucrt64/libexec/git-core/libgmp-10.dll -> gmp",
+     "ucrt64/libexec/git-core/liblzma-5.dll -> liblzma",
+     "ucrt64/libexec/git-core/libzstd.dll -> zstd",
+     "usr/bin/msys-expat-1.dll -> expat",
+     "usr/bin/msys-gmp-10.dll -> gmp",
+     "usr/bin/msys-lzma-5.dll -> liblzma",
+     "usr/bin/msys-mpfr-6.dll -> mpfr",
+     "usr/bin/msys-ncursesw6.dll -> ncurses",
+     "usr/bin/msys-zstd-1.dll -> zstd"
+    ],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "pe"
+   ],
+   "waybill_components": 5,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "openssl": {
+   "built-in": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "pe"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "postgres16": {
+   "built-in": {
+    "both": 0,
+    "predicted": 4,
+    "probe_only": [
+     "usr/lib/x86_64-linux-gnu/libgnutls.so.30.40.3 -> gnutls",
+     "usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.14.0 -> pcre2",
+     "usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6 -> sqlite",
+     "usr/lib/x86_64-linux-gnu/libz.so.1.3.1 -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 7,
+    "probe_only": [
+     "usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0 -> libblkid",
+     "usr/lib/x86_64-linux-gnu/libcap.so.2.75 -> libcap",
+     "usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0 -> gmp",
+     "usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1 -> liblzma",
+     "usr/lib/x86_64-linux-gnu/libmount.so.1.1.0 -> libmount",
+     "usr/lib/x86_64-linux-gnu/libncursesw.so.6.5 -> ncurses",
+     "usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7 -> zstd"
+    ],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "sdk": {
+   "built-in": {
+    "both": 3,
+    "predicted": 3,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 15,
+    "predicted": 15,
+    "probe_only": [],
+    "same_file_other_name": [
+     "lib/rocm_sysdeps/lib/librocm_sysdeps_nl_3.so.200 -> libnl (as libnl-3.0)",
+     "lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1 -> numactl (as numa)"
+    ]
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 17,
+   "waybill_only": {
+    "merged_with_predicted_file": 34,
+    "unexplained": []
+   }
+  },
+  "static": {
+   "built-in": {
+    "both": 1,
+    "predicted": 2,
+    "probe_only": [
+     "shared/libz.so.1.4-stripped -> zlib"
+    ],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 1,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "strawberry": {
+   "built-in": {
+    "both": 7,
+    "predicted": 7,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 12,
+    "probe_only": [
+     "c/bin/libexpat-1.dll -> expat",
+     "c/bin/libexpat-1__.dll -> expat",
+     "c/bin/libgmp-10.dll -> gmp",
+     "c/bin/liblzma-5.dll -> liblzma",
+     "c/bin/liblzma-5__.dll -> liblzma",
+     "c/bin/libmpfr-6.dll -> mpfr",
+     "c/bin/libncursesw6.dll -> ncurses",
+     "c/bin/libzstd.dll -> zstd",
+     "c/libexec/gcc/x86_64-w64-mingw32/13.2.0/libgmp-10.dll -> gmp",
+     "c/libexec/gcc/x86_64-w64-mingw32/13.2.0/libmpfr-6.dll -> mpfr",
+     "c/libexec/gcc/x86_64-w64-mingw32/13.2.0/libzstd.dll -> zstd",
+     "c/x86_64-w64-mingw32/bin/libzstd.dll -> zstd"
+    ],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "pe"
+   ],
+   "waybill_components": 4,
+   "waybill_only": {
+    "merged_with_predicted_file": 4,
+    "unexplained": []
+   }
+  },
+  "system32-dlls": {
+   "built-in": {
+    "both": 3,
+    "predicted": 3,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "pe"
+   ],
+   "waybill_components": 1,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "usr-bin": {
+   "built-in": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 0,
+    "predicted": 0,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [],
+   "waybill_components": 0,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  },
+  "usr-lib": {
+   "built-in": {
+    "both": 7,
+    "predicted": 7,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "bundled": {
+    "both": 18,
+    "predicted": 18,
+    "probe_only": [],
+    "same_file_other_name": []
+   },
+   "formats": [
+    "elf"
+   ],
+   "waybill_components": 19,
+   "waybill_only": {
+    "merged_with_predicted_file": 0,
+    "unexplained": []
+   }
+  }
+ },
+ "pe_exports": {
+  "exports": 68438,
+  "files": 59,
+  "named": 68434
+ },
+ "renamed_copies": [
+  {
+   "banners": {
+    "deflate ": [
+     "- deflate 1.3.2 Copyright 1995-2026 Jean-loup Gailly and Mark Adler "
+    ]
+   },
+   "n_symbol_versions": 1,
+   "path": "lib/rdc/grpc/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1.3.2",
+   "records": {
+    "built-in:zlib": {
+     "dyn": 10,
+     "of": 10,
+     "required": 8,
+     "tab": 10
+    }
+   },
+   "soname": "librocm_sysdeps_z.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "zlib"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_blkid.so.1",
+   "records": {
+    "bundled:libblkid": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_blkid.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "libblkid"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_cap.so.2",
+   "records": {
+    "bundled:libcap": {
+     "dyn": 10,
+     "of": 10,
+     "required": 6,
+     "tab": 10
+    }
+   },
+   "soname": "librocm_sysdeps_cap.so.2",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0_LIBCAP_2.69"
+   ],
+   "upstream": null
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2",
+   "records": {
+    "bundled:libdrm": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_drm.so.2",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "libdrm"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 33,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1",
+   "records": {
+    "bundled:libdw": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_dw.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_0",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_0.122",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_0.126",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_0.127",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_0.130",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_0.136"
+   ],
+   "upstream": "libdw"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 9,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1",
+   "records": {
+    "bundled:libelf": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_elf.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_1.0",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_1.1",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_1.1.1",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_1.2",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_1.3",
+    "AMDROCM_SYSDEPS_1.0_ELFUTILS_1.4"
+   ],
+   "upstream": "libelf"
+  },
+  {
+   "banners": {
+    "expat_": [
+     "expat_2.7.5"
+    ]
+   },
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_expat.so.1",
+   "records": {
+    "bundled:expat": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_expat.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "expat"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_gmp.so.10",
+   "records": {
+    "bundled:gmp": {
+     "dyn": 11,
+     "of": 11,
+     "required": 6,
+     "tab": 11
+    }
+   },
+   "soname": "librocm_sysdeps_gmp.so.10",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "gmp"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5.8.1",
+   "records": {
+    "bundled:liblzma": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_liblzma.so.5",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "liblzma"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_mount.so.1",
+   "records": {
+    "bundled:libmount": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_mount.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "libmount"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_mpfr.so.6",
+   "records": {
+    "bundled:mpfr": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_mpfr.so.6",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "mpfr"
+  },
+  {
+   "banners": {
+    "ncurses ": [
+     "ncurses 6.6.20251230"
+    ]
+   },
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_ncursesw.so.6",
+   "records": {
+    "bundled:ncurses": {
+     "dyn": 11,
+     "of": 11,
+     "required": 6,
+     "tab": 11
+    }
+   },
+   "soname": "librocm_sysdeps_ncursesw.so.6",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "ncurses"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_nl_3.so.200",
+   "records": {
+    "bundled:libnl": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_nl_3.so.200",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": null
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 8,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1",
+   "records": {
+    "bundled:numactl": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_numa.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0_libnuma_1.1",
+    "AMDROCM_SYSDEPS_1.0_libnuma_1.2",
+    "AMDROCM_SYSDEPS_1.0_libnuma_1.3",
+    "AMDROCM_SYSDEPS_1.0_libnuma_1.4",
+    "AMDROCM_SYSDEPS_1.0_libnuma_1.5",
+    "AMDROCM_SYSDEPS_1.0_libnuma_1.6"
+   ],
+   "upstream": "numa"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so",
+   "records": {
+    "built-in:sqlite": {
+     "dyn": 10,
+     "of": 10,
+     "required": 8,
+     "tab": 10
+    }
+   },
+   "soname": "librocm_sysdeps_sqlite3.so",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "sqlite3"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 3,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_va.so.2.2200.0",
+   "records": {
+    "bundled:libva": {
+     "dyn": 11,
+     "of": 11,
+     "required": 6,
+     "tab": 11
+    }
+   },
+   "soname": "librocm_sysdeps_va.so.2",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0",
+    "VA_API_0.32.0",
+    "VA_API_0.33.0"
+   ],
+   "upstream": "libva"
+  },
+  {
+   "banners": {
+    "deflate ": [
+     "- deflate 1.3.2 Copyright 1995-2026 Jean-loup Gailly and Mark Adler "
+    ]
+   },
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1.3.2",
+   "records": {
+    "built-in:zlib": {
+     "dyn": 10,
+     "of": 10,
+     "required": 8,
+     "tab": 10
+    }
+   },
+   "soname": "librocm_sysdeps_z.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "zlib"
+  },
+  {
+   "banners": {},
+   "n_symbol_versions": 1,
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1.5.7",
+   "records": {
+    "bundled:zstd": {
+     "dyn": 12,
+     "of": 12,
+     "required": 6,
+     "tab": 12
+    }
+   },
+   "soname": "librocm_sysdeps_zstd.so.1",
+   "symbol_versions": [
+    "AMDROCM_SYSDEPS_1.0"
+   ],
+   "upstream": "zstd"
+  }
+ ],
+ "roots": {
+  "alpine-3.12": {
+   "candidates": 3,
+   "errors": 0,
+   "found": {
+    "elf": 21,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 120,
+   "read": {
+    "elf": 21
+   }
+  },
+  "alpine-3.16": {
+   "candidates": 3,
+   "errors": 0,
+   "found": {
+    "elf": 21,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 115,
+   "read": {
+    "elf": 21
+   }
+  },
+  "alpine-3.18": {
+   "candidates": 3,
+   "errors": 0,
+   "found": {
+    "elf": 22,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 122,
+   "read": {
+    "elf": 22
+   }
+  },
+  "alpine-3.20": {
+   "candidates": 3,
+   "errors": 0,
+   "found": {
+    "elf": 22,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 119,
+   "read": {
+    "elf": 22
+   }
+  },
+  "alpine-3.22": {
+   "candidates": 3,
+   "errors": 0,
+   "found": {
+    "elf": 22,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 124,
+   "read": {
+    "elf": 22
+   }
+  },
+  "boringssl": {
+   "candidates": 1,
+   "errors": 0,
+   "found": {
+    "elf": 2,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 9,
+   "read": {
+    "elf": 2
+   }
+  },
+  "brew-cellar": {
+   "candidates": 18,
+   "errors": 0,
+   "found": {
+    "elf": 2,
+    "fat": 30,
+    "macho": 1338,
+    "pe": 21,
+    "unread_no_tool": 23
+   },
+   "owners": 0,
+   "read": {
+    "macho": 1338
+   }
+  },
+  "bullseye": {
+   "candidates": 10,
+   "errors": 0,
+   "found": {
+    "elf": 703,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 6671,
+   "read": {
+    "elf": 703
+   }
+  },
+  "git": {
+   "candidates": 31,
+   "error_paths": [
+    "git-bash.exe"
+   ],
+   "errors": 1,
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 587,
+    "unread_no_tool": 0
+   },
+   "owners": 0,
+   "read": {
+    "pe": 586
+   }
+  },
+  "openssl": {
+   "candidates": 4,
+   "error_paths": [],
+   "errors": 0,
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 369,
+    "unread_no_tool": 0
+   },
+   "owners": 0,
+   "read": {
+    "pe": 369
+   }
+  },
+  "postgres16": {
+   "candidates": 12,
+   "errors": 0,
+   "found": {
+    "elf": 911,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 11400,
+   "read": {
+    "elf": 911
+   }
+  },
+  "sdk": {
+   "candidates": 18,
+   "errors": 0,
+   "found": {
+    "elf": 1708,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 0,
+   "read": {
+    "elf": 1708
+   }
+  },
+  "static": {
+   "candidates": 8,
+   "errors": 0,
+   "found": {
+    "elf": 8,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 8,
+   "read": {
+    "elf": 8
+   }
+  },
+  "strawberry": {
+   "candidates": 20,
+   "error_paths": [
+    "c/bin/patch.exe"
+   ],
+   "errors": 1,
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 440,
+    "unread_no_tool": 0
+   },
+   "owners": 0,
+   "read": {
+    "pe": 439
+   }
+  },
+  "system32-dlls": {
+   "candidates": 4,
+   "error_paths": [
+    "CredProvCommonCore.dll",
+    "MCCSPal.dll",
+    "Microsoft.Bluetooth.Service.dll",
+    "WinSync.dll",
+    "WinSyncMetastore.dll",
+    "WsdProviderUtil.dll",
+    "XpsGdiConverter.dll",
+    "bootux.dll",
+    "d2d1debug3.dll",
+    "directsr.dll",
+    "directxdatabasehelper.dll",
+    "edgeIso.dll",
+    "edgeangle.dll",
+    "ime_textinputhelpers.dll",
+    "kerb3961.dll",
+    "mfc120.dll",
+    "mfc120u.dll",
+    "mfc140.dll",
+    "mfc140d.dll",
+    "mfc140u.dll"
+   ],
+   "errors": 36,
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 3431,
+    "unread_no_tool": 0
+   },
+   "owners": 0,
+   "read": {
+    "pe": 3395
+   }
+  },
+  "usr-bin": {
+   "candidates": 0,
+   "errors": 0,
+   "found": {
+    "elf": 882,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0
+   },
+   "owners": 1917,
+   "read": {
+    "elf": 882
+   }
+  },
+  "usr-lib": {
+   "candidates": 28,
+   "errors": 0,
+   "found": {
+    "elf": 3584,
+    "fat": 1,
+    "macho": 0,
+    "pe": 18,
+    "unread_no_tool": 18
+   },
+   "owners": 77008,
+   "read": {
+    "elf": 3584
+   }
+  }
+ },
+ "runs": {
+  "linux": {
+   "date": "2026-12-15T23:58:23+00:00",
+   "probe_sha256": "1711c2d8658aff13c349126015ccf61e5da78630b3d405b5df0b1e0fc5dc9df2",
+   "readers_sha256": "c50748bc4c22cc9397061ea7b8e052bc022cb20ca73754c47493840b87069f6a",
+   "records_sha256": "0b67d6691781eb63fa7ea9b4cfe39218def2cd446018599c760c0aa72937feb5",
+   "tools": {
+    "elf": {
+     "path": "/usr/bin/readelf",
+     "version": "GNU readelf (GNU Binutils for Ubuntu) 2.42"
+    }
+   }
+  },
+  "macos": {
+   "date": "2026-12-15T23:52:09+00:00",
+   "probe_sha256": "1711c2d8658aff13c349126015ccf61e5da78630b3d405b5df0b1e0fc5dc9df2",
+   "readers_sha256": "c50748bc4c22cc9397061ea7b8e052bc022cb20ca73754c47493840b87069f6a",
+   "records_sha256": "0b67d6691781eb63fa7ea9b4cfe39218def2cd446018599c760c0aa72937feb5",
+   "tools": {
+    "macho": {
+     "path": "/usr/bin/nm",
+     "version": "llvm-nm, compatible with GNU nm"
+    }
+   }
+  },
+  "windows": {
+   "date": "2026-12-16T00:01:58+00:00",
+   "probe_sha256": "61f397724a22aaf01bd8011c5c6201cabfb2fcf926601f00888dcd7f16db6cbf",
+   "readers_sha256": "e4478646875f8ac4a0d316b6e8137cc949ccb55aba43fea6d60a11ae28e0d42d",
+   "records_sha256": "02bf37d3520ee62dec28ac5e811b1d4a3a69b5255b07630e8ac247f6e15f598f",
+   "tools": {
+    "elf": {
+     "path": "C:\\mingw64\\bin\\readelf.EXE",
+     "version": "GNU readelf (GNU Binutils) 2.46.0.20260210"
+    },
+    "pe": {
+     "path": "C:\\Program Files\\LLVM\\bin\\llvm-readobj.EXE",
+     "version": "LLVM (http://llvm.org/):"
+    }
+   }
+  }
+ },
+ "sonames_by_fork": {
+  "/opt/homebrew/opt/libressl/lib/libcrypto.57.dylib": [
+   "libressl"
+  ],
+  "/opt/homebrew/opt/openssl@3/lib/libcrypto.3.dylib": [
+   "openssl"
+  ],
+  "/opt/homebrew/opt/openssl@4/lib/libcrypto.4.dylib": [
+   "openssl"
+  ],
+  "libcrypto-3-x64.dll": [
+   "openssl"
+  ],
+  "libcrypto-3-x64__.dll": [
+   "openssl"
+  ],
+  "libcrypto-4-x64.dll": [
+   "openssl"
+  ],
+  "libcrypto.dll": [
+   "libressl"
+  ],
+  "libcrypto.so.0": [
+   "boringssl"
+  ],
+  "libcrypto.so.1.1": [
+   "openssl"
+  ],
+  "libcrypto.so.3": [
+   "openssl"
+  ],
+  "libcrypto.so.46": [
+   "libressl"
+  ],
+  "libcrypto.so.49": [
+   "libressl"
+  ],
+  "libcrypto.so.50": [
+   "libressl"
+  ],
+  "libcrypto.so.52": [
+   "libressl"
+  ],
+  "libcrypto.so.56": [
+   "libressl"
+  ],
+  "msys-crypto-4.dll": [
+   "openssl"
+  ]
+ },
+ "static": [
+  {
+   "banners": {
+    "OpenSSL ": [
+     "OpenSSL X9.42 DH method"
+    ]
+   },
+   "dyn_defined": 5811,
+   "path": "shared/libcrypto.so.3",
+   "records": {
+    "built-in:openssl": "dyn 7 tab 0/10"
+   },
+   "tab_defined": 0
+  },
+  {
+   "banners": {
+    "OpenSSL ": [
+     "OpenSSL X9.42 DH method"
+    ]
+   },
+   "dyn_defined": 5811,
+   "path": "shared/libcrypto.so.3-stripped",
+   "records": {
+    "built-in:openssl": "dyn 7 tab 0/10"
+   },
+   "tab_defined": 0
+  },
+  {
+   "banners": {
+    "deflate ": [
+     "- deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler "
+    ]
+   },
+   "dyn_defined": 111,
+   "path": "shared/libz.so.1.4",
+   "records": {
+    "built-in:zlib": "dyn 10 tab 0/10"
+   },
+   "tab_defined": 0
+  },
+  {
+   "banners": {
+    "deflate ": [
+     "- deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler "
+    ]
+   },
+   "dyn_defined": 111,
+   "path": "shared/libz.so.1.4-stripped",
+   "records": {
+    "built-in:zlib": "dyn 10 tab 0/10"
+   },
+   "tab_defined": 0
+  },
+  {
+   "banners": {
+    "OpenSSL ": [
+     "OpenSSL X9.42 DH method"
+    ]
+   },
+   "dyn_defined": 0,
+   "path": "waybill-fixture-static-tls",
+   "records": {
+    "built-in:openssl": "dyn 0 tab 9/10"
+   },
+   "tab_defined": 9839
+  },
+  {
+   "banners": {
+    "OpenSSL ": [
+     "OpenSSL X9.42 DH method"
+    ]
+   },
+   "dyn_defined": 0,
+   "path": "waybill-fixture-static-tls-stripped",
+   "records": {},
+   "tab_defined": 0
+  },
+  {
+   "banners": {
+    "deflate ": [
+     "- deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler "
+    ]
+   },
+   "dyn_defined": 0,
+   "path": "waybill-fixture-static-zlib",
+   "records": {
+    "built-in:zlib": "dyn 0 tab 10/10"
+   },
+   "tab_defined": 181
+  },
+  {
+   "banners": {
+    "deflate ": [
+     "- deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler "
+    ]
+   },
+   "dyn_defined": 0,
+   "path": "waybill-fixture-static-zlib-stripped",
+   "records": {},
+   "tab_defined": 0
+  }
+ ],
+ "symbol_version_prefixes_by_fork": {
+  "OPENSSL": [
+   "openssl"
+  ]
+ },
+ "vendored": [
+  {
+   "dyn": 0,
+   "of": null,
+   "path": "bin/rdcd",
+   "probe_listed": false,
+   "record": "built-in:openssl",
+   "required": 8,
+   "tab": 0,
+   "tree": "boringssl"
+  },
+  {
+   "dyn": 0,
+   "of": null,
+   "path": "lib/librdc_client.so",
+   "probe_listed": false,
+   "record": "built-in:openssl",
+   "required": 8,
+   "tab": 0,
+   "tree": "boringssl"
+  },
+  {
+   "dyn": 0,
+   "of": null,
+   "path": "lib/librdc_client.so.1",
+   "probe_listed": false,
+   "record": "built-in:openssl",
+   "required": 8,
+   "tab": 0,
+   "tree": "boringssl"
+  },
+  {
+   "dyn": 0,
+   "of": null,
+   "path": "lib/librdc_client.so.1.3",
+   "probe_listed": false,
+   "record": "built-in:openssl",
+   "required": 8,
+   "tab": 0,
+   "tree": "boringssl"
+  },
+  {
+   "dyn": 0,
+   "of": null,
+   "path": "lib/rdc/grpc/lib/libcrypto.a",
+   "probe_listed": false,
+   "record": "built-in:openssl",
+   "required": 8,
+   "tab": 0,
+   "tree": "boringssl"
+  },
+  {
+   "dyn": 0,
+   "of": null,
+   "path": "lib/rdc/grpc/lib/libssl.a",
+   "probe_listed": false,
+   "record": "built-in:openssl",
+   "required": 8,
+   "tab": 0,
+   "tree": "boringssl"
+  }
+ ],
+ "vendored_by_owner": [
+  {
+   "dyn": 10,
+   "of": 10,
+   "owner": "firefox",
+   "path": "firefox/libmozsqlite3.so",
+   "record": "built-in:sqlite",
+   "root": "usr-lib",
+   "tab": 0
+  },
+  {
+   "dyn": 0,
+   "of": 12,
+   "owner": "grub-pc-bin",
+   "path": "grub/i386-pc/zstd.mod",
+   "record": "bundled:zstd",
+   "root": "usr-lib",
+   "tab": 8
+  },
+  {
+   "dyn": 0,
+   "of": 12,
+   "owner": "grub-efi-amd64-bin",
+   "path": "grub/x86_64-efi/zstd.mod",
+   "record": "bundled:zstd",
+   "root": "usr-lib",
+   "tab": 8
+  },
+  {
+   "dyn": 12,
+   "of": 12,
+   "owner": "python3-zstandard",
+   "path": "python3/dist-packages/zstandard/_cffi.cpython-312-x86_64-linux-gnu.so",
+   "record": "bundled:zstd",
+   "root": "usr-lib",
+   "tab": 0
+  },
+  {
+   "dyn": 10,
+   "of": 10,
+   "owner": "snapd",
+   "path": "snapd/snap-confine",
+   "record": "bundled:libcap",
+   "root": "usr-lib",
+   "tab": 0
+  },
+  {
+   "dyn": 6,
+   "of": 12,
+   "owner": "cmake",
+   "path": "cmake/4.5.1/bin/ccmake",
+   "record": "bundled:liblzma",
+   "root": "brew-cellar",
+   "tab": 0
+  },
+  {
+   "dyn": 6,
+   "of": 12,
+   "owner": "cmake",
+   "path": "cmake/4.5.1/bin/cmake",
+   "record": "bundled:liblzma",
+   "root": "brew-cellar",
+   "tab": 0
+  },
+  {
+   "dyn": 6,
+   "of": 12,
+   "owner": "cmake",
+   "path": "cmake/4.5.1/bin/cpack",
+   "record": "bundled:liblzma",
+   "root": "brew-cellar",
+   "tab": 0
+  },
+  {
+   "dyn": 6,
+   "of": 12,
+   "owner": "cmake",
+   "path": "cmake/4.5.1/bin/ctest",
+   "record": "bundled:liblzma",
+   "root": "brew-cellar",
+   "tab": 0
+  },
+  {
+   "dyn": 10,
+   "of": 10,
+   "owner": "libressl",
+   "path": "libressl/4.4.1/bin/ocspcheck",
+   "record": "built-in:openssl",
+   "root": "brew-cellar",
+   "tab": 0
+  },
+  {
+   "dyn": 10,
+   "of": 10,
+   "owner": "libressl",
+   "path": "libressl/4.4.1/bin/openssl",
+   "record": "built-in:openssl",
+   "root": "brew-cellar",
+   "tab": 0
+  },
+  {
+   "dyn": 12,
+   "of": 12,
+   "owner": "p7zip",
+   "path": "p7zip/17.06/lib/p7zip/7z.so",
+   "record": "bundled:zstd",
+   "root": "brew-cellar",
+   "tab": 0
+  }
+ ]
+}

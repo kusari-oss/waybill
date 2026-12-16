@@ -1,0 +1,590 @@
+[
+ {
+  "contains": true,
+  "file": "alpine-3.12:lib/libcrypto.so.1.1",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=1.1.1h,<1.1.2",
+  "series": "1.1",
+  "series_scores": {
+   "1.1": 0,
+   "3": 70,
+   "4": 326
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "1.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_1_1_1d",
+   "OPENSSL_1_1_1e",
+   "OPENSSL_1_1_1h"
+  ],
+  "true": "1.1.1n"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.16:lib/libcrypto.so.1.1",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=1.1.1h,<1.1.2",
+  "series": "1.1",
+  "series_scores": {
+   "1.1": 0,
+   "3": 70,
+   "4": 326
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "1.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_1_1_1d",
+   "OPENSSL_1_1_1e",
+   "OPENSSL_1_1_1h"
+  ],
+  "true": "1.1.1w"
+ },
+ {
+  "contains": true,
+  "file": "bullseye:usr/lib/x86_64-linux-gnu/libcrypto.so.1.1",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=1.1.1h,<1.1.2",
+  "series": "1.1",
+  "series_scores": {
+   "1.1": 0,
+   "3": 70,
+   "4": 326
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "1.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_1_1_1d",
+   "OPENSSL_1_1_1e",
+   "OPENSSL_1_1_1h"
+  ],
+  "true": "1.1.1w"
+ },
+ {
+  "contains": true,
+  "file": "usr-lib:x86_64-linux-gnu/libcrypto.so.3",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.0.9,<3.1.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1051,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.0"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_3.0.3",
+   "OPENSSL_3.0.8",
+   "OPENSSL_3.0.9"
+  ],
+  "true": "3.0.13"
+ },
+ {
+  "contains": false,
+  "file": "alpine-3.18:lib/libcrypto.so.3",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.2.0,<3.3.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1057,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_3.0.8",
+   "OPENSSL_3.0.9",
+   "OPENSSL_3.1.0"
+  ],
+  "true": "3.1.8"
+ },
+ {
+  "contains": true,
+  "file": "strawberry:c/bin/libcrypto-3-x64__.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.3.0,<3.4.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1170,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.3"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "3.3.0"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.20:lib/libcrypto.so.3",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.3.0,<3.4.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1163,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.3"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_3.1.0",
+   "OPENSSL_3.2.0",
+   "OPENSSL_3.3.0"
+  ],
+  "true": "3.3.7"
+ },
+ {
+  "contains": true,
+  "file": "postgres16:usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.5.0,<3.6.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1546,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.5"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_3.3.0",
+   "OPENSSL_3.4.0",
+   "OPENSSL_3.5.0"
+  ],
+  "true": "3.5.6"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.22:usr/lib/libcrypto.so.3",
+  "format": "elf",
+  "known_from": "package",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.5.0,<3.6.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1539,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.5"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [
+   "OPENSSL_3.3.0",
+   "OPENSSL_3.4.0",
+   "OPENSSL_3.5.0"
+  ],
+  "true": "3.5.9"
+ },
+ {
+  "contains": true,
+  "file": "brew-cellar:openssl@3/3.5.10/lib/libcrypto.3.dylib",
+  "format": "macho",
+  "known_from": "keg",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.5.0,<3.6.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1546,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.5"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "3.5.10"
+ },
+ {
+  "contains": true,
+  "file": "openssl:bin/libcrypto-3-x64.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.6.0,<3.7.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1569,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.6"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "3.6.5"
+ },
+ {
+  "contains": true,
+  "file": "openssl:libcrypto-3-x64.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.6.0,<3.7.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1569,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.6"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "3.6.5"
+ },
+ {
+  "contains": true,
+  "file": "openssl:tests/fuzz/libcrypto-3-x64.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.6.0,<3.7.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1569,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.6"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "3.6.5"
+ },
+ {
+  "contains": true,
+  "file": "openssl:tests/libcrypto-3-x64.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": true,
+  "range": ">=3.6.0,<3.7.0",
+  "series": "3",
+  "series_scores": {
+   "1.1": 1569,
+   "3": 0,
+   "4": 256
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "3.6"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "3.6.5"
+ },
+ {
+  "contains": true,
+  "file": "git:ucrt64/bin/libcrypto-4-x64.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": false,
+  "range": ">=4.1.0",
+  "series": "4",
+  "series_scores": {
+   "1.1": 1620,
+   "3": 51,
+   "4": 0
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "4.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "4.1.0"
+ },
+ {
+  "contains": true,
+  "file": "git:ucrt64/libexec/git-core/libcrypto-4-x64.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": false,
+  "range": ">=4.1.0",
+  "series": "4",
+  "series_scores": {
+   "1.1": 1620,
+   "3": 51,
+   "4": 0
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "4.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "4.1.0"
+ },
+ {
+  "contains": true,
+  "file": "git:usr/bin/msys-crypto-4.dll",
+  "format": "pe",
+  "known_from": "banner",
+  "library": "openssl",
+  "one_series": false,
+  "range": ">=4.1.0",
+  "series": "4",
+  "series_scores": {
+   "1.1": 1620,
+   "3": 51,
+   "4": 0
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "4.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "4.1.0"
+ },
+ {
+  "contains": true,
+  "file": "brew-cellar:openssl@4/4.1.1/lib/libcrypto.4.dylib",
+  "format": "macho",
+  "known_from": "keg",
+  "library": "openssl",
+  "one_series": false,
+  "range": ">=4.1.0",
+  "series": "4",
+  "series_scores": {
+   "1.1": 1620,
+   "3": 51,
+   "4": 0
+  },
+  "sets_contains": true,
+  "sets_minors": [
+   "4.1"
+  ],
+  "sets_one_series": true,
+  "symbol_versions": [],
+  "true": "4.1.1"
+ },
+ {
+  "contains": true,
+  "file": "bullseye:lib/x86_64-linux-gnu/libz.so.1.2.11",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.2.9,<1.2.12",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.5.2",
+   "ZLIB_1.2.7.1",
+   "ZLIB_1.2.9"
+  ],
+  "true": "1.2.11"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.12:lib/libz.so.1.2.12",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.2.12,<1.3.1.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.5.2",
+   "ZLIB_1.2.7.1",
+   "ZLIB_1.2.9"
+  ],
+  "true": "1.2.12"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.16:lib/libz.so.1.2.12",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.2.12,<1.3.1.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.5.2",
+   "ZLIB_1.2.7.1",
+   "ZLIB_1.2.9"
+  ],
+  "true": "1.2.12"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.18:lib/libz.so.1.2.13",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.2.12,<1.3.1.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.5.2",
+   "ZLIB_1.2.7.1",
+   "ZLIB_1.2.9"
+  ],
+  "true": "1.2.13"
+ },
+ {
+  "contains": true,
+  "file": "usr-lib:x86_64-linux-gnu/libz.so.1.3",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.2.12,<1.3.1.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.5.2",
+   "ZLIB_1.2.7.1",
+   "ZLIB_1.2.9"
+  ],
+  "true": "1.3"
+ },
+ {
+  "contains": true,
+  "file": "postgres16:usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.2.12,<1.3.1.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.5.2",
+   "ZLIB_1.2.7.1",
+   "ZLIB_1.2.9"
+  ],
+  "true": "1.3.1"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.20:lib/libz.so.1.3.2",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.3.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.9",
+   "ZLIB_1.3.1.2",
+   "ZLIB_1.3.2"
+  ],
+  "true": "1.3.2"
+ },
+ {
+  "contains": true,
+  "file": "alpine-3.22:usr/lib/libz.so.1.3.2",
+  "format": "elf",
+  "known_from": "package",
+  "library": "zlib",
+  "one_series": false,
+  "range": ">=1.3.2",
+  "series": "1",
+  "series_scores": {},
+  "sets_contains": null,
+  "sets_minors": null,
+  "sets_one_series": null,
+  "symbol_versions": [
+   "ZLIB_1.2.9",
+   "ZLIB_1.3.1.2",
+   "ZLIB_1.3.2"
+  ],
+  "true": "1.3.2"
+ }
+]

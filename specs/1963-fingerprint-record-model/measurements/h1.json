@@ -1,0 +1,667 @@
+{
+ "fraction_margin": {
+  "files": 27,
+  "fraction_narrowed": 27,
+  "highest_other_share": 0.0109,
+  "lowest_own_share": 1.0
+ },
+ "leave_one_out": [
+  {
+   "file": "alpine-3.12:lib/libcrypto.so.1.1",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "1.1.1n"
+  },
+  {
+   "file": "alpine-3.12:lib/libcrypto.so.46.0.1",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 6,
+    "libressl": 76,
+    "openssl": 3
+   },
+   "kind": "crypto",
+   "outcome": "ambiguous",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0109,
+    "libressl": 1.0,
+    "openssl": 0.0053
+   },
+   "version": "3.1.2"
+  },
+  {
+   "file": "alpine-3.16:lib/libcrypto.so.1.1",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "1.1.1w"
+  },
+  {
+   "file": "alpine-3.16:usr/lib/libcrypto.so.49.0.0",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 76,
+    "openssl": 0
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 1.0,
+    "openssl": 0.0
+   },
+   "version": "3.5.3"
+  },
+  {
+   "file": "alpine-3.18:lib/libcrypto.so.3",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.1.8"
+  },
+  {
+   "file": "alpine-3.18:usr/lib/libcrypto.so.50.0.2",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 76,
+    "openssl": 1
+   },
+   "kind": "crypto",
+   "outcome": "ambiguous",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 1.0,
+    "openssl": 0.0018
+   },
+   "version": "3.7.3"
+  },
+  {
+   "file": "alpine-3.20:lib/libcrypto.so.3",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.3.7"
+  },
+  {
+   "file": "alpine-3.20:usr/lib/libcrypto.so.52.0.0",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 76,
+    "openssl": 0
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 1.0,
+    "openssl": 0.0
+   },
+   "version": "3.8.4"
+  },
+  {
+   "file": "alpine-3.22:usr/lib/libcrypto.so.3",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.5.9"
+  },
+  {
+   "file": "alpine-3.22:usr/lib/libcrypto.so.56.0.0",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 76,
+    "openssl": 0
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 1.0,
+    "openssl": 0.0
+   },
+   "version": "4.1.2"
+  },
+  {
+   "file": "boringssl:usr/lib/x86_64-linux-gnu/android/libcrypto.so.0",
+   "fork": "boringssl",
+   "kind": "crypto",
+   "outcome": "no-other-build",
+   "version": "14.0.0"
+  },
+  {
+   "file": "bullseye:usr/lib/x86_64-linux-gnu/libcrypto.so.1.1",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "1.1.1w"
+  },
+  {
+   "file": "postgres16:usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.5.6"
+  },
+  {
+   "file": "static:shared/libcrypto.so.3",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": null
+  },
+  {
+   "file": "static:shared/libcrypto.so.3-stripped",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": null
+  },
+  {
+   "file": "static:waybill-fixture-static-tls",
+   "fork": "openssl",
+   "kind": "ssl",
+   "outcome": "no-other-build",
+   "version": null
+  },
+  {
+   "file": "usr-lib:x86_64-linux-gnu/libcrypto.so.3",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.0.13"
+  },
+  {
+   "file": "brew-cellar:libressl/4.4.1/bin/ocspcheck",
+   "fork": "libressl",
+   "kind": "both",
+   "outcome": "no-other-build",
+   "version": "4.4.1"
+  },
+  {
+   "file": "brew-cellar:libressl/4.4.1/bin/openssl",
+   "fork": "libressl",
+   "kind": "ssl",
+   "outcome": "no-other-build",
+   "version": "4.4.1"
+  },
+  {
+   "file": "brew-cellar:libressl/4.4.1/lib/libcrypto.57.dylib",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 76,
+    "openssl": 1
+   },
+   "kind": "crypto",
+   "outcome": "ambiguous",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 1.0,
+    "openssl": 0.0018
+   },
+   "version": "4.4.1"
+  },
+  {
+   "file": "brew-cellar:openssl@3/3.5.10/lib/libcrypto.3.dylib",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.5.10"
+  },
+  {
+   "file": "brew-cellar:openssl@4/4.1.1/lib/libcrypto.4.dylib",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "4.1.1"
+  },
+  {
+   "file": "git:ucrt64/bin/libcrypto-4-x64.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "4.1.0"
+  },
+  {
+   "file": "git:ucrt64/libexec/git-core/libcrypto-4-x64.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "4.1.0"
+  },
+  {
+   "file": "git:usr/bin/msys-crypto-4.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "4.1.0"
+  },
+  {
+   "file": "openssl:bin/libcrypto-3-x64.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.6.5"
+  },
+  {
+   "file": "openssl:libcrypto-3-x64.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.6.5"
+  },
+  {
+   "file": "openssl:tests/fuzz/libcrypto-3-x64.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.6.5"
+  },
+  {
+   "file": "openssl:tests/libcrypto-3-x64.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.6.5"
+  },
+  {
+   "file": "strawberry:c/bin/libcrypto-3-x64__.dll",
+   "fork": "openssl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 0,
+    "openssl": 560
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 560,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 0.0,
+    "openssl": 1.0
+   },
+   "version": "3.3.0"
+  },
+  {
+   "file": "system32-dlls:libcrypto.dll",
+   "fork": "libressl",
+   "fraction_outcome": "narrowed",
+   "hits": {
+    "boringssl": 0,
+    "libressl": 76,
+    "openssl": 0
+   },
+   "kind": "crypto",
+   "outcome": "narrowed",
+   "own_set": 76,
+   "share": {
+    "boringssl": 0.0,
+    "libressl": 1.0,
+    "openssl": 0.0
+   },
+   "version": "3.8.2"
+  }
+ ],
+ "out_of_sample": [
+  {
+   "file": "static:waybill-fixture-static-tls",
+   "fork": "openssl",
+   "from": ".symtab",
+   "share": {
+    "boringssl": "0/542",
+    "libressl": "0/76",
+    "openssl": "451/560"
+   }
+  },
+  {
+   "file": "brew-cellar:libressl/4.4.1/bin/ocspcheck",
+   "fork": "libressl",
+   "from": ".dynsym",
+   "share": {
+    "boringssl": "50/542",
+    "libressl": "76/76",
+    "openssl": "21/560"
+   }
+  },
+  {
+   "file": "brew-cellar:libressl/4.4.1/bin/openssl",
+   "fork": "libressl",
+   "from": ".dynsym",
+   "share": {
+    "boringssl": "50/542",
+    "libressl": "76/76",
+    "openssl": "21/560"
+   }
+  }
+ ],
+ "shared_set": {
+  "boringssl crypto": {
+   "counts": [
+    7
+   ],
+   "files": 1,
+   "reach_half": 1,
+   "reach_required": 0
+  },
+  "libressl both": {
+   "counts": [
+    10
+   ],
+   "files": 1,
+   "reach_half": 1,
+   "reach_required": 1
+  },
+  "libressl crypto": {
+   "counts": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7
+   ],
+   "files": 7,
+   "reach_half": 7,
+   "reach_required": 0
+  },
+  "libressl ssl": {
+   "counts": [
+    10
+   ],
+   "files": 1,
+   "reach_half": 1,
+   "reach_required": 1
+  },
+  "openssl crypto": {
+   "counts": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7
+   ],
+   "files": 20,
+   "reach_half": 20,
+   "reach_required": 0
+  },
+  "openssl ssl": {
+   "counts": [
+    9
+   ],
+   "files": 1,
+   "reach_half": 1,
+   "reach_required": 1
+  }
+ },
+ "summary": {
+  "boringssl crypto: no-other-build": 1,
+  "libressl both: no-other-build": 1,
+  "libressl crypto: ambiguous": 3,
+  "libressl crypto: narrowed": 4,
+  "libressl ssl: no-other-build": 1,
+  "openssl crypto: narrowed": 20,
+  "openssl ssl: no-other-build": 1
+ }
+}
