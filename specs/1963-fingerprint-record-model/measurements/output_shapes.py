@@ -194,7 +194,22 @@ def validate(kind, path, tmp):
     return run([str(SPDX3_VALIDATE), "--json", str(path)])
 
 
+def check_counts():
+    """The counts in NARROWED_VALUE and RANGE_VALUE, computed for this file from
+    the committed data: the learned sets (h1.json), this host's file
+    (homebrew_overlap.json) and the 3.6 series' additions (ledgers.json)."""
+    learned = {k: set(v) for k, v in json.loads((M / "h1.json").read_text())["learned_crypto_sets"].items()}
+    hb = json.loads((M / "homebrew_overlap.json").read_text())
+    d = set(next(x for x in hb["files"] if x["path"].endswith("libcrypto.3.dylib"))["defined"])
+    got = {k: (len(d & v), len(v)) for k, v in learned.items()}
+    assert got == {"openssl": (560, 560), "libressl": (0, 76), "boringssl": (0, 542)}, got
+    deltas = json.loads((M / "ledgers.json").read_text())["openssl_minor_deltas"]["libcrypto"]
+    added = set(deltas["3.6"]["added"])
+    assert len(added) == 23 and len(d & added) == 23, (len(added), len(d & added))
+
+
 def main():
+    check_counts()
     base_dir = pathlib.Path(sys.argv[1])
     cdx = json.loads((base_dir / "base.cdx.json").read_text())
     s23 = json.loads((base_dir / "base.spdx23.json").read_text())

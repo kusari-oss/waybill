@@ -237,7 +237,25 @@ def render(out, art):
     for v in out["static"]:
         L.append(f"| `{v['path']}` | {v['dyn_defined']} | {v['tab_defined']} | {'; '.join(f'{k} {r}' for k, r in v['records'].items()) or '-'} | "
                  f"{'; '.join(f'{k.strip()}: {b[0]}' for k, b in v['banners'].items()) or '-'} |")
-    L += ["", "## 8. Per format", "", "| format | files read | candidates | reach a record's `required` |", "|---|---|---|---|"]
+    L += ["", "## 8. What each built-in record matches today", "",
+          "| record | files matched | known identities of the matched files |", "|---|---|---|"]
+    for k, v in out["builtin_today"].items():
+        ids = collections.Counter(x["known"] or "unknown" for x in v)
+        L.append(f"| {k} | {len(v)} | {', '.join(f'{i} {n}' for i, n in sorted(ids.items()))} |")
+    L += ["", "The built-in `openssl` record's matches: " + "; ".join(
+        f"`{x['file']}` ({x['known']})" for x in out["builtin_today"].get("built-in:openssl", [])) + ".", ""]
+    L += ["", "## 9. Strings beginning `OpenSSL ` in OpenSSL builds", "",
+          "\"Digit after\" is the probe's `versioned` (a digit within two characters after the prefix, at most 8 kept); "
+          "\"version banner\" is the subset matching `OpenSSL <n>.<n>.<n>`.", "",
+          "| file | digit after | version banner | other |", "|---|---|---|---|"]
+    for x in out["openssl_prefix_strings"]:
+        L.append(f"| `{x['file']}` | {x['versioned']} | {x['version_banners']} | {x['other']} |")
+    L += ["", "## 10. curl and libcurl in waybill's own output", "",
+          "Library components (not file-level ones) whose package URL names `curl` or `libcurl`, from waybill's scans.", "",
+          "| root | package URL | evidence kind | CPE |", "|---|---|---|---|"]
+    for x in out["curl_components"]:
+        L.append(f"| {x['root']} | `{x['purl']}` | {x['evidence_kind'] or '-'} | {'yes' if x['cpe'] else 'no'} |")
+    L += ["", "## 11. Per format", "", "| format | files read | candidates | reach a record's `required` |", "|---|---|---|---|"]
     for k, v in sorted(out["formats"].items()):
         L.append(f"| {k} | {v['read']} | {v['candidates']} | {v['matched']} |")
     pe = out["pe_exports"]
@@ -433,10 +451,51 @@ def main():
                               "dyn": v["dyn"], "tab": v["tab"], "of": v["of"]})
     out["vendored_by_owner"] = other
 
+    # 9. What each built-in record matches today (defined .dynsym or exports
+    # reaching `required`, the rule waybill applies since spec 1688), with the
+    # file's known identity.
+    today = collections.defaultdict(list)
+    for f in files:
+        for k2, v in (f.get("records") or {}).items():
+            if k2.startswith("built-in") and v["dyn"] >= v["required"]:
+                kn = f["_known"]
+                today[k2].append({"file": f"{f['root']}:{f['path']}", "known": kn[0] if kn else None})
+    out["builtin_today"] = {k: sorted(v, key=lambda x: x["file"]) for k, v in sorted(today.items())}
+
+    # 10. Strings beginning `OpenSSL ` in OpenSSL builds: with a digit within two
+    # characters after it (the probe's "versioned"), and the rest.
+    noise = []
+    for f in fork:
+        if f["_known"][0] != "openssl":
+            continue
+        st = (f.get("strings") or {}).get("OpenSSL ") or {}
+        banner = [x for x in st.get("versioned", []) if BANNER_RE["openssl"].match(x)]
+        noise.append({"file": f"{f['root']}:{f['path']}", "versioned": len(st.get("versioned", [])),
+                      "version_banners": len(banner), "other": st.get("other_count", 0)})
+    out["openssl_prefix_strings"] = noise
+
+    # 11. The libcurl/curl slug drift in waybill's own output: every component
+    # whose package URL names curl or libcurl (not a file-level one), with its
+    # evidence kind and whether it has a CPE.
+    curl = []
+    for label in sorted(out["roots"]):
+        doc = waybill_doc(art, label)
+        if not doc:
+            continue
+        for comp in walk(doc.get("components", [])):
+            pu = comp.get("purl", "")
+            if re.match(r"pkg:generic/(lib)?curl(@|$)", pu):
+                curl.append({"root": label, "purl": pu, "evidence_kind": props(comp).get("waybill:evidence-kind"),
+                             "cpe": bool(comp.get("cpe"))})
+    out["curl_components"] = curl
+
     # 7. Static and stripped controls.
     out["static"] = [{"path": f["path"], "records": {k: f"dyn {v['dyn']} tab {v['tab']}/{v['of']}" for k, v in (f.get("records") or {}).items()
                                                      if not k.startswith("external")},
-                      "banners": {t: v["versioned"][:1] for t, v in (f.get("strings") or {}).items() if v["versioned"]},
+                      "banners": {t: kept for t, v in (f.get("strings") or {}).items()
+                                  if (kept := [x for x in v["versioned"]
+                                               if not any(t == prefix(lib) for lib in BANNER_RE)
+                                               or any(rx.match(x) for rx in BANNER_RE.values())][:1])},
                       "dyn_defined": f["dyn_defined"], "tab_defined": f["tab_defined"]}
                      for f in files if f["root"] == "static"]
 

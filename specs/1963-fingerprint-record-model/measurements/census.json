@@ -1,4 +1,314 @@
 {
+ "builtin_today": {
+  "built-in:gnutls": [
+   {
+    "file": "brew-cellar:gnutls/3.8.14/lib/libgnutls.30.dylib",
+    "known": "gnutls"
+   },
+   {
+    "file": "bullseye:usr/lib/x86_64-linux-gnu/libgnutls.so.30.29.1",
+    "known": "gnutls"
+   },
+   {
+    "file": "git:usr/bin/msys-gnutls-30.dll",
+    "known": null
+   },
+   {
+    "file": "postgres16:usr/lib/x86_64-linux-gnu/libgnutls.so.30.40.3",
+    "known": "gnutls"
+   },
+   {
+    "file": "strawberry:c/bin/libgnutls-30.dll",
+    "known": null
+   },
+   {
+    "file": "usr-lib:x86_64-linux-gnu/libgnutls.so.30.37.1",
+    "known": "gnutls"
+   }
+  ],
+  "built-in:libcurl": [
+   {
+    "file": "brew-cellar:curl/8.23.0/lib/libcurl.4.dylib",
+    "known": "curl"
+   },
+   {
+    "file": "git:ucrt64/bin/libcurl-4.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/bin/libcurl-openssl-4.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/libexec/git-core/libcurl-4.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/libexec/git-core/libcurl-openssl-4.dll",
+    "known": null
+   },
+   {
+    "file": "strawberry:c/bin/libcurl-4.dll",
+    "known": null
+   },
+   {
+    "file": "usr-lib:x86_64-linux-gnu/libcurl-gnutls.so.4.8.0",
+    "known": "curl"
+   },
+   {
+    "file": "usr-lib:x86_64-linux-gnu/libcurl.so.4.8.0",
+    "known": "curl"
+   }
+  ],
+  "built-in:openssl": [
+   {
+    "file": "brew-cellar:libressl/4.4.1/bin/ocspcheck",
+    "known": "libressl"
+   },
+   {
+    "file": "brew-cellar:libressl/4.4.1/bin/openssl",
+    "known": "libressl"
+   }
+  ],
+  "built-in:pcre": [
+   {
+    "file": "bullseye:lib/x86_64-linux-gnu/libpcre.so.3.13.3",
+    "known": "pcre"
+   },
+   {
+    "file": "strawberry:c/bin/libpcre-1.dll",
+    "known": null
+   }
+  ],
+  "built-in:pcre2": [
+   {
+    "file": "brew-cellar:pcre2/10.49/lib/libpcre2-8.0.dylib",
+    "known": "pcre2"
+   },
+   {
+    "file": "bullseye:usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.10.1",
+    "known": "pcre2"
+   },
+   {
+    "file": "git:ucrt64/bin/libpcre2-8-0.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/libexec/git-core/libpcre2-8-0.dll",
+    "known": null
+   },
+   {
+    "file": "git:usr/bin/msys-pcre2-8-0.dll",
+    "known": null
+   },
+   {
+    "file": "postgres16:usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.14.0",
+    "known": "pcre2"
+   },
+   {
+    "file": "usr-lib:x86_64-linux-gnu/libpcre2-8.so.0.11.2",
+    "known": "pcre2"
+   }
+  ],
+  "built-in:sqlite": [
+   {
+    "file": "brew-cellar:sqlite/3.54.1/lib/libsqlite3.3.54.1.dylib",
+    "known": "sqlite"
+   },
+   {
+    "file": "git:usr/bin/msys-sqlite3-0.dll",
+    "known": null
+   },
+   {
+    "file": "postgres16:usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6",
+    "known": "sqlite"
+   },
+   {
+    "file": "sdk:lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so",
+    "known": "sqlite3"
+   },
+   {
+    "file": "system32-dlls:SearchIndexerCore.dll",
+    "known": null
+   },
+   {
+    "file": "system32-dlls:StateRepository.Core.dll",
+    "known": null
+   },
+   {
+    "file": "system32-dlls:winsqlite3.dll",
+    "known": null
+   },
+   {
+    "file": "usr-lib:firefox/libmozsqlite3.so",
+    "known": null
+   },
+   {
+    "file": "usr-lib:x86_64-linux-gnu/libsqlite3.so.0.8.6",
+    "known": "sqlite"
+   }
+  ],
+  "built-in:zlib": [
+   {
+    "file": "alpine-3.12:lib/libz.so.1.2.12",
+    "known": "zlib"
+   },
+   {
+    "file": "alpine-3.16:lib/libz.so.1.2.12",
+    "known": "zlib"
+   },
+   {
+    "file": "alpine-3.18:lib/libz.so.1.2.13",
+    "known": "zlib"
+   },
+   {
+    "file": "alpine-3.20:lib/libz.so.1.3.2",
+    "known": "zlib"
+   },
+   {
+    "file": "alpine-3.22:usr/lib/libz.so.1.3.2",
+    "known": "zlib"
+   },
+   {
+    "file": "bullseye:lib/x86_64-linux-gnu/libz.so.1.2.11",
+    "known": "zlib"
+   },
+   {
+    "file": "git:ucrt64/bin/libz-1.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/bin/zlib1.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/libexec/git-core/libz-1.dll",
+    "known": null
+   },
+   {
+    "file": "git:ucrt64/libexec/git-core/zlib1.dll",
+    "known": null
+   },
+   {
+    "file": "git:usr/bin/msys-z.dll",
+    "known": null
+   },
+   {
+    "file": "postgres16:usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+    "known": "zlib"
+   },
+   {
+    "file": "sdk:lib/rdc/grpc/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1.3.2",
+    "known": "zlib"
+   },
+   {
+    "file": "sdk:lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1.3.2",
+    "known": "zlib"
+   },
+   {
+    "file": "static:shared/libz.so.1.4",
+    "known": "zlib"
+   },
+   {
+    "file": "static:shared/libz.so.1.4-stripped",
+    "known": "zlib"
+   },
+   {
+    "file": "strawberry:c/bin/zlib1.dll",
+    "known": null
+   },
+   {
+    "file": "strawberry:c/bin/zlib1__.dll",
+    "known": null
+   },
+   {
+    "file": "strawberry:c/libexec/gcc/x86_64-w64-mingw32/13.2.0/zlib1.dll",
+    "known": null
+   },
+   {
+    "file": "strawberry:c/x86_64-w64-mingw32/bin/zlib1.dll",
+    "known": null
+   },
+   {
+    "file": "usr-lib:x86_64-linux-gnu/libz.so.1.3",
+    "known": "zlib"
+   }
+  ]
+ },
+ "curl_components": [
+  {
+   "cpe": false,
+   "evidence_kind": null,
+   "purl": "pkg:generic/curl",
+   "root": "brew-cellar"
+  },
+  {
+   "cpe": true,
+   "evidence_kind": "embedded-version-string",
+   "purl": "pkg:generic/curl@8.23.0",
+   "root": "brew-cellar"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": "symbol-fingerprint",
+   "purl": "pkg:generic/libcurl",
+   "root": "brew-cellar"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": null,
+   "purl": "pkg:generic/libcurl@8.23.0",
+   "root": "brew-cellar"
+  },
+  {
+   "cpe": true,
+   "evidence_kind": "embedded-version-string",
+   "purl": "pkg:generic/curl@8.23.0",
+   "root": "git"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": "symbol-fingerprint",
+   "purl": "pkg:generic/libcurl",
+   "root": "git"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": null,
+   "purl": "pkg:generic/curl",
+   "root": "sdk"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": null,
+   "purl": "pkg:generic/curl",
+   "root": "strawberry"
+  },
+  {
+   "cpe": true,
+   "evidence_kind": "embedded-version-string",
+   "purl": "pkg:generic/curl@8.7.1",
+   "root": "strawberry"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": null,
+   "purl": "pkg:generic/libcurl",
+   "root": "strawberry"
+  },
+  {
+   "cpe": true,
+   "evidence_kind": "embedded-version-string",
+   "purl": "pkg:generic/curl@8.5.0",
+   "root": "usr-lib"
+  },
+  {
+   "cpe": false,
+   "evidence_kind": "symbol-fingerprint",
+   "purl": "pkg:generic/libcurl",
+   "root": "usr-lib"
+  }
+ ],
  "discriminators": {
   "alpine-3.12": {
    "build-id": {
@@ -1683,6 +1993,140 @@
    }
   }
  },
+ "openssl_prefix_strings": [
+  {
+   "file": "alpine-3.12:lib/libcrypto.so.1.1",
+   "other": 18,
+   "version_banners": 1,
+   "versioned": 4
+  },
+  {
+   "file": "alpine-3.16:lib/libcrypto.so.1.1",
+   "other": 18,
+   "version_banners": 1,
+   "versioned": 4
+  },
+  {
+   "file": "alpine-3.18:lib/libcrypto.so.3",
+   "other": 33,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "alpine-3.20:lib/libcrypto.so.3",
+   "other": 33,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "alpine-3.22:usr/lib/libcrypto.so.3",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "bullseye:usr/lib/x86_64-linux-gnu/libcrypto.so.1.1",
+   "other": 18,
+   "version_banners": 1,
+   "versioned": 4
+  },
+  {
+   "file": "postgres16:usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "static:shared/libcrypto.so.3",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "static:shared/libcrypto.so.3-stripped",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "static:waybill-fixture-static-tls",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "static:waybill-fixture-static-tls-stripped",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "usr-lib:x86_64-linux-gnu/libcrypto.so.3",
+   "other": 33,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "brew-cellar:openssl@3/3.5.10/lib/libcrypto.3.dylib",
+   "other": 52,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "brew-cellar:openssl@4/4.1.1/lib/libcrypto.4.dylib",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "git:ucrt64/bin/libcrypto-4-x64.dll",
+   "other": 55,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "git:ucrt64/libexec/git-core/libcrypto-4-x64.dll",
+   "other": 55,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "git:usr/bin/msys-crypto-4.dll",
+   "other": 55,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "openssl:bin/libcrypto-3-x64.dll",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "openssl:libcrypto-3-x64.dll",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "openssl:tests/fuzz/libcrypto-3-x64.dll",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "openssl:tests/libcrypto-3-x64.dll",
+   "other": 53,
+   "version_banners": 1,
+   "versioned": 7
+  },
+  {
+   "file": "strawberry:c/bin/libcrypto-3-x64__.dll",
+   "other": 34,
+   "version_banners": 1,
+   "versioned": 7
+  }
+ ],
  "pe_exports": {
   "exports": 68438,
   "files": 59,
@@ -2429,7 +2873,7 @@
   {
    "banners": {
     "OpenSSL ": [
-     "OpenSSL X9.42 DH method"
+     "OpenSSL 3.5.10 1 Dec 2026"
     ]
    },
    "dyn_defined": 5811,
@@ -2442,7 +2886,7 @@
   {
    "banners": {
     "OpenSSL ": [
-     "OpenSSL X9.42 DH method"
+     "OpenSSL 3.5.10 1 Dec 2026"
     ]
    },
    "dyn_defined": 5811,
@@ -2481,7 +2925,7 @@
   {
    "banners": {
     "OpenSSL ": [
-     "OpenSSL X9.42 DH method"
+     "OpenSSL 3.5.10 1 Dec 2026"
     ]
    },
    "dyn_defined": 0,
@@ -2494,7 +2938,7 @@
   {
    "banners": {
     "OpenSSL ": [
-     "OpenSSL X9.42 DH method"
+     "OpenSSL 3.5.10 1 Dec 2026"
     ]
    },
    "dyn_defined": 0,

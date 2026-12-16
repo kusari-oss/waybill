@@ -10,6 +10,7 @@ whether the record's symbols are identical to another record's (the external
 copies). Prints a Markdown table for design.md section 8.
 """
 
+import itertools
 import json
 import pathlib
 import sys
@@ -47,7 +48,15 @@ def main():
     print(f"\nrecords {len(rows)}; entries joined {len({x['entry'] for x in rows})} "
           f"({n_new} new); purl changes {sum(x['purl_after'] != x['purl_today'] for x in rows)}; "
           f"external duplicates {sum(x['duplicate_of_builtin'] for x in rows)}")
-    (M / "migration.json").write_text(json.dumps(rows, indent=1) + "\n")
+    # FR-004: the catalog would refuse two entries whose symbol sets share a
+    # name. Do the current built-in and bundled records already satisfy that?
+    own = [r for r in data["records"] if r["source"] != "external"]
+    shared = [(a["slug"], b["slug"], sorted(set(a["symbols"]) & set(b["symbols"])))
+              for a, b in itertools.combinations(own, 2) if set(a["symbols"]) & set(b["symbols"])]
+    pairs = len(own) * (len(own) - 1) // 2
+    print(f"record pairs sharing a symbol: {len(shared)} of {pairs}")
+    (M / "migration.json").write_text(json.dumps({"rows": rows, "shared_symbol_pairs": shared, "pairs": pairs},
+                                                 indent=1) + "\n")
     return 0
 
 

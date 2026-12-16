@@ -121,6 +121,7 @@ def main():
                         "from": f.get("defined_from"),
                         "share": {fk: f"{len(f['_set'] & s)}/{len(s)}" for fk, s in learned.items()}})
     out = {"shared_set": shared, "leave_one_out": results, "fraction_margin": margin, "out_of_sample": outside,
+           "learned_crypto_sets": {fk: sorted(v) for fk, v in learned.items()},
            "summary": collections.Counter(f"{r['fork']} {r['kind']}: {r['outcome']}" for r in results)}
     (M / "h1.json").write_text(json.dumps(out, indent=1, sort_keys=True, default=list) + "\n")
     print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "counts"} | {"counts": v["counts"]} for k, v in shared.items()}, indent=1))

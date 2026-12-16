@@ -188,16 +188,79 @@ Symbol-version prefixes by fork: `OPENSSL` openssl.
 
 | file | defined .dynsym | defined .symtab | records (dyn / tab) | version banners kept |
 |---|---|---|---|---|
-| `shared/libcrypto.so.3` | 5811 | 0 | built-in:openssl dyn 7 tab 0/10 | OpenSSL: OpenSSL X9.42 DH method |
-| `shared/libcrypto.so.3-stripped` | 5811 | 0 | built-in:openssl dyn 7 tab 0/10 | OpenSSL: OpenSSL X9.42 DH method |
+| `shared/libcrypto.so.3` | 5811 | 0 | built-in:openssl dyn 7 tab 0/10 | OpenSSL: OpenSSL 3.5.10 1 Dec 2026 |
+| `shared/libcrypto.so.3-stripped` | 5811 | 0 | built-in:openssl dyn 7 tab 0/10 | OpenSSL: OpenSSL 3.5.10 1 Dec 2026 |
 | `shared/libz.so.1.4` | 111 | 0 | built-in:zlib dyn 10 tab 0/10 | deflate: - deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler  |
 | `shared/libz.so.1.4-stripped` | 111 | 0 | built-in:zlib dyn 10 tab 0/10 | deflate: - deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler  |
-| `waybill-fixture-static-tls` | 0 | 9839 | built-in:openssl dyn 0 tab 9/10 | OpenSSL: OpenSSL X9.42 DH method |
-| `waybill-fixture-static-tls-stripped` | 0 | 0 | - | OpenSSL: OpenSSL X9.42 DH method |
+| `waybill-fixture-static-tls` | 0 | 9839 | built-in:openssl dyn 0 tab 9/10 | OpenSSL: OpenSSL 3.5.10 1 Dec 2026 |
+| `waybill-fixture-static-tls-stripped` | 0 | 0 | - | OpenSSL: OpenSSL 3.5.10 1 Dec 2026 |
 | `waybill-fixture-static-zlib` | 0 | 181 | built-in:zlib dyn 0 tab 10/10 | deflate: - deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler  |
 | `waybill-fixture-static-zlib-stripped` | 0 | 0 | - | deflate: - deflate 1.4 Copyright 1995-2026 Jean-loup Gailly and Mark Adler  |
 
-## 8. Per format
+## 8. What each built-in record matches today
+
+| record | files matched | known identities of the matched files |
+|---|---|---|
+| built-in:gnutls | 6 | gnutls 4, unknown 2 |
+| built-in:libcurl | 8 | curl 3, unknown 5 |
+| built-in:openssl | 2 | libressl 2 |
+| built-in:pcre | 2 | pcre 1, unknown 1 |
+| built-in:pcre2 | 7 | pcre2 4, unknown 3 |
+| built-in:sqlite | 9 | sqlite 3, sqlite3 1, unknown 5 |
+| built-in:zlib | 21 | unknown 9, zlib 12 |
+
+The built-in `openssl` record's matches: `brew-cellar:libressl/4.4.1/bin/ocspcheck` (libressl); `brew-cellar:libressl/4.4.1/bin/openssl` (libressl).
+
+
+## 9. Strings beginning `OpenSSL ` in OpenSSL builds
+
+"Digit after" is the probe's `versioned` (a digit within two characters after the prefix, at most 8 kept); "version banner" is the subset matching `OpenSSL <n>.<n>.<n>`.
+
+| file | digit after | version banner | other |
+|---|---|---|---|
+| `alpine-3.12:lib/libcrypto.so.1.1` | 4 | 1 | 18 |
+| `alpine-3.16:lib/libcrypto.so.1.1` | 4 | 1 | 18 |
+| `alpine-3.18:lib/libcrypto.so.3` | 7 | 1 | 33 |
+| `alpine-3.20:lib/libcrypto.so.3` | 7 | 1 | 33 |
+| `alpine-3.22:usr/lib/libcrypto.so.3` | 7 | 1 | 53 |
+| `bullseye:usr/lib/x86_64-linux-gnu/libcrypto.so.1.1` | 4 | 1 | 18 |
+| `postgres16:usr/lib/x86_64-linux-gnu/libcrypto.so.3` | 7 | 1 | 53 |
+| `static:shared/libcrypto.so.3` | 7 | 1 | 53 |
+| `static:shared/libcrypto.so.3-stripped` | 7 | 1 | 53 |
+| `static:waybill-fixture-static-tls` | 7 | 1 | 53 |
+| `static:waybill-fixture-static-tls-stripped` | 7 | 1 | 53 |
+| `usr-lib:x86_64-linux-gnu/libcrypto.so.3` | 7 | 1 | 33 |
+| `brew-cellar:openssl@3/3.5.10/lib/libcrypto.3.dylib` | 7 | 1 | 52 |
+| `brew-cellar:openssl@4/4.1.1/lib/libcrypto.4.dylib` | 7 | 1 | 53 |
+| `git:ucrt64/bin/libcrypto-4-x64.dll` | 7 | 1 | 55 |
+| `git:ucrt64/libexec/git-core/libcrypto-4-x64.dll` | 7 | 1 | 55 |
+| `git:usr/bin/msys-crypto-4.dll` | 7 | 1 | 55 |
+| `openssl:bin/libcrypto-3-x64.dll` | 7 | 1 | 53 |
+| `openssl:libcrypto-3-x64.dll` | 7 | 1 | 53 |
+| `openssl:tests/fuzz/libcrypto-3-x64.dll` | 7 | 1 | 53 |
+| `openssl:tests/libcrypto-3-x64.dll` | 7 | 1 | 53 |
+| `strawberry:c/bin/libcrypto-3-x64__.dll` | 7 | 1 | 34 |
+
+## 10. curl and libcurl in waybill's own output
+
+Library components (not file-level ones) whose package URL names `curl` or `libcurl`, from waybill's scans.
+
+| root | package URL | evidence kind | CPE |
+|---|---|---|---|
+| brew-cellar | `pkg:generic/curl` | - | no |
+| brew-cellar | `pkg:generic/curl@8.23.0` | embedded-version-string | yes |
+| brew-cellar | `pkg:generic/libcurl` | symbol-fingerprint | no |
+| brew-cellar | `pkg:generic/libcurl@8.23.0` | - | no |
+| git | `pkg:generic/curl@8.23.0` | embedded-version-string | yes |
+| git | `pkg:generic/libcurl` | symbol-fingerprint | no |
+| sdk | `pkg:generic/curl` | - | no |
+| strawberry | `pkg:generic/curl` | - | no |
+| strawberry | `pkg:generic/curl@8.7.1` | embedded-version-string | yes |
+| strawberry | `pkg:generic/libcurl` | - | no |
+| usr-lib | `pkg:generic/curl@8.5.0` | embedded-version-string | yes |
+| usr-lib | `pkg:generic/libcurl` | symbol-fingerprint | no |
+
+## 11. Per format
 
 | format | files read | candidates | reach a record's `required` |
 |---|---|---|---|
