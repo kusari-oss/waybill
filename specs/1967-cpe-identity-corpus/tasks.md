@@ -141,7 +141,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
 - [ ] T023 [US2] Docs, written now and finished at T025's commit:
   - `docs/reference/identity-corpus.md` (`cpe/`, its rules, FR-013, the cache);
   - `docs/architecture/purls-and-cpes.md`, `docs/architecture/generation.md`, `docs/user-guide/cli-reference.md` (the curated CPEs live in the corpus; the lookup's three steps; `--cpe-map` unchanged).
-- [ ] T024 [US2] Wait for the corpus's data PR to merge. Record its merge commit.
+- [X] T024 [US2] Wait for the corpus's data PR to merge. Record its merge commit.
 - [ ] T025 [US2] Pin it: `scripts/refresh-identity-snapshot.sh <merge>`, set `FIRST_CPE_COMMIT`, and run `scripts/check-identity-snapshot.sh` (clean). Re-run T008 (rows equal at the pin), then the committed suites and T003: 0 findings, apart from C332's commit where it is not masked.
 - [ ] T026 [US2] Released waybills (SC-005, research R10): with the latest nightly's binary and an isolated `WAYBILL_IDENTITY_CACHE_DIR`, run:
   1. `waybill corpus update --rev <merge>`;

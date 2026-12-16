@@ -17,3 +17,7 @@ read from git objects in this session's own clone (git archive 41d1f4f libraries
   (python:python in python3 and python3-minimal; tukaani:xz and xz_project:xz in liblzma and xz).
   The slug-and-name property: libraries/ and symbols/ names are 9aa3669's, which s1967_no_slug_is_another_librarys_name
   checks on the embedded catalog; the corpus's checker enforces it over cpe/, libraries/ and symbols/.
+
+T025 (2026-12-16): pinned to the corpus merge commit 6e18c19c1a7ff4d1703421ac80464cf26bdc13ce (kusari-sandbox/waybill-fingerprints#11).
+  scripts/check-identity-snapshot.sh (against GitHub): "identity snapshot matches 6e18c19c...". Only snapshot.json changed in the snapshot.
+  Rows-equal test at the pin: rows 84, pairs 99: equal to cpe_table.toml.
