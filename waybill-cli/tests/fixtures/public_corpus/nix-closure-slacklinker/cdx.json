@@ -87461,6 +87461,7 @@
     },
     {
       "bom-ref": "pkg:generic/mpfr@4.2.2",
+      "cpe": "cpe:2.3:a:mpfr:gnu_mpfr:4.2.2:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -87470,6 +87471,18 @@
               {
                 "confidence": 0.95,
                 "technique": "instrumentation"
+              }
+            ]
+          },
+          {
+            "concludedValue": "cpe:2.3:a:mpfr:gnu_mpfr:4.2.2:*:*:*:*:*:*:*",
+            "confidence": 0.7,
+            "field": "cpe",
+            "methods": [
+              {
+                "confidence": 0.7,
+                "technique": "other",
+                "value": "waybill curated CPE table"
               }
             ]
           }
@@ -135021,6 +135034,7 @@
     },
     {
       "bom-ref": "pkg:generic/zstd@1.5.7",
+      "cpe": "cpe:2.3:a:facebook:zstandard:1.5.7:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -135030,6 +135044,18 @@
               {
                 "confidence": 0.95,
                 "technique": "instrumentation"
+              }
+            ]
+          },
+          {
+            "concludedValue": "cpe:2.3:a:facebook:zstandard:1.5.7:*:*:*:*:*:*:*",
+            "confidence": 0.7,
+            "field": "cpe",
+            "methods": [
+              {
+                "confidence": 0.7,
+                "technique": "other",
+                "value": "waybill curated CPE table"
               }
             ]
           }
@@ -207836,7 +207862,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":442,\"excluded_files\":7,\"excluded_members\":1518,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":389,\"with_candidates\":612}"
+        "value": "{\"addressable_without_cpe\":442,\"excluded_files\":7,\"excluded_members\":1518,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":387,\"with_candidates\":614}"
       },
       {
         "name": "waybill:closure-graph-admission",

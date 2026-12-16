@@ -21539,6 +21539,12 @@
       "creationInfo": "<masked>",
       "externalIdentifier": [
         {
+          "comment": "CPE from waybill's curated CPE table",
+          "externalIdentifierType": "cpe23",
+          "identifier": "cpe:2.3:a:mpfr:gnu_mpfr:4.2.1:*:*:*:*:*:*:*",
+          "type": "ExternalIdentifier"
+        },
+        {
           "externalIdentifierType": "packageUrl",
           "identifier": "pkg:generic/mpfr@4.2.1",
           "type": "ExternalIdentifier"
@@ -21917,6 +21923,12 @@
     {
       "creationInfo": "<masked>",
       "externalIdentifier": [
+        {
+          "comment": "CPE from waybill's curated CPE table",
+          "externalIdentifierType": "cpe23",
+          "identifier": "cpe:2.3:a:facebook:zstandard:1.5.6:*:*:*:*:*:*:*",
+          "type": "ExternalIdentifier"
+        },
         {
           "externalIdentifierType": "packageUrl",
           "identifier": "pkg:generic/zstd@1.5.6",
@@ -87745,7 +87757,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5P4RIHJ63RQNJ3BZ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":311,\\\"excluded_files\\\":0,\\\"excluded_members\\\":786,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":249,\\\"with_candidates\\\":55}\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":311,\\\"excluded_files\\\":0,\\\"excluded_members\\\":786,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":247,\\\"with_candidates\\\":57}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
