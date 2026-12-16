@@ -104,31 +104,30 @@ fn guard_no_spurious_version_strings(sbom: &Value) -> GuardResult {
 }
 
 fn guard_no_spurious_symbol_fingerprints(sbom: &Value) -> GuardResult {
-    // The no-version PURL shape that symbol_match_to_entry emits. A trailing
-    // `@` or `?` would be a version-string composite, which the guard above
-    // covers.
-    let spurious: Vec<String> = component_purls(sbom)
-        .into_iter()
-        .filter(|purl| {
-            matches!(
-                purl.as_str(),
-                // Milestone-096 v1 fingerprints.
-                "pkg:generic/openssl"
-                    | "pkg:generic/zlib"
-                    | "pkg:generic/libcurl"
-                    // Milestone-099 v2 expansion. waybill uses rustls and Rust's
-                    // own regex crate, linking none of these.
-                    | "pkg:generic/sqlite"
-                    | "pkg:generic/pcre"
-                    | "pkg:generic/pcre2"
-                    | "pkg:generic/gnutls"
-            )
-        })
-        .collect();
+    // Spec 1965 (FR-003, SC-007): any symbol-set identification, whichever
+    // of the identity corpus's libraries. waybill defines none of their
+    // functions (rustls, Rust's own regex), and the embedded sets are stored
+    // inverted, so a match here means the sets leaked into the binary or the
+    // matcher counted something it should not.
+    fn walk<'a>(cs: &'a [Value], out: &mut Vec<String>) {
+        for c in cs {
+            let kind = c["properties"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|p| p["name"] == "waybill:evidence-kind")
+                .and_then(|p| p["value"].as_str());
+            if kind == Some("symbol-fingerprint") {
+                out.push(c["purl"].as_str().unwrap_or("").to_string());
+            }
+            walk(c["components"].as_array().map(Vec::as_slice).unwrap_or(&[]), out);
+        }
+    }
+    let mut spurious = Vec::new();
+    walk(sbom["components"].as_array().map(Vec::as_slice).unwrap_or(&[]), &mut spurious);
     if !spurious.is_empty() {
         return Err(format!(
-            "SC-007 false-positive guard: waybill should not trip any v1 \
-             symbol fingerprint. Found {} spurious matches: {:?}",
+            "SC-007 false-positive guard: waybill should not match any symbol set. Found {} spurious matches: {:?}",
             spurious.len(),
             spurious,
         ));

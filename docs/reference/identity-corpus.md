@@ -5,18 +5,16 @@ by: each library's names, the banner it embeds in a binary (or the anchor
 that makes a bare version string meaningful), and the evidence for both.
 Spec 1962 (#1667) moved the 18 curated libraries of
 [embedded-version-string detection](binary-identity.md#embedded-version-string-detection)
-out of waybill's code and into this data. Teaching waybill a new library,
-or a new name for one it knows, is now a data change.
+out of waybill's code and into this data. Spec 1965 (#1999) did the same
+for symbol fingerprints: each library's own **symbol sets**, which identify
+it in a binary that carries no banner, are corpus data too
+([Symbol sets](#symbol-sets)). Teaching waybill a new library, a new name
+for one, or a new set of its symbols is a data change.
 
-It is distinct from two other things with "corpus" in their names:
-- the **fingerprint corpus**, the symbol fingerprints read with
-  `--fingerprints-corpus` (milestone 108);
-- the **public corpus**, the repositories waybill's own test harness
-  scans.
-
-All three are separate. The identity corpus and the fingerprint corpus
-share one repository, but they live in different directories and have
-different flags.
+It is distinct from the **public corpus**, the repositories waybill's own
+test harness scans. Milestone 108's separate fingerprint corpus
+(`--fingerprints-corpus`) is retired: its flags are deprecated no-ops for
+one release.
 
 ## Where it lives
 
@@ -27,11 +25,16 @@ in `libraries/`:
 - `<slug>.json` holds one library.
 
 Two JSON Schemas describe them, `schema/library-entry.v1.json` and
-`schema/library-index.v1.json`.
+`schema/library-index.v1.json`. Beside it, `symbols/` holds the symbol sets
+(`index.json` and `<slug>.json`; `schema/symbol-index.v1.json` and
+`schema/symbol-sets.v1.json`).
 
-Each waybill release embeds a **snapshot**: a copy of `libraries/` at one
-pinned commit of that repository. A release's CI checks the copy against
-the commit byte for byte (`scripts/check-identity-snapshot.sh`).
+Each waybill release embeds a **snapshot**: a copy of `libraries/` and
+`symbols/` at one pinned commit of that repository, stored so waybill's own
+binary does not carry the data as text. A release's CI checks the copy
+against the commit byte for byte (`scripts/check-identity-snapshot.sh`).
+The repository's `observations/` and `measurements/` are review data and
+never part of it.
 
 ## Which data a scan uses
 
@@ -100,11 +103,16 @@ takes precedence when set, and `WAYBILL_IDENTITY_CACHE_DIR` overrides both.
 | Path | Contents |
 |---|---|
 | `<commit>/libraries/` | one commit's entries |
+| `<commit>/symbols/` | its symbol sets; empty when the commit has none |
 | `<commit>/meta.json` | that commit's date |
 | `current.json` | the commit `update` took |
 
 A commit's directory is written whole, then renamed into place, and is
-never rewritten. Only `update` writes `current.json`; `--corpus-rev` adds
+never rewritten. A directory with no `symbols/` was written by a waybill
+from before symbol sets, and is never read as a commit that has none: a
+scan using it falls back to the embedded snapshot with a warning,
+`--corpus-rev` at it fetches it again (refused under `--offline`), and
+`update` replaces it. Only `update` writes `current.json`; `--corpus-rev` adds
 commit directories without changing it.
 
 `WAYBILL_IDENTITY_CORPUS_URL` points both the commit lookup and the
@@ -131,7 +139,9 @@ waybill sbom scan --path . --corpus-source ./my-entries --corpus-source ./team-e
 ```
 
 A source is a directory with the layout of the repository's `libraries/`:
-an `index.json` and one file per entry. `WAYBILL_CORPUS_SOURCES` adds more
+an `index.json` and one file per entry. It may also hold a `symbols/`
+subdirectory with the layout of the repository's `symbols/`; its sets
+layer like entries, and count in the source's digest. `WAYBILL_CORPUS_SOURCES` adds more
 sources after the flags; it is a path list, separated by `:`, or `;` on
 Windows.
 
@@ -152,6 +162,7 @@ naming the source and the entry:
 - a format version newer than this waybill reads;
 - a slug twice in one source;
 - two banner prefixes where one equals or begins the other;
+- two libraries' symbol sets sharing a symbol;
 - a sample that does not identify its own entry at its stated version, or
   that identifies another entry.
 
@@ -188,6 +199,31 @@ engine, and an entry can only choose among them:
 |---|---|
 | Banner | `dotted-triple`, `zlib`, `ncurses`, `openssl`, `git-sha`, `sqlite`, `pcre`, `llvm`, `openjdk` |
 | Anchor candidate | `bzip2-date`, `whole-triple`, `triple-prerelease` |
+
+## Symbol sets
+
+```json
+{
+  "slug": "libblkid",
+  "names": ["blkid"],
+  "symbols": [
+    {"file": "libblkid", "defined": ["blkid_do_probe", "…"], "min_share": 0.5, "builds": [], "curated": {"…": "…"}}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `slug` | The library: its component is `pkg:generic/<slug>`. Joins the `libraries/` entry of the same slug, when there is one. |
+| `names` | Optional: the names installed-library records give it, joined with the entry's `names`. A fingerprint match on a file a record lists merges with the record named one of them (spec 1685). |
+| `symbols` | One set per library file: `file` (informative), `defined` (sorted, unique), `min_share` (in (0, 1], four places), `builds` (the builds the set was derived from) or `curated` (the waybill record it was carried over from). |
+| `versions` | Optional: release series by the symbols each added and removed. Read and checked, not yet used. |
+
+**Matching.**
+- **What counts:** a file's own definitions: ELF `.dynsym` definitions and `.symtab` global and weak definitions, Mach-O defined externals, and PE exports. Imports never count: a program that calls a library does not contain it.
+- **Reaching a set:** a set is reached when the file defines at least `min_share` of it, compared exactly.
+- **Identifying a library:** a library is identified when any of its sets is reached. `waybill:fingerprint-symbols-matched` gives the best set's count.
+- **Several libraries in one file:** no two libraries' sets share a symbol (refused when the data loads), so a file reaching two libraries' sets contains both, and each is identified.
 
 ## What documents record
 

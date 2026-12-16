@@ -17,7 +17,7 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use common::installed_lib::{elf_shared_lib, row_all_formats, Docs};
+use common::installed_lib::{elf_shared_lib, elf_shared_lib_with_dynsym, row_all_formats, Docs};
 use serde_json::{json, Value};
 
 /// The banner of the contrived library (SC-001).
@@ -876,4 +876,188 @@ fn s1962_tests_never_read_the_user_cache() {
     let status: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(status["origin"], "embedded", "{status}");
     assert_eq!(status["cache_dir"], json!(cfg.to_str().unwrap()));
+}
+
+// ---------------------------------------------------------------------
+// Spec 1965 (US3): symbol sets come from the corpus, as banners do
+// ---------------------------------------------------------------------
+
+/// A `symbols/<slug>.json` document with one curated set.
+fn symbol_doc(slug: &str, names: &[&str], defined: &[&str], min_share: f64) -> Value {
+    json!({"slug": slug, "names": names, "symbols": [{
+        "file": "libwaybill-fixture", "defined": defined, "min_share": min_share, "builds": [],
+        "curated": {"record": "spec 1965 test fixture", "waybill_file": "n/a", "waybill_file_sha256": "0".repeat(64), "required": 1}}]})
+}
+
+/// A local source holding only symbol sets: an empty `index.json` and a
+/// `symbols/` subdirectory.
+fn symbols_source(docs: &[Value]) -> tempfile::TempDir {
+    let dir = source(&[]);
+    let sym = dir.path().join("symbols");
+    std::fs::create_dir(&sym).unwrap();
+    let index: Vec<Value> =
+        docs.iter().map(|d| json!({"slug": d["slug"], "path": format!("{}.json", d["slug"].as_str().unwrap())})).collect();
+    std::fs::write(sym.join("index.json"), json!({"version": 1, "entries": index}).to_string()).unwrap();
+    for d in docs {
+        std::fs::write(sym.join(format!("{}.json", d["slug"].as_str().unwrap())), d.to_string()).unwrap();
+    }
+    dir
+}
+
+/// A library defining `symbols` in `.dynsym`, with no banner.
+fn defining(symbols: &[&str]) -> Vec<u8> {
+    elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", symbols, &[])
+}
+
+/// A corpus archive with `libraries/` and, when given, `symbols/`.
+fn corpus_archive_symbols(entries: &[Value], symbols: Option<&[Value]>) -> Vec<u8> {
+    let mut tar = tar::Builder::new(Vec::new());
+    let mut add = |path: &str, bytes: &[u8]| {
+        let mut h = tar::Header::new_gnu();
+        h.set_size(bytes.len() as u64);
+        h.set_mode(0o644);
+        h.set_cksum();
+        tar.append_data(&mut h, path, bytes).unwrap();
+    };
+    for (dir, docs) in [("libraries", Some(entries)), ("symbols", symbols)] {
+        let Some(docs) = docs else { continue };
+        let index: Vec<Value> =
+            docs.iter().map(|e| json!({"slug": e["slug"], "path": format!("{}.json", e["slug"].as_str().unwrap())})).collect();
+        add(&format!("waybill-fingerprints-fixture/{dir}/index.json"), json!({"version": 1, "entries": index}).to_string().as_bytes());
+        for e in docs {
+            add(&format!("waybill-fingerprints-fixture/{dir}/{}.json", e["slug"].as_str().unwrap()), e.to_string().as_bytes());
+        }
+    }
+    let raw = tar.into_inner().unwrap();
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut gz, &raw).unwrap();
+    gz.finish().unwrap()
+}
+
+const WF: [&str; 4] = ["wf_sym_a", "wf_sym_b", "wf_sym_c", "wf_sym_d"];
+
+/// A local source's set identifies a new library, recorded in C332's
+/// `added` and, on the component, C333.
+#[test]
+fn s1965_us3_a_local_source_adds_a_set() {
+    let root = tree(&[("lib/libwaybill-fixture-sym.so.1", defining(&WF))]);
+    let src = symbols_source(&[symbol_doc("waybill-fixture-symlib", &["waybill-fixture-symlib"], &WF, 0.75)]);
+    let docs = run(root.path(), &["--corpus-source", src.path().to_str().unwrap()], &[]).docs();
+    assert_eq!(named(&docs.cdx, "waybill-fixture-symlib"), ["pkg:generic/waybill-fixture-symlib"], "{}", docs.stderr);
+    let sources = corpus_record(&docs)["sources"].clone();
+    assert_eq!(sources[0]["added"], json!(["waybill-fixture-symlib"]));
+    let digest = sources[0]["digest"].as_str().unwrap();
+    assert_eq!(row_all_formats(&docs, "C333"), [format!("\"local:{digest}\"")].into_iter().collect());
+    // Without the source the library is unknown (the control).
+    let plain = run(root.path(), &[], &[]).docs();
+    assert!(named(&plain.cdx, "waybill-fixture-symlib").is_empty());
+}
+
+/// A local source's set for a library the corpus has replaces the corpus's
+/// set, and is recorded as an override.
+#[test]
+fn s1965_us3_a_local_source_overrides_a_set() {
+    let root = tree(&[("lib/libwaybill-fixture-z.so.1", defining(&WF))]);
+    let src = symbols_source(&[symbol_doc("zlib", &[], &WF, 1.0)]);
+    let docs = run(root.path(), &["--corpus-source", src.path().to_str().unwrap()], &[]).docs();
+    assert_eq!(named(&docs.cdx, "zlib"), ["pkg:generic/zlib"], "{}", docs.stderr);
+    assert_eq!(corpus_record(&docs)["sources"][0]["overrides"], json!(["zlib"]));
+}
+
+/// FR-004: a local set sharing a symbol with another library's set is
+/// refused before anything is read, naming both and the symbol.
+#[test]
+fn s1965_us3_an_overlapping_local_set_is_refused() {
+    let root = tree(&[("lib/libwaybill-fixture.so.1", defining(&WF))]);
+    let src = symbols_source(&[symbol_doc("waybill-fixture-symlib", &[], &["deflate", "wf_sym_a"], 0.5)]);
+    let r = run(root.path(), &["--corpus-source", src.path().to_str().unwrap()], &[]);
+    let err = r.refused();
+    assert!(err.contains("\"waybill-fixture-symlib\"") && err.contains("\"zlib\"") && err.contains("\"deflate\""), "{err}");
+}
+
+/// A corpus commit with no `symbols/` gives no fingerprint identification;
+/// the document names that commit.
+#[test]
+fn s1965_us3_corpus_rev_without_symbols() {
+    let server = Server::start();
+    let sha = "6".repeat(40);
+    server.commit("6666", &sha, "2026-11-02T00:00:00Z");
+    server.archive(&sha, corpus_archive_symbols(&[fixture_entry()], None), 1);
+    let cache = tempfile::tempdir().unwrap();
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache.path().to_str().unwrap()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let root = tree(&[("lib/libwaybill-fixture-z.so.1", defining(&["adler32", "compress", "crc32", "deflate", "deflateEnd", "deflateInit_", "inflate", "inflateEnd", "inflateInit_", "uncompress"]))]);
+    let docs = run_scan(root.path(), &["--corpus-rev", "6666"], &env, false).docs();
+    assert_eq!(corpus_record(&docs)["commit"], json!(sha));
+    assert!(named(&docs.cdx, "zlib").is_empty(), "no sets at this commit: {}", docs.stderr);
+    assert!(cache.path().join(&sha).join("symbols").is_dir(), "stored with an empty symbols/");
+    // The embedded snapshot's sets identify it (the control).
+    let plain = run(root.path(), &[], &[]).docs();
+    assert_eq!(named(&plain.cdx, "zlib"), ["pkg:generic/zlib"]);
+    server.verify();
+}
+
+/// `waybill corpus update` stores `symbols/`, and the next scan uses it.
+#[test]
+fn s1965_us3_update_stores_symbols() {
+    let server = Server::start();
+    let sha = "7".repeat(40);
+    server.commit("main", &sha, "2026-12-16T00:00:00Z");
+    let sets = [symbol_doc("waybill-fixture-symlib", &[], &WF, 0.75)];
+    server.archive(&sha, corpus_archive_symbols(&[fixture_entry()], Some(&sets)), 1);
+    let cache = tempfile::tempdir().unwrap();
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache.path().to_str().unwrap()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let o = corpus(&["update"], &env, false);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(cache.path().join(&sha).join("symbols/waybill-fixture-symlib.json").is_file());
+    let root = tree(&[("lib/libwaybill-fixture-sym.so.1", defining(&WF))]);
+    let docs = run(root.path(), &[], &env).docs();
+    assert_eq!(corpus_record(&docs)["origin"], "cache");
+    assert_eq!(named(&docs.cdx, "waybill-fixture-symlib"), ["pkg:generic/waybill-fixture-symlib"], "{}", docs.stderr);
+    server.verify();
+}
+
+/// FR-005: a cache entry an older waybill wrote (no `symbols/`) is never
+/// read as a commit with no sets. A scan falls back to the embedded
+/// snapshot with a WARN; `--corpus-rev` at it is refused offline and
+/// fetched again online.
+#[test]
+fn s1965_us3_an_older_cache_entry() {
+    let cache = tempfile::tempdir().unwrap();
+    let sha = "8".repeat(40);
+    let dir = cache.path().join(&sha);
+    std::fs::create_dir_all(dir.join("libraries")).unwrap();
+    std::fs::write(dir.join("libraries/index.json"), json!({"version": 1, "entries": []}).to_string()).unwrap();
+    std::fs::write(dir.join("meta.json"), json!({"commit": sha, "date": null}).to_string()).unwrap();
+    std::fs::write(
+        cache.path().join("current.json"),
+        json!({"commit": sha, "date": null, "fetched_at": "2026-12-15T00:00:00Z"}).to_string(),
+    )
+    .unwrap();
+    let zlib = ["adler32", "compress", "crc32", "deflate", "deflateEnd", "deflateInit_", "inflate", "inflateEnd", "inflateInit_", "uncompress"];
+    let root = tree(&[("lib/libwaybill-fixture-z.so.1", defining(&zlib))]);
+    let cache_dir = cache.path().to_str().unwrap().to_string();
+
+    // A scan: the embedded snapshot, with the WARN naming `corpus update`.
+    let docs = run(root.path(), &[], &[("WAYBILL_IDENTITY_CACHE_DIR", &cache_dir)]).docs();
+    assert_eq!(corpus_record(&docs)["origin"], "embedded");
+    assert!(docs.stderr.contains("before symbol sets") && docs.stderr.contains("waybill corpus update"), "{}", docs.stderr);
+    assert_eq!(named(&docs.cdx, "zlib"), ["pkg:generic/zlib"]);
+
+    // `--corpus-rev` at it, offline: refused.
+    let err = run(root.path(), &["--corpus-rev", &sha], &[("WAYBILL_IDENTITY_CACHE_DIR", &cache_dir)]).refused().to_string();
+    assert!(err.contains("waybill corpus update --rev"), "{err}");
+
+    // Online: fetched again, once, and the entry replaced.
+    let server = Server::start();
+    server.commit(&sha, &sha, "2026-12-01T00:00:00Z");
+    let sets = [symbol_doc("waybill-fixture-symlib", &[], &zlib, 1.0)];
+    server.archive(&sha, corpus_archive_symbols(&[fixture_entry()], Some(&sets)), 1);
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache_dir.as_str()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let docs = run_scan(root.path(), &["--corpus-rev", &sha], &env, false).docs();
+    assert_eq!(named(&docs.cdx, "waybill-fixture-symlib"), ["pkg:generic/waybill-fixture-symlib"], "{}", docs.stderr);
+    assert!(dir.join("symbols").is_dir());
+    server.verify();
 }

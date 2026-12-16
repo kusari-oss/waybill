@@ -155,15 +155,15 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 **Independent test**: `cargo nextest run -p waybill --test identity_corpus -E 'test(s1965)' --test self_scan_guards --test identity_snapshot_check`.
 
-- [ ] T023 [US3] Extend `waybill-cli/tests/identity_corpus.rs` (its wiremock corpus server) with `s1965_*` cases:
+- [X] T023 [US3] Extend `waybill-cli/tests/identity_corpus.rs` (its wiremock corpus server) with `s1965_*` cases:
   - **A local source adds a set:** `--corpus-source` with a `symbols/` subdirectory adds `waybill-fixture-lib`. A file defining its set is identified, C333 names the local source, and C332 lists the source.
   - **A local source overrides a set:** recorded in C332's `overrides`.
   - **A local source overlapping a corpus set:** the scan exits 1 before reading anything, naming both slugs and the symbol.
   - **`--corpus-rev` at a mock commit with no `symbols/`:** no fingerprint identifications, and C332 names that commit.
   - **`waybill corpus update`:** stores `symbols/`.
   - **A cache entry without `symbols/`:** online it is fetched again (one request to the mock); offline it gets one WARN and no fingerprint identifications.
-- [ ] T024 [US3] Run `waybill-cli/tests/self_scan_guards.rs`; it must pass with the sets embedded (FR-003, SC-007). Add one assertion there: waybill's own scan has no `symbol-fingerprint` component.
-- [ ] T025 [US3] Docs: `docs/reference/identity-corpus.md` gains a `symbols/` section covering:
+- [X] T024 [US3] Run `waybill-cli/tests/self_scan_guards.rs`; it must pass with the sets embedded (FR-003, SC-007). Add one assertion there: waybill's own scan has no `symbol-fingerprint` component.
+- [X] T025 [US3] Docs: `docs/reference/identity-corpus.md` gains a `symbols/` section covering:
   - the layout, the index version, `names`, and `versions` decoded but unused;
   - local sources' `symbols/` subdirectory;
   - the overlap refusal;
