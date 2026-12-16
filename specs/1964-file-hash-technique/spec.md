@@ -68,7 +68,7 @@ A maintainer regenerating the committed documents sees exactly the predicted cha
 - **Merges with other components:** a `file-sha256` component merged with another component, for example a contained copy (spec 1714) or a folded identical copy (spec 1709). Where the merged component's evidence records several techniques, the record must stay consistent.
 - **A banner component and a file component for the same file:** they stay two components with two techniques.
 - **Archive members:** components from an opened archive (spec 1683) follow the same rule.
-- **Imported cataloger documents** (spec 1958): their components keep whatever the import says. This change is about components waybill builds itself.
+- **Imported cataloger documents** (spec 1958): a cataloger document carries no technique, and its entries go through the same conversion. So an imported entry whose package URL carries `?file-sha256=` names `hash-comparison` too: its package URL says it is named by its hash.
 
 ## Requirements *(mandatory)*
 
@@ -80,7 +80,7 @@ A maintainer regenerating the committed documents sees exactly the predicted cha
 - **FR-004**: Before the change, every place a `file-sha256` component can merge with another MUST be found. Whether the new technique and confidence change the merge outcome MUST be predicted for each, and the prediction MUST be verified on the committed fixtures.
 - **FR-005**: Before regenerating, the change to each committed document MUST be predicted: which components, which fields. This covers the CycloneDX identity method and confidence, the SPDX 2.3 and SPDX 3 D1 annotation, and the public-corpus goldens.
 - **FR-006**: After regenerating, a diff that masks only the predicted fields MUST show no difference in any committed document. Anything else that moves is a finding and MUST be explained before the PR.
-- **FR-007**: The CycloneDX and SPDX documents MUST still agree on the identity technique for every component (catalog row D1).
+- **FR-007**: Every component's identity evidence MUST stay present in all formats (catalog row D1's agreement check, which tests presence). The technique MUST correspond across formats: `hash-comparison` in CycloneDX is `hash-match` in SPDX, the existing name of the same technique.
 - **FR-008**: No new `waybill:` row, and no new Cargo dependency.
 
 ### Key Entities
@@ -96,7 +96,7 @@ A maintainer regenerating the committed documents sees exactly the predicted cha
 - **SC-001**: 100% of `file-sha256` components in the regenerated committed documents name `hash-comparison`; today 0 of 382 do.
 - **SC-002**: 0 components identified from a file's contents change technique.
 - **SC-003**: The masked diff over every committed document and corpus golden shows 0 unpredicted differences.
-- **SC-004**: The CycloneDX/SPDX agreement checks on identity evidence (D1) pass on every document.
+- **SC-004**: The D1 agreement check passes on every document, and every `file-sha256` component names `hash-comparison` in CycloneDX and `hash-match` in both SPDX formats.
 
 ## Out of scope
 

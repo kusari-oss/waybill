@@ -71,7 +71,7 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
   - `entry_technique` equals `entry_evidence(..).0` for all four.
 - [ ] T007 [US1] Write `waybill-cli/tests/file_hash_technique.rs`. Its tree is built in a temporary directory with `tests/common` helpers and synthetic `waybill-fixture-*` names:
   - an ELF shared library with no banner (`installed_lib::elf_shared_lib`);
-  - an ELF carrying a known banner, so it yields a banner component (the control): reuse spec 1643's banner fixture bytes, or `elf_shared_lib(b"\0expat_2.7.5\0")` if that gives `pkg:generic/expat@2.7.5` (check once by scanning);
+  - an ELF carrying a known banner, so it yields a banner component (the control). Use `elf_shared_lib(b"waybill-fixture-leading\0expat_2.7.5\0")`: `tests/version_string_boundary.rs` builds the same bytes and its b1 golden shows `pkg:generic/expat@2.7.5` with `binary-analysis`;
   - a static library (`!<arch>` bytes as `shipped_binaries_complete.rs::static_lib` builds them);
   - a gzipped tar holding one ELF (`common::archives::{tar, gzip, file, elf}`), so the archive and its member are both components;
   - a Mach-O (`installed_lib::macho_dylib`) and a PE (`installed_lib::pe_dll_with_exports`).
@@ -80,8 +80,9 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
   - **`s1964_file_level_components_are_hash_comparison`:** every CycloneDX component whose `purl` contains `file-sha256=` has `evidence.identity[0]` = `{confidence: 1.0, field: "purl", methods: [{technique: "hash-comparison", confidence: 1.0}]}`. The test counts them and requires at least one for each kind: ELF, Mach-O, PE, static library, archive and archive member.
   - **`s1964_spdx_d1_is_hash_match`:** in SPDX 2.3 and SPDX 3, the D1 annotation of each of those packages is `{"technique": "hash-match", "confidence": 1.0}`.
   - **`s1964_contents_identified_components_keep_their_technique`:** the banner component keeps `binary-analysis` at 0.85 in all three formats.
-  - **`s1964_file_tier_unchanged`:** run with `--file-inventory=all` on a tree holding a plain text file. That file's component keeps `hash-comparison` at 1.0 and has no package URL.
-  - **Schemas:** the documents validate against the vendored CycloneDX 1.6 schema (`tests/common/cdx_schema.rs`).
+  - **`s1964_file_tier_unchanged`** (`#[cfg(unix)]`): run with `--file-inventory=all` on a tree holding an executable shell script (`#!/bin/sh`, mode 0755). The file tier's allowlist has no plain text files (spec 1960). Assert first that the script's component exists, then that it keeps `hash-comparison` at 1.0 and has no package URL.
+  - **`s1964_cyclonedx_1_7_matches`:** the same tree scanned with `--cyclonedx-version 1.7` gives the same identity entries, and validates with `cdx17_validator`. The 1.6 document validates with the 1.6 validator (`tests/common/cdx_schema.rs`).
+  - **`s1964_imported_file_level_entry_follows_the_rule`:** import a cataloger document (`--import-catalogers`) with one entry whose `purl` is `pkg:generic/waybill-fixture-imported?file-sha256=<64 hex>`. Build it with `tests/imported_documents.rs`'s entry and document shape: `schema` `waybill-cataloger-document/v1`, status `ran`. Its component names `hash-comparison` at 1.0 (spec Edge Cases).
 - [ ] T008 [US1] Update catalog row D1 in `docs/reference/sbom-format-mapping.md`: after the sentence on `manifest-analysis`, add that a file-level component, named by its own hash (`?file-sha256=`), is `hash-comparison` at 1.0, as the file tier's components are (spec 1964). Check that the parity catalog parser still reads the row: `cargo nextest run --lib parity`.
 
 **Checkpoint**: T006 and T007 pass. A scan of one Homebrew `libcrypto.3.dylib` (spec 1963 `output_shapes.sh`'s input) shows the file component at `hash-comparison`/1.0 and `openssl@3.6.5` still at `binary-analysis`.
@@ -94,9 +95,9 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
 
 - [ ] T009 [US2] Find, from `predicted.json`, every fixture directory with a predicted change, and map each to its test file and update variable. Search `waybill-cli/tests/*.rs` for the directory name and its `WAYBILL_UPDATE_*` variable, and record the table in `measurements/suites.md`.
   - **Expected:** about 30 directories (research R4).
-  - **The public-corpus goldens:** `waybill-cli/tests/fixtures/public_corpus/` regenerate through the corpus harness, not a test variable. Find its documented refresh path (spec 840, `corpus_harness_195`) and record it.
-- [ ] T010 [US2] Regenerate each suite with its variable, one suite at a time, with `cargo nextest run --test <suite> --no-fail-fast --color never`. Then re-run each suite without the variable, and confirm it passes. Regenerate the corpus goldens by their recorded path.
-- [ ] T011 [US2] Run `python3 -I -B specs/1964-file-hash-technique/measurements/check_diff.py --self-test`, then without `--self-test`.
+  - **The public-corpus goldens:** `waybill-cli/tests/fixtures/public_corpus/` are **never regenerated locally** (spec 840's rule zero, `docs/development/refreshing-corpus-goldens.md`; one corpus golden is Linux-only). They are refreshed by dispatching `public-corpus.yml` with `regen_goldens: true`, which uploads the refreshed tree as an artifact (T014). Record that here.
+- [ ] T010 [US2] Regenerate each suite with its variable, one suite at a time, with `cargo nextest run --test <suite> --no-fail-fast --color never`. Then re-run each suite without the variable, and confirm it passes. Leave `public_corpus` alone: T014 refreshes it through CI.
+- [ ] T011 [US2] Run `python3 -I -B specs/1964-file-hash-technique/measurements/check_diff.py --self-test`, then without `--self-test` (`public_corpus` excepted until T014 refreshes it).
   - **Expected:** the controls fire, and 0 mismatches.
   - **Any mismatch is a finding.** Explain it in `measurements/diff.md` before going on. If it is a merge outcome, research R3's prediction was wrong; correct R3 and the spec's FR-004 statement.
 
@@ -106,12 +107,14 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
 
 - [ ] T012 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_EXIT` and the summary line from `target/gate/prepr.log`.
 - [ ] T013 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
-- [ ] T014 Push the branch.
-  - **Corpus run:** dispatch it (`gh workflow run public-corpus.yml --ref 1964-file-hash-technique -f branch=1964-file-hash-technique`), and confirm its "scanned commit:" line names the head.
-  - **The PR:** open it with `Closes #2000`. Report the prediction against the diff and the counts, and end with the attribution line.
+- [ ] T014 Push the branch, then refresh the corpus goldens through CI and open the PR.
+  1. **Refresh:** dispatch `gh workflow run public-corpus.yml --ref 1964-file-hash-technique -f branch=1964-file-hash-technique -f regen_goldens=true`, and confirm its "scanned commit:" line names the head.
+  2. **Take the refreshed goldens from the artifact:** download them (`gh run download`), copy only the `public_corpus` goldens over the branch's, run `check_diff.py` over everything, then commit and push.
+  3. **Final run:** dispatch the same workflow without `regen_goldens`. This is the final run, so there is no commit after it unless a fix is needed.
+  4. **The PR:** open it with `Closes #2000`, together with step 3's dispatch. Report the prediction against the diff and the counts, and end with the attribution line.
 - [ ] T015 Wait for CI and the corpus run.
-  - **Corpus goldens:** if a golden differs only in the predicted fields, that is the expected refresh. Regenerate it through the corpus path T009 recorded, verify it with `check_diff.py`, push, and re-dispatch.
-  - **No commit after the final corpus run** unless a fix is needed.
+  - **If the final corpus run fails on a golden,** compare the difference with `check_diff.py` before anything else. A difference outside the predicted fields is a finding. Never regenerate locally.
+  - **No commit after the final corpus run** unless a fix is needed; a fix needs a new refresh-and-final pair.
 - [ ] T016 Mutations, after the PR opens, on the decision points only. Run each with the build-time subset (`--lib --test file_hash_technique --test <one golden suite>`). Revert with `cp`, and check the revert with `cmp`.
   1. drop the `file-sha256` check (every component goes back to `PackageDatabase`);
   2. check it after the evidence kind, not first;
