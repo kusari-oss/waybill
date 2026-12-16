@@ -181,15 +181,31 @@ pub struct ScanResult {
 /// matching an emitted component resolves to that component exactly.
 /// Anything else (a bare name, or a `pkg:` string matching nothing) returns
 /// `None` and goes through the name lookup as before.
-/// The technique of a component converted from a scanned entry: its binary
-/// evidence kind's decision (spec 1646, spec 1648:
-/// `binary::binary_kind_technique`), and `PackageDatabase` for every other
-/// entry.
+/// The technique of a component converted from a scanned entry.
 pub(crate) fn entry_technique(entry: &package_db::PackageDbEntry) -> ResolutionTechnique {
-    entry
+    entry_evidence(entry).0
+}
+
+/// The technique and confidence of a component converted from a scanned
+/// entry.
+///
+/// Spec 1964 (#2000): an entry named by its own file's hash (`?file-sha256=`,
+/// the marker every pass uses for a file-level component, as in
+/// `installed_lib/contain.rs` and `generate/bsi.rs`) is `HashMatch` at 1.0,
+/// as the file tier's components are. That is checked first, because the
+/// identity is the hash whatever else the entry carries. Otherwise the
+/// binary evidence kind decides (spec 1646, spec 1648:
+/// `binary::binary_kind_technique`), else `PackageDatabase`, at
+/// `PACKAGE_DB_CONFIDENCE`.
+pub(crate) fn entry_evidence(entry: &package_db::PackageDbEntry) -> (ResolutionTechnique, f64) {
+    if entry.purl.as_str().contains("?file-sha256=") {
+        return (ResolutionTechnique::HashMatch, 1.0);
+    }
+    let technique = entry
         .evidence_kind
         .and_then(crate::scan_fs::binary::binary_kind_technique)
-        .unwrap_or(ResolutionTechnique::PackageDatabase)
+        .unwrap_or(ResolutionTechnique::PackageDatabase);
+    (technique, PACKAGE_DB_CONFIDENCE)
 }
 
 /// Spec 1646 census (research R6): `binary_derived_kind` for the other
@@ -1179,13 +1195,14 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 Vec::new()
             };
             census_entry_technique(entry);
+            let (technique, confidence) = entry_evidence(entry);
             components.push(ResolvedComponent {
                 name: entry.name.clone(),
                 version: entry.version.clone(),
                 purl: entry.purl.clone(),
                 evidence: ResolutionEvidence {
-                    technique: entry_technique(entry),
-                    confidence: PACKAGE_DB_CONFIDENCE,
+                    technique,
+                    confidence,
                     source_connection_ids: vec![],
                     // Milestone 133 US2.1 (FR-012 Defects A + C): see same-
                     // numbered comment above; normalize at source-population
@@ -4213,6 +4230,89 @@ mod s1530_exact_purl_depends_tests {
         assert_eq!(resolve_exact_purl_dep("pkg:github/o/r@other", &emitted), None);
         assert_eq!(resolve_exact_purl_dep("r", &emitted), None, "bare names keep the name lookup");
         assert_eq!(resolve_exact_purl_dep("pkg:github/o/r", &emitted), None, "no prefix or version matching");
+    }
+}
+
+// Spec 1964 (#2000): a file-level entry is identified by its own hash.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1964_entry_evidence_tests {
+    use super::{entry_evidence, entry_technique, package_db::PackageDbEntry, PACKAGE_DB_CONFIDENCE};
+    use waybill_common::resolution::ResolutionTechnique::{BinaryAnalysis, HashMatch, PackageDatabase};
+    use waybill_common::types::purl::Purl;
+    use waybill_common::types::vocab::EvidenceKind;
+
+    const FILE: &str = "pkg:generic/libwaybill-fixture.so?file-sha256=\
+        630a5c6c7fefc0f71f2b3d16a24d59a2c5e3dfde475f2ddcedae4bc67d79a682";
+
+    fn entry(purl: &str, kind: Option<EvidenceKind>) -> PackageDbEntry {
+        PackageDbEntry {
+            purl: Purl::new(purl).unwrap(),
+            name: "waybill-fixture".to_string(),
+            version: String::new(),
+            arch: None,
+            source_path: String::new(),
+            extra_source_paths: Vec::new(),
+            depends: Vec::new(),
+            depends_ecosystem: None,
+            build_inclusion: None,
+            maintainer: None,
+            licenses: Vec::new(),
+            lifecycle_scope: None,
+            requirement_ranges: Vec::new(),
+            source_type: None,
+            buildinfo_status: None,
+            evidence_kind: kind,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            raw_version: None,
+            parent_purl: None,
+            npm_role: None,
+            co_owned_by: None,
+            hashes: Vec::new(),
+            sbom_tier: None,
+            shade_relocation: None,
+            extra_annotations: Default::default(),
+            binary_role: None,
+        }
+    }
+
+    #[test]
+    fn a_file_level_entry_is_hash_match_at_one() {
+        assert_eq!(entry_evidence(&entry(FILE, None)), (HashMatch, 1.0));
+    }
+
+    #[test]
+    fn the_file_hash_decides_before_the_evidence_kind() {
+        let e = entry(FILE, Some(EvidenceKind::EmbeddedVersionString));
+        assert_eq!(entry_evidence(&e), (HashMatch, 1.0));
+    }
+
+    #[test]
+    fn other_entries_keep_their_technique_and_confidence() {
+        let banner = entry("pkg:generic/waybill-fixture@1.0", Some(EvidenceKind::EmbeddedVersionString));
+        assert_eq!(entry_evidence(&banner), (BinaryAnalysis, PACKAGE_DB_CONFIDENCE));
+        let record = entry("pkg:cargo/waybill-fixture@1.0", None);
+        assert_eq!(entry_evidence(&record), (PackageDatabase, PACKAGE_DB_CONFIDENCE));
+        // A hash elsewhere in the package URL is not the file-level marker.
+        let other = entry("pkg:generic/waybill-fixture@1.0?checksum=sha256:abc", None);
+        assert_eq!(entry_evidence(&other), (PackageDatabase, PACKAGE_DB_CONFIDENCE));
+    }
+
+    #[test]
+    fn the_census_reports_the_technique_the_component_gets() {
+        for e in [
+            entry(FILE, None),
+            entry(FILE, Some(EvidenceKind::EmbeddedVersionString)),
+            entry("pkg:generic/waybill-fixture@1.0", Some(EvidenceKind::EmbeddedVersionString)),
+            entry("pkg:cargo/waybill-fixture@1.0", None),
+        ] {
+            assert_eq!(entry_technique(&e), entry_evidence(&e).0, "{}", e.purl.as_str());
+        }
     }
 }
 

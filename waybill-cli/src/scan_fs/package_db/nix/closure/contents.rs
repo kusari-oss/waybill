@@ -459,15 +459,17 @@ fn module_ecosystem(purl: &Purl) -> Option<&'static str> {
 /// together field by field, because a mirror is exactly the kind of second
 /// copy that drifts.
 fn component_from_entry(entry: &PackageDbEntry) -> ResolvedComponent {
-    // Spec 1646: the same technique rule as the scan's own conversion.
+    // Spec 1646, spec 1964: the same technique and confidence rule as the
+    // scan's own conversion.
     crate::scan_fs::census_entry_technique(entry);
+    let (technique, confidence) = crate::scan_fs::entry_evidence(entry);
     ResolvedComponent {
         name: entry.name.clone(),
         version: entry.version.clone(),
         purl: entry.purl.clone(),
         evidence: ResolutionEvidence {
-            technique: crate::scan_fs::entry_technique(entry),
-            confidence: crate::scan_fs::PACKAGE_DB_CONFIDENCE,
+            technique,
+            confidence,
             source_connection_ids: vec![],
             // The binary's absolute store path. There is no scan root to be
             // relative to: the output lives outside the scanned project.
@@ -995,6 +997,11 @@ mod tests {
             assert_eq!(got.sbom_tier, e.sbom_tier);
             assert_eq!(got.evidence_kind, e.evidence_kind);
             assert_eq!(got.confidence, e.confidence);
+            // Spec 1964: the scan's technique and confidence rule.
+            assert_eq!(
+                (got.evidence.technique.clone(), got.evidence.confidence),
+                crate::scan_fs::entry_evidence(e)
+            );
             assert_eq!(got.extra_annotations, e.extra_annotations);
             assert_eq!(got.evidence.source_file_paths, vec![e.source_path.clone()]);
             assert_eq!(got.parent_purl, None);
