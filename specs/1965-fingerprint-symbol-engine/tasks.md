@@ -30,11 +30,11 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
     - the smallest count reaching `min_share` equal to that `required`.
   - **Record:** the output in `specs/1965-fingerprint-symbol-engine/measurements/curated_parity.md`, including that `libcurl`'s record maps to slug `curl` (sets `libcurl`, `libcurl-gnutls`).
   - **Removal:** the test goes with the tables in T030.
-- [ ] T005 [P] Write `specs/1965-fingerprint-symbol-engine/measurements/predict_census.py` (Python stdlib, `-I -B`).
+- [X] T005 [P] Write `specs/1965-fingerprint-symbol-engine/measurements/predict_census.py` (Python stdlib, `-I -B`).
   - **Input:** reads the corpus at C from git objects (`--corpus-repo ~/Projects/waybill-fingerprints --commit C`): `observations/index.json`, each listed file's symbol list, and `symbols/`.
   - **Output:** for every observed file, the libraries it reaches under research R4's rule (integer comparison), with the reached set and counts. Writes `predicted_census.json`.
   - **Known answer first:** it must reproduce `measurements/own-sets/margins.md` at C. That is 64 of 64 held-out builds narrowed, and 13 of 88 out-of-sample files reaching exactly the entry listed. A mismatch means the script is wrong.
-- [ ] T006 [P] Write `specs/1965-fingerprint-symbol-engine/measurements/check_diff.py`.
+- [X] T006 [P] Write `specs/1965-fingerprint-symbol-engine/measurements/check_diff.py`.
   - **What it compares:** every tracked fixture JSON at the base (`git archive 2f1e01b7`) with the working copy. It reports any changed file and any difference inside one.
   - **Prediction:** no committed document changes (research R12), so it masks nothing, except documents whose expected change T037 or T041 records.
   - **Controls (`--self-test`):** a changed component name in a copy is reported; a changed unrelated file is reported.
