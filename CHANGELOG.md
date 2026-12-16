@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **A `pkg:generic` component's CPE follows the library it was identified as (#1667; spec 1967).** The curated CPE pairs are looked up under the component's own name, as before, or else the one library whose identity-corpus names list it. `pkg:generic/sqlite3@3.54.1`, a pkg-config record, now carries SQLite's CPE, as do `libpcre2-*` (PCRE2) and `libtls` (LibreSSL); on the census and SDK runs 8 such components gained a true CPE, and no CPE changed. A name two libraries list (`libcrypto`, `libssl`) still gets none. See [The identity corpus](docs/reference/identity-corpus.md#cpe-pairs).
 - **Symbol fingerprints are identity-corpus data, matched by one engine (#1999; spec 1965).** See [Binary identity](docs/reference/binary-identity.md#symbol-sets).
   - **What moved:** the 29 fingerprint records (7 built-in, 15 bundled, 7 external) are each library's own symbol sets in the identity corpus's `symbols/`, embedded at a pinned commit (`9aa3669`) like `libraries/`.
   - **Matching:** a file is identified when it defines at least `min_share` of a set, counting ELF `.dynsym` and `.symtab` global and weak definitions, Mach-O defined externals and PE exports. No symbol belongs to two libraries' sets, so each library a file reaches is its own component.
@@ -69,6 +70,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **The curated CPE pairs are identity-corpus data (#1667; spec 1967).** The 84 rows of `cpe_table.toml` moved, with their NVD evidence, to the identity corpus's `cpe/`, read, cached, fetched and layered like its other directories; waybill holds no CPE pairs of its own. A `--corpus-source` directory may carry a `cpe/` too, and `--cpe-map` is unchanged. **A corpus commit with no `cpe/` is refused** by `--corpus-rev` and `waybill corpus update`: to reproduce a scan made before the move, use the waybill release that made it. A cache entry an older waybill wrote (no `cpe/`) is fetched again, as for spec 1965's `symbols/`. Every committed document is unchanged.
 - **Symbol identifications (specs 1965, 1966), wire changes:**
   - their confidence is 0.8 (was 0.85), in CycloneDX's `evidence.identity[]` and SPDX's evidence annotation; a banner stays 0.85;
   - `waybill:fingerprint-symbols-matched` (C283) is no longer a CycloneDX property, its counts now in the identity method's `value`; SPDX keeps it;

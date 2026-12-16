@@ -159,7 +159,9 @@ mod tests {
     fn s1967_each_rule_is_refused_naming_the_file() {
         let mut p = pair("v");
         p["extra"] = json!(1);
-        let cases: Vec<(&str, BTreeMap<String, Vec<u8>>, &str)> = vec![
+        // (what is wrong, the directory, the file the refusal names)
+        type Case = (&'static str, BTreeMap<String, Vec<u8>>, &'static str);
+        let cases: Vec<Case> = vec![
             ("an unknown field", one(json!({"slug": "a", "pairs": [p]})), "cpe/a.json"),
             ("index version 2", files(json!({"version": 2, "entries": []}), &[]), "cpe/index.json"),
             ("a listed file missing", files(json!({"version": 1, "entries": [{"slug": "a", "path": "a.json"}]}), &[]), "cpe/a.json"),

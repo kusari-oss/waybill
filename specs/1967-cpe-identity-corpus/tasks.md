@@ -127,7 +127,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - `us2_a_malformed_local_cpe_file_is_refused` (exit 1, file and reason, before any SBOM);
   - `us2_the_digest_counts_cpe_files` (changing only `cpe/` changes the source's digest).
 - [X] T020 [US2] `scripts/refresh-identity-snapshot.sh`, `scripts/check-identity-snapshot.sh`: cover `cpe/` beside `libraries/` and `symbols/` (absent at commits without it). `waybill-cli/tests/identity_snapshot_check.rs`: a `cpe/` byte difference fails the check.
-- [ ] T021 [US2] Handoff to the corpus session: `specs/1967-cpe-identity-corpus/measurements/corpus-handoff.md` covers:
+- [X] T021 [US2] Handoff to the corpus session: `specs/1967-cpe-identity-corpus/measurements/corpus-handoff.md` covers:
   - `contracts/cpe-data.md`;
   - the converter's output (T007) and `evidence.tsv`;
   - the evidence files to copy, with their source paths at `f7772d3b`;
@@ -167,7 +167,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
 
 ## Phase 5: Polish and checks
 
-- [ ] T028 `CHANGELOG.md` `[Unreleased]`:
+- [X] T028 `CHANGELOG.md` `[Unreleased]`:
   - **Changed:** the curated CPEs moved to the identity corpus, and a corpus commit without them is refused;
   - **Added:** a component's CPE follows its identification (own name, symbol evidence, the one library that lists its name), and 8 measured components gain one.
 - [ ] T029 Audits:
