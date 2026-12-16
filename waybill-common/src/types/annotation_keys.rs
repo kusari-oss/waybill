@@ -248,6 +248,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:subspec", Component),
     ("waybill:superseded-declarations", Component),
     ("waybill:supplement-licenses", Component),
+    ("waybill:symbol-evidence", Internal),
     ("waybill:synthesized-from", Component),
     ("waybill:synthetic-built-in", Component),
     ("waybill:test-runner-evidence", Internal),

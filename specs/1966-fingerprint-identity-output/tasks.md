@@ -28,7 +28,7 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 `waybill-cli/src/scan_fs/binary/identity/symbols.rs`: keep `versions` as a `SeriesTable` (data-model.md):
+- [X] T004 `waybill-cli/src/scan_fs/binary/identity/symbols.rs`: keep `versions` as a `SeriesTable` (data-model.md):
   - per series, `name` `X.Y`, `added`, and the cumulative `exported`;
   - `known`, the union of the exported sets;
   - `tag` and `ledger_sha256` checked, not kept.
@@ -38,8 +38,8 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   - `known`;
   - `name` parsed as `X.Y`;
   - a `versions` with one series is refused at load (the schema's `minItems: 2`), naming the library.
-- [ ] T005 `waybill-cli/src/scan_fs/binary/identity/mod.rs`: `SymbolLibrary` carries `Option<SeriesTable>`. Layering is unchanged: a local source's symbols file replaces the slug's, so its `versions` (or their absence) replace too. Unit test: a local source with no `versions` leaves the library without a table; the embedded catalog's `openssl` has one with 10 series.
-- [ ] T006 `waybill-common/src/types/annotation_keys.rs`: add `waybill:symbol-evidence` as `KeyKind::Internal`. C335's key lands with its catalog row in T015, since spec 1955's test needs both.
+- [X] T005 `waybill-cli/src/scan_fs/binary/identity/mod.rs`: `SymbolLibrary` carries `Option<SeriesTable>`. Layering is unchanged: a local source's symbols file replaces the slug's, so its `versions` (or their absence) replace too. Unit test: a local source with no `versions` leaves the library without a table; the embedded catalog's `openssl` has one with 10 series.
+- [X] T006 `waybill-common/src/types/annotation_keys.rs`: add `waybill:symbol-evidence` as `KeyKind::Internal`. C335's key lands with its catalog row in T015, since spec 1955's test needs both.
 
 **Checkpoint**: `cargo nextest run -p waybill --bins -E 'test(symbols) | test(identity)'`.
 

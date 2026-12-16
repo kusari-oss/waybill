@@ -4,10 +4,11 @@
 //! `libraries/`'s decoder, into [`LibrarySymbols`]; the matcher
 //! (`binary::symbol_match`) and the catalog see only the model.
 //!
-//! A file's `builds`, `curated` and `versions` are decoded and checked, and
-//! not kept: they are review data, and `versions` is slice 3's (FR-018).
+//! A file's `builds` and `curated` are decoded and checked, and not kept:
+//! they are review data. Its `versions` is kept as a [`SeriesTable`] (spec
+//! 1966, #1999 slice 3), the release series its symbols place a file in.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use serde::Deserialize;
 
@@ -40,6 +41,50 @@ pub struct LibrarySymbols {
     /// with its `libraries/` entry's names by the catalog.
     pub names: Vec<String>,
     pub sets: Vec<SymbolSet>,
+    /// Spec 1966: the release series its symbols place a file in, when the
+    /// corpus has them (OpenSSL's `libcrypto` at `9aa3669`).
+    pub versions: Option<SeriesTable>,
+}
+
+/// Spec 1966 (data-model.md): a library's release series, in data order,
+/// from the corpus's `versions`. `tag` and `ledger_sha256` are review data,
+/// checked and not kept.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SeriesTable {
+    /// The set file the series describe (`libcrypto`).
+    pub file: String,
+    pub series: Vec<Series>,
+    /// Every symbol some series exports.
+    pub known: HashSet<String>,
+}
+
+/// One release series, `major.minor`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Series {
+    pub major: u32,
+    pub minor: u32,
+    /// Exported by this series and not by the one before (the first: all).
+    pub added: HashSet<String>,
+    /// Exported by this series: the previous series' set, plus `added`,
+    /// minus `removed`.
+    pub exported: HashSet<String>,
+}
+
+impl Series {
+    /// `major.minor`.
+    pub fn name(&self) -> String {
+        format!("{}.{}", self.major, self.minor)
+    }
+}
+
+/// `major.minor`, both decimal.
+fn series_name(s: &str) -> Option<(u32, u32)> {
+    let (a, b) = s.split_once('.')?;
+    let digits = |x: &str| !x.is_empty() && x.bytes().all(|c| c.is_ascii_digit());
+    if !(digits(a) && digits(b)) {
+        return None;
+    }
+    Some((a.parse().ok()?, b.parse().ok()?))
 }
 
 #[derive(Deserialize)]
@@ -188,18 +233,33 @@ fn decode_file(bytes: &[u8], file: &str, slug: &str) -> Result<LibrarySymbols, E
         }
         sets.push(SymbolSet { file: s.file, defined: s.defined, need });
     }
-    if let Some(v) = doc.versions {
-        let series_ok = |x: &SeriesDoc| {
-            x.series.split_once('.').is_some_and(|(a, b)| {
-                !a.is_empty() && !b.is_empty() && a.bytes().all(|c| c.is_ascii_digit()) && b.bytes().all(|c| c.is_ascii_digit())
-            }) && is_hex64(&x.ledger_sha256)
-                && x.added.iter().chain(&x.removed).all(|n| is_word(n))
-        };
-        if !is_library_file(&v.file) || v.series.len() < 2 || !v.series.iter().all(series_ok) {
-            return Err(err(file, "versions is not one waybill reads"));
+    let versions = match doc.versions {
+        None => None,
+        Some(v) => {
+            let series_ok = |x: &SeriesDoc| {
+                series_name(&x.series).is_some()
+                    && is_hex64(&x.ledger_sha256)
+                    && x.added.iter().chain(&x.removed).all(|n| is_word(n))
+            };
+            if !is_library_file(&v.file) || v.series.len() < 2 || !v.series.iter().all(series_ok) {
+                return Err(err(file, "versions is not one waybill reads"));
+            }
+            let mut exported: HashSet<String> = HashSet::new();
+            let mut series = Vec::with_capacity(v.series.len());
+            for x in v.series {
+                let (major, minor) = series_name(&x.series).unwrap_or_default();
+                let added: HashSet<String> = x.added.into_iter().collect();
+                exported.extend(added.iter().cloned());
+                for r in &x.removed {
+                    exported.remove(r);
+                }
+                series.push(Series { major, minor, added, exported: exported.clone() });
+            }
+            let known = series.iter().flat_map(|x| x.exported.iter().cloned()).collect();
+            Some(SeriesTable { file: v.file, series, known })
         }
-    }
-    Ok(LibrarySymbols { slug: doc.slug, names, sets })
+    };
+    Ok(LibrarySymbols { slug: doc.slug, names, sets, versions })
 }
 
 /// `symbols/`'s files, by file name: `index.json` and the files it lists,
@@ -303,5 +363,56 @@ mod tests {
         let mut missing = files(base());
         missing.remove("waybill-fixture.json");
         assert!(decode_symbols(&missing).unwrap_err().problem.contains("missing"));
+    }
+
+    // Spec 1966 T004: `versions` kept as a SeriesTable.
+
+    fn series(name: &str, added: &[&str], removed: &[&str]) -> serde_json::Value {
+        json!({"series": name, "tag": format!("waybill-fixture-{name}"), "ledger_sha256": SHA, "added": added, "removed": removed})
+    }
+
+    fn with_versions(series: Vec<serde_json::Value>) -> serde_json::Value {
+        json!({"slug": "waybill-fixture", "symbols": [set(&["a", "b", "c", "d"], 0.5)],
+               "versions": {"file": "libwaybill-fixture", "series": series}})
+    }
+
+    #[test]
+    fn s1966_versions_are_kept_with_cumulative_exports() {
+        let got = decode(with_versions(vec![
+            series("1.1", &["a", "b", "old"], &[]),
+            series("3.0", &["c"], &["old"]),
+            series("3.1", &["d"], &[]),
+        ]))
+        .unwrap();
+        let t = got[0].versions.as_ref().unwrap();
+        assert_eq!(t.file, "libwaybill-fixture");
+        let names: Vec<String> = t.series.iter().map(Series::name).collect();
+        assert_eq!(names, ["1.1", "3.0", "3.1"]);
+        fn sorted(h: &HashSet<String>) -> Vec<&str> {
+            let mut v: Vec<&str> = h.iter().map(String::as_str).collect();
+            v.sort_unstable();
+            v
+        }
+        assert_eq!(sorted(&t.series[0].exported), ["a", "b", "old"]);
+        assert_eq!(sorted(&t.series[1].exported), ["a", "b", "c"], "3.0 removed `old`");
+        assert_eq!(sorted(&t.series[2].exported), ["a", "b", "c", "d"]);
+        assert_eq!(sorted(&t.series[1].added), ["c"]);
+        assert_eq!(sorted(&t.known), ["a", "b", "c", "d", "old"]);
+        assert_eq!((t.series[2].major, t.series[2].minor), (3, 1));
+    }
+
+    #[test]
+    fn s1966_versions_with_one_series_or_a_bad_name_are_refused() {
+        let e = decode(with_versions(vec![series("1.1", &["a"], &[])])).unwrap_err();
+        assert!(e.problem.contains("versions"), "{}", e.problem);
+        assert!(e.file.contains("waybill-fixture"), "the refusal names the library's file: {}", e.file);
+        assert!(decode(with_versions(vec![series("1.1", &["a"], &[]), series("3", &["b"], &[])])).is_err());
+        assert!(decode(with_versions(vec![series("1.1", &["a"], &[]), series("3.x", &["b"], &[])])).is_err());
+    }
+
+    #[test]
+    fn s1966_a_file_without_versions_has_none() {
+        let got = decode(json!({"slug": "waybill-fixture", "symbols": [set(&["a", "b"], 0.5)]})).unwrap();
+        assert!(got[0].versions.is_none());
     }
 }
