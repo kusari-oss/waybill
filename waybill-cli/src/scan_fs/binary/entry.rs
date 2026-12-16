@@ -14,10 +14,8 @@ use sha2::{Digest, Sha256, Sha512};
 
 use super::cargo_auditable;
 use super::elf;
-use super::fingerprints::matcher::MatchResult;
 use super::macho;
 use super::packer;
-use super::symbol_fingerprint;
 use super::version_strings;
 use super::super::package_db::{rpm_vendor_from_id, PackageDbEntry};
 
@@ -81,76 +79,21 @@ pub(super) fn bundled_tree_to_entry(
     })
 }
 
-/// Convert a symbol-fingerprint match into a `PackageDbEntry`. Milestone
-/// 096 FR-004 / US3. PURL has no `@<version>` segment — symbol presence
-/// alone can't pin a release. Confidence is intentionally lower than
-/// `embedded-version-string` (0.4 vs 0.6 conceptually; both map to the
-/// `heuristic` value in `waybill:confidence` since the CDX evidence
-/// pipeline currently maps ALL package-db-derived entries to
-/// `manifest-analysis` / 0.85 — see milestone-097 follow-up for a real
-/// confidence-tier split). The `waybill:fingerprint-symbols-matched`
-/// annotation carries the X/Y ratio for transparency per Constitution X.
-pub(super) fn symbol_match_to_entry(
-    m: &symbol_fingerprint::SymbolFingerprintMatch,
-    path: &Path,
-) -> Option<PackageDbEntry> {
-    // Milestone 108 — prefer the match's explicit `target_purl` (set
-    // by `scan_with_corpus` from the corpus record). The bundled-corpus
-    // path emits the same `pkg:generic/<library>` shape as pre-108
-    // by construction (see `symbol_fingerprint::bundled_records`).
+/// Convert a symbol-set match into a `PackageDbEntry` (milestone 096
+/// FR-004; spec 1965). PURL `pkg:generic/<slug>`, no version: symbol
+/// presence alone does not pin a release (slice 3 adds version ranges).
+/// The `waybill:fingerprint-symbols-matched` annotation (C283) carries the
+/// matched/total count of the best set reached, for transparency
+/// (Constitution X); C333 names a local source's set (spec 1962).
+pub(super) fn symbol_match_to_entry(m: &super::symbol_match::SymbolMatch, path: &Path) -> Option<PackageDbEntry> {
     let purl = waybill_common::types::purl::Purl::new(&m.target_purl).ok()?;
-    // Milestone 109 — when attribution rewrote the PURL to a source-
-    // tier value carrying a version (e.g. `pkg:github/madler/zlib@v1.3.1`),
-    // adopt that version into the PackageDbEntry's `version` field so
-    // the downstream deduplicator (`resolve::deduplicator::deduplicate`)
-    // keys this binary-tier component with the SAME `(ecosystem, name,
-    // version, parent_purl)` tuple as the source-tier component the
-    // cmake reader emitted. Without this, the two would land in
-    // separate dedup buckets and the SBOM would carry two zlib
-    // components — the SC-001 single-component contract requires the
-    // merge.
-    let version = purl.version().unwrap_or("").to_string();
-    let mut extra: std::collections::BTreeMap<String, serde_json::Value> =
-        Default::default();
+    let mut extra: std::collections::BTreeMap<String, serde_json::Value> = Default::default();
     extra.insert(
         "waybill:fingerprint-symbols-matched".to_string(),
         serde_json::Value::String(format!("{}/{}", m.matched_count, m.total_count)),
     );
-    // Milestone 108 FR-005: stamp the corpus provenance when present.
-    // `None` here means the scan was bundled-only and non-opt-in, so
-    // no annotation is emitted (preserves SC-003 byte-identity).
-    //
-    // Milestone 110 FR-017 (US3 regression-gate): when corpus-sha is
-    // emitted (i.e., operator is opted in to fingerprints), ALSO emit
-    // the numeric fused-confidence value as `waybill:fingerprint-
-    // confidence`. Distinct from the existing `waybill:confidence`
-    // enum-string carrier (C16, value=`"heuristic"`) so no collision.
-    // v1 records all map to the 0.70 baseline per the design doc §7
-    // "threshold-met exported symbols" entry + the 2026-06-03
-    // /speckit-clarify Q3 mapping. v2 records (Phase 4) will compute
-    // their own values via the fusion rule and stamp that instead.
-    if let Some(ref sha) = m.corpus_sha_annotation {
-        extra.insert(
-            "waybill:fingerprint-corpus-sha".to_string(),
-            serde_json::Value::String(sha.clone()),
-        );
-        extra.insert(
-            "waybill:fingerprint-confidence".to_string(),
-            serde_json::Value::String("0.70".to_string()),
-        );
-    }
-    // Milestone 108 FR-013: when the same target binary triggered
-    // matches against multiple corpus records (variant collision —
-    // e.g., LibreSSL + OpenSSL share `SSL_*` symbols), surface the
-    // sibling matches so consumers can disambiguate.
-    // Spec 1639 (FR-007): C242, not C56 — this names libraries, and C56
-    // names source mechanisms.
-    if !m.also_matched.is_empty() {
-        let names: std::collections::BTreeSet<&String> = m.also_matched.iter().collect();
-        extra.insert(
-            "waybill:fingerprint-also-matched".to_string(),
-            serde_json::json!(names),
-        );
+    if let Some(source) = m.origin.as_ref().filter(|_| super::identity::record::recording()) {
+        extra.insert(super::identity::record::SOURCE_KEY.to_string(), serde_json::json!(source));
     }
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -158,7 +101,7 @@ pub(super) fn symbol_match_to_entry(
         build_inclusion: None,
         purl,
         name: m.library.clone(),
-        version,
+        version: String::new(),
         arch: None,
         source_path: path.to_string_lossy().into_owned(),
         depends: Vec::new(),
@@ -185,94 +128,6 @@ pub(super) fn symbol_match_to_entry(
         extra_annotations: extra,
         binary_role: None,
     })
-}
-
-/// Convert a v2 matcher `MatchResult` into a `PackageDbEntry` (milestone
-/// 110, Phase 4 Slice B-2).
-///
-/// Mirrors `symbol_match_to_entry` but uses the v2 `MatchResult` shape:
-/// - PURL comes directly from the matched record (carries the version
-///   segment when available, unlike v1's symbol-only `pkg:generic/<lib>`).
-/// - `waybill:fingerprint-confidence` carries the numeric fused score
-///   from the matcher's "max + bump" fusion algorithm (vs v1's hardcoded
-///   `"0.70"` baseline) — formatted "X.XX" per FR-017.
-/// - `waybill:fingerprint-symbols-matched` records the indicator count
-///   (e.g., `"2/3"` when 2 of 3 indicator kinds in the record matched).
-///   Repurposed from the v1 symbol-count carrier; v2 records carry per-
-///   indicator-KIND counts rather than per-symbol counts.
-/// - No `waybill:fingerprint-corpus-sha` annotation on the v2 path —
-///   the C58 carrier is v1-specific (a 12-hex git SHA from the
-///   milestone-108 sibling repo). A v2-equivalent annotation
-///   (`waybill:fingerprint-source-id`) ships in a follow-on slice with
-///   its own C-row.
-#[allow(dead_code)] // Slice B-2 final task wires this in the scan loop.
-pub(super) fn v2_match_to_entry(m: &MatchResult, path: &Path) -> PackageDbEntry {
-    let purl = m.purl.clone();
-    let version = purl.version().unwrap_or("").to_string();
-    let mut extra: std::collections::BTreeMap<String, serde_json::Value> =
-        Default::default();
-    // Numeric fused-confidence per FR-017 — formatted "X.XX" so the
-    // annotation surface matches C59's documented value space (the
-    // existing v1-path "0.70" string also fits this format).
-    let score_str = format!("{:.2}", m.confidence_score.into_inner());
-    extra.insert(
-        "waybill:fingerprint-confidence".to_string(),
-        serde_json::Value::String(score_str),
-    );
-    // Indicator-kind count carrier — repurposed from v1's per-symbol
-    // count. v2 records carry typed indicator kinds (exported_symbols /
-    // version_string / build_id / macho_uuid / pe_pdb / abi_marker);
-    // the count tells operators which kinds the matcher fused.
-    extra.insert(
-        "waybill:fingerprint-symbols-matched".to_string(),
-        serde_json::Value::String(format!(
-            "{}/{}",
-            m.indicators_matched.len(),
-            m.indicators_matched.len()
-        )),
-    );
-    PackageDbEntry {
-        extra_source_paths: Vec::new(),
-        depends_ecosystem: None,
-        build_inclusion: None,
-        purl,
-        name: derive_name_from_purl(&m.purl),
-        version,
-        arch: None,
-        source_path: path.to_string_lossy().into_owned(),
-        depends: Vec::new(),
-        maintainer: None,
-        licenses: vec![],
-        lifecycle_scope: None,
-        requirement_ranges: Vec::new(),
-        source_type: None,
-        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
-        shade_relocation: None,
-        buildinfo_status: None,
-        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint),
-        binary_class: None,
-        binary_stripped: None,
-        linkage_kind: None,
-        detected_go: None,
-        confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
-        binary_packed: None,
-        raw_version: None,
-        parent_purl: None,
-        npm_role: None,
-        co_owned_by: None,
-        hashes: Vec::new(),
-        extra_annotations: extra,
-        binary_role: None,
-    }
-}
-
-/// Derive the human-readable `name` field from a PURL. PURL spec parses
-/// `pkg:<type>/<namespace>/<name>@<version>` — we want the bare `<name>`.
-#[allow(dead_code)]
-fn derive_name_from_purl(purl: &Purl) -> String {
-    // The Purl newtype exposes `name()` for this purpose (cf.
-    // waybill-common/src/types/purl.rs).
-    purl.name().to_string()
 }
 
 /// Convert a curated-scanner match into a `PackageDbEntry`.
@@ -629,6 +484,11 @@ pub(crate) struct BinaryScan {
     /// these only, so a program importing a library's API never matches
     /// it (FR-012). Empty for Mach-O, PE and fat Mach-O.
     pub defined_symbols: Vec<String>,
+    /// Spec 1965 (FR-007, research R5): the ELF `.symtab` global and weak
+    /// definitions, matched against the identity corpus's symbol sets
+    /// together with `symbol_names`. Statically linked code shows only
+    /// here. Empty for stripped ELF files and for other formats.
+    pub symtab_defined: Vec<String>,
     /// Spec 1644 FR-003: the symbols named in `version_strings::ANCHOR_SYMBOLS`
     /// this binary defines (ELF `.dynsym` and, since spec 1647, `.symtab`;
     /// Mach-O globals that are not undefined; PE exports), each with its
@@ -1742,6 +1602,7 @@ mod tests {
             packer: None,
             symbol_names: Vec::new(),
             defined_symbols: Vec::new(),
+            symtab_defined: Vec::new(),
             anchor_symbols: Vec::new(),
             runner_imports: Vec::new(),
             runner_defined: Vec::new(),
@@ -2170,23 +2031,33 @@ mod tests {
         assert!(!all.contains("wbfxuser") && !all.contains("wbfxtoken7c41"), "{all}");
     }
 
-    /// Spec 1639 F-1 (FR-007): a symbol-fingerprint collision is C242,
-    /// `waybill:fingerprint-also-matched`, sorted; never C56.
+    /// Spec 1965 (FR-016): a symbol-set match keeps the fingerprint entry's
+    /// shape (`pkg:generic/<slug>`, `symbol-fingerprint`, C283) and writes
+    /// none of the retired corpus keys (C58, C59, C242). A local source's
+    /// set adds C333, as a banner from one does.
     #[test]
-    fn s1639_a_fingerprint_collision_is_c242_not_c56() {
-        let m = super::symbol_fingerprint::SymbolFingerprintMatch {
+    fn s1965_a_symbol_match_entry() {
+        let m = super::super::symbol_match::SymbolMatch {
             library: "waybill-fixture-ssl".to_string(),
             matched_count: 10,
-            total_count: 10,
+            total_count: 12,
             target_purl: "pkg:generic/waybill-fixture-ssl".to_string(),
-            corpus_sha_annotation: None,
-            also_matched: vec!["waybill-fixture-tls".to_string(), "waybill-fixture-crypto".to_string()],
+            origin: None,
         };
         let e = super::symbol_match_to_entry(&m, std::path::Path::new("/usr/lib/libwaybill-fixture.so")).unwrap();
+        assert_eq!(e.purl.as_str(), "pkg:generic/waybill-fixture-ssl");
+        assert_eq!(e.version, "");
+        assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint));
+        assert_eq!(e.extra_annotations["waybill:fingerprint-symbols-matched"], serde_json::json!("10/12"));
+        for retired in ["waybill:fingerprint-corpus-sha", "waybill:fingerprint-confidence", "waybill:fingerprint-also-matched"] {
+            assert!(!e.extra_annotations.contains_key(retired), "{retired}");
+        }
+        assert!(!e.extra_annotations.contains_key(super::super::identity::record::SOURCE_KEY));
+        let local = super::super::symbol_match::SymbolMatch { origin: Some("local:0123456789ab".into()), ..m };
+        let e = super::symbol_match_to_entry(&local, std::path::Path::new("/usr/lib/libwaybill-fixture.so")).unwrap();
         assert_eq!(
-            e.extra_annotations["waybill:fingerprint-also-matched"],
-            serde_json::json!(["waybill-fixture-crypto", "waybill-fixture-tls"])
+            e.extra_annotations.get(super::super::identity::record::SOURCE_KEY),
+            super::super::identity::record::recording().then(|| serde_json::json!("local:0123456789ab")).as_ref()
         );
-        assert!(!e.extra_annotations.contains_key("waybill:also-detected-via"), "{:?}", e.extra_annotations);
     }
 }

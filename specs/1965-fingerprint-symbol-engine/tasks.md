@@ -85,26 +85,26 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
   - a local override replaces the set;
   - names are the union;
   - the embedded catalog holds 24 symbol libraries and 31 sets.
-- [ ] T013 Read `.symtab` for matching, in `waybill-cli/src/scan_fs/binary/scan.rs`.
+- [X] T013 Read `.symtab` for matching, in `waybill-cli/src/scan_fs/binary/scan.rs`.
   - **The field:** `BinaryScan` gains `fingerprint_symbols`: `symbol_names`, plus on ELF the `.symtab` global and weak definitions (`!is_undefined()`, binding global or weak, never local).
   - **Measure first (R5),** with a probe switch (`WAYBILL_PROBE_1965_SYMTAB=always|gate|off`, removed before the PR). Compare the binary tier's `symbols` time from its INFO timing line, N = 3 per arm, on a root of ELF files with a `.symtab` and no package database: `/usr/local/go` copied out of a pinned `golang` image (`docker create` + `docker cp`), not `postgres:16`, whose binaries are claimed and stripped (research R5). Each arm also reports how many files had a `.symtab` read; it must be above 0. Record min, median and max per arm in `specs/1965-fingerprint-symbol-engine/measurements/symtab-cost.md`.
   - **Decide:** walk always if `always` costs no more than the run-to-run spread over `off`. Otherwise use the gate: one probe symbol per set, searched in `.strtab` with `memchr::memmem`. The SDK arm is T043.
-- [ ] T014 New `waybill-cli/src/scan_fs/binary/symbol_match.rs`.
+- [X] T014 New `waybill-cli/src/scan_fs/binary/symbol_match.rs`.
   - **`match_symbols(fingerprint_symbols, catalog) -> Vec<SymbolMatch>`:** for every symbol library, count each set's symbols the file defines; the library is identified when any set `reaches`. The reported counts are the reached set with the highest share; a tie goes to the first set in file order. Every reached library is returned (Decision 7), sorted by slug.
   - **The match:** `SymbolMatch { library, matched_count, total_count, target_purl: pkg:generic/<slug>, origin }`.
   - **Unit tests:** two libraries on one file are both returned; the boundaries; the tie rule; an empty input gives nothing.
-- [ ] T015 One matcher in `waybill-cli/src/scan_fs/binary/mod.rs`.
+- [X] T015 One matcher in `waybill-cli/src/scan_fs/binary/mod.rs`.
   - **Replaced:** the three paths (built-in `symbol_fingerprint::scan`, `bundled_fingerprints::match_defined`, the version-2 pass) become one `symbol_match::match_symbols(&scan.fingerprint_symbols, catalog)`.
   - **Removed:** the external corpus load, `v2_records_by_source` and the attribution registry (Decision 9).
   - **Unchanged:**
     - corroboration (an existing entry for the same slug on the file gains C283, `matched/total`);
     - the bundled-match timing counters (`bundled_matched` becomes the symbol-match count);
     - `parent_purl` for owned files.
-- [ ] T016 The entry, in `waybill-cli/src/scan_fs/binary/entry.rs`. `symbol_match_to_entry` takes `&SymbolMatch`:
+- [X] T016 The entry, in `waybill-cli/src/scan_fs/binary/entry.rs`. `symbol_match_to_entry` takes `&SymbolMatch`:
   - **Same output as today:** `pkg:generic/<slug>`, evidence kind `symbol-fingerprint`, C283;
   - **New:** C333 when `origin` is a local source, as `version_match_to_entry` does;
   - **Removed:** the C58, C59 and C242 writes and `v2_match_to_entry`.
-- [ ] T017 Reconciliation, in `waybill-cli/src/scan_fs/library_identity.rs`. `reconcile_fingerprints` takes the catalog and looks up `catalog.names(slug)` instead of `bundled_fingerprints::by_library`, for every symbol-identified library (research R7). Update its callers.
+- [X] T017 Reconciliation, in `waybill-cli/src/scan_fs/library_identity.rs`. `reconcile_fingerprints` takes the catalog and looks up `catalog.names(slug)` instead of `bundled_fingerprints::by_library`, for every symbol-identified library (research R7). Update its callers.
 
 **Checkpoint**:
 - `cargo build`;

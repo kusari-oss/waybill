@@ -372,6 +372,27 @@ pub(super) fn scan_binary_with(path: &Path, bytes: &[u8], catalog: &super::ident
         Vec::new()
     };
 
+    // Spec 1965 (FR-007, research R5): the ELF `.symtab` global and weak
+    // definitions, for the identity corpus's symbol sets. Local symbols
+    // (every static function of an unstripped program) are never counted.
+    // WAYBILL_PROBE_1965_SYMTAB=off is a measurement switch (T013), removed
+    // before the PR.
+    let symtab_defined: Vec<String> =
+        if class == BinaryClass::Elf && std::env::var("WAYBILL_PROBE_1965_SYMTAB").as_deref() != Ok("off") {
+            use object::Object;
+            use object::ObjectSymbol;
+            let mut v: Vec<String> = file
+                .symbols()
+                .filter(|s| !s.is_undefined() && !s.is_local())
+                .filter_map(|s| s.name().ok().filter(|n| !n.is_empty()).map(str::to_string))
+                .collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        } else {
+            Vec::new()
+        };
+
     // Spec 1644 FR-003 (research R3): the anchor symbols this binary
     // DEFINES; a program that merely links liblzma must not anchor it.
     // (Since spec 1688 `symbol_names` holds defined symbols too; the
@@ -566,6 +587,7 @@ pub(super) fn scan_binary_with(path: &Path, bytes: &[u8], catalog: &super::ident
         packer: packer_kind,
         symbol_names,
         defined_symbols,
+        symtab_defined,
         anchor_symbols,
         runner_imports,
         runner_defined,
@@ -774,6 +796,7 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         // Fat Mach-O has no `.dynsym`; symbol fingerprinting is ELF-only in v1.
         symbol_names: Vec::new(),
         defined_symbols: Vec::new(),
+        symtab_defined: Vec::new(),
         // Spec 1644: fat Mach-O symbols are not read (as `symbol_names`), so
         // liblzma in a fat binary has no anchor and gets no version.
         anchor_symbols: Vec::new(),
