@@ -6,14 +6,14 @@ Every number here was measured at plan time; each section names its source. The 
 
 **Source:** spec 1965's census at `807fe27` (fixture `census-1963`, run 49766343244, 17 roots), whose waybill code equals main's `0184a216` (later commits change only documentation and tests).
 
-Components carrying C283, by whether they carry a version and whether an installed-library record is part of them:
+Components carrying C283, by whether they carry a version and whether a manifest-sourced component is part of them (`measurements/identity_kinds.py` → `identity_kinds.txt`, T001):
 
 | Kind | Components | What CycloneDX's identity says today |
 |---|---|---|
 | Symbols only, no version | 36 | one method, `binary-analysis` at 0.85 |
 | Banner on the same file (versioned, no record) | 17 | one method, `binary-analysis` at 0.85 (the banner's entry) |
 | Joined to a versioned record | 32 | `manifest-analysis` at 0.85, plus `binary-analysis` at 0.85 (spec 1646's `also`) |
-| Joined to a versionless record | 1 | as above |
+| A versionless CMake reference sharing the purl (Strawberry Perl's `pkg:generic/gnutls`, `FindGnuTLS.cmake`) | 1 | as above |
 
 No committed document holds a symbol identification (spec 1965 R12, re-checked by its `check_diff.py`: 1,389 fixtures). So every change in this spec shows only in new fixtures, the census and the SDK.
 

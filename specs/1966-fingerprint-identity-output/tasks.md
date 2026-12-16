@@ -12,19 +12,19 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] `specs/1966-fingerprint-identity-output/measurements/identity_kinds.py` → `identity_kinds.txt`. On the census run at `807fe27` (49766343244; waybill code equal to main's), list every component carrying C283, per root. For each:
+- [X] T001 [P] `specs/1966-fingerprint-identity-output/measurements/identity_kinds.py` → `identity_kinds.txt`. On the census run at `807fe27` (49766343244; waybill code equal to main's), list every component carrying C283, per root. For each:
   - the kind (symbols only, banner, joined to a record, versioned or not);
   - the CycloneDX identity entry's methods (technique, confidence, in order);
   - `waybill:evidence-kind`.
 
   It must reproduce research R1's counts (36, 17, 32, 1). This is the base T023 compares against.
-- [ ] T002 [P] `specs/1966-fingerprint-identity-output/measurements/identity_check.py`. Given a census run, check every component with symbol evidence against `contracts/output.md`:
+- [X] T002 [P] `specs/1966-fingerprint-identity-output/measurements/identity_check.py`. Given a census run, check every component with symbol evidence against `contracts/output.md`:
   - CycloneDX: `concludedValue` equals the purl; the `binary-analysis` method's `value` has the contract's form; confidences by kind; no C283 property.
   - C335 only where predicted.
   - SPDX, on three-format documents only: C283 present and equal to the value's counts. `census-1963` writes CycloneDX alone, so the SPDX checks run on `measure-full`'s documents (T025).
 
   `--base <run>` also checks that each joined record's primary technique and evidence kind equal the base's (research R9: no merge winner changes). `--self-test` holds three controls that must each be reported: a missing value, a C283 property left in CycloneDX, and a range on a versioned component.
-- [ ] T003 [P] `specs/1966-fingerprint-identity-output/measurements/check_diff.py`: spec 1965's, with the base `0184a216`. `--self-test` keeps its two controls and gains `--expect` for the `pre_join_passes` census fields (T021).
+- [X] T003 [P] `specs/1966-fingerprint-identity-output/measurements/check_diff.py`: spec 1965's, with the base `0184a216`. `--self-test` keeps its two controls and gains `--expect` for the `pre_join_passes` census fields (T021).
 
 ## Phase 2: Foundational (blocks every story)
 

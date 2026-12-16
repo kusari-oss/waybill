@@ -1,0 +1,11 @@
+components with symbol evidence, by (kind, versioned):
+    17  banner   versioned=True
+     1  manifest versioned=False
+    32  manifest versioned=True
+    36  symbols  versioned=False
+  total 86
+
+identity shapes (kind, methods, evidence kind):
+    36  symbols  [('binary-analysis', 0.85)] symbol-fingerprint
+    33  manifest [('manifest-analysis', 0.85), ('binary-analysis', 0.85)] None
+    17  banner   [('binary-analysis', 0.85)] embedded-version-string
