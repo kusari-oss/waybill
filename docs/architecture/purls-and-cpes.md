@@ -128,15 +128,15 @@ misses the match in a majority of cases.
 | **golang** | `[<name>, <purl-namespace>]` (namespace is the module path prefix) |
 | **maven** | `[<groupId>, <last-segment-of-groupId>, <artifactId>]` (e.g. `org.apache.commons` → `apache`) |
 | **nuget** | `[<name>]` |
-| **generic** | The curated table's pairs for the component's name, primary first, or none when the name has no row. The table is `waybill-cli/src/generate/cpe_table.toml`. Each pair carries its NVD dictionary entry count, the date it was observed, and the committed evidence files under `specs/`. |
+| **generic** | The curated pairs, primary first, for the slug the component was identified as: its own name, or else the one library that lists its name (`sqlite3` is SQLite's). None when neither has pairs, or when two libraries list the name. The pairs are the identity corpus's `cpe/` (spec 1967; [identity corpus](../reference/identity-corpus.md#cpe-pairs)); each carries its NVD dictionary entry count, the date it was observed, and the corpus files recording the evidence. |
 | other | `[]` — no opinion, empty CPE set |
 
 ### Emission format
 
 - The **first candidate** lands on `component.cpe` in the CycloneDX output
   (this is the field most tools look at).
-- The **full candidate list** lands on `component.properties` under
-  `waybill:cpe-candidates`.
+- When there are several, the **full candidate list** lands on
+  `component.properties` under `waybill:cpe-candidates`.
 
 So a deb package always has two CPE candidates (`debian:<name>` plus
 `<name>:<name>`), a Maven package has up to three, a scoped npm package has

@@ -100,7 +100,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - step 1 before step 2;
   - a shared name gives none;
   - the version rules key on the slug found (`ncursesw` at `X.Y.YYYYMMDD` takes ncurses' split form, if `ncursesw` is an ncurses name).
-- [ ] T015 [US1] Regenerate the committed suites and run T003. Expected: 0 findings (the 8 are in no committed document). Record it in `measurements/us1_identical.txt`.
+- [X] T015 [US1] Regenerate the committed suites and run T003. Expected: 0 findings (the 8 are in no committed document). Record it in `measurements/us1_identical.txt`.
 
 **Checkpoint**: US1's tests pass; committed documents unchanged.
 
@@ -109,24 +109,24 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
 **Goal**: the data travels like the corpus's other directories, a commit without it is refused, and the corpus holds it.
 **Independent test**: US2 cases in `cpe_identity_corpus.rs` and `identity_corpus.rs`; the pinned commit's rows equal the table; a release reads the new commit.
 
-- [ ] T016 [US2] `identity/fetch.rs`: `CorpusFiles.cpe: Option<BTreeMap<…>>`; `corpus_from_tarball` takes `cpe/*.json`. A fetched commit with `cpe: None` is refused with `contracts/cpe-data.md`'s message, naming `FIRST_CPE_COMMIT` (a `pub const` in `identity/mod.rs`, set to the pin at T025). This happens in `fetch_into_cache` before anything is stored. Unit tests (the existing mock archive helpers):
+- [X] T016 [US2] `identity/fetch.rs`: `CorpusFiles.cpe: Option<BTreeMap<…>>`; `corpus_from_tarball` takes `cpe/*.json`. A fetched commit with `cpe: None` is refused with `contracts/cpe-data.md`'s message, naming `FIRST_CPE_COMMIT` (a `pub const` in `identity/mod.rs`, set to the pin at T025). This happens in `fetch_into_cache` before anything is stored. Unit tests (the existing mock archive helpers):
   - the archive's `cpe/` is taken;
   - a commit without it is refused, and nothing is cached.
-- [ ] T017 [US2] `identity/cache.rs`: `store` writes `cpe/`. `read` refuses an entry without `cpe/` as `OLDER_ENTRY`; update its text to name CPE data, e.g. "cached by a waybill from before the CPE data (no cpe/)". Unit tests:
+- [X] T017 [US2] `identity/cache.rs`: `store` writes `cpe/`. `read` refuses an entry without `cpe/` as `OLDER_ENTRY`; update its text to name CPE data, e.g. "cached by a waybill from before the CPE data (no cpe/)". Unit tests:
   - an entry from spec 1965 (`symbols/`, no `cpe/`) is refused;
   - a full entry reads back equal.
-- [ ] T018 [US2] Tests in `waybill-cli/tests/identity_corpus.rs` (its wiremock corpus server):
+- [X] T018 [US2] Tests in `waybill-cli/tests/identity_corpus.rs` (its wiremock corpus server):
   - `s1967_corpus_rev_without_cpe_is_refused` (exit 1, the message, no SBOM, nothing cached);
   - `s1967_corpus_update_without_cpe_is_refused` (`current.json` unchanged);
   - `s1967_an_older_cache_entry_is_fetched_again` (`--corpus-rev` online), `s1967_an_older_cache_entry_is_refused_offline` (`--corpus-rev --offline`: exit 1), and `s1967_current_naming_an_older_entry_falls_back` (`current.json` naming it: the WARN naming `waybill corpus update`, the embedded snapshot's CPEs);
   - `s1967_a_fetched_commit_brings_its_cpe_data` (a changed row in the served commit changes that component's CPE; C332 names the commit).
-- [ ] T019 [P] [US2] Tests in `waybill-cli/tests/cpe_identity_corpus.rs`:
+- [X] T019 [P] [US2] Tests in `waybill-cli/tests/cpe_identity_corpus.rs`:
   - `us2_a_local_source_overrides_one_slug` (`--corpus-source` with `cpe/zlib.json` → zlib's CPEs from it; C332 lists the digest with `zlib` under `overrides`);
   - `us2_a_local_source_adds_a_slug` (a new library's row reaches a `.pc` record of it);
   - `us2_cpe_map_still_wins` (an operator row over the corpus's);
   - `us2_a_malformed_local_cpe_file_is_refused` (exit 1, file and reason, before any SBOM);
   - `us2_the_digest_counts_cpe_files` (changing only `cpe/` changes the source's digest).
-- [ ] T020 [US2] `scripts/refresh-identity-snapshot.sh`, `scripts/check-identity-snapshot.sh`: cover `cpe/` beside `libraries/` and `symbols/` (absent at commits without it). `waybill-cli/tests/identity_snapshot_check.rs`: a `cpe/` byte difference fails the check.
+- [X] T020 [US2] `scripts/refresh-identity-snapshot.sh`, `scripts/check-identity-snapshot.sh`: cover `cpe/` beside `libraries/` and `symbols/` (absent at commits without it). `waybill-cli/tests/identity_snapshot_check.rs`: a `cpe/` byte difference fails the check.
 - [ ] T021 [US2] Handoff to the corpus session: `specs/1967-cpe-identity-corpus/measurements/corpus-handoff.md` covers:
   - `contracts/cpe-data.md`;
   - the converter's output (T007) and `evidence.tsv`;

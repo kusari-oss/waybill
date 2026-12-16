@@ -589,6 +589,19 @@ impl IdentityCatalog {
     }
 }
 
+/// Spec 1967 (FR-013): why a commit with no `cpe/` is refused. It names the
+/// embedded snapshot's commit, which every waybill reading CPE data embeds
+/// with its `cpe/`.
+fn no_cpe_data(commit: &str) -> String {
+    let embedded = decode::snapshot_info().map(|i| i.commit).unwrap_or_default();
+    format!(
+        "identity corpus commit {} has no CPE data (cpe/), which this waybill reads its curated CPEs from; \
+         use {} (the embedded snapshot) or a later commit",
+        short(commit),
+        short(&embedded)
+    )
+}
+
 /// At most the first 12 characters of a commit, for messages.
 pub fn short(commit: &str) -> &str {
     commit.get(..12).unwrap_or(commit)
@@ -619,6 +632,11 @@ fn store_commit(root: &std::path::Path, endpoints: &fetch::Endpoints, commit: &f
         return Ok(());
     }
     let files = fetch::corpus_files(endpoints, &commit.sha).map_err(|e| e.to_string())?;
+    // Spec 1967 (FR-013): waybill holds no CPE pairs of its own, so a commit
+    // from before the CPE data is refused, never used without them.
+    if files.cpe.is_none() {
+        return Err(no_cpe_data(&commit.sha));
+    }
     let shown = format!("the identity corpus at {}", short(&commit.sha));
     let layer = decode::layer_from_files(&files.libraries, files.symbols.as_ref(), files.cpe.as_ref(), "corpus", &shown)
         .map_err(|e| format!("{shown}: {e}"))?;

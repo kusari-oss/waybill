@@ -4,9 +4,9 @@
 #
 #   scripts/refresh-identity-snapshot.sh <40-hex commit>
 #
-# Replaces waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/ and
-# symbols/ (spec 1965; absent at commits that have none) with the
-# repository's at that commit, and writes snapshot.json with the commit and
+# Replaces waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/,
+# symbols/ (spec 1965) and cpe/ (spec 1967), each absent at commits that
+# have none, with the repository's at that commit, and writes snapshot.json with the commit and
 # its date. Refreshing is a data change: no code changes and,
 # because the golden harnesses leave the record out, no golden changes.
 # scripts/check-identity-snapshot.sh verifies the result.
@@ -34,17 +34,19 @@ fi
 date="$(curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$repo/commits/$commit" \
   | python3 -I -B -c 'import json, sys; print(json.load(sys.stdin)["commit"]["committer"]["date"])')"
 
-rm -rf "$snap/libraries" "$snap/symbols"
+rm -rf "$snap/libraries" "$snap/symbols" "$snap/cpe"
 mkdir -p "$snap/libraries"
 cp "${src[0]}"/*.json "$snap/libraries/"
-sym=("$work"/x/*/symbols)
-if [ -d "${sym[0]}" ]; then
-  if [ ! -f "${sym[0]}/index.json" ]; then
-    echo "error: $repo at $commit has symbols/ but no symbols/index.json" >&2
-    exit 1
+for d in symbols cpe; do
+  dir=("$work"/x/*/"$d")
+  if [ -d "${dir[0]}" ]; then
+    if [ ! -f "${dir[0]}/index.json" ]; then
+      echo "error: $repo at $commit has $d/ but no $d/index.json" >&2
+      exit 1
+    fi
+    mkdir -p "$snap/$d"
+    cp "${dir[0]}"/*.json "$snap/$d/"
   fi
-  mkdir -p "$snap/symbols"
-  cp "${sym[0]}"/*.json "$snap/symbols/"
-fi
+done
 printf '{\n  "commit": "%s",\n  "date": "%s"\n}\n' "$commit" "$date" > "$snap/snapshot.json"
 echo "identity snapshot: $commit ($date)"

@@ -116,8 +116,8 @@ pub struct CorpusFiles {
     pub cpe: Option<BTreeMap<String, Vec<u8>>>,
 }
 
-/// The `libraries/*.json` and `symbols/*.json` files of a corpus archive.
-/// Nothing outside those two directories, nothing nested deeper.
+/// The `libraries/*.json`, `symbols/*.json` and `cpe/*.json` files of a
+/// corpus archive. Nothing outside those directories, nothing nested deeper.
 pub(crate) fn corpus_from_tarball(body: &[u8]) -> Result<CorpusFiles, FetchError> {
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(body));
     let entries = archive.entries().map_err(|e| FetchError::Decompression(e.to_string()))?;
@@ -133,6 +133,7 @@ pub(crate) fn corpus_from_tarball(body: &[u8]) -> Result<CorpusFiles, FetchError
         let target = match dir.as_os_str().to_str() {
             Some("libraries") => &mut out.libraries,
             Some("symbols") => out.symbols.get_or_insert_with(BTreeMap::new),
+            Some("cpe") => out.cpe.get_or_insert_with(BTreeMap::new),
             _ => continue,
         };
         let mut bytes = Vec::new();
@@ -337,6 +338,17 @@ pub(crate) mod tests {
         assert_eq!(files.libraries.keys().collect::<Vec<_>>(), ["index.json"], "only libraries/ is read");
         assert_eq!(files.symbols, None, "a commit with no symbols/");
         assert!(matches!(corpus_files(&ep, &"2".repeat(40)), Err(CorpusFetchError::UnknownCommit(_))));
+    }
+
+    /// Spec 1967: an archive's `cpe/` is taken with `libraries/` and `symbols/`;
+    /// a commit without it has `cpe: None`.
+    #[test]
+    fn s1967_cpe_comes_with_the_archive() {
+        let body = archive_dirs(&[("libraries", &[("index.json", b"{}")]), ("cpe", &[("index.json", b"{}"), ("zlib.json", b"{}")])]);
+        let files = corpus_from_tarball(&body).unwrap();
+        assert_eq!(files.cpe.unwrap().keys().collect::<Vec<_>>(), ["index.json", "zlib.json"]);
+        let without = corpus_from_tarball(&archive(&[("index.json", b"{}")])).unwrap();
+        assert_eq!(without.cpe, None);
     }
 
     #[test]
