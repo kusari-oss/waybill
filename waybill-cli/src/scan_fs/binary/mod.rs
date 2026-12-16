@@ -1123,8 +1123,8 @@ pub fn read(
 
         // Curated embedded-version-string scanner per FR-025 / R6
         // PLUS milestone-096 FR-004 symbol-fingerprint scanner.
-        // Confined to read-only string sections (versions) and ELF
-        // `.dynsym` (symbols) — both attempt to identify libraries
+        // Confined to read-only string sections (versions) and the
+        // symbols a file defines — both attempt to identify libraries
         // statically linked into unknown binaries.
         //
         // Per milestone-096 Clarification Q1: when BOTH techniques fire
@@ -1141,9 +1141,9 @@ pub fn read(
         // alongside the package-db scanner's authoritative entry.
         if !skip_secondary_evidence {
             // Per-binary, per-library composite-evidence collector.
-            // Key: lowercase library name (matches both `version_strings`
-            // `CuratedLibrary::slug()` and `symbol_fingerprint`'s
-            // `library` field — both already lowercase).
+            // Key: the library's slug (`version_strings`
+            // `CuratedLibrary::slug()` and `symbol_match::SymbolMatch::library`
+            // are both the identity corpus's slugs).
             let mut by_library: std::collections::HashMap<
                 String,
                 PackageDbEntry,

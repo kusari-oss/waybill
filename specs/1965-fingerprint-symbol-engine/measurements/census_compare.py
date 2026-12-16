@@ -9,10 +9,17 @@ runs' artifacts (each holding census-1963-{linux,macos,windows}/):
 For each run, reads every `waybill-<root>.cdx.json`:
 - file-level components (package URL with `file-sha256=`) give, per root,
   each scanned file's path and SHA-256;
-- an identification is a component carrying `waybill:fingerprint-symbols-matched`
-  (C283), on each file its `waybill:source-files` lists. Its library is the
-  slug whose `names` (corpus commit, `libraries/` and `symbols/`) or slug
-  equal the package URL's name.
+- a library is *named* on a file when a `pkg:generic/` component that is
+  not file-level, and whose package URL's name is the library's slug or one
+  of its `names` (corpus commit, `libraries/` and `symbols/`), lists the file
+  in `waybill:source-files`.
+
+A document cannot say which technique named a library on which file: one
+component per package URL lists every file of it, so a banner-only file
+shares `pkg:generic/openssl@3.5.10` with files whose symbols matched. So the
+check is per file, by name: every predicted reach must be named, and a name
+the prediction does not give is reported with whether the base named it
+too (a banner) and whether its component carries C283.
 
 Then, joined by SHA-256 with `predicted_census.json` (T005):
 - every predicted file waybill scanned: predicted libraries == head's;
@@ -83,12 +90,12 @@ def name_map(repo, commit):
 
 
 def read_run(root, names):
-    """{label: {"files": {path: sha}, "ids": {(path, slug)}, "unmapped": {name}}}"""
+    """{label: {"files": {path: sha}, "ids": {(path, slug)}, "unmapped": {name}, "holder": {(path, slug): component}}}"""
     runs = {}
     for f in sorted(pathlib.Path(root).rglob("waybill-*.cdx.json")):
         label = f.name[len("waybill-"):-len(".cdx.json")]
         doc = json.loads(f.read_text())
-        files, ids, unmapped = {}, set(), set()
+        files, ids, unmapped, holder = {}, set(), set(), {}
         for c in components(doc):
             purl = c.get("purl", "")
             if "file-sha256=" in purl:
@@ -96,16 +103,19 @@ def read_run(root, names):
                 for p in source_files(c):
                     files[p] = sha
         for c in components(doc):
-            if prop(c, "waybill:fingerprint-symbols-matched") is None:
+            purl = c.get("purl", "")
+            if not purl.startswith("pkg:generic/") or "file-sha256=" in purl:
                 continue
-            name = purl_name(c.get("purl", ""))
+            name = purl_name(purl)
             slug = names.get(name.lower())
             if slug is None:
-                unmapped.add(name)
-                slug = f"?{name}"
+                if prop(c, "waybill:fingerprint-symbols-matched") is not None:
+                    unmapped.add(name)
+                continue
             for p in source_files(c):
                 ids.add((p, slug))
-        runs[label] = {"files": files, "ids": ids, "unmapped": unmapped}
+                holder[(p, slug)] = c
+        runs[label] = {"files": files, "ids": ids, "unmapped": unmapped, "holder": holder}
     return runs
 
 
@@ -114,6 +124,7 @@ def main():
     ap.add_argument("--base", required=True)
     ap.add_argument("--head", required=True)
     ap.add_argument("--corpus-repo", required=True)
+    ap.add_argument("--detail", action="store_true", help="print each base -> head change with its component")
     a = ap.parse_args()
     pred = json.loads((M / "predicted_census.json").read_text())
     names = name_map(a.corpus_repo, pred["corpus_commit"])
@@ -123,16 +134,20 @@ def main():
         if r["unmapped"]:
             print(f"  UNMAPPED names in {label}: {sorted(r['unmapped'])}")
 
-    # Head identifications by SHA-256.
-    by_sha = collections.defaultdict(set)  # sha -> {slug}
+    def named_by_sha(run):
+        out = collections.defaultdict(set)  # sha -> {slug}
+        for label, r in run.items():
+            for p, slug in r["ids"]:
+                sha = r["files"].get(p)
+                if sha:
+                    out[sha].add(slug)
+        return out
+
+    by_sha, base_by_sha = named_by_sha(head), named_by_sha(base)
     where = collections.defaultdict(set)  # sha -> {(label, path)}
     for label, r in head.items():
         for p, sha in r["files"].items():
             where[sha].add((label, p))
-        for p, slug in r["ids"]:
-            sha = r["files"].get(p)
-            if sha:
-                by_sha[sha].add(slug)
 
     agree, disagree, unscanned = 0, [], collections.Counter()
     for sha, f in sorted(pred["files"].items()):
@@ -145,13 +160,33 @@ def main():
         if got == want:
             agree += 1
         else:
-            disagree.append((sha, f["entry"], f["role"], sorted(want), sorted(got), sorted(where[sha])[:2]))
-    print(f"\npredicted files waybill scanned: {agree + len(disagree)}; agree {agree}; disagree {len(disagree)}")
+            disagree.append((sha, f["entry"], f["role"], sorted(want), sorted(got), sorted(base_by_sha.get(sha, set())), sorted(where[sha])[:2]))
+    print(f"\npredicted files waybill scanned: {agree + len(disagree)}; named exactly as predicted {agree}; otherwise {len(disagree)}")
     for d in disagree:
-        print(f"  DISAGREE {d[0][:12]} entry={d[1]} role={d[2]} predicted={d[3]} head={d[4]} at {d[5]}")
+        missing = sorted(set(d[3]) - set(d[4]))
+        print(f"  {'MISSING' if missing else 'EXTRA  '} {d[0][:12]} entry={d[1]} role={d[2]} predicted={d[3]} head={d[4]} base={d[5]} at {d[6]}")
     print("\npredicted files waybill did not scan (roots, why):")
     for (roots, why), n in sorted(unscanned.items()):
         print(f"  {n:3d}  {roots}: {why}")
+
+    # SC-001: forks, per file, in both runs.
+    forks = {"openssl", "libressl", "boringssl"}
+    for name, run in (("base", base), ("head", head)):
+        named = collections.defaultdict(set)
+        for label, r in run.items():
+            for p, slug in r["ids"]:
+                if slug in forks:
+                    named[(label, p)].add(slug)
+        two = sorted(k for k, v in named.items() if len(v) > 1)
+        wrong = []
+        for label, r in run.items():
+            for p, sha in r["files"].items():
+                f = pred["files"].get(sha)
+                if f and f["entry"] in forks and named.get((label, p), set()) - {f["entry"]}:
+                    wrong.append((label, p, f["entry"], sorted(named[(label, p)])))
+        counts = collections.Counter(next(iter(v)) for v in named.values() if len(v) == 1)
+        print(f"\nforks {name}: files named {len(named)} {dict(sorted(counts.items()))}; by two forks {len(two)} {two}; "
+              f"a fork's file named another fork {len(wrong)} {sorted(wrong)}")
 
     covered = set(pred["files"])
     print("\nhead identifications on files the prediction does not cover:")
@@ -175,6 +210,19 @@ def main():
             changed[(label, "-", slug)] += 1
     for (label, sign, slug), n in sorted(changed.items()):
         print(f"  {sign} {n:4d}  {label}: {slug}")
+    if a.detail:
+        print("\ndetail:")
+        for label in sorted(set(base) | set(head)):
+            b = base.get(label, {"ids": set(), "files": {}, "holder": {}})
+            h = head.get(label, {"ids": set(), "files": {}, "holder": {}})
+            for sign, run, ids in (("+", h, h["ids"] - b["ids"]), ("-", b, b["ids"] - h["ids"])):
+                for p, slug in sorted(ids):
+                    c = run["holder"][(p, slug)]
+                    sha = run["files"].get(p)
+                    f = pred["files"].get(sha) if sha else None
+                    pr = sorted(f["reached"]) if f else "not observed"
+                    print(f"  {sign} {label}: {slug} {p} | {c.get('purl')} kind={prop(c, 'waybill:evidence-kind')} "
+                          f"c283={prop(c, 'waybill:fingerprint-symbols-matched')} files={len(source_files(c))} predicted={pr}")
 
 
 if __name__ == "__main__":
