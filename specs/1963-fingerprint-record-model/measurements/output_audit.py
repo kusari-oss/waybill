@@ -74,8 +74,39 @@ def golden():
             print(json.dumps(c["evidence"]["identity"]))
 
 
+def techniques():
+    """The technique on identity[0] of every file-level component (#2000)."""
+    import collections
+    import glob
+    counts, docs = collections.Counter(), 0
+
+    def walk(cs):
+        for x in cs:
+            yield x
+            yield from walk(x.get("components", []))
+
+    for f in sorted(glob.glob("waybill-cli/tests/fixtures/**/*.json", recursive=True)):
+        try:
+            d = json.load(open(f))
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if not isinstance(d, dict) or d.get("bomFormat") != "CycloneDX":
+            continue
+        hit = False
+        for comp in walk(d.get("components", [])):
+            if "file-sha256=" in comp.get("purl", ""):
+                for ident in (comp.get("evidence") or {}).get("identity", [])[:1]:
+                    for m in ident.get("methods", []):
+                        counts[m.get("technique")] += 1
+                        hit = True
+        docs += hit
+    print("## file-level components' identity technique in committed CycloneDX documents")
+    print(f"documents: {docs}; techniques: {dict(counts)}")
+
+
 cdx("1.6")
 cdx("1.7")
 spdx23()
 spdx301()
 golden()
+techniques()

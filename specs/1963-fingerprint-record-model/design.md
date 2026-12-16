@@ -63,13 +63,13 @@ A library entry (spec 1962) gains two optional fields. Nothing else in the entry
 ```
 
 **`symbols`: one set per library file.**
-- **Why a list:** a library shipped as several files needs a set for each. Today's `openssl` record spans two: 3 of its symbols are in `libssl`, 7 in `libcrypto`. That is why no shared OpenSSL library reaches its 8 (section 2, above).
+- **Why a list:** a library shipped as several files needs a set for each. Today's `openssl` record spans two: 7 of its symbols are `libcrypto` functions and 3 are `libssl` ones, of which OpenSSL 3.6.5's `libssl` defines 2 (`homebrew_overlap.json`). That is why no shared OpenSSL library reaches its 8 (above).
 - **A file is a candidate** when it reaches any one of the sets.
 - **Measured so far:** only `libcrypto` sets, because the census kept a file's full symbol list only when it reached half a record. OpenSSL's `libssl` reaches 2 of 10 (Homebrew's 3.6.5, `homebrew_overlap.json`), so no `libssl` set was measured. The implementation spec measures the `libssl` sets before adding them (section 9).
 - **A single-file library** has a list of one.
 
 **`symbols[].defined`: the entry's own symbols.**
-- **Which symbols:** those every observed build of the library defines and no observed build of any other entry defines. A tool derives them from the builds listed in `symbols.builds`, as `h1.py` does. The census sizes are 560 for OpenSSL, 76 for LibreSSL and 542 for BoringSSL (`census.md` section 3). That is a list of a few kilobytes, so no index is needed.
+- **Which symbols:** those every observed build of the library defines and no observed build of any other entry defines. A tool derives them from the builds listed in `symbols[].builds`, as `h1.py` does. The census sizes are 560 for OpenSSL, 76 for LibreSSL and 542 for BoringSSL (`census.md` section 3). That is a list of a few kilobytes, so no index is needed.
 - **What a file must define** (spec 1688):
   - ELF: `.dynsym`, plus `.symtab` global and weak definitions when the file has one;
   - Mach-O: external symbols, leading underscore stripped;
@@ -80,7 +80,7 @@ A library entry (spec 1962) gains two optional fields. Nothing else in the entry
 **`symbols[].min_share`:** the fraction of `defined` a file must define to be a candidate.
 - **Measured margin:** own forks at 0.805 or more, other forks at 0.092 or less (above).
 - **Default 0.5,** in the middle of that gap.
-- **Migrated records keep their own ratio,** `required` over the number of symbols (8 of 10 is 0.8; 6 of 12 is 0.5), so their identifications do not change (section 8).
+- **Migrated records keep their own ratio,** `required` over the number of symbols (8 of 10 is 0.8; 6 of 12 is 0.5). What they match today they still match. Two things add matches: reading `.symtab`, and applying the bundled records to Mach-O and PE as well as ELF (section 8).
 
 **`symbols[].builds`:** the observed builds the set was derived from, with digests. This makes the set reproducible and is what a corpus update re-derives from.
 
@@ -105,7 +105,7 @@ A library entry (spec 1962) gains two optional fields. Nothing else in the entry
 **Not expressed.**
 - **Why:** the measurements found no file that needed one. Every fork file with symbols was decided by its own fork's set.
 - **The current records already satisfy it:** no two of the 22 built-in and bundled records share a symbol (0 of 231 pairs; `migration.py`, `migration.json`).
-- **What the catalog does instead:** spec 1962's `IdentityCatalog::build` refuses two entries whose `symbols[].defined` share a name, as it refuses a banner prefix that begins another. Own sets therefore stay disjoint by construction, and a new entry that overlaps an existing one is caught at load, not at scan time.
+- **What the catalog does instead:** spec 1962's `IdentityCatalog::build` refuses two entries whose `symbols[].defined` share a name, as it refuses a banner prefix that begins another. Own sets therefore stay disjoint by construction. A new entry that overlaps an existing one is refused when the catalog loads, at the top of the scan command before anything is read (spec 1962). The corpus repository's tool should catch it earlier, in review (section 9).
 - **If a case appears,** for example a program linking only functions every fork shares, the smallest change is a family entry: `libraries/<family>.json`, carrying the shared set and a `members` list. A match on it produces its members as alternatives, written in clarification 1's ambiguous shape (section 6). Nothing in the per-library entries changes.
 
 ## 3. Cases (spec FR-002)
@@ -113,9 +113,9 @@ A library entry (spec 1962) gains two optional fields. Nothing else in the entry
 | Case | Covered | Measurement | Inputs | Finding |
 |---|---|---|---|---|
 | Forks sharing a symbol set | yes | `h1.md` sections 1–3; `census.md` sections 2–3 | 28 `libcrypto` builds: OpenSSL 1.1.1n–4.1.1, LibreSSL 3.1.2–4.4.1, BoringSSL 14.0.0 (Android, Ubuntu); ELF, Mach-O, PE (`inputs.md`) | The shared record counts 7 of 10 on every build. Own sets narrow 27 of 27 held-out files (own share 1.0 against at most 0.011) and 3 of 3 out-of-sample files (at least 0.805 against at most 0.092). |
-| Renamed private copies | yes | `census.md` section 5; section 6b | TheRock SDK `therock-dist-linux-gfx1150-7.14.0a20260612` (SHA-256 `efeb6b07…bc5a`): 18 `librocm_sysdeps_*` files; Firefox's `libmozsqlite3.so` (Ubuntu 24.04) | All 18 TheRock files define 100% of their upstream record's symbols (10 of 10, 11 of 11 or 12 of 12), as does Firefox's SQLite (10 of 10). The names mislead: the files, their sonames, and symbol versions renamed `AMDROCM_SYSDEPS_1.0`. waybill's own name table lacks 2 of the 18 (`cap`, `nl_3`) and spells 2 differently (`sqlite3`, `numa`), but symbols do not depend on names. |
+| Renamed private copies | yes | `census.md` section 5; section 6b | TheRock SDK `therock-dist-linux-gfx1150-7.14.0a20260612` (SHA-256 `efeb6b07…bc5a`): 18 `librocm_sysdeps_*` files (17 libraries; zlib's ships twice); Firefox's `libmozsqlite3.so` (Ubuntu 24.04) | All 18 TheRock files define 100% of their upstream record's symbols (10 of 10, 11 of 11 or 12 of 12), as does Firefox's SQLite (10 of 10). The names mislead: the files, their sonames, and symbol versions renamed `AMDROCM_SYSDEPS_1.0`. waybill's own name table lacks 2 of the 17 (`cap`, `nl_3`) and spells 2 differently (`sqlite3`, `numa`), but symbols do not depend on names. |
 | Vendored builds | partly | `census.md` section 6 | the same SDK, the runner's `/usr`, the Homebrew Cellar | **Visible:** 10 vendored copies. Eight through their exports: SQLite in Firefox; zstd in Python's `zstandard` and in 7-Zip; libcap in snapd's `snap-confine`; liblzma in all four of CMake's programs (6 of 12). Two through `.symtab` only: zstd in GRUB's two `zstd.mod` modules (8 of 12). **Invisible:** BoringSSL vendored in the SDK's `rdcd` and `librdc_client` shows 0 symbols on either table. Only spec 1687's embedded source paths find it, so the model does not cover stripped vendored code. |
-| Versions from symbol ranges | partly | `versions.md`; `ledgers.md` | the same 28 builds' known versions, plus zlib 1.2.11–1.3.2; ledgers at 10 OpenSSL release tags and zlib v1.4 | **OpenSSL:** per-release symbol sets place 18 of 18 builds (ELF, Mach-O, PE) in exactly their true minor series. **zlib:** no binary's symbols name one release series. 1.2.12, 1.2.13, 1.3 and 1.3.1 define the same symbols. |
+| Versions from symbol ranges | partly | `versions.md`; `ledgers.md` | 18 OpenSSL builds and 8 zlib builds of known version (1.2.11–1.3.2) from the same census; ledgers at 10 OpenSSL release tags and zlib v1.4 | **OpenSSL:** per-release symbol sets place 18 of 18 builds (ELF, Mach-O, PE) in exactly their true minor series. **zlib:** no binary's symbols name one release series. 1.2.12, 1.2.13, 1.3 and 1.3.1 define the same symbols. |
 | Rules per binary format | yes | `census.md` sections 1, 11; `h1.md`; `homebrew_overlap.json` | 7,906 ELF (x86-64), 1,338 Mach-O (arm64), 4,789 PE (x64) | One rule, defined symbols, holds in each format. The known-answer check against waybill agrees in all three (section 4). Of 68,438 PE exports in candidate files, 4 have no name. |
 | Static and stripped code | partly | `census.md` section 7 | static programs built in `alpine:3.22` from the fixture repository's sources, and stripped copies (`inputs.md`) | **Static:** visible only in `.symtab` (TLS: 9 of the record's 10, 451 of OpenSSL's 560 own; zlib: 10 of 10). **Stripped:** no symbols at all. Their version banners survive (`OpenSSL 3.5.10 1 Dec 2026`, `deflate 1.4`), so a stripped static binary is identified by its banner (spec 1962), not by symbols. |
 
@@ -134,7 +134,7 @@ Measured on the 32 fork files whose identity is known (`census.md` section 4). P
 | Build ID | 23 of 32 | — | yes (`BinaryScan.build_id`) | Names one build, not a library. Decisive only against a table of known builds, which waybill has none of (research R8). |
 
 **Known-answer check (research R11).** The probe is a second reader of symbols, so it was checked against waybill's own scans of every root first (`census.md` section 1).
-- **Agreement:** across the roots waybill reads, it agrees with every built-in-record match: 7 of 7 in the runner's `/usr/lib`, 6 of 6 in Homebrew, 14 of 14 in Git for Windows, and 3 of 3 in the SDK. It agrees with every bundled-record match on ELF: 18 of 18 and 15 of 15. No location is unexplained.
+- **Agreement:** across the roots waybill reads, it agrees with every built-in-record match: 7 of 7 in the runner's `/usr/lib`, 6 of 6 in Homebrew, 14 of 14 in Git for Windows, 7 of 7 in Strawberry Perl, 3 of 3 in System32, and 3 of 3 in the SDK. It agrees with every bundled-record match on ELF: 18 of 18 and 15 of 15. No location is unexplained.
 - **The differences waybill's own rules explain:**
   - **OS package claims:** in a root that holds its own package database (Alpine, Debian, `postgres:16`), the package owns the file and the binary tier does not fingerprint it. waybill reports zlib there as `pkg:apk/alpine/zlib@1.3.2-r1`.
   - **ELF only:** spec 1685's bundled table applies to ELF, not Mach-O or PE.
@@ -162,7 +162,7 @@ Range form: vers syntax, `vers:generic/>=3.5.0|<3.6.0`. It is written only when 
 The shapes are real waybill documents (CycloneDX 1.6 and 1.7, SPDX 2.3, SPDX 3.0.1), from a scan of Homebrew's OpenSSL 3.6.5 `libcrypto.3.dylib`. Each is edited only as below; they are in `measurements/shapes/`.
 - **Validation** (`measurements/output_validation.md`): all 12 validate, ajv for CycloneDX and SPDX 2.3, `spdx3-validate` 0.0.5 for SPDX 3. So do the 4 unedited bases.
 - **Negative controls:** one deliberately broken document per validator, all 4 rejected.
-- **The ambiguous shape's candidates are constructed:** no measured file is ambiguous under section 2's model.
+- **Two parts are constructed:** the ambiguous shape's candidates, because no measured file is ambiguous under section 2's model, and the narrowed shape's missing version. The scanned file has a banner (`OpenSSL 3.6.5`), so a real scan would carry `version`; the shape removes it to show where the range goes when no banner exists.
 
 **Narrowed** (one candidate):
 - **CycloneDX:** the library component's `evidence.identity[]` gets `{field: "purl", concludedValue: "pkg:generic/openssl", confidence: 0.8, methods: [{technique: "binary-analysis", confidence: 0.8, value: <the counts>}]}`. The method's value is the observed evidence, as #1442 requires, for example "defines 560 of the 560 symbols …".
@@ -276,7 +276,7 @@ The shapes are real waybill documents (CycloneDX 1.6 and 1.7, SPDX 2.3, SPDX 3.0
 | `waybill:identity-candidates` | component | SPDX 2.3, SPDX 3.0.1 | CycloneDX: native `evidence.identity[]` |
 | `waybill:version-range` | component | all four | none |
 
-**Observed, not changed here:** today a binary file component's `evidence.identity[0]` names the technique `manifest-analysis`, both in a committed golden (`output_audit.md`) and in the scan behind these shapes (`shapes/cdx16-base.json`). A file found by binary analysis is not a manifest. Filed separately (section 9).
+**Observed, not changed here:** today a binary file component's `evidence.identity[0]` names the technique `manifest-analysis`, both in a committed golden (`output_audit.md`) and in the scan behind these shapes (`shapes/cdx16-base.json`). A file found by binary analysis is not a manifest. Filed as #2000 (section 9).
 
 ## 7. Milestone 110's version-2 fields (FR-005)
 
@@ -324,34 +324,34 @@ Generated by `measurements/migration.py` from `records.json`, with the identity-
 | # | Record | Today's package URL | Joins | Entry exists | Package URL after | Identity change |
 |---|---|---|---|---|---|---|
 | 1 | built-in `openssl` | `pkg:generic/openssl` | `libraries/openssl.json` | yes | `pkg:generic/openssl` | **yes.** The OpenSSL entry's own `libcrypto` set replaces the shared 10. Today the record matches only LibreSSL's two tools (`census.md` section 8), which would become LibreSSL; OpenSSL `libcrypto` files, matched by nothing today, would be identified (`h1.md`). |
-| 2 | built-in `zlib` | `pkg:generic/zlib` | `libraries/zlib.json` | yes | `pkg:generic/zlib` | none: its symbols carry over with its own ratio |
+| 2 | built-in `zlib` | `pkg:generic/zlib` | `libraries/zlib.json` | yes | `pkg:generic/zlib` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
 | 3 | built-in `libcurl` | `pkg:generic/libcurl` | `libraries/curl.json` | yes | `pkg:generic/curl` **changes** | **yes.** `pkg:generic/libcurl` becomes `pkg:generic/curl`, the name the banner identification, the CPE table and the Nix closure tier already use. Today, in three roots, waybill emits both for one library, and the fingerprint one has no CPE (`census.md` section 10). |
-| 4 | built-in `sqlite` | `pkg:generic/sqlite` | `libraries/sqlite.json` | yes | `pkg:generic/sqlite` | none: its symbols carry over with its own ratio |
-| 5 | built-in `pcre` | `pkg:generic/pcre` | `libraries/pcre.json` | yes | `pkg:generic/pcre` | none: its symbols carry over with its own ratio |
-| 6 | built-in `pcre2` | `pkg:generic/pcre2` | `libraries/pcre2.json` | yes | `pkg:generic/pcre2` | none: its symbols carry over with its own ratio |
-| 7 | built-in `gnutls` | `pkg:generic/gnutls` | `libraries/gnutls.json` | yes | `pkg:generic/gnutls` | none: its symbols carry over with its own ratio |
-| 8 | bundled `expat` | `pkg:generic/expat` | `libraries/expat.json` | yes | `pkg:generic/expat` | none: its symbols carry over with its own ratio |
-| 9 | bundled `gmp` | `pkg:generic/gmp` | `libraries/gmp.json` | yes | `pkg:generic/gmp` | none: its symbols carry over with its own ratio |
-| 10 | bundled `libblkid` | `pkg:generic/libblkid` | `libraries/libblkid.json` | new | `pkg:generic/libblkid` | none: its symbols carry over with its own ratio |
-| 11 | bundled `libcap` | `pkg:generic/libcap` | `libraries/libcap.json` | new | `pkg:generic/libcap` | none: its symbols carry over with its own ratio |
-| 12 | bundled `libdrm` | `pkg:generic/libdrm` | `libraries/libdrm.json` | new | `pkg:generic/libdrm` | none: its symbols carry over with its own ratio |
-| 13 | bundled `libdw` | `pkg:generic/libdw` | `libraries/libdw.json` | new | `pkg:generic/libdw` | none: its symbols carry over with its own ratio |
-| 14 | bundled `libelf` | `pkg:generic/libelf` | `libraries/libelf.json` | new | `pkg:generic/libelf` | none: its symbols carry over with its own ratio |
-| 15 | bundled `liblzma` | `pkg:generic/liblzma` | `libraries/liblzma.json` | yes | `pkg:generic/liblzma` | none: its symbols carry over with its own ratio |
-| 16 | bundled `libmount` | `pkg:generic/libmount` | `libraries/libmount.json` | new | `pkg:generic/libmount` | none: its symbols carry over with its own ratio |
-| 17 | bundled `libnl` | `pkg:generic/libnl` | `libraries/libnl.json` | new | `pkg:generic/libnl` | none: its symbols carry over with its own ratio |
-| 18 | bundled `libva` | `pkg:generic/libva` | `libraries/libva.json` | new | `pkg:generic/libva` | none: its symbols carry over with its own ratio |
-| 19 | bundled `mpfr` | `pkg:generic/mpfr` | `libraries/mpfr.json` | new | `pkg:generic/mpfr` | none: its symbols carry over with its own ratio |
-| 20 | bundled `ncurses` | `pkg:generic/ncurses` | `libraries/ncurses.json` | yes | `pkg:generic/ncurses` | none: its symbols carry over with its own ratio |
-| 21 | bundled `numactl` | `pkg:generic/numactl` | `libraries/numactl.json` | new | `pkg:generic/numactl` | none: its symbols carry over with its own ratio |
-| 22 | bundled `zstd` | `pkg:generic/zstd` | `libraries/zstd.json` | new | `pkg:generic/zstd` | none: its symbols carry over with its own ratio |
-| 23 | external `gnutls` (same symbols as the built-in record) | `pkg:generic/gnutls` | `libraries/gnutls.json` | yes | `pkg:generic/gnutls` | none: its symbols carry over with its own ratio |
+| 4 | built-in `sqlite` | `pkg:generic/sqlite` | `libraries/sqlite.json` | yes | `pkg:generic/sqlite` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 5 | built-in `pcre` | `pkg:generic/pcre` | `libraries/pcre.json` | yes | `pkg:generic/pcre` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 6 | built-in `pcre2` | `pkg:generic/pcre2` | `libraries/pcre2.json` | yes | `pkg:generic/pcre2` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 7 | built-in `gnutls` | `pkg:generic/gnutls` | `libraries/gnutls.json` | yes | `pkg:generic/gnutls` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 8 | bundled `expat` | `pkg:generic/expat` | `libraries/expat.json` | yes | `pkg:generic/expat` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 9 | bundled `gmp` | `pkg:generic/gmp` | `libraries/gmp.json` | yes | `pkg:generic/gmp` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 10 | bundled `libblkid` | `pkg:generic/libblkid` | `libraries/libblkid.json` | new | `pkg:generic/libblkid` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 11 | bundled `libcap` | `pkg:generic/libcap` | `libraries/libcap.json` | new | `pkg:generic/libcap` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 12 | bundled `libdrm` | `pkg:generic/libdrm` | `libraries/libdrm.json` | new | `pkg:generic/libdrm` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 13 | bundled `libdw` | `pkg:generic/libdw` | `libraries/libdw.json` | new | `pkg:generic/libdw` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 14 | bundled `libelf` | `pkg:generic/libelf` | `libraries/libelf.json` | new | `pkg:generic/libelf` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 15 | bundled `liblzma` | `pkg:generic/liblzma` | `libraries/liblzma.json` | yes | `pkg:generic/liblzma` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 16 | bundled `libmount` | `pkg:generic/libmount` | `libraries/libmount.json` | new | `pkg:generic/libmount` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 17 | bundled `libnl` | `pkg:generic/libnl` | `libraries/libnl.json` | new | `pkg:generic/libnl` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 18 | bundled `libva` | `pkg:generic/libva` | `libraries/libva.json` | new | `pkg:generic/libva` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 19 | bundled `mpfr` | `pkg:generic/mpfr` | `libraries/mpfr.json` | new | `pkg:generic/mpfr` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 20 | bundled `ncurses` | `pkg:generic/ncurses` | `libraries/ncurses.json` | yes | `pkg:generic/ncurses` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 21 | bundled `numactl` | `pkg:generic/numactl` | `libraries/numactl.json` | new | `pkg:generic/numactl` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 22 | bundled `zstd` | `pkg:generic/zstd` | `libraries/zstd.json` | new | `pkg:generic/zstd` | none for what it matches today. It also starts matching Mach-O and PE files, which spec 1685's table does not read today (`census.md` section 1: 9 in Homebrew, 14 in Git for Windows, 12 in Strawberry Perl), and static code through `.symtab`. |
+| 23 | external `gnutls` (same symbols as the built-in record) | `pkg:generic/gnutls` | `libraries/gnutls.json` | yes | `pkg:generic/gnutls` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
 | 24 | external `libcurl` (same symbols as the built-in record) | `pkg:generic/libcurl` | `libraries/curl.json` | yes | `pkg:generic/curl` **changes** | **yes.** `pkg:generic/libcurl` becomes `pkg:generic/curl`, the name the banner identification, the CPE table and the Nix closure tier already use. Today, in three roots, waybill emits both for one library, and the fingerprint one has no CPE (`census.md` section 10). |
 | 25 | external `openssl` (same symbols as the built-in record) | `pkg:generic/openssl` | `libraries/openssl.json` | yes | `pkg:generic/openssl` | **yes.** The OpenSSL entry's own `libcrypto` set replaces the shared 10. Today the record matches only LibreSSL's two tools (`census.md` section 8), which would become LibreSSL; OpenSSL `libcrypto` files, matched by nothing today, would be identified (`h1.md`). |
-| 26 | external `pcre` (same symbols as the built-in record) | `pkg:generic/pcre` | `libraries/pcre.json` | yes | `pkg:generic/pcre` | none: its symbols carry over with its own ratio |
-| 27 | external `pcre2` (same symbols as the built-in record) | `pkg:generic/pcre2` | `libraries/pcre2.json` | yes | `pkg:generic/pcre2` | none: its symbols carry over with its own ratio |
-| 28 | external `sqlite` (same symbols as the built-in record) | `pkg:generic/sqlite` | `libraries/sqlite.json` | yes | `pkg:generic/sqlite` | none: its symbols carry over with its own ratio |
-| 29 | external `zlib` (same symbols as the built-in record) | `pkg:generic/zlib` | `libraries/zlib.json` | yes | `pkg:generic/zlib` | none: its symbols carry over with its own ratio |
+| 26 | external `pcre` (same symbols as the built-in record) | `pkg:generic/pcre` | `libraries/pcre.json` | yes | `pkg:generic/pcre` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 27 | external `pcre2` (same symbols as the built-in record) | `pkg:generic/pcre2` | `libraries/pcre2.json` | yes | `pkg:generic/pcre2` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 28 | external `sqlite` (same symbols as the built-in record) | `pkg:generic/sqlite` | `libraries/sqlite.json` | yes | `pkg:generic/sqlite` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
+| 29 | external `zlib` (same symbols as the built-in record) | `pkg:generic/zlib` | `libraries/zlib.json` | yes | `pkg:generic/zlib` | none for what it matches today; reading `.symtab` adds matches in statically linked code (section 3). |
 
 ### Flags (clarification 2)
 
@@ -387,13 +387,13 @@ Section 7: retired, apart from the fetch helpers spec 1962 already uses, the sym
 
 ## 9. What this note does not settle
 
-The implementation issue (spec FR-014) takes its scope from sections 2, 6, 7 and 8, and inherits these open points:
+The implementation issue, #1999 (spec FR-014), takes its scope from sections 2, 6, 7 and 8, and inherits these open points:
 
 1. **`libssl` sets.** Only `libcrypto` own sets were measured (section 2). The implementation measures `libssl` for OpenSSL, LibreSSL and BoringSSL the same way, by leave-one-out and with controls, before adding them.
-2. **BoringSSL from one build.** Its 542-symbol set comes from a single build (Ubuntu's Android `libcrypto.so.0`), and it reached 9% of itself in LibreSSL's tools (`h1.md` section 3). More builds are needed before it ships. Chromium-derived and gRPC-vendored copies were not readable here: the SDK's vendored BoringSSL shows no symbols.
+2. **BoringSSL from one build.** Its 542-symbol set comes from a single build (Ubuntu's Android `libcrypto.so.0`), and LibreSSL's tools define 9% of it (`h1.md` section 3). More builds are needed before it ships. Chromium-derived and gRPC-vendored copies were not readable here: the SDK's vendored BoringSSL shows no symbols.
 3. **Deriving and maintaining own sets.** A tool, run in the corpus repository against each entry's `symbols[].builds`, derives the sets. That is where a new build or a new entry is checked against every other entry's set. Spec 1962's catalog check catches overlaps at load; the tool should catch them in review.
 4. **Stripped vendored code.** It has no symbols (section 3). Embedded source paths (spec 1534, 1687) and banners remain the only evidence; nothing here changes that.
 5. **Discriminators and family entries.** Neither is adopted (section 2). Each is added only with a measured case that needs it.
 6. **Fingerprint and banner components of one library.** Whether they merge, for example curl, is the implementation's decision.
-7. **The `manifest-analysis` technique** on binary file components (section 6) is a separate defect, filed apart from the implementation issue.
+7. **The `manifest-analysis` technique** on binary file components (section 6) is a separate defect: #2000. All 382 file-level components in the 161 committed CycloneDX documents carry it (`output_audit.txt`).
 8. **A consumer measurement** of several `evidence.identity[]` conclusions on one component (spec FR-011) was not run. The shape relies on the format's own text (`output_audit.md`), not on how any consumer reads it.

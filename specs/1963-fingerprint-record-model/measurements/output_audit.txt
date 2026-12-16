@@ -31,3 +31,5 @@ RelationshipType 59 (59 values)
 'confidence' occurrences: 0
 ## today's identity evidence, waybill-cli/tests/fixtures/version_string_boundary/b1-golden/cdx.json
 [{"confidence": 0.85, "field": "purl", "methods": [{"confidence": 0.85, "technique": "binary-analysis"}]}]
+## file-level components' identity technique in committed CycloneDX documents
+documents: 161; techniques: {'manifest-analysis': 382}
