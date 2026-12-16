@@ -60,7 +60,7 @@ Measured on `~/Projects/waybill-fingerprints` at `ada683a` with Python (`json`, 
   - (a) walk `.symtab` whenever present;
   - (b) a gate: one probe symbol per library set, searched in `.strtab` (31 `memmem` calls per ELF), walking only when one is present.
 - **Measure:**
-  - the binary tier's `symbols` time (the existing INFO timing line), N ≥ 3 per arm, on an ELF root locally (`postgres:16` extracted through `docker`, as spec 1963 did);
+  - the binary tier's `symbols` time (the existing INFO timing line), N ≥ 3 per arm, on a local root of ELF files that have a `.symtab` and no package database: the Go toolchain's binaries (`/usr/local/go` copied out of a pinned `golang` image). Not `postgres:16`: its binaries are OS-owned, so the binary tier never reads them (discovery skips claimed paths), and Debian's packaged binaries are stripped. Each arm reports how many files had a `.symtab` read; 0 means the arm measured nothing;
   - on the TheRock SDK through the fixture repository's `measure-full` workflow at a branch commit.
 - **Decide (b)** if (a) adds more than the run-to-run spread. The decision and both arms' numbers go in `measurements/symtab-cost.md`.
 

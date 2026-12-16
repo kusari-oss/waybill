@@ -10,16 +10,17 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 **Base**: `main` at `2f1e01b7`. Corpus figures are read from commits' git objects (`git show`, `git ls-tree -l`), never from the shared clone's working tree ([[feedback-measure-shared-clone-from-commits]]).
 
-**Waits on**: the corpus change (Decision 10, `contracts/corpus-symbols.md`) merged in kusari-sandbox/waybill-fingerprints. Call its merge commit **C** below.
+**Waits on**: the corpus change (Decision 10, `contracts/corpus-symbols.md`): merged as kusari-sandbox/waybill-fingerprints#8; the pin is the later #9. Its merge commit is **C** = `f7cf3e7689e12da04d296e4d64a2a32ec61623f3` (kusari-sandbox/waybill-fingerprints#9, which includes #8).
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the corpus change at C from git objects, and record C and the checks in `specs/1965-fingerprint-symbol-engine/research.md` R2:
+- [ ] T001 Confirm the corpus change at C from git objects in this session's own clone (`~/Projects/waybill-fingerprints-waybill`), and record C and the checks in `specs/1965-fingerprint-symbol-engine/research.md` R2:
   - `symbols/index.json` is version 1 and lists exactly the 24 files;
   - the 11 symbols-only files carry the `names` in `contracts/corpus-symbols.md`;
   - `libraries/curl.json` names are `["curl", "libcurl"]`;
   - every set is unchanged from `ada683a`: same `defined` lists, 31 sets, 1,544 distinct symbols, 0 shared across slugs;
-  - `symbols/openssl.json` still has `versions`.
+  - `symbols/openssl.json` still has `versions`;
+  - **compatibility (FR-005):** a build from before this change (`main` `2f1e01b7`, debug) given C's `libraries/` as `--corpus-source` loads every entry and exits 0. This was already seen on #8's `libraries/`; repeat it at C and record it.
 - [ ] T002 Extend `scripts/refresh-identity-snapshot.sh` and `scripts/check-identity-snapshot.sh` to copy and compare `symbols/` as they do `libraries/`, so a file added, missing or different in either directory fails the check. Add cases for `symbols/` to `waybill-cli/tests/identity_snapshot_check.rs`.
 - [ ] T003 Run `scripts/refresh-identity-snapshot.sh C`. Commit `waybill-cli/src/scan_fs/binary/identity/snapshot/` (`snapshot.json`, `libraries/`, `symbols/`). Run `bash scripts/check-identity-snapshot.sh` and confirm it passes. `build.rs` does not embed `symbols/` yet, so documents are unchanged except curl's names.
 - [ ] T004 [P] Curated parity (FR-009, SC-002), before anything is deleted.
@@ -62,8 +63,8 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
   - **Write:** `store` always creates `<commit>/symbols/` (empty when the commit has none).
   - **Read:** `read` returns the symbol files and whether `symbols/` exists. In `identity::for_scan`, `fetch_into_cache` and `update`, an entry without `symbols/` was written before this change:
     - **online:** it is fetched again;
-    - **offline:** it is used with no sets, and one WARN names `waybill corpus update`.
-  - **Unit tests:** both cases; an entry for a commit that truly has no sets (empty `symbols/`) is not fetched again.
+    - **offline:** it is treated as unreadable: a scan falls back to the embedded snapshot with one WARN naming `waybill corpus update` (spec 1962's rule), and `--corpus-rev` at it is refused as an uncached commit is.
+  - **Unit tests:** each case; an entry for a commit that truly has no sets (empty `symbols/`) is not fetched again.
 - [ ] T011 Fetching, in `waybill-cli/src/scan_fs/binary/identity/fetch.rs`.
   - **Move here:** `build_client`, `get_with_retry` and the tarball reader from `scan_fs/binary/fingerprints/fetch.rs`. The reader keeps `libraries/` and `symbols/` (never `observations/`).
   - **Return:** `libraries(endpoints, sha)` returns both maps.
@@ -85,7 +86,7 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
   - the embedded catalog holds 24 symbol libraries and 31 sets.
 - [ ] T013 Read `.symtab` for matching, in `waybill-cli/src/scan_fs/binary/scan.rs`.
   - **The field:** `BinaryScan` gains `fingerprint_symbols`: `symbol_names`, plus on ELF the `.symtab` global and weak definitions (`!is_undefined()`, binding global or weak, never local).
-  - **Measure first (R5),** with a probe switch (`WAYBILL_PROBE_1965_SYMTAB=always|gate|off`, removed before the PR). Compare the binary tier's `symbols` time from its INFO timing line, N = 3 per arm, on an ELF root: `postgres:16`, extracted with `docker create` + `docker export` into a temporary directory, as spec 1963 did. Record min, median and max per arm in `specs/1965-fingerprint-symbol-engine/measurements/symtab-cost.md`.
+  - **Measure first (R5),** with a probe switch (`WAYBILL_PROBE_1965_SYMTAB=always|gate|off`, removed before the PR). Compare the binary tier's `symbols` time from its INFO timing line, N = 3 per arm, on a root of ELF files with a `.symtab` and no package database: `/usr/local/go` copied out of a pinned `golang` image (`docker create` + `docker cp`), not `postgres:16`, whose binaries are claimed and stripped (research R5). Each arm also reports how many files had a `.symtab` read; it must be above 0. Record min, median and max per arm in `specs/1965-fingerprint-symbol-engine/measurements/symtab-cost.md`.
   - **Decide:** walk always if `always` costs no more than the run-to-run spread over `off`. Otherwise use the gate: one probe symbol per set, searched in `.strtab` with `memchr::memmem`. The SDK arm is T043.
 - [ ] T014 New `waybill-cli/src/scan_fs/binary/symbol_match.rs`.
   - **`match_symbols(fingerprint_symbols, catalog) -> Vec<SymbolMatch>`:** for every symbol library, count each set's symbols the file defines; the library is identified when any set `reaches`. The reported counts are the reached set with the highest share; a tie goes to the first set in file order. Every reached library is returned (Decision 7), sorted by slug.
@@ -139,6 +140,7 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
   - **`s1965_us2_bundled_in_macho_and_pe`:** a Mach-O and a PE defining expat's set are identified as `pkg:generic/expat` (new in this slice).
   - **`s1965_us2_static_zlib`:** an `ET_EXEC` whose `.symtab` alone defines zlib's set is identified.
   - **`s1965_us2_curl`:** an ELF defining the `libcurl` set gives `pkg:generic/curl`, never `pkg:generic/libcurl`. The same file also carrying curl's banner gives one component, `pkg:generic/curl@<version>`, with C283 (Decision 8).
+  - **`s1965_us2_output_unchanged` (FR-016):** a fingerprint-only component keeps today's shape in all three formats: `pkg:generic/<slug>`, evidence kind `symbol-fingerprint`, `binary-analysis` at 0.85 (D1 `binary-analysis`), C283 `matched/total`, and no C58, C59 or C242.
 - [ ] T020 [US2] `fingerprint_symbol_sets.rs`: `s1965_us2_record_names_from_data`. A tree holding a pkg-config record named `blkid` that lists a library file defining libblkid's set merges as spec 1685 does. The name comes from the corpus's `symbols/libblkid.json`, not from code.
 - [ ] T021 [US2] Bring the kept suites onto the data: `waybill-cli/tests/bundled_fingerprints.rs` and `waybill-cli/tests/defined_symbol_fingerprints.rs`.
   - **Allowed changes:** every assertion that changes must be one research R4 predicts: the bundled sets now reach Mach-O and PE, and `.symtab`.
