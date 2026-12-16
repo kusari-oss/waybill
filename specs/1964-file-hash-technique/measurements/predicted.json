@@ -1,0 +1,3508 @@
+{
+ "base": "03e7381b",
+ "files": {
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/guard_empty_version.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-m.so.1?file-sha256=630a5c6c7fefc0f71f2b3d16a24d59a2c5e3dfde475f2ddcedae4bc67d79a682"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/guard_empty_version.spdx.json": {
+   "components": [
+    "SPDXRef-Package-VRHCGHPWA6LLVYCU"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/guard_empty_version.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VRHCGHPWA6LLVYCU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/guard_stray_module.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-s.so.1?file-sha256=84edd1f146c5abb134e08e0e30c47c06ad2cbfa0a103b8bd98d27a157458a81c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/guard_stray_module.spdx.json": {
+   "components": [
+    "SPDXRef-Package-JSE65N4LII2JECHZ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/guard_stray_module.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JSE65N4LII2JECHZ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_already.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-s.a?file-sha256=b1be616cd3ffb2f7e4121ade63d7ed399c0a58bd2d59dbca4cadd2bdc78c9a3b",
+    "pkg:generic/waybill-fixture-data.tar?file-sha256=0eaa512f2fe6d2639bf713443261ef17dfebbbd18131a35b2b2fc02e5ed048d2"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_already.spdx.json": {
+   "components": [
+    "SPDXRef-Package-VX5MHSULVCWDLED4",
+    "SPDXRef-Package-MJVUIB2IFLYQEGEF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_already.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MJVUIB2IFLYQEGEF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VX5MHSULVCWDLED4"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_copies.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-c-copy.so.1?file-sha256=38c9ff02cc591cd33ce39ccf1cb2e4840494116ef423734f7fe009a2c1a49662",
+    "pkg:generic/libwaybill-fixture-c.so.1?file-sha256=38c9ff02cc591cd33ce39ccf1cb2e4840494116ef423734f7fe009a2c1a49662"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_copies.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CRPSI2XUXHSF3TS5",
+    "SPDXRef-Package-XLS2XEIJWDUXHZJX"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_copies.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CRPSI2XUXHSF3TS5",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XLS2XEIJWDUXHZJX"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_device.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-b.co?file-sha256=ad3be4b089fefbd4a2f041ae268f2a4e98e94bbcbef3347f75dfcdf38afbe858",
+    "pkg:generic/waybill-fixture-d.bc?file-sha256=e4a9772da6d980d20137cd7614ccc1f2a848b27a492c4e471ae4e8521661b622",
+    "pkg:generic/waybill-fixture-k.co?file-sha256=8ba83d6d9b1d06f78de6b2237c6847ada8e52b0ec6e99483acd02fb482ef819d",
+    "pkg:generic/waybill-fixture-z.co?file-sha256=7452f9c04bbb2f737d4825a29c06c60b3a1e0d5678eb83860f03e09326363041"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_device.spdx.json": {
+   "components": [
+    "SPDXRef-Package-ZY2OHT77GD4UE7S7",
+    "SPDXRef-Package-KIULZ7LFH7OJWFT4",
+    "SPDXRef-Package-AD2N52SPPFJNJB4M",
+    "SPDXRef-Package-G3HQDBK2FCQFDIS6"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_device.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AD2N52SPPFJNJB4M",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G3HQDBK2FCQFDIS6",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KIULZ7LFH7OJWFT4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZY2OHT77GD4UE7S7"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_elf.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-h.so.1?file-sha256=0340c802bfa8608018df4ecb6f5f54687f08664419219d1a7faf64eee440a081",
+    "pkg:generic/waybill-fixture-h?file-sha256=99770d8d8e128ea6a03e3a542e1ec9df4049f2026a5f0d8e7373d9515ae5ca58"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_elf.spdx.json": {
+   "components": [
+    "SPDXRef-Package-A4TO6E6D6L3YAJCC",
+    "SPDXRef-Package-VRCULJYOTGVQ6ATS"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_elf.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A4TO6E6D6L3YAJCC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VRCULJYOTGVQ6ATS"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_test_input_copy.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-t.so.1?file-sha256=0d4f1e0db6165af27ff83639cd1dd8b9063fd5b99d15c5c044fb48946a14ef0e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_test_input_copy.spdx.json": {
+   "components": [
+    "SPDXRef-Package-L634RNYKMLLJWT6O"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/hashes_test_input_copy.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-L634RNYKMLLJWT6O"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_absent.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-g.so.1?file-sha256=959c27510c1f2e7472bd1af97ba766c7030875aac197cc60fd6beea1fb139bb5"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_absent.spdx.json": {
+   "components": [
+    "SPDXRef-Package-44H4HI5S7WGYUF5S"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_absent.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-44H4HI5S7WGYUF5S"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_and_named.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-k.so.1?file-sha256=b5800f67804b28f6eb4dd821b0bd872101a17a0c063be2cc86780bb8258822a6"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_and_named.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NWLN2ZECIZMWHAOF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_and_named.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NWLN2ZECIZMWHAOF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_in_block.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-l.so.1?file-sha256=a7dfa8d0e29a2562879065235ae4a148c5a4b46b100629d57ebf13a1c789d8ae"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_in_block.spdx.json": {
+   "components": [
+    "SPDXRef-Package-52D7SXQGYV2IR3FU"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_in_block.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-52D7SXQGYV2IR3FU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_literal.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-c.so.1?file-sha256=dbd154d89241e3d1f8c9ffc6abb640c16c090d8b302dbceb7e37409c390df10e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_literal.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7ZZG6Q7ZO4KO7DIW"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_literal.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7ZZG6Q7ZO4KO7DIW"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_outside.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-i.so.1?file-sha256=0dd5bf0c405d1166cdc453d23e4adc817f936972618e3f815449a9be1ab36cf3"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_outside.spdx.json": {
+   "components": [
+    "SPDXRef-Package-6R2CQHXVD6XGLMQY"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_outside.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6R2CQHXVD6XGLMQY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_quoted.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-cq.so.1?file-sha256=ae7ec8a3b2558c07ab24c7c7bf6f8dc81601af7144403ccf827989926f060507"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_quoted.spdx.json": {
+   "components": [
+    "SPDXRef-Package-ITLKBVQX7GVO4VJF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_quoted.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ITLKBVQX7GVO4VJF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_targets_file.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-j.so.1?file-sha256=2fc7b20d413d26bce69dfa37cb7ab837e8ed5e1f0c8f603d8ce4e306e6eb55bc"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_targets_file.spdx.json": {
+   "components": [
+    "SPDXRef-Package-L6P5HSJIVATGT5Y3"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_targets_file.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-L6P5HSJIVATGT5Y3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_variable.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-h.so.1?file-sha256=0340c802bfa8608018df4ecb6f5f54687f08664419219d1a7faf64eee440a081"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_variable.spdx.json": {
+   "components": [
+    "SPDXRef-Package-A4TO6E6D6L3YAJCC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/include_variable.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A4TO6E6D6L3YAJCC"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_both_differ.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-d.so.1?file-sha256=4aae0e00c5a2f33becefc1cd718cdcc856f1a9aa00726a0421a5105193547a2c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_both_differ.spdx.json": {
+   "components": [
+    "SPDXRef-Package-HAQLSCC4JBWLR6XY"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_both_differ.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HAQLSCC4JBWLR6XY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_computed.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-f.so.1?file-sha256=5d06ee471f36f34cc083ce155060400fc70f67c8b02c00f265d2b8724c96d2bb"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_computed.spdx.json": {
+   "components": [
+    "SPDXRef-Package-RBAU3TKFIAUJ76NB"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_computed.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RBAU3TKFIAUJ76NB"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_config_dash_version.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-a.so.1?file-sha256=75f45e970af61d378df12bcfefe1f987961ebecfe7a5755441211946abe4e7bf"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_config_dash_version.spdx.json": {
+   "components": [
+    "SPDXRef-Package-DWBOW3BFZKWNUJKQ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_config_dash_version.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DWBOW3BFZKWNUJKQ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_dash_config_Version.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_dash_config_Version.spdx.json": {
+   "components": [
+    "SPDXRef-Package-EAEGBGD6NCFSF7PU"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_dash_config_Version.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EAEGBGD6NCFSF7PU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_known_two.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-n1.so.1?file-sha256=c488f97e9ed8ed7ea85441987933c1b57a989a588ae4d0166e52ecc25aed5ffd",
+    "pkg:generic/libwaybill-fixture-n2.so.1?file-sha256=fcd989d3f1024eff2d773d25b7bdee5accc518d5e34a57e8ffe56002603b9926"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_known_two.spdx.json": {
+   "components": [
+    "SPDXRef-Package-ZPYVQQAOULKETRE2",
+    "SPDXRef-Package-J4IBZNZQM372R4JC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_known_two.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-J4IBZNZQM372R4JC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZPYVQQAOULKETRE2"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_wrong_case.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-e.so.1?file-sha256=a0ced6076d612cec6dd8285bd9f1f349a7748120a1186dcd557649b378c0feca"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_wrong_case.spdx.json": {
+   "components": [
+    "SPDXRef-Package-VRZRLSUUHXY7RH4A"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_hashes_version_files/spell_wrong_case.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VRZRLSUUHXY7RH4A"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/elf-dpkg-owned.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/elf-dpkg-owned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/elf-dpkg-owned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/elf.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/elf.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/elf.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/hard-linked-owned.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/hard-linked-owned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/hard-linked-owned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/installed-c-library.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/installed-c-library.spdx.json": {
+   "components": [
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/installed-c-library.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/lost-claimer.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/lost-claimer.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/lost-claimer.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/no-binary-scan-go.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/no-binary-scan-go.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/no-binary-scan-go.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/python-record-owned.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-z.dylib?file-sha256=cbb8d9c02bb5d0354687645b410e2212a3dd4171c26043797c8397732d5ce3d5"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/python-record-owned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-VZS4557NA66OS7QY"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/python-record-owned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VZS4557NA66OS7QY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/rust-binary.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/rust-binary.spdx.json": {
+   "components": [
+    "SPDXRef-Package-P5JWS3SJ5POFBNEP"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/rust-binary.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-P5JWS3SJ5POFBNEP"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/symlinked-binary.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/symlinked-binary.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/symlinked-binary.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/tar-with-binary.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/tar-with-binary.spdx.json": {
+   "components": [
+    "SPDXRef-Package-TK37N6MD3KTXA662",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/tar-with-binary.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TK37N6MD3KTXA662"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/test-input-dir-included.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/test-input-dir-included.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/test-input-dir-included.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/test-input-dir.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=16731d403855814a9db758292fe5215e399e83135ebafb77dbb302d31f2e5695",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/test-input-dir.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YPR57YCBK772CTJI",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/binary_tier_cataloger/test-input-dir.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YPR57YCBK772CTJI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-a.so.1?file-sha256=f615e1f02995f947ee82a7ddc27b03eea75bc917482697a42f5ccc3334b352bb",
+    "pkg:generic/libwaybill-fixture-s.a?file-sha256=b1be616cd3ffb2f7e4121ade63d7ed399c0a58bd2d59dbca4cadd2bdc78c9a3b",
+    "pkg:generic/waybill-fixture-b.co?file-sha256=ad3be4b089fefbd4a2f041ae268f2a4e98e94bbcbef3347f75dfcdf38afbe858",
+    "pkg:generic/waybill-fixture-d.bc?file-sha256=e4a9772da6d980d20137cd7614ccc1f2a848b27a492c4e471ae4e8521661b622",
+    "pkg:generic/waybill-fixture-data.tar?file-sha256=0eaa512f2fe6d2639bf713443261ef17dfebbbd18131a35b2b2fc02e5ed048d2",
+    "pkg:generic/waybill-fixture-k.co?file-sha256=8ba83d6d9b1d06f78de6b2237c6847ada8e52b0ec6e99483acd02fb482ef819d",
+    "pkg:generic/waybill-fixture-prog?file-sha256=cbe46b604db21acb9cd2d8fd8bf156beefddffe6ec8d691da848cd2603ad0634"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PORDCEQWVH5BOB3O",
+    "SPDXRef-Package-VX5MHSULVCWDLED4",
+    "SPDXRef-Package-ZY2OHT77GD4UE7S7",
+    "SPDXRef-Package-KIULZ7LFH7OJWFT4",
+    "SPDXRef-Package-MJVUIB2IFLYQEGEF",
+    "SPDXRef-Package-AD2N52SPPFJNJB4M",
+    "SPDXRef-Package-SPRDXO65HKWSC2RK"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AD2N52SPPFJNJB4M",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KIULZ7LFH7OJWFT4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MJVUIB2IFLYQEGEF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PORDCEQWVH5BOB3O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SPRDXO65HKWSC2RK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VX5MHSULVCWDLED4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZY2OHT77GD4UE7S7"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-a.so.1?file-sha256=f615e1f02995f947ee82a7ddc27b03eea75bc917482697a42f5ccc3334b352bb",
+    "pkg:generic/libwaybill-fixture-s.a?file-sha256=b1be616cd3ffb2f7e4121ade63d7ed399c0a58bd2d59dbca4cadd2bdc78c9a3b",
+    "pkg:generic/waybill-fixture-b.co?file-sha256=ad3be4b089fefbd4a2f041ae268f2a4e98e94bbcbef3347f75dfcdf38afbe858",
+    "pkg:generic/waybill-fixture-d.bc?file-sha256=e4a9772da6d980d20137cd7614ccc1f2a848b27a492c4e471ae4e8521661b622",
+    "pkg:generic/waybill-fixture-data.tar?file-sha256=0eaa512f2fe6d2639bf713443261ef17dfebbbd18131a35b2b2fc02e5ed048d2",
+    "pkg:generic/waybill-fixture-k.co?file-sha256=8ba83d6d9b1d06f78de6b2237c6847ada8e52b0ec6e99483acd02fb482ef819d",
+    "pkg:generic/waybill-fixture-prog?file-sha256=cbe46b604db21acb9cd2d8fd8bf156beefddffe6ec8d691da848cd2603ad0634"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PORDCEQWVH5BOB3O",
+    "SPDXRef-Package-VX5MHSULVCWDLED4",
+    "SPDXRef-Package-ZY2OHT77GD4UE7S7",
+    "SPDXRef-Package-KIULZ7LFH7OJWFT4",
+    "SPDXRef-Package-MJVUIB2IFLYQEGEF",
+    "SPDXRef-Package-AD2N52SPPFJNJB4M",
+    "SPDXRef-Package-SPRDXO65HKWSC2RK"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AD2N52SPPFJNJB4M",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KIULZ7LFH7OJWFT4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MJVUIB2IFLYQEGEF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PORDCEQWVH5BOB3O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SPRDXO65HKWSC2RK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VX5MHSULVCWDLED4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZY2OHT77GD4UE7S7"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.bsi.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-c-copy.so.1?file-sha256=38c9ff02cc591cd33ce39ccf1cb2e4840494116ef423734f7fe009a2c1a49662"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.bsi.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CRPSI2XUXHSF3TS5"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.bsi.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CRPSI2XUXHSF3TS5"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-c-copy.so.1?file-sha256=38c9ff02cc591cd33ce39ccf1cb2e4840494116ef423734f7fe009a2c1a49662"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CRPSI2XUXHSF3TS5"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CRPSI2XUXHSF3TS5"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.bsi.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-inner.so.1?file-sha256=267b67e59ce7cd90bc5c0008c0873d479b7c3fc227ad56d5c7044b8c79d7d9f5",
+    "pkg:generic/libwaybill-fixture-p%41ct.so.1?file-sha256=55ecbf5c4de217ade5ed56804e3867b64aef0ee96f8c0b23716257e9705ad1fb",
+    "pkg:generic/waybill-fixture-bundle.tar?file-sha256=b8f5653aab00f9507bfbc1c0751d606ad4bedf16bc065b8b86b2e7ac39add2de"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.bsi.spdx.json": {
+   "components": [
+    "SPDXRef-Package-WCNMNSEZOUBRKTYY",
+    "SPDXRef-Package-O762JZVBPKHPOGZ2",
+    "SPDXRef-Package-AZF5TVVOFFJOI7GJ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.bsi.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AZF5TVVOFFJOI7GJ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-O762JZVBPKHPOGZ2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WCNMNSEZOUBRKTYY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-inner.so.1?file-sha256=267b67e59ce7cd90bc5c0008c0873d479b7c3fc227ad56d5c7044b8c79d7d9f5",
+    "pkg:generic/libwaybill-fixture-p%41ct.so.1?file-sha256=55ecbf5c4de217ade5ed56804e3867b64aef0ee96f8c0b23716257e9705ad1fb",
+    "pkg:generic/waybill-fixture-bundle.tar?file-sha256=b8f5653aab00f9507bfbc1c0751d606ad4bedf16bc065b8b86b2e7ac39add2de"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.spdx.json": {
+   "components": [
+    "SPDXRef-Package-WCNMNSEZOUBRKTYY",
+    "SPDXRef-Package-O762JZVBPKHPOGZ2",
+    "SPDXRef-Package-AZF5TVVOFFJOI7GJ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AZF5TVVOFFJOI7GJ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-O762JZVBPKHPOGZ2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WCNMNSEZOUBRKTYY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/catalog_facts/merged-archive.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar?file-sha256=0a963ef82e8dd0a8f323e756848ecabb9e001518a45a0ef8416c34edb936ec17"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_errors/archive-unsupported-cargo-lock.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar?file-sha256=a360331f44aa91fa342ad5344d254e7931ebd5b0d579ec2a7795d71c6b445e59"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go-deselect-go_binary.cdx.json": {
+   "components": [
+    "pkg:generic/hello?file-sha256=088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go-deselect-go_binary.spdx.json": {
+   "components": [
+    "SPDXRef-Package-QHVAV27LJCO3ZDVF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go-deselect-go_binary.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QHVAV27LJCO3ZDVF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go-deselect-golang.cdx.json": {
+   "components": [
+    "pkg:generic/hello?file-sha256=088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go-deselect-golang.spdx.json": {
+   "components": [
+    "SPDXRef-Package-QHVAV27LJCO3ZDVF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go-deselect-golang.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QHVAV27LJCO3ZDVF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go.cdx.json": {
+   "components": [
+    "pkg:generic/hello?file-sha256=088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go.spdx.json": {
+   "components": [
+    "SPDXRef-Package-QHVAV27LJCO3ZDVF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/cataloger_pass_hooks/go.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QHVAV27LJCO3ZDVF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/cataloger_selection/baseline-default.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_selection/baseline-default.spdx.json": {
+   "components": [
+    "SPDXRef-Package-RPXJGDG2PYFKVGTC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/cataloger_selection/baseline-default.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RPXJGDG2PYFKVGTC"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/cataloger_selection/baseline-no-binary-scan-go.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/cataloger_selection/baseline-no-binary-scan-go.spdx.json": {
+   "components": [
+    "SPDXRef-Package-RPXJGDG2PYFKVGTC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/cataloger_selection/baseline-no-binary-scan-go.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RPXJGDG2PYFKVGTC"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/declared_document_rows/archive-members/o.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-member.tar?file-sha256=8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/declared_document_rows/archive-members/o.spdx.json": {
+   "components": [
+    "SPDXRef-Package-TLHKMR4DES5MPR5L"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/declared_document_rows/archive-members/o.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TLHKMR4DES5MPR5L"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/document_facts/archive-members/o.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-member.tar?file-sha256=4f35bcdf5887667fff3649ecd22171ff2ac661f0b393ba8689a4e0f97c51c61a"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/document_facts/archive-members/o.spdx.json": {
+   "components": [
+    "SPDXRef-Package-VNPHNT63KHVAGNFB"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/document_facts/archive-members/o.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VNPHNT63KHVAGNFB"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-full.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-full.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-full.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-off.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-off.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-off.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-orphan.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-orphan.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-orphan.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-source-tree-restricted.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-source-tree-restricted.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-source-tree-restricted.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-source-tree.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-source-tree.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/inventory-source-tree.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/no-scratch.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/no-scratch.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/no-scratch.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/root-excluded-orphan.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/root-excluded-orphan.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/root-excluded-orphan.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GEXDZPRSD7WCUQ4Z"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-budget-zero.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-budget-zero.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-budget-zero.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members-full.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members-full.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members-full.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members-orphan.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members-orphan.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members-orphan.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-members.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-nested-too-deep.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar?file-sha256=db983631901fefa34513c58ff136ec05b252a2c3ee3168248c06b8d170810713",
+    "pkg:generic/waybill-fixture-outer.tar?file-sha256=9fbc4a41eb15260ee76f85d91cb6fd6597224bc571fd68a919a2d021ced8dd37"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-nested-too-deep.spdx.json": {
+   "components": [
+    "SPDXRef-Package-JNZKBXFR6HB5UWXY",
+    "SPDXRef-Package-VZTFXP2ZC2U2ISJ3"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-nested-too-deep.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JNZKBXFR6HB5UWXY",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VZTFXP2ZC2U2ISJ3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-nested.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar?file-sha256=db983631901fefa34513c58ff136ec05b252a2c3ee3168248c06b8d170810713",
+    "pkg:generic/waybill-fixture-outer.tar?file-sha256=9fbc4a41eb15260ee76f85d91cb6fd6597224bc571fd68a919a2d021ced8dd37"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-nested.spdx.json": {
+   "components": [
+    "SPDXRef-Package-JNZKBXFR6HB5UWXY",
+    "SPDXRef-Package-VZTFXP2ZC2U2ISJ3"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-nested.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JNZKBXFR6HB5UWXY",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VZTFXP2ZC2U2ISJ3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-over-bytes.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-over-bytes.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-over-bytes.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-over-members.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-over-members.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-over-members.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-top-orphan.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-top-orphan.spdx.json": {
+   "components": [
+    "SPDXRef-Package-C4ZEXIQH5NWG7KVI",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/file_tier_archive_catalogers/tar-top-orphan.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-C4ZEXIQH5NWG7KVI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/five_readers/package-files-in-tar-capped.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar?file-sha256=1c3c8a3cc121aec306e122c4e8c047d60786cf3e7e868ffac865883c1a6a044b"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/five_readers/package-files-in-tar-capped.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CPYSK2347MILM5KZ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/five_readers/package-files-in-tar-capped.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CPYSK2347MILM5KZ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/five_readers/package-files-in-tar.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar?file-sha256=1c3c8a3cc121aec306e122c4e8c047d60786cf3e7e868ffac865883c1a6a044b"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/five_readers/package-files-in-tar.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CPYSK2347MILM5KZ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/five_readers/package-files-in-tar.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CPYSK2347MILM5KZ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/copies.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so.1.0?file-sha256=50d8f59b5ee4602183cd9f23c8377f491ffb185b831f38ed28c3726e23672f97",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt?file-sha256=38278ffec64eb2ae94608dcd49cc9bfaaa671984850929687ad4189c440df293"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/copies.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PGLYFRPDENQHN55K",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-FRBQSNNHVOLSFMDR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/copies.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRBQSNNHVOLSFMDR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PGLYFRPDENQHN55K"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/no_inputs.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-plain.so.1?file-sha256=b41d5f166517a8ec15b27a8469c2940a61657e3eaffb4f2acbed1423e60d7a5b",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt?file-sha256=38278ffec64eb2ae94608dcd49cc9bfaaa671984850929687ad4189c440df293"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/no_inputs.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-WQNYKDRRB5GUZPXI",
+    "SPDXRef-Package-FRBQSNNHVOLSFMDR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/no_inputs.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRBQSNNHVOLSFMDR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WQNYKDRRB5GUZPXI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/not_beside.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so.1.0?file-sha256=c365149ed5019a9cc62c059bee7d915131f6032b8c2ae945ba7a4b937e5803ae",
+    "pkg:generic/libwaybill-fixture-gt_main.so.1.0?file-sha256=194eae43e780e51caa79a621161eae57f9f861b3fcc64d7e15f8bd86b3ca4857",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-x-test?file-sha256=5f68a2407030458094a46b66c48cea26b960e5d430bade6814004fbb0fc3b566"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/not_beside.spdx.json": {
+   "components": [
+    "SPDXRef-Package-MLH2DCFXP7CIG56U",
+    "SPDXRef-Package-PX3EGPILL7PWTJFU",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/not_beside.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MLH2DCFXP7CIG56U",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PX3EGPILL7PWTJFU",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/owned.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so.1.0?file-sha256=f068cfdbdf4e35337d84efa6237a63c17000b8bc16370de423db8c85dbf2b93d",
+    "pkg:generic/libwaybill-fixture-gt_main.so.1.0?file-sha256=ad15c3e1043abda2c9c3ae3a0f435f1da1b23164e4b1170c1121a52d24a24d5a",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt?file-sha256=38278ffec64eb2ae94608dcd49cc9bfaaa671984850929687ad4189c440df293",
+    "pkg:generic/waybill-fixture-x-test?file-sha256=5f68a2407030458094a46b66c48cea26b960e5d430bade6814004fbb0fc3b566"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/owned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NQ7L7RMHR2H6UYLT",
+    "SPDXRef-Package-2Y275VMEGXLPNMSA",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-FRBQSNNHVOLSFMDR",
+    "SPDXRef-Package-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/owned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2Y275VMEGXLPNMSA",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRBQSNNHVOLSFMDR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NQ7L7RMHR2H6UYLT",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/rdctst_shape.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so.1.0?file-sha256=f068cfdbdf4e35337d84efa6237a63c17000b8bc16370de423db8c85dbf2b93d",
+    "pkg:generic/libwaybill-fixture-gt_main.so.1.0?file-sha256=ad15c3e1043abda2c9c3ae3a0f435f1da1b23164e4b1170c1121a52d24a24d5a",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt?file-sha256=38278ffec64eb2ae94608dcd49cc9bfaaa671984850929687ad4189c440df293",
+    "pkg:generic/waybill-fixture-x-test?file-sha256=5f68a2407030458094a46b66c48cea26b960e5d430bade6814004fbb0fc3b566"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/rdctst_shape.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NQ7L7RMHR2H6UYLT",
+    "SPDXRef-Package-2Y275VMEGXLPNMSA",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-FRBQSNNHVOLSFMDR",
+    "SPDXRef-Package-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/rdctst_shape.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2Y275VMEGXLPNMSA",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRBQSNNHVOLSFMDR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NQ7L7RMHR2H6UYLT",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/runtime_link.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so.1.0?file-sha256=f068cfdbdf4e35337d84efa6237a63c17000b8bc16370de423db8c85dbf2b93d",
+    "pkg:generic/libwaybill-fixture-gt_main.so.1.0?file-sha256=ad15c3e1043abda2c9c3ae3a0f435f1da1b23164e4b1170c1121a52d24a24d5a",
+    "pkg:generic/waybill-fixture-app?file-sha256=8c585dbd4eda058a9dc97dba1e9ae0d0fcbec5643f68213cde80ebbdce729eb5",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt?file-sha256=38278ffec64eb2ae94608dcd49cc9bfaaa671984850929687ad4189c440df293",
+    "pkg:generic/waybill-fixture-x-test?file-sha256=5f68a2407030458094a46b66c48cea26b960e5d430bade6814004fbb0fc3b566"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/runtime_link.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NQ7L7RMHR2H6UYLT",
+    "SPDXRef-Package-2Y275VMEGXLPNMSA",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-NAGQZEN2FFSFDXNJ",
+    "SPDXRef-Package-FRBQSNNHVOLSFMDR",
+    "SPDXRef-Package-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/runtime_link.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2Y275VMEGXLPNMSA",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRBQSNNHVOLSFMDR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NAGQZEN2FFSFDXNJ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NQ7L7RMHR2H6UYLT",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/runtime_name.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so.1.0?file-sha256=f068cfdbdf4e35337d84efa6237a63c17000b8bc16370de423db8c85dbf2b93d",
+    "pkg:generic/libwaybill-fixture-gt_main.so.1.0?file-sha256=ad15c3e1043abda2c9c3ae3a0f435f1da1b23164e4b1170c1121a52d24a24d5a",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt?file-sha256=38278ffec64eb2ae94608dcd49cc9bfaaa671984850929687ad4189c440df293",
+    "pkg:generic/waybill-fixture-user?file-sha256=333c8a1383183045e1837e428ee358001a5af9074a1f068a958c65fb02578ff6",
+    "pkg:generic/waybill-fixture-x-test?file-sha256=5f68a2407030458094a46b66c48cea26b960e5d430bade6814004fbb0fc3b566"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/runtime_name.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NQ7L7RMHR2H6UYLT",
+    "SPDXRef-Package-2Y275VMEGXLPNMSA",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-FRBQSNNHVOLSFMDR",
+    "SPDXRef-Package-6CFKNJYARG7YLE7W",
+    "SPDXRef-Package-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/framework_library_scope/runtime_name.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2Y275VMEGXLPNMSA",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6CFKNJYARG7YLE7W",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRBQSNNHVOLSFMDR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NQ7L7RMHR2H6UYLT",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T5PBA3IBFQ4S5CPR"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/installed_record_scope/ctl-golden/cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill_fixture_lib.so.1.2.3?file-sha256=d347d83f94ac9e0f40dfe78c70c6f40833baa84aeea9946f7c22d02a5f38ccb8"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/installed_record_scope/ctl-golden/spdx23.json": {
+   "components": [
+    "SPDXRef-Package-XAV4NJQJDBFCFNS6"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/installed_record_scope/ctl-golden/spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XAV4NJQJDBFCFNS6"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.default.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478",
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.default.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC",
+    "SPDXRef-Package-TK37N6MD3KTXA662",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.default.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TK37N6MD3KTXA662"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.deselect-licence_files.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478",
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.deselect-licence_files.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC",
+    "SPDXRef-Package-TK37N6MD3KTXA662",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.deselect-licence_files.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TK37N6MD3KTXA662"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.no-binary-scan-go.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478",
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+    "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.no-binary-scan-go.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC",
+    "SPDXRef-Package-TK37N6MD3KTXA662",
+    "SPDXRef-Package-ECMW5ACBNZBIXQW4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/archive.no-binary-scan-go.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TK37N6MD3KTXA662"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.default.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478",
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.default.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.default.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.deselect-installed-lib.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.deselect-installed-lib.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.deselect-installed-lib.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.deselect-licence_files.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478",
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.deselect-licence_files.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.deselect-licence_files.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.no-binary-scan-go.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-core?file-sha256=4a685e89a0069d1e50337e295b017c4235ef34ce80711f11d201953c02714ede",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478",
+    "pkg:generic/libwaybill-fixture-dyn.so.13?file-sha256=98fe0b438ca3b81b9ad61c94698374cc94a4f80274a3e9b900d5278faa71717e",
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b079f651d9f6b84a4c4204d11ee3aac53d7398e6560ee9fd52c0ed25fbf057b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.no-binary-scan-go.spdx.json": {
+   "components": [
+    "SPDXRef-Package-PN4KEDWCCWGNWQYU",
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-6DWBJ5QZEPV3AWIF",
+    "SPDXRef-Package-CX3C52OMEOQL322O",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/installed.no-binary-scan-go.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6DWBJ5QZEPV3AWIF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CX3C52OMEOQL322O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN4KEDWCCWGNWQYU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/source.default.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=113cbe58351c9480fc2e9861263c48f75d1b72e2e8a83089236acb72fc238de2",
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=7a7ba996cad076bbdafbc566df7515712c0d1e11b9deeb509d4348d4c0a18478"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/source.default.spdx.json": {
+   "components": [
+    "SPDXRef-Package-AFMO3BF56Z74XBA3",
+    "SPDXRef-Package-2QTOOWQJBWZIL4MC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/joined_entry_passes/source.default.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2QTOOWQJBWZIL4MC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMO3BF56Z74XBA3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/last_four_readers/helm-chart-in-tar.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=92bf9987d20a2c31ad62144a83290d1625f814ca702ca6c84ca9aed666aa31b1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/last_four_readers/helm-chart-in-tar.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GO6LXUMUYHCGLI22"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/last_four_readers/helm-chart-in-tar.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GO6LXUMUYHCGLI22"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/last_four_readers/helm-unparsable-in-tar-after.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=d2f9676ddbb3c05d43fe1352902274fb536465cbc2bc49e595bd8ef3ed6b4451"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/last_four_readers/helm-unparsable-in-tar-after.spdx.json": {
+   "components": [
+    "SPDXRef-Package-L43P2P5UMH35ECJA"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/last_four_readers/helm-unparsable-in-tar-after.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-L43P2P5UMH35ECJA"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_by_record.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-both.so.1?file-sha256=03f3a0961d7c8f53011ca87bbdb5d892353c166b8f6a2225b6db4265b688375d",
+    "pkg:generic/libwaybill-fixture-expimpl.so.2?file-sha256=bfd63b509124739b1e93095eb2e57541aec0c69e0d5435c0e1f4d2900ebda228",
+    "pkg:generic/libwaybill-fixture-pkgcore.so.1?file-sha256=d4e5daac9ecd5966c0fafa9920f23f2a74466790d7526da82ae069c5dea799fd",
+    "pkg:generic/waybill-fixture-pkg-tool?file-sha256=5b60afef7e797f8b745630352b0da44b8e6641a04e0dd866b39ce8fccd8d5a7d",
+    "pkg:generic/waybill-fixture-stray?file-sha256=9a01bc333235271d67eb51f025e8a295009cccbb314b22ef00b8de178900f5a5"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_by_record.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NOSIWLK3YJHMBHNH",
+    "SPDXRef-Package-Z52BFLVAYXZBG7VH",
+    "SPDXRef-Package-B4HATQNYL3VUF67U",
+    "SPDXRef-Package-KSTZ76JUOCT5D5KI",
+    "SPDXRef-Package-L2U7NUVP7PGTSOIK"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_by_record.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-B4HATQNYL3VUF67U",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KSTZ76JUOCT5D5KI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-L2U7NUVP7PGTSOIK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NOSIWLK3YJHMBHNH",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Z52BFLVAYXZBG7VH"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_by_submodule.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_by_submodule.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YL6E7APXRWDBWXDE"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_by_submodule.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YL6E7APXRWDBWXDE"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_twice.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-abtst?file-sha256=a1c7ee799f02173c762853697dc40399ea0831efccf9964f7af73970dee49f4b",
+    "pkg:generic/waybill-fixture-abtst?file-sha256=a1c7ee799f02173c762853697dc40399ea0831efccf9964f7af73970dee49f4b"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_twice.spdx.json": {
+   "components": [
+    "SPDXRef-Package-ZS44ZJ3D73ZIDRHS"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_twice.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZS44ZJ3D73ZIDRHS"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_under_orphan.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-holder.so.1?file-sha256=f47ef52cda362fc434f01ff473ad229623274c6a50acee6b7e60454504d09f24"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_under_orphan.spdx.json": {
+   "components": [
+    "SPDXRef-Package-N4DLEIP2VWI75DDP"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/listed_under_orphan.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N4DLEIP2VWI75DDP"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/no_inputs.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-unrelated?file-sha256=93a6815df38a0c04c04a19a684808eddf025611c2baab63109e2b1c6acd48d84"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/no_inputs.spdx.json": {
+   "components": [
+    "SPDXRef-Package-LMAJFBUNZMNSNBLV"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/no_inputs.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LMAJFBUNZMNSNBLV"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/pc_link_names.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-dep.so.10?file-sha256=32d69286d485790374ebd0d24ac3ea72b69daf5f74cdc794cac97170904ecb06",
+    "pkg:generic/libwaybill-fixture-req.so?file-sha256=2af4db38ee816f96cf84c41e67d45327436ff9302de95f65594ceec7273bf4e3",
+    "pkg:generic/libwaybill-fixture-cap.a?file-sha256=fbfd2414f0a0ac08834f143822015c8fc0f9cf9c077689ec26fa71b8d69e2cd6",
+    "pkg:generic/libwaybill-fixture-cap.so?file-sha256=e0ef24d0c6db3dee819898fa4562ff6b87334f410f5c953399a91d4c25cf4f8a",
+    "pkg:generic/librocm_sysdeps_waybill_fixture_nl_3.so.200?file-sha256=dd50f64fcce9a9b5bc0f980dd366e6a4713d25d54a803c806b17183c583cfd94",
+    "pkg:generic/libwaybill-fixture-priv.so?file-sha256=6115b46f0d3f557ac93177662da598fc14ced35e5dc3b0c618f72b71e234c5fd",
+    "pkg:generic/libwaybill-fixture-two.so.6?file-sha256=f1386791cacad9f8ef0be0d04da74a660d33d029fda95900295f9219e4b72ce5"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/pc_link_names.spdx.json": {
+   "components": [
+    "SPDXRef-Package-2JGSCLXABBRTRXIZ",
+    "SPDXRef-Package-IH4FO5XSCP22BGMM",
+    "SPDXRef-Package-FP2JKKKDRD7FELHI",
+    "SPDXRef-Package-4N32LJEUEU3ZC7NX",
+    "SPDXRef-Package-TZANCZRTUW6IZLKX",
+    "SPDXRef-Package-PN62G256JIJDOB2R",
+    "SPDXRef-Package-T47Y6MHXD2OF52MG"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/pc_link_names.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2JGSCLXABBRTRXIZ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4N32LJEUEU3ZC7NX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FP2JKKKDRD7FELHI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IH4FO5XSCP22BGMM",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PN62G256JIJDOB2R",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T47Y6MHXD2OF52MG",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TZANCZRTUW6IZLKX"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/sysdeps_paths.cdx.json": {
+   "components": [
+    "pkg:generic/librocm_sysdeps_waybill_fixture_two.so.1?file-sha256=010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5",
+    "pkg:generic/librocm_sysdeps_waybill_fixture_up.so.1?file-sha256=b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/sysdeps_paths.spdx.json": {
+   "components": [
+    "SPDXRef-Package-ZTARO7TDNWW277IY",
+    "SPDXRef-Package-7A2EWGOB5B36VPSU"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/sysdeps_paths.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7A2EWGOB5B36VPSU",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZTARO7TDNWW277IY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/vendored.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-z.so.1?file-sha256=b78ee6d0051330cf1ea3e5a626f484375239e7ec963f2f80fdf98972502f7259",
+    "pkg:generic/libwaybill-fixture-api.so.13?file-sha256=02b608187878022fe640ddc93399ffbc49f0f62bd2c015f47be5e7c6629fda5e",
+    "pkg:generic/libwaybill-fixture-common.so.13?file-sha256=a44913f0fe3b7ff581f5f3869297f92dc8e87b2b6a190364ac93014b308eb9bb",
+    "pkg:generic/libwaybill-fixture-elf.so.13?file-sha256=e92ea39d56826608bdf1d7b9ec509cfb1ea880b435db1de69af7471136025704",
+    "pkg:generic/libwaybill-fixture-inner.so.2?file-sha256=607bd17eec60c7f3f6dc0319932cef4d354bc155a38134666764cb0207c33bf1",
+    "pkg:generic/libwaybill-fixture-mixed.so.1?file-sha256=0d39acb371f9a6059c4d6b124ae6d3f95b6ef2f4360059cb89ba2a989e27f981",
+    "pkg:generic/libwaybill-fixture-parse.so.13?file-sha256=94f962a5d5e6e8fb7a7d8fad1b09d5d9ecfc07ba40c1998ce1bd675ba5b814e3",
+    "pkg:generic/libwaybill-fixture-walk.so.13?file-sha256=c11855b21583526218eaa83f9984ade4ce8c27c8cf0c9f507de182f2fe75d6be"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/vendored.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CW7KQYVOCMGGYHWX",
+    "SPDXRef-Package-K6VZMEHYEOEQXQ23",
+    "SPDXRef-Package-U2UAXSKW6YV4DKQH",
+    "SPDXRef-Package-6K6ADKODDU5MTIR4",
+    "SPDXRef-Package-WOTRMC4HSFCDOOXF",
+    "SPDXRef-Package-TNXUSMCK5KH65MEV",
+    "SPDXRef-Package-TZOCI33MPIIWAACX",
+    "SPDXRef-Package-KMNOKURBKKWAWYXT"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/listed_binary_ownership/vendored.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6K6ADKODDU5MTIR4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CW7KQYVOCMGGYHWX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-K6VZMEHYEOEQXQ23",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KMNOKURBKKWAWYXT",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TNXUSMCK5KH65MEV",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TZOCI33MPIIWAACX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-U2UAXSKW6YV4DKQH",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WOTRMC4HSFCDOOXF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_generated.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gen.so.1?file-sha256=abb106467427757685f9ae631a2dc06135a01116934ecbb9c5cec0aebca90679"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_generated.spdx.json": {
+   "components": [
+    "SPDXRef-Package-ABH4LFARZCTNDE6G"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_generated.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ABH4LFARZCTNDE6G"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_versionless.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+    "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+    "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_versionless.spdx.json": {
+   "components": [
+    "SPDXRef-Package-V4PK6WGZX6XCYMZH",
+    "SPDXRef-Package-G45VTMPFUO5MXUP2",
+    "SPDXRef-Package-X3IEWOLJNDKF6HX2"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_versionless.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G45VTMPFUO5MXUP2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-V4PK6WGZX6XCYMZH",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X3IEWOLJNDKF6HX2"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_with_version.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+    "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+    "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_with_version.spdx.json": {
+   "components": [
+    "SPDXRef-Package-V4PK6WGZX6XCYMZH",
+    "SPDXRef-Package-G45VTMPFUO5MXUP2",
+    "SPDXRef-Package-X3IEWOLJNDKF6HX2"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/config_with_version.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G45VTMPFUO5MXUP2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-V4PK6WGZX6XCYMZH",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X3IEWOLJNDKF6HX2"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/control.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-k.so.1?file-sha256=b5800f67804b28f6eb4dd821b0bd872101a17a0c063be2cc86780bb8258822a6"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/control.spdx.json": {
+   "components": [
+    "SPDXRef-Package-NWLN2ZECIZMWHAOF"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/control.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NWLN2ZECIZMWHAOF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/exports_also_versioned.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-x.so.1?file-sha256=9a02b1cfdb387ed77a0cd11924cdd0788a62102ac6db7587eefdf56e0c65e8ae"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/exports_also_versioned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-BKUT4IT3UKMG2GBT"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/exports_also_versioned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BKUT4IT3UKMG2GBT"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/exports_versionless.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-omp.so?file-sha256=d7677f46c733c3994d0f733edadf40e2574f03b1ee70c0ae2f9b7c3ec9bbbe57"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/exports_versionless.spdx.json": {
+   "components": [
+    "SPDXRef-Package-47TBFWJIR324GRF6"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/exports_versionless.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-47TBFWJIR324GRF6"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/guard_named_by_pkgconfig.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-g2.so.1?file-sha256=b27dc7b4b1d3b927325cd53c15e1b3e1a40ca10151b8a5e87daf741bc1a29b72"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/guard_named_by_pkgconfig.spdx.json": {
+   "components": [
+    "SPDXRef-Package-UXYJWCU7L3BIIWZW"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/guard_named_by_pkgconfig.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UXYJWCU7L3BIIWZW"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/guard_version_file.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-g1.so.1?file-sha256=2be74406e90aa4d394a0fac71dcf87ddc7fcc4b610b93e60a16f2a675997093f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/guard_version_file.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CB75HP5JJX5NXX3P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/guard_version_file.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CB75HP5JJX5NXX3P"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/search_pairs_versionless.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/search_pairs_versionless.spdx.json": {
+   "components": [
+    "SPDXRef-Package-3SZJ6FBC5H7P5DGE"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/search_pairs_versionless.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SZJ6FBC5H7P5DGE"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_debug_only.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-dbg.a?file-sha256=c6edcbf5cd764ac8cb96aaa70b31f9530b5bc3c3ccab4828fd78146ff57772bf"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_debug_only.spdx.json": {
+   "components": [
+    "SPDXRef-Package-OQ3U5HPTG7YMEWKR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_debug_only.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-OQ3U5HPTG7YMEWKR"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_headers_only.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-hdr.a?file-sha256=e0836bc8b31c0d0ae40d3c844f598075cad21cd0b197a8dd9eb98836856ea75d"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_headers_only.spdx.json": {
+   "components": [
+    "SPDXRef-Package-5G3FQNVM2EKZRFAB"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_headers_only.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5G3FQNVM2EKZRFAB"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_paths_therock.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-rt.a?file-sha256=dcb6db8afcd27aa68d40d78deb3260878ef41f4ac2695bdfb45c648bcaac62d2",
+    "pkg:generic/libwaybill-fixture-rt.so?file-sha256=cce026c6b32a4bb44425d61bae94f6b72e7b63691a9fdda1900c316014b102ad"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_paths_therock.spdx.json": {
+   "components": [
+    "SPDXRef-Package-UU3Y3LFFVI5AKSVT",
+    "SPDXRef-Package-MRUD5OZMWFXMXRTJ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_paths_therock.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MRUD5OZMWFXMXRTJ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UU3Y3LFFVI5AKSVT"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_thin.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-thin.a?file-sha256=0a65ccde55367e8e46b05a05832863123bb32fd25be68eb45c6523b2e54dc0f6"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_thin.spdx.json": {
+   "components": [
+    "SPDXRef-Package-IBZOFP25AWXGN2UK"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_thin.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IBZOFP25AWXGN2UK"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_vendored.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_vendored.spdx.json": {
+   "components": [
+    "SPDXRef-Package-XBC4ZKIFC4OY2PIH"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/static_vendored.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XBC4ZKIFC4OY2PIH"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/test_package_versionless.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/test_package_versionless.spdx.json": {
+   "components": [
+    "SPDXRef-Package-4WG33OG3QQNTZIIU"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/test_package_versionless.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4WG33OG3QQNTZIIU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/traps.cdx.json": {
+   "components": [
+    "pkg:generic/libclang_rt.waybill-fixture-x86_64.so?file-sha256=ca0a2bc9d6338a58f85f9a29f3542145cd8c18c3a14bc9461b1e8678c1a5ec35",
+    "pkg:generic/libwaybill-fixture-omp5.so?file-sha256=2e9277bcfab4adf69adb152e7a43db615d6f07eb1a40d2d2a0fb5cf9a6af0877",
+    "pkg:generic/libwaybill-fixture-stamped.so.1?file-sha256=fe67d18700799954ea8ebcc61628e81fff579b3f2430028733431d7e773b9e32"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/traps.spdx.json": {
+   "components": [
+    "SPDXRef-Package-3VKAXZYPTPSB5DRE",
+    "SPDXRef-Package-5NVJZGHSD2OLIUOF",
+    "SPDXRef-Package-MNT6CJJ6HMXXJRAB"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/traps.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3VKAXZYPTPSB5DRE",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5NVJZGHSD2OLIUOF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MNT6CJJ6HMXXJRAB"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/two_versionless.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-y.so.1?file-sha256=6b1a969d5a86db0f6e5c44f745c235aa6bb3ddd3aed3ada7fa4edc7a69899fe0"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/two_versionless.spdx.json": {
+   "components": [
+    "SPDXRef-Package-D7QL2NPNDEH7ME4W"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/llvm_runtime_ownership/two_versionless.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-D7QL2NPNDEH7ME4W"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/nix_closure_cataloger/flake-in-tar.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-flake.tar?file-sha256=a9e47a7bf626912cbc726dfe1313e8b842883d7145168c05e9960ab80a5af8b0"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/nix_closure_cataloger/flake-in-tar.spdx.json": {
+   "components": [
+    "SPDXRef-Package-LCAEMEGSEJCJ7FA6"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/nix_closure_cataloger/flake-in-tar.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LCAEMEGSEJCJ7FA6"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/alpm.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/alpm.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/alpm.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/apk.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/apk.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/apk.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/brew.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/brew.spdx.json": {
+   "components": [
+    "SPDXRef-Package-M2KRZAPDZHIUEDDW"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/brew.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-M2KRZAPDZHIUEDDW"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/database-in-tar.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660",
+    "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=4c4f7772e7be402227f8d74af5d60e011421d4cbc32b51ba73d01a41f26bcf55"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/database-in-tar.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FTRF7RJWPMZTULKQ",
+    "SPDXRef-Package-FITORJA2IHCIPLJQ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/database-in-tar.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FITORJA2IHCIPLJQ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/dpkg.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/dpkg.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/dpkg.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/ipk-claims.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/ipk-claims.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/ipk-claims.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/maven-owned.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/maven-owned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/maven-owned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/maven-unowned.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660",
+    "pkg:generic/waybill-fixture-owned.jar?file-sha256=0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/maven-unowned.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FTRF7RJWPMZTULKQ",
+    "SPDXRef-Package-DLESXIGCZBDQI23E"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/maven-unowned.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DLESXIGCZBDQI23E",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/opkg.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/opkg.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/opkg.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/two-databases.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/two-databases.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/two-databases.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7UWFFCDTVYGW6L4P"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/unreadable-dpkg-after.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/unreadable-dpkg-after.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/os_readers_on_trait/unreadable-dpkg-after.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FTRF7RJWPMZTULKQ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/pkg_alias_binding/image-baz.cdx.json": {
+   "components": [
+    "pkg:generic/baz?file-sha256=446db4a0be0f85cb27407792fd4ff3de0a60a92b1055dc14ee810483df82b5c9"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/pre_join_passes/image-bound.cdx.json": {
+   "components": [
+    "pkg:generic/baz?file-sha256=446db4a0be0f85cb27407792fd4ff3de0a60a92b1055dc14ee810483df82b5c9"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/pre_join_passes/image-bound.spdx.json": {
+   "components": [
+    "SPDXRef-Package-6PY3THPXQ2KNWTRG"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/pre_join_passes/image-bound.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6PY3THPXQ2KNWTRG"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/public_corpus/image-postgres16/cdx.json": {
+   "components": [
+    "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7",
+    "pkg:generic/gosu?file-sha256=52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/public_corpus/image-postgres16/spdx-2.3.json": {
+   "components": [
+    "SPDXRef-Package-Q5HASG3IDRTDWW5B",
+    "SPDXRef-Package-TL6R2PPHUVZ3CSIP"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/public_corpus/image-postgres16/spdx-3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Q5HASG3IDRTDWW5B",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TL6R2PPHUVZ3CSIP"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/bundled.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-rdc.so.1?file-sha256=90809dcd7e4c0aa082a1ccc0c578ec626f9112fc6e99b562deb4cce5a3b4608d",
+    "pkg:generic/libwaybill-fixture-proto.so.31?file-sha256=67d93a06348186256b4e4ed0568befbafaa86fa728298091303edab1e0408630"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/bundled.spdx.json": {
+   "components": [
+    "SPDXRef-Package-LZB7YWSSP3SLH2JN",
+    "SPDXRef-Package-VGDH2FGGBODERBZ7"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/bundled.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LZB7YWSSP3SLH2JN",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VGDH2FGGBODERBZ7"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/control.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-unnamed.so.5?file-sha256=91f7919a164a20006e8d1ea07a25ea1bc3a02755275a426bf65c21094b27585a",
+    "pkg:generic/waybill-fixture-unrelated?file-sha256=2f5abe12c26e2a67a90a2ce66b307fb9895219ce6b6bc6c400df038f72a09b28"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/control.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CWAS2M7EURBRAMKD",
+    "SPDXRef-Package-XCV7HTTPX24SFXR6"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/control.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CWAS2M7EURBRAMKD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XCV7HTTPX24SFXR6"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/exported.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-both.so.1?file-sha256=426b24cb8b9a80f4d1b7f584296b02f5fcf4fa9f92fb87e1c40a56e79f5da9b4",
+    "pkg:generic/waybill-fixture-both-tool?file-sha256=ecab1c67ea8e9b7d4f130af254aa3f9a43295566fed409544e572167ccc034d1",
+    "pkg:generic/libwaybill-fixture-impl.so.2.4.0?file-sha256=9720d94a5b29a7e1f175eed100d9598140c2c32c5180af84a5c387057a3fd111",
+    "pkg:generic/libwaybill-fixture-impl.so.2.4.0?file-sha256=9720d94a5b29a7e1f175eed100d9598140c2c32c5180af84a5c387057a3fd111",
+    "pkg:generic/waybill-fixture-tool?file-sha256=68689a244a51d622ec86b8bf4194805f5d958021e30ea334a7de5e70846b6562"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/exported.spdx.json": {
+   "components": [
+    "SPDXRef-Package-6LXYUYEGBXFON6GO",
+    "SPDXRef-Package-R5IXNIU6QTNWQ5G3",
+    "SPDXRef-Package-DE3TAP7SSQ7OJEZR",
+    "SPDXRef-Package-BFPX5M6VXBOSHQFX"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/exported.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6LXYUYEGBXFON6GO",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BFPX5M6VXBOSHQFX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DE3TAP7SSQ7OJEZR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-R5IXNIU6QTNWQ5G3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/nested.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-p-test?file-sha256=770e967da3c0bbad472c3e97d06b25c122995b51a5b555b25b785b91d4b0b1f4",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=fe1c429b449fdbf8f3a95791e89a4df35360ca70f48a1e4684969b085ad27628"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/nested.spdx.json": {
+   "components": [
+    "SPDXRef-Package-A6UYIFRWEIRBPASI",
+    "SPDXRef-Package-BVSAL56DZBNV5K3H"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/nested.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A6UYIFRWEIRBPASI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BVSAL56DZBNV5K3H"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/sysdeps.cdx.json": {
+   "components": [
+    "pkg:generic/librocm_sysdeps_waybill-fixture-y.so.2?file-sha256=202854ffcd44e4143738b604e4f9a11b0a3d74b71fb81a56c07ff7cb2f5893de",
+    "pkg:generic/waybill-fixture-app?file-sha256=2561ec133485b160ec4a4364beb5c93461f39b2e25967117a3b867cfb5930c34",
+    "pkg:generic/librocm_sysdeps_waybill-fixture-x.so.1?file-sha256=dd149320d5c3b2af92c51060c25264de9d49dc13da80f94d8db3e14c284ccab3",
+    "pkg:generic/librocm_sysdeps_waybill-fixture-z.so.1.3.1?file-sha256=9df7b5856ebf584b825eb064e5235de5d02b80d438f25b6a716c5c5a27950db1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/sysdeps.spdx.json": {
+   "components": [
+    "SPDXRef-Package-6P7TFCCFSQE3IR4E",
+    "SPDXRef-Package-UKCNUVE2N5TRHOR4",
+    "SPDXRef-Package-S6Q6GG5MQNAVUZO5",
+    "SPDXRef-Package-X2DVCQFV3NM43IFO"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/sysdeps.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6P7TFCCFSQE3IR4E",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-S6Q6GG5MQNAVUZO5",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UKCNUVE2N5TRHOR4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X2DVCQFV3NM43IFO"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/therock.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-alpha.so.3?file-sha256=e2a1ddbe5f3f603968d9891a1d79cb865635b820dccd68fcc3321a4783c743ce",
+    "pkg:generic/libwaybill-fixture-base.so.1?file-sha256=98cc98a5908c5c0f9cb6ebb514f99a6a9385006d6f3f0e1045e4b49b653198da",
+    "pkg:generic/libwaybill-fixture-beta.so.4?file-sha256=56a6589764b1f78a644f5415b64e05f7ea9da668409c6d804ae7ab5892ce5a44",
+    "pkg:generic/waybill-fixture-other?file-sha256=c6a39a0930ddeb22b8c0f4b491c56f37480856000a72a8398a729ed8dd519e34",
+    "pkg:generic/waybill-fixture-runner?file-sha256=eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/therock.spdx.json": {
+   "components": [
+    "SPDXRef-Package-4X2K4GXFR6TZBUKP",
+    "SPDXRef-Package-6SEJCBZNW35IEMT3",
+    "SPDXRef-Package-J7BIMIP3X3R3DZAF",
+    "SPDXRef-Package-5POR2P665P6NP3PG",
+    "SPDXRef-Package-W6FXF5WK3WNKMDFB"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/rocm_versions_graph/therock.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4X2K4GXFR6TZBUKP",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5POR2P665P6NP3PG",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6SEJCBZNW35IEMT3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-J7BIMIP3X3R3DZAF",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-W6FXF5WK3WNKMDFB"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/archive_in_tar.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-inner.a?file-sha256=0816625a3e2eabe7bc9cdcb56ee628f571939f0808a078c2ce9db7a4c171619e",
+    "pkg:generic/waybill-fixture-bundle.tar?file-sha256=5a9d545f13f37c5e416ddcfe1b7b85c6cd9309243af9f1115735bbd7ca673c1c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/archive_in_tar.spdx.json": {
+   "components": [
+    "SPDXRef-Package-3USOVMWGNAXHK7QK",
+    "SPDXRef-Package-IZ7RXJWXRA46HVGB"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/archive_in_tar.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3USOVMWGNAXHK7QK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IZ7RXJWXRA46HVGB"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/archives.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-empty.a?file-sha256=f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
+    "pkg:generic/libwaybill-fixture-thin.a?file-sha256=0a65ccde55367e8e46b05a05832863123bb32fd25be68eb45c6523b2e54dc0f6",
+    "pkg:generic/libwaybill-fixture-unlisted.a?file-sha256=7cc27046bb6c4450d0df8b6b4ccfc932b0507eaa075e8eade0d2c7a505c03ef9",
+    "pkg:generic/libwaybill-fixture-listed.a?file-sha256=b2b06b2fb69aa71e167390e98d921f1b9428f3bc3ef858bef9fd8746d990cfa8"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/archives.spdx.json": {
+   "components": [
+    "SPDXRef-Package-2JZWBRE6ZGQAB2EN",
+    "SPDXRef-Package-K337322FEZI7QG3N",
+    "SPDXRef-Package-IBZOFP25AWXGN2UK",
+    "SPDXRef-Package-4VYYGWYTV4GOSYTS"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/archives.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2JZWBRE6ZGQAB2EN",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4VYYGWYTV4GOSYTS",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IBZOFP25AWXGN2UK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-K337322FEZI7QG3N"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/control.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-k.so.1?file-sha256=12b6e8609f3c3fc1536ef210e9ecabe4388fc2c4021410b6afc8b46f5f38b00b",
+    "pkg:generic/waybill-fixture-app?file-sha256=7a0b9223df597bc29700ef9eb4b414a43960a02901b4fd83c74b3fc3b11b9b36"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/control.spdx.json": {
+   "components": [
+    "SPDXRef-Package-YWOZFAVZYVCVRTSF",
+    "SPDXRef-Package-5B5POFO5PRV326OI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/control.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5B5POFO5PRV326OI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YWOZFAVZYVCVRTSF"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copies_one_dir.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-c.so?file-sha256=082853a8fe5d4b8a6d9b0fb8e01777a56f75ec9395478979cb41f5d8bf8c500a"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copies_one_dir.spdx.json": {
+   "components": [
+    "SPDXRef-Package-T4R7WJZ6DEDQD73K"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copies_one_dir.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T4R7WJZ6DEDQD73K"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copies_two_dirs.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-d.so.1?file-sha256=e17347ee98dc8dadaa90dbafbba62586079069f9a5853bd8803546fcba8b3f87"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copies_two_dirs.spdx.json": {
+   "components": [
+    "SPDXRef-Package-AFMJINVT7GRFMEMW"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copies_two_dirs.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFMJINVT7GRFMEMW"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copy_and_symlink.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-e.so.1?file-sha256=c564235c83f115522176205e68f0d6ee8a267261afccce72ad8000764d50dc9f"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copy_and_symlink.spdx.json": {
+   "components": [
+    "SPDXRef-Package-LXI5THSFCQPTBSJU"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/copy_and_symlink.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LXI5THSFCQPTBSJU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=d5816f0218b4887a211b456ca20d561116c502004f23c48a3587fea14ea37c85",
+    "pkg:generic/waybill-fixture-tool?file-sha256=168755e459a4dfa49144218679353ba0484b5e0d9cd04445aa3e179afb7199f1"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname.spdx.json": {
+   "components": [
+    "SPDXRef-Package-RPSSS52RWMLYRND3",
+    "SPDXRef-Package-6TD4K4KP7DWPOIV3"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6TD4K4KP7DWPOIV3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RPSSS52RWMLYRND3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_ambiguous.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=01f1ab251871b0942186b22e6a32edeff8915994cad7810347429381c90404a9",
+    "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=20ca456f488e0c8d0f8386ed03bfcaa95ef3e4f7636800c132e84adb8648c2b1",
+    "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_ambiguous.spdx.json": {
+   "components": [
+    "SPDXRef-Package-N2MRIRY4LGJPBQAJ",
+    "SPDXRef-Package-2H57JUAY6BGM7ZWC",
+    "SPDXRef-Package-LZP5RDCSH72S24MK"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_ambiguous.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2H57JUAY6BGM7ZWC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LZP5RDCSH72S24MK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N2MRIRY4LGJPBQAJ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_build_runpath.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=d5816f0218b4887a211b456ca20d561116c502004f23c48a3587fea14ea37c85",
+    "pkg:generic/waybill-fixture-tool?file-sha256=c5c26b91fc33ddc027cdb61f199a0f68c166ab1d9358c8eccc899663ea5499c3"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_build_runpath.spdx.json": {
+   "components": [
+    "SPDXRef-Package-RPSSS52RWMLYRND3",
+    "SPDXRef-Package-EZFCCPXVRI4IXZDI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_build_runpath.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EZFCCPXVRI4IXZDI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RPSSS52RWMLYRND3"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_copies.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
+    "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_copies.spdx.json": {
+   "components": [
+    "SPDXRef-Package-WKMPNZHSKPMOE2HK",
+    "SPDXRef-Package-LZP5RDCSH72S24MK"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_copies.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LZP5RDCSH72S24MK",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WKMPNZHSKPMOE2HK"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_external.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-tool?file-sha256=a49b4e4ab1d20b000ea71869a1fcce958e83ff07e0e0a515dcfeacbaa9311e37"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_external.spdx.json": {
+   "components": [
+    "SPDXRef-Package-HZVSWQ3TVFSQ4T4Y"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_external.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HZVSWQ3TVFSQ4T4Y"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_runpath_ok.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=d5816f0218b4887a211b456ca20d561116c502004f23c48a3587fea14ea37c85",
+    "pkg:generic/waybill-fixture-tool?file-sha256=6a9f46018af597187ab8be876051f376c31831c2042eddc995cb18fe69a21fc6"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_runpath_ok.spdx.json": {
+   "components": [
+    "SPDXRef-Package-CMD4SHLU6S74WF26",
+    "SPDXRef-Package-Z2N56UOQH3NSMTOI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/shipped_binaries_complete/soname_runpath_ok.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CMD4SHLU6S74WF26",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Z2N56UOQH3NSMTOI"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/copies.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-c-test?file-sha256=404856da5d7a06e6e02ce653fb621cfaea162b767ffc2cbe7461efa53b33e7d8",
+    "pkg:generic/waybill-fixture-copy.code?file-sha256=f7a3d55da89449d9fd0f367c4348f12c83d9f0ce7a031d3c242c754cff8e59e7",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/copies.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-7G5T42XDCUDHWGYM",
+    "SPDXRef-Package-YZKGLU64WQ4QIIBL"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/copies.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7G5T42XDCUDHWGYM",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-YZKGLU64WQ4QIIBL"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/examples.cdx.json": {
+   "components": [
+    "pkg:generic/e3.code?file-sha256=ebde48dc34b28048934a15e55d9e7ce97c9346dce7516f539933e65c89d9dc23",
+    "pkg:generic/libwaybill-fixture-s3.so?file-sha256=4b8cc9c508555f752d45b4d34135607e6edcf523917536e8bf3ed8c6d9f7c7a6",
+    "pkg:generic/waybill-fixture-app?file-sha256=6eabf40992dfc8064c52b48932f5905e86c33112f3fd59107c29769c0e2978ae",
+    "pkg:generic/waybill-fixture-e1?file-sha256=ddf4436bced8e155fd7cb613a280190a7b6e4ef41433024b0b176c09e33dbc16",
+    "pkg:generic/waybill-fixture-e3?file-sha256=9b5d5fe1e1b766f808ed8255e936a81b74e85468e84dc1f37ba2f3a1c8f824a6",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-s-test?file-sha256=e62847dec788f5d31339c9b21d381f2cde9fe647533471f4e686967e338986c0",
+    "pkg:generic/waybill-fixture-s1?file-sha256=83833ec5c3d3d40b88d6c08ba6a391808aeec8f1e7dd3a474f3c47f30166c0b9",
+    "pkg:generic/waybill-fixture-s2?file-sha256=9648aae159327c85066f01d17ba889422c905b0dd351c3d10ef28aa68087933c",
+    "pkg:generic/waybill-fixture-s4?file-sha256=ce9bb51df1865354eb432c41437e8b6cd2f7bc303467752de1b2fd75af6c149d"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/examples.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FHEMD6TNI6X6RXAN",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-PUKOJTNQCPDLAPVH",
+    "SPDXRef-Package-PWOWJIIVUK4PXM25",
+    "SPDXRef-Package-H5ZGUXRBYYK6XNUE",
+    "SPDXRef-Package-PPW44XW3FJUKCPMA",
+    "SPDXRef-Package-TPPQF536D44U4BHU",
+    "SPDXRef-Package-QSR6MAGQSBUVQ4FP",
+    "SPDXRef-Package-LNBC6XQAO5VFQAPX",
+    "SPDXRef-Package-AFO5XZ3IKRCAGD2O"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/examples.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFO5XZ3IKRCAGD2O",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FHEMD6TNI6X6RXAN",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-H5ZGUXRBYYK6XNUE",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LNBC6XQAO5VFQAPX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PPW44XW3FJUKCPMA",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PUKOJTNQCPDLAPVH",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PWOWJIIVUK4PXM25",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QSR6MAGQSBUVQ4FP",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TPPQF536D44U4BHU"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/examples_unrecognised.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-e1?file-sha256=ddf4436bced8e155fd7cb613a280190a7b6e4ef41433024b0b176c09e33dbc16"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/examples_unrecognised.spdx.json": {
+   "components": [
+    "SPDXRef-Package-H5ZGUXRBYYK6XNUE"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/examples_unrecognised.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-H5ZGUXRBYYK6XNUE"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/helper_chain.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-a?file-sha256=9787bc56dba9de967190e9f5a89e7f9f6f237d764ff577c913c3f3c92cbe4236",
+    "pkg:generic/waybill-fixture-b?file-sha256=0b6eccfed51d9c5af242a598201444b3383b278604fa81b39f3c2a9735494475",
+    "pkg:generic/waybill-fixture-c?file-sha256=1a80d8cf918543accab94089d1cb6374a3cb64a7738e28bd6c97eca6287a0d73",
+    "pkg:generic/waybill-fixture-d-user?file-sha256=1f800c76b68478cc19b88d4582f033beb0b89a23fd9278b2cf1334a7fdae43d1",
+    "pkg:generic/waybill-fixture-d?file-sha256=c03da6e8e7b3b88ffbf8badc905d7ea95dd8b82282682d1e94dcd27a6855ccfa",
+    "pkg:generic/waybill-fixture-e?file-sha256=9c2fe90d895d1477ef6c7c39b115cad380600a329acd31a94958d395c13db69b",
+    "pkg:generic/waybill-fixture-f-user?file-sha256=3ebf7368046160be400432a863264cfb4b38b8ca99716d398e0f318789d430fb",
+    "pkg:generic/waybill-fixture-f?file-sha256=6e5c969ac2df3e6059d370677207c80dd52272b834b68d64951e9f76eefe2a3d",
+    "pkg:generic/waybill-fixture-h-test?file-sha256=2a82fac78e480c8295b69c7b1dd32da073293123ff6d4df7c57ad8963d4eb219",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/helper_chain.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-IVBRZRSGNBM7XSM2",
+    "SPDXRef-Package-4CV5TKIOXETCPDNP",
+    "SPDXRef-Package-RHJCUUJOKW3RL2BM",
+    "SPDXRef-Package-FUG6BRNF2JMXKSXV",
+    "SPDXRef-Package-ADEVA4CMN4HDGNR5",
+    "SPDXRef-Package-NBZKYR5CHJTYMVCP",
+    "SPDXRef-Package-RRXO5XJ2F3MGJW6M",
+    "SPDXRef-Package-73OTS53JDBVKKPYH",
+    "SPDXRef-Package-6X2UU66HNEJ5Q62P"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/helper_chain.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4CV5TKIOXETCPDNP",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6X2UU66HNEJ5Q62P",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-73OTS53JDBVKKPYH",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ADEVA4CMN4HDGNR5",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FUG6BRNF2JMXKSXV",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IVBRZRSGNBM7XSM2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NBZKYR5CHJTYMVCP",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RHJCUUJOKW3RL2BM",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RRXO5XJ2F3MGJW6M"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/named_by_segment.cdx.json": {
+   "components": [
+    "pkg:generic/kern.hsaco?file-sha256=3ac3d7b089178be82be1044bb3bab6a4ba1b9cdc5fda6a8c01311ee94d36d6a1",
+    "pkg:generic/kern.hsaco?file-sha256=6961c52567a1c351bb452d3e2934e59edf4a960e7cdbe7cd52e08f2fc7468c1b",
+    "pkg:generic/libwaybill-fixture-x.so?file-sha256=8fd62d56ca5198fea366634e0b82c1b8c4420a73fbda5d4ac14645db7f931804",
+    "pkg:generic/solo.hsaco?file-sha256=88e2af035892cd794358726ad79f720298e86208403604f60dcbc5128dbcd526",
+    "pkg:generic/waybill-fixture-kit64?file-sha256=ebc26cfddce9b4c921de611a379ef0bd6ea7370641d0bc5182346fef38ab046a",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-solo?file-sha256=b0f22928efc8f6380f626eb1eab646dc7f899c344aa3934a7ea9371d9ae8672e",
+    "pkg:generic/waybill-fixture-suite2?file-sha256=f44c31db715617385fe9954910d025749b579b5d364168392db3724f1b75ace6",
+    "pkg:generic/waybill-fixture-tool?file-sha256=ca7a1cc208c557118be9c4fcf996fb7be293e7c865f7d2d599d6c3bfc8fc01ff"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/named_by_segment.spdx.json": {
+   "components": [
+    "SPDXRef-Package-EMO337YWQLAX7PDZ",
+    "SPDXRef-Package-NURTVYZG65LRTTKR",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-Y5RCWTLMBEZNP3HJ",
+    "SPDXRef-Package-AP5RVU7WBTQXBJTE",
+    "SPDXRef-Package-PDBJ5FABV4XTX6X5",
+    "SPDXRef-Package-QI3T26ZHW3LE2KJD",
+    "SPDXRef-Package-WTCD4CHNPGFSAHC4",
+    "SPDXRef-Package-CKOIQUIO7I2POEQM"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/named_by_segment.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AP5RVU7WBTQXBJTE",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CKOIQUIO7I2POEQM",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EMO337YWQLAX7PDZ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NURTVYZG65LRTTKR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PDBJ5FABV4XTX6X5",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QI3T26ZHW3LE2KJD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WTCD4CHNPGFSAHC4",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Y5RCWTLMBEZNP3HJ"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/named_same_dir.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-helper?file-sha256=555ab0681a6d8ca4e053e077f977c2b44ebaad17df91c950d7a19154ae65eebe",
+    "pkg:generic/waybill-fixture-kernel.code.bak?file-sha256=dc1ac16ce6bdc8c1d0a3d0cb077f309fa7208b1264116d979ce972763445c4e4",
+    "pkg:generic/waybill-fixture-kernel.code?file-sha256=83d944fe36b81d5ebbdce6169ba88fb747099643f0956fc044c400f9607bbb9d",
+    "pkg:generic/waybill-fixture-lonely?file-sha256=4e2c49de6a82f4a12d432b881e81f11c0369a6db90ce13ceebd9128fed2eb13f",
+    "pkg:generic/waybill-fixture-nested.code?file-sha256=2d35fc80597005421879592151fc0c2c94afab2f896ab62b07cebe01190f6650",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-runner?file-sha256=3bff995f72d431ab5e661afa857dd65f9174218de2e7381d833e66f26552e253",
+    "pkg:generic/waybill-fixture-sub.code?file-sha256=09c2fdfdb92c6dda17b2578e61d051d8ff8590c3a41d322eddc18ccf7c68beef",
+    "pkg:generic/waybill-fixture-token?file-sha256=fc15aa351d9c191819e128ace087072ee9f18d7f008a30e2de4d725899fab3e0"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/named_same_dir.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-3SJK2HLSZYE3E6SC",
+    "SPDXRef-Package-P4QM7JEOPTNLKNMA",
+    "SPDXRef-Package-BESDJLSDPIYDPENX",
+    "SPDXRef-Package-IEQBOSRQ5IRY5R4G",
+    "SPDXRef-Package-A42LBIIGV4C2B5VL",
+    "SPDXRef-Package-ZE262FEPQJC7RJUC",
+    "SPDXRef-Package-T53DOLETQR4AYEVQ",
+    "SPDXRef-Package-MY4GCAV624B2N4XC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/named_same_dir.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SJK2HLSZYE3E6SC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A42LBIIGV4C2B5VL",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IEQBOSRQ5IRY5R4G",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MY4GCAV624B2N4XC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-P4QM7JEOPTNLKNMA",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T53DOLETQR4AYEVQ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZE262FEPQJC7RJUC"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/no_inputs.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-n-app?file-sha256=716c18781a2f4dc67fe67f357ad5f5e162ae2cc232ad64d4c665c8321a48674a",
+    "pkg:generic/waybill-fixture-n-test?file-sha256=c67a965500ef560d54173779ab1da213e3bb6138fee0d289eaed3a6a89dc9edc",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/no_inputs.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-5LXLRYMOHMCPIZYT",
+    "SPDXRef-Package-HZWYNRFJH2UHEC6L"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/no_inputs.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5LXLRYMOHMCPIZYT",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HZWYNRFJH2UHEC6L"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/runtime_holds.cdx.json": {
+   "components": [
+    "pkg:generic/a.bin?file-sha256=62a113efe709e37d6e2d28b7c771c52ab9ddf518aad76c281579f52894de4ed4",
+    "pkg:generic/b.so?file-sha256=325f0138b345e6c7430d6e7e1c893c557d29227bc0f6c19d6787d34df0f1687a",
+    "pkg:generic/c.bin?file-sha256=1b0aea51be0c098e1c1f820773f58d37644d617a71be9ba1d58a5a7396c2e197",
+    "pkg:generic/c.bin?file-sha256=6290f32784b32d5a665496efcce3065980d128b934d72117b0046cc66f117c96",
+    "pkg:generic/libwaybill-fixture-r2.so?file-sha256=cb68aec4b317e5f1efe0a95e01ecfacabe3e80d14801159f24f0834e493030b4",
+    "pkg:generic/waybill-fixture-linker?file-sha256=a786d0a1e9a6d24e0e8c23612a689988ca18781fa7b00540b0f9cc4b6fd18ca1",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-rt-test?file-sha256=29d09c54e9d0a4481d1040d1a302377a680adae1797a73dbc138212afb32a7fe",
+    "pkg:generic/waybill-fixture-rt-user?file-sha256=3a58a81ed4b1d414963608b00b72cdf3df5f2d2b8245129c705bf8c8a801f97e"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/runtime_holds.spdx.json": {
+   "components": [
+    "SPDXRef-Package-AXWJRGGBQLIYU626",
+    "SPDXRef-Package-UYZHRJRXCIH4TVVY",
+    "SPDXRef-Package-5REAJ2DEDDHWKOY7",
+    "SPDXRef-Package-JBBW2CFRSQQKZ4DR",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-S3BCZCVWOY2WXU7I",
+    "SPDXRef-Package-LNNHNXKEFPI27ND2",
+    "SPDXRef-Package-MDSACNTOIDVRZJFR",
+    "SPDXRef-Package-NJCZMDY7D74CG5PQ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/runtime_holds.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5REAJ2DEDDHWKOY7",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AXWJRGGBQLIYU626",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JBBW2CFRSQQKZ4DR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LNNHNXKEFPI27ND2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MDSACNTOIDVRZJFR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NJCZMDY7D74CG5PQ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-S3BCZCVWOY2WXU7I",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UYZHRJRXCIH4TVVY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/unlinked_neighbour.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-gt.so?file-sha256=0ff7ce6af16c600de139a14493b357375ffa9ef01f4da53ad12217cabd418d95",
+    "pkg:generic/libwaybill-fixture-p.so.1?file-sha256=3c088b71623a8bda039bc7d5734f1e244cb03f16d01064a227d6aa7055a69498",
+    "pkg:generic/waybill-fixture-u-test?file-sha256=dc741b6616aff13e1714036a56526f75ea7ed7e4657fbb48fd152f40895df75b"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/unlinked_neighbour.spdx.json": {
+   "components": [
+    "SPDXRef-Package-X7ZB34CGII6FEBJL",
+    "SPDXRef-Package-GUJURZDXW5NMHDFD",
+    "SPDXRef-Package-5GMHZEXU6BEF53DJ"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_payload_scope/unlinked_neighbour.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5GMHZEXU6BEF53DJ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUJURZDXW5NMHDFD",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X7ZB34CGII6FEBJL"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/control.cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture.so.1?file-sha256=b976884d7ac411a5ab4005deeff27bdde3562ef318d14306da6d9e8351e32538",
+    "pkg:generic/waybill-fixture-app?file-sha256=a853c7372b0ce9120807046cfce365b675a6e4f6d2cbf7fadd62e51c6fb998d8"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/control.spdx.json": {
+   "components": [
+    "SPDXRef-Package-XBD4TJMF4G7XLXCE",
+    "SPDXRef-Package-7LK5ZQJ6BST6YDJI"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/control.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7LK5ZQJ6BST6YDJI",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XBD4TJMF4G7XLXCE"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/frameworks.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-bench?file-sha256=53c9eb32606df5d3830cfa8f3cfd600305b4af941aee25ca33954167287c2637",
+    "pkg:generic/waybill-fixture-catch2?file-sha256=bfe726c8d2ee21b33c97b7e285fd3a59696ad7b1ef06c7b456ab94ae746b0e5c",
+    "pkg:generic/waybill-fixture-glib-unit?file-sha256=786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b",
+    "pkg:generic/waybill-fixture-gtest-main?file-sha256=d6469d2da97580bc605f1985996dfbe64b390860149f36a2224459bb020054e1",
+    "pkg:generic/waybill-fixture-gtest-shared?file-sha256=819fd30c759a909bec1d6655b4e8e1ef49654e52898b110faf609a08cc41ce30",
+    "pkg:generic/waybill-fixture-gtest-static?file-sha256=7f31b262a6c044c2433b75cfcaf73d2c64b90534ed9b9be253e60f41f601b8fb",
+    "pkg:generic/waybill-fixture-gtest-stripped?file-sha256=3cb0f101779574dd33e7d3115ab1932547edd014ceda8e3ef05cd9de5aace09c"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/frameworks.spdx.json": {
+   "components": [
+    "SPDXRef-Package-7XMK7AJSV5KNBMQ5",
+    "SPDXRef-Package-PUEJ2RWTJBLPGA27",
+    "SPDXRef-Package-E7AYJBQEE7CKOXEE",
+    "SPDXRef-Package-LKWNR3LEPMIDB4ME",
+    "SPDXRef-Package-EWX3INDLBAZI6GM5",
+    "SPDXRef-Package-4ZK6W4EA7LYC24VS",
+    "SPDXRef-Package-677L7ZAUIXJFPI2I"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/frameworks.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4ZK6W4EA7LYC24VS",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-677L7ZAUIXJFPI2I",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7XMK7AJSV5KNBMQ5",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-E7AYJBQEE7CKOXEE",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EWX3INDLBAZI6GM5",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LKWNR3LEPMIDB4ME",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PUEJ2RWTJBLPGA27"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/products.cdx.json": {
+   "components": [
+    "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+    "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+    "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+    "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/products.spdx.json": {
+   "components": [
+    "SPDXRef-Package-TUPEJE6NHWPFP3MJ",
+    "SPDXRef-Package-WRQUMV4QQQJXKEEP",
+    "SPDXRef-Package-3JKJT53QDOR6H6Z2",
+    "SPDXRef-Package-2IBKCKF52POSPRWR"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/products.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2IBKCKF52POSPRWR",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3JKJT53QDOR6H6Z2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TUPEJE6NHWPFP3MJ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WRQUMV4QQQJXKEEP"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/selftest.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-tool?file-sha256=439427e0f82a349c440f9d3d9079ffc5c5aac534b3ab8978573b95559bb03247"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/selftest.spdx.json": {
+   "components": [
+    "SPDXRef-Package-GXF34QSIBHPHQ5LY"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/test_runner_evidence/selftest.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GXF34QSIBHPHQ5LY"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/version_string_boundary/b1-golden/cdx.json": {
+   "components": [
+    "pkg:generic/libwaybill-fixture-bundle.so.1?file-sha256=204b2de962fa7ab8d36d68188f0e4c75b50084ccb9df4cbe076f64f5d67d2e38"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/version_string_boundary/b1-golden/spdx-2.3.json": {
+   "components": [
+    "SPDXRef-Package-GAAMCY4ZZTUQSVZM"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/version_string_boundary/b1-golden/spdx-3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GAAMCY4ZZTUQSVZM"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/control.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-plain?file-sha256=1c06644755b6f62311b881179e38d977f3bfcd9d3e4802c685c949d353d423db"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/control.spdx.json": {
+   "components": [
+    "SPDXRef-Package-UEYVOTULSZLZZMP4"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/control.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UEYVOTULSZLZZMP4"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_bare.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-alpm?file-sha256=0ba6674d56c0ea8a9e58b3790b45541e713bcb865e6bba397f04b25e710fdbb9",
+    "pkg:generic/waybill-fixture-apk?file-sha256=98d50a07c752f85b0dfb3e7c0da8a15d15c9fa4093264847b17ebd8edf9ed5d4",
+    "pkg:generic/waybill-fixture-distro-only?file-sha256=31b09eda04d89260f7c8f647fbb432c09ed00561a7573f51c9c6ed057d9d2191",
+    "pkg:generic/waybill-fixture-neither?file-sha256=7d4b7e17b36b859569f61ff3708ab003750d8e9cc0731e116224ef806d7d9e88",
+    "pkg:generic/waybill-fixture-os-and-distro?file-sha256=5e5ebbc92c79aff6216be7e1295e21ecc1ebf2fa337eaa989ec479588d0a707b",
+    "pkg:generic/waybill-fixture-os-only?file-sha256=63041dde14ba8f49a568de6567a6b388cbc019a45648f25979c1d0e840c0b131",
+    "pkg:generic/waybill-fixture-os-version?file-sha256=9f4db51f4c426a2f7d11166b6ab6b016485391d816a7aebc4bdcc2600a1fdf66",
+    "pkg:generic/waybill-fixture-rpm?file-sha256=6b49bdfc9e10ca9315d97704f6f935150d14af01a44c4a3c51596211ab231813",
+    "pkg:generic/waybill-fixture-unknown-type?file-sha256=81e15f02a9d119aef09439b05899b4ad8bb4040ad4d51cc1552795407fb26619"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_bare.spdx.json": {
+   "components": [
+    "SPDXRef-Package-FX4ODMYJKBWTJ4C2",
+    "SPDXRef-Package-VLE2RR7XU7CYNZTB",
+    "SPDXRef-Package-WEQO4HZTD5ADPDFO",
+    "SPDXRef-Package-KNN3WH5LOXNSJ3CW",
+    "SPDXRef-Package-BEKIF7CWXLP67SF3",
+    "SPDXRef-Package-NXJDAA3VVI4F6OBC",
+    "SPDXRef-Package-IVIA5IWELXTIFU4R",
+    "SPDXRef-Package-L23O2CHTWEBCNDVZ",
+    "SPDXRef-Package-VODH5OKKNZAZDWTX"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_bare.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BEKIF7CWXLP67SF3",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FX4ODMYJKBWTJ4C2",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IVIA5IWELXTIFU4R",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KNN3WH5LOXNSJ3CW",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-L23O2CHTWEBCNDVZ",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NXJDAA3VVI4F6OBC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VLE2RR7XU7CYNZTB",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VODH5OKKNZAZDWTX",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WEQO4HZTD5ADPDFO"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_other_os.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-neither?file-sha256=7d4b7e17b36b859569f61ff3708ab003750d8e9cc0731e116224ef806d7d9e88",
+    "pkg:generic/waybill-fixture-os-only?file-sha256=63041dde14ba8f49a568de6567a6b388cbc019a45648f25979c1d0e840c0b131"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_other_os.spdx.json": {
+   "components": [
+    "SPDXRef-Package-KNN3WH5LOXNSJ3CW",
+    "SPDXRef-Package-NXJDAA3VVI4F6OBC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_other_os.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KNN3WH5LOXNSJ3CW",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NXJDAA3VVI4F6OBC"
+   ],
+   "format": "spdx3"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_same_os.cdx.json": {
+   "components": [
+    "pkg:generic/waybill-fixture-distro-only?file-sha256=31b09eda04d89260f7c8f647fbb432c09ed00561a7573f51c9c6ed057d9d2191",
+    "pkg:generic/waybill-fixture-neither?file-sha256=7d4b7e17b36b859569f61ff3708ab003750d8e9cc0731e116224ef806d7d9e88",
+    "pkg:generic/waybill-fixture-os-only?file-sha256=63041dde14ba8f49a568de6567a6b388cbc019a45648f25979c1d0e840c0b131"
+   ],
+   "format": "cdx"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_same_os.spdx.json": {
+   "components": [
+    "SPDXRef-Package-WEQO4HZTD5ADPDFO",
+    "SPDXRef-Package-KNN3WH5LOXNSJ3CW",
+    "SPDXRef-Package-NXJDAA3VVI4F6OBC"
+   ],
+   "format": "spdx23"
+  },
+  "waybill-cli/tests/fixtures/wildcard_pins_note_os/notes_same_os.spdx3.json": {
+   "components": [
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KNN3WH5LOXNSJ3CW",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NXJDAA3VVI4F6OBC",
+    "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WEQO4HZTD5ADPDFO"
+   ],
+   "format": "spdx3"
+  }
+ }
+}

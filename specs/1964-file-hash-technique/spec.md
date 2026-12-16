@@ -14,7 +14,7 @@
 A reader uses that technique to judge how the identity was reached.
 
 **Measured at `03e7381b`** (re-derived at plan time):
-- **Committed fixtures.** All 382 components with a `?file-sha256=` package URL across the 161 CycloneDX documents under `waybill-cli/tests/fixtures` name `manifest-analysis`, and none names anything else.
+- **Committed fixtures.** All 381 components with a `?file-sha256=` package URL across the 160 committed CycloneDX documents under `waybill-cli/tests/fixtures` name `manifest-analysis`, and none names anything else (`measurements/predict.py`). The first count, 382 in 161, included a gitignored failed-test output.
   - By type: 227 `library`, 103 `application`, 52 `file`.
   - All are `waybill:sbom-tier` `analyzed` and carry a `waybill:binary-class`.
   - Source: spec 1963 `measurements/output_audit.py` and `output_audit.txt`.
@@ -93,7 +93,7 @@ A maintainer regenerating the committed documents sees exactly the predicted cha
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of `file-sha256` components in the regenerated committed documents name `hash-comparison`; today 0 of 382 do.
+- **SC-001**: 100% of `file-sha256` components in the regenerated committed documents name `hash-comparison`; today 0 of 381 do.
 - **SC-002**: 0 components identified from a file's contents change technique.
 - **SC-003**: The masked diff over every committed document and corpus golden shows 0 unpredicted differences.
 - **SC-004**: The D1 agreement check passes on every document, and every `file-sha256` component names `hash-comparison` in CycloneDX and `hash-match` in both SPDX formats.

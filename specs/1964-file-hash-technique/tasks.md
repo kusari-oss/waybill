@@ -12,24 +12,24 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-derive research R1–R4 at the branch head, and correct `specs/1964-file-hash-technique/research.md` where a fact has moved:
+- [X] T001 Re-derive research R1–R4 at the branch head, and correct `specs/1964-file-hash-technique/research.md` where a fact has moved:
   - the two callers of `entry_technique` and `PACKAGE_DB_CONFIDENCE`;
   - the builders of `file-sha256` entries;
   - the production readers of `evidence.technique` and `evidence.confidence`;
   - the deduplicator's key and sort;
-  - the counts: CycloneDX 382 components in 161 documents; SPDX 2.3 and SPDX 3, 376 packages in 157 documents each.
+  - the counts: CycloneDX 381 components in 160 documents (382 in 161 counted a gitignored failed-test output); SPDX 2.3 and SPDX 3, 376 packages in 157 documents each.
 
 ## Phase 2: Foundational (blocks the stories)
 
-- [ ] T002 Write `specs/1964-file-hash-technique/measurements/predict.py` (Python standard library, `-I -B`, run from the repository root). It reads every JSON file under `waybill-cli/tests/fixtures` at the base commit (`git show 03e7381b:<path>`) and writes `measurements/predicted.json`. For each file it lists the components predicted to change:
+- [X] T002 Write `specs/1964-file-hash-technique/measurements/predict.py` (Python standard library, `-I -B`, run from the repository root). It reads every JSON file under `waybill-cli/tests/fixtures` at the base commit (`git show 03e7381b:<path>`) and writes `measurements/predicted.json`. For each file it lists the components predicted to change:
   - **CycloneDX:** every component, walked recursively through nested `components`, whose `purl` contains `file-sha256=`. The fields are `evidence.identity[0].confidence`, `methods[0].technique` and `methods[0].confidence`, going from `manifest-analysis`/0.85 to `hash-comparison`/1.0.
   - **SPDX 2.3:** every package with a `file-sha256` package URL in `externalRefs`. The field is its `evidence.identity` annotation's `technique`/`confidence`, from `package-database`/0.85 to `hash-match`/1.0.
   - **SPDX 3:** every `software_Package` with a `file-sha256` `software_packageUrl`. The field is the `Annotation` whose subject is that package and whose statement is `evidence.identity`.
   - **No change:** files with no such component get none: cataloger documents and other non-SBOM JSON.
 
-  It also explains the 382/376 and 161/157 gaps, as counts by fixture directory (which documents exist in only one format), and prints totals.
+  It also explains the 381/376 and 160/157 gaps, as counts by fixture directory (which documents exist in only one format), and prints totals.
   - **Known answer first:** the script must reproduce R4's counts on the base. If it doesn't, the script is wrong.
-- [ ] T003 Write `specs/1964-file-hash-technique/measurements/check_diff.py`. For every file `git diff --name-only 03e7381b -- waybill-cli/tests/fixtures` lists, and every file in `predicted.json`, it:
+- [X] T003 Write `specs/1964-file-hash-technique/measurements/check_diff.py`. For every file `git diff --name-only 03e7381b -- waybill-cli/tests/fixtures` lists, and every file in `predicted.json`, it:
   - parses the base and the working copy;
   - **checks every predicted field holds its new value;**
   - masks those fields only, and requires the rest of each document to be equal;
@@ -49,7 +49,7 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
 
 **Independent test**: `cargo nextest run --test file_hash_technique` passes, and each case's assertion fails when T004's rule is reverted (mutation, T016).
 
-- [ ] T004 [US1] In `waybill-cli/src/scan_fs/mod.rs`, add the rule beside `entry_technique`.
+- [X] T004 [US1] In `waybill-cli/src/scan_fs/mod.rs`, add the rule beside `entry_technique`.
   - **The functions:** `pub(crate) fn entry_evidence(entry: &package_db::PackageDbEntry) -> (ResolutionTechnique, f64)`.
     - It returns `(ResolutionTechnique::HashMatch, 1.0)` when `entry.purl.as_str().contains("?file-sha256=")`, checked first.
     - Otherwise it returns `(entry_technique's current rule, PACKAGE_DB_CONFIDENCE)`.
@@ -58,18 +58,18 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
     - why `?file-sha256=`: the codebase's marker for a file-level component, as in `installed_lib/contain.rs` and `generate/bsi.rs`;
     - why it goes first: the identity is the hash itself.
   - **Census note:** this changes spec 1646's DEBUG census line for a Go binary's file-level entry (`detected-go`) from `package-database` to `hash-match`. No test asserts it (`tests/binary_kind_technique.rs` K5 checks only that `detected-go` entries are not `pkg:golang/`). Record it in `research.md` R2.
-- [ ] T005 [US1] Use `entry_evidence` at both conversion sites:
+- [X] T005 [US1] Use `entry_evidence` at both conversion sites:
   - `waybill-cli/src/scan_fs/mod.rs`, around line 1187: `technique` and `confidence` from one call;
   - `waybill-cli/src/scan_fs/package_db/nix/closure/contents.rs` `component_from_entry`, around line 469, the mirror its test pins field by field.
 
   `PACKAGE_DB_CONFIDENCE` keeps its value and its two uses go through `entry_evidence`.
-- [ ] T006 [P] [US1] Unit tests in `waybill-cli/src/scan_fs/mod.rs`'s test module, under the existing `#[cfg_attr(test, allow(clippy::unwrap_used))]` convention:
+- [X] T006 [P] [US1] Unit tests in `waybill-cli/src/scan_fs/mod.rs`'s test module, under the existing `#[cfg_attr(test, allow(clippy::unwrap_used))]` convention:
   - an entry with `pkg:generic/libwaybill-fixture.so?file-sha256=<64 hex>` gives `(HashMatch, 1.0)`;
   - the same entry with a binary evidence kind (`EmbeddedVersionString`) still gives `(HashMatch, 1.0)`;
   - `pkg:generic/waybill-fixture@1.0` with `EmbeddedVersionString` gives `(BinaryAnalysis, 0.85)`;
   - `pkg:cargo/waybill-fixture@1.0` with no kind gives `(PackageDatabase, 0.85)`;
   - `entry_technique` equals `entry_evidence(..).0` for all four.
-- [ ] T007 [US1] Write `waybill-cli/tests/file_hash_technique.rs`. Its tree is built in a temporary directory with `tests/common` helpers and synthetic `waybill-fixture-*` names:
+- [X] T007 [US1] Write `waybill-cli/tests/file_hash_technique.rs`. Its tree is built in a temporary directory with `tests/common` helpers and synthetic `waybill-fixture-*` names:
   - an ELF shared library with no banner (`installed_lib::elf_shared_lib`);
   - an ELF carrying a known banner, so it yields a banner component (the control). Use `elf_shared_lib(b"waybill-fixture-leading\0expat_2.7.5\0")`: `tests/version_string_boundary.rs` builds the same bytes and its b1 golden shows `pkg:generic/expat@2.7.5` with `binary-analysis`;
   - a static library (`!<arch>` bytes as `shipped_binaries_complete.rs::static_lib` builds them);
@@ -80,10 +80,10 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
   - **`s1964_file_level_components_are_hash_comparison`:** every CycloneDX component whose `purl` contains `file-sha256=` has `evidence.identity[0]` = `{confidence: 1.0, field: "purl", methods: [{technique: "hash-comparison", confidence: 1.0}]}`. The test counts them and requires at least one for each kind: ELF, Mach-O, PE, static library, archive and archive member.
   - **`s1964_spdx_d1_is_hash_match`:** in SPDX 2.3 and SPDX 3, the D1 annotation of each of those packages is `{"technique": "hash-match", "confidence": 1.0}`.
   - **`s1964_contents_identified_components_keep_their_technique`:** the banner component keeps `binary-analysis` at 0.85 in all three formats.
-  - **`s1964_file_tier_unchanged`** (`#[cfg(unix)]`): run with `--file-inventory=all` on a tree holding an executable shell script (`#!/bin/sh`, mode 0755). The file tier's allowlist has no plain text files (spec 1960). Assert first that the script's component exists, then that it keeps `hash-comparison` at 1.0 and has no package URL.
+  - **`s1964_file_tier_unchanged`** (`#[cfg(unix)]`): run with the default `--file-inventory` (`orphan`, which lists a file no other component covers; there is no `all` mode) on a tree holding an executable shell script (`#!/bin/sh`, mode 0755). The file tier's allowlist has no plain text files (spec 1960). Assert first that the script's component exists, then that it keeps `hash-comparison` at 1.0 and has no package URL.
   - **`s1964_cyclonedx_1_7_matches`:** the same tree scanned with `--cyclonedx-version 1.7` gives the same identity entries, and validates with `cdx17_validator`. The 1.6 document validates with the 1.6 validator (`tests/common/cdx_schema.rs`).
   - **`s1964_imported_file_level_entry_follows_the_rule`:** import a cataloger document (`--import-catalogers`) with one entry whose `purl` is `pkg:generic/waybill-fixture-imported?file-sha256=<64 hex>`. Build it with `tests/imported_documents.rs`'s entry and document shape: `schema` `waybill-cataloger-document/v1`, status `ran`. Its component names `hash-comparison` at 1.0 (spec Edge Cases).
-- [ ] T008 [US1] Update catalog row D1 in `docs/reference/sbom-format-mapping.md`: after the sentence on `manifest-analysis`, add that a file-level component, named by its own hash (`?file-sha256=`), is `hash-comparison` at 1.0, as the file tier's components are (spec 1964). Check that the parity catalog parser still reads the row: `cargo nextest run --lib parity`.
+- [X] T008 [US1] Update catalog row D1 in `docs/reference/sbom-format-mapping.md`: after the sentence on `manifest-analysis`, add that a file-level component, named by its own hash (`?file-sha256=`), is `hash-comparison` at 1.0, as the file tier's components are (spec 1964). Check that the parity catalog parser still reads the row: `cargo nextest run --lib parity`.
 
 **Checkpoint**: T006 and T007 pass. A scan of one Homebrew `libcrypto.3.dylib` (spec 1963 `output_shapes.sh`'s input) shows the file component at `hash-comparison`/1.0 and `openssl@3.6.5` still at `binary-analysis`.
 
@@ -93,11 +93,11 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
 
 **Independent test**: `check_diff.py` reports 0 mismatches, and its three controls fire.
 
-- [ ] T009 [US2] Find, from `predicted.json`, every fixture directory with a predicted change, and map each to its test file and update variable. Search `waybill-cli/tests/*.rs` for the directory name and its `WAYBILL_UPDATE_*` variable, and record the table in `measurements/suites.md`.
+- [X] T009 [US2] Find, from `predicted.json`, every fixture directory with a predicted change, and map each to its test file and update variable. Search `waybill-cli/tests/*.rs` for the directory name and its `WAYBILL_UPDATE_*` variable, and record the table in `measurements/suites.md`.
   - **Expected:** about 30 directories (research R4).
   - **The public-corpus goldens:** `waybill-cli/tests/fixtures/public_corpus/` are **never regenerated locally** (spec 840's rule zero, `docs/development/refreshing-corpus-goldens.md`; one corpus golden is Linux-only). They are refreshed by dispatching `public-corpus.yml` with `regen_goldens: true`, which uploads the refreshed tree as an artifact (T014). Record that here.
-- [ ] T010 [US2] Regenerate each suite with its variable, one suite at a time, with `cargo nextest run --test <suite> --no-fail-fast --color never`. Then re-run each suite without the variable, and confirm it passes. Leave `public_corpus` alone: T014 refreshes it through CI.
-- [ ] T011 [US2] Run `python3 -I -B specs/1964-file-hash-technique/measurements/check_diff.py --self-test`, then without `--self-test` (`public_corpus` excepted until T014 refreshes it).
+- [X] T010 [US2] Regenerate each suite with its variable, one suite at a time, with `cargo nextest run --test <suite> --no-fail-fast --color never`. Then re-run each suite without the variable, and confirm it passes. Leave `public_corpus` alone: T014 refreshes it through CI.
+- [X] T011 [US2] Run `python3 -I -B specs/1964-file-hash-technique/measurements/check_diff.py --self-test`, then without `--self-test` (`public_corpus` excepted until T014 refreshes it).
   - **Expected:** the controls fire, and 0 mismatches.
   - **Any mismatch is a finding.** Explain it in `measurements/diff.md` before going on. If it is a merge outcome, research R3's prediction was wrong; correct R3 and the spec's FR-004 statement.
 

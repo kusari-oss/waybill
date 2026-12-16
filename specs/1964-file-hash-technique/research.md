@@ -32,6 +32,8 @@ Production readers (`grep -rn "evidence.technique\|evidence.confidence\|effectiv
   - `also` is recorded only when one side is binary-side.
 - **Nothing compares a confidence to a value,** and `PACKAGE_DB_CONFIDENCE` has no other user (measured with `grep`).
 - **D1 parity is `PresenceOnly`** (`parity/extractors/mod.rs:966`), so the new values cannot fail it.
+- **Spec 1646's DEBUG census** (`census_entry_technique`, target `waybill::version_census`) reports a Go binary's file-level entry as `detected-go` with its technique. That technique becomes `hash-match`. No test asserts it: `tests/binary_kind_technique.rs` K5 checks only that `detected-go` entries are not `pkg:golang/` (read). The census now reports the technique the component gets, through `entry_technique` = `entry_evidence(..).0`.
+- **The Nix closure mirror** (`closure/contents.rs::component_from_entry`) only converts modules recovered from a binary (cargo-auditable, Go BuildInfo), never a `file-sha256` entry, so its rule cannot change a document. It uses `entry_evidence` so the two cannot drift, and its field-by-field test now compares technique and confidence too.
 
 ## R3. Can a merge change? (read; verified by the masked diff)
 
@@ -47,9 +49,9 @@ Production readers (`grep -rn "evidence.technique\|evidence.confidence\|effectiv
 
 ## R4. The documents that change (measured)
 
-- **CycloneDX:** 382 file-level components in 161 documents under `waybill-cli/tests/fixtures` say `manifest-analysis` at 0.85 (spec 1963 `output_audit.txt`).
+- **CycloneDX:** 381 file-level components in 160 committed documents under `waybill-cli/tests/fixtures` say `manifest-analysis` at 0.85 (`predict.py`, reading the tracked files at the base). Spec 1963's `output_audit.txt` said 382 in 161: it globbed the working tree, which held a gitignored failed-test output, `pkg_alias_binding/image-baz.cdx.actual.json`.
 - **SPDX:** 376 file-level packages in 157 SPDX 2.3 documents, and 376 in 157 SPDX 3 documents, have a D1 annotation saying `package-database` at 0.85. This was measured by walking each document's packages, or `@graph`, for a `file-sha256` package URL and its `evidence.identity` annotation.
-- **The gap** between 382 and 376, and between 161 and 157, is explained at the prediction task: CycloneDX-only suites, or nested components counted twice.
+- **The gap** (381 against 376 components, 160 against 157 documents) is three suites that commit CycloneDX only: `catalog_facts`, `cataloger_errors` and `pkg_alias_binding`. They hold the other 5 components (`predict.py`).
 - **Owning suites:** 479 JSON files under the fixtures contain `file-sha256=`, in 30 fixture directories. The largest are `binary_hashes_version_files` (63), `llvm_runtime_ownership` (51), `file_tier_archive_catalogers` (48), `shipped_binaries_complete` (36) and `binary_tier_cataloger` (36). `public_corpus` holds 5.
   - Not all of them change. Cataloger documents (spec 1957) carry entries, which have no technique.
   - The per-file prediction separates them.

@@ -6,12 +6,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -68,12 +68,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -130,12 +130,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -192,12 +192,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -263,12 +263,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -325,12 +325,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -394,12 +394,12 @@
           "evidence": {
             "identity": [
               {
-                "confidence": 0.85,
+                "confidence": 1.0,
                 "field": "purl",
                 "methods": [
                   {
-                    "confidence": 0.85,
-                    "technique": "manifest-analysis"
+                    "confidence": 1.0,
+                    "technique": "hash-comparison"
                   }
                 ]
               }
@@ -504,12 +504,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }
@@ -575,12 +575,12 @@
       "evidence": {
         "identity": [
           {
-            "confidence": 0.85,
+            "confidence": 1.0,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "confidence": 1.0,
+                "technique": "hash-comparison"
               }
             ]
           }

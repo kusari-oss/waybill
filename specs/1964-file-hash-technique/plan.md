@@ -37,7 +37,7 @@ The goldens are predicted per file before they are regenerated, then checked wit
 - the corpus run is dispatched with the PR, since corpus goldens hold file-level components.
 
 **Scale/Scope**:
-- 382 CycloneDX file-level components in 161 documents;
+- 381 CycloneDX file-level components in 160 documents;
 - 376 SPDX packages in 157 documents of each SPDX version;
 - 30 fixture directories, including 5 corpus goldens (research R4).
 
