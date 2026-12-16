@@ -654,6 +654,13 @@ pub fn elf_with_symtab(e_type: u16, rodata: &[u8], defined: &[&str], undefined: 
     elf_with_tables(e_type, rodata, None, (defined, undefined))
 }
 
+/// Spec 1965: like [`elf_with_symtab`], but `local` are local functions
+/// (`STB_LOCAL`), the binding of a C `static` function: defined, and never
+/// a library's API.
+pub fn elf_with_local_symtab(e_type: u16, rodata: &[u8], local: &[&str]) -> Vec<u8> {
+    elf_with_tables_info(e_type, rodata, None, (local, &[]), 0x02)
+}
+
 /// Spec 1647: like [`elf_with_symtab`], plus a `.dynsym` (with `.dynstr`)
 /// when `dynsym` is `Some((defined, undefined))`.
 pub fn elf_with_tables(
@@ -662,8 +669,20 @@ pub fn elf_with_tables(
     dynsym: Option<(&[&str], &[&str])>,
     symtab: (&[&str], &[&str]),
 ) -> Vec<u8> {
+    elf_with_tables_info(e_type, rodata, dynsym, symtab, 0x12)
+}
+
+/// [`elf_with_tables`], with `.symtab`'s entries given `st_info`
+/// (`0x12`, `STB_GLOBAL << 4 | STT_FUNC`; `0x02`, local).
+fn elf_with_tables_info(
+    e_type: u16,
+    rodata: &[u8],
+    dynsym: Option<(&[&str], &[&str])>,
+    symtab: (&[&str], &[&str]),
+    symtab_info: u8,
+) -> Vec<u8> {
     // One symbol table and its string table, the null symbol first.
-    fn table(defined: &[&str], undefined: &[&str]) -> (Vec<u8>, Vec<u8>) {
+    fn table(defined: &[&str], undefined: &[&str], info: u8) -> (Vec<u8>, Vec<u8>) {
         let mut strs = vec![0u8];
         let mut syms = vec![0u8; 24];
         for (names, shndx) in [(defined, 1u16), (undefined, 0u16)] {
@@ -672,7 +691,7 @@ pub fn elf_with_tables(
                 strs.extend_from_slice(n.as_bytes());
                 strs.push(0);
                 syms.extend_from_slice(&st_name.to_le_bytes());
-                syms.push(0x12); // STB_GLOBAL << 4 | STT_FUNC
+                syms.push(info);
                 syms.push(0);
                 syms.extend_from_slice(&shndx.to_le_bytes());
                 syms.extend_from_slice(&0u64.to_le_bytes());
@@ -693,8 +712,10 @@ pub fn elf_with_tables(
     let n_dyn = dynsym.map(|_| (name(".dynsym"), name(".dynstr")));
     let (n_symtab, n_strtab, n_shstr) = (name(".symtab"), name(".strtab"), name(".shstrtab"));
 
-    let dyn_tables = dynsym.map(|(d, u)| table(d, u));
-    let (symtab_bytes, strtab_bytes) = table(symtab.0, symtab.1);
+    let dyn_tables = dynsym.map(|(d, u)| table(d, u, 0x12));
+    let (symtab_bytes, strtab_bytes) = table(symtab.0, symtab.1, symtab_info);
+    // sh_info: the first non-local entry's index.
+    let first_global = if symtab_info >> 4 == 0 { (symtab.0.len() + symtab.1.len() + 1) as u32 } else { 1 };
 
     let align8 = |v: usize| (v + 7) & !7;
     let rodata_off = 64usize;
@@ -762,9 +783,9 @@ pub fn elf_with_tables(
     } else {
         2
     };
-    // SHT_SYMTAB, link .strtab (the next section), sh_info 1: every entry
-    // after the null symbol is global.
-    sh(n_symtab, 2, 0, symtab_off, symtab_bytes.len(), symtab_idx + 1, 1, 24);
+    // SHT_SYMTAB, link .strtab (the next section), sh_info the first
+    // non-local entry (1 when every entry after the null symbol is global).
+    sh(n_symtab, 2, 0, symtab_off, symtab_bytes.len(), symtab_idx + 1, first_global, 24);
     sh(n_strtab, 3, 0, strtab_off, strtab_bytes.len(), 0, 0, 0);
     sh(n_shstr, 3, 0, shstr_off, shstrtab.len(), 0, 0, 0);
     f

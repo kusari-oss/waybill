@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use common::installed_lib::{
-    components, elf_shared_lib, elf_shared_lib_with_dynsym, elf_with_symtab, macho_dylib_with_symbols,
+    components, elf_shared_lib, elf_shared_lib_with_dynsym, elf_with_local_symtab, elf_with_symtab, macho_dylib_with_symbols,
     pe_dll_with_exports, prop, scan_with, source_files, Docs,
 };
 use serde_json::{json, Value};
@@ -329,4 +329,19 @@ fn s1965_census_records_under_installed_names_join() {
         }
         assert_eq!(prop(by(&rec), "waybill:record-declared-name"), None, "{slug}: not renamed");
     }
+}
+
+/// `.symtab` counts global and weak definitions only (FR-007): a static
+/// function (local) or an import (undefined) of a library's API is not the
+/// library. The control is the same set as global definitions.
+#[test]
+fn s1965_us1_symtab_counts_only_global_definitions() {
+    let set = set_of("zlib", "libz");
+    let rodata = b"\0waybill-fixture\0";
+    let (_a, global) = scan(&[("bin/waybill-fixture-z", elf_with_symtab(ET_EXEC, rodata, &refs(&set), &[]))]);
+    assert!(identified(&global, "zlib", "waybill-fixture-z"), "CONTROL: global definitions identify zlib");
+    let (_b, local) = scan(&[("bin/waybill-fixture-z", elf_with_local_symtab(ET_EXEC, rodata, &refs(&set)))]);
+    assert!(!identified(&local, "zlib", "waybill-fixture-z"), "local symbols are not counted");
+    let (_c, undefined) = scan(&[("bin/waybill-fixture-z", elf_with_symtab(ET_EXEC, rodata, &[], &refs(&set)))]);
+    assert!(!identified(&undefined, "zlib", "waybill-fixture-z"), "undefined symbols are not counted");
 }
