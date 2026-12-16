@@ -35,7 +35,7 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
   - **Known answer first:** it must reproduce `measurements/own-sets/margins.md` at C. That is 64 of 64 held-out builds narrowed, and 13 of 88 out-of-sample files reaching exactly the entry listed. A mismatch means the script is wrong.
 - [ ] T006 [P] Write `specs/1965-fingerprint-symbol-engine/measurements/check_diff.py`.
   - **What it compares:** every tracked fixture JSON at the base (`git archive 2f1e01b7`) with the working copy. It reports any changed file and any difference inside one.
-  - **Prediction:** no committed document changes (research R12), so it masks nothing, except documents whose expected change T042 records.
+  - **Prediction:** no committed document changes (research R12), so it masks nothing, except documents whose expected change T037 or T041 records.
   - **Controls (`--self-test`):** a changed component name in a copy is reported; a changed unrelated file is reported.
 
 ## Phase 2: Foundational (blocks every story)
