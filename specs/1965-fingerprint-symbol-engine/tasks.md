@@ -14,16 +14,16 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the corpus change at C from git objects in this session's own clone (`~/Projects/waybill-fingerprints-waybill`), and record C and the checks in `specs/1965-fingerprint-symbol-engine/research.md` R2:
+- [X] T001 Confirm the corpus change at C from git objects in this session's own clone (`~/Projects/waybill-fingerprints-waybill`), and record C and the checks in `specs/1965-fingerprint-symbol-engine/research.md` R2:
   - `symbols/index.json` is version 1 and lists exactly the 24 files;
   - the 11 symbols-only files carry the `names` in `contracts/corpus-symbols.md`;
   - `libraries/curl.json` names are `["curl", "libcurl"]`;
   - every set is unchanged from `ada683a`: same `defined` lists, 31 sets, 1,544 distinct symbols, 0 shared across slugs;
   - `symbols/openssl.json` still has `versions`;
   - **compatibility (FR-005):** a build from before this change (`main` `2f1e01b7`, debug) given C's `libraries/` as `--corpus-source` loads every entry and exits 0. This was already seen on #8's `libraries/`; repeat it at C and record it.
-- [ ] T002 Extend `scripts/refresh-identity-snapshot.sh` and `scripts/check-identity-snapshot.sh` to copy and compare `symbols/` as they do `libraries/`, so a file added, missing or different in either directory fails the check. Add cases for `symbols/` to `waybill-cli/tests/identity_snapshot_check.rs`.
-- [ ] T003 Run `scripts/refresh-identity-snapshot.sh C`. Commit `waybill-cli/src/scan_fs/binary/identity/snapshot/` (`snapshot.json`, `libraries/`, `symbols/`). Run `bash scripts/check-identity-snapshot.sh` and confirm it passes. `build.rs` does not embed `symbols/` yet, so documents are unchanged except curl's names.
-- [ ] T004 [P] Curated parity (FR-009, SC-002), before anything is deleted.
+- [X] T002 Extend `scripts/refresh-identity-snapshot.sh` and `scripts/check-identity-snapshot.sh` to copy and compare `symbols/` as they do `libraries/`, so a file added, missing or different in either directory fails the check. Add cases for `symbols/` to `waybill-cli/tests/identity_snapshot_check.rs`.
+- [X] T003 Run `scripts/refresh-identity-snapshot.sh C`. Commit `waybill-cli/src/scan_fs/binary/identity/snapshot/` (`snapshot.json`, `libraries/`, `symbols/`). Run `bash scripts/check-identity-snapshot.sh` and confirm it passes. `build.rs` does not embed `symbols/` yet, so documents are unchanged except curl's names.
+- [X] T004 [P] Curated parity (FR-009, SC-002), before anything is deleted.
   - **The test:** a temporary unit test `s1965_curated_parity` in `waybill-cli/src/scan_fs/binary/symbol_fingerprint.rs`. It reads `identity/snapshot/symbols/*.json` from the source tree and asserts, for each of the 7 built-in records (except `openssl`, whose shared record is replaced) and the 15 bundled ones, that a curated set exists in the same slug with:
     - the same symbols (sorted);
     - `required` equal to the record's `min_symbols` / `required`;
@@ -131,12 +131,12 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 ## Phase 4: User Story 2 — The other libraries keep being found, and in more places (P1)
 
-**Goal**: the 22 records, now data, find what they find today, plus Mach-O, PE and static code; `curl` not `libcurl`.
+**Goal**: the 21 carried-over records, now data, find what they find today, plus Mach-O, PE and static code; `curl` not `libcurl`.
 
 **Independent test**: `cargo nextest run -p waybill --test fingerprint_symbol_sets -E 'test(us2)' --test bundled_fingerprints --test defined_symbol_fingerprints`.
 
 - [ ] T019 [US2] `fingerprint_symbol_sets.rs`, part US2:
-  - **`s1965_us2_curated_boundaries`:** for each of the 22 curated libraries, an ELF defining exactly `required` of its set is identified, and one defining `required − 1` is not. Today's thresholds are kept (SC-002).
+  - **`s1965_us2_curated_boundaries`:** for each of the 21 carried-over records (`measurements/curated_parity.md`), an ELF defining exactly `required` of its set is identified, and one defining `required − 1` is not. Today's thresholds are kept (SC-002).
   - **`s1965_us2_bundled_in_macho_and_pe`:** a Mach-O and a PE defining expat's set are identified as `pkg:generic/expat` (new in this slice).
   - **`s1965_us2_static_zlib`:** an `ET_EXEC` whose `.symtab` alone defines zlib's set is identified.
   - **`s1965_us2_curl`:** an ELF defining the `libcurl` set gives `pkg:generic/curl`, never `pkg:generic/libcurl`. The same file also carrying curl's banner gives one component, `pkg:generic/curl@<version>`, with C283 (Decision 8).

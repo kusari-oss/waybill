@@ -11,7 +11,7 @@ waybill stops carrying fingerprint records in its code. The identity corpus (spe
 - **The matching:** every binary is matched against every set on the symbols it defines, `.symtab` global and weak definitions included.
 - **Results:**
   - OpenSSL, LibreSSL and BoringSSL are told apart by their own sets;
-  - the 22 other records find what they find today, and also find the same libraries in Mach-O, PE and static code;
+  - the 21 other records find what they find today, and also find the same libraries in Mach-O, PE and static code;
   - `libcurl` is `curl`.
 - **Retired:**
   - milestone 110's version-2 code and milestone 109's CMake attribution;
@@ -72,7 +72,7 @@ specs/1965-fingerprint-symbol-engine/
 │   ├── corpus-symbols.md       # the corpus format read, and the corpus change made first
 │   └── cli-deprecations.md     # the old flags and commands
 ├── measurements/
-│   ├── curated_parity.md       # the 22 records against the corpus sets, before deletion
+│   ├── curated_parity.md       # the 21 carried-over records against the corpus sets, before deletion
 │   ├── symtab-cost.md          # R5, both arms, N ≥ 3, ELF root and the SDK
 │   ├── predict_census.py       # per census file: the libraries its symbols reach
 │   ├── census.md               # main against the branch on the census roots

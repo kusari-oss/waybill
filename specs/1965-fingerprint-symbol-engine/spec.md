@@ -66,7 +66,7 @@ A scan of a tree holding an OpenSSL, a LibreSSL or a BoringSSL library, or a pro
 
 ### User Story 2 - The other libraries keep being found, and in more places (Priority: P1)
 
-The 22 other records, now data in the corpus, find what they find today. They also find the same libraries in Mach-O and PE files and in statically linked code, which the records could not see before.
+The 21 other records, now data in the corpus, find what they find today. They also find the same libraries in Mach-O and PE files and in statically linked code, which the records could not see before.
 
 **Why this priority**: moving the records must not lose an identification, and the measured gains (design section 8) are the point of the model.
 
@@ -74,7 +74,7 @@ The 22 other records, now data in the corpus, find what they find today. They al
 
 **Acceptance Scenarios**:
 
-1. **Given** any file today's 22 records match, **When** it is scanned after the move, **Then** the same library is identified.
+1. **Given** any file today's 21 carried-over records match (OpenSSL's shared record is replaced, User Story 1), **When** it is scanned after the move, **Then** the same library is identified.
 2. **Given** a Mach-O or PE file defining a bundled library's symbols, **When** it is scanned, **Then** that library is identified (today it is not).
 3. **Given** a statically linked ELF program whose full symbol table defines a library's set, **When** it is scanned, **Then** that library is identified.
 4. **Given** a file defining curl's symbols, **When** it is scanned, **Then** the identification is named `curl`, not `libcurl`.
@@ -138,7 +138,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 **Matching**
 - **FR-007**: A file MUST count as a candidate for a library when it defines at least `min_share` of one of the library's sets. Only symbols the file *defines* count: ELF dynamic definitions, ELF full-symbol-table global and weak definitions, Mach-O defined globals, and PE exports.
 - **FR-008**: Each library whose own set a file reaches MUST be identified on that file, one component each, as today (Decision 7). A file reaching two libraries' sets yields both.
-- **FR-009**: Each of today's 22 curated records MUST identify exactly the files it identifies today, measured on synthetic fixtures for every record before the derived sets are added.
+- **FR-009**: Each of today's 21 records that is carried over (the 22 built-in and bundled ones but OpenSSL's shared record, which the own sets replace) MUST identify exactly the files it identifies today, measured on synthetic fixtures for every record before the derived sets are added.
 - **FR-010**: Reading ELF full symbol tables MUST be measured on the TheRock SDK (through the fixture repository's workflows) and on a local root of ELF files that have a `.symtab` and no package database (a Homebrew Cellar is Mach-O, which has none), with the number of files whose `.symtab` was read reported as a positive control, by phase and over at least three runs, and gated if that cost is not acceptable.
 
 **Identities**
@@ -165,7 +165,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 ### Measurable Outcomes
 
 - **SC-001**: On the census roots, 0 LibreSSL files are identified as OpenSSL (today: LibreSSL's two tools are), and the OpenSSL, LibreSSL and BoringSSL library files the census lists are identified as their own fork.
-- **SC-002**: For each of today's 22 curated records, the synthetic files it matches today are matched by the corpus data after the move: 22 of 22.
+- **SC-002**: For each of today's 21 carried-over records, the synthetic files it matches today are matched by the corpus data after the move: 21 of 21 (`measurements/curated_parity.md`).
 - **SC-003**: The Mach-O, PE and static-code identifications design section 8 predicts appear on the census roots, and every other difference against a scan with today's waybill is explained.
 - **SC-004**: 0 symbol sets remain in waybill's Rust code (the pinned snapshot's JSON is corpus data), and 0 files under milestone 110's version-2 module remain, apart from what FR-013 keeps.
 - **SC-005**: Each deprecated flag and command prints exactly 1 warning, and each alias's documents are byte-identical to its replacement's.

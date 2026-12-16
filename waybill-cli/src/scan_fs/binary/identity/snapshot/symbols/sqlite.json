@@ -1,0 +1,50 @@
+{
+ "slug": "sqlite",
+ "symbols": [
+  {
+   "file": "libsqlite3",
+   "defined": [
+    "sqlite3_bind_int",
+    "sqlite3_close",
+    "sqlite3_column_text",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_libversion",
+    "sqlite3_open",
+    "sqlite3_prepare_v2",
+    "sqlite3_step"
+   ],
+   "min_share": 0.8,
+   "curated": {
+    "record": "built-in sqlite",
+    "waybill_file": "symbol_fingerprint.rs",
+    "waybill_file_sha256": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248",
+    "required": 8
+   },
+   "builds": [
+    {
+     "version": "3.45.1",
+     "package": "usr-lib libsqlite3-0 3.45.1-1ubuntu2.11",
+     "sha256": "cd3e4e63e95dad04bbfb8e4ad5cc632eda97a8ed61bef8ab7fb945a5bf3e722a",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "3.46.1",
+     "package": "postgres16 libsqlite3-0 3.46.1-7+deb13u1",
+     "sha256": "14c4418a06c5c2e30f5fb57bc8add93762236ae17898c6708984cf15e680ca71",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "3.54.1",
+     "package": "brew-cellar sqlite 3.54.1",
+     "sha256": "1538f42ab02c830fc4f6e04941b639b7267e254eaa426619b12f449c4feb9f49",
+     "format": "macho",
+     "identity": "keg"
+    }
+   ]
+  }
+ ]
+}

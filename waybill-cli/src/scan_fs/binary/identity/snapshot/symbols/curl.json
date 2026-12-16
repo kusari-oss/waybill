@@ -1,0 +1,74 @@
+{
+ "slug": "curl",
+ "symbols": [
+  {
+   "file": "libcurl",
+   "defined": [
+    "curl_easy_cleanup",
+    "curl_easy_getinfo",
+    "curl_easy_init",
+    "curl_easy_perform",
+    "curl_easy_setopt",
+    "curl_global_init",
+    "curl_multi_add_handle",
+    "curl_multi_init",
+    "curl_slist_append",
+    "curl_version"
+   ],
+   "min_share": 0.8,
+   "curated": {
+    "record": "built-in libcurl",
+    "waybill_file": "symbol_fingerprint.rs",
+    "waybill_file_sha256": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248",
+    "required": 8
+   },
+   "builds": [
+    {
+     "version": "8.23.0",
+     "package": "brew-cellar curl 8.23.0",
+     "sha256": "bcbfc17b2963ec227b49fe883293fbf0abf463b892735465d515e11d45afeafb",
+     "format": "macho",
+     "identity": "keg"
+    },
+    {
+     "version": "8.5.0",
+     "package": "usr-lib libcurl4t64 8.5.0-2ubuntu10.16",
+     "sha256": "3e51df20a6b52879ee83a207115a9bc6891092741ce2f5ec791606e6caf859fa",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  },
+  {
+   "file": "libcurl-gnutls",
+   "defined": [
+    "curl_easy_cleanup",
+    "curl_easy_getinfo",
+    "curl_easy_init",
+    "curl_easy_perform",
+    "curl_easy_setopt",
+    "curl_global_init",
+    "curl_multi_add_handle",
+    "curl_multi_init",
+    "curl_slist_append",
+    "curl_version"
+   ],
+   "min_share": 0.8,
+   "curated": {
+    "record": "built-in libcurl",
+    "waybill_file": "symbol_fingerprint.rs",
+    "waybill_file_sha256": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248",
+    "required": 8
+   },
+   "builds": [
+    {
+     "version": "8.5.0",
+     "package": "usr-lib libcurl3t64-gnutls 8.5.0-2ubuntu10.16",
+     "sha256": "83f783be410435ef15c7f0d30de9f0d11f2fc64b9ca0567fb956ab29842214c8",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

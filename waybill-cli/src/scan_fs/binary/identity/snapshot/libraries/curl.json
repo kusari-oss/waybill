@@ -1,7 +1,8 @@
 {
   "slug": "curl",
   "names": [
-    "curl"
+    "curl",
+    "libcurl"
   ],
   "banner": {
     "prefix": "libcurl/",
@@ -13,6 +14,9 @@
       "milestone 004 research R6 (specs/004-rpm-binary-sboms/research.md): curated version-string patterns",
       "spec 1643 (specs/1643-version-string-boundary): boundary class"
     ],
+    "alias_sources": {
+      "libcurl": "curl's libcurl.pc.in (tag curl-8_5_0, commit 7161cb17c01dcff1dc5bf89a18437d9d729f1ecd), https://github.com/curl/curl/blob/curl-8_5_0/libcurl.pc.in: \"Name: libcurl\", the pkg-config module name"
+    },
     "samples": [
       {
         "text": "libcurl/8.5.0",

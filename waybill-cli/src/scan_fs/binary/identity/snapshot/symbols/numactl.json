@@ -1,0 +1,47 @@
+{
+ "slug": "numactl",
+ "names": [
+  "numa"
+ ],
+ "symbols": [
+  {
+   "file": "libnuma",
+   "defined": [
+    "numa_alloc_onnode",
+    "numa_available",
+    "numa_bitmask_alloc",
+    "numa_bitmask_free",
+    "numa_free",
+    "numa_max_node",
+    "numa_node_of_cpu",
+    "numa_node_size64",
+    "numa_num_configured_nodes",
+    "numa_run_on_node",
+    "numa_set_membind",
+    "numa_set_preferred"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled numactl",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "versions.ldscript",
+     "project": "numactl",
+     "sha256": "a0bdca8af8d6180e08559188608f5b7e31c43ab4a61d26fae254549d3dafa64c",
+     "tag": "v2.0.19"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.0.18",
+     "package": "usr-lib libnuma1 2.0.18-1ubuntu0.24.04.1",
+     "sha256": "02d7582c5d391e460e56aa67a414360e3183b968206645b9123f9dc7bff5d009",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

@@ -33,6 +33,13 @@ Measured on `~/Projects/waybill-fingerprints` at `ada683a` with Python (`json`, 
 
 **Decided (Decision 10):** the corpus session makes these additions before the pin (`contracts/corpus-symbols.md`).
 
+**At the pin, C = `f7cf3e7689e12da04d296e4d64a2a32ec61623f3`** (kusari-sandbox/waybill-fingerprints#9, which includes #8). Measured from git objects in this session's own clone (T001):
+- **The index:** `symbols/index.json` is version 1 and lists exactly the 24 files.
+- **Names:** on the 11 symbols-only libraries, equal to `contracts/corpus-symbols.md`; curl's are `["curl", "libcurl"]`.
+- **The sets:** unchanged from `ada683a` (`file`, `defined`, `min_share`): 31 sets, 1,544 distinct symbols, 0 shared across slugs. OpenSSL's `versions` are present.
+- **Size:** `symbols/` is 278,114 bytes.
+- **Compatibility (FR-005):** a build with no source change since `main` `2f1e01b7` was given C's `libraries/` as `--corpus-source` on an empty root. It exited 0, loaded all 18 entries (C332 `overrides` 18, `skipped` none), and logged no WARN or ERROR.
+
 ## R3. Layout and compatibility (decided: Decisions 6 and 10)
 
 - **Layout:** `symbols/index.json` (`{"version": 1, "entries": [{"slug", "path"}]}`, the same shape as `libraries/index.json`) and `symbols/<slug>.json`. waybill decodes the index with the existing `decode::decode_index` and each file with its own `deny_unknown_fields` types.

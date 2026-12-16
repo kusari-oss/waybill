@@ -1,0 +1,38 @@
+{
+ "slug": "libva",
+ "names": [
+  "libva"
+ ],
+ "symbols": [
+  {
+   "file": "libva",
+   "defined": [
+    "vaCreateBuffer",
+    "vaCreateConfig",
+    "vaCreateContext",
+    "vaDestroyBuffer",
+    "vaDestroyConfig",
+    "vaDestroyContext",
+    "vaDestroySurfaces",
+    "vaErrorStr",
+    "vaInitialize",
+    "vaQueryConfigProfiles",
+    "vaTerminate"
+   ],
+   "min_share": 0.5454,
+   "curated": {
+    "record": "bundled libva",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "va/va.h",
+     "project": "libva",
+     "sha256": "7a3da5d93255b82af5128d473854a169cf811b08a6bfad2bf6d1eadcfbc93370",
+     "tag": "2.22.0"
+    }
+   },
+   "builds": []
+  }
+ ]
+}

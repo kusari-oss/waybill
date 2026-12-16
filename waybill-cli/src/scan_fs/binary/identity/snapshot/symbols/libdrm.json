@@ -1,0 +1,47 @@
+{
+ "slug": "libdrm",
+ "names": [
+  "libdrm"
+ ],
+ "symbols": [
+  {
+   "file": "libdrm",
+   "defined": [
+    "drmClose",
+    "drmCommandWriteRead",
+    "drmFreeDevices",
+    "drmFreeVersion",
+    "drmGetDevices2",
+    "drmGetVersion",
+    "drmIoctl",
+    "drmModeFreeResources",
+    "drmModeGetResources",
+    "drmOpen",
+    "drmPrimeFDToHandle",
+    "drmPrimeHandleToFD"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled libdrm",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "core-symbols.txt",
+     "project": "drm",
+     "sha256": "326e75fcc79ecc111f2346d073a84ca75ae2dab2d52ec44d87fa7d72b6b14ade",
+     "tag": "libdrm-2.4.125"
+    }
+   },
+   "builds": [
+    {
+     "version": "2.4.125",
+     "package": "usr-lib libdrm2 2.4.125-1ubuntu0.1~24.04.2",
+     "sha256": "ff39219aa058421e46afd36851342370cd1932d2557eb22f54e129755642bf67",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}

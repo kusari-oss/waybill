@@ -1,0 +1,57 @@
+{
+ "slug": "pcre2",
+ "symbols": [
+  {
+   "file": "libpcre2",
+   "defined": [
+    "pcre2_code_free_8",
+    "pcre2_compile_8",
+    "pcre2_compile_context_create_8",
+    "pcre2_get_ovector_pointer_8",
+    "pcre2_match_8",
+    "pcre2_match_data_create_8",
+    "pcre2_match_data_free_8",
+    "pcre2_set_compile_extra_options_8",
+    "pcre2_substring_get_byname_8",
+    "pcre2_substring_get_bynumber_8"
+   ],
+   "min_share": 0.8,
+   "curated": {
+    "record": "built-in pcre2",
+    "waybill_file": "symbol_fingerprint.rs",
+    "waybill_file_sha256": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248",
+    "required": 8
+   },
+   "builds": [
+    {
+     "version": "10.36",
+     "package": "bullseye libpcre2-8-0 10.36-2+deb11u1",
+     "sha256": "bedb7d14699797f65a30cbfa84f16681ffed436ea98111817b7d3ebbfbca334e",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "10.42",
+     "package": "usr-lib libpcre2-8-0 10.42-4ubuntu2.2",
+     "sha256": "6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "10.46",
+     "package": "postgres16 libpcre2-8-0 10.46-1~deb13u1",
+     "sha256": "8ee551e7f9645d6212c017df0938062ba046608a5378aab7d7c01c47b81a9f50",
+     "format": "elf",
+     "identity": "package"
+    },
+    {
+     "version": "10.49",
+     "package": "brew-cellar pcre2 10.49",
+     "sha256": "c3adcd954967b7e92812831fe12c614a9ca2d12221e897a87ee379df2ac004fd",
+     "format": "macho",
+     "identity": "keg"
+    }
+   ]
+  }
+ ]
+}

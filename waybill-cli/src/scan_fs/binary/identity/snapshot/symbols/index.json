@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "slug": "boringssl",
+      "path": "boringssl.json"
+    },
+    {
+      "slug": "curl",
+      "path": "curl.json"
+    },
+    {
+      "slug": "expat",
+      "path": "expat.json"
+    },
+    {
+      "slug": "gmp",
+      "path": "gmp.json"
+    },
+    {
+      "slug": "gnutls",
+      "path": "gnutls.json"
+    },
+    {
+      "slug": "libblkid",
+      "path": "libblkid.json"
+    },
+    {
+      "slug": "libcap",
+      "path": "libcap.json"
+    },
+    {
+      "slug": "libdrm",
+      "path": "libdrm.json"
+    },
+    {
+      "slug": "libdw",
+      "path": "libdw.json"
+    },
+    {
+      "slug": "libelf",
+      "path": "libelf.json"
+    },
+    {
+      "slug": "liblzma",
+      "path": "liblzma.json"
+    },
+    {
+      "slug": "libmount",
+      "path": "libmount.json"
+    },
+    {
+      "slug": "libnl",
+      "path": "libnl.json"
+    },
+    {
+      "slug": "libressl",
+      "path": "libressl.json"
+    },
+    {
+      "slug": "libva",
+      "path": "libva.json"
+    },
+    {
+      "slug": "mpfr",
+      "path": "mpfr.json"
+    },
+    {
+      "slug": "ncurses",
+      "path": "ncurses.json"
+    },
+    {
+      "slug": "numactl",
+      "path": "numactl.json"
+    },
+    {
+      "slug": "openssl",
+      "path": "openssl.json"
+    },
+    {
+      "slug": "pcre",
+      "path": "pcre.json"
+    },
+    {
+      "slug": "pcre2",
+      "path": "pcre2.json"
+    },
+    {
+      "slug": "sqlite",
+      "path": "sqlite.json"
+    },
+    {
+      "slug": "zlib",
+      "path": "zlib.json"
+    },
+    {
+      "slug": "zstd",
+      "path": "zstd.json"
+    }
+  ]
+}

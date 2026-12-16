@@ -367,6 +367,49 @@ pub fn scan_with_corpus(
 mod tests {
     use super::*;
 
+    /// Spec 1965 T004 (temporary; removed with the tables in T030): each of
+    /// today's records equals a curated set in the pinned corpus's
+    /// `symbols/`, with the same symbols, the same `required`, and a
+    /// `min_share` whose smallest reaching count is that `required`.
+    #[test]
+    fn s1965_curated_parity() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/symbols");
+        let read = |slug: &str| -> serde_json::Value {
+            serde_json::from_slice(&std::fs::read(dir.join(format!("{slug}.json"))).unwrap()).unwrap()
+        };
+        let mut records: Vec<(&str, &str, Vec<&str>, usize)> = FINGERPRINTS
+            .iter()
+            .filter(|f| f.library != "openssl")
+            .map(|f| ("symbol_fingerprint.rs", f.library, f.symbols.to_vec(), f.required))
+            .collect();
+        records.extend(
+            super::super::bundled_fingerprints::BUNDLED_LIBRARIES
+                .iter()
+                .map(|b| ("bundled_fingerprints.rs", b.library, b.symbols.to_vec(), b.required)),
+        );
+        assert_eq!(records.len(), 21, "6 built-in (openssl's shared record is replaced) and 15 bundled");
+        for (file, library, mut symbols, required) in records {
+            let slug = if library == "libcurl" { "curl" } else { library };
+            symbols.sort_unstable();
+            let doc = read(slug);
+            let set = doc["symbols"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|s| {
+                    s["curated"]["waybill_file"] == file
+                        && s["defined"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect::<Vec<_>>() == symbols
+                })
+                .unwrap_or_else(|| panic!("{library}: no curated set with the same symbols in symbols/{slug}.json"));
+            assert_eq!(set["curated"]["required"], required, "{library}");
+            let n = symbols.len();
+            let min_share = set["min_share"].as_f64().unwrap();
+            let smallest = (0..=n).find(|k| *k as f64 / n as f64 >= min_share).unwrap();
+            assert_eq!(smallest, required, "{library}: min_share {min_share} of {n}");
+            eprintln!("parity {library} -> {slug}/{}: {n} symbols, required {required}, min_share {min_share}", set["file"]);
+        }
+    }
+
     fn syms(names: &[&str]) -> Vec<String> {
         names.iter().map(|s| s.to_string()).collect()
     }

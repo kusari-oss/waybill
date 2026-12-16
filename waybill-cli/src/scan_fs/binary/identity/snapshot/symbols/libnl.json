@@ -1,0 +1,47 @@
+{
+ "slug": "libnl",
+ "names": [
+  "libnl-3.0"
+ ],
+ "symbols": [
+  {
+   "file": "libnl",
+   "defined": [
+    "nl_cache_free",
+    "nl_close",
+    "nl_connect",
+    "nl_geterror",
+    "nl_recvmsgs_default",
+    "nl_send_auto",
+    "nl_socket_alloc",
+    "nl_socket_free",
+    "nla_put",
+    "nlmsg_alloc",
+    "nlmsg_free",
+    "nlmsg_put"
+   ],
+   "min_share": 0.5,
+   "curated": {
+    "record": "bundled libnl",
+    "waybill_file": "bundled_fingerprints.rs",
+    "waybill_file_sha256": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+    "required": 6,
+    "upstream": {
+     "file": "libnl-3.sym",
+     "project": "libnl",
+     "sha256": "0454a00975dc0ccab3df169e9d47059189a039b618c85cd501da085bdc47ad65",
+     "tag": "libnl3_11_0"
+    }
+   },
+   "builds": [
+    {
+     "version": "3.7.0",
+     "package": "usr-lib libnl-3-200 3.7.0-0.3build1.1",
+     "sha256": "afcb69e2ef0b46c2ce7b7483848332fa9462776d33163f64209acf01f86eddd7",
+     "format": "elf",
+     "identity": "package"
+    }
+   ]
+  }
+ ]
+}
