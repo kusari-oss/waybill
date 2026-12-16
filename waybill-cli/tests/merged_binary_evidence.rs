@@ -23,7 +23,7 @@ mod common;
 use std::collections::BTreeSet;
 use std::process::Command;
 
-use common::installed_lib::{elf_shared_lib, elf_shared_lib_with_dynsym};
+use common::installed_lib::{elf_shared_lib, elf_shared_lib_with_dynsym, symbols_matched};
 use serde_json::Value;
 
 const NCURSES: &[u8] = b"ncurses 6.6.20251230\0";
@@ -237,10 +237,11 @@ fn assert_merged(s: &Scan, purl: &str) {
     assert_eq!(spdx3_d1(s, purl), want, "{purl} SPDX 3");
 }
 
-/// An unmerged binary match: one `binary-analysis` method, no `methods`.
-fn assert_binary_only(s: &Scan, purl: &str) {
-    assert_eq!(cdx_methods(s, purl), [("binary-analysis".to_string(), 0.85)], "{purl}");
-    let want = serde_json::json!({"technique": "binary-analysis", "confidence": 0.85});
+/// An unmerged binary match: one `binary-analysis` method, no `methods`, at
+/// `confidence` (a banner's 0.85; symbols alone 0.8 since spec 1966).
+fn assert_binary_only(s: &Scan, purl: &str, confidence: f64) {
+    assert_eq!(cdx_methods(s, purl), [("binary-analysis".to_string(), confidence)], "{purl}");
+    let want = serde_json::json!({"technique": "binary-analysis", "confidence": confidence});
     assert_eq!(spdx23_d1(s, purl), want, "{purl} SPDX 2.3");
     assert_eq!(spdx3_d1(s, purl), want, "{purl} SPDX 3");
 }
@@ -282,7 +283,7 @@ fn b2_banner_and_cmake() {
 #[test]
 fn b3_banner_alone() {
     let s = scan3(tree(&[("libwaybill-fixture-expat.so.1", lib(EXPAT))]));
-    assert_binary_only(&s, "pkg:generic/expat@2.7.5");
+    assert_binary_only(&s, "pkg:generic/expat@2.7.5", 0.85);
     let c = component(&s, "pkg:generic/expat@2.7.5");
     assert_eq!(prop(c, "waybill:evidence-kind"), Some("embedded-version-string"));
     assert_eq!(prop(c, "waybill:confidence"), Some("heuristic"));
@@ -301,7 +302,7 @@ fn f1_fingerprint_alone() {
         .filter_map(|c| c["purl"].as_str().map(|p| p.split('?').next().unwrap_or(p).to_string()))
         .collect();
     assert_eq!(zlib.len(), 1, "{zlib:?}");
-    assert_binary_only(&s, &zlib[0]);
+    assert_binary_only(&s, &zlib[0], 0.8);
 }
 
 /// F-2: banner and fingerprint on one binary, plus `.pc`.
@@ -310,7 +311,7 @@ fn f2_fingerprint_banner_and_pc() {
     let s = scan3(tree(&[("lib/libz.so.1", zlib_lib()), ("lib/pkgconfig/zlib.pc", pc("1.3.1"))]));
     assert_merged(&s, "pkg:generic/zlib@1.3.1");
     assert!(
-        prop(component(&s, "pkg:generic/zlib@1.3.1"), "waybill:fingerprint-symbols-matched").is_some(),
+        symbols_matched(component(&s, "pkg:generic/zlib@1.3.1")).is_some(),
         "the symbol count is kept"
     );
 }

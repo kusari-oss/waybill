@@ -88,6 +88,13 @@ pub enum ScanMode {
 /// install event itself.
 pub const PACKAGE_DB_CONFIDENCE: f64 = 0.85;
 
+/// Spec 1966 (#1999, FR-002): the confidence of a library identified by the
+/// symbols a file defines (evidence kind `symbol-fingerprint`). Deliberate
+/// and ordinal, as milestone 1366's 0.8: own-symbol evidence at a set's
+/// `min_share` establishes that the library's code is present, below what a
+/// version banner or a package record states.
+pub const SYMBOL_EVIDENCE_CONFIDENCE: f64 = 0.8;
+
 /// Everything a scan produces, ready to be fed to the CycloneDX builder.
 /// The relationships list is populated from installed-package-database
 /// Depends fields (dpkg) when available; it's empty for filesystem
@@ -205,6 +212,10 @@ pub(crate) fn entry_evidence(entry: &package_db::PackageDbEntry) -> (ResolutionT
         .evidence_kind
         .and_then(crate::scan_fs::binary::binary_kind_technique)
         .unwrap_or(ResolutionTechnique::PackageDatabase);
+    // Spec 1966 (FR-002): symbol evidence alone is below a banner's.
+    if entry.evidence_kind == Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint) {
+        return (technique, SYMBOL_EVIDENCE_CONFIDENCE);
+    }
     (technique, PACKAGE_DB_CONFIDENCE)
 }
 
@@ -4237,7 +4248,7 @@ mod s1530_exact_purl_depends_tests {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod s1964_entry_evidence_tests {
-    use super::{entry_evidence, entry_technique, package_db::PackageDbEntry, PACKAGE_DB_CONFIDENCE};
+    use super::{entry_evidence, entry_technique, package_db::PackageDbEntry, PACKAGE_DB_CONFIDENCE, SYMBOL_EVIDENCE_CONFIDENCE};
     use waybill_common::resolution::ResolutionTechnique::{BinaryAnalysis, HashMatch, PackageDatabase};
     use waybill_common::types::purl::Purl;
     use waybill_common::types::vocab::EvidenceKind;
@@ -4301,6 +4312,17 @@ mod s1964_entry_evidence_tests {
         // A hash elsewhere in the package URL is not the file-level marker.
         let other = entry("pkg:generic/waybill-fixture@1.0?checksum=sha256:abc", None);
         assert_eq!(entry_evidence(&other), (PackageDatabase, PACKAGE_DB_CONFIDENCE));
+    }
+
+    /// Spec 1966 (FR-002): symbol evidence is `BinaryAnalysis` at 0.8; a
+    /// banner stays at 0.85.
+    #[test]
+    fn s1966_symbol_evidence_is_at_its_own_confidence() {
+        let symbols = entry("pkg:generic/waybill-fixture", Some(EvidenceKind::SymbolFingerprint));
+        assert_eq!(entry_evidence(&symbols), (BinaryAnalysis, SYMBOL_EVIDENCE_CONFIDENCE));
+        assert_eq!(SYMBOL_EVIDENCE_CONFIDENCE, 0.8);
+        let banner = entry("pkg:generic/waybill-fixture@1.0", Some(EvidenceKind::EmbeddedVersionString));
+        assert_eq!(entry_evidence(&banner), (BinaryAnalysis, PACKAGE_DB_CONFIDENCE));
     }
 
     #[test]

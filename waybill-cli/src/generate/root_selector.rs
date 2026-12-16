@@ -1154,7 +1154,9 @@ mod tests {
             .filter(|(k, kind)| *kind == KeyKind::Internal && !OLD_INTERNAL.contains(k))
             .map(|(k, _)| *k)
             .collect();
-        assert_eq!(added, vec!["waybill:depends-pending", "waybill:nested-licenses"]);
+        // Spec 1966 added `waybill:symbol-evidence` (CycloneDX's identity
+        // method reads it; no emitter writes it).
+        assert_eq!(added, vec!["waybill:depends-pending", "waybill:nested-licenses", "waybill:symbol-evidence"]);
         for (key, kind) in COMPONENT_KEYS {
             assert_eq!(is_internal_emission_key(key), *kind == KeyKind::Internal, "{key}");
         }

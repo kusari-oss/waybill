@@ -15,7 +15,7 @@ use std::path::Path;
 
 use common::installed_lib::{
     components, elf_program_importing, elf_shared_lib, elf_shared_lib_with_dynsym, macho_dylib_with_symbols,
-    pe_dll_with_exports, prop, source_files, Docs,
+    pe_dll_with_exports, source_files, symbols_matched, Docs,
 };
 use serde_json::Value;
 
@@ -108,7 +108,7 @@ fn identified(docs: &Docs, library: &str, file: &str) -> bool {
 fn matched(docs: &Docs, library: &str, file: &str) -> Option<String> {
     holders(docs, &format!("pkg:generic/{library}"), file)
         .first()
-        .and_then(|c| prop(c, "waybill:fingerprint-symbols-matched").map(str::to_string))
+        .and_then(|c| symbols_matched(c))
 }
 
 // ---------------------------------------------------------------------
@@ -226,7 +226,7 @@ fn s1688_us2_corroboration_counts_defined_symbols() {
         let docs = scan(&[("lib/libz.so.1", elf_shared_lib_with_dynsym(ZLIB_BANNER, &ZLIB[..defined], &ZLIB[defined..]))]);
         let cs = holders(&docs, "pkg:generic/zlib@1.3.1", "libz.so.1");
         assert_eq!(cs.len(), 1, "the version-string identification stays (defined = {defined})");
-        cs.iter().map(|c| prop(c, "waybill:fingerprint-symbols-matched").map(str::to_string)).collect()
+        cs.iter().map(|c| symbols_matched(c)).collect()
     };
     assert_eq!(annotation(9), [Some("9/10".to_string())]);
     assert_eq!(annotation(7), [None]);

@@ -49,7 +49,7 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
 
 **Independent test**: `waybill-cli/tests/fingerprint_identity_output.rs` US1 cases pass, and the documents validate.
 
-- [ ] T007 [P] [US1] Tests first in the new suite `waybill-cli/tests/fingerprint_identity_output.rs`. Binaries come from the snapshot's own sets, as in `fingerprint_symbol_sets.rs`; names are synthetic. One case per acceptance scenario:
+- [X] T007 [P] [US1] Tests first in the new suite `waybill-cli/tests/fingerprint_identity_output.rs`. Binaries come from the snapshot's own sets, as in `fingerprint_symbol_sets.rs`; names are synthetic. One case per acceptance scenario:
   1. **Symbols only** (OpenSSL `libcrypto` set, no banner):
      - identity entry at 0.8 with `concludedValue` `pkg:generic/openssl`;
      - one `binary-analysis` method at 0.8, value `defines 534 of the 534 symbols in the libcrypto set of pkg:generic/openssl`;
@@ -62,23 +62,23 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   6. **Parity:** C283's three extractors agree.
 
   They fail before T008–T011.
-- [ ] T008 [US1] `waybill-cli/src/scan_fs/mod.rs`: `entry_evidence` gives evidence kind `symbol-fingerprint` `BinaryAnalysis` at a named `SYMBOL_EVIDENCE_CONFIDENCE` = 0.8, documented as ordinal like milestone 1366's. Every other kind is unchanged. Unit test beside spec 1964's.
-- [ ] T009 [US1] Symbol evidence on the entry:
+- [X] T008 [US1] `waybill-cli/src/scan_fs/mod.rs`: `entry_evidence` gives evidence kind `symbol-fingerprint` `BinaryAnalysis` at a named `SYMBOL_EVIDENCE_CONFIDENCE` = 0.8, documented as ordinal like milestone 1366's. Every other kind is unchanged. Unit test beside spec 1964's.
+- [X] T009 [US1] Symbol evidence on the entry:
   - `waybill-cli/src/scan_fs/binary/symbol_match.rs`: `SymbolMatch` gains the reached best set's `file`.
   - `waybill-cli/src/scan_fs/binary/entry.rs`: `symbol_match_to_entry` writes the internal `waybill:symbol-evidence` `{library, file, matched, total}` beside C283.
   - `waybill-cli/src/scan_fs/binary/mod.rs`: banner corroboration copies it with C283.
   - Unit tests in `entry.rs`.
   - **Round trips:** spec 1955's deserialization boundary refuses an internal `waybill:` key. List every path that deserializes a `ResolvedComponent` (grep, counted with `wc -l`, each hit read). Confirm none carries a scan's symbol entries, as with spec 1714's internal keys.
-- [ ] T010 [US1] CycloneDX:
+- [X] T010 [US1] CycloneDX:
   - `waybill-cli/src/generate/cyclonedx/evidence.rs`: `append_symbol_evidence(evidence, component)` sets `concludedValue` (the component's purl) on the purl identity entry, and `value` on its `binary-analysis` method, per `contracts/output.md`. It does nothing without `waybill:symbol-evidence`.
   - Call it where `append_identity_source` is called (`builder.rs`) and in `metadata.rs` beside `append_cpe_identity`.
   - `builder.rs`: skip C283's property, beside C333's.
   - Unit tests in `evidence.rs`: one per component kind, and none without the annotation.
-- [ ] T011 [US1] C283:
+- [X] T011 [US1] C283:
   - `waybill-cli/src/parity/extractors/cdx.rs`: `c283_cdx` reads `M/T` from the `binary-analysis` method values (a `cdx_anno!` no longer applies).
   - `docs/reference/sbom-format-mapping.md`: C283's CycloneDX cell names `evidence.identity[].methods[].value`.
   - Run `cargo nextest run -p waybill --lib -E 'test(parity) | test(catalog) | test(s1955) | test(mapping)'`.
-- [ ] T012 [US1] Existing suites that read C283 from CycloneDX: list them (`grep -rln 'fingerprint-symbols-matched' waybill-cli/tests`, counted with `wc -l`, each read). Each reads it through a helper that takes the CycloneDX method value or the SPDX annotation, with no assertion weakened. Record the list in `measurements/kept-suites.md`. Then run the subset: `--bins --test fingerprint_identity_output --test fingerprint_symbol_sets --test bundled_fingerprints --test defined_symbol_fingerprints --test binary_id_enrich --test self_scan_guards`. `fingerprint_symbol_sets` keeps spec 1965's shared-name tests, which guard FR-015.
+- [X] T012 [US1] Existing suites that read C283 from CycloneDX: list them (`grep -rln 'fingerprint-symbols-matched' waybill-cli/tests`, counted with `wc -l`, each read). Each reads it through a helper that takes the CycloneDX method value or the SPDX annotation, with no assertion weakened. Record the list in `measurements/kept-suites.md`. Then run the subset: `--bins --test fingerprint_identity_output --test fingerprint_symbol_sets --test bundled_fingerprints --test defined_symbol_fingerprints --test binary_id_enrich --test self_scan_guards`. `fingerprint_symbol_sets` keeps spec 1965's shared-name tests, which guard FR-015.
 
 **Checkpoint**: US1 complete and testable alone.
 

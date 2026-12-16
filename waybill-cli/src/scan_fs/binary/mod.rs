@@ -1173,6 +1173,10 @@ pub fn read(
                         "waybill:fingerprint-symbols-matched".to_string(),
                         serde_json::Value::String(format!("{}/{}", m.matched_count, m.total_count)),
                     );
+                    // Spec 1966: the banner's entry also states what the
+                    // symbols concluded; a range never goes with it (its
+                    // version is the banner's).
+                    existing.extra_annotations.insert(symbol_match::SYMBOL_EVIDENCE_KEY.to_string(), m.evidence());
                     timing.bundled_corroborated += 1;
                     continue;
                 }

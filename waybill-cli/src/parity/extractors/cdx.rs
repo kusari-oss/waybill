@@ -1159,7 +1159,27 @@ cdx_anno!(c279_cdx, "waybill:description", component);
 cdx_anno!(c280_cdx, "waybill:dotnet-runtime-target", component);
 cdx_anno!(c281_cdx, "waybill:elixir-extraction-mode", component);
 cdx_anno!(c282_cdx, "waybill:erlang-app-dep-kind", component);
-cdx_anno!(c283_cdx, "waybill:fingerprint-symbols-matched", component);
+/// C283 `waybill:fingerprint-symbols-matched`: since spec 1966 (FR-005) not a
+/// CycloneDX property. The counts are in the purl identity entry's
+/// `binary-analysis` method value, `defines M of the T symbols in …`; read
+/// back as `M/T`, the SPDX annotations' value.
+pub(super) fn c283_cdx(doc: &Value) -> BTreeSet<String> {
+    walk_cdx_components_and_main_module(doc)
+        .iter()
+        .flat_map(|c| c.pointer("/evidence/identity").and_then(|i| i.as_array()).into_iter().flatten())
+        .filter(|i| i.get("field").and_then(|f| f.as_str()) == Some("purl"))
+        .flat_map(|i| i.get("methods").and_then(|m| m.as_array()).into_iter().flatten())
+        .filter(|m| m.get("technique").and_then(|t| t.as_str()) == Some("binary-analysis"))
+        .filter_map(|m| m.get("value")?.as_str())
+        .filter_map(|v| {
+            let rest = v.strip_prefix("defines ")?;
+            let (matched, rest) = rest.split_once(" of the ")?;
+            let (total, _) = rest.split_once(" symbols in the ")?;
+            Some(format!("{matched}/{total}"))
+        })
+        .map(|v| serde_json::to_string(&Value::String(v)).unwrap_or_default())
+        .collect()
+}
 cdx_anno!(c284_cdx, "waybill:ghc-stdlib", component);
 cdx_anno!(c285_cdx, "waybill:gradle-configurations", component);
 cdx_anno!(c286_cdx, "waybill:helm-lock-authoritative", component);

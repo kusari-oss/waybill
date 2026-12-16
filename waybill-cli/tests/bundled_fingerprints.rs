@@ -20,7 +20,7 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-use common::installed_lib::{elf_bundled_lib, elf_shared_lib_with_dynsym, macho_dylib_with_symbols};
+use common::installed_lib::{elf_bundled_lib, elf_shared_lib_with_dynsym, macho_dylib_with_symbols, symbols_matched};
 use serde_json::Value;
 
 const ROOT: &str = "waybill-fixture-root";
@@ -184,7 +184,7 @@ fn s1685_us1_every_selected_library_is_identified() {
         let c = component(&s, &format!("pkg:generic/{lib}"));
         assert_eq!(c["version"].as_str().unwrap_or(""), "", "{lib}: no version from a fingerprint (FR-007)");
         let n = f.symbols.len();
-        assert_eq!(prop(c, "waybill:fingerprint-symbols-matched"), Some(format!("{n}/{n}").as_str()), "{lib}");
+        assert_eq!(symbols_matched(c), Some(format!("{n}/{n}")), "{lib}");
         assert!(prop(c, "waybill:record-declared-name").is_none());
     }
     let line = log_line(&s, "binary tier symbol sets (spec 1965)");
@@ -203,7 +203,7 @@ fn s1685_us1_curated_version_absorbs_the_fingerprint() {
     assert_eq!(purls_named(&s, "liblzma"), ["pkg:generic/liblzma@5.4.5"]);
     let c = component(&s, "pkg:generic/liblzma@5.4.5");
     let n = f.symbols.len();
-    assert_eq!(prop(c, "waybill:fingerprint-symbols-matched"), Some(format!("{n}/{n}").as_str()));
+    assert_eq!(symbols_matched(c), Some(format!("{n}/{n}")));
     let line = log_line(&s, "binary tier symbol sets (spec 1965)");
     assert!(line.contains("corroborated=1"), "{line}");
 }
@@ -318,7 +318,7 @@ fn s1685_us2_a_record_naming_the_library_absorbs_the_fingerprint() {
     assert_eq!(purls_named(&s, "blkid"), ["pkg:generic/blkid@2.42.1"]);
     let c = component(&s, "pkg:generic/blkid@2.42.1");
     assert_eq!(prop(c, "waybill:source-mechanism"), Some("pkg-config"));
-    assert!(prop(c, "waybill:fingerprint-symbols-matched").is_some());
+    assert!(symbols_matched(c).is_some());
     assert!(prop(c, "waybill:record-declared-name").is_none());
     let line = log_line(&s, "bundled-library fingerprint reconciliation (spec 1685)");
     assert!(line.contains("merged=1"), "{line}");
@@ -339,7 +339,7 @@ fn s1685_us2_a_renamed_record_takes_the_library_name() {
     assert_eq!(c["name"], "libblkid");
     assert_eq!(prop(c, "waybill:record-declared-name"), Some("waybill-fixture_blkid"));
     assert_eq!(prop(c, "waybill:source-mechanism"), Some("pkg-config"));
-    assert!(prop(c, "waybill:fingerprint-symbols-matched").is_some());
+    assert!(symbols_matched(c).is_some());
     let line = log_line(&s, "bundled-library fingerprint reconciliation (spec 1685)");
     assert!(line.contains("renamed=1"), "{line}");
 }

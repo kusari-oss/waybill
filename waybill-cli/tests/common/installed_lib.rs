@@ -156,6 +156,24 @@ pub fn doc_field_all_formats(docs: &Docs, field: &str) -> Option<Value> {
     c
 }
 
+/// Spec 1966: C283's counts, `M/T`, read from where CycloneDX states them:
+/// the purl identity entry's `binary-analysis` method value, `defines M of
+/// the T symbols in …`. `None` without symbol evidence.
+pub fn symbols_matched(c: &Value) -> Option<String> {
+    c.pointer("/evidence/identity")?
+        .as_array()?
+        .iter()
+        .filter(|i| i["field"] == "purl")
+        .flat_map(|i| i["methods"].as_array().into_iter().flatten())
+        .filter(|m| m["technique"] == "binary-analysis")
+        .filter_map(|m| m["value"].as_str())
+        .find_map(|v| {
+            let (matched, rest) = v.strip_prefix("defines ")?.split_once(" of the ")?;
+            let (total, _) = rest.split_once(" symbols in the ")?;
+            Some(format!("{matched}/{total}"))
+        })
+}
+
 /// Source files (C18) of a component, sorted.
 pub fn source_files(c: &Value) -> Vec<String> {
     let Some(v) = prop(c, "waybill:source-files") else { return Vec::new() };

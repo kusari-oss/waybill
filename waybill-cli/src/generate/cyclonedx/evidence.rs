@@ -236,6 +236,44 @@ pub fn append_identity_source(
     }
 }
 
+/// Spec 1966 (#1999 slice 3, contract `output.md`): a component the symbols
+/// a file defines identified states, natively, what they concluded and on
+/// what evidence. The purl identity entry concludes the component's purl
+/// (`concludedValue`), and its `binary-analysis` method's `value` (#1442: the
+/// observed evidence) names the library, the set and the counts. A banner
+/// shares the technique, so its one method gains the value (one method per
+/// technique, spec 1646). A no-op without the internal annotation.
+pub fn append_symbol_evidence(
+    evidence: &mut serde_json::Value,
+    component: &waybill_common::resolution::ResolvedComponent,
+) {
+    use crate::scan_fs::binary::symbol_match::{SymbolEvidence, SYMBOL_EVIDENCE_KEY};
+    let Some(ev) = component
+        .extra_annotations
+        .get(SYMBOL_EVIDENCE_KEY)
+        .and_then(|v| serde_json::from_value::<SymbolEvidence>(v.clone()).ok())
+    else {
+        return;
+    };
+    let Some(entry) = evidence
+        .get_mut("identity")
+        .and_then(|v| v.as_array_mut())
+        .and_then(|a| a.iter_mut().find(|e| e["field"] == "purl"))
+    else {
+        return;
+    };
+    entry["concludedValue"] = json!(component.purl.as_str());
+    let Some(methods) = entry.get_mut("methods").and_then(|m| m.as_array_mut()) else { return };
+    match methods.iter_mut().find(|m| m["technique"] == "binary-analysis") {
+        Some(m) => m["value"] = json!(ev.text()),
+        None => methods.push(json!({
+            "technique": "binary-analysis",
+            "confidence": crate::scan_fs::SYMBOL_EVIDENCE_CONFIDENCE,
+            "value": ev.text(),
+        })),
+    }
+}
+
 /// Serialize `source_connection_ids` and `deps_dev_match` as CDX
 /// component properties. These used to live under
 /// `evidence.identity.tools` — per CDX 1.6 those entries must be
@@ -302,6 +340,54 @@ mod tests {
                               "value": "waybill curated CPE table" }]
             })
         );
+    }
+
+    /// Spec 1966 (contract `output.md`): the conclusion and the value, per
+    /// component kind; nothing without the internal annotation.
+    #[test]
+    fn s1966_append_symbol_evidence_by_component_kind() {
+        use crate::scan_fs::binary::symbol_match::SYMBOL_EVIDENCE_KEY;
+        let ann = json!({"library": "zlib", "file": "libz", "matched": 8, "total": 10});
+        let text = "defines 8 of the 10 symbols in the libz set of pkg:generic/zlib";
+        let mk = |purl: &str, with: bool| {
+            let mut c = crate::generate::graph_completeness::test_support::mk_component(purl);
+            if with {
+                c.extra_annotations.insert(SYMBOL_EVIDENCE_KEY.to_string(), ann.clone());
+            }
+            c
+        };
+
+        // Symbols only: one binary-analysis method at 0.8.
+        let base = || build_evidence(&make_evidence(ResolutionTechnique::BinaryAnalysis, 0.8), &[], None);
+        let mut ev = base();
+        append_symbol_evidence(&mut ev, &mk("pkg:generic/zlib", true));
+        assert_eq!(ev["identity"][0]["concludedValue"], "pkg:generic/zlib");
+        assert_eq!(ev["identity"][0]["methods"][0]["value"], text);
+        assert_eq!(ev["identity"][0]["methods"].as_array().unwrap().len(), 1);
+
+        // Joined to a record: the binary method beside manifest-analysis.
+        let mut joined = make_evidence(ResolutionTechnique::PackageDatabase, 0.85);
+        joined.also = vec![waybill_common::resolution::IdentityMethod {
+            technique: ResolutionTechnique::BinaryAnalysis,
+            confidence: 0.8,
+        }];
+        let mut ev = build_evidence(&joined, &[], None);
+        append_symbol_evidence(&mut ev, &mk("pkg:generic/zlib@1.3", true));
+        assert_eq!(ev["identity"][0]["concludedValue"], "pkg:generic/zlib@1.3");
+        assert_eq!(ev["identity"][0]["methods"][0]["technique"], "manifest-analysis");
+        assert!(ev["identity"][0]["methods"][0].get("value").is_none());
+        assert_eq!(ev["identity"][0]["methods"][1]["value"], text);
+
+        // No binary method at all: one is added at the symbols' confidence.
+        let mut ev = build_evidence(&make_evidence(ResolutionTechnique::PackageDatabase, 0.85), &[], None);
+        append_symbol_evidence(&mut ev, &mk("pkg:generic/zlib@1.3", true));
+        assert_eq!(ev["identity"][0]["methods"][1]["technique"], "binary-analysis");
+        assert_eq!(ev["identity"][0]["methods"][1]["confidence"], 0.8);
+
+        // Without the annotation: untouched.
+        let mut untouched = base();
+        append_symbol_evidence(&mut untouched, &mk("pkg:generic/zlib", false));
+        assert_eq!(untouched, base());
     }
 
     /// Milestone 1377 T023 — appended after the PURL entry; nothing added to
