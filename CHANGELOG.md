@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **CPEs for seven more libraries:** zstd (`facebook:zstandard`), mpfr (`mpfr:gnu_mpfr`), libcap, libnl, libdw (`elfutils_project:elfutils`), libblkid and libmount (`kernel:util-linux`, then `util-linux_project:util-linux`), from the identity corpus's waybill-fingerprints#12; the embedded snapshot is `8b2d1c37`. A record under one of a library's names (`libzstd`, `libnl-3.0`) gets them too. libelf, libdrm, libva and numactl stay without one (the corpus records why).
 - **A `pkg:generic` component's CPE follows the library it was identified as (#1667; spec 1967).** The curated CPE pairs are looked up under the component's own name, as before, or else the one library whose identity-corpus names list it. `pkg:generic/sqlite3@3.54.1`, a pkg-config record, now carries SQLite's CPE, as do `libpcre2-*` (PCRE2) and `libtls` (LibreSSL); on the census and SDK runs 8 such components gained a true CPE, and no CPE changed. A name two libraries list (`libcrypto`, `libssl`) still gets none. See [The identity corpus](docs/reference/identity-corpus.md#cpe-pairs).
 - **Symbol fingerprints are identity-corpus data, matched by one engine (#1999; spec 1965).** See [Binary identity](docs/reference/binary-identity.md#symbol-sets).
   - **What moved:** the 29 fingerprint records (7 built-in, 15 bundled, 7 external) are each library's own symbol sets in the identity corpus's `symbols/`, embedded at a pinned commit (`9aa3669`) like `libraries/`.

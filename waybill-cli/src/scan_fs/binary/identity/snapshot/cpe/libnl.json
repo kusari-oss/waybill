@@ -1,0 +1,13 @@
+{
+  "slug": "libnl",
+  "pairs": [
+    {
+      "vendor": "libnl_project",
+      "product": "libnl",
+      "dictionary_entries": 57,
+      "observed": "2026-12-16",
+      "dictionary_evidence": "measurements/cpe/corpus-libraries/nvd-dictionary-2026-12-16.tsv",
+      "title_evidence": "measurements/cpe/corpus-libraries/nvd-titles-2026-12-16.txt"
+    }
+  ]
+}

@@ -150,6 +150,18 @@
       "path": "libass.json"
     },
     {
+      "slug": "libblkid",
+      "path": "libblkid.json"
+    },
+    {
+      "slug": "libcap",
+      "path": "libcap.json"
+    },
+    {
+      "slug": "libdw",
+      "path": "libdw.json"
+    },
+    {
       "slug": "libedit",
       "path": "libedit.json"
     },
@@ -168,6 +180,14 @@
     {
       "slug": "libmicrohttpd",
       "path": "libmicrohttpd.json"
+    },
+    {
+      "slug": "libmount",
+      "path": "libmount.json"
+    },
+    {
+      "slug": "libnl",
+      "path": "libnl.json"
     },
     {
       "slug": "libressl",
@@ -220,6 +240,10 @@
     {
       "slug": "lzo",
       "path": "lzo.json"
+    },
+    {
+      "slug": "mpfr",
+      "path": "mpfr.json"
     },
     {
       "slug": "ncurses",
@@ -336,6 +360,10 @@
     {
       "slug": "zlib",
       "path": "zlib.json"
+    },
+    {
+      "slug": "zstd",
+      "path": "zstd.json"
     }
   ]
 }
