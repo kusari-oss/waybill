@@ -872,6 +872,7 @@ spdx23_anno!(c331_spdx23, "waybill:crypto-coverage", document);
 spdx23_anno!(c332_spdx23, "waybill:identity-corpus", document);
 spdx23_anno!(c333_spdx23, "waybill:identity-source", component);
 spdx23_anno!(c335_spdx23, "waybill:version-range", component);
+spdx23_anno!(c336_spdx23, "waybill:pkg-config-name", component);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

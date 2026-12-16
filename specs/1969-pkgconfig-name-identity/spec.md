@@ -119,7 +119,7 @@ A team scans a machine with OpenSSL, LibreSSL or both. The `libcrypto` and `libs
 - **SC-001**: In the census Homebrew Cellar, no LibreSSL pkg-config record carries an OpenSSL CPE (before: 1 of 4).
 - **SC-002**: Every component whose only versioned evidence is a pkg-config module carries the CPE of the library its module belongs to, or none; never another library's.
 - **SC-003**: Modules whose `Name:` names no corpus library, or the library their file name already names, produce byte-identical components: no committed document changes, and every census change is one predicted per component.
-- **SC-004**: OpenSSL's and LibreSSL's `libcrypto` and `libssl` records in the census are each identified as their own library, merged with its component of the same version (before: 6 records with no CPE).
+- **SC-004**: OpenSSL's and LibreSSL's `libcrypto` and `libssl` records in the census are each identified as their own library, merged with its component of the same version (before: 8 records with no CPE, 6 in the Homebrew Cellar and 2 in Strawberry Perl).
 
 ## Assumptions
 

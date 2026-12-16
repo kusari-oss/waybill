@@ -1744,6 +1744,7 @@ pub fn build_metadata(
         }
         super::evidence::append_identity_source(&mut ev, c);
         super::evidence::append_symbol_evidence(&mut ev, c);
+        super::evidence::append_pkg_config_name(&mut ev, c);
         if !ev.is_null() {
             metadata["component"]["evidence"] = ev;
         }

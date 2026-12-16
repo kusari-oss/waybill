@@ -21,6 +21,10 @@ use super::SkipReason;
 /// What a `.pc` file says, for this reader's purposes.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct PkgConfig {
+    /// Spec 1969 (#2005): the `Name:` line, expanded and trimmed; `None` when
+    /// absent or empty. The project's own name for the module: LibreSSL's
+    /// `openssl.pc` says `LibreSSL`.
+    pub(crate) name: Option<String>,
     pub(crate) version: Result<String, SkipReason>,
     pub(crate) requires: Vec<String>,
     pub(crate) requires_private: Vec<String>,
@@ -50,6 +54,7 @@ pub(crate) fn parse_in(content: &str, pcfiledir: Option<&str>) -> PkgConfig {
         vars.insert("pcfiledir".to_string(), dir.to_string());
     }
     let mut version: Option<String> = None;
+    let mut name: Option<String> = None;
     let mut libs = Vec::new();
     let mut requires = Vec::new();
     let mut requires_private = Vec::new();
@@ -67,6 +72,7 @@ pub(crate) fn parse_in(content: &str, pcfiledir: Option<&str>) -> PkgConfig {
             let value = expand(value.trim(), &vars);
             match ident {
                 "Version" => version = Some(value),
+                "Name" => name = Some(value).filter(|v| !v.is_empty()),
                 "Requires" => requires = module_names(&value),
                 "Requires.private" => requires_private = module_names(&value),
                 "Libs" => libs = link_names(&value),
@@ -84,7 +90,7 @@ pub(crate) fn parse_in(content: &str, pcfiledir: Option<&str>) -> PkgConfig {
         }
         Some(v) => Ok(v),
     };
-    PkgConfig { version, requires, requires_private, libs }
+    PkgConfig { name, version, requires, requires_private, libs }
 }
 
 /// The `-l` names of an expanded `Libs:` value, each with the `-L`
@@ -333,6 +339,17 @@ mod tests {
     }
 
     /// Spec 1714 T014: libnl's shape, `libdir` through two variables.
+    /// Spec 1969: `Name:`, expanded like the other fields, `None` when
+    /// absent or empty.
+    #[test]
+    fn s1969_reads_the_name_line() {
+        assert_eq!(parse("Name: LibreSSL-libcrypto\nVersion: 4.4.1\n").name.as_deref(), Some("LibreSSL-libcrypto"));
+        assert_eq!(parse("x=LibreSSL\nName: ${x}\nVersion: 1\n").name.as_deref(), Some("LibreSSL"));
+        assert_eq!(parse("Name:   OpenSSL  \nVersion: 1\n").name.as_deref(), Some("OpenSSL"));
+        assert_eq!(parse("Version: 1\n").name, None);
+        assert_eq!(parse("Name:\nVersion: 1\n").name, None);
+    }
+
     #[test]
     fn s1714_libs_through_two_variables() {
         let pc = "prefix=/opt/x\nexec_prefix=${prefix}\nlibdir=${exec_prefix}/lib\nVersion: 3.12.0\nLibs: -L${libdir} -lnl-3\n";

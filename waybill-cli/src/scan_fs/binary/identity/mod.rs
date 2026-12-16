@@ -575,6 +575,28 @@ impl IdentityCatalog {
         }
     }
 
+    /// Spec 1969 (#2005): [`Self::only_library_named`], ignoring ASCII case.
+    /// A pkg-config `Name:` is written as the project spells itself
+    /// (`LibreSSL`), while the corpus lists `libressl`. Every name that matches
+    /// ignoring case counts, so `Name` and `name` listed by two libraries
+    /// still name none.
+    pub fn only_library_named_ignoring_case(&self, name: &str) -> Option<&str> {
+        let mut found: Option<&str> = None;
+        for (listed, slugs) in &self.by_name {
+            if !listed.eq_ignore_ascii_case(name) {
+                continue;
+            }
+            for slug in slugs {
+                match found {
+                    None => found = Some(slug.as_str()),
+                    Some(f) if f == slug => {}
+                    Some(_) => return None,
+                }
+            }
+        }
+        found
+    }
+
     /// The corpus in use: commit, date and origin (C332).
     pub fn corpus(&self) -> &record::CorpusInfo {
         &self.corpus
@@ -1070,6 +1092,21 @@ mod tests {
         assert_eq!(c.only_library_named("libssl"), None);
         assert_eq!(c.only_library_named("waybill-fixture-unknown"), None);
         assert!(c.shares_name("libcrypto"), "spec 1965's guard is unchanged");
+    }
+
+    /// Spec 1969: the case-insensitive lookup `Name:` lines go through.
+    #[test]
+    fn s1969_only_library_named_ignoring_case() {
+        let c = embedded();
+        assert_eq!(c.only_library_named_ignoring_case("LibreSSL"), Some("libressl"));
+        assert_eq!(c.only_library_named_ignoring_case("OpenSSL"), Some("openssl"));
+        assert_eq!(c.only_library_named_ignoring_case("SQLite"), Some("sqlite"), "a listed slug, any case");
+        assert_eq!(c.only_library_named_ignoring_case("sqlite3"), Some("sqlite"), "a listed name");
+        assert_eq!(c.only_library_named_ignoring_case("LIBCRYPTO"), None, "a shared name, any case");
+        assert_eq!(c.only_library_named_ignoring_case("GLib"), None);
+        assert_eq!(c.only_library_named_ignoring_case(""), None);
+        // Control: the exact-case lookup does not find the capitalised name.
+        assert_eq!(c.only_library_named("LibreSSL"), None);
     }
 
     /// Spec 1967 (spec edge case): no name of the embedded catalog is one

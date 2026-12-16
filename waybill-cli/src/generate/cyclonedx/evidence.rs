@@ -243,6 +243,35 @@ pub fn append_identity_source(
 /// observed evidence) names the library, the set and the counts. A banner
 /// shares the technique, so its one method gains the value (one method per
 /// technique, spec 1646). A no-op without the internal annotation.
+/// Spec 1969 (C336): the pkg-config `Name:` lines that decided a component's
+/// identity, as the `value` of its `manifest-analysis` identity method:
+/// `Name: <name> (<file>)`, joined with `; `, in the annotation's sorted
+/// order. Nothing when the component has none, or no such method.
+pub fn append_pkg_config_name(evidence: &mut serde_json::Value, component: &waybill_common::resolution::ResolvedComponent) {
+    use crate::scan_fs::package_db::installed_lib::resolve::PKG_CONFIG_NAME_KEY;
+    let Some(items) = component.extra_annotations.get(PKG_CONFIG_NAME_KEY).and_then(|v| v.as_array()) else {
+        return;
+    };
+    let text = items
+        .iter()
+        .filter_map(|i| Some(format!("Name: {} ({})", i.get("name")?.as_str()?, i.get("file")?.as_str()?)))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if text.is_empty() {
+        return;
+    }
+    let method = evidence
+        .get_mut("identity")
+        .and_then(|v| v.as_array_mut())
+        .and_then(|a| a.iter_mut().find(|e| e["field"] == "purl"))
+        .and_then(|e| e.get_mut("methods"))
+        .and_then(|m| m.as_array_mut())
+        .and_then(|ms| ms.iter_mut().find(|m| m["technique"] == "manifest-analysis"));
+    if let Some(m) = method {
+        m["value"] = json!(text);
+    }
+}
+
 pub fn append_symbol_evidence(
     evidence: &mut serde_json::Value,
     component: &waybill_common::resolution::ResolvedComponent,

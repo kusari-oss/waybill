@@ -1441,6 +1441,12 @@ impl CycloneDxBuilder {
                 // the SPDX formats' bridge.
                 continue;
             }
+            if key == crate::scan_fs::package_db::installed_lib::resolve::PKG_CONFIG_NAME_KEY {
+                // Spec 1969: the `Name:` lines are in the `manifest-analysis`
+                // identity method's value (below). C336 is the SPDX formats'
+                // bridge.
+                continue;
+            }
             if key == "waybill:fingerprint-symbols-matched" {
                 // Spec 1966 (FR-005): the counts are in the `binary-analysis`
                 // identity method's value (below). C283 is the SPDX
@@ -1776,6 +1782,7 @@ impl CycloneDxBuilder {
                 super::evidence::append_cpe_identity(ev, component);
                 super::evidence::append_identity_source(ev, component);
                 super::evidence::append_symbol_evidence(ev, component);
+                super::evidence::append_pkg_config_name(ev, component);
             }
 
             // Milestone 052/part-2: native CDX `scope` field. Per
