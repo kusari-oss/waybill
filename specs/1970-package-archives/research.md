@@ -36,7 +36,7 @@ The dot-directory part is a set of character-class globs (`.[!cgv]*`, and for ea
 - **Test-input directories:** discovery skips archives under `test`, `tests`, `unittests` and `Inputs` in a source tree that is not OS-managed. Those archives are counted, never reported. The catalogers read package archives there as `rpm_file` and `ipk_file` read their files. Mirroring discovery's rule would need its installed-tree and installed-prefix inputs.
 - **Depth beyond 16:** the shared walker has no depth limit.
 
-In both places a package archive was previously not reported at all and is now reported as its package. No fixture, corpus target or census document has a `.gem` or `.crate` in either place (R10).
+In both places a package archive was previously not reported at all and is now reported as its package. No fixture, corpus target or census document has a `.gem` or `.crate` in either place (R10). Spec FR-010 states both.
 
 **Symbolic links:** discovery skips a link to an archive ("a link is not a second archive"). The catalogers skip links too, so a link and its target are not read twice.
 
@@ -118,6 +118,8 @@ The merge rule is keyed on those two kinds, like the deduplicator's Go and Maven
 
 **`is_archive_file` is `false` for both.** Milestone 169's `installed-db-over-archive` pass drops an archive-file entry whose package URL is also installed. Here that would delete the only record of a claimed archive, which is never a `file` component, so the `.gem` would vanish from the document.
 
+**When a lone archive is unreachable:** not in a tree with no project. Measured on main's three-crate probe document: the synthetic placeholder root depends on every top-level component (the three main modules and the three archive `file` components), and no component carries C45. A lone cached package becomes an orphan only beside a project root that does not reach it, such as a `Gemfile.lock` project with an unreferenced gem in `vendor/cache/`.
+
 **Orphan reason:** an unreachable component that no installed copy absorbed keeps `gem-file` or `crate-file`. Its tier is `analyzed`, so `orphan_reason` would call it `unowned-binary`, which is false. The `analyzed` branch gives it `unowned-archive`, as it gives an unopened archive's `file` component, and `test-data-binary` under test data as before. The condition is `binary_role == Archive` or evidence kind `gem-file`/`crate-file`.
 
 ## R9: the census Cellar, predicted
@@ -136,9 +138,16 @@ The merge rule is keyed on those two kinds, like the deduplicator's Go and Maven
   - SHA-256 (equal to the removed file component's `file-sha256`) and SHA-512;
   - its metadata's declared licences.
 - **`resolv-replace@0.1.1`** is no longer a main module.
-- **Graph-derived fields** (root edges, C104, C45, compositions) change only as the removed components and the new root imply.
+- **No file-tier component** lists a `.gem` path. Today the archive `file` component's hash suppresses it; after the change the package component's occurrence path does (Strict Boundary 5).
+- **Graph-derived fields:** T002 derives each expected value from main's document:
+  - the placeholder root's `dependsOn`: main's root `dependsOn` minus the removed components, plus the top-level components the placeholder depends on;
+  - C104 and its reasons;
+  - C45 on every component;
+  - each composition.
 
-The exact per-gem licences and hashes are predicted before the census runs (task T003). Each of the 29 gems is downloaded from rubygems.org, its SHA-256 checked against the census's `file-sha256`, and its `metadata.gz` read.
+  The census checker compares them, rather than masking them.
+
+The exact per-gem licences and hashes are predicted before the census runs (task T002). Each of the 29 gems is downloaded from rubygems.org, its SHA-256 checked against the census's `file-sha256`, and its `metadata.gz` read.
 
 ## R10: committed documents, corpus and tests
 
@@ -157,3 +166,13 @@ The exact per-gem licences and hashes are predicted before the census runs (task
 - Other package tarballs; zip-based archives (`.whl`, `.nupkg`, `.jar`), which the descent does not open.
 - `.cargo/registry/cache`, which discovery never opened and the catalogers do not reach.
 - The general root guard for other archives' members (#1829, #1851).
+
+## R12: the wider walk's other effects
+
+Widening the catalogers' reach (R2) makes the shared walker enter directories it skips today. Inside them it dispatches only to `gem_file` and `crate_file`, but two things see the walk itself:
+- **`waybill repo report`** (spec 924): its census records every directory entered (`touch_dir`) and every file in it (`record_file`), unclaimed unless a reader takes it (`walker.rs`). A report for a tree with `vendor/`, `build/` or a dot-directory other than `.git`, `.cargo` and `.venv` gains those files. `go_binary`'s `descend_into` (`build`, `dist`, `out`, `coverage`, `venv`) already does this for its names; the new names are `vendor`, `bower_components` and the dot-directories.
+- **Time:** the walker reads those directories as well as binary discovery, which already walks them. Measured on the corpus target with the most such directories (cache id `f12f3d8cb55abc01`): 527 more files visited, of 6,479 (about 8%; 487 under `vendor/`, `build/` and similar, 40 under dot-directories). A home directory or image with large `.npm`, `.gradle` or `.cache` trees adds more.
+
+**Decision:** keep the reach, measure both, and predict the report's change (tasks T020, T025).
+- If the branch is measurably slower (main's and the branch's ranges over at least three runs do not overlap), narrow the dot-directory part of `widened_dirs` to Ruby's gem homes (`.gem`, `.local`, `.rbenv`, `.rvm`, `.asdf`, `.bundle`), re-measure, and record it here.
+- A cached gem in any other dot-directory then stays opened, as on main: no regression, just not fixed there.

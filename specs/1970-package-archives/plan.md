@@ -28,11 +28,16 @@ An installed or locked copy of the same package wins the merge and keeps its fie
 **Testing**: `cargo nextest`, a build-time subset per step, the gate as the only full suite. A new suite, `tests/package_archives.rs`, uses synthetic `waybill-fixture-*` gems and crates in the real layouts.
 **Target Platform**: all of waybill's. The claim must match on Windows (research R3).
 **Project Type**: CLI and its output documents.
-**Performance Goals**: no measurable change. One member read per package archive, capped at 1 MiB decompressed, and no extraction, where today the archive is extracted and scanned.
+**Performance Goals**: no measurable change, to be measured (research R12, task T025):
+- reading costs one member per package archive, capped at 1 MiB decompressed, with no extraction, where today the archive is extracted and scanned;
+- the wider walk adds directories discovery already walks (about 8% more files on the corpus target with the most of them).
+
+If the branch is measurably slower, the dot-directory reach is narrowed to Ruby's gem homes.
 
 **Constraints**:
 - committed documents change only in C256's `ran` (87 documents, research R10);
 - corpus goldens unchanged;
+- `repo report` output changes only in the newly walked directories, as predicted (R12);
 - the census changes only as predicted (research R9).
 
 **Scale/Scope**:

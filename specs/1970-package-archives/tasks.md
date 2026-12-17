@@ -33,14 +33,14 @@
   Each row predicts the installed `pkg:gem/<name>@<version>` after the change: source files plus the `.gem` path, SHA-256 and SHA-512, and licences (the installed copy has none). Record also:
   - the 69 components predicted removed (research R9);
   - the root: `synthetic-placeholder`, all 15 remaining main modules as losers;
-  - `resolv-replace@0.1.1` no longer a main module.
+  - `resolv-replace@0.1.1` no longer a main module;
+  - no file-tier component naming a `.gem`;
+  - the graph-derived values, each derived from main's document by R9's rule: the placeholder root's `dependsOn`, C104 and its reasons, C45 on every component, each composition.
 
   Downloaded files go in their own empty scratch directory; run Python with `-I -B`.
 - [ ] T003 [P] Record the crate tree before, in `specs/1970-package-archives/measurements/crate_tree_before.json`: three cached `anyhow` crates copied into an empty scratch directory, scanned by a release build of main.
-  - **Before:** every component's purl, role and source files.
-  - **Predicted after:** three `pkg:cargo/anyhow@<v>`, no main module, nothing from the crates' `Cargo.lock`, each with SHA-256 (equal to the Cargo index checksum), SHA-512 and `MIT OR Apache-2.0`.
-
-  Measure the root, C104 and the cargo composition before, and state their predicted values after (from the code: placeholder root, three `unowned-archive` orphans).
+  - **Before:** every component's purl, role and source files; the root and its `dependsOn`; C104; every C45; the cargo composition.
+  - **Predicted after:** three `pkg:cargo/anyhow@<v>`, no main module, nothing from the crates' `Cargo.lock`, each with SHA-256 (equal to the Cargo index checksum), SHA-512 and `MIT OR Apache-2.0`. Each is in the placeholder root's `dependsOn` (as main's archive `file` components are, research R8), with no C45, and the cargo composition and C104 as the code gives them, stated before the code runs.
 
 ---
 
@@ -58,7 +58,7 @@
     `widened_dirs().is_match(n) == (should_skip_default_descent(n) && !DISCOVERY_SKIPPED_DIRS.contains(&n))`
   - **`registration(id, pattern)`:** `**/*.gem` or `**/*.crate`, `descend_into: Some(widened_dirs())`. Its `on_file` skips symbolic links (`symlink_metadata`) and pushes the path into a `Mutex<Vec<PathBuf>>` state.
   - **`finalize(ctx, registration, kind, read)`:** for each recorded path, sorted:
-    - `read(path) -> Result<Metadata { name, version, licenses }, Unread>`, then `binary::digest_file(path)`; a digest error is unread;
+    - `read(path) -> Result<Metadata { name, version, licenses: Vec<SpdxExpression> }, Unread>`, then `binary::digest_file(path)`; a digest error is unread;
     - build the entry per `data-model.md` (`hashes: digests.hashes()`, tier `analyzed`, the evidence kind, the purl from T007, `depends` empty);
     - claim the path, plus its `(dev, ino)` on Unix;
     - on `Unread`, emit a DEBUG line (`target: "waybill::package_archive"`, path and reason) and nothing else.
@@ -79,7 +79,10 @@
 ### Tests for User Story 1 (write first, see them fail)
 
 - [ ] T009 [US1] Create `waybill-cli/tests/package_archives.rs` (`#![allow(clippy::unwrap_used)]`).
-  - **Helpers:** `gem(name, version, platform, licenses, data_files)` builds the layout above; `scan(root)` scans `--offline` in three formats and validates the CycloneDX document (`common::cdx_schema`).
+  - **Helpers:**
+    - `gem(name, version, platform, licenses, data_files)` builds the layout above;
+    - `scan(root)` scans `--offline` in three formats, default `--file-inventory`, and validates the CycloneDX document (`common::cdx_schema`);
+    - `archive_mentions(doc, file)` returns every component, of any kind including file-tier, whose source files, occurrences or name mention the archive's path.
   - **`s1970_us1_a_cached_gem_merges_with_its_installed_copy`:** `lib/ruby/gems/3.4.0/specifications/waybill-fixture-gem-1.2.3.gemspec` (the installed form, as the Cellar's) and `…/cache/waybill-fixture-gem-1.2.3.gem`. The `.gem` declares `licenses: [MIT, Ruby]`, and its `data.tar.gz` holds a gemspec whose version is a constant, plus a `Gemfile`. Asserts:
     - exactly one `pkg:gem/waybill-fixture-gem@1.2.3`;
     - its supplier and `waybill:source-type` are as an installed-only scan gives them;
@@ -87,13 +90,15 @@
     - its hashes are the `.gem`'s SHA-256 and SHA-512, computed in the test;
     - its licences are `MIT` and `Ruby`;
     - no `@0.0.0-unknown`, no main module, no `pkg:generic/…gem?file-sha256=` and no `data.tar.gz` component;
+    - `archive_mentions` is that one component (no file-tier duplicate, Strict Boundary 5);
     - the root is not a gem;
     - the three formats agree on the package set.
-  - **`s1970_us1_a_lone_gem`:** the `.gem` only. One `pkg:gem/waybill-fixture-gem@1.2.3`, not a main module, C4 `gem-file`, tier `analyzed`, no dependencies, orphan reason `unowned-archive`, licences `MIT` and `Ruby`.
+  - **`s1970_us1_a_lone_gem`:** the `.gem` only. One `pkg:gem/waybill-fixture-gem@1.2.3`, not a main module, C4 `gem-file`, tier `analyzed`, no dependencies, licences `MIT` and `Ruby`. `archive_mentions` is that one component. Its reachability and C45 are what T003 measured for a lone archive beside a placeholder root.
+  - **`s1970_us1_an_unreferenced_cached_gem_beside_a_project`:** a `Gemfile` and `Gemfile.lock` project (a main module, locking `waybill-fixture-dep 2.0.0`) and `vendor/cache/waybill-fixture-gem-1.2.3.gem`, which the lock does not name. The cached gem is unreachable from the project's root, with C45 `unowned-archive` (research R8).
   - **`s1970_us1_a_platform_gem_is_the_same_package`:** metadata `platform: x86_64-linux`, beside an installed `waybill-fixture-gem-1.2.3-x86_64-linux.gemspec`. One `pkg:gem/waybill-fixture-gem@1.2.3`, no qualifier.
   - **`s1970_us1_the_metadata_decides`:** a file named `waybill-fixture-other-9.9.9.gem` whose metadata says `waybill-fixture-gem` `1.2.3` gives `pkg:gem/waybill-fixture-gem@1.2.3`.
   - **`s1970_us1_two_caches_one_component`:** the same gem in two Ruby versions' caches gives one component listing both archives.
-  - **`s1970_unreadable_gems_are_opened_as_today`:** in turn, a `.gem` with no `metadata.gz`, an empty one, one that is not YAML, and one with no `version`. Each is a `pkg:generic/<file>.gem?file-sha256=` component and is opened: its `data.tar.gz` component and its inner gemspec's main module (literal version) appear, as on main. `archives.rs::main_module_markers_inside_archives_name_the_archive` is unchanged and still passes.
+  - **`s1970_unreadable_gems_are_opened_as_today`:** in turn, a `.gem` with no `metadata.gz`, an empty one, one that is not YAML, and one with no `version`. Each is a `pkg:generic/<file>.gem?file-sha256=` component and is opened: its `data.tar.gz` component and its inner gemspec's main module (literal version) appear, as on main. Also a `.gem` that is not a tar at all (plain text), which comes out as on main. `archives.rs::main_module_markers_inside_archives_name_the_archive` is unchanged and still passes.
 
 ### Implementation for User Story 1
 
@@ -132,7 +137,7 @@
 ### Tests for User Story 2 (write first, see them fail)
 
 - [ ] T013 [US2] Add to `waybill-cli/tests/package_archives.rs` a helper `krate(name, version, license, lock_packages)`, and:
-  - **`s1970_us2_three_crates_are_three_components`:** `waybill-fixture-crate` 1.0.0, 1.0.1 and 1.1.0, each with a `Cargo.lock` naming three `waybill-fixture-dev-*` packages. Exactly three `pkg:cargo/waybill-fixture-crate@<v>` components, and no other cargo component. None is a main module; each has C4 `crate-file`, SHA-256 and SHA-512, and licence `MIT OR Apache-2.0`.
+  - **`s1970_us2_three_crates_are_three_components`:** `waybill-fixture-crate` 1.0.0, 1.0.1 and 1.1.0, each with a `Cargo.lock` naming three `waybill-fixture-dev-*` packages. Exactly three `pkg:cargo/waybill-fixture-crate@<v>` components, and no other cargo component. None is a main module; each has C4 `crate-file`, SHA-256 and SHA-512, and licence `MIT OR Apache-2.0`. For each `.crate`, `archive_mentions` is its one component. Reachability and C45 are as T003 measured.
   - **`s1970_us2_a_locked_crate_keeps_its_fields`:** a project (`Cargo.toml`, `Cargo.lock` locking `waybill-fixture-crate 1.0.1` with `checksum` = the `.crate`'s SHA-256) beside `cache/waybill-fixture-crate-1.0.1.crate`. Asserts:
     - the project's components, edges, tiers and scopes equal a scan without the cache;
     - except `waybill-fixture-crate@1.0.1`, which lists the `.crate` among its sources, keeps one SHA-256 equal to the checksum, gains the SHA-512, and carries the licence.
@@ -154,22 +159,33 @@
   - over the cap.
 - [ ] T015 [US2] `CrateFileCataloger` in `crate_.rs`, as T011 with `cargo`, `ReaderId::CRATE_FILE`, `**/*.crate`, `EvidenceKind::CrateFile`, listed after `gem_file`. Update the same two tests.
 - [ ] T016 [US2] Run the US2 subset. T013 passes, and US1's tests still pass.
+- [ ] T017 [US2] Scan T003's real three-crate tree with a release build of the branch, and compare every component, the root's `dependsOn`, C104, C45 and the cargo composition with T003's predicted after. Record the comparison in `measurements/crate_tree_after.md`. A difference is investigated, not accepted.
 
 ---
 
-## Phase 5: Reach, claims, merge and orphan reason (FR-004, FR-008, FR-010), cross-cutting
+## Phase 5: Reach, claims, report, merge and orphan reason (FR-004, FR-008, FR-010), cross-cutting
 
-- [ ] T017 Add `s1970_reach_matches_the_archive_descent` to `waybill-cli/tests/package_archives.rs`. One readable gem or crate in each of:
+- [ ] T018 Add `s1970_reach_matches_the_archive_descent` to `waybill-cli/tests/package_archives.rs`. Record main's result for each location first, by scanning with a release build of main, so "as on main" is measured. One readable gem or crate in each of:
   - **read as packages:**
     - `vendor/cache/`, `vendor/bundle/ruby/3.3.0/cache/`, `.gem/ruby/3.3.0/cache/` and `build/`;
     - `dist/`, `.rbenv/versions/3.3.0/lib/ruby/gems/3.3.0/cache/`, and a top-level crate.
+  - **read, where main reported nothing** (spec FR-010's two additions):
+    - `test/fixtures/`;
+    - 18 directories deep.
   - **not reported at all,** neither a package nor a `file` component, as on main:
     - `.cargo/registry/cache/<index>/`;
     - `.git/`, `.venv/`, `node_modules/` and `target/`.
 
-  Plus a symbolic link to a cached gem, which gives one component and the link is not read. Record main's result for each location first, by scanning with a release build of main, so "as on main" is measured.
-- [ ] T018 Add `s1970_a_claimed_archive_is_not_opened_under_any_root_spelling`: scan the US1 lone-gem tree through a symbolic link to its directory, and through a path with a `..` segment. No `pkg:generic/…gem?file-sha256=` and no `data.tar.gz` component either way. Windows runs it in CI; the claim must match there through the canonical layer (research R3).
-- [ ] T019 In `waybill-cli/src/resolve/deduplicator.rs`, in the loser loop before its fields move:
+  Plus:
+  - a symbolic link to a cached gem, which gives one component and the link is not read;
+  - a `.tar` holding `cache/waybill-fixture-gem-1.2.3.gem`: one `pkg:gem` component whose source is `<tar>!/cache/waybill-fixture-gem-1.2.3.gem`, and no `data.tar.gz` component (spec Edge Cases);
+  - `--catalogers=-gem_file`: the gem is opened as on main, and C255 and C256 record the deselection.
+- [ ] T019 Add `s1970_a_claimed_archive_is_not_opened_under_any_root_spelling`: scan the US1 lone-gem tree through a symbolic link to its directory, and through a path with a `..` segment. No `pkg:generic/…gem?file-sha256=` and no `data.tar.gz` component either way. Windows runs it in CI; the claim must match there through the canonical layer (research R3).
+- [ ] T020 The repo report (research R12):
+  - run `waybill repo report` with release builds of main and the branch on a tree holding `vendor/x/y.rb`, `.idea/workspace.xml`, `build/out.txt` and `vendor/cache/waybill-fixture-gem-1.2.3.gem`, and on the trees of the two committed `*.repo-report.txt` baselines and of each `tests/repo_report_*.rs` case;
+  - write the predicted difference in `measurements/repo_report.md` before running: files in the newly walked directories appear, unclaimed except the `.gem`/`.crate` the new catalogers take, and nothing else changes;
+  - compare. Any committed baseline that changes is regenerated only after its change matches the prediction.
+- [ ] T021 In `waybill-cli/src/resolve/deduplicator.rs`, in the loser loop before its fields move:
 
   ```rust
   if best.licenses.is_empty() && matches!(other.evidence_kind, Some(EvidenceKind::GemFile | EvidenceKind::CrateFile)) {
@@ -181,40 +197,48 @@
   - a licence-less winner takes a `gem-file` loser's licences;
   - a winner with licences keeps its own;
   - a loser with no package-archive kind gives none;
-  - the installed winner keeps its tier, source type and name. This pins research R6's order: build the group in reader order, installed first.
-- [ ] T020 In `waybill-cli/src/generate/orphan_reason.rs`'s `analyzed` branch, an unreachable component whose evidence kind is `gem-file` or `crate-file` gets `unowned-archive` (`test-data-binary` under test data, as before). Unit tests beside spec 1683's `archive(&[…])` cases: a lone gem component, a lone crate component, and one under `test/`.
-- [ ] T021 [P] In `waybill-cli/src/scan_fs/catalog/tag_consistency.rs`, add a tree with one readable `.gem` and one readable `.crate`, so the two catalogers' emissions are checked against their tags.
+  - the installed winner keeps its tier, source type and name.
+
+  The end-to-end order (installed first) is pinned by T009's and T013's merge tests.
+- [ ] T022 In `waybill-cli/src/generate/orphan_reason.rs`'s `analyzed` branch, an unreachable component whose evidence kind is `gem-file` or `crate-file` gets `unowned-archive` (`test-data-binary` under test data, as before). Unit tests beside spec 1683's `archive(&[…])` cases: a lone gem component, a lone crate component, and one under `test/`.
+- [ ] T023 [P] In `waybill-cli/src/scan_fs/catalog/tag_consistency.rs`, add a tree with one readable `.gem` and one readable `.crate`, so the two catalogers' emissions are checked against their tags.
 
 ---
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T022 Regenerate the 87 C256 documents through their suites' `WAYBILL_UPDATE_*` variables (T001's list). Check each with `check_c256.py` against the base copy, controls first. Any other difference is unpredicted: investigate, don't regenerate.
-- [ ] T023 [P] Docs:
+- [ ] T024 Regenerate the 87 C256 documents through their suites' `WAYBILL_UPDATE_*` variables (T001's list). Check each with `check_c256.py` against the base copy, controls first. Any other difference is unpredicted: investigate, don't regenerate.
+- [ ] T025 Time the wider walk (research R12). Use release builds of main and the branch, alternating, at least 3 rounds each, recording min, median and max of wall time:
+  - the corpus target with cache id `f12f3d8cb55abc01` (the one with the most newly walked directories);
+  - a local tree with a large dot-directory.
+
+  The SDK's time comes from T030's `measure-full` run. If the branch's range does not overlap main's, narrow the dot-directory part of `widened_dirs` to Ruby's gem homes (`.gem`, `.local`, `.rbenv`, `.rvm`, `.asdf`, `.bundle`), update T008's test and T018's locations, re-measure, and record it in research R12. Results go in `measurements/timing.md`.
+- [ ] T026 [P] Docs:
   - `docs/ecosystems.md` (Ruby, Rust): cached `.gem` and `.crate` files are read as their packages, not opened;
   - `docs/architecture/scanning.md`: the two catalogers among the package-file readers, beside `rpm_file` and `ipk_file`;
   - check `quickstart.md` by running it against a debug build.
-- [ ] T024 Run the gate (the only full suite):
+- [ ] T027 Run the gate (the only full suite):
 
   ```sh
   ./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh
   ```
 
   Read `GATE_RESULT`.
-- [ ] T025 [P] `CHANGELOG.md` `[Unreleased]` `### Fixed`: cached `.gem` and `.crate` files are read as their packages (name, version, declared licences, archive hashes), merged with an installed copy, and no longer opened. Closes #2008.
-- [ ] T026 [P] `CLAUDE.md` Recent Changes: the spec 1970 line, at the top.
-- [ ] T027 Commit (`Assisted-by: Claude:claude-opus-5-5`), with every in-repo record ticked first (memory: no post-corpus commit). Push, open the PR ("Closes #2008"; the body ends with the attribution line), and in the same step dispatch:
+- [ ] T028 [P] `CHANGELOG.md` `[Unreleased]` `### Fixed`: cached `.gem` and `.crate` files are read as their packages (name, version, declared licences, archive hashes), merged with an installed copy, and no longer opened. Closes #2008.
+- [ ] T029 [P] `CLAUDE.md` Recent Changes: the spec 1970 line, at the top.
+- [ ] T030 Commit (`Assisted-by: Claude:claude-opus-5-5`), with every in-repo record ticked first (memory: no post-corpus commit). Push, open the PR ("Closes #2008"; the body ends with the attribution line), and in the same step dispatch:
   - `public-corpus.yml` read-only (no golden predicted to change);
   - `census-1963` at main and at the branch;
-  - `measure-full` at the branch (no `.gem` or `.crate` expected in the SDK).
-- [ ] T028 Census: compare each branch document with main's, per document, with a checker that applies T002's predictions. Controls must each be reported:
+  - `measure-full` at the branch (no `.gem` or `.crate` expected in the SDK; its timing against main's last run feeds T025).
+- [ ] T031 Census: compare each branch document with main's, per document, with a checker that applies T002's predictions, the graph-derived values included. Controls must each be reported:
   - a removed component the prediction does not name;
   - a merged gem missing its `.gem` source;
   - a wrong licence;
-  - a root other than the placeholder.
+  - a root other than the placeholder;
+  - a file-tier component naming a `.gem`.
 
   Every other census document must be equal apart from serials and timestamps. Record the outcome, and the SDK's, in the PR description, not a commit.
-- [ ] T029 Mutations, after the PR opens, on the decision points only. Each is applied by exact replacement, runs its subset, and is restored with `cp`, checked by `cmp`:
+- [ ] T032 Mutations, after the PR opens, on the decision points only. Each is applied by exact replacement, runs its subset, and is restored with `cp`, checked by `cmp`:
   - each cataloger's pattern (`**/*.gem`, `**/*.crate`) changed to match nothing;
   - the gem `version` read only as a plain string (tagged versions unread);
   - the crate manifest taken at any depth;
@@ -227,7 +251,7 @@
   - the orphan-reason condition removed.
 
   Record the results in the PR description.
-- [ ] T030 Close-out: re-check each task's claim against the tree, confirm SC-001 to SC-004 from the census and the tests, and report.
+- [ ] T033 Close-out: re-check each task's claim against the tree, confirm SC-001 to SC-004 from the census and the tests, and report.
 
 ---
 
@@ -235,26 +259,27 @@
 
 - **T001–T003 first** (measure and predict), independent of code and of each other.
 - **T004–T008 block both stories.** T008 needs T004–T007.
-- **US1** (T009–T012) and **US2** (T013–T016) are independent once T008 is done. They share the test file, so write their tests in sequence.
+- **US1** (T009–T012) and **US2** (T013–T017) are independent once T008 is done. They share the test file, so write their tests in sequence. T017 needs T003.
 - **Phase 5:**
-  - T017 and T018 need both catalogers;
-  - T019 and T020 can run beside the stories (different files), but their end-to-end assertions (T009's licences, T009 and T013's orphan reason) need them;
-  - T021 needs both catalogers.
+  - T018–T020 need both catalogers;
+  - T021 and T022 can run beside the stories (different files), but their end-to-end assertions (T009's licences and orphan reason, T013's licence) need them;
+  - T023 needs both catalogers.
 - **Polish:**
-  - T022 after T015 (both ids exist);
-  - T024 after all code;
-  - T002 before T027 (predictions before the census);
-  - T028–T030 after the PR opens.
+  - T024 after T015 (both ids exist);
+  - T025 after T018 (if it narrows the reach, T018 and T008's test change);
+  - T027 after all code;
+  - T002 before T030 (predictions before the census);
+  - T031–T033 after the PR opens.
 
 ## Parallel opportunities
 
 - T001, T002 and T003.
 - T004, T005, T006 and T007 (different files).
-- T019, T020 and T021 beside the story phases.
-- T023, T025 and T026.
+- T021, T022 and T023 beside the story phases.
+- T026, T028 and T029.
 
 ## Implementation strategy
 
 - **MVP:** Phases 2 and 3 fix #2008's reported case: the Cellar's false root and versionless gems.
-- **US2** removes the crate lockfile's false components; Phase 5 makes reach, claims, merge and orphan reasons exact.
+- **US2** removes the crate lockfile's false components; Phase 5 makes reach, claims, the report, merge and orphan reasons exact.
 - One PR, as the spec scopes it.

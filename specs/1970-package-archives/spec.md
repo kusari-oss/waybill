@@ -96,7 +96,7 @@ A team scans a machine or image holding Cargo's download cache. Each cached `.cr
 - **FR-007**: Every document change MUST be predicted per component before regeneration, and verified by a masked diff with controls.
 - **FR-008**: The component of a package archive MUST carry the licences its metadata declares. When it merges with an installed or locked copy that declares none, the merged component MUST carry them.
 - **FR-009**: The component of a package archive MUST carry the archive's SHA-256 and SHA-512.
-- **FR-010**: Every `.gem` or `.crate` the archive descent would open MUST be read as a package (unless its metadata cannot be read). A `.gem` or `.crate` the descent does not reach (`.cargo/`, `.git/`, `.venv/`, `node_modules/`, `target/`) MUST stay unreported.
+- **FR-010**: Every `.gem` or `.crate` the archive descent would open MUST be read as a package (unless its metadata cannot be read). One in a directory the descent skips (`.cargo/`, `.git/`, `.venv/`, `node_modules/`, `target/`, `__pycache__/`) MUST stay unreported. Two places the descent skips are read, where nothing was reported before: test-input directories (`test`, `tests`, `unittests`, `Inputs`) and depths beyond 16 (research R2).
 
 ### Key Entities
 

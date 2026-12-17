@@ -26,7 +26,10 @@
 - `licenses`: `MIT OR Apache-2.0` (declared);
 - `hashes`: SHA-256 (= `Cargo.lock`'s checksum) and SHA-512;
 - `waybill:evidence-kind` `crate-file`, `waybill:sbom-tier` `analyzed`;
-- no dependencies; unreachable, with orphan reason `unowned-archive`.
+- no dependencies;
+- in a tree with no project, reachable from the synthetic placeholder root, which depends on every top-level component (measured on main's probe document; checked by T003);
+- beside a project root that does not reach it, unreachable, with orphan reason `unowned-archive`.
+- No file-tier component names the archive.
 
 ## A package archive whose metadata cannot be read
 
