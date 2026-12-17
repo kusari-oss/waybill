@@ -32,7 +32,7 @@ An installed or locked copy of the same package wins the merge and keeps its fie
 - reading costs one member per package archive, capped at 1 MiB decompressed, with no extraction, where today the archive is extracted and scanned;
 - the wider walk adds directories discovery already walks (about 8% more files on the corpus target with the most of them).
 
-If the branch is measurably slower, the dot-directory reach is narrowed to Ruby's gem homes.
+Measured (T025): with every dot-directory widened, 5% slower on a tree with 20,000 files in one, so the dot-directory reach is Ruby's gem homes only; then no measurable change on either tree.
 
 **Constraints**:
 - committed documents change only in C256's `ran` (87 documents, research R10);

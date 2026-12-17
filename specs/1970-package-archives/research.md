@@ -28,15 +28,15 @@ There they would go on being opened.
 
 **Decision:** both catalogers set `descend_into` to the names the walker skips but discovery visits:
 - `bower_components`, `vendor`, `dist`, `build`, `out`, `coverage`, `venv`;
-- every dot-directory except `.git`, `.cargo` and `.venv`.
+- of the dot-directories, Ruby's gem homes only: `.gem`, `.local`, `.rbenv`, `.rvm`, `.asdf`, `.bundle` (R12: all of them measured 5% slower). A cached gem under any other dot-directory is opened as before.
 
-The dot-directory part is a set of character-class globs (`.[!cgv]*`, and for each excluded name its proper prefixes and longer names), because a glob set cannot negate. One test pins the rule: for a list of names, `widened(name) == should_skip_default_descent(name) && !discovery_skips(name)`. Discovery's six names become one constant, used by its own walk and by the test.
+One test pins the rule over a list of names: a name is widened exactly when the walker skips it, discovery does not, and it is not a dot-directory other than a gem home. Discovery's six names become one constant, used by its own walk and by the test.
 
 **Accepted differences** (recorded, not mirrored):
 - **Test-input directories:** discovery skips archives under `test`, `tests`, `unittests` and `Inputs` in a source tree that is not OS-managed. Those archives are counted, never reported. The catalogers read package archives there as `rpm_file` and `ipk_file` read their files. Mirroring discovery's rule would need its installed-tree and installed-prefix inputs.
-- **Depth beyond 16:** the shared walker has no depth limit.
+- **Depth:** not a difference. The scan runs the shared walker with depth 16 too (`package_db/mod.rs`, `with_max_depth(16)`); measured at depths 12–18, main opens gems at 12–15 and the catalogers read them at 12–15.
 
-In both places a package archive was previously not reported at all and is now reported as its package. No fixture, corpus target or census document has a `.gem` or `.crate` in either place (R10). Spec FR-010 states both.
+In test-input directories a package archive was previously not reported at all and is now reported as its package. No fixture, corpus target or census document has a `.gem` or `.crate` there (R10). Spec FR-010 states it.
 
 **Symbolic links:** discovery skips a link to an archive ("a link is not a second archive"). The catalogers skip links too, so a link and its target are not read twice.
 
@@ -164,7 +164,7 @@ The exact per-gem licences and hashes are predicted before the census runs (task
 
 - Edges from archive metadata (decision 3).
 - Other package tarballs; zip-based archives (`.whl`, `.nupkg`, `.jar`), which the descent does not open.
-- `.cargo/registry/cache`, which discovery never opened and the catalogers do not reach.
+- `.cargo/registry/cache`, which discovery never opened and the catalogers do not reach. The artifact walker (`scan_fs::walker::walk_and_hash` with `resolve::path_resolver`) already reports a `.crate` under any `cargo/registry/cache/<index>/` by its file name (technique `filename`, confidence 0.70); that stays as it is. Where both apply (a non-dot `CARGO_HOME` such as `/usr/local/cargo`), the two entries share a package URL and merge: the `crate-file` entry (0.85) wins and keeps the walker's deployable marker (milestone 109's loser-annotation rule).
 - The general root guard for other archives' members (#1829, #1851).
 
 ## R12: the wider walk's other effects
@@ -173,6 +173,6 @@ Widening the catalogers' reach (R2) makes the shared walker enter directories it
 - **`waybill repo report`** (spec 924): its census records every directory entered (`touch_dir`) and every file in it (`record_file`), unclaimed unless a reader takes it (`walker.rs`). A report for a tree with `vendor/`, `build/` or a dot-directory other than `.git`, `.cargo` and `.venv` gains those files. `go_binary`'s `descend_into` (`build`, `dist`, `out`, `coverage`, `venv`) already does this for its names; the new names are `vendor`, `bower_components` and the dot-directories.
 - **Time:** the walker reads those directories as well as binary discovery, which already walks them. Measured on the corpus target with the most such directories (cache id `f12f3d8cb55abc01`): 527 more files visited, of 6,479 (about 8%; 487 under `vendor/`, `build/` and similar, 40 under dot-directories). A home directory or image with large `.npm`, `.gradle` or `.cache` trees adds more.
 
-**Decision:** keep the reach, measure both, and predict the report's change (tasks T020, T025).
+**Decision:** keep the reach, measure both, and predict the report's change (tasks T020, T025). **Measured (T025, `measurements/timing.md`):** with every dot-directory widened, a tree with 20,000 files in `.cache/` scanned about 5% slower and the ranges did not overlap, so the rule below fired. The reach was narrowed to Ruby's gem homes, and re-measured both trees overlap main. The repo report (T020, `measurements/repo_report.md`) changes only by the newly claimed archive.
 - If the branch is measurably slower (main's and the branch's ranges over at least three runs do not overlap), narrow the dot-directory part of `widened_dirs` to Ruby's gem homes (`.gem`, `.local`, `.rbenv`, `.rvm`, `.asdf`, `.bundle`), re-measure, and record it here.
 - A cached gem in any other dot-directory then stays opened, as on main: no regression, just not fixed there.

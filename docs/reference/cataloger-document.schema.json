@@ -352,6 +352,8 @@
             "composer-installed-json",
             "composer-json",
             "composer-lock",
+            "crate-file",
+            "gem-file",
             "helm-chart-lock",
             "helm-chart-yaml",
             "helm-template-image-ref",

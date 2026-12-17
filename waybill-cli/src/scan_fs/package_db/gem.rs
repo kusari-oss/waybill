@@ -600,7 +600,7 @@ fn parse_spec_line(line: &str) -> Option<(&str, &str)> {
     Some((name, version))
 }
 
-fn build_gem_purl(name: &str, version: &str) -> Option<Purl> {
+pub(crate) fn build_gem_purl(name: &str, version: &str) -> Option<Purl> {
     // purl-spec § Character encoding: `+` and other non-allowed
     // chars must be percent-encoded in both name and version.
     //

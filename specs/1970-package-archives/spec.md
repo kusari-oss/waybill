@@ -18,7 +18,7 @@
 
 - **Licences:** today the versionless twins found inside cached gems carry the gem's declared licences (`debug@0.0.0-unknown`: `Ruby`, `BSD-2-Clause`), while the installed copies carry none. So the archive's component carries its declared licences, and gives them to an installed copy that has none (FR-008).
 - **Hashes:** an archive's SHA-256 equals its registry checksum: `anyhow-1.0.102.crate` equals `Cargo.lock`'s `checksum`, and `debug-1.11.0.gem` equals rubygems.org's `sha`. So the component carries the archive's digests (FR-009).
-- **Reach:** the change covers every place the archive descent opens a `.gem` or `.crate` today, `vendor/` and dot-directories included, and no place it does not open them except test-input directories and depths beyond 16, where such an archive was previously not reported at all (FR-010).
+- **Reach:** the change covers every place the archive descent opens a `.gem` or `.crate` today, `vendor/` and Ruby's gem homes included, and no place it does not open them except test-input directories, where such an archive was previously not reported at all (FR-010).
 
 ## Context
 
@@ -96,7 +96,7 @@ A team scans a machine or image holding Cargo's download cache. Each cached `.cr
 - **FR-007**: Every document change MUST be predicted per component before regeneration, and verified by a masked diff with controls.
 - **FR-008**: The component of a package archive MUST carry the licences its metadata declares. When it merges with an installed or locked copy that declares none, the merged component MUST carry them.
 - **FR-009**: The component of a package archive MUST carry the archive's SHA-256 and SHA-512.
-- **FR-010**: Every `.gem` or `.crate` the archive descent would open MUST be read as a package (unless its metadata cannot be read). One in a directory the descent skips (`.cargo/`, `.git/`, `.venv/`, `node_modules/`, `target/`, `__pycache__/`) MUST stay unreported. Two places the descent skips are read, where nothing was reported before: test-input directories (`test`, `tests`, `unittests`, `Inputs`) and depths beyond 16 (research R2).
+- **FR-010**: Every `.gem` or `.crate` the archive descent would open MUST be read as a package (unless its metadata cannot be read), except under a dot-directory other than Ruby's gem homes (`.gem`, `.local`, `.rbenv`, `.rvm`, `.asdf`, `.bundle`), where it is opened as today (research R12: reading every dot-directory measured 5% slower). One in a directory the descent skips (`.cargo/`, `.git/`, `.venv/`, `node_modules/`, `target/`, `__pycache__/`) MUST stay unreported. One place the descent skips is read, where nothing was reported before: test-input directories (`test`, `tests`, `unittests`, `Inputs`) (research R2; the depth limit is the same 16 for both, measured).
 
 ### Key Entities
 

@@ -41,7 +41,8 @@
 use super::Cataloger;
 use crate::scan_fs::package_db::{
     alpm, apk, bazel, brew, cargo, cmake, cocoapods, composer, conan, dart, dpkg, elixir, erlang, gem, git_submodule,
-    go_binary, golang, gradle, haskell, helm, installed_lib, ipk_file, kotlin_dsl, licence_files, maven, nix, npm, nuget, opkg, pants,
+    go_binary, golang, gradle, haskell, helm, installed_lib, ipk_file, kotlin_dsl, licence_files, maven, nix, npm, nuget, opkg,
+    package_archive, pants,
     pants_go, pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, therock, vcpkg, yocto,
 };
 
@@ -90,6 +91,10 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &yocto::YoctoCataloger,
     &pants_go::PantsGoCataloger,
     &golang::GolangCataloger,
+    // Spec 1970: cached `.gem` and `.crate` files, read as their packages
+    // and claimed, so binary discovery does not open them.
+    &package_archive::gem::GemFileCataloger,
+    &package_archive::crate_::CrateFileCataloger,
     // Their entries are produced during the walk; `read_all` took rpm's
     // first.
     &rpm_file::RpmFileCataloger,
@@ -171,7 +176,7 @@ mod tests {
             BUILTIN_CATALOGERS.iter().filter(|c| c.claims() == kind).map(|c| c.id().as_str()).collect()
         };
         assert_eq!(declared(ClaimKind::Os), ["dpkg", "apk", "alpm", "opkg", "rpm"]);
-        assert_eq!(declared(ClaimKind::Other), ["ipk_file"]);
+        assert_eq!(declared(ClaimKind::Other), ["gem_file", "crate_file", "ipk_file"]);
         let readers: Vec<&str> =
             BUILTIN_CATALOGERS.iter().filter(|c| c.reads_claims()).map(|c| c.id().as_str()).collect();
         assert_eq!(readers, ["go_binary", "maven"]);
@@ -219,7 +224,8 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), all.len(), "a cataloger is in two lists");
-        assert_eq!(all.len(), 46);
+        // Spec 1970: `gem_file` and `crate_file`.
+        assert_eq!(all.len(), 48);
     }
 
     #[test]

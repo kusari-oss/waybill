@@ -640,7 +640,7 @@ fn classify_source(source: Option<&str>) -> SourceKind {
 // Conversion
 // ---------------------------------------------------------------------------
 
-fn build_cargo_purl(name: &str, version: &str) -> Option<Purl> {
+pub(crate) fn build_cargo_purl(name: &str, version: &str) -> Option<Purl> {
     // purl-spec § Character encoding: name + version are
     // percent-encoded strings. `+` in semver build metadata (e.g.
     // `1.0.0+build.123`) MUST encode to `%2B`.

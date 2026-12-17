@@ -1,0 +1,1057 @@
+{
+ "before": {
+  "components": [
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/addr2line@0.24.2",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/adler2@2.0.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/anyhow@1.0.102",
+    "role": "main-module",
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/anyhow@1.0.104",
+    "role": "main-module",
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/anyhow@1.0.97",
+    "role": "main-module",
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/backtrace@0.3.74",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/cfg-if@1.0.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/dissimilar@1.0.10",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/dissimilar@1.0.11",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/dissimilar@1.0.9",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/equivalent@1.0.2",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\",\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-channel@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-channel@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-channel@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-core@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-core@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-core@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-io@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-io@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-io@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-sink@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-sink@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-sink@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-task@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-task@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-task@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-util@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-util@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures-util@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures@0.3.31",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures@0.3.32",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/futures@0.3.33",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/gimli@0.31.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/glob@0.3.2",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/glob@0.3.3",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/hashbrown@0.15.2",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/hashbrown@0.16.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/hashbrown@0.17.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/indexmap@2.13.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/indexmap@2.14.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/indexmap@2.7.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/itoa@1.0.14",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/itoa@1.0.17",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/itoa@1.0.18",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/libc@0.2.170",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/memchr@2.7.4",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/memchr@2.8.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/memchr@2.8.3",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/miniz_oxide@0.8.5",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/object@0.36.7",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/pin-project-lite@0.2.16",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/pin-project-lite@0.2.17",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/pin-utils@0.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/proc-macro2@1.0.106",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/proc-macro2@1.0.93",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/quote@1.0.38",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/quote@1.0.44",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/quote@1.0.46",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/rustc-demangle@0.1.24",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/rustversion@1.0.19",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/rustversion@1.0.22",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/rustversion@1.0.23",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/ryu@1.0.19",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde@1.0.218",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde@1.0.228",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_core@1.0.228",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_derive@1.0.218",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_derive@1.0.228",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_json@1.0.139",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_json@1.0.149",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_json@1.0.150",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_spanned@0.6.8",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_spanned@1.0.4",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/serde_spanned@1.1.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/syn@2.0.116",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/syn@2.0.119",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/syn@2.0.98",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/syn@3.0.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/target-triple@0.1.4",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/target-triple@1.0.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/target-triple@1.0.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/termcolor@1.4.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\",\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/thiserror-impl@2.0.12",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/thiserror-impl@2.0.18",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/thiserror@2.0.12",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/thiserror@2.0.18",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml@0.8.20",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml@1.0.3%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml@1.1.3%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_datetime@0.6.8",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_datetime@1.0.0%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_datetime@1.1.1%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_edit@0.22.24",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_parser@1.0.9%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_parser@1.1.2%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_writer@1.0.6%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/toml_writer@1.1.2%2Bspec-1.1.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/trybuild@1.0.103",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/trybuild@1.0.116",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/trybuild@1.0.118",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/unicode-ident@1.0.17",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/unicode-ident@1.0.24",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/winapi-util@0.1.11",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/winapi-util@0.1.9",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows-link@0.2.1",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows-sys@0.59.0",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows-sys@0.61.2",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\",\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows-targets@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_aarch64_gnullvm@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_aarch64_msvc@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_i686_gnu@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_i686_gnullvm@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_i686_msvc@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_x86_64_gnu@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_x86_64_gnullvm@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/windows_x86_64_msvc@0.52.6",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/winnow@0.7.14",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/winnow@0.7.3",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate!/anyhow-1.0.97/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/winnow@1.0.4",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/zmij@1.0.21",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate!/anyhow-1.0.102/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:cargo/zmij@1.0.23",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate!/anyhow-1.0.104/Cargo.lock\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:generic/anyhow-1.0.102.crate?file-sha256=7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.102.crate\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:generic/anyhow-1.0.104.crate?file-sha256=330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.104.crate\"]"
+   },
+   {
+    "orphan_reason": null,
+    "purl": "pkg:generic/anyhow-1.0.97.crate?file-sha256=dcfed56ad506cb2c684a14971b8861fdc3baaaae314b9e5f9bb532cbe3ba7a4f",
+    "role": null,
+    "source_files": "[\"anyhow-1.0.97.crate\"]"
+   }
+  ],
+  "compositions": [
+   {
+    "aggregate": "complete",
+    "assemblies": [
+     "pkg:cargo/addr2line@0.24.2",
+     "pkg:cargo/adler2@2.0.0",
+     "pkg:cargo/anyhow@1.0.102",
+     "pkg:cargo/anyhow@1.0.104",
+     "pkg:cargo/anyhow@1.0.97",
+     "pkg:cargo/backtrace@0.3.74",
+     "pkg:cargo/cfg-if@1.0.0",
+     "pkg:cargo/dissimilar@1.0.10",
+     "pkg:cargo/dissimilar@1.0.11",
+     "pkg:cargo/dissimilar@1.0.9",
+     "pkg:cargo/equivalent@1.0.2",
+     "pkg:cargo/futures-channel@0.3.31",
+     "pkg:cargo/futures-channel@0.3.32",
+     "pkg:cargo/futures-channel@0.3.33",
+     "pkg:cargo/futures-core@0.3.31",
+     "pkg:cargo/futures-core@0.3.32",
+     "pkg:cargo/futures-core@0.3.33",
+     "pkg:cargo/futures-io@0.3.31",
+     "pkg:cargo/futures-io@0.3.32",
+     "pkg:cargo/futures-io@0.3.33",
+     "pkg:cargo/futures-sink@0.3.31",
+     "pkg:cargo/futures-sink@0.3.32",
+     "pkg:cargo/futures-sink@0.3.33",
+     "pkg:cargo/futures-task@0.3.31",
+     "pkg:cargo/futures-task@0.3.32",
+     "pkg:cargo/futures-task@0.3.33",
+     "pkg:cargo/futures-util@0.3.31",
+     "pkg:cargo/futures-util@0.3.32",
+     "pkg:cargo/futures-util@0.3.33",
+     "pkg:cargo/futures@0.3.31",
+     "pkg:cargo/futures@0.3.32",
+     "pkg:cargo/futures@0.3.33",
+     "pkg:cargo/gimli@0.31.1",
+     "pkg:cargo/glob@0.3.2",
+     "pkg:cargo/glob@0.3.3",
+     "pkg:cargo/hashbrown@0.15.2",
+     "pkg:cargo/hashbrown@0.16.1",
+     "pkg:cargo/hashbrown@0.17.1",
+     "pkg:cargo/indexmap@2.13.0",
+     "pkg:cargo/indexmap@2.14.0",
+     "pkg:cargo/indexmap@2.7.1",
+     "pkg:cargo/itoa@1.0.14",
+     "pkg:cargo/itoa@1.0.17",
+     "pkg:cargo/itoa@1.0.18",
+     "pkg:cargo/libc@0.2.170",
+     "pkg:cargo/memchr@2.7.4",
+     "pkg:cargo/memchr@2.8.0",
+     "pkg:cargo/memchr@2.8.3",
+     "pkg:cargo/miniz_oxide@0.8.5",
+     "pkg:cargo/object@0.36.7",
+     "pkg:cargo/pin-project-lite@0.2.16",
+     "pkg:cargo/pin-project-lite@0.2.17",
+     "pkg:cargo/pin-utils@0.1.0",
+     "pkg:cargo/proc-macro2@1.0.106",
+     "pkg:cargo/proc-macro2@1.0.93",
+     "pkg:cargo/quote@1.0.38",
+     "pkg:cargo/quote@1.0.44",
+     "pkg:cargo/quote@1.0.46",
+     "pkg:cargo/rustc-demangle@0.1.24",
+     "pkg:cargo/rustversion@1.0.19",
+     "pkg:cargo/rustversion@1.0.22",
+     "pkg:cargo/rustversion@1.0.23",
+     "pkg:cargo/ryu@1.0.19",
+     "pkg:cargo/serde@1.0.218",
+     "pkg:cargo/serde@1.0.228",
+     "pkg:cargo/serde_core@1.0.228",
+     "pkg:cargo/serde_derive@1.0.218",
+     "pkg:cargo/serde_derive@1.0.228",
+     "pkg:cargo/serde_json@1.0.139",
+     "pkg:cargo/serde_json@1.0.149",
+     "pkg:cargo/serde_json@1.0.150",
+     "pkg:cargo/serde_spanned@0.6.8",
+     "pkg:cargo/serde_spanned@1.0.4",
+     "pkg:cargo/serde_spanned@1.1.1",
+     "pkg:cargo/syn@2.0.116",
+     "pkg:cargo/syn@2.0.119",
+     "pkg:cargo/syn@2.0.98",
+     "pkg:cargo/syn@3.0.0",
+     "pkg:cargo/target-triple@0.1.4",
+     "pkg:cargo/target-triple@1.0.0",
+     "pkg:cargo/target-triple@1.0.1",
+     "pkg:cargo/termcolor@1.4.1",
+     "pkg:cargo/thiserror-impl@2.0.12",
+     "pkg:cargo/thiserror-impl@2.0.18",
+     "pkg:cargo/thiserror@2.0.12",
+     "pkg:cargo/thiserror@2.0.18",
+     "pkg:cargo/toml@0.8.20",
+     "pkg:cargo/toml@1.0.3%2Bspec-1.1.0",
+     "pkg:cargo/toml@1.1.3%2Bspec-1.1.0",
+     "pkg:cargo/toml_datetime@0.6.8",
+     "pkg:cargo/toml_datetime@1.0.0%2Bspec-1.1.0",
+     "pkg:cargo/toml_datetime@1.1.1%2Bspec-1.1.0",
+     "pkg:cargo/toml_edit@0.22.24",
+     "pkg:cargo/toml_parser@1.0.9%2Bspec-1.1.0",
+     "pkg:cargo/toml_parser@1.1.2%2Bspec-1.1.0",
+     "pkg:cargo/toml_writer@1.0.6%2Bspec-1.1.0",
+     "pkg:cargo/toml_writer@1.1.2%2Bspec-1.1.0",
+     "pkg:cargo/trybuild@1.0.103",
+     "pkg:cargo/trybuild@1.0.116",
+     "pkg:cargo/trybuild@1.0.118",
+     "pkg:cargo/unicode-ident@1.0.17",
+     "pkg:cargo/unicode-ident@1.0.24",
+     "pkg:cargo/winapi-util@0.1.11",
+     "pkg:cargo/winapi-util@0.1.9",
+     "pkg:cargo/windows-link@0.2.1",
+     "pkg:cargo/windows-sys@0.59.0",
+     "pkg:cargo/windows-sys@0.61.2",
+     "pkg:cargo/windows-targets@0.52.6",
+     "pkg:cargo/windows_aarch64_gnullvm@0.52.6",
+     "pkg:cargo/windows_aarch64_msvc@0.52.6",
+     "pkg:cargo/windows_i686_gnu@0.52.6",
+     "pkg:cargo/windows_i686_gnullvm@0.52.6",
+     "pkg:cargo/windows_i686_msvc@0.52.6",
+     "pkg:cargo/windows_x86_64_gnu@0.52.6",
+     "pkg:cargo/windows_x86_64_gnullvm@0.52.6",
+     "pkg:cargo/windows_x86_64_msvc@0.52.6",
+     "pkg:cargo/winnow@0.7.14",
+     "pkg:cargo/winnow@0.7.3",
+     "pkg:cargo/winnow@1.0.4",
+     "pkg:cargo/zmij@1.0.21",
+     "pkg:cargo/zmij@1.0.23"
+    ],
+    "dependencies": [
+     "pkg:cargo/addr2line@0.24.2",
+     "pkg:cargo/adler2@2.0.0",
+     "pkg:cargo/anyhow@1.0.102",
+     "pkg:cargo/anyhow@1.0.104",
+     "pkg:cargo/anyhow@1.0.97",
+     "pkg:cargo/backtrace@0.3.74",
+     "pkg:cargo/cfg-if@1.0.0",
+     "pkg:cargo/dissimilar@1.0.10",
+     "pkg:cargo/dissimilar@1.0.11",
+     "pkg:cargo/dissimilar@1.0.9",
+     "pkg:cargo/equivalent@1.0.2",
+     "pkg:cargo/futures-channel@0.3.31",
+     "pkg:cargo/futures-channel@0.3.32",
+     "pkg:cargo/futures-channel@0.3.33",
+     "pkg:cargo/futures-core@0.3.31",
+     "pkg:cargo/futures-core@0.3.32",
+     "pkg:cargo/futures-core@0.3.33",
+     "pkg:cargo/futures-io@0.3.31",
+     "pkg:cargo/futures-io@0.3.32",
+     "pkg:cargo/futures-io@0.3.33",
+     "pkg:cargo/futures-sink@0.3.31",
+     "pkg:cargo/futures-sink@0.3.32",
+     "pkg:cargo/futures-sink@0.3.33",
+     "pkg:cargo/futures-task@0.3.31",
+     "pkg:cargo/futures-task@0.3.32",
+     "pkg:cargo/futures-task@0.3.33",
+     "pkg:cargo/futures-util@0.3.31",
+     "pkg:cargo/futures-util@0.3.32",
+     "pkg:cargo/futures-util@0.3.33",
+     "pkg:cargo/futures@0.3.31",
+     "pkg:cargo/futures@0.3.32",
+     "pkg:cargo/futures@0.3.33",
+     "pkg:cargo/gimli@0.31.1",
+     "pkg:cargo/glob@0.3.2",
+     "pkg:cargo/glob@0.3.3",
+     "pkg:cargo/hashbrown@0.15.2",
+     "pkg:cargo/hashbrown@0.16.1",
+     "pkg:cargo/hashbrown@0.17.1",
+     "pkg:cargo/indexmap@2.13.0",
+     "pkg:cargo/indexmap@2.14.0",
+     "pkg:cargo/indexmap@2.7.1",
+     "pkg:cargo/itoa@1.0.14",
+     "pkg:cargo/itoa@1.0.17",
+     "pkg:cargo/itoa@1.0.18",
+     "pkg:cargo/libc@0.2.170",
+     "pkg:cargo/memchr@2.7.4",
+     "pkg:cargo/memchr@2.8.0",
+     "pkg:cargo/memchr@2.8.3",
+     "pkg:cargo/miniz_oxide@0.8.5",
+     "pkg:cargo/object@0.36.7",
+     "pkg:cargo/pin-project-lite@0.2.16",
+     "pkg:cargo/pin-project-lite@0.2.17",
+     "pkg:cargo/pin-utils@0.1.0",
+     "pkg:cargo/proc-macro2@1.0.106",
+     "pkg:cargo/proc-macro2@1.0.93",
+     "pkg:cargo/quote@1.0.38",
+     "pkg:cargo/quote@1.0.44",
+     "pkg:cargo/quote@1.0.46",
+     "pkg:cargo/rustc-demangle@0.1.24",
+     "pkg:cargo/rustversion@1.0.19",
+     "pkg:cargo/rustversion@1.0.22",
+     "pkg:cargo/rustversion@1.0.23",
+     "pkg:cargo/ryu@1.0.19",
+     "pkg:cargo/serde@1.0.218",
+     "pkg:cargo/serde@1.0.228",
+     "pkg:cargo/serde_core@1.0.228",
+     "pkg:cargo/serde_derive@1.0.218",
+     "pkg:cargo/serde_derive@1.0.228",
+     "pkg:cargo/serde_json@1.0.139",
+     "pkg:cargo/serde_json@1.0.149",
+     "pkg:cargo/serde_json@1.0.150",
+     "pkg:cargo/serde_spanned@0.6.8",
+     "pkg:cargo/serde_spanned@1.0.4",
+     "pkg:cargo/serde_spanned@1.1.1",
+     "pkg:cargo/syn@2.0.116",
+     "pkg:cargo/syn@2.0.119",
+     "pkg:cargo/syn@2.0.98",
+     "pkg:cargo/syn@3.0.0",
+     "pkg:cargo/target-triple@0.1.4",
+     "pkg:cargo/target-triple@1.0.0",
+     "pkg:cargo/target-triple@1.0.1",
+     "pkg:cargo/termcolor@1.4.1",
+     "pkg:cargo/thiserror-impl@2.0.12",
+     "pkg:cargo/thiserror-impl@2.0.18",
+     "pkg:cargo/thiserror@2.0.12",
+     "pkg:cargo/thiserror@2.0.18",
+     "pkg:cargo/toml@0.8.20",
+     "pkg:cargo/toml@1.0.3%2Bspec-1.1.0",
+     "pkg:cargo/toml@1.1.3%2Bspec-1.1.0",
+     "pkg:cargo/toml_datetime@0.6.8",
+     "pkg:cargo/toml_datetime@1.0.0%2Bspec-1.1.0",
+     "pkg:cargo/toml_datetime@1.1.1%2Bspec-1.1.0",
+     "pkg:cargo/toml_edit@0.22.24",
+     "pkg:cargo/toml_parser@1.0.9%2Bspec-1.1.0",
+     "pkg:cargo/toml_parser@1.1.2%2Bspec-1.1.0",
+     "pkg:cargo/toml_writer@1.0.6%2Bspec-1.1.0",
+     "pkg:cargo/toml_writer@1.1.2%2Bspec-1.1.0",
+     "pkg:cargo/trybuild@1.0.103",
+     "pkg:cargo/trybuild@1.0.116",
+     "pkg:cargo/trybuild@1.0.118",
+     "pkg:cargo/unicode-ident@1.0.17",
+     "pkg:cargo/unicode-ident@1.0.24",
+     "pkg:cargo/winapi-util@0.1.11",
+     "pkg:cargo/winapi-util@0.1.9",
+     "pkg:cargo/windows-link@0.2.1",
+     "pkg:cargo/windows-sys@0.59.0",
+     "pkg:cargo/windows-sys@0.61.2",
+     "pkg:cargo/windows-targets@0.52.6",
+     "pkg:cargo/windows_aarch64_gnullvm@0.52.6",
+     "pkg:cargo/windows_aarch64_msvc@0.52.6",
+     "pkg:cargo/windows_i686_gnu@0.52.6",
+     "pkg:cargo/windows_i686_gnullvm@0.52.6",
+     "pkg:cargo/windows_i686_msvc@0.52.6",
+     "pkg:cargo/windows_x86_64_gnu@0.52.6",
+     "pkg:cargo/windows_x86_64_gnullvm@0.52.6",
+     "pkg:cargo/windows_x86_64_msvc@0.52.6",
+     "pkg:cargo/winnow@0.7.14",
+     "pkg:cargo/winnow@0.7.3",
+     "pkg:cargo/winnow@1.0.4",
+     "pkg:cargo/zmij@1.0.21",
+     "pkg:cargo/zmij@1.0.23"
+    ]
+   },
+   {
+    "aggregate": "incomplete",
+    "assemblies": [
+     "pkg:generic/anyhow-1.0.102.crate?file-sha256=7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c",
+     "pkg:generic/anyhow-1.0.104.crate?file-sha256=330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+     "pkg:generic/anyhow-1.0.97.crate?file-sha256=dcfed56ad506cb2c684a14971b8861fdc3baaaae314b9e5f9bb532cbe3ba7a4f"
+    ]
+   },
+   {
+    "aggregate": "unknown",
+    "dependencies": [
+     "pkg:generic/anyhow-1.0.102.crate?file-sha256=7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c",
+     "pkg:generic/anyhow-1.0.104.crate?file-sha256=330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+     "pkg:generic/anyhow-1.0.97.crate?file-sha256=dcfed56ad506cb2c684a14971b8861fdc3baaaae314b9e5f9bb532cbe3ba7a4f"
+    ]
+   },
+   {
+    "aggregate": "incomplete_first_party_only",
+    "assemblies": [
+     "tree@0.0.0"
+    ]
+   },
+   {
+    "aggregate": "complete",
+    "dependencies": [
+     "tree@0.0.0"
+    ]
+   }
+  ],
+  "graph_completeness": "partial",
+  "graph_completeness_reason": "transitive-edges-unresolvable: generic",
+  "root": {
+   "dependsOn": [
+    "pkg:cargo/anyhow@1.0.102",
+    "pkg:cargo/anyhow@1.0.104",
+    "pkg:cargo/anyhow@1.0.97",
+    "pkg:generic/anyhow-1.0.102.crate?file-sha256=7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c",
+    "pkg:generic/anyhow-1.0.104.crate?file-sha256=330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+    "pkg:generic/anyhow-1.0.97.crate?file-sha256=dcfed56ad506cb2c684a14971b8861fdc3baaaae314b9e5f9bb532cbe3ba7a4f"
+   ],
+   "heuristic": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}",
+   "purl": "pkg:generic/tree@0.0.0"
+  }
+ },
+ "binary": "waybill 0.22.1-dev, release build at e7f94d85 (main; the branch had no code change)",
+ "predicted_after": {
+  "components": [
+   "pkg:cargo/anyhow@1.0.102",
+   "pkg:cargo/anyhow@1.0.104",
+   "pkg:cargo/anyhow@1.0.97"
+  ],
+  "compositions": "the cargo assembly is not `complete`: an `analyzed` cargo entry is not whole-inventory evidence (scan_fs/inventory_evidence.rs, spec 1677); the `generic` group and its reason disappear with the archive file components",
+  "each": "role none (not a main module); waybill:evidence-kind crate-file; waybill:sbom-tier analyzed; licence MIT OR Apache-2.0 (declared); hashes SHA-256 (= the Cargo index checksum) and SHA-512; no dependsOn; no waybill:orphan-reason",
+  "graph_completeness": "complete, with no `transitive-edges-unresolvable: generic` reason (the generic components were the archive file components); every component is a graph-top the placeholder root reaches",
+  "not_present": "any component from the crates' own Cargo.lock; any pkg:generic/*.crate?file-sha256= file component",
+  "root": "synthetic placeholder (no main module), its dependsOn exactly the three crates (graph-tops)"
+ },
+ "tree": "anyhow-1.0.97.crate, anyhow-1.0.102.crate, anyhow-1.0.104.crate from ~/.cargo/registry/cache"
+}

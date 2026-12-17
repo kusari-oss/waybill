@@ -50,3 +50,21 @@ version and platform each time.
 ## Fixture and corpus caches (research R10)
 
 `find ~/.cache/waybill/{fixtures,corpus} -name '*.gem' -o -name '*.crate'`: 0 files.
+
+## Reach, main against the branch (T018): `reach_tree.py`
+
+One synthetic gem or crate per location, scanned by a release build of main (`e7f94d85`) and a debug build of the branch:
+
+| Location | main | branch |
+|---|---|---|
+| `vendor/cache/`, `vendor/bundle/ruby/3.3.0/cache/`, `.gem/ruby/3.3.0/cache/`, `dist/`, `.rbenv/…/cache/` | opened: the `.gem` file component, `data.tar.gz`, the inner gemspec's main module | `pkg:gem/…` (`gem-file`) |
+| `build/` | opened: the `.gem` and `data.tar.gz` file components (no main module) | `pkg:gem/…` (`gem-file`) |
+| top-level `.crate` | opened: the `.crate` file component, the crate as a main module, its lockfile's package | `pkg:cargo/…` (`crate-file`) |
+| `test/fixtures/` | nothing (test-input directory) | `pkg:gem/…` (`gem-file`) |
+| 18 directories deep | nothing | nothing |
+| `.git/`, `.venv/`, `node_modules/`, `target/` | nothing | nothing |
+| `.cargo/registry/cache/index/` | `pkg:cargo/…` by the artifact walker (`filename`, 0.70), not opened | the same |
+
+Depth boundary: gems at depths 12–18; main opens 12–15, the branch reads 12–15.
+
+**After narrowing (T025):** a gem under `.cache/` is opened, as on main; `.gem/` and `.rbenv/` are still read (`s1970_reach_matches_the_archive_descent`).

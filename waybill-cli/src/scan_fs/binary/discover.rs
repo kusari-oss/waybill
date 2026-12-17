@@ -62,6 +62,11 @@ impl Discovered {
 /// primary mechanism (FR-002).
 const MAX_WALK_DEPTH: usize = 16;
 
+/// The directories discovery never enters. Spec 1970: the package-archive
+/// catalogers reach every other directory discovery reaches, so a `.gem` or
+/// `.crate` it would open is read as its package instead.
+pub(crate) const DISCOVERY_SKIPPED_DIRS: [&str; 6] = [".git", "target", "node_modules", ".cargo", "__pycache__", ".venv"];
+
 /// Walk `rootfs` for regular files, probing the first 16 bytes of
 /// each for a known binary magic. Skips hidden / build dirs. Ignores
 /// files <1 KB or >500 MB (defense-in-depth).
@@ -118,10 +123,7 @@ pub(super) fn discover_binaries(
         max_depth: MAX_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let name = candidate.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            matches!(
-                name,
-                ".git" | "target" | "node_modules" | ".cargo" | "__pycache__" | ".venv"
-            )
+            DISCOVERY_SKIPPED_DIRS.contains(&name)
         },
         exclude_set,
     };

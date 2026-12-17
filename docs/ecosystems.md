@@ -1229,6 +1229,16 @@ flat).
 **Evidence:** `PackageDatabase` for lockfile entries; `FilePathPattern`
 for `.crate` files in `~/.cargo/registry/cache`.
 
+**Cached crates (spec 1970):** any other `.crate` file the scan reaches
+(a non-dot `CARGO_HOME` such as `/usr/local/cargo`, a copied cache) is read as
+its package, from its own `<name>-<version>/Cargo.toml`: name, version and
+declared licence, with the file's SHA-256 (equal to `Cargo.lock`'s
+`checksum`) and SHA-512. It is not opened, so the crate's own `Cargo.lock`
+(its development dependencies) adds nothing. A locked copy of the same crate
+keeps its fields and gains the archive's path, SHA-512 and licence. A
+`.crate` whose manifest cannot be read is opened as before. Cataloger
+`crate_file`; evidence kind `crate-file`.
+
 **Dep graph:** full tree. Cargo.lock's `[[package]].dependencies` array
 encodes every edge.
 
@@ -1336,7 +1346,18 @@ gemspec-sourced entries also use `PackageDatabase`.
 **Dep graph:** full tree. `Gemfile.lock`'s indent-6 lines encode per-gem
 edges; gemspecs themselves carry no dep edges.
 
-**Hashes:** none currently. Bundler 2.5+ emits `CHECKSUMS` sections in
+**Cached gems (spec 1970):** a `.gem` file (Ruby's gem cache, Bundler's
+`vendor/cache` or `vendor/bundle`) is read as its package, from its
+`metadata.gz`: name, version and declared licences, with the file's SHA-256
+(rubygems.org's `sha`) and SHA-512. It is not opened as an archive. It
+merges with the installed `specifications/` copy, which keeps its own fields;
+the archive adds its path, its hashes, and its licences when the copy declares
+none. A `.gem` whose metadata cannot be read is opened as an archive, as
+before, and so is one under a dot-directory other than `.gem`, `.local`,
+`.rbenv`, `.rvm`, `.asdf` or `.bundle`. Cataloger `gem_file`; evidence kind
+`gem-file`.
+
+**Hashes:** cached `.gem` files only (above). Bundler 2.5+ emits `CHECKSUMS` sections in
 `Gemfile.lock`; the parser for them is tracked as deferred
 work — see the sbomqs-score-lift items in
 [the sbomqs deferred list](architecture/licenses.md#deferred-sbomqs-score-lift) (Deferred #17).

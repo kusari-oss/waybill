@@ -10,7 +10,7 @@ tar -czf data.tar.gz -C d . && tar -cf ../cache/waybill-fixture-gem-1.2.3.gem me
 cd .. && rm -rf meta
 waybill --offline sbom scan --path . --format cyclonedx-json --output cyclonedx-json=o.json
 jq -c '[.metadata.component.purl] + [.components[] | {purl, licenses, hashes: (.hashes|length)}]' o.json
-# ["pkg:generic/…placeholder…", {"purl":"pkg:gem/waybill-fixture-gem@1.2.3","licenses":[…MIT…],"hashes":2}]
+# ["pkg:generic/g@0.0.0",{"purl":"pkg:gem/waybill-fixture-gem@1.2.3","licenses":[{"license":{"acknowledgement":"declared","id":"MIT"}}],"hashes":2}]
 ```
 
 ## Reproduce the measurements

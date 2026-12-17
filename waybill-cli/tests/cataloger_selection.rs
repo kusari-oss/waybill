@@ -307,7 +307,7 @@ fn s1703_the_listing_names_every_cataloger_once_with_its_measured_tags() {
         })
         .collect();
     assert_eq!(listed, measured_tags(), "the listing's tags are not the measured table");
-    assert_eq!(rows.len(), 46);
+    assert_eq!(rows.len(), 48, "spec 1970 added gem_file and crate_file");
 }
 
 #[test]
@@ -697,12 +697,13 @@ fn s1703_a_selected_scan_records_what_ran_in_all_three_formats() {
     let mut sorted = ran.clone();
     sorted.sort_unstable();
     assert_eq!(ran, sorted);
-    assert_eq!(ran.len(), 43, "45 catalogers, less npm and the closure read: {ran:?}");
+    assert_eq!(ran.len(), 45, "47 catalogers, less npm and the closure read: {ran:?}");
     assert!(!ran.contains(&"npm") && !ran.contains(&"nix_closure"));
 
     let r = record(&selected("ecosystem:pypi", &[])).unwrap();
     assert_eq!(r["ran"], serde_json::json!(["pants", "pip"]));
-    assert_eq!(r["deselected"].as_array().unwrap().len(), 42);
+    // 44 deselected since spec 1970 added `gem_file` and `crate_file`.
+    assert_eq!(r["deselected"].as_array().unwrap().len(), 44);
 
     // The record's keys are sorted, as every JSON row's are.
     let text = doc_string(&run, "waybill:catalogers-selected").unwrap();

@@ -52,6 +52,8 @@ mod entry;
 /// Spec 1712: one read, both digests, for every site that hashes a file
 /// component (file tier, artifact walker, pants shell scripts too).
 pub(crate) use entry::digest_file;
+#[cfg(test)]
+pub(crate) use discover::DISCOVERY_SKIPPED_DIRS;
 mod predicates;
 mod scan;
 /// Spec 1714 (FR-015): the reader probe, a measurement aid run by hand.

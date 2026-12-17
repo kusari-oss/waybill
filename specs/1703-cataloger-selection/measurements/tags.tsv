@@ -48,3 +48,5 @@ licence_files	generic	deployed	file	read
 # spec 1961: added with the cataloger (read from its code). It inventories no
 # package type; golang names what it reads, and its tiers are its two evidence sources.
 go_crypto	golang	analyzed,source	binary,file	read
+gem_file	gem	analyzed	archive	read
+crate_file	cargo	analyzed	archive	read
