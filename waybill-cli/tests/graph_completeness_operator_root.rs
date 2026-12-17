@@ -54,17 +54,28 @@ fn scan_with_args(dir: &Path, format: &str, extra_args: &[&str]) -> Value {
     serde_json::from_slice(&bytes).expect("parse output json")
 }
 
-/// Small synthetic Go source project — go.mod + main.go with a single
-/// external dep. The point isn't the dep tree; it's that the scan
-/// emits Go components AND accepts the operator's --root-name override.
+/// Small synthetic Go source project — go.mod + main.go. The point
+/// isn't the dep tree; it's that the scan emits Go components AND
+/// accepts the operator's --root-name override.
+///
+/// Spec 1974 (#2032): this go.mod required `github.com/spf13/cobra` with
+/// no go.sum, and the scan said `complete` only because the requirement
+/// was dropped. It is listed now, as declared, so the Go inventory is not
+/// complete. The fixture requires nothing, which gives the components the
+/// old one gave (the main module and `stdlib`) and keeps `complete` true.
+///
+/// Measured 2026-12-17: disabling milestone 192's synthesis in
+/// `graph_completeness/bfs.rs` fails none of these tests, with this
+/// fixture or the old one, because the main module already seeds the
+/// golang root. The synthesis is covered by `bfs.rs`'s `m192_*` unit
+/// tests, which do fail.
 fn build_go_source_project(dir: &Path) -> PathBuf {
     let project = dir.join("m192-go-project");
     std::fs::create_dir_all(&project).expect("mkdir project");
     std::fs::write(
         project.join("go.mod"),
         "module example.com/m192\n\n\
-         go 1.22\n\n\
-         require github.com/spf13/cobra v1.8.0\n",
+         go 1.22\n",
     )
     .expect("write go.mod");
     std::fs::write(

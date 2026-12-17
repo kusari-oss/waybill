@@ -93,7 +93,7 @@ pub(crate) fn registration(
         patterns: globset_from_patterns(&[pattern])?,
         on_file: Some(on_file),
         on_dir: None,
-        descend_into: Some(widened_dirs()?),
+        descend_into: Some(widened_dirs()?.into()),
     })
 }
 

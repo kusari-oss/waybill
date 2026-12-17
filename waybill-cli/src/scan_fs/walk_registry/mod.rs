@@ -477,7 +477,30 @@ pub struct ReaderRegistration {
     ///
     /// `None` (the common case) means "respect the walker's default
     /// skip set unchanged."
-    pub descend_into: Option<globset::GlobSet>,
+    pub descend_into: Option<DescendRule>,
+}
+
+/// Spec 1974: which normally-skipped directories a reader descends into.
+/// `include` names the ones it wants; `exclude`, when set, names ones it
+/// does not even though `include` matches. A glob set has no negation, so
+/// "every dot-directory but VCS metadata and tool homes" needs both.
+#[derive(Debug, Clone)]
+pub struct DescendRule {
+    pub include: globset::GlobSet,
+    pub exclude: Option<globset::GlobSet>,
+}
+
+impl DescendRule {
+    /// Whether the reader descends into a directory named `basename`.
+    pub(crate) fn matches(&self, basename: &std::ffi::OsStr) -> bool {
+        self.include.is_match(basename) && !self.exclude.as_ref().is_some_and(|e| e.is_match(basename))
+    }
+}
+
+impl From<globset::GlobSet> for DescendRule {
+    fn from(include: globset::GlobSet) -> Self {
+        Self { include, exclude: None }
+    }
 }
 
 impl ReaderRegistration {

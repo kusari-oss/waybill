@@ -466,7 +466,7 @@ attached?
 | [cargo](#cargo) | Yes — automatic | `Cargo.toml` declares a dep with no matching `Cargo.lock` entry, OR version field is empty. | `pkg:cargo/<name>` (versionless) or `pkg:cargo/<name>@<version>` | No (not yet — universal adoption is [follow-up](#follow-up)) |
 | [deb](#deb) | No — always source | Installed-DB scan: version is always known. | `pkg:deb/<distro>/<name>@<version>` | N/A |
 | [gem](#gem) | Yes — automatic | Gemfile declaration with no matching `Gemfile.lock` entry (design-tier), OR synthetic Ruby built-in gems (allowlist). | `pkg:gem/<name>` (versionless) | No |
-| [golang](#golang) | Rare | `go.mod` present but no `go.sum` — resolver falls back to design-tier for the missing modules. Ordinarily go.sum is authoritative. | `pkg:golang/<module>@<version>` (if pseudo-version can be inferred) or versionless | No |
+| [golang](#golang) | Rare | `go.mod` present but no `go.sum` (absent, not empty): each `go.mod` requirement, after `replace`, is a design-tier component with no hash (spec 1974). Ordinarily go.sum is authoritative. | `pkg:golang/<module>@<version>`, the version `go.mod` states | No |
 | [haskell](#haskell) | Yes — automatic | No `cabal.project.freeze` / `stack.yaml.lock` covering a `*.cabal` `build-depends:` entry; the declared constraint emits at design-tier with `waybill:requirement-range`. | `pkg:hackage/<name>` (versionless) or `pkg:hackage/<name>@<version>` | No |
 | [maven](#maven) | Yes — automatic | `pom.xml` declares a dep with no `<version>` element (typically inherited-scope declarations that would resolve via `mvn` subprocess — waybill doesn't shell to mvn), OR version contains `${…}` property syntax and the property isn't in the parsed POM chain. | `pkg:maven/<group>/<name>` (versionless) or `@<literal-${…}>` legacy | No |
 | [nix](#nix) | No — always source | Flake inputs and closure members are store-resolved, so a component only exists once nix has it; `sbom_tier` is set to `source` at emission. | `pkg:generic/<name>@<version>`, plus `pkg:github/` / `pkg:gitlab/` for flake inputs. Since m1275 a closure member whose `(name, version)` is an exact pair in the pinned Haskell package set (under the default attribute or, since #1282, its versioned alias `<name>_<version>`) **and** whose derivation was built by a GHC carries `pkg:hackage/<name>@<version>` instead | No |
@@ -1449,6 +1449,43 @@ Module paths with capital letters escape as `!x` for the cache lookup
 traverses `@v/*.mod` files to discover transitive edges). When the cache
 is cold, edges are populated for root → direct deps only.
 
+**Which modules are read (spec 1974):** every `go.mod` under the scan
+root, including those under `.`- and `_`-prefixed directories
+(`.citools/`, `_tools/`, kubernetes' `_mock/`). The Go tool's `./...`
+skips those directories when it builds one module's packages, but a
+`go.mod` there is a module of its own, built on its own. Not read:
+anything under `testdata/`, a Go module cache (a `go/pkg/mod` path or a
+`<name>@v<semver>` directory), VCS metadata (`.git`, `.hg`, `.svn`,
+`.bzr`), tool homes and caches (`.cache`, `.cargo`, `.rustup`, `.npm`,
+`.pnpm-store`, `.yarn`, `.m2`, `.gradle`, `.ivy2`, `.sbt`, `.venv`,
+`.tox`, `.nox`, `.pyenv`, `.rbenv`, `.nvm`, `.local`, `.terraform`,
+`.direnv`, `.stack`, `.cabal`, `.ghcup`) and editor state (`.idea`,
+`.vscode`), compared case-insensitively. A module's own imports still
+follow the Go tool's rule, so its `_examples/` are not production code.
+
+A Go component declared only under `.` or `_` directories (a hidden
+module itself, and what only it requires) is `Development`, with
+`waybill:lifecycle-scope-derivation: hidden-directory` (C62); under a
+listed CI directory (`.github/`, `.ci/`, ...) the value is
+`ci-directory`. One also required by a module elsewhere stays runtime.
+
+**A module with no `go.sum` (spec 1974):** when the module's directory
+has no `go.sum` file, each `go.mod` requirement (direct and `// indirect`,
+after `replace` and `exclude`) is a component at the version `go.mod`
+states, at tier `design`, with no hash: declared, not verified. A
+requirement that an enclosing `go.work` `use`s, or that is replaced by a
+local path, is the scan's own module and is not one. Edges are the ones a
+`go.sum` gives: the main module depends on its direct requirements. As
+`design`-tier entries are not a whole inventory, the Go composition is
+`incomplete` and `waybill:graph-completeness` is not `complete`. An empty
+`go.sum` is read as one.
+
+**`+incompatible` beside `/vN` (#256, spec 1974):** `go mod tidy` can
+leave an `+incompatible` version's hash in `go.sum` after a project moves
+to the `/vN` module path. Such a version is dropped when its `/vN`
+sibling is present and `go.mod` does not require it. A version `go.mod`
+requires is kept, even beside its `/vN` sibling.
+
 **Hashes:** `go.sum` H1 hashes are Merkle-trie roots, not file SHA-256s,
 so they don't fit CDX's hash-algorithm enum. Component-level `hashes[]` is
 empty today; see
@@ -1572,7 +1609,7 @@ is computed in that case.
 
 ---
 
-> **Design-tier fallback**: Rare — go.mod present but no go.sum. Ordinarily go.sum is committed alongside go.mod. See [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
+> **Design-tier fallback**: Rare — go.mod present but no go.sum; see "A module with no `go.sum`" above. Ordinarily go.sum is committed alongside go.mod. See [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
 
 ---
 

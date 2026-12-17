@@ -287,7 +287,7 @@ impl ModuleGraphMap {
         self.entries.is_empty()
     }
 
-    /// Issue #255: BFS through the resolver map starting from `seeds`,
+    /// Issue #256: BFS through the resolver map starting from `seeds`,
     /// returning the set of reachable `ModuleId`s. Used by
     /// `legacy.rs::read` to filter go.sum residue out of the emitted
     /// component set: modules that are in go.sum but no longer
@@ -1400,7 +1400,7 @@ mod tests {
         assert_eq!(map.entry(&parent).unwrap().requires, vec![replacement]);
     }
 
-    // --- issue #255: reachable_from BFS -------------------------------------
+    // --- issue #256: reachable_from BFS -------------------------------------
 
     #[test]
     fn reachable_from_empty_seeds_empty_closure() {
@@ -1456,7 +1456,7 @@ mod tests {
 
     #[test]
     fn reachable_from_excludes_residue_modules() {
-        // Issue #255 shape: main → /v3 (active), separate +incompatible
+        // Issue #256 shape: main → /v3 (active), separate +incompatible
         // entry (residue, no parent in map). Seeds = {/v3}.
         // Closure = {/v3}; residue excluded.
         let mut map = ModuleGraphMap::new();

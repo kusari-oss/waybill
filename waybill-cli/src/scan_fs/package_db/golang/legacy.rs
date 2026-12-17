@@ -380,7 +380,7 @@ fn parse_tool_line(rest: &str) -> Option<String> {
     }
 }
 
-/// Issue #255: returns `true` when `candidate` is `<base>/vN` for some
+/// Issue #256: returns `true` when `candidate` is `<base>/vN` for some
 /// integer N >= 2 — i.e., `candidate` is the `/vN`-suffixed major-
 /// version variant of the same Go module as `base`. Used to detect
 /// the `+incompatible` legacy-residue pattern: when both
@@ -393,6 +393,33 @@ fn parse_tool_line(rest: &str) -> Option<String> {
 /// `/vN` segment, N a decimal integer >= 2). Doesn't match
 /// `<base>/v2/sub/...` or `<base>/v1` (v1 isn't path-suffixed by
 /// convention).
+/// Issue #256, narrowed by spec 1974 (#2033): whether `entry` is
+/// `+incompatible` residue: an `+incompatible` version with a `/vN`
+/// sibling among the project's entries (`entry_paths`), which the
+/// project's `go.mod` does not require (`required`: `(path, version)`
+/// after `replace`). `go mod tidy` leaves such a version's hash in
+/// `go.sum`; a version `go.mod` requires is in the build, and argo-cd
+/// requires `json-patch` both ways.
+fn is_incompatible_residue(
+    entry: &PackageDbEntry,
+    entry_paths: &HashSet<String>,
+    required: &HashSet<(String, String)>,
+) -> bool {
+    entry.purl.as_str().starts_with("pkg:golang/")
+        && entry.version.contains("+incompatible")
+        && entry_paths.iter().any(|p| is_vn_sibling_of(p, &entry.name))
+        && !required.contains(&(entry.name.clone(), entry.version.clone()))
+}
+
+/// The `(path, version)` pairs `doc` requires, after `replace` and
+/// `exclude`.
+fn required_modules(doc: &GoModDocument) -> HashSet<(String, String)> {
+    doc.requires
+        .iter()
+        .filter_map(|r| apply_replace_and_exclude(&r.path, &r.version, &doc.replaces, &doc.excludes))
+        .collect()
+}
+
 fn is_vn_sibling_of(candidate: &str, base: &str) -> bool {
     let Some(suffix) = candidate.strip_prefix(base) else {
         return false;
@@ -545,8 +572,13 @@ fn apply_replace_and_exclude(
     Some((module.to_string(), version.to_string()))
 }
 
+/// Whether a `replace` target is a directory, as Go reads it. Spec 1974
+/// measured Go 1.27.3 (`go mod edit -json`): `.`, `..`, `./x`, `../x`,
+/// `/x` and `c:/x` are directories; `.x` and `..x` are not. newrelic's
+/// `replace ... => ..` was read as a module named `..` before.
 fn looks_like_local_path(p: &str) -> bool {
-    p.starts_with("./") || p.starts_with("../") || p.starts_with('/')
+    let drive = p.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_alphabetic() && b[1] == b':');
+    p == "." || p == ".." || p.starts_with("./") || p.starts_with("../") || p.starts_with('/') || drive
 }
 
 /// Decode a go.sum `h1:<base64-sha256>` value into a `ContentHash`
@@ -738,6 +770,125 @@ where
     }
 
     out
+}
+
+/// Spec 1974 (#2032, FR-003): the components of a module whose directory
+/// has no `go.sum` (absent, not empty): each `require` of its `go.mod`, at
+/// tier `design` (declared, not verified: no hash), with `source_path` the
+/// `go.mod`. A tidied `go.mod` names every module providing a package the
+/// module builds, at the version MVS selected (research R1).
+///
+/// Skipped: a requirement `apply_replace_and_exclude` drops (excluded, or
+/// replaced by a local path) and one whose path is a member of an
+/// enclosing workspace (`members`): both are the scan's own modules, not
+/// downloads.
+pub(crate) fn build_entries_from_requires<F>(
+    doc: &GoModDocument,
+    go_mod_path: &str,
+    lookup_depends: F,
+    members: &HashSet<String>,
+) -> Vec<PackageDbEntry>
+where
+    F: Fn(&str, &str) -> Vec<String>,
+{
+    let mut out = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for req in &doc.requires {
+        if members.contains(&req.path) {
+            continue;
+        }
+        let Some((path, version)) = apply_replace_and_exclude(&req.path, &req.version, &doc.replaces, &doc.excludes)
+        else {
+            continue;
+        };
+        if members.contains(&path) {
+            continue;
+        }
+        let Some(purl) = build_golang_purl(&path, &version) else {
+            continue;
+        };
+        if !seen.insert(purl.as_str().to_string()) {
+            continue;
+        }
+        let depends = lookup_depends(&path, &version);
+        out.push(PackageDbEntry {
+            extra_source_paths: Vec::new(),
+            depends_ecosystem: None,
+            build_inclusion: None,
+            purl,
+            name: path,
+            version,
+            arch: None,
+            source_path: go_mod_path.to_string(),
+            depends,
+            maintainer: None,
+            licenses: Vec::new(),
+            lifecycle_scope: None,
+            requirement_ranges: Vec::new(),
+            source_type: None,
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            raw_version: None,
+            parent_purl: None,
+            npm_role: None,
+            co_owned_by: None,
+            hashes: Vec::new(),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
+            shade_relocation: None,
+            extra_annotations: Default::default(),
+            binary_role: None,
+        });
+    }
+    out
+}
+
+/// Spec 1974 (FR-003): the module paths of the workspace that encloses
+/// `project_root`: the nearest `go.work` at or above it, up to the scan
+/// root, as the Go tool finds it. Its `use` directories' `go.mod` module
+/// paths. Empty with `GOWORK=off` (milestone 161's FR-006), with no
+/// `go.work`, or with one that does not parse.
+///
+/// Measured by mutation: without this set, the design/source reconciler
+/// (milestone 191) folds a member's `design` requirement into the scanned
+/// member, so no document changes. The set keeps the reader's own entries
+/// true: a member is built from its directory, not downloaded.
+fn enclosing_workspace_members(project_root: &Path, rootfs: &Path) -> HashSet<String> {
+    let mut members = HashSet::new();
+    if std::env::var("GOWORK").as_deref() == Ok("off") {
+        return members;
+    }
+    let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let (start, root) = (canon(project_root), canon(rootfs));
+    for dir in start.ancestors() {
+        if !dir.starts_with(&root) {
+            break;
+        }
+        let go_work = dir.join("go.work");
+        if go_work.is_file() {
+            let Ok(text) = std::fs::read_to_string(&go_work) else {
+                return members;
+            };
+            let Ok(work) = crate::scan_fs::package_db::golang::gowork::parse_go_work_full(&text) else {
+                return members;
+            };
+            for used in &work.use_paths {
+                let module = std::fs::read_to_string(dir.join(used).join("go.mod"))
+                    .ok()
+                    .and_then(|t| parse_go_mod(&t).module_path);
+                if let Some(m) = module {
+                    members.insert(m);
+                }
+            }
+            return members;
+        }
+    }
+    members
 }
 
 /// Issue #364 — build a `stdlib` `PackageDbEntry` for a Go project
@@ -2052,27 +2203,31 @@ fn read_with_options(
         let gosum_fallback_set: HashSet<String> =
             graph_map.gosum_fallback_paths().into_iter().collect();
 
-        let mut entries = build_entries_from_go_module_with_lookup(
-            doc,
-            sums,
-            &source_path,
-            |path, version| {
-                let id = crate::scan_fs::package_db::golang::module_id::ModuleId::new(
-                    path.to_string(),
-                    version.to_string(),
-                );
-                graph_map
-                    .requires(&id)
-                    .iter()
-                    .map(|m| m.path().to_string())
-                    .collect()
-            },
-            &gosum_fallback_set,
-        );
+        let lookup = |path: &str, version: &str| -> Vec<String> {
+            let id = crate::scan_fs::package_db::golang::module_id::ModuleId::new(
+                path.to_string(),
+                version.to_string(),
+            );
+            graph_map
+                .requires(&id)
+                .iter()
+                .map(|m| m.path().to_string())
+                .collect()
+        };
+        // Spec 1974 (#2032): a module with no `go.sum` still names what
+        // it requires. An empty `go.sum` is read as one.
+        let mut entries = if go_sum_path.symlink_metadata().is_err() {
+            let go_mod_source = project_root.join("go.mod").to_string_lossy().into_owned();
+            let members = enclosing_workspace_members(project_root, rootfs);
+            build_entries_from_requires(doc, &go_mod_source, lookup, &members)
+        } else {
+            build_entries_from_go_module_with_lookup(doc, sums, &source_path, lookup, &gosum_fallback_set)
+        };
         mark_indirect_requires(&mut entries, doc);
 
-        // Issue #255: filter `+incompatible` legacy-version residue
-        // when a same-base-path `/vN` module is present.
+        // Issue #256: filter `+incompatible` legacy-version residue
+        // when a same-base-path `/vN` module is present and the go.mod
+        // does not require it (spec 1974, #2033).
         //
         // Background: Go modules pre-dating module-awareness used
         // versioning without the `/vN` path suffix. Importing them at
@@ -2108,16 +2263,14 @@ fn read_with_options(
             .filter(|e| e.purl.as_str().starts_with("pkg:golang/"))
             .map(|e| e.name.clone())
             .collect();
+        let required = required_modules(doc);
         let mut filtered_count = 0usize;
         for mut entry in entries {
-            if entry.purl.as_str().starts_with("pkg:golang/")
-                && entry.version.contains("+incompatible")
-                && entry_paths.iter().any(|p| is_vn_sibling_of(p, &entry.name))
-            {
+            if is_incompatible_residue(&entry, &entry_paths, &required) {
                 filtered_count += 1;
                 tracing::debug!(
                     purl = %entry.purl.as_str(),
-                    "Issue #255: dropping +incompatible residue (same-base-path /vN sibling present in entries)"
+                    "Issue #256: dropping +incompatible residue (same-base-path /vN sibling present in entries, not required)"
                 );
                 continue;
             }
@@ -2143,7 +2296,7 @@ fn read_with_options(
             tracing::info!(
                 project_root = %project_root.display(),
                 filtered = filtered_count,
-                "Issue #255: filtered +incompatible legacy-version residue (same-base-path /vN module is present)"
+                "Issue #256: filtered +incompatible legacy-version residue (same-base-path /vN module is present, not required)"
             );
         }
 
@@ -2980,7 +3133,7 @@ fn collect_imports_filtered(
             continue;
         };
         if meta.is_dir() {
-            if should_skip_descent(&path) {
+            if should_skip_package_dir(&path) {
                 continue;
             }
             collect_imports_filtered(&path, depth + 1, known_modules, out, scope);
@@ -3100,19 +3253,49 @@ pub(crate) struct GolangDiscoveredPaths {
     pub(crate) go_mod_paths: Vec<PathBuf>,
 }
 
-/// True iff any ancestor of `path` (a) has basename `testdata`, (b)
-/// has basename starting with `_`, or (c) participates in a
-/// `go/pkg/mod` 3-component sliding window. Mirrors legacy
-/// `should_skip_descent` for the ancestors of matched `go.mod` files.
-fn go_mod_ancestor_filter(path: &Path) -> bool {
-    let components: Vec<&str> = path
+/// Spec 1974 (FR-002, research R2): the dot-directories the Go reader
+/// does not enter even though it enters other dot-directories: VCS
+/// metadata, tool homes and caches, editor state. None holds a module the
+/// repository builds, and tool homes can hold tens of thousands of files.
+/// Matched case-insensitively.
+pub(crate) const HIDDEN_DIRS_NOT_READ: &[&str] = &[
+    ".git", ".hg", ".svn", ".bzr",
+    ".cache", ".cargo", ".rustup", ".npm", ".pnpm-store", ".yarn", ".m2", ".gradle", ".ivy2", ".sbt",
+    ".venv", ".tox", ".nox", ".pyenv", ".rbenv", ".nvm", ".local", ".terraform", ".direnv", ".stack",
+    ".cabal", ".ghcup",
+    ".idea", ".vscode",
+];
+
+fn is_hidden_dir_not_read(name: &str) -> bool {
+    HIDDEN_DIRS_NOT_READ.iter().any(|n| n.eq_ignore_ascii_case(name))
+}
+
+/// Spec 1974 (FR-002): a directory Go's module cache names after a module
+/// version, `<name>@v<semver>` (`cobra@v1.8.0`), wherever the cache sits.
+/// A pnpm store's `pkg@1.0.0` is not one.
+fn is_module_cache_dir(name: &str) -> bool {
+    name.split_once("@v").is_some_and(|(module, version)| {
+        !module.is_empty() && version.starts_with(|c: char| c.is_ascii_digit()) && version.contains('.')
+    })
+}
+
+/// True iff any directory of `rel` (a `go.mod` path relative to the scan
+/// root) is one the Go reader does not read a module under: `testdata`,
+/// a module cache (a `go/pkg/mod` window, or a `<name>@v<semver>`
+/// directory), or a dot-directory of [`HIDDEN_DIRS_NOT_READ`]. Spec 1974:
+/// `_`- and other `.`-prefixed directories are read (#2030, #2034).
+fn go_mod_ancestor_filter(rel: &Path) -> bool {
+    let components: Vec<&str> = rel
         .components()
-        .filter_map(|c| c.as_os_str().to_str())
+        .filter_map(|c| match c {
+            std::path::Component::Normal(s) => s.to_str(),
+            _ => None,
+        })
         .collect();
     // Iterate over ancestor dir names (all but the last component,
     // which is `go.mod` itself).
     for name in &components[..components.len().saturating_sub(1)] {
-        if name.starts_with('_') || *name == "testdata" {
+        if *name == "testdata" || is_module_cache_dir(name) || is_hidden_dir_not_read(name) {
             return true;
         }
     }
@@ -3128,9 +3311,8 @@ fn on_go_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     if path.file_name().and_then(|s| s.to_str()) != Some("go.mod") {
         return;
     }
-    if go_mod_ancestor_filter(path) {
-        return;
-    }
+    // Spec 1974: filtered in `finalize`, against the path relative to the
+    // scan root, so a directory above the root never decides.
     let Some(state) = ctx.state::<Mutex<GolangDiscoveredPaths>>(ReaderId::GOLANG) else {
         return;
     };
@@ -3180,7 +3362,12 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let paths = extract_paths(registration).go_mod_paths;
+        let root = std::fs::canonicalize(ctx.root).unwrap_or_else(|_| ctx.root.to_path_buf());
+        let mut paths = extract_paths(registration).go_mod_paths;
+        paths.retain(|p| {
+            let rel = p.strip_prefix(&root).or_else(|_| p.strip_prefix(ctx.root)).unwrap_or(p);
+            !go_mod_ancestor_filter(rel)
+        });
         // An empty list is passed as "none", and the reader then walks
         // the tree itself: what `read_all` did when it ran this reader
         // (`specs/1694-five-readers-on-trait/measurements/fallback-walk.md`).
@@ -3192,13 +3379,19 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
 
 fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/go.mod"])?;
+    // Spec 1974 (#2030): every dot-directory but the ones no module the
+    // repository builds lives in. `_` directories are walked already.
+    let descend_into = crate::scan_fs::walk_registry::DescendRule {
+        include: globset_from_patterns(&[".*"])?,
+        exclude: Some(crate::scan_fs::walk_registry::globset_from_patterns_case_insensitive(HIDDEN_DIRS_NOT_READ)?),
+    };
     Ok(ReaderRegistration {
         reader_id: ReaderId::GOLANG,
         state: Some(Arc::new(Mutex::new(GolangDiscoveredPaths::default()))),
         patterns,
         on_file: Some(on_go_file),
         on_dir: None,
-        descend_into: None,
+        descend_into: Some(descend_into),
     })
 }
 
@@ -3337,13 +3530,33 @@ fn should_skip_descent(path: &std::path::Path) -> bool {
     let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
         return true;
     };
-    // Per `go help packages`: "Directory and file names that begin
-    // with '.' or '_' are ignored by the go tool, as are directories
-    // named 'testdata'." We mirror the same three rules so waybill's
-    // workspace discovery sees exactly what `go list ./...` would.
+    // `go help packages`: "Directory and file names that begin with '.'
+    // or '_' are ignored by the go tool, as are directories named
+    // 'testdata'." That is what one `./...` build includes, not which
+    // modules a repository holds: spec 1974 (#2030, #2034) looks for
+    // module roots under `.` and `_` too, except under VCS metadata, tool
+    // homes, caches and editor state. A module's own packages still follow
+    // the Go tool's rule ([`should_skip_package_dir`]).
+    if is_hidden_dir_not_read(name) || is_module_cache_dir(name) {
+        return true;
+    }
+    skips_either_way(path, name)
+}
+
+/// The directories one module's `./...` build does not include, per
+/// `go help packages`: names beginning with `.` or `_`, and the rest of
+/// [`should_skip_descent`]'s list. Used to collect a module's imports.
+fn should_skip_package_dir(path: &std::path::Path) -> bool {
+    let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
+        return true;
+    };
     if name.starts_with('.') || name.starts_with('_') {
         return true;
     }
+    skips_either_way(path, name)
+}
+
+fn skips_either_way(path: &std::path::Path, name: &str) -> bool {
     if matches!(
         name,
         "vendor" | "node_modules" | "target" | "dist" | "build" | "__pycache__" | "testdata"
@@ -3628,7 +3841,32 @@ tool (
         );
     }
 
-    // --- issue #255: +incompatible residue filter --------------------------
+    // --- issue #256: +incompatible residue filter --------------------------
+
+    /// Spec 1974 (#2033): a required `+incompatible` version beside its
+    /// `/vN` sibling is kept; one only `go.sum` names is residue.
+    #[test]
+    fn s1974_a_required_incompatible_version_is_not_residue() {
+        let doc = parse_go_mod(
+            "module example.com/m\n\ngo 1.22\n\nrequire (\n\
+             \texample.com/jwt v3.2.2+incompatible\n\
+             \texample.com/jwt/v5 v5.4.0 // indirect\n)\n",
+        );
+        let sums = parse_go_sum(
+            "example.com/jwt v3.2.2+incompatible h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\
+             example.com/jwt v3.2.1+incompatible h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\
+             example.com/jwt/v5 v5.4.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+        );
+        let entries = build_entries_from_go_module(&doc, &sums, "/p/go.sum", &GoModCache::default());
+        let paths: HashSet<String> = entries.iter().map(|e| e.name.clone()).collect();
+        let required = required_modules(&doc);
+        let kept: Vec<String> = entries
+            .iter()
+            .filter(|e| !is_incompatible_residue(e, &paths, &required))
+            .map(|e| format!("{}@{}", e.name, e.version))
+            .collect();
+        assert_eq!(kept, ["example.com/jwt@v3.2.2+incompatible", "example.com/jwt/v5@v5.4.0"]);
+    }
 
     #[test]
     fn is_vn_sibling_recognises_v2_through_v9() {
@@ -4344,29 +4582,150 @@ tool (
     }
 
     #[test]
-    fn walker_skips_underscore_prefixed_subtree() {
-        // Per `go help packages`: directories whose name starts with
-        // `_` are ignored by the Go tool. Common patterns: `_fork/`,
-        // `_archive/`, `_examples/`. Match Go and skip.
+    fn walker_reads_underscore_and_dot_modules_but_not_testdata_caches_or_tool_homes() {
+        // Spec 1974 (#2030, #2034): the Go tool's `./...` ignores `_`, `.`
+        // and `testdata` directories, but a module root under `_` or `.`
+        // is still one of the repository's modules. `testdata`, module
+        // caches and tool homes stay unread (FR-002).
         let dir = tempfile::tempdir().unwrap();
         let real = dir.path().join("app");
         write_go_project(&real, "example.com/app", &[("github.com/real/dep", "v1.0.0")]);
-        let archived = real.join("_archive/oldproject");
-        write_go_project(&archived, "example.com/archived", &[]);
+        write_go_project(&real.join("_archive/oldproject"), "example.com/archived", &[]);
+        write_go_project(&real.join(".citools/lint"), "example.com/lint", &[]);
+        write_go_project(&real.join("testdata/fixture"), "example.com/fixture", &[]);
+        write_go_project(&real.join(".cache/mod"), "example.com/cached", &[]);
+        write_go_project(&real.join("cache/example.com/dep@v1.0.0"), "example.com/cachemod", &[]);
         let (entries, _) = read(dir.path(), false, &Default::default(), None);
-        assert!(
-            entries.iter().any(|e| e.name == "example.com/app"),
-            "real workspace must still emit: {entries:?}",
-        );
-        assert!(
-            !entries.iter().any(|e| e.name == "example.com/archived"),
-            "_-prefixed dir go.mod must NOT become a main-module: {entries:?}",
-        );
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        for read in ["example.com/app", "example.com/archived", "example.com/lint"] {
+            assert!(names.contains(&read), "{read} must be read: {names:?}");
+        }
+        for unread in ["example.com/fixture", "example.com/cached", "example.com/cachemod"] {
+            assert!(!names.contains(&unread), "{unread} must not be read: {names:?}");
+        }
+    }
+
+    /// Spec 1974: the module-cache directory shape and the filter on a
+    /// root-relative `go.mod` path.
+    #[test]
+    fn hidden_and_cache_directories_are_classified() {
+        assert!(is_module_cache_dir("cobra@v1.8.0"));
+        assert!(is_module_cache_dir("x@v0.0.0-20230101000000-abcdef123456"));
+        assert!(!is_module_cache_dir("pkg@1.0.0"), "a pnpm store name is not a module cache");
+        assert!(!is_module_cache_dir("@v1.0.0"));
+        assert!(is_hidden_dir_not_read(".GIT"), "case-insensitive");
+        assert!(!is_hidden_dir_not_read(".citools"));
+        let f = |p: &str| go_mod_ancestor_filter(Path::new(p));
+        assert!(!f("_tools/gen/go.mod"));
+        assert!(!f(".citools/src/lint/go.mod"));
+        assert!(f("a/testdata/x/go.mod"));
+        assert!(f(".venv/lib/x/go.mod"));
+        assert!(f("home/go/pkg/mod/github.com/x/y@v1.0.0/go.mod"));
+        assert!(f("cache/github.com/x/y@v1.2.3/go.mod"));
+        assert!(!f("go.mod"), "the root's own go.mod");
     }
 
     // ---------------------------------------------------------------
     // Milestone 049 — collect_test_imports + compute_transitive_prod_set
     // ---------------------------------------------------------------
+
+    /// Spec 1974 (FR-003): with no `go.sum`, each requirement is a
+    /// `design` component with no hash; a workspace member and a local
+    /// replacement are not; a module replacement is the replacement.
+    #[test]
+    fn s1974_requirements_without_a_go_sum() {
+        let doc = parse_go_mod(
+            "module example.com/m\n\ngo 1.22\n\nrequire (\n\
+             \texample.com/direct v1.2.0\n\
+             \texample.com/indirect v0.3.0 // indirect\n\
+             \texample.com/member v1.0.0\n\
+             \texample.com/local v1.0.0\n\
+             \texample.com/old v1.0.0\n\
+             \texample.com/parent v1.0.0\n)\n\n\
+             replace example.com/local => ../local\n\
+             replace example.com/parent => ..\n\
+             replace example.com/old => example.com/new v2.0.0\n",
+        );
+        let members = HashSet::from(["example.com/member".to_string()]);
+        let entries = build_entries_from_requires(&doc, "m/go.mod", |p, _| vec![format!("{p}-dep")], &members);
+        let got: Vec<(&str, &str)> = entries.iter().map(|e| (e.name.as_str(), e.version.as_str())).collect();
+        assert_eq!(
+            got,
+            [("example.com/direct", "v1.2.0"), ("example.com/indirect", "v0.3.0"), ("example.com/new", "v2.0.0")]
+        );
+        for e in &entries {
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design), "{}", e.name);
+            assert!(e.hashes.is_empty(), "{}", e.name);
+            assert_eq!(e.source_path, "m/go.mod");
+            assert_eq!(e.depends, [format!("{}-dep", e.name)]);
+        }
+    }
+
+    /// Spec 1974 (FR-003): a go.sum-less module's requirement on a
+    /// workspace member is not one of the reader's entries.
+    #[test]
+    fn s1974_a_workspace_member_requirement_is_not_an_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::create_dir_all(root.join("shared")).unwrap();
+        std::fs::write(root.join("go.work"), "go 1.22\n\nuse (\n\t./a\n\t./shared\n)\n").unwrap();
+        std::fs::write(
+            root.join("a/go.mod"),
+            "module example.com/a\n\ngo 1.22\n\nrequire (\n\texample.com/shared v1.0.0\n\texample.com/ext v1.0.0\n)\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("shared/go.mod"), "module example.com/shared\n\ngo 1.22\n").unwrap();
+        let (entries, _) = read(root, false, &Default::default(), None);
+        let got: Vec<String> = entries.iter().map(|e| format!("{}@{}", e.name, e.version)).collect();
+        assert!(got.contains(&"example.com/ext@v1.0.0".to_string()), "{got:?}");
+        assert!(!got.contains(&"example.com/shared@v1.0.0".to_string()), "a member is not a download: {got:?}");
+    }
+
+    /// Spec 1974 (FR-003): the enclosing `go.work`'s members, found by
+    /// walking up from the module, not past the scan root.
+    #[test]
+    fn s1974_enclosing_workspace_members() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("root");
+        for (sub, module) in [("ws/a", "example.com/a"), ("ws/shared", "example.com/shared"), ("other", "example.com/other")] {
+            std::fs::create_dir_all(root.join(sub)).unwrap();
+            std::fs::write(root.join(sub).join("go.mod"), format!("module {module}\n\ngo 1.22\n")).unwrap();
+        }
+        std::fs::write(root.join("ws/go.work"), "go 1.22\n\nuse (\n\t./a\n\t./shared\n)\n").unwrap();
+        let got = enclosing_workspace_members(&root.join("ws/a"), &root);
+        assert_eq!(got, HashSet::from(["example.com/a".to_string(), "example.com/shared".to_string()]));
+        assert!(enclosing_workspace_members(&root.join("other"), &root).is_empty());
+        assert!(enclosing_workspace_members(&root.join("ws/a"), &root.join("ws/a")).is_empty(), "not above the root");
+    }
+
+    /// Spec 1974: Go's directory replacements, as measured.
+    #[test]
+    fn s1974_local_replacement_targets() {
+        for dir in [".", "..", "./x", "../x", "/x", "c:/x", "C:/x"] {
+            assert!(looks_like_local_path(dir), "{dir}");
+        }
+        for module in [".x", "..x", "example.com/x", "x"] {
+            assert!(!looks_like_local_path(module), "{module}");
+        }
+    }
+
+    /// Spec 1974: module discovery enters `_` and `.` directories, but a
+    /// module's own imports still follow the Go tool's package rule, so
+    /// `_examples/` and `.tools/` inside a module are not its production code.
+    #[test]
+    fn s1974_a_module_s_imports_skip_its_hidden_package_dirs() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("main.go"), "package main\nimport \"github.com/prod/lib\"\n").unwrap();
+        for sub in ["_examples", ".tools"] {
+            std::fs::create_dir(dir.path().join(sub)).unwrap();
+            std::fs::write(dir.path().join(sub).join("x.go"), "package x\nimport \"github.com/example/only\"\n").unwrap();
+        }
+        let known = vec!["github.com/example/only".to_string(), "github.com/prod/lib".to_string()];
+        let mut out = HashSet::new();
+        collect_production_imports(dir.path(), 0, &known, &mut out);
+        assert_eq!(out, HashSet::from(["github.com/prod/lib".to_string()]));
+    }
 
     #[test]
     fn collect_test_imports_records_only_test_files() {

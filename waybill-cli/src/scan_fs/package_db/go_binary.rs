@@ -839,7 +839,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         patterns,
         on_file: Some(on_go_binary_file),
         on_dir: None,
-        descend_into: Some(descend_into),
+        descend_into: Some(descend_into.into()),
     })
 }
 

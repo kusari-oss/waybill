@@ -242,7 +242,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         on_file: Some(on_cmake_file),
         on_dir: None,
         // Spec 1613 (#1610): CI configuration holds CMake scripts (LLVM's .github/workflows/test-suite).
-        descend_into: Some(super::project_roots::listed_dot_dir_globset()?),
+        descend_into: Some(super::project_roots::listed_dot_dir_globset()?.into()),
     })
 }
 

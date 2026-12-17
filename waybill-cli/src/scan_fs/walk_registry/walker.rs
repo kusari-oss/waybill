@@ -427,10 +427,10 @@ fn compute_descend_into_scope(
 ) -> Option<HashSet<ReaderId>> {
     let mut matching: HashSet<ReaderId> = HashSet::new();
     for reg in registrations {
-        let Some(ref globset) = reg.descend_into else {
+        let Some(ref rule) = reg.descend_into else {
             continue;
         };
-        if globset.is_match(basename) {
+        if rule.matches(basename) {
             // Also enforce the incoming scope — a reader currently
             // scoped OUT cannot re-enter via a nested descend_into.
             if let Some(outer) = incoming_scope {
@@ -866,7 +866,7 @@ mod tests {
                 patterns: globset_from_patterns(&["**/*.jar"]).unwrap(),
                 on_file: Some(cb_descender),
                 on_dir: None,
-                descend_into: Some(globset_from_patterns(&["target"]).unwrap()),
+                descend_into: Some(globset_from_patterns(&["target"]).unwrap().into()),
             })
             .build()
             .unwrap();
@@ -886,6 +886,44 @@ mod tests {
             "C10 clause 1: descender declared descend_into=[target], should see \
              secret.jar under target/; got {log:?}",
         );
+    }
+
+    /// Spec 1974: a name the rule's `exclude` matches is not descended
+    /// into, even though `include` matches it too.
+    #[test]
+    fn descend_into_exclusion_wins_over_inclusion() {
+        let descender: VisitSink = Arc::new(Mutex::new(Vec::new()));
+
+        let tmpdir = tempfile::tempdir().unwrap();
+        let root = tmpdir.path();
+        for (dir, file) in [(".tools", "wanted.jar"), (".cache", "unwanted.jar")] {
+            fs::create_dir(root.join(dir)).unwrap();
+            fs::write(root.join(dir).join(file), b"x").unwrap();
+        }
+
+        let registry = ReaderRegistryBuilder::new()
+            .register(ReaderRegistration {
+                reader_id: ReaderId::new("descender"),
+                state: Some(descender.clone()),
+                patterns: globset_from_patterns(&["**/*.jar"]).unwrap(),
+                on_file: Some(cb_descender),
+                on_dir: None,
+                descend_into: Some(super::super::DescendRule {
+                    include: globset_from_patterns(&[".*"]).unwrap(),
+                    exclude: Some(globset_from_patterns(&[".cache"]).unwrap()),
+                }),
+            })
+            .build()
+            .unwrap();
+
+        let excludes = ExclusionSet::new_empty();
+        let mut walker = SharedWalker::new(root, &registry, &excludes);
+        walker.run();
+        let _ = walker.finish();
+
+        let log = descender.lock().unwrap();
+        assert!(log.iter().any(|s| s == "wanted.jar"), "the included directory is entered: {log:?}");
+        assert!(!log.iter().any(|s| s == "unwanted.jar"), "the excluded directory is not: {log:?}");
     }
 
     /// C10 clause 2 (byte-identity preservation): a reader that did
@@ -910,7 +948,7 @@ mod tests {
                 patterns: globset_from_patterns(&["**/*.txt"]).unwrap(),
                 on_file: Some(cb_descender),
                 on_dir: None,
-                descend_into: Some(globset_from_patterns(&["target"]).unwrap()),
+                descend_into: Some(globset_from_patterns(&["target"]).unwrap().into()),
             })
             .register(ReaderRegistration {
                 reader_id: ReaderId::new("non-descender"),
