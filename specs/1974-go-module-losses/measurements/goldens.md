@@ -20,3 +20,25 @@
 - C104 is `partial`, with a `transitive-edges-unresolvable` reason naming golang (today `complete`).
 
 The suite asserts that C104 is not `complete`; T013 records the value.
+
+## Result (T013, branch at `08c595759`)
+
+Every suite was regenerated with every `WAYBILL_UPDATE_*` variable but `WAYBILL_UPDATE_C249_BASELINE` (53 variables), in one `cargo nextest run --workspace`. It ran 11,503 tests: 11,499 passed and 4 failed.
+
+**Committed documents:** none changed (`git status` empty after the run), as predicted. `check.py` had nothing to compare. This suite's own baselines (`tests/fixtures/go_module_losses/`) changed in each story's commit, as each story test asserts.
+
+**Not predicted:** the four tests of `graph_completeness_operator_root.rs` (milestone 192) failed. Their fixture is written in code, so T002's search of committed trees for `go.mod` files without a `go.sum` did not see it. The fixture was a `go.mod` requiring `github.com/spf13/cobra v1.8.0` with no `go.sum`, which is #2032's case. They asserted `complete`, which was true only because cobra was dropped. The branch gives `partial` with `transitive-edges-unresolvable: golang`, which is FR-003a.
+
+| fixture variant (branch binary, offline) | no root flag | `--root-name` |
+|---|---|---|
+| cobra required, no `go.sum` (the old fixture) | `partial`: `transitive-edges-unresolvable: golang` | the same |
+| cobra required, with a `go.sum` | `partial`: `go-transitive-coverage-degraded: 1 transitive edge(s) not populated` | the same |
+| no requirement | `complete` | `complete` |
+
+The fixture now requires nothing. That gives the components the old fixture gave on the base (the main module and `stdlib`) and keeps `complete` true.
+
+Found while checking the change: disabling milestone 192's synthesis (`bfs.rs`, `if !is_native_root`) fails none of the four tests, with either fixture, because the main module already seeds the golang root. The synthesis is covered by `bfs.rs`'s `m192_*` unit tests: 4 of 6 fail with it disabled. This is not changed here.
+
+**`mod_why_scaling` (R4):** its assertions passed, as predicted.
+
+**`no-gosum` (FR-003a):** T002 predicted `partial` with a `transitive-edges-unresolvable` reason naming golang. The value is `partial`, with `orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: golang`. The orphan is the `// indirect` requirement, `unresolved-indirect-require`, as in `with-gosum`; that follows from the FR-003 amendment. The Go `assemblies` composition is `incomplete` (`with-gosum`: `complete`).

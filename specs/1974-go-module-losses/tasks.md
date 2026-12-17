@@ -104,7 +104,7 @@
   - `docs/ecosystems.md`, Go section: hidden module directories, `go.mod` with no `go.sum`, `+incompatible`;
   - `CHANGELOG.md` `[Unreleased]`;
   - CLAUDE.md "Recent Changes".
-- [ ] T013 Regenerate every committed baseline (each suite's `WAYBILL_UPDATE_*`, with `${=ENVS}`, excluding `WAYBILL_UPDATE_C249_BASELINE`).
+- [X] T013 Regenerate every committed baseline (each suite's `WAYBILL_UPDATE_*`, with `${=ENVS}`, excluding `WAYBILL_UPDATE_C249_BASELINE`).
   - Run `check.py` over every changed document; update the assertions T002 listed to their predicted values.
   - Gate: no unpredicted difference, and the controls fire.
   - Record in `measurements/goldens.md`, including any miss.
