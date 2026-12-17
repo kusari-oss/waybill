@@ -700,6 +700,27 @@ pub fn build_document(
             &m158_target_ref,
         );
     let m158_attach = m158_graph.attaches_graph_tops;
+    // Spec 1972: the root's edge to each main module is a plain
+    // DEPENDS_ON, as SPDX 3's `dependsOn` and CycloneDX's `dependsOn` are,
+    // whatever the main module's scope. Emitted before the loop below,
+    // which would otherwise type it by the target's scope
+    // (`TEST_DEPENDENCY_OF` for a test-scoped module) and part from SPDX 3.
+    if let Some(root_id) = root_ids.first() {
+        for purl in &m158_graph.root_main_modules {
+            let Ok(parsed) = waybill_common::types::purl::Purl::new(purl) else {
+                continue;
+            };
+            let target = super::ids::SpdxId::for_purl(&parsed);
+            if target != *root_id {
+                relationships.push(super::relationships::SpdxRelationship {
+                    source: root_id.clone(),
+                    target,
+                    kind: super::relationships::SpdxRelationshipType::DependsOn,
+                    comment: None,
+                });
+            }
+        }
+    }
     let m158_graph_completeness = m158_graph.completeness;
 
     // Spec 1537 (#1566), research R2: the root's direct targets come from
