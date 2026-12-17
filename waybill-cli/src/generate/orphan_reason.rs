@@ -811,7 +811,14 @@ pub fn classify_orphans(
                     // position (FR-006).
                     if all_under_test_data_dirs(&c.evidence.source_file_paths) {
                         OrphanReasonCode::TestDataBinary
-                    } else if c.binary_role == Some(waybill_common::resolution::BinaryRole::Archive) {
+                    } else if c.binary_role == Some(waybill_common::resolution::BinaryRole::Archive)
+                        || matches!(
+                            c.evidence_kind,
+                            Some(waybill_common::types::vocab::EvidenceKind::GemFile | waybill_common::types::vocab::EvidenceKind::CrateFile)
+                        )
+                    {
+                        // Spec 1970: a cached `.gem` or `.crate` read as its
+                        // package is an archive nothing reaches too.
                         OrphanReasonCode::UnownedArchive
                     } else {
                         OrphanReasonCode::UnownedBinary
@@ -1840,6 +1847,27 @@ mod tests {
         let mut binary = archive(&["pkg/waybill-fixture.so"]);
         binary.binary_role = Some(waybill_common::resolution::BinaryRole::SharedLibrary);
         assert_eq!(code_for(binary).as_deref(), None, "C197 still explains a non-archive");
+    }
+
+    /// Spec 1970: a cached `.gem` or `.crate` read as its package, with no
+    /// copy to absorb it and nothing reaching it, is `unowned-archive`; under
+    /// test data it is `test-data-binary`, as an archive is.
+    #[test]
+    fn s1970_a_package_archive_is_unowned_archive() {
+        let package = |purl: &str, kind, files: &[&str]| {
+            let mut c = analyzed(purl, files);
+            c.evidence_kind = Some(kind);
+            c
+        };
+        use waybill_common::types::vocab::EvidenceKind;
+        let gem = package("pkg:gem/waybill-fixture-gem@1.2.3", EvidenceKind::GemFile, &["vendor/cache/waybill-fixture-gem-1.2.3.gem"]);
+        assert_eq!(code_for(gem).as_deref(), Some("unowned-archive"));
+        let krate = package("pkg:cargo/waybill-fixture-crate@1.0.1", EvidenceKind::CrateFile, &["cache/waybill-fixture-crate-1.0.1.crate"]);
+        assert_eq!(code_for(krate).as_deref(), Some("unowned-archive"));
+        let test = package("pkg:gem/waybill-fixture-gem@1.2.3", EvidenceKind::GemFile, &["test/fixtures/waybill-fixture-gem-1.2.3.gem"]);
+        assert_eq!(code_for(test).as_deref(), Some("test-data-binary"));
+        let control = analyzed("pkg:gem/waybill-fixture-gem@1.2.3", &["vendor/cache/waybill-fixture-gem-1.2.3.gem"]);
+        assert_eq!(code_for(control).as_deref(), Some("unowned-binary"), "control: no package-archive kind");
     }
 
     /// Spec 1709 (#1916): an unreachable static library is a binary, so

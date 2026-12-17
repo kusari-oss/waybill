@@ -83,12 +83,14 @@ fn sources() -> Vec<(PathBuf, String)> {
 fn the_migrated_list_is_the_expected_forty() {
     // 39 module names: `yocto` holds two catalogers (the recipe reader and,
     // since spec 1697, the image-manifest reader).
+    // Spec 1970: `package_archive` holds two too (`gem_file`, `crate_file`).
     assert_eq!(
         migrated(),
         [
             "alpm", "apk", "bazel", "brew", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "dpkg",
             "elixir", "erlang", "gem", "git_submodule", "go_binary", "golang", "gradle", "haskell", "helm",
-            "installed_lib", "ipk_file", "kotlin_dsl", "maven", "nix", "npm", "nuget", "opkg", "pants", "pants_go",
+            "installed_lib", "ipk_file", "kotlin_dsl", "maven", "nix", "npm", "nuget", "opkg", "package_archive",
+            "package_archive", "pants", "pants_go",
             "pants_jvm", "pants_shell", "pip", "rpm", "rpm_file", "scala", "swift", "therock", "vcpkg", "yocto", "yocto",
         ]
     );

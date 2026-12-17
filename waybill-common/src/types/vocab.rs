@@ -112,6 +112,10 @@ vocabulary! {
         ComposerInstalledJson => "composer-installed-json",
         ComposerJson => "composer-json",
         ComposerLock => "composer-lock",
+        /// Spec 1970: a cached `.crate`, read from its own `Cargo.toml`.
+        CrateFile => "crate-file",
+        /// Spec 1970: a cached `.gem`, read from its own `metadata.gz`.
+        GemFile => "gem-file",
         HelmChartLock => "helm-chart-lock",
         HelmChartYaml => "helm-chart-yaml",
         HelmTemplateImageRef => "helm-template-image-ref",
@@ -160,6 +164,8 @@ impl EvidenceKind {
             | EvidenceKind::ComposerInstalledJson
             | EvidenceKind::ComposerJson
             | EvidenceKind::ComposerLock
+            | EvidenceKind::CrateFile
+            | EvidenceKind::GemFile
             | EvidenceKind::HelmChartLock
             | EvidenceKind::HelmChartYaml
             | EvidenceKind::HelmTemplateImageRef
@@ -188,6 +194,10 @@ impl EvidenceKind {
     pub const fn is_archive_file(self) -> bool {
         match self {
             EvidenceKind::RpmFile | EvidenceKind::IpkFile => true,
+            // Spec 1970: a cached `.gem` or `.crate` is claimed, so it is no
+            // `file` component; dropping its entry would leave the archive in
+            // no component at all. It merges with the installed copy instead.
+            EvidenceKind::CrateFile | EvidenceKind::GemFile => false,
             EvidenceKind::CargoAuditable
             | EvidenceKind::DynamicLinkage
             | EvidenceKind::ElfNotePackage
@@ -487,7 +497,8 @@ mod tests {
 
     #[test]
     fn s1954_the_texts_are_the_vocabulary() {
-        assert_eq!(EvidenceKind::ALL.len(), 38);
+        // 38 at spec 1954, then `gem-file` and `crate-file` (spec 1970).
+        assert_eq!(EvidenceKind::ALL.len(), 40);
         assert_eq!(EvidenceKind::TEXTS.len(), EvidenceKind::ALL.len());
         assert!(!EvidenceKind::TEXTS.contains(&"rpmdb-bdb"), "research R6: nothing produces it");
         assert_eq!(SbomTier::TEXTS, &["analyzed", "build", "declared", "deployed", "design", "image", "source"]);

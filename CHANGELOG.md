@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A cached `.gem` or `.crate` is its package, not a project (#2008).**
+  - **Before:** both are tar files, so waybill opened them and scanned their contents as a project tree. A cached gem's own gemspec, whose version is a Ruby constant, became a main module at `0.0.0-unknown` beside the installed copy, and could become the document's root: a Homebrew Cellar's subject was `pkg:gem/debug@0.0.0-unknown`. A cached crate's own `Cargo.lock` added its development dependencies (about 110 components from three cached `anyhow` crates).
+  - **Now:** two catalogers, `gem_file` and `crate_file`, read the archive's own metadata (`metadata.gz`; `<name>-<version>/Cargo.toml`) and report one package with its declared licences and the file's SHA-256 and SHA-512. A crate's SHA-256 equals `Cargo.lock`'s `checksum`; a gem's equals rubygems.org's `sha`. The archive is not opened. Nothing in the archive's metadata becomes a dependency edge.
+  - **Merging:** an installed or locked copy of the same package wins and keeps its fields; the archive adds its path, its hashes, and its licences when the copy declares none. A gem in Ruby's cache becomes part of its installed `pkg:gem` component, which gains the gem's declared licences (the installed-gem reader reads none).
+  - **Unchanged:** a `.gem` or `.crate` whose metadata cannot be read is opened as before, and so is one under a dot-directory other than Ruby's gem homes (`.gem`, `.local`, `.rbenv`, `.rvm`, `.asdf`, `.bundle`). Entering every dot-directory measured 5% slower on a tree with 20,000 files in one.
+  - **Documents:** new evidence kinds `gem-file` and `crate-file` (C4). A cached package nothing reaches has orphan reason `unowned-archive`. A scan that records which catalogers ran (C256) lists the two new ones.
+
 - **LibreSSL is no longer reported as OpenSSL (#2005).**
   - **Before:** LibreSSL ships `openssl.pc`, `libcrypto.pc` and `libssl.pc` for compatibility. waybill named a pkg-config record after its file, so a LibreSSL install gave `pkg:generic/openssl@<LibreSSL's version>` with OpenSSL's CPE. A matcher applied OpenSSL's advisories to it.
   - **Now:** each module's `Name:` line is read (`LibreSSL`, `LibreSSL-libcrypto`). A module whose `Name:` names an identity-corpus library other than its file name's is that library's: LibreSSL's modules join `pkg:generic/libressl@<version>`, with LibreSSL's CPE.

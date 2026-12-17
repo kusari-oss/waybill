@@ -270,6 +270,19 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // Spec 1639 S1: what `record` needs from the loser, taken before
             // the fold below moves its annotations.
             let absorbed = also_detected::marks(&other.extra_annotations);
+            // Spec 1970 (research R7): a cached `.gem` or `.crate` declares
+            // its package's licences; the installed or locked copy that wins
+            // usually declares none (the installed-gem reader reads none, a
+            // `Cargo.lock` has none). Only a package archive fills them, so no
+            // other merge changes.
+            if best.licenses.is_empty()
+                && matches!(
+                    other.evidence_kind,
+                    Some(waybill_common::types::vocab::EvidenceKind::GemFile | waybill_common::types::vocab::EvidenceKind::CrateFile)
+                )
+            {
+                best.licenses = other.licenses.clone();
+            }
             for conn_id in other.evidence.source_connection_ids {
                 if !best.evidence.source_connection_ids.contains(&conn_id) {
                     best.evidence.source_connection_ids.push(conn_id);
@@ -2485,5 +2498,47 @@ mod tests {
         d.evidence.also = vec![IdentityMethod { technique: ResolutionTechnique::BinaryAnalysis, confidence: 0.85 }];
         let w = serde_json::to_value(&d.evidence).unwrap();
         assert_eq!(w["also"], serde_json::json!([{"technique": "binary_analysis", "confidence": 0.85}]));
+    }
+
+    /// Spec 1970 (research R6, R7): the installed copy, read first, wins
+    /// and keeps its fields; a cached package archive adds its path and
+    /// hashes, and its licences only when the winner declares none.
+    #[test]
+    fn s1970_a_package_archive_gives_its_licences_only_to_a_copy_without() {
+        use waybill_common::types::license::SpdxExpression;
+        use waybill_common::types::vocab::{EvidenceKind, SbomTier};
+        let purl = "pkg:gem/waybill-fixture-gem@1.2.3";
+        let installed = |licences: &[&str]| {
+            let mut c = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["specifications/waybill-fixture-gem-1.2.3.gemspec"]);
+            c.sbom_tier = Some(SbomTier::Analyzed);
+            c.source_type = Some("installed-gemspec".into());
+            c.licenses = licences.iter().map(|l| SpdxExpression::try_canonical(l).unwrap()).collect();
+            c
+        };
+        let archive = |kind: Option<EvidenceKind>| {
+            let mut c = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["cache/waybill-fixture-gem-1.2.3.gem"]);
+            c.sbom_tier = Some(SbomTier::Analyzed);
+            c.evidence_kind = kind;
+            c.licenses = vec![SpdxExpression::try_canonical("MIT").unwrap()];
+            c.hashes = vec![ContentHash::sha256(&"a".repeat(64)).unwrap()];
+            c
+        };
+        let licences = |c: &ResolvedComponent| c.licenses.iter().map(|l| l.as_str().to_string()).collect::<Vec<_>>();
+
+        let merged = deduplicate(vec![installed(&[]), archive(Some(EvidenceKind::GemFile))]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(licences(&merged[0]), ["MIT"], "a licence-less winner takes the archive's");
+        assert_eq!(merged[0].source_type.as_deref(), Some("installed-gemspec"), "the installed copy won");
+        assert_eq!(merged[0].evidence_kind, None);
+        assert_eq!(merged[0].evidence.source_file_paths.len(), 2);
+        assert_eq!(merged[0].hashes.len(), 1);
+
+        let kept = deduplicate(vec![installed(&["Apache-2.0"]), archive(Some(EvidenceKind::GemFile))]);
+        assert_eq!(licences(&kept[0]), ["Apache-2.0"], "a winner with licences keeps its own");
+
+        let other = deduplicate(vec![installed(&[]), archive(None)]);
+        assert!(other[0].licenses.is_empty(), "only a package archive fills licences");
+        let crate_kind = deduplicate(vec![installed(&[]), archive(Some(EvidenceKind::CrateFile))]);
+        assert_eq!(licences(&crate_kind[0]), ["MIT"]);
     }
 }

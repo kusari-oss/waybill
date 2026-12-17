@@ -77,6 +77,10 @@ impl ReaderId {
     /// `IpkReaderConfig` + a per-scan-computed `distro_tag` derived from
     /// `os_release`. Migrated in milestone-664 US1 T026.
     pub const IPK_FILE: ReaderId = ReaderId::new("ipk_file");
+    /// Spec 1970: cached `.gem` archives, read as their packages.
+    pub const GEM_FILE: ReaderId = ReaderId::new("gem_file");
+    /// Spec 1970: cached `.crate` archives, read as their packages.
+    pub const CRATE_FILE: ReaderId = ReaderId::new("crate_file");
 
     /// Rpm-file reader — matches `*.rpm` (case-insensitive) with
     /// additional magic-byte check inside the callback. State carries
@@ -381,6 +385,8 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::SCALA,
     ReaderId::IPK_FILE,
     ReaderId::RPM_FILE,
+    ReaderId::GEM_FILE,
+    ReaderId::CRATE_FILE,
     ReaderId::PIP,
     ReaderId::CARGO,
     ReaderId::KOTLIN_DSL,

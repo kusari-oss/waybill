@@ -109,6 +109,35 @@ fn elf_shared_lib(rodata: &[u8]) -> Vec<u8> {
     f
 }
 
+/// Spec 1970: a cached gem and a cached crate, so `gem_file` and
+/// `crate_file` emit something on the trees.
+fn package_archives_tree(root: &Path) {
+    use std::io::Write;
+    fn tar(members: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut builder = tar::Builder::new(Vec::new());
+        for (name, data) in members {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(data.len() as u64);
+            header.set_mode(0o644);
+            header.set_cksum();
+            builder.append_data(&mut header, name, *data).unwrap();
+        }
+        builder.into_inner().unwrap()
+    }
+    fn gzip(bytes: &[u8]) -> Vec<u8> {
+        let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        e.write_all(bytes).unwrap();
+        e.finish().unwrap()
+    }
+    let metadata = b"--- !ruby/object:Gem::Specification\nname: waybill-fixture-gem\nversion: !ruby/object:Gem::Version\n  version: 1.0.0\n";
+    let gem = tar(&[("metadata.gz", &gzip(metadata)), ("data.tar.gz", &gzip(&tar(&[("x.rb", b"1\n")])))]);
+    let manifest = b"[package]\nname = \"waybill-fixture-crate\"\nversion = \"1.0.0\"\n";
+    let krate = gzip(&tar(&[("waybill-fixture-crate-1.0.0/Cargo.toml", manifest)]));
+    std::fs::create_dir_all(root.join("cache")).unwrap();
+    std::fs::write(root.join("cache/waybill-fixture-gem-1.0.0.gem"), gem).unwrap();
+    std::fs::write(root.join("cache/waybill-fixture-crate-1.0.0.crate"), krate).unwrap();
+}
+
 fn scan(root: &Path) -> Vec<emitted::Emission> {
     emitted::during(|| {
         scan_path(root, None, 1 << 30, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None)
@@ -126,6 +155,7 @@ fn s1703_every_emission_is_within_its_catalogers_tags() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let extra = tempfile::tempdir().unwrap();
     os_and_binary_tree(extra.path());
+    package_archives_tree(extra.path());
     let mut roots: Vec<PathBuf> = TREES.iter().map(|t| fixtures.join(t)).collect();
     roots.push(extra.path().to_path_buf());
 
@@ -154,7 +184,10 @@ fn s1703_every_emission_is_within_its_catalogers_tags() {
     wrong.dedup();
     assert!(wrong.is_empty(), "emissions outside their cataloger's tags:\n{}", wrong.join("\n"));
     // A tree that stopped exercising its catalogers would pass vacuously.
-    for id in ["cargo", "npm", "pip", "golang", "gem", "haskell", "nix", "cmake", "dpkg", "binary", "opkg", "ipk_file"] {
+    for id in [
+        "cargo", "npm", "pip", "golang", "gem", "haskell", "nix", "cmake", "dpkg", "binary", "opkg", "ipk_file", "gem_file",
+        "crate_file",
+    ] {
         assert!(seen.contains_key(id), "{id} emitted nothing on the trees: {seen:?}");
     }
 }

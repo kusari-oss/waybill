@@ -71,6 +71,7 @@ pub(crate) mod name_validation;
 pub mod npm;
 pub mod nuget;
 pub mod opkg;
+pub(crate) mod package_archive;
 pub mod pants;
 pub mod pants_resolve;
 pub mod pants_common;
@@ -4697,7 +4698,10 @@ mod catalog_tests {
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
                 // Spec 1694.
-                "yocto_layers", "pants_go", "golang", "rpm_file", "ipk_file",
+                "yocto_layers", "pants_go", "golang",
+                // Spec 1970: new, unpinned.
+                "gem_file", "crate_file",
+                "rpm_file", "ipk_file",
                 // Spec 1696: and these after it. The last two read the
                 // claims of every cataloger above.
                 "rpm", "go_binary",
@@ -4730,6 +4734,9 @@ mod catalog_tests {
             ReaderId::HELM,
             // Spec 1705: new; registered after the pinned ones.
             ReaderId::THEROCK,
+            // Spec 1970: new; registered after the pinned ones.
+            ReaderId::GEM_FILE,
+            ReaderId::CRATE_FILE,
         ];
         let mut builtin: Vec<ReaderId> =
             BUILTIN_CATALOGERS.iter().map(|c| c.id()).filter(|id| !unpinned.contains(id)).collect();
