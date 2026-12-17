@@ -380,7 +380,7 @@ fn parse_tool_line(rest: &str) -> Option<String> {
     }
 }
 
-/// Issue #255: returns `true` when `candidate` is `<base>/vN` for some
+/// Issue #256: returns `true` when `candidate` is `<base>/vN` for some
 /// integer N >= 2 — i.e., `candidate` is the `/vN`-suffixed major-
 /// version variant of the same Go module as `base`. Used to detect
 /// the `+incompatible` legacy-residue pattern: when both
@@ -393,6 +393,33 @@ fn parse_tool_line(rest: &str) -> Option<String> {
 /// `/vN` segment, N a decimal integer >= 2). Doesn't match
 /// `<base>/v2/sub/...` or `<base>/v1` (v1 isn't path-suffixed by
 /// convention).
+/// Issue #256, narrowed by spec 1974 (#2033): whether `entry` is
+/// `+incompatible` residue: an `+incompatible` version with a `/vN`
+/// sibling among the project's entries (`entry_paths`), which the
+/// project's `go.mod` does not require (`required`: `(path, version)`
+/// after `replace`). `go mod tidy` leaves such a version's hash in
+/// `go.sum`; a version `go.mod` requires is in the build, and argo-cd
+/// requires `json-patch` both ways.
+fn is_incompatible_residue(
+    entry: &PackageDbEntry,
+    entry_paths: &HashSet<String>,
+    required: &HashSet<(String, String)>,
+) -> bool {
+    entry.purl.as_str().starts_with("pkg:golang/")
+        && entry.version.contains("+incompatible")
+        && entry_paths.iter().any(|p| is_vn_sibling_of(p, &entry.name))
+        && !required.contains(&(entry.name.clone(), entry.version.clone()))
+}
+
+/// The `(path, version)` pairs `doc` requires, after `replace` and
+/// `exclude`.
+fn required_modules(doc: &GoModDocument) -> HashSet<(String, String)> {
+    doc.requires
+        .iter()
+        .filter_map(|r| apply_replace_and_exclude(&r.path, &r.version, &doc.replaces, &doc.excludes))
+        .collect()
+}
+
 fn is_vn_sibling_of(candidate: &str, base: &str) -> bool {
     let Some(suffix) = candidate.strip_prefix(base) else {
         return false;
@@ -2188,8 +2215,9 @@ fn read_with_options(
         };
         mark_indirect_requires(&mut entries, doc);
 
-        // Issue #255: filter `+incompatible` legacy-version residue
-        // when a same-base-path `/vN` module is present.
+        // Issue #256: filter `+incompatible` legacy-version residue
+        // when a same-base-path `/vN` module is present and the go.mod
+        // does not require it (spec 1974, #2033).
         //
         // Background: Go modules pre-dating module-awareness used
         // versioning without the `/vN` path suffix. Importing them at
@@ -2225,16 +2253,14 @@ fn read_with_options(
             .filter(|e| e.purl.as_str().starts_with("pkg:golang/"))
             .map(|e| e.name.clone())
             .collect();
+        let required = required_modules(doc);
         let mut filtered_count = 0usize;
         for mut entry in entries {
-            if entry.purl.as_str().starts_with("pkg:golang/")
-                && entry.version.contains("+incompatible")
-                && entry_paths.iter().any(|p| is_vn_sibling_of(p, &entry.name))
-            {
+            if is_incompatible_residue(&entry, &entry_paths, &required) {
                 filtered_count += 1;
                 tracing::debug!(
                     purl = %entry.purl.as_str(),
-                    "Issue #255: dropping +incompatible residue (same-base-path /vN sibling present in entries)"
+                    "Issue #256: dropping +incompatible residue (same-base-path /vN sibling present in entries, not required)"
                 );
                 continue;
             }
@@ -2260,7 +2286,7 @@ fn read_with_options(
             tracing::info!(
                 project_root = %project_root.display(),
                 filtered = filtered_count,
-                "Issue #255: filtered +incompatible legacy-version residue (same-base-path /vN module is present)"
+                "Issue #256: filtered +incompatible legacy-version residue (same-base-path /vN module is present, not required)"
             );
         }
 
@@ -3805,7 +3831,32 @@ tool (
         );
     }
 
-    // --- issue #255: +incompatible residue filter --------------------------
+    // --- issue #256: +incompatible residue filter --------------------------
+
+    /// Spec 1974 (#2033): a required `+incompatible` version beside its
+    /// `/vN` sibling is kept; one only `go.sum` names is residue.
+    #[test]
+    fn s1974_a_required_incompatible_version_is_not_residue() {
+        let doc = parse_go_mod(
+            "module example.com/m\n\ngo 1.22\n\nrequire (\n\
+             \texample.com/jwt v3.2.2+incompatible\n\
+             \texample.com/jwt/v5 v5.4.0 // indirect\n)\n",
+        );
+        let sums = parse_go_sum(
+            "example.com/jwt v3.2.2+incompatible h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\
+             example.com/jwt v3.2.1+incompatible h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\
+             example.com/jwt/v5 v5.4.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+        );
+        let entries = build_entries_from_go_module(&doc, &sums, "/p/go.sum", &GoModCache::default());
+        let paths: HashSet<String> = entries.iter().map(|e| e.name.clone()).collect();
+        let required = required_modules(&doc);
+        let kept: Vec<String> = entries
+            .iter()
+            .filter(|e| !is_incompatible_residue(e, &paths, &required))
+            .map(|e| format!("{}@{}", e.name, e.version))
+            .collect();
+        assert_eq!(kept, ["example.com/jwt@v3.2.2+incompatible", "example.com/jwt/v5@v5.4.0"]);
+    }
 
     #[test]
     fn is_vn_sibling_recognises_v2_through_v9() {

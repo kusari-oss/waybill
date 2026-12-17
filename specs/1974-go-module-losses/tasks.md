@@ -89,11 +89,11 @@
 
 **Goal**: FR-004, FR-005. **Independent test**: `incompatible` lists both versions; `residue` drops the unrequired one.
 
-- [ ] T010 [P] [US3] `golang/legacy.rs` (~2074–2146):
+- [X] T010 [P] [US3] `golang/legacy.rs` (~2074–2146):
   - the residue filter keeps an entry whose path and version (after `replace`) `doc.requires` names;
   - comments: "Issue #255" → "Issue #256";
   - unit tests: required `+incompatible` beside `/vN` kept; unrequired one dropped.
-- [ ] T011 [US3] In `go_module_losses.rs`, assert:
+- [X] T011 [US3] In `go_module_losses.rs`, assert:
   - `incompatible` has `jwt@v3.2.2+incompatible` and `jwt/v5@v5.4.0`, and the main module depends on both;
   - `residue` has only `/v5`.
 
