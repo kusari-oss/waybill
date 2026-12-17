@@ -115,7 +115,7 @@
   - all 12 flake components reachable;
   - root targets 79;
   - spec 1972's `check_caliptra.py` invariants (same reach and reasons for both scans, no unexplained component) still hold.
-- [ ] T018 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
+- [X] T018 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T019 Open the PR ("Closes #2026, #2027", "Refs #2028") and dispatch `public-corpus.yml` with `regen_goldens`.
   - Check every corpus golden change against the prediction: only `haskell-security-advisories`' three flake inputs, now the subject's build dependencies.
   - Then commit the regenerated goldens.
