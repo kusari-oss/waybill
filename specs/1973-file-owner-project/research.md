@@ -88,7 +88,7 @@ The result goes through `workspace_root::derive_workspace_root`, as both do toda
 **Decision:** its root inputs become anchors of the document's subject. They also go on the non-runtime anchor list.
 
 **Rationale:**
-- **Spec 1642's anchors:** only anchors from runtime requirements files may shield what they anchor from transitive non-runtime scope, and a flake's inputs are build inputs. On the runtime list they would seed runtime reach through every flake node.
+- **Spec 1642's anchors:** only anchors from runtime requirements files may shield what they anchor from transitive non-runtime scope, and a flake's inputs are build inputs. Corrected at T021 (mutation m10, equivalent): listing them changes nothing today, because `anchor_seeds` already drops a candidate whose own scope is non-runtime and every flake input carries build scope. The entry states the rule and is kept.
 - **The root edge's type:** the emitters type a root edge by its target's scope (`generate/spdx/document.rs`), so SPDX 2.3 writes `BUILD_DEPENDENCY_OF` and SPDX 3 a build-scoped edge, as for a dev-scoped requirements anchor.
 
 **Prediction, committed documents:** the six with a flake that no project owns:

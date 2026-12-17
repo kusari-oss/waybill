@@ -123,7 +123,7 @@
   - `/usr/lib`: the 15 `dev-requirements.txt` packages are dependencies of `urllib3`, and none are unexplained;
   - the Cellar: one unexplained component (junit, #2028's other half);
   - everything else the same as spec 1972's final run.
-- [ ] T021 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1972's runner):
+- [X] T021 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1972's runner):
   - `flake_owners`: walking up; every main module vs the best; the submodule-only case; `Subject`;
   - `project_dir`: the hint; the archive case; the directory preference;
   - the requirements-file test;
