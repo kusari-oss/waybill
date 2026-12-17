@@ -113,12 +113,12 @@
   - time a scan of a tree holding `.venv/` and `.git/` before and after (the plan's performance goal).
 
   Record in `measurements/public_repos.md` and `measurements/walk_cost.md`.
-- [ ] T015 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
+- [X] T015 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T016 Open the PR ("Closes #2030, #2032, #2033, #2034") and dispatch `public-corpus.yml` with `regen_goldens`.
   - Check every corpus golden change against the prediction, including `compositions` and the graph-completeness reason, which the goldens' filter keeps.
   - Scan a target's tree at its pin for any change not predicted.
   - Then commit the regenerated goldens.
-- [ ] T017 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1973's runner):
+- [X] T017 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1973's runner):
   - the descend rule's exclusion;
   - Go's dot-directory include;
   - the `_` filter;

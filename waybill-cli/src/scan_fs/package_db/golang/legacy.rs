@@ -853,6 +853,11 @@ where
 /// root, as the Go tool finds it. Its `use` directories' `go.mod` module
 /// paths. Empty with `GOWORK=off` (milestone 161's FR-006), with no
 /// `go.work`, or with one that does not parse.
+///
+/// Measured by mutation: without this set, the design/source reconciler
+/// (milestone 191) folds a member's `design` requirement into the scanned
+/// member, so no document changes. The set keeps the reader's own entries
+/// true: a member is built from its directory, not downloaded.
 fn enclosing_workspace_members(project_root: &Path, rootfs: &Path) -> HashSet<String> {
     let mut members = HashSet::new();
     if std::env::var("GOWORK").as_deref() == Ok("off") {
@@ -4654,6 +4659,27 @@ tool (
             assert_eq!(e.source_path, "m/go.mod");
             assert_eq!(e.depends, [format!("{}-dep", e.name)]);
         }
+    }
+
+    /// Spec 1974 (FR-003): a go.sum-less module's requirement on a
+    /// workspace member is not one of the reader's entries.
+    #[test]
+    fn s1974_a_workspace_member_requirement_is_not_an_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::create_dir_all(root.join("shared")).unwrap();
+        std::fs::write(root.join("go.work"), "go 1.22\n\nuse (\n\t./a\n\t./shared\n)\n").unwrap();
+        std::fs::write(
+            root.join("a/go.mod"),
+            "module example.com/a\n\ngo 1.22\n\nrequire (\n\texample.com/shared v1.0.0\n\texample.com/ext v1.0.0\n)\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("shared/go.mod"), "module example.com/shared\n\ngo 1.22\n").unwrap();
+        let (entries, _) = read(root, false, &Default::default(), None);
+        let got: Vec<String> = entries.iter().map(|e| format!("{}@{}", e.name, e.version)).collect();
+        assert!(got.contains(&"example.com/ext@v1.0.0".to_string()), "{got:?}");
+        assert!(!got.contains(&"example.com/shared@v1.0.0".to_string()), "a member is not a download: {got:?}");
     }
 
     /// Spec 1974 (FR-003): the enclosing `go.work`'s members, found by
