@@ -99,7 +99,7 @@
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T012 Write the docs:
+- [X] T012 Write the docs:
   - `docs/reference/sbom-format-mapping.md`: C62's `hidden-directory`;
   - `docs/ecosystems.md`, Go section: hidden module directories, `go.mod` with no `go.sum`, `+incompatible`;
   - `CHANGELOG.md` `[Unreleased]`;
