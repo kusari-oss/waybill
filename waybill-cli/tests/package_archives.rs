@@ -372,6 +372,21 @@ fn s1970_us1_an_unreferenced_cached_gem_beside_a_project() {
     assert_eq!(prop(c, "waybill:orphan-reason"), Some("unowned-archive"));
 }
 
+/// FR-005: no edge comes from an archive's declared dependencies, even when
+/// the package it names is in the document. The fixture gem's metadata
+/// names `waybill-fixture-runtime-dep` as a runtime dependency; a cached
+/// copy of that gem sits beside it.
+#[test]
+fn s1970_no_edges_from_archive_metadata() {
+    let dep = gem("waybill-fixture-runtime-dep", "1.0.0", "ruby", &["MIT"], &gem_data("waybill-fixture-runtime-dep"));
+    let s = scan(&[
+        (&format!("{CACHE}/waybill-fixture-gem-1.2.3.gem"), fixture_gem()),
+        (&format!("{CACHE}/waybill-fixture-runtime-dep-1.0.0.gem"), dep),
+    ]);
+    one(&s, "pkg:gem/waybill-fixture-runtime-dep@1.0.0");
+    assert!(depends_on(&s, GEM).is_empty(), "{:?}", depends_on(&s, GEM));
+}
+
 /// Edge case: a platform gem is the same package as its installed copy.
 #[test]
 fn s1970_us1_a_platform_gem_is_the_same_package() {
