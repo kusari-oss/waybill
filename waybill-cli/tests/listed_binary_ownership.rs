@@ -646,9 +646,11 @@ fn s1714_us1_owners_contain_their_binaries() {
         assert_eq!(cdx_containers(&run, bin), [Some(owner.to_string())], "{bin}: CycloneDX nests it under {owner}");
         assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, bin)), "{bin}: SPDX 2.3 CONTAINS");
         assert!(spdx3_rel(&run, "contains").contains(&pair(owner, bin)), "{bin}: SPDX 3 contains");
-        // Its records are unreachable here, as 24 of 31 listers are on the
-        // SDK, so the binary is an orphan only because its owner is.
-        assert_eq!(cdx_reason(&run, bin), [Some("contained-in-orphan".to_string())], "{bin} (FR-017)");
+        // Spec 1972: an installed library's record is the tree's contents,
+        // which the root reaches, so the binary it contains is reached too.
+        // (Before, the records were unreachable, as 24 of 31 listers were on
+        // the SDK, and the binary was `contained-in-orphan`.)
+        assert_eq!(cdx_reason(&run, bin), [None], "{bin} (FR-017, spec 1972)");
     }
     // FR-018: no file -> package edge remains.
     for edges in [cdx_edges(&run), spdx_rel(&run, "DEPENDS_ON"), spdx3_rel(&run, "dependsOn")] {
@@ -683,7 +685,8 @@ fn s1714_us1_a_submodule_contains_its_binary() {
 }
 
 /// Two listers: a copy under each in CycloneDX, one SPDX package that each
-/// contains. Under `tests/`, it keeps `test-data-binary`.
+/// contains. Spec 1972: its listers' records are reached, so it is too, and
+/// carries no reason (it was `test-data-binary` under unreachable listers).
 #[test]
 fn s1714_us1_two_listers_one_copy_each() {
     let (_d, root) = tree(listed_twice_tree);
@@ -695,7 +698,7 @@ fn s1714_us1_two_listers_one_copy_each() {
         assert!(spdx3_rel(&run, "contains").contains(&pair(owner, bin)), "{owner}");
     }
     assert_eq!(run.spdx["packages"].as_array().unwrap().iter().filter(|p| p["name"] == bin).count(), 1, "one SPDX package");
-    assert!(cdx_reason(&run, bin).iter().all(|r| r.as_deref() == Some("test-data-binary")), "{:?}", cdx_reason(&run, bin));
+    assert!(cdx_reason(&run, bin).iter().all(Option::is_none), "{:?}", cdx_reason(&run, bin));
 }
 
 /// FR-017: a bundled tree inside an unlisted orphan binary.

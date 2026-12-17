@@ -143,3 +143,14 @@ They change with the decisions, each listed in tasks:
   - `haskell-security-advisories`' three flake inputs relabelled;
   - any reachable component that carries a reason loses it;
   - nothing else.
+
+## R8. Edges the flat attach had stood in for (found by the regeneration)
+
+Removing the flat attach from scans with projects exposed components that were reachable only through it although their own source states the dependency, which the orphan vocabulary forbids labelling ("unreachable only because waybill did not write an edge"). Each was fixed at its reader:
+
+- **Erlang** (`post_move_reader_fixes/erlang-*`): a project's `.app.src` `applications` atoms with no `rebar.lock` entry are emitted as `pkg:generic/<atom>@unspecified` placeholders, but the project's `depends` named the bare atom, looked up in its own ecosystem (`hex`) and never met. The project now names them by package URL, which the edge resolver matches first. `kernel`/`stdlib` gain an edge; `waybill:unresolved-declared-dep` and its count drop them.
+- **Poetry-legacy** (`transitive_parity/pip_poetry`, the external fixture): the main module's `depends` was empty by milestone 670's deferral, so all 69 `poetry.lock` entries were reachable only through the flat attach of the promoted root. It now depends on `[tool.poetry]`'s `dependencies` (the interpreter excepted), `dev-dependencies` and groups' `dependencies`: 36 edges, all 69 entries reached.
+
+## R9. The census (T034)
+
+Fixture repository `census-1963`, branch run 50069174072 and main run 50069242387 (both at their SHAs). Images, Alpine and Debian trees and the Windows trees are unchanged. The Homebrew Cellar's subject is `pkg:generic/Cellar@0.0.0` (main: commons-compress 1.28.0) with 7 more `pkg:maven` components. Three installed trees contain incidental main modules (vendored packages, CMake's module test projects, git's contrib crates), so they became scans with projects: decided to keep the rule and treat installed-library records as contents (plan session, last question). `measurements/census.md` has the numbers.

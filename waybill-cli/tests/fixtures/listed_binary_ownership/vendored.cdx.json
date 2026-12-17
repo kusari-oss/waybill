@@ -162,10 +162,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-dyn",
@@ -227,10 +223,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-api.so.13?file-sha256=02b608187878022fe640ddc93399ffbc49f0f62bd2c015f47be5e7c6629fda5e",
@@ -278,10 +270,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-dyn",
@@ -343,10 +331,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-common.so.13?file-sha256=a44913f0fe3b7ff581f5f3869297f92dc8e87b2b6a190364ac93014b308eb9bb",
@@ -394,10 +378,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-dyn",
@@ -459,10 +439,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-elf.so.13?file-sha256=e92ea39d56826608bdf1d7b9ec509cfb1ea880b435db1de69af7471136025704",
@@ -510,10 +486,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-inner",
@@ -558,10 +530,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-outer",
@@ -623,10 +591,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-inner.so.2?file-sha256=607bd17eec60c7f3f6dc0319932cef4d354bc155a38134666764cb0207c33bf1",
@@ -674,10 +638,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-dyn",
@@ -739,10 +699,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-mixed.so.1?file-sha256=0d39acb371f9a6059c4d6b124ae6d3f95b6ef2f4360059cb89ba2a989e27f981",
@@ -790,10 +746,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-dyn",
@@ -855,10 +807,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-parse.so.13?file-sha256=94f962a5d5e6e8fb7a7d8fad1b09d5d9ecfc07ba40c1998ce1bd675ba5b814e3",
@@ -906,10 +854,6 @@
                 {
                   "name": "waybill:confidence",
                   "value": "heuristic"
-                },
-                {
-                  "name": "waybill:orphan-reason",
-                  "value": "contained-in-orphan"
                 }
               ],
               "purl": "pkg:generic/waybill-fixture-dyn",
@@ -971,10 +915,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-walk.so.13?file-sha256=c11855b21583526218eaa83f9984ade4ce8c27c8cf0c9f507de182f2fe75d6be",
@@ -1178,6 +1118,7 @@
     },
     {
       "dependsOn": [
+        "pkg:generic/waybill-fixture-proj@1.7.0",
         "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
       ],
       "ref": "pkg:generic/rocm@9.9.0a20260101"
@@ -1353,7 +1294,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 18 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: generic"
       },
       {
         "name": "waybill:workspaces-detected",

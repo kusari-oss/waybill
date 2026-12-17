@@ -54,13 +54,22 @@ pub(crate) fn attaches_graph_tops(components: &[ResolvedComponent], kind: ScanTa
 }
 
 /// Spec 1972: a package an installed-package database lists (dpkg, apk, the
-/// rpm database, pacman, opkg, Homebrew). The root reaches it whether or
-/// not the scan has projects: it is the scanned tree's contents, as an
-/// image's packages are, not a dependency a project failed to declare.
-/// Not the `deployed` tier alone, which pip, npm and Composer installs
-/// share, where an unreached package is an orphan with its own reason.
+/// rpm database, pacman, opkg, Homebrew), or an installed library's own
+/// record (a pkg-config file, a CMake package config or version file). The
+/// root reaches it whether or not the scan has projects: it is the scanned
+/// tree's contents, as an image's packages are, not a dependency a project
+/// failed to declare. Not the `deployed` tier alone, which pip, npm and
+/// Composer installs share, where an unreached package is an orphan with
+/// its own reason; and not a binary no package owns, which stays an
+/// `unowned-binary` orphan in a scan with projects.
 pub(crate) fn is_installed_package(c: &ResolvedComponent) -> bool {
-    use waybill_common::types::vocab::{EvidenceKind, SbomTier};
+    use waybill_common::types::vocab::{EvidenceKind, SbomTier, SourceMechanism};
+    if matches!(
+        waybill_common::types::vocab::source_mechanism(&c.extra_annotations),
+        Some(SourceMechanism::PkgConfig | SourceMechanism::CmakePackageVersion | SourceMechanism::CmakePackageConfig)
+    ) {
+        return true;
+    }
     match c.evidence_kind {
         Some(
             EvidenceKind::RpmdbSqlite
@@ -234,11 +243,20 @@ mod tests {
         brew.evidence_kind = Some(EvidenceKind::BrewInstallReceipt);
         let mut wheel = make_component(A);
         wheel.sbom_tier = Some(SbomTier::Deployed);
-        let comps = vec![deb, brew, wheel, main_module(C)];
+        let mut pc = make_component("pkg:generic/waybill-fixture-pc@3.1");
+        waybill_common::types::vocab::set_source_mechanism(
+            &mut pc.extra_annotations,
+            waybill_common::types::vocab::SourceMechanism::PkgConfig,
+        );
+        let comps = vec![deb, brew, wheel, pc, main_module(C)];
         let got = root_targets(&comps, &[], ROOT, &[], false);
         assert_eq!(
             got,
-            s(&["pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64", "pkg:brew/waybill-fixture-keg@1.0"])
+            s(&[
+                "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64",
+                "pkg:brew/waybill-fixture-keg@1.0",
+                "pkg:generic/waybill-fixture-pc@3.1",
+            ])
         );
     }
 

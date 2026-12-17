@@ -211,6 +211,10 @@
       "assemblies": [
         "pkg:generic/waybill-fixture-pc@3.1",
         "pkg:generic/waybill_fixture_superbuild"
+      ],
+      "dependencies": [
+        "pkg:generic/waybill-fixture-pc@3.1",
+        "pkg:generic/waybill_fixture_superbuild"
       ]
     },
     {
@@ -222,13 +226,6 @@
       "dependencies": [
         "pkg:github/waybill-org/waybill-fixture-dep@v1.0.0",
         "pkg:github/waybill-org/waybill-fixture-other@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-      ]
-    },
-    {
-      "aggregate": "unknown",
-      "dependencies": [
-        "pkg:generic/waybill-fixture-pc@3.1",
-        "pkg:generic/waybill_fixture_superbuild"
       ]
     },
     {
@@ -265,6 +262,7 @@
     },
     {
       "dependsOn": [
+        "pkg:generic/waybill-fixture-pc@3.1",
         "pkg:generic/waybill_fixture_superbuild",
         "pkg:github/waybill-org/waybill-fixture-other@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
       ],
@@ -346,11 +344,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",
