@@ -11,4 +11,4 @@ Each tree has a `go.mod` with an empty `go.sum` at its root. The binaries are ma
 - **Excluded names:** `.venv` and `.git` cost the same as before, so the exclusion list holds the walk where it was.
 - **Other dot-directories:** an unlisted one is now entered for the Go reader. With 25,000 files the cost is about 0.26 s at the median (0.92 to 1.18). Research R2 measured 2.5–3.5 s for 50,000 files entered by every reader; here only the Go reader enters.
 
-The script that built the trees is inline in the session log; the trees are synthetic (`d<NNN>/f<N>.txt`).
+Probe: `walk_cost.sh <work-dir> <base-binary> <branch-binary>`. The trees are synthetic (`d<NNN>/f<N>.txt`).
