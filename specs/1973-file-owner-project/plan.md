@@ -76,9 +76,9 @@ Re-checked after Phase 1: no change.
   - With no root input in the scan, it returns before building the index, so scans without flakes do no new work.
   - `owners_of` and the source-type filter are removed.
 - **`pass:nix-flake-inputs`:**
-  - It stays at its place in `COMPONENT_PASSES`, so relationships are appended where they are today.
+  - It moves after `pass:cmake-mark-vendored` (T007's finding, below), and relationships are still appended at the same point relative to every other relationship.
   - It reads `SubmoduleDirs`, `Root`, `ScanMode`, and writes `Relationships` and a new `FlakeRootAnchors` resource (`ComponentPassState.flake_root_anchors: Vec<Purl>`).
-  - Its index is built before `pass:cmake-search-pair` and `pass:cmake-mark-vendored` edit components; `pass:owner-edges` builds its own afterwards. They agree only if those two passes change no main module and no main module's paths. T007 checks this by search and records the result here.
+  - Its index is built before `pass:cmake-search-pair` and `pass:cmake-mark-vendored` edit components; `pass:owner-edges` builds its own afterwards. They agree only if those two passes change no main module and no main module's paths. **Checked (T007): they do not agree.** `pass:cmake-search-pair` removes a CMake project that an installed record or a submodule absorbs (spec 1618 FR-005), so an index built before it could give a flake to a removed project. `pass:nix-flake-inputs` therefore moves to just after the two CMake passes, still before `pass:owner-edges` and de-duplication. Neither CMake pass appends relationships, so the relationship order is unchanged.
 - **`pass:root-anchors`:** it reads `FlakeRootAnchors`, converts them to strings, and adds them to the anchors and to `non_runtime_root_anchors` (research R5).
 
 ### US3: the requirements-file test

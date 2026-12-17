@@ -47,23 +47,23 @@
 
 **Goal**: FR-001, FR-002, FR-005, FR-008. **Independent test**: in `crate-flake` and `go-flake`, the project depends on its flake's root inputs, with build scope.
 
-- [ ] T005 [US1] `declared_attach.rs`:
+- [X] T005 [US1] `declared_attach.rs`:
   - the index's candidates hold `Purl` (parse a submodule's package URL once; skip an unparsable one with a DEBUG line); `owner_of` and `enclosing` keep returning `&str` through `as_str`;
   - add `OwnerIndex::flake_owners(&self, rel_file: &Path) -> FlakeOwners<'_>`, where `enum FlakeOwners<'a> { Projects(Vec<&'a Purl>), Subject }`.
   - It walks up from the file's directory to the root.
   - At the first directory with any candidate, it returns every candidate ranked below `RANK_SUBMODULE`, or the submodule if that is all there is.
   - Unit tests: two main modules in one directory both returned; a submodule-only directory; walking up past an empty directory; nothing up to the root gives `Subject`; a CMake project counts; `/r/foo` does not contain `/r/foobar`.
-- [ ] T006 [US1] `waybill-cli/src/scan_fs/package_db/nix/mod.rs`:
+- [X] T006 [US1] `waybill-cli/src/scan_fs/package_db/nix/mod.rs`:
   - `attach_inputs_to_projects(components, relationships, scan_root, mode, submodule_dirs) -> Vec<Purl>`, returning the flake root anchors (sorted by `as_str`, de-duplicated). With no root input, it returns before building an `OwnerIndex`. For each root input (`ROOT_INPUT_KEY`), the owners come from `index.flake_owners(lock path)`: an edge from each owner except the input itself, else the input's `Purl` into the anchors;
   - remove `owners_of` and the source-type filter;
   - update the module tests (around `:700`–`:900`). The `rc` helper gains the main-module role. `a_project_above_the_flake_does_not_own_it` becomes `a_project_above_the_flake_owns_it_when_nothing_nearer_does`, and `with_no_project_beside_the_flake_only_an_unambiguous_nearest_one_owns_it` becomes "a project below does not own it; the subject does". The other tests keep their assertions.
-- [ ] T007 [US1] `waybill-cli/src/scan_fs/component_passes.rs`:
+- [X] T007 [US1] `waybill-cli/src/scan_fs/component_passes.rs`:
   - `ComponentPassState.flake_root_anchors: Vec<Purl>` and a `FlakeRootAnchors` resource;
   - `NIX_FLAKE_INPUTS` keeps its place, reads `Components, Relationships, SubmoduleDirs, Root, ScanMode`, builds an `OwnerIndex`, and writes `Relationships, FlakeRootAnchors`;
   - `root_anchors` reads `FlakeRootAnchors`, converts each with `as_str().to_string()`, and adds them to `anchors` and to `non_runtime_root_anchors`;
   - search `pass:cmake-search-pair` and `pass:cmake-mark-vendored` for any write to a main module or its source paths. Record the result in plan.md (US1). If either writes one, build the flake index in `pass:owner-edges` instead and move the flake attachment there;
   - update `tests/cataloger_reachability.rs` if it names the old call shape.
-- [ ] T008 [US1] In `file_owners.rs`, assert in all three formats, including build scope (FR-008) for both a project's edge and the subject's anchor: CycloneDX's non-runtime scope, SPDX 2.3 `BUILD_DEPENDENCY_OF`, SPDX 3's build-scoped relationship. Cover:
+- [X] T008 [US1] In `file_owners.rs`, assert in all three formats, including build scope (FR-008) for both a project's edge and the subject's anchor: CycloneDX's non-runtime scope, SPDX 2.3 `BUILD_DEPENDENCY_OF`, SPDX 3's build-scoped relationship. Cover:
   - **scenarios 1–4:** `crate-flake` (only `tools/a`'s crate owns it), `go-flake`, `haskell-flake` (unchanged from its baseline), and `two-projects-flake` (both own it);
   - **the edge cases:** `lone-flake` (the subject depends on each root input; every flake component reachable), `flake-under-project` (`a/`'s crate owns it), `flake-above-project` (the subject owns it, not `pkgs/a`), `flake-in-submodule` (the submodule owns it).
 

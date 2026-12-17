@@ -28,6 +28,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Component, Path, PathBuf};
 
+use waybill_common::types::purl::Purl;
 use waybill_common::resolution::{
     EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent,
 };
@@ -209,6 +210,21 @@ pub(crate) struct OwnerIndex {
     by_dir: BTreeMap<PathBuf, String>,
     /// Every candidate per directory, best first (spec 1618 `enclosing`).
     all_by_dir: BTreeMap<PathBuf, Vec<Candidate>>,
+    /// Spec 1973: each candidate's package URL as a `Purl`, for queries
+    /// that hand owners on (`flake_owners`). A submodule whose package URL
+    /// does not parse has no entry.
+    purls: BTreeMap<String, Purl>,
+}
+
+/// Spec 1973 (FR-001, FR-002, FR-005): who owns a `flake.lock`.
+#[derive(Debug, PartialEq)]
+pub(crate) enum FlakeOwners<'a> {
+    /// Every main module of the nearest directory holding a project, or
+    /// the submodule when a submodule is the only project there.
+    Projects(Vec<&'a Purl>),
+    /// No project from the flake's directory up to the scan root: the
+    /// document's subject.
+    Subject,
 }
 
 impl OwnerIndex {
@@ -223,6 +239,7 @@ impl OwnerIndex {
         let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
         let mut best: BTreeMap<PathBuf, Candidate> = BTreeMap::new();
         let mut all_by_dir: BTreeMap<PathBuf, Vec<Candidate>> = BTreeMap::new();
+        let mut purls: BTreeMap<String, Purl> = BTreeMap::new();
         let mut offer = |dir: PathBuf, rank: u8, purl: &str| {
             let cand = (rank, purl.to_string());
             all_by_dir.entry(dir.clone()).or_default().push(cand.clone());
@@ -246,11 +263,18 @@ impl OwnerIndex {
                 RANK_OTHER_MAIN_MODULE
             };
             offer(dir, rank, c.purl.as_str());
+            purls.insert(c.purl.as_str().to_string(), c.purl.clone());
         }
         for (dir, purl) in submodule_dirs {
             let Some(s) = dir.to_str() else { continue };
             let Some(rel) = relative(s, scan_root, &canonical_root) else { continue };
             offer(rel, RANK_SUBMODULE, purl);
+            match Purl::new(purl) {
+                Ok(p) => {
+                    purls.insert(purl.clone(), p);
+                }
+                Err(e) => tracing::debug!(purl = %purl, error = %e, "owner index: a submodule's package URL does not parse"),
+            }
         }
         let by_dir: BTreeMap<PathBuf, String> = best.into_iter().map(|(d, (_, p))| (d, p)).collect();
         log_purl_ties(&all_by_dir);
@@ -260,7 +284,28 @@ impl OwnerIndex {
         }
         tracing::debug!(owners = ?by_dir, "declared requirements: owner index");
         census_owner_candidates(components, &all_by_dir, &by_dir);
-        Self { by_dir, all_by_dir }
+        Self { by_dir, all_by_dir, purls }
+    }
+
+    /// Spec 1973: the owners of a `flake.lock` at `file` (relative to the
+    /// scan root). Walks up from its directory to the root inclusive; at the
+    /// first directory holding any candidate, every main module there owns
+    /// it, else the submodule (FR-002). A flake never goes to a sibling or a
+    /// project below it.
+    pub(crate) fn flake_owners(&self, file: &Path) -> FlakeOwners<'_> {
+        let Some(dir) = file.parent() else { return FlakeOwners::Subject };
+        for d in dir.ancestors() {
+            let Some(cands) = self.all_by_dir.get(d) else { continue };
+            let of_rank = |keep: fn(u8) -> bool| -> Vec<&Purl> {
+                cands.iter().filter(|(r, _)| keep(*r)).filter_map(|(_, p)| self.purls.get(p)).collect()
+            };
+            let projects = of_rank(|r| r < RANK_SUBMODULE);
+            let owners = if projects.is_empty() { of_rank(|r| r == RANK_SUBMODULE) } else { projects };
+            if !owners.is_empty() {
+                return FlakeOwners::Projects(owners);
+            }
+        }
+        FlakeOwners::Subject
     }
 
     /// The nearest owner of a file, walking up from its directory to the

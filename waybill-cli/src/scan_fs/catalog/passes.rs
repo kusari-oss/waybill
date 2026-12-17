@@ -119,6 +119,8 @@ pub(crate) enum Resource {
     PantsGoBuildFiles,
     /// The root anchors and the non-runtime ones.
     RootAnchors,
+    /// Spec 1973: the root inputs of flakes no project owns.
+    FlakeRootAnchors,
     // Spec 1718: the joined-entries stage (data-model.md).
     /// The binary tier's output, before it joins.
     BinaryTier,

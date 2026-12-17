@@ -335,10 +335,21 @@ fn finalize(paths: NixDiscoveredPaths) -> Vec<PackageDbEntry> {
 /// The edge is emitted as `DependsOn` and rewritten to `BuildDependsOn` by
 /// `apply_lifecycle_scope_to_edges`, because every emitted input carries
 /// `LifecycleScope::Build`.
+///
+/// Spec 1973: the owners are the owner index's (`OwnerIndex::flake_owners`):
+/// every main module of the nearest directory, from the flake's own up to
+/// the scan root, that holds a project, or the submodule when that is all
+/// there is. A flake with no project above it returns its root inputs,
+/// which become the document's subject's anchors. Runs before
+/// de-duplication, while each input still has one lock path.
 pub(crate) fn attach_inputs_to_projects(
     components: &[waybill_common::resolution::ResolvedComponent],
     relationships: &mut Vec<waybill_common::resolution::Relationship>,
-) {
+    scan_root: &Path,
+    mode: crate::scan_fs::ScanMode,
+    submodule_dirs: &BTreeMap<std::path::PathBuf, String>,
+) -> Vec<waybill_common::types::purl::Purl> {
+    use crate::scan_fs::declared_attach::{relative, FlakeOwners, OwnerIndex};
     use waybill_common::resolution::{EnrichmentProvenance, Relationship, RelationshipType};
 
     let flake_inputs: Vec<&waybill_common::resolution::ResolvedComponent> = components
@@ -347,59 +358,43 @@ pub(crate) fn attach_inputs_to_projects(
         .filter(|c| c.extra_annotations.get(ROOT_INPUT_KEY) == Some(&json!(true)))
         .collect();
     if flake_inputs.is_empty() {
-        return;
+        return Vec::new();
     }
 
-    let main_modules: Vec<(&Path, &waybill_common::resolution::ResolvedComponent)> = components
-        .iter()
-        .filter(|c| {
-            c.source_type
-                .as_deref()
-                .is_some_and(|t| t.ends_with("main-module"))
-        })
-        .filter_map(|c| {
-            c.evidence
-                .source_file_paths
-                .first()
-                .and_then(|p| Path::new(p).parent())
-                .map(|d| (d, c))
-        })
-        .collect();
-    if main_modules.is_empty() {
-        return;
-    }
-
+    // Spec 1973 (FR-001): the owner index requirements files and CMake
+    // fetches use, so any ecosystem's main module, or a submodule, owns a
+    // flake, by its own directory.
+    let index = OwnerIndex::build(components, submodule_dirs, scan_root, mode);
+    let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
+    let mut anchors: Vec<waybill_common::types::purl::Purl> = Vec::new();
     let mut added = 0usize;
     for input in &flake_inputs {
         let Some(flake_path) = input.evidence.source_file_paths.first() else {
             continue;
         };
-        let Some(flake_dir) = Path::new(flake_path).parent() else {
+        let Some(rel) = relative(flake_path, scan_root, &canonical_root) else {
             continue;
         };
-        let owners = owners_of(flake_dir, &main_modules);
-        if owners.is_empty() {
-            tracing::debug!(
-                lockfile = %flake_path,
-                input = %input.purl.as_str(),
-                "nix: no single project owns this flake's directory; input left unattached"
-            );
-            continue;
-        }
-        for main in owners {
-            if main.purl.as_str() == input.purl.as_str() {
-                continue;
+        match index.flake_owners(&rel) {
+            // FR-005: no project from the flake's directory up to the root.
+            FlakeOwners::Subject => anchors.push(input.purl.clone()),
+            FlakeOwners::Projects(owners) => {
+                for owner in owners {
+                    if owner.as_str() == input.purl.as_str() {
+                        continue;
+                    }
+                    relationships.push(Relationship {
+                        from: owner.as_str().to_string(),
+                        to: input.purl.as_str().to_string(),
+                        relationship_type: RelationshipType::DependsOn,
+                        provenance: EnrichmentProvenance {
+                            source: flake_path.clone(),
+                            data_type: "nix-flake-input".to_string(),
+                        },
+                    });
+                    added += 1;
+                }
             }
-            relationships.push(Relationship {
-                from: main.purl.as_str().to_string(),
-                to: input.purl.as_str().to_string(),
-                relationship_type: RelationshipType::DependsOn,
-                provenance: EnrichmentProvenance {
-                    source: flake_path.clone(),
-                    data_type: "nix-flake-input".to_string(),
-                },
-            });
-            added += 1;
         }
     }
     if added > 0 {
@@ -408,52 +403,12 @@ pub(crate) fn attach_inputs_to_projects(
             "nix: attached flake inputs to the projects they build (FR-007, build-scoped)"
         );
     }
-}
-
-/// The projects a flake in `flake_dir` belongs to (FR-011).
-///
-/// Every main module whose manifest sits in the flake's own directory — more
-/// than one when several ecosystems share it. Failing that, the nearest main
-/// module below it, but only when that is unambiguous: a root flake over
-/// several sibling packages does not belong to whichever one sorts first, and
-/// guessing would misattribute the input rather than leave it visibly orphaned.
-/// A project ABOVE the flake never owns it.
-///
-/// Components are compared as paths, not strings, so `/r/foo` is not taken to
-/// contain `/r/foobar`.
-fn owners_of<'a>(
-    flake_dir: &Path,
-    main_modules: &[(&Path, &'a waybill_common::resolution::ResolvedComponent)],
-) -> Vec<&'a waybill_common::resolution::ResolvedComponent> {
-    let same_dir: Vec<_> = main_modules
-        .iter()
-        .filter(|(dir, _)| *dir == flake_dir)
-        .map(|(_, c)| *c)
-        .collect();
-    if !same_dir.is_empty() {
-        return same_dir;
+    anchors.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+    anchors.dedup_by(|a, b| a.as_str() == b.as_str());
+    if !anchors.is_empty() {
+        tracing::debug!(anchors = anchors.len(), "nix: flake inputs no project owns are the subject's (spec 1973)");
     }
-    let below: Vec<(usize, &waybill_common::resolution::ResolvedComponent)> = main_modules
-        .iter()
-        .filter_map(|(dir, c)| {
-            dir.strip_prefix(flake_dir)
-                .ok()
-                .map(|rel| (rel.components().count(), *c))
-        })
-        .collect();
-    let Some(nearest) = below.iter().map(|(depth, _)| *depth).min() else {
-        return Vec::new();
-    };
-    let at_nearest: Vec<_> = below
-        .iter()
-        .filter(|(depth, _)| *depth == nearest)
-        .map(|(_, c)| *c)
-        .collect();
-    if at_nearest.len() == 1 {
-        at_nearest
-    } else {
-        Vec::new()
-    }
+    anchors
 }
 
 #[cfg(test)]
@@ -682,9 +637,27 @@ mod tests {
             co_owned_by: None,
             shade_relocation: None,
             external_references: vec![],
-            extra_annotations: Default::default(),
+            extra_annotations: if source_type.ends_with("main-module") {
+                [("waybill:component-role".to_string(), json!("main-module"))].into_iter().collect()
+            } else {
+                Default::default()
+            },
             binary_role: None,
         }
+    }
+
+    /// Spec 1973: the flake attach over a scan rooted at `/r`, with no
+    /// submodules; returns the flake root anchors as strings. Main modules
+    /// record root-relative manifest paths, as readers' paths are by this
+    /// pass; flake inputs may be absolute, which the owner index relativizes.
+    fn attach(
+        components: &[waybill_common::resolution::ResolvedComponent],
+        rels: &mut Vec<waybill_common::resolution::Relationship>,
+    ) -> Vec<String> {
+        attach_inputs_to_projects(components, rels, Path::new("/r"), crate::scan_fs::ScanMode::Path, &BTreeMap::new())
+            .into_iter()
+            .map(|p| p.as_str().to_string())
+            .collect()
     }
 
     /// A flake input as the reader emits it for a root-declared input.
@@ -703,11 +676,11 @@ mod tests {
     #[test]
     fn a_root_declared_input_attaches_to_the_projects_main_module() {
         let components = vec![
-            rc("pkg:hackage/proj@1.0", "hackage-main-module", "/r/proj.cabal"),
+            rc("pkg:hackage/proj@1.0", "hackage-main-module", "proj.cabal"),
             root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/flake.lock")),
         ];
         let mut rels = Vec::new();
-        attach_inputs_to_projects(&components, &mut rels);
+        attach(&components, &mut rels);
         assert_eq!(rels.len(), 1, "expected one project->input edge, got {rels:?}");
         assert_eq!(rels[0].from, "pkg:hackage/proj@1.0");
         assert_eq!(rels[0].to, "pkg:github/o/nixpkgs@abc");
@@ -717,12 +690,12 @@ mod tests {
     #[test]
     fn a_transitively_declared_input_is_not_attached_to_the_project() {
         let components = vec![
-            rc("pkg:hackage/proj@1.0", "hackage-main-module", "/r/proj.cabal"),
+            rc("pkg:hackage/proj@1.0", "hackage-main-module", "proj.cabal"),
             root_input(rc("pkg:github/o/parent@aaa", "nix-flake-input", "/r/flake.lock")),
             rc("pkg:github/o/child@bbb", "nix-flake-input", "/r/flake.lock"),
         ];
         let mut rels = Vec::new();
-        attach_inputs_to_projects(&components, &mut rels);
+        attach(&components, &mut rels);
         assert_eq!(
             edges(&rels),
             vec![("pkg:hackage/proj@1.0".to_string(), "pkg:github/o/parent@aaa".to_string())],
@@ -738,7 +711,7 @@ mod tests {
     fn a_root_input_that_is_also_followed_still_attaches_to_the_project() {
         use waybill_common::resolution::{EnrichmentProvenance, Relationship, RelationshipType};
         let components = vec![
-            rc("pkg:hackage/proj@1.0", "hackage-main-module", "/r/proj.cabal"),
+            rc("pkg:hackage/proj@1.0", "hackage-main-module", "proj.cabal"),
             root_input(rc("pkg:github/o/hooks@aaa", "nix-flake-input", "/r/flake.lock")),
             root_input(rc("pkg:github/o/nixpkgs@bbb", "nix-flake-input", "/r/flake.lock")),
         ];
@@ -751,7 +724,7 @@ mod tests {
                 data_type: "package-database-depends".to_string(),
             },
         }];
-        attach_inputs_to_projects(&components, &mut rels);
+        attach(&components, &mut rels);
         assert!(
             edges(&rels).contains(&(
                 "pkg:hackage/proj@1.0".to_string(),
@@ -811,12 +784,12 @@ mod tests {
     #[test]
     fn a_flake_attaches_to_the_nearest_project_not_an_unrelated_one() {
         let components = vec![
-            rc("pkg:hackage/outer@1.0", "hackage-main-module", "/r/outer.cabal"),
-            rc("pkg:hackage/inner@2.0", "hackage-main-module", "/r/sub/inner.cabal"),
+            rc("pkg:hackage/outer@1.0", "hackage-main-module", "outer.cabal"),
+            rc("pkg:hackage/inner@2.0", "hackage-main-module", "sub/inner.cabal"),
             root_input(rc("pkg:github/o/dep@abc", "nix-flake-input", "/r/sub/flake.lock")),
         ];
         let mut rels = Vec::new();
-        attach_inputs_to_projects(&components, &mut rels);
+        attach(&components, &mut rels);
         assert_eq!(rels.len(), 1);
         assert_eq!(
             rels[0].from, "pkg:hackage/inner@2.0",
@@ -830,66 +803,83 @@ mod tests {
     #[test]
     fn a_root_flake_belongs_to_the_root_project_not_a_nested_one() {
         let components = vec![
-            rc("pkg:hackage/moat@0.1", "hackage-main-module", "/r/moat.cabal"),
-            rc("pkg:hackage/readme@0.1", "hackage-main-module", "/r/examples/readme/readme.cabal"),
+            rc("pkg:hackage/moat@0.1", "hackage-main-module", "moat.cabal"),
+            rc("pkg:hackage/readme@0.1", "hackage-main-module", "examples/readme/readme.cabal"),
             root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/flake.lock")),
         ];
         let mut rels = Vec::new();
-        attach_inputs_to_projects(&components, &mut rels);
+        attach(&components, &mut rels);
         assert_eq!(
             edges(&rels),
             vec![("pkg:hackage/moat@0.1".to_string(), "pkg:github/o/nixpkgs@abc".to_string())]
         );
     }
 
-    /// With no project beside the flake, the single nearest one below it owns
-    /// it; siblings at the same depth are ambiguous and own nothing.
+    /// Spec 1973 (clarification 1): a project below a flake does not own it,
+    /// unique or not; with nothing beside or above it, the flake's root
+    /// inputs are the document's subject's.
     #[test]
-    fn with_no_project_beside_the_flake_only_an_unambiguous_nearest_one_owns_it() {
-        let single = vec![
-            rc("pkg:hackage/a@1", "hackage-main-module", "/r/pkgs/a/a.cabal"),
-            rc("pkg:hackage/deep@1", "hackage-main-module", "/r/pkgs/a/x/deep.cabal"),
-            root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/flake.lock")),
-        ];
-        let mut rels = Vec::new();
-        attach_inputs_to_projects(&single, &mut rels);
-        assert_eq!(
-            edges(&rels),
-            vec![("pkg:hackage/a@1".to_string(), "pkg:github/o/nixpkgs@abc".to_string())]
-        );
-
-        let siblings = vec![
-            rc("pkg:hackage/a@1", "hackage-main-module", "/r/pkgs/a/a.cabal"),
-            rc("pkg:hackage/b@1", "hackage-main-module", "/r/pkgs/b/b.cabal"),
-            root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/flake.lock")),
-        ];
-        let mut rels = Vec::new();
-        attach_inputs_to_projects(&siblings, &mut rels);
-        assert!(rels.is_empty(), "two equally near projects: guessing would misattribute. got {rels:?}");
+    fn a_project_below_the_flake_does_not_own_it_the_subject_does() {
+        for components in [
+            vec![
+                rc("pkg:hackage/a@1", "hackage-main-module", "pkgs/a/a.cabal"),
+                rc("pkg:hackage/deep@1", "hackage-main-module", "pkgs/a/x/deep.cabal"),
+                root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/flake.lock")),
+            ],
+            vec![
+                rc("pkg:hackage/a@1", "hackage-main-module", "pkgs/a/a.cabal"),
+                rc("pkg:hackage/b@1", "hackage-main-module", "pkgs/b/b.cabal"),
+                root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/flake.lock")),
+            ],
+        ] {
+            let mut rels = Vec::new();
+            let anchors = attach(&components, &mut rels);
+            assert!(rels.is_empty(), "got {rels:?}");
+            assert_eq!(anchors, vec!["pkg:github/o/nixpkgs@abc".to_string()]);
+        }
     }
 
     /// Directories compare as paths: `/r/foo` does not contain `/r/foobar`.
     #[test]
     fn directory_matching_is_by_path_component_not_string_prefix() {
         let components = vec![
-            rc("pkg:hackage/other@1", "hackage-main-module", "/r/foobar/other.cabal"),
+            rc("pkg:hackage/other@1", "hackage-main-module", "foobar/other.cabal"),
             root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/foo/flake.lock")),
         ];
         let mut rels = Vec::new();
-        attach_inputs_to_projects(&components, &mut rels);
+        attach(&components, &mut rels);
         assert!(rels.is_empty(), "got {rels:?}");
     }
 
-    /// A project above the flake never owns it.
+    /// Spec 1973 (tasks clarification): a project above the flake owns it
+    /// when nothing nearer does (#961 ruled the opposite).
     #[test]
-    fn a_project_above_the_flake_does_not_own_it() {
+    fn a_project_above_the_flake_owns_it_when_nothing_nearer_does() {
         let components = vec![
-            rc("pkg:hackage/outer@1", "hackage-main-module", "/r/outer.cabal"),
+            rc("pkg:hackage/outer@1", "hackage-main-module", "outer.cabal"),
             root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/sub/flake.lock")),
         ];
         let mut rels = Vec::new();
-        attach_inputs_to_projects(&components, &mut rels);
-        assert!(rels.is_empty(), "got {rels:?}");
+        let anchors = attach(&components, &mut rels);
+        assert_eq!(edges(&rels), vec![("pkg:hackage/outer@1".to_string(), "pkg:github/o/nixpkgs@abc".to_string())]);
+        assert!(anchors.is_empty());
+    }
+
+    /// Spec 1973 (#2026): any ecosystem's main module owns a flake, a cargo
+    /// crate by the directory its reader's hint names, not its lockfile's.
+    #[test]
+    fn a_crate_owns_the_flake_in_its_own_directory() {
+        let mut a = rc("pkg:cargo/a@0.1.0", "x", "/r/Cargo.lock");
+        a.extra_annotations.insert("waybill:component-role".to_string(), json!("main-module"));
+        a.extra_annotations.insert(crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(), json!("path+file:///r/tools/a"));
+        let mut b = rc("pkg:cargo/b@0.1.0", "x", "/r/Cargo.lock");
+        b.extra_annotations.insert("waybill:component-role".to_string(), json!("main-module"));
+        b.extra_annotations.insert(crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(), json!("path+file:///r/tools/b"));
+        let components = vec![a, b, root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/tools/a/flake.lock"))];
+        let mut rels = Vec::new();
+        let anchors = attach(&components, &mut rels);
+        assert_eq!(edges(&rels), vec![("pkg:cargo/a@0.1.0".to_string(), "pkg:github/o/nixpkgs@abc".to_string())]);
+        assert!(anchors.is_empty());
     }
 
     /// FR-007a — the edge must be build-scoped once the scope rewrite runs.
