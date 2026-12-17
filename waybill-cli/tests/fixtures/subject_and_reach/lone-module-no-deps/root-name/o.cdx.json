@@ -20,7 +20,7 @@
         "occurrences": [
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "Cargo.lock"
+            "location": "app/Cargo.lock"
           }
         ]
       },
@@ -28,7 +28,7 @@
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"Cargo.lock\"]"
+          "value": "[\"app/Cargo.lock\"]"
         },
         {
           "name": "waybill:source-type",
@@ -48,7 +48,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\".\"]"
+          "value": "[\"app\"]"
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-app@0.1.0",
@@ -56,8 +56,8 @@
       "version": "0.1.0"
     },
     {
-      "bom-ref": "pkg:pypi/waybill-fixture-tool@1.0.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-tool:waybill-fixture-tool:1.0.0:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:gem/waybill-fixture-a@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-a:waybill-fixture-a:1.0.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -74,43 +74,76 @@
         "occurrences": [
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "tools/requirements.txt"
+            "location": "other/Gemfile.lock"
           }
         ]
       },
-      "name": "waybill-fixture-tool",
+      "name": "waybill-fixture-a",
       "properties": [
         {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:waybill-fixture-tool:waybill-fixture-tool:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-tool:waybill-fixture-tool:1.0.0:*:*:*:*:*:*:*\"]"
-        },
-        {
           "name": "waybill:source-files",
-          "value": "[\"tools/requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"waybill-fixture-tool==1.0.0\"]"
+          "value": "[\"other/Gemfile.lock\"]"
         },
         {
           "name": "waybill:sbom-tier",
           "value": "source"
         },
         {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
           "name": "waybill:workspace-member",
-          "value": "[\"tools\"]"
+          "value": "[\"other\"]"
         }
       ],
-      "purl": "pkg:pypi/waybill-fixture-tool@1.0.0",
+      "purl": "pkg:gem/waybill-fixture-a@1.0.0",
       "supplier": {
-        "name": "PyPI"
+        "name": "RubyGems"
       },
       "type": "library",
       "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:gem/waybill-fixture-b@1.1.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-b:waybill-fixture-b:1.1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "other/Gemfile.lock"
+          }
+        ]
+      },
+      "name": "waybill-fixture-b",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"other/Gemfile.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"other\"]"
+        }
+      ],
+      "purl": "pkg:gem/waybill-fixture-b@1.1.0",
+      "supplier": {
+        "name": "RubyGems"
+      },
+      "type": "library",
+      "version": "1.1.0"
     }
   ],
   "compositions": [
@@ -126,10 +159,15 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:pypi/waybill-fixture-tool@1.0.0"
-      ],
+        "pkg:gem/waybill-fixture-a@1.0.0",
+        "pkg:gem/waybill-fixture-b@1.1.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
-        "pkg:pypi/waybill-fixture-tool@1.0.0"
+        "pkg:gem/waybill-fixture-a@1.0.0",
+        "pkg:gem/waybill-fixture-b@1.1.0"
       ]
     },
     {
@@ -147,14 +185,18 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [
-        "pkg:pypi/waybill-fixture-tool@1.0.0"
-      ],
+      "dependsOn": [],
       "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
     },
     {
+      "dependsOn": [
+        "pkg:gem/waybill-fixture-b@1.1.0"
+      ],
+      "ref": "pkg:gem/waybill-fixture-a@1.0.0"
+    },
+    {
       "dependsOn": [],
-      "ref": "pkg:pypi/waybill-fixture-tool@1.0.0"
+      "ref": "pkg:gem/waybill-fixture-b@1.1.0"
     },
     {
       "dependsOn": [
@@ -199,7 +241,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":3}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -223,11 +265,15 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 2 component(s) not reachable from root"
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\".\",\"tools\"]"
+        "value": "[\"app\",\"other\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

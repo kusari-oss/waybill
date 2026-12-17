@@ -154,8 +154,11 @@ fn build(case: &str, root: &Path) {
             put(root, "Gemfile.lock", GEMFILE_LOCK.as_bytes());
         }
         "lone-module-no-deps" => {
-            cargo_crate(root, "", true);
-            put(root, "tools/requirements.txt", b"waybill-fixture-tool==1.0.0\n");
+            // A crate with no dependencies, and a lockfile no project
+            // encloses: until spec 1972 the promoted crate, having no edges,
+            // attached the stray gems.
+            cargo_crate(root, "app", true);
+            put(root, "other/Gemfile.lock", GEMFILE_LOCK.as_bytes());
         }
         "flake-unreferenced" => {
             cargo_crate(root, "crate", false);
