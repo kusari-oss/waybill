@@ -97,11 +97,11 @@
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T014 Update spec 1972's suite (`waybill-cli/tests/subject_and_reach.rs`) to research R6:
+- [X] T014 Update spec 1972's suite (`waybill-cli/tests/subject_and_reach.rs`) to research R6:
   - `us4_a_referenced_flake_input_is_reached_only_through_the_flake` becomes "a flake with no project is the subject's", asserting the inputs are reachable with no reason;
   - `us4_an_unreferenced_flake_node_keeps_its_label` stays;
   - regenerate its `flake-unreferenced` and `projects` baselines in T016.
-- [ ] T015 Write the docs:
+- [X] T015 Write the docs:
   - `docs/ecosystems.md`: who owns a `flake.lock`, and exact flake edges;
   - `docs/reference/sbom-format-mapping.md`: amend C45's sentence that `reachable-only-through-unemitted-package` covers a flake input its lock references. After this spec, every flake's root inputs are reached, so the label applies only to a node referenced solely by unreachable nodes (research R6);
   - `CHANGELOG.md` `[Unreleased]`;
