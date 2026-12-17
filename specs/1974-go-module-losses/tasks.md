@@ -32,7 +32,7 @@
   - Copy spec 1973's `measurements/check.py` into this spec's `measurements/`, with its controls.
   - Read `tests/mod_why_scaling.rs`, `go_per_mainmod_scope.rs`, `split_modes.rs`, `warm_go_cache.rs` and `golang_workspace_mode_preflight.rs`, and list each assertion that counts Go components or edges from the affected fixtures, with its predicted new value.
   - **FR-003a:** read the completeness rules (`generate/cyclonedx/compositions.rs::coverage`, `scan_fs::inventory_evidence`, the Go reason codes) and predict what C104 and the Go composition say for `no-gosum` once its requirements are `design` components. If the prediction is `complete`, add the change to T008.
-- [ ] T003 The four public repositories, before (`specs/1974-go-module-losses/measurements/public_repos.md`):
+- [X] T003 The four public repositories, before (`specs/1974-go-module-losses/measurements/public_repos.md`):
   - fetch the manifests at the pins (grafana `e555f0b2`: every `go.mod`/`go.sum` under `.citools/`; newrelic/go-agent `ca833510`: its 63 `go.mod` files; argo-cd `d8e3800c`: root `go.mod`/`go.sum`; kubernetes `0a80eebe`: `_mock`'s `go.mod`, `go.sum`, `go.work`);
   - scan each laid out as in the repository, with main's binary (no `go` on `PATH`);
   - predict per module what each fix adds;
