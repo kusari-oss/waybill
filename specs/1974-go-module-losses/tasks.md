@@ -26,7 +26,7 @@
     - `symlinked-hidden`: a module at `tools/lint/` and a symlink `.tools` pointing at `tools` (read once).
   - **Baselines:** every case's CycloneDX, SPDX 2.3 and SPDX 3 documents, saved at the base commit under `waybill-cli/tests/fixtures/go_module_losses/` (`WAYBILL_UPDATE_GO_MODULE_LOSSES=1`).
   - **Before changing code:** run the story tests and confirm each fails for its predicted reason; the controls (`with-gosum`, `residue`, the never-read trees) pass.
-- [ ] T002 Committed documents and suites.
+- [X] T002 Committed documents and suites.
   - List every committed document built from a tree with a `go.mod` and no `go.sum` that has requirements (research R4: `golang/mod_why_scaling`), or with a hidden module or an `+incompatible` pair (R5, R6: none).
   - For each, predict the change per component before regenerating, in `specs/1974-go-module-losses/measurements/predictions.json`.
   - Copy spec 1973's `measurements/check.py` into this spec's `measurements/`, with its controls.
