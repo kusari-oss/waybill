@@ -5147,6 +5147,20 @@
         "pkg:github/nixos/nixpkgs@2bfc080955153be0be56724be6fa5477b4eefabb",
         "pkg:github/oxalica/rust-overlay@5359a4fdc3fa9baa2edcf49758d404dfeeca7743",
         "pkg:github/rust-lang/rust-analyzer@adef948679e1f550805eeb2a78d10e25c0279f54"
+      ],
+      "dependencies": [
+        "pkg:github/cachix/cachix@c5bfd933d1033672f51a863c47303fc0e093c2d2",
+        "pkg:github/cachix/devenv-nixpkgs@d1c30452ebecfc55185ae6d1c983c09da0c274ff",
+        "pkg:github/cachix/devenv@42246161fa3bf7cd18f8334d08c73d6aaa8762d3",
+        "pkg:github/cachix/git-hooks.nix@ca5b894d3e3e151ffc1db040b6ce4dcc75d31c37",
+        "pkg:github/cachix/nix@3e5644da6830ef65f0a2f7ec22830c46285bfff6",
+        "pkg:github/edolstra/flake-compat@f387cd2afec9419c8ee37694406ca490c3f34ee5",
+        "pkg:github/hercules-ci/flake-parts@864599284fc7c0ba6357ed89ed5e2cd5040f0c04",
+        "pkg:github/hercules-ci/gitignore.nix@637db329424fd7e46cf4185293b9cc8c88c95394",
+        "pkg:github/nix-community/fenix@d0ff0a903e7db7f8e71d5f7862446b7c92f12df7",
+        "pkg:github/nixos/nixpkgs@2bfc080955153be0be56724be6fa5477b4eefabb",
+        "pkg:github/oxalica/rust-overlay@5359a4fdc3fa9baa2edcf49758d404dfeeca7743",
+        "pkg:github/rust-lang/rust-analyzer@adef948679e1f550805eeb2a78d10e25c0279f54"
       ]
     },
     {
@@ -5236,18 +5250,6 @@
         "pkg:generic/file-tier?content-sha256=8b1646eadb55eb0428612c105f5732635ea3d97dedfcee19971acc7e4b4b77f4",
         "pkg:generic/file-tier?content-sha256=9802c660e1ed31782cceac187c7682680c5939cf4d52f0ee0df613bfae455dea",
         "pkg:generic/file-tier?content-sha256=d2d274bf4511c729b1270058f25f3dc542f2e5d9e7c8f52ffdc01581c6a2ad4b",
-        "pkg:github/cachix/cachix@c5bfd933d1033672f51a863c47303fc0e093c2d2",
-        "pkg:github/cachix/devenv-nixpkgs@d1c30452ebecfc55185ae6d1c983c09da0c274ff",
-        "pkg:github/cachix/devenv@42246161fa3bf7cd18f8334d08c73d6aaa8762d3",
-        "pkg:github/cachix/git-hooks.nix@ca5b894d3e3e151ffc1db040b6ce4dcc75d31c37",
-        "pkg:github/cachix/nix@3e5644da6830ef65f0a2f7ec22830c46285bfff6",
-        "pkg:github/edolstra/flake-compat@f387cd2afec9419c8ee37694406ca490c3f34ee5",
-        "pkg:github/hercules-ci/flake-parts@864599284fc7c0ba6357ed89ed5e2cd5040f0c04",
-        "pkg:github/hercules-ci/gitignore.nix@637db329424fd7e46cf4185293b9cc8c88c95394",
-        "pkg:github/nix-community/fenix@d0ff0a903e7db7f8e71d5f7862446b7c92f12df7",
-        "pkg:github/nixos/nixpkgs@2bfc080955153be0be56724be6fa5477b4eefabb",
-        "pkg:github/oxalica/rust-overlay@5359a4fdc3fa9baa2edcf49758d404dfeeca7743",
-        "pkg:github/rust-lang/rust-analyzer@adef948679e1f550805eeb2a78d10e25c0279f54",
         "pkg:hackage/aeson",
         "pkg:hackage/annotated-exception",
         "pkg:hackage/async",
@@ -5848,7 +5850,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 12 component(s) not reachable from root; transitive-edges-unresolvable: hackage"
+        "value": "transitive-edges-unresolvable: hackage"
       },
       {
         "name": "waybill:workspaces-detected",

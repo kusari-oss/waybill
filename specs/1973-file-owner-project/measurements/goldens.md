@@ -20,3 +20,14 @@ Controls, each reported: a root edge dropped from `subject_and_reach/projects/no
 ## Outside the committed documents
 
 `tests/closure_overlapping_edges.rs` scans a live fixture (`nix_closure_overlapping_edges/project`: a Cargo project beside its `flake.lock`) and asserts edge counts. Its crate now owns the flake (#2026), so each count gains the one crate-to-`nixpkgs` edge (3 → 4, 6 → 7 internal), and the root's out-edges gain `nixpkgs` in all three formats; the cross-format equalities hold. The prediction covered committed documents only, so this was found by the suite, not predicted.
+
+## Corpus goldens (T019)
+
+Regeneration run 50122968571 at `6d387baf8`: 45 of 45 passed. The artifact holds all 87 golden files; 12 differ from the committed ones, in 4 targets:
+
+- `haskell-security-advisories` (predicted): the root `flake.lock`'s 2 root inputs become the subject's, and its 3 flake inputs lose their reasons. `check.py`: no unpredicted difference.
+- `hpack-hs-opentelemetry`, `hpack-hs-opentelemetry-no-generated-cabal`, `hpack-hs-temporal-sdk` (**not predicted**): the corpus goldens drop `pkg:github` components and filter dependency entries (spec 675's filter), so the flake inputs appear only in `compositions`. `predict.py` reads components and missed them. Each repository has a root `flake.lock` and no package at its root (`cabal.project`, `stack.yaml`; packages in subdirectories), so by the rule its flake is the subject's:
+  - temporal-sdk: 12 flake references move from the `unknown` composition's `dependencies` to the `complete` one's, and `orphaned-components-detected: 12` leaves the graph-completeness reason;
+  - hs-opentelemetry (both): 22 → 3 orphans. Checked by scanning a clone at the pin (`25f5b2d6`) with the branch and the harness's flags: the 3 left are two Stackage snapshots (`build-toolchain`) and one `edgeless-lock-pin`; all 19 flake components are reachable, and the subject depends on the root flake's 3 root inputs.
+
+SPDX 2.3 and 3 change only in the graph-completeness reason for the three hpack targets.
