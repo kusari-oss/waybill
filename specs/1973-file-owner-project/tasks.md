@@ -110,7 +110,7 @@
   - Run `check_diff.py` over every changed document.
   - Gate: no unpredicted differences, and the controls fire.
   - Record the result in `measurements/goldens.md`.
-- [ ] T017 caliptra-sw: scan with no flag and with `--root-purl` at the branch, then check against the prediction. Record in `measurements/caliptra.md`. Expected:
+- [X] T017 caliptra-sw: scan with no flag and with `--root-purl` at the branch, then check against the prediction. Record in `measurements/caliptra.md`. Expected:
   - `flake_edges.py` 17 of 17 right (locks from `measurements/fetch_locks.sh`);
   - all 12 flake components reachable;
   - root targets 79;
