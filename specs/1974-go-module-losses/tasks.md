@@ -128,7 +128,7 @@
   - the no-`go.sum` path;
   - the workspace-member skip;
   - the residue filter's requirement check.
-- [ ] T018 Final read-only corpus run on the PR head. Record it in the PR description (no commit after).
+- [X] T018 Final read-only corpus run on the PR head. Record it in the PR description (no commit after). Its result is in PR #2042's description, not here.
 
 ## Dependencies & Execution Order
 
