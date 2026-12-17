@@ -35,11 +35,11 @@
 
 ## Phase 2: Foundational (blocks US1 and US4)
 
-- [ ] T003 `waybill-cli/src/scan_fs/declared_attach.rs`:
+- [X] T003 `waybill-cli/src/scan_fs/declared_attach.rs`:
   - add `pub(crate) fn project_dir(c, scan_root, canonical_root, mode) -> Option<PathBuf>` (data-model): an archive member's rewritten path; else `root_selector::MANIFEST_DIR_KEY`; else `project_path`. The result goes through `derive_workspace_root`, `""` for the root;
   - `OwnerIndex::build` uses it;
   - unit tests: a crate whose source is a shared `Cargo.lock` and whose hint names `tools/a`; an Erlang project's hint above `src/`; an archive member ignoring the hint; spec 1642's directory preference kept.
-- [ ] T004 `waybill-cli/src/generate/root_selector.rs::own_directory` calls `project_dir` (trying both scan-root forms, as now) and returns its `/`-separated `String`.
+- [X] T004 `waybill-cli/src/generate/root_selector.rs::own_directory` calls `project_dir` (trying both scan-root forms, as now) and returns its `/`-separated `String`.
   - Keep `a_projects_own_directory_is_derived_from_what_its_reader_recorded` passing.
   - Run `tests/root_when_reader_lost.rs` and `tests/post_move_reader_fixes.rs`: their baselines must not change (research R3).
 
