@@ -119,7 +119,7 @@
 - [X] T019 Open the PR ("Closes #2026, #2027", "Refs #2028") and dispatch `public-corpus.yml` with `regen_goldens`.
   - Check every corpus golden change against the prediction: only `haskell-security-advisories`' three flake inputs, now the subject's build dependencies.
   - Then commit the regenerated goldens.
-- [ ] T020 Dispatch `census-1963` in the fixture repository and record the result in `measurements/census.md`. Predicted:
+- [X] T020 Dispatch `census-1963` in the fixture repository and record the result in `measurements/census.md`. Predicted:
   - `/usr/lib`: the 15 `dev-requirements.txt` packages are dependencies of `urllib3`, and none are unexplained;
   - the Cellar: one unexplained component (junit, #2028's other half);
   - everything else the same as spec 1972's final run.
@@ -129,7 +129,7 @@
   - the requirements-file test;
   - the exact package URL;
   - flake anchors on the non-runtime list.
-- [ ] T022 Final read-only corpus run on the PR head. Record it in the PR description (no commit after).
+- [X] T022 Final read-only corpus run on the PR head. Record it in the PR description (no commit after).
 
 ## Dependencies & Execution Order
 
