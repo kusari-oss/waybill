@@ -8,7 +8,7 @@
 
 ## Phase 1: Setup (before any source change)
 
-- [ ] T001 Write the suite `waybill-cli/tests/file_owners.rs`.
+- [X] T001 Write the suite `waybill-cli/tests/file_owners.rs`.
   - **Trees:** built in code with synthetic `waybill-fixture-*` names. Flake locks are written in the real `flake.lock` v7 shape (copy spec 1972's `subject_and_reach.rs::flake_node`/`flake_lock` helpers). Every scan is `--offline`.
     - `crate-flake`: a cargo virtual workspace (root `Cargo.toml` `[workspace]`, one root `Cargo.lock`) with members `tools/a` and `tools/b`, and `tools/a/flake.lock` (root inputs `nixpkgs`, `utils`; `utils` takes `nixpkgs` through `follows`);
     - `go-flake`: `svc/go.mod` and `svc/flake.lock`;
