@@ -40,7 +40,7 @@
 
 ## Phase 2: Foundational (blocks US1)
 
-- [ ] T004 `waybill-cli/src/scan_fs/walk_registry/{mod,walker}.rs`:
+- [X] T004 `waybill-cli/src/scan_fs/walk_registry/{mod,walker}.rs`:
   - `pub struct DescendRule { include: GlobSet, exclude: Option<GlobSet> }`, with `impl From<GlobSet>`;
   - `ReaderRegistration.descend_into: Option<DescendRule>`;
   - `compute_descend_into_scope` matches `include` and not `exclude`;

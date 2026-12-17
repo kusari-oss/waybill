@@ -249,7 +249,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         on_file: Some(on_pip_file),
         on_dir: None,
         // Spec 1613 (#1610): CI and docs dot-directories hold requirements files.
-        descend_into: Some(super::project_roots::listed_dot_dir_globset()?),
+        descend_into: Some(super::project_roots::listed_dot_dir_globset()?.into()),
     })
 }
 
