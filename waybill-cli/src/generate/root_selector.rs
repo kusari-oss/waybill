@@ -1124,7 +1124,6 @@ mod tests {
     const OLD_INTERNAL: &[&str] = &[
         IS_WORKSPACE_ROOT_KEY,
         "waybill:is-cargo-workspace-toplevel",
-        crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY,
         crate::scan_fs::package_db::nix::ROOT_INPUT_KEY,
         crate::scan_fs::package_db::pip::uv_lock::ARTIFACT_URL_KEY,
         crate::scan_fs::package_db::therock::join::SOURCE_VCS_KEY,

@@ -1,0 +1,17 @@
+# probe 2026-12-17, osv-scanner: osv-scanner version: 2.7.1
+## OSV API query by purl
+pkg:cargo/openssl@0.10.72 {"n":16,"err":null}
+pkg:cargo/openssl@0.10.72?vcs_url=git%2Bhttps://github.com/waybill-fixture/rust-openssl@0123456789abcdef0123456789abcdef01234567 {"n":16,"err":null}
+pkg:cargo/openssl@0.10.72?repository_url=https:%2F%2Fwaybill-fixture.example%2Findex {"n":16,"err":null}
+pkg:cargo/openssl@0.10.72?download_url=https:%2F%2Fexample.org%2Fx.crate {"n":16,"err":null}
+pkg:generic/openssl@0.10.72?vcs_url=git%2Bhttps://github.com/waybill-fixture/rust-openssl@0123456789abcdef0123456789abcdef01234567 {"n":0,"err":null}
+pkg:github/waybill-fixture/rust-openssl@0123456789abcdef0123456789abcdef01234567 {"n":0,"err":null}
+## OSV API query by ecosystem+name+version (what a name-only consumer asks)
+{"n":16}
+## osv-scanner over a one-component CycloneDX
+pkg:cargo/openssl@0.10.72 [{"e":"crates.io","n":16}]
+pkg:cargo/openssl@0.10.72?vcs_url=git%2Bhttps://github.com/waybill-fixture/rust-openssl@0123456789abcdef0123456789abcdef01234567 [{"e":"crates.io","n":16}]
+pkg:cargo/openssl@0.10.72?repository_url=https:%2F%2Fwaybill-fixture.example%2Findex [{"e":"crates.io","n":16}]
+pkg:cargo/openssl@0.10.72?download_url=https:%2F%2Fexample.org%2Fx.crate [{"e":"crates.io","n":16}]
+pkg:generic/openssl@0.10.72?vcs_url=git%2Bhttps://github.com/waybill-fixture/rust-openssl@0123456789abcdef0123456789abcdef01234567 [{"e":"","n":0}]
+pkg:github/waybill-fixture/rust-openssl@0123456789abcdef0123456789abcdef01234567 [{"e":"GitHub Actions","n":0}]

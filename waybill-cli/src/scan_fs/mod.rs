@@ -1240,7 +1240,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 supplier: entry
                     .maintainer
                     .clone()
-                    .or_else(|| supplier_from_purl(&entry.purl)),
+                    .or_else(|| supplier_from_purl(&entry.purl, entry.source_type.as_deref())),
                 cpes: vec![],
                 advisories: vec![],
                 occurrences,
@@ -1271,7 +1271,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 parent_purl: entry.parent_purl.clone(),
                 co_owned_by: entry.co_owned_by.clone(),
                 shade_relocation: entry.shade_relocation,
-                external_references: external_refs_from_purl(&entry.purl, &entry.extra_annotations),
+                external_references: external_refs_from_purl(&entry.purl, entry.source_type.as_deref(), &entry.extra_annotations),
                 extra_annotations: entry.extra_annotations.clone(),
                 // Milestone 104 — propagate role from PackageDbEntry
                 // (set by the binary reader's `make_file_level_component`).
@@ -2468,8 +2468,15 @@ pub(crate) fn normalize_dep_name(ecosystem: &str, name: &str) -> String {
 ///    (cargo, nuget, pypi, gem, apk, deb, rpm) and for unscoped npm.
 ///    Sets the emitted `supplier.name` field via the existing
 ///    `entry.maintainer.or_else` chain at `scan_fs/mod.rs:572`.
-pub(crate) fn supplier_from_purl(purl: &waybill_common::types::purl::Purl) -> Option<String> {
+///
+/// Spec 1971 (#2013): a cargo crate is given `crates.io` only when it is a
+/// crates.io crate ([`package_db::cargo::from_crates_io`]); `source_type` is
+/// the component's C1 value.
+pub(crate) fn supplier_from_purl(purl: &waybill_common::types::purl::Purl, source_type: Option<&str>) -> Option<String> {
     let ecosystem = purl.ecosystem();
+    if ecosystem == "cargo" && !package_db::cargo::from_crates_io(purl, source_type) {
+        return None;
+    }
 
     // Existing namespace-derived heuristics (milestone 001) — preserved
     // because they emit MORE-specific supplier strings than the canonical
@@ -2522,6 +2529,7 @@ pub(crate) fn supplier_from_purl(purl: &waybill_common::types::purl::Purl) -> Op
 /// `waybill:cargo-vcs-source-url` plumbing annotation (FR-020).
 pub(crate) fn external_refs_from_purl(
     purl: &waybill_common::types::purl::Purl,
+    source_type: Option<&str>,
     extra_annotations: &std::collections::BTreeMap<String, serde_json::Value>,
 ) -> Vec<waybill_common::resolution::ExternalReference> {
     use waybill_common::resolution::ExternalReference;
@@ -2529,12 +2537,11 @@ pub(crate) fn external_refs_from_purl(
     let ecosystem = purl.ecosystem();
     let name = purl.name();
     let version = purl.version().unwrap_or_default();
-    // A crate whose manifest says `publish = false` is not on crates.io, so
-    // a registry page for it would be invented.
-    let unpublished = extra_annotations
-        .get(crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY)
-        .and_then(|v| v.as_bool())
-        == Some(true);
+    // Spec 1971 (#2013): only a crates.io crate has a crates.io page or
+    // download. A git, path, workspace or alternate-registry crate, or a
+    // binary's crate not from `crates.io`, would get another package's, or
+    // a dead link (64 of caliptra-sw's 66 workspace pages were 404s).
+    let crates_io = package_db::cargo::from_crates_io(purl, source_type);
     match ecosystem {
         "golang" => {
             // Existing milestone-001 heuristic.
@@ -2553,7 +2560,7 @@ pub(crate) fn external_refs_from_purl(
                 }
             }
         }
-        "cargo" if !name.is_empty() && !version.is_empty() && !unpublished => {
+        "cargo" if crates_io && !name.is_empty() && !version.is_empty() => {
             // FR-017: crates.io registry website.
             out.push(ExternalReference {
                 ref_type: "website".to_string(),
@@ -2653,7 +2660,7 @@ pub(crate) fn external_refs_from_purl(
             // Verified: crates.io download endpoint (requires a
             // User-Agent when fetched, which is the consumer's
             // concern, not ours).
-            "cargo" if !name.is_empty() => {
+            "cargo" if crates_io && !name.is_empty() => {
                 out.push(ExternalReference {
                     ref_type: "distribution".to_string(),
                     url: format!(
@@ -2752,6 +2759,13 @@ pub(crate) fn external_refs_from_purl(
             out.push(ExternalReference { ref_type: "vcs".to_string(), url: url.to_string() });
         }
     }
+    // Spec 1971 (#2013): a git crate's location, as its package URL's
+    // `vcs_url` names it (row A10's homes in every format).
+    if ecosystem == "cargo" {
+        if let Some(location) = purl.qualifier("vcs_url") {
+            out.push(ExternalReference { ref_type: "vcs".to_string(), url: location });
+        }
+    }
     // FR-020: emit a `vcs`-type ExternalReference when cargo-auditable
     // carried a parseable `git+https://...` source field. The URL
     // itself flows through the C98 `waybill:cargo-vcs-source-url`
@@ -2781,14 +2795,14 @@ mod supplier_tests {
     #[test]
     fn golang_host_and_org() {
         let p = Purl::new("pkg:golang/github.com/sirupsen/logrus@v1.9.3").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("github.com/sirupsen".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("github.com/sirupsen".to_string()));
     }
 
     #[test]
     fn maven_group_id() {
         let p = Purl::new("pkg:maven/com.fasterxml.jackson.core/jackson-core@2.17.2").unwrap();
         assert_eq!(
-            supplier_from_purl(&p),
+            supplier_from_purl(&p, None),
             Some("com.fasterxml.jackson.core".to_string()),
         );
     }
@@ -2796,7 +2810,7 @@ mod supplier_tests {
     #[test]
     fn npm_scoped_has_supplier() {
         let p = Purl::new("pkg:npm/%40types/node@20.1.0").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("@types".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("@types".to_string()));
     }
 
     // Milestone 132 US1: FR-005 SUPPLIER_TABLE fallback flips these from
@@ -2807,31 +2821,31 @@ mod supplier_tests {
     #[test]
     fn npm_unscoped_resolves_via_table() {
         let p = Purl::new("pkg:npm/express@4.22.1").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("npmjs.com".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("npmjs.com".to_string()));
     }
 
     #[test]
     fn cargo_resolves_via_table() {
         let p = Purl::new("pkg:cargo/serde@1.0.197").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("crates.io".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("crates.io".to_string()));
     }
 
     #[test]
     fn nuget_resolves_via_table() {
         let p = Purl::new("pkg:nuget/Newtonsoft.Json@13.0.3").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("nuget.org".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("nuget.org".to_string()));
     }
 
     #[test]
     fn pypi_resolves_via_table() {
         let p = Purl::new("pkg:pypi/requests@2.31.0").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("PyPI".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("PyPI".to_string()));
     }
 
     #[test]
     fn gem_resolves_via_table() {
         let p = Purl::new("pkg:gem/rails@7.1.2").unwrap();
-        assert_eq!(supplier_from_purl(&p), Some("RubyGems".to_string()));
+        assert_eq!(supplier_from_purl(&p, None), Some("RubyGems".to_string()));
     }
 
     #[test]
@@ -2840,7 +2854,7 @@ mod supplier_tests {
         // apk has a namespace (the distro) but it is not a golang/maven/npm
         // ecosystem; falls through to the SUPPLIER_TABLE.
         assert_eq!(
-            supplier_from_purl(&p),
+            supplier_from_purl(&p, None),
             Some("Alpine Package Maintainer".to_string()),
         );
     }
@@ -2849,7 +2863,7 @@ mod supplier_tests {
     fn deb_resolves_via_table() {
         let p = Purl::new("pkg:deb/debian/curl@7.74.0-1.3+deb11u14").unwrap();
         assert_eq!(
-            supplier_from_purl(&p),
+            supplier_from_purl(&p, None),
             Some("Debian Package Maintainer".to_string()),
         );
     }
@@ -2858,7 +2872,7 @@ mod supplier_tests {
     fn rpm_resolves_via_table() {
         let p = Purl::new("pkg:rpm/redhat/openssl@1.1.1k-12.el8_9").unwrap();
         assert_eq!(
-            supplier_from_purl(&p),
+            supplier_from_purl(&p, None),
             Some("RPM Package Maintainer".to_string()),
         );
     }
@@ -2868,7 +2882,7 @@ mod supplier_tests {
         // FR-001 edge case: ecosystems not in the FR-005 table return None;
         // existing readers populate entry.maintainer instead.
         let p = Purl::new("pkg:bitbake/openssl@1.1.1w-r0").unwrap();
-        assert_eq!(supplier_from_purl(&p), None);
+        assert_eq!(supplier_from_purl(&p, None), None);
     }
 }
 
@@ -2895,20 +2909,36 @@ mod external_refs_tests {
         refs.iter().find(|r| r.ref_type == ty)
     }
 
+    /// Spec 1971 (#2013): a workspace, path or git crate gets no crates.io
+    /// page or download, whatever its manifest's `publish` says (it replaces
+    /// #1748's `publish` rule); a git crate gets its `vcs_url` as a `vcs`
+    /// reference. Control: the crates.io crate of the same name keeps both.
     #[test]
-    fn unpublished_crate_gets_no_registry_website() {
-        let p = Purl::new("pkg:cargo/serde@1.0.197").unwrap();
-        let mut ann = no_annotations();
-        ann.insert("waybill:component-role".into(), serde_json::json!("main-module"));
-        assert!(find(&external_refs_from_purl(&p, &ann), "website").is_some(), "a main module alone keeps it");
-        ann.insert(crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY.into(), serde_json::json!(true));
-        assert!(find(&external_refs_from_purl(&p, &ann), "website").is_none());
+    fn s1971_only_crates_io_crates_get_crates_io_references() {
+        let bare = Purl::new("pkg:cargo/serde@1.0.197").unwrap();
+        for st in ["workspace", "path", "git"] {
+            let refs = external_refs_from_purl(&bare, Some(st), &no_annotations());
+            assert!(find(&refs, "website").is_none() && find(&refs, "distribution").is_none(), "{st}: {refs:?}");
+            assert_eq!(crate::scan_fs::supplier_from_purl(&bare, Some(st)), None, "{st}");
+        }
+        let git = Purl::new("pkg:cargo/serde@1.0.197?vcs_url=git+https://example.invalid/serde.git%40abc").unwrap();
+        let refs = external_refs_from_purl(&git, Some("git"), &no_annotations());
+        assert_eq!(
+            refs.iter().map(|r| (r.ref_type.as_str(), r.url.as_str())).collect::<Vec<_>>(),
+            vec![("vcs", "git+https://example.invalid/serde.git@abc")]
+        );
+        let local = Purl::new("pkg:cargo/serde@1.0.197?source=local").unwrap();
+        assert!(external_refs_from_purl(&local, None, &no_annotations()).is_empty());
+        assert_eq!(crate::scan_fs::supplier_from_purl(&local, None), None);
+        let refs = external_refs_from_purl(&bare, None, &no_annotations());
+        assert!(find(&refs, "website").is_some() && find(&refs, "distribution").is_some(), "control: {refs:?}");
+        assert_eq!(crate::scan_fs::supplier_from_purl(&bare, None).as_deref(), Some("crates.io"));
     }
 
     #[test]
     fn cargo_purl_emits_crates_io_website() {
         let p = Purl::new("pkg:cargo/serde@1.0.197").unwrap();
-        let refs = external_refs_from_purl(&p, &no_annotations());
+        let refs = external_refs_from_purl(&p, None, &no_annotations());
         let website = find(&refs, "website").expect("crates.io landing page must remain");
         assert_eq!(website.url, "https://crates.io/crates/serde/1.0.197");
         // m776 (FR-011): the distribution URL is ADDED alongside, not
@@ -2919,7 +2949,7 @@ mod external_refs_tests {
     #[test]
     fn nuget_purl_emits_nuget_org_website() {
         let p = Purl::new("pkg:nuget/Microsoft.AspNetCore@8.0.27").unwrap();
-        let refs = external_refs_from_purl(&p, &no_annotations());
+        let refs = external_refs_from_purl(&p, None, &no_annotations());
         let website = find(&refs, "website").expect("nuget.org landing page must remain");
         assert_eq!(website.url, "https://www.nuget.org/packages/Microsoft.AspNetCore/8.0.27");
         assert!(find(&refs, "distribution").is_some(), "m776 adds a distribution URL");
@@ -2930,7 +2960,7 @@ mod external_refs_tests {
         let p = Purl::new("pkg:maven/com.example/foo@1.0.0").unwrap();
         let mut annotations = BTreeMap::new();
         waybill_common::types::vocab::set_source_mechanism(&mut annotations, waybill_common::types::vocab::SourceMechanism::MavenJarNested);
-        let refs = external_refs_from_purl(&p, &annotations);
+        let refs = external_refs_from_purl(&p, None, &annotations);
         let website = find(&refs, "website").expect("search.maven.org URL must remain");
         assert_eq!(
             website.url,
@@ -2945,7 +2975,7 @@ mod external_refs_tests {
         // their URLs from sidecar paths elsewhere; we don't synthesize
         // here to avoid clobbering.
         let p = Purl::new("pkg:maven/com.example/foo@1.0.0").unwrap();
-        let refs = external_refs_from_purl(&p, &no_annotations());
+        let refs = external_refs_from_purl(&p, None, &no_annotations());
         assert!(refs.is_empty());
     }
 
@@ -2957,7 +2987,7 @@ mod external_refs_tests {
             "waybill:cargo-vcs-source-url".to_string(),
             serde_json::Value::String("https://github.com/serde-rs/serde".to_string()),
         );
-        let refs = external_refs_from_purl(&p, &annotations);
+        let refs = external_refs_from_purl(&p, None, &annotations);
         // m776: output is now sorted on (kind, url) for determinism
         // (FR-013), so positional assertions no longer hold. Assert on
         // content, which is what this test is actually about.
@@ -2970,7 +3000,7 @@ mod external_refs_tests {
     #[test]
     fn golang_heuristic_preserved() {
         let p = Purl::new("pkg:golang/github.com/sirupsen/logrus@v1.9.3").unwrap();
-        let refs = external_refs_from_purl(&p, &no_annotations());
+        let refs = external_refs_from_purl(&p, None, &no_annotations());
         assert_eq!(refs.len(), 1);
         assert_eq!(refs[0].ref_type, "vcs");
         assert_eq!(refs[0].url, "https://github.com/sirupsen/logrus");
@@ -3867,7 +3897,7 @@ mod m776_distribution_tests {
 
     fn dist_urls(purl: &str) -> Vec<String> {
         let p = Purl::new(purl).unwrap();
-        external_refs_from_purl(&p, &Default::default())
+        external_refs_from_purl(&p, None, &Default::default())
             .into_iter()
             .filter(|r| r.ref_type == "distribution")
             .map(|r| r.url)
@@ -3876,7 +3906,7 @@ mod m776_distribution_tests {
 
     fn all_types(purl: &str) -> Vec<String> {
         let p = Purl::new(purl).unwrap();
-        external_refs_from_purl(&p, &Default::default())
+        external_refs_from_purl(&p, None, &Default::default())
             .into_iter()
             .map(|r| r.ref_type)
             .collect()
@@ -3928,7 +3958,7 @@ mod m776_distribution_tests {
         let p = Purl::new("pkg:maven/org.slf4j/slf4j-api@2.0.13").unwrap();
         let mut ann = std::collections::BTreeMap::new();
         waybill_common::types::vocab::set_source_mechanism(&mut ann, waybill_common::types::vocab::SourceMechanism::MavenJarNested);
-        let urls: Vec<String> = external_refs_from_purl(&p, &ann)
+        let urls: Vec<String> = external_refs_from_purl(&p, None, &ann)
             .into_iter()
             .filter(|r| r.ref_type == "distribution")
             .map(|r| r.url)
@@ -3972,7 +4002,7 @@ mod m776_distribution_tests {
                     .to_string(),
             ),
         );
-        let urls: Vec<String> = external_refs_from_purl(&p, &anns)
+        let urls: Vec<String> = external_refs_from_purl(&p, None, &anns)
             .into_iter()
             .filter(|r| r.ref_type == "distribution")
             .map(|r| r.url)
@@ -4061,7 +4091,7 @@ mod m776_distribution_tests {
             "waybill:component-role".to_string(),
             serde_json::Value::String("main-module".to_string()),
         );
-        let urls: Vec<_> = external_refs_from_purl(&p, &ann)
+        let urls: Vec<_> = external_refs_from_purl(&p, None, &ann)
             .into_iter()
             .filter(|r| r.ref_type == "distribution")
             .collect();

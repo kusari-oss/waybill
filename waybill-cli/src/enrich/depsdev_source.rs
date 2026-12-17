@@ -876,6 +876,17 @@ pub async fn enrich_components(
     // and incomplete-coordinate skips that used to sit inline.
     let mut planned: Vec<(usize, EnrichmentKey)> = Vec::new();
     for (idx, c) in components.iter_mut().enumerate() {
+        // Spec 1971 (#2013): a cargo crate whose recorded source is not
+        // crates.io is never looked up by name, in either pass: the answer
+        // would be about whatever crates.io publishes under that name.
+        if c.purl.ecosystem() == "cargo"
+            && !crate::scan_fs::package_db::cargo::from_crates_io(&c.purl, c.source_type.as_deref())
+        {
+            if !source.offline {
+                deps_dev_outcome::record(c, Some(Outcome::SourceNotIndexed));
+            }
+            continue;
+        }
         match EnrichmentKey::from_purl_parts(
             c.purl.ecosystem(),
             c.purl.namespace(),
@@ -1963,6 +1974,30 @@ mod persistence_tests {
             .await;
     }
 
+    /// Spec 1971: a cached answer for a name is not applied to a workspace
+    /// crate of that name, offline or online.
+    #[tokio::test]
+    async fn s1971_a_cached_answer_is_not_applied_to_a_workspace_crate() {
+        let server = MockServer::start().await;
+        let dir = tempfile::tempdir().unwrap();
+        let client = DepsDevClient::new(std::time::Duration::from_secs(5)).with_base_url(format!("{}/v3", server.uri()));
+        let mut source = DepsDevSource::new(client, true);
+        source.disk = super::super::deps_dev_disk_cache::DepsDevDiskCache::at(dir.path().to_path_buf());
+        source.disk.put(&key("xtask"), &Some(VersionInfo { licenses: vec!["MIT".into()], links: vec![] }), 3600);
+        let mut workspace = super::tests::make_component("pkg:cargo/xtask@1.0.0");
+        workspace.source_type = Some("workspace".into());
+        let mut cs = vec![workspace, super::tests::make_component("pkg:cargo/xtask@1.0.0")];
+        enrich_components(&source, &mut cs, EnrichmentPass::Initial).await;
+        assert!(cs[0].licenses.is_empty(), "the workspace crate takes nothing from the cache");
+        assert!(!cs[1].licenses.is_empty(), "control: the crates.io crate of that name is served from it");
+        // Offline with a cache the pass plans its keys, so the gate runs; it
+        // records nothing offline, as for every other `not-queried:`.
+        assert!(
+            !cs[0].extra_annotations.contains_key(super::super::deps_dev_outcome::OUTCOME_ANNOTATION),
+            "no C191 offline"
+        );
+    }
+
     async fn source(server: &MockServer, disk_root: &std::path::Path) -> DepsDevSource {
         let client = DepsDevClient::new(std::time::Duration::from_secs(5))
             .with_base_url(format!("{}/v3", server.uri()));
@@ -2649,6 +2684,45 @@ mod outcome_tests {
             .collect();
         assert_eq!(paths.len(), 1, "only 0.0.0 was queried: {paths:?}");
         assert!(paths[0].ends_with("/versions/0.0.0"), "{paths:?}");
+    }
+
+    /// Spec 1971 (#2013): a crate whose recorded source is not crates.io is
+    /// never sent, in either pass, and says so online; a crates.io crate still
+    /// is. Offline nothing is recorded, as for every other `not-queried:`.
+    #[tokio::test]
+    async fn s1971_non_crates_io_crates_are_not_asked() {
+        let server = MockServer::start().await;
+        for name in ["waybill-fixture-dep", "waybill-fixture-fork", "waybill-fixture-ws", "waybill-fixture-local"] {
+            get(&server, name, 200, &["MIT"]).await;
+        }
+        let build = || {
+            let mut workspace = make_component("pkg:cargo/waybill-fixture-ws@1.0.0");
+            workspace.source_type = Some("workspace".into());
+            vec![
+                make_component("pkg:cargo/waybill-fixture-dep@1.0.0"),
+                make_component("pkg:cargo/waybill-fixture-fork@1.0.0?vcs_url=git+https://example.invalid/fork.git%40abc"),
+                workspace,
+                make_component("pkg:cargo/waybill-fixture-local@1.0.0?source=local"),
+            ]
+        };
+        let mut cs = build();
+        for pass in [EnrichmentPass::Initial, EnrichmentPass::PostGraph] {
+            enrich_components(&source(&server, false, false), &mut cs, pass).await;
+        }
+        let got: Vec<Option<&str>> = cs.iter().map(outcome).collect();
+        let not = Some("not-queried:source-not-indexed");
+        assert_eq!(got, vec![None, not, not, not]);
+        for c in &cs[1..] {
+            assert!(c.licenses.is_empty() && c.evidence.deps_dev_match.is_none(), "{}", c.purl);
+        }
+        assert!(!cs[0].licenses.is_empty(), "the crates.io crate is enriched");
+        let paths: Vec<String> =
+            server.received_requests().await.unwrap().iter().map(|r| r.url.path().to_string()).collect();
+        assert!(!paths.is_empty() && paths.iter().all(|p| p.contains("/waybill-fixture-dep/")), "{paths:?}");
+
+        let mut offline = build();
+        enrich_components(&source(&server, true, false), &mut offline, EnrichmentPass::Initial).await;
+        assert!(offline.iter().all(|c| outcome(c).is_none()));
     }
 
     /// #1118: "wholly unavailable" describes one pass. Failures in the

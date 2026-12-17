@@ -63,12 +63,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/waybill-fixture-app/1.0.0"
-        }
-      ],
       "name": "waybill-fixture-app",
       "properties": [
         {
@@ -93,9 +87,6 @@
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-app@1.0.0",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "1.0.0"
     }

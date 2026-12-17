@@ -39,6 +39,7 @@
 #![allow(dead_code)]
 
 pub mod archives;
+pub mod cargo_auditable;
 pub mod cdx_schema;
 pub mod cmake_fetch;
 pub mod endpoints;

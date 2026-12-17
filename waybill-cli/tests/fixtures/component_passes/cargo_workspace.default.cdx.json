@@ -133,12 +133,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/waybill-fixture-ws-member/0.1.0"
-        }
-      ],
       "name": "waybill-fixture-ws-member",
       "properties": [
         {
@@ -163,9 +157,6 @@
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-ws-member@0.1.0",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "application",
       "version": "0.1.0"
     },

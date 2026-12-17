@@ -103,7 +103,7 @@ fn census_binary_merge(site: &str, best: &ResolvedComponent, other: &ResolvedCom
 }
 
 /// `(ecosystem, name, version, parent_purl, pants-namespace qualifier)`.
-type DedupKey = (String, String, String, Option<String>, Option<String>, Option<String>);
+type DedupKey = (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>);
 
 /// Spec 1542: PURL, then container, then content hash, then first source
 /// path. Spec 1968 (#2007): those four do not tell every pair apart. Two
@@ -139,6 +139,19 @@ fn canonical(c: &ResolvedComponent) -> String {
 /// libraries, and merging them left the loser's identifications without
 /// their container. Every other qualifier stays out of the key (milestone
 /// 1064).
+/// Spec 1971 (#2013): a cargo package URL's qualifiers name the crate's
+/// source (`vcs_url`, `repository_url`, a binary's `source`), so two crates
+/// sharing a name and version from different sources stay two components.
+/// Cargo only: other ecosystems' qualifier-only variants (deb `?arch=`) keep
+/// merging, as before.
+fn cargo_source_qualifiers(purl: &waybill_common::types::purl::Purl) -> Option<String> {
+    if purl.ecosystem() != "cargo" {
+        return None;
+    }
+    let rest = purl.as_str().split_once('?')?.1;
+    Some(rest.split('#').next().unwrap_or(rest).to_string())
+}
+
 fn content_hash(purl: &waybill_common::types::purl::Purl) -> Option<String> {
     purl.as_str()
         .split_once("file-sha256=")
@@ -233,6 +246,7 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             crate::scan_fs::package_db::pants_resolve::anchor_namespace(&component.purl)
                 .map(str::to_string),
             content_hash(&component.purl),
+            cargo_source_qualifiers(&component.purl),
         );
         groups.entry(key).or_default().push(component);
     }

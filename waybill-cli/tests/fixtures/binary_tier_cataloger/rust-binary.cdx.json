@@ -5,7 +5,7 @@
       "bom-ref": "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
       "components": [
         {
-          "bom-ref": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+          "bom-ref": "pkg:cargo/waybill-fixture-crate@1.2.3#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
           "cpe": "cpe:2.3:a:waybill-fixture-crate:waybill-fixture-crate:1.2.3:*:*:*:*:*:*:*",
           "evidence": {
             "identity": [
@@ -56,15 +56,11 @@
               "value": "high"
             },
             {
-              "name": "waybill:cargo-auditable-source",
-              "value": "crates.io"
-            },
-            {
               "name": "waybill:license-source",
               "value": "registry-required"
             }
           ],
-          "purl": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
+          "purl": "pkg:cargo/waybill-fixture-crate@1.2.3",
           "supplier": {
             "name": "crates.io"
           },
@@ -72,7 +68,7 @@
           "version": "1.2.3"
         },
         {
-          "bom-ref": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+          "bom-ref": "pkg:cargo/waybill-fixture-rsapp@0.1.0#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
           "cpe": "cpe:2.3:a:waybill-fixture-rsapp:waybill-fixture-rsapp:0.1.0:*:*:*:*:*:*:*",
           "evidence": {
             "identity": [
@@ -123,15 +119,11 @@
               "value": "high"
             },
             {
-              "name": "waybill:cargo-auditable-source",
-              "value": "crates.io"
-            },
-            {
               "name": "waybill:license-source",
               "value": "registry-required"
             }
           ],
-          "purl": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io",
+          "purl": "pkg:cargo/waybill-fixture-rsapp@0.1.0",
           "supplier": {
             "name": "crates.io"
           },
@@ -208,8 +200,8 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
-        "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io"
+        "pkg:cargo/waybill-fixture-crate@1.2.3",
+        "pkg:cargo/waybill-fixture-rsapp@0.1.0"
       ]
     },
     {
@@ -221,8 +213,8 @@
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
-        "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io",
+        "pkg:cargo/waybill-fixture-crate@1.2.3",
+        "pkg:cargo/waybill-fixture-rsapp@0.1.0",
         "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
       ]
     },
@@ -242,13 +234,13 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+      "ref": "pkg:cargo/waybill-fixture-crate@1.2.3#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
     },
     {
       "dependsOn": [
-        "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+        "pkg:cargo/waybill-fixture-crate@1.2.3#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
       ],
-      "ref": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+      "ref": "pkg:cargo/waybill-fixture-rsapp@0.1.0#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
     },
     {
       "dependsOn": [],

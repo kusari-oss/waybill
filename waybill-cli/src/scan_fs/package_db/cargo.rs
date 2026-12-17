@@ -32,6 +32,9 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 use super::PackageDbEntry;
 use super::declared_license::{self, DeclaredLicense};
 
+mod source;
+pub(crate) use source::{from_crates_io, LockSource};
+
 // Milestone 664 US2 T037: shared-walker migration types.
 use crate::scan_fs::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder,
@@ -610,32 +613,6 @@ struct CargoPackage {
     dependencies: Vec<String>,
 }
 
-/// Classification of a `[[package]]` entry's `source = "..."` field.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SourceKind {
-    /// `registry+https://github.com/rust-lang/crates.io-index` (crates.io)
-    /// or any alternate registry — the normal case.
-    Registry,
-    /// `git+https://...` — source-kind property `"git"`.
-    Git,
-    /// `path+file://...` — workspace-local, source-kind property `"path"`.
-    Path,
-    /// No `source =` key → the entry IS the workspace root (or a
-    /// workspace-member that doesn't declare a source). Source-kind
-    /// property `"workspace"`; no SHA-256 hash available.
-    Workspace,
-}
-
-fn classify_source(source: Option<&str>) -> SourceKind {
-    match source {
-        None => SourceKind::Workspace,
-        Some(s) if s.starts_with("registry+") => SourceKind::Registry,
-        Some(s) if s.starts_with("git+") => SourceKind::Git,
-        Some(s) if s.starts_with("path+") => SourceKind::Path,
-        Some(_) => SourceKind::Registry, // unknown scheme; treat as registry
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Conversion
 // ---------------------------------------------------------------------------
@@ -661,16 +638,15 @@ pub(crate) fn build_cargo_purl(name: &str, version: &str) -> Option<Purl> {
 }
 
 fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEntry> {
-    let purl = build_cargo_purl(&pkg.name, &pkg.version)?;
-    let kind = classify_source(pkg.source.as_deref());
-    let source_type = match kind {
-        SourceKind::Registry => None,
-        SourceKind::Git => Some("git".to_string()),
-        SourceKind::Path => Some("path".to_string()),
-        SourceKind::Workspace => Some("workspace".to_string()),
-    };
-    // Registry crates carry a SHA-256 checksum. Git / path / workspace
-    // entries do not — leave licenses/hashes empty for them.
+    // Spec 1971 (#2013): the source decides the package URL, and only a
+    // crates.io crate is told anything about crates.io (authors from the
+    // local registry cache). A checksum is the crate's own digest, as its
+    // registry recorded it, so any registry's is kept.
+    let source = LockSource::classify(pkg.source.as_deref(), source_path);
+    let purl = source.purl(&pkg.name, &pkg.version)?;
+    let source_type = source.source_type().map(str::to_string);
+    let crates_io = source == LockSource::CratesIo;
+    let from_registry = matches!(source, LockSource::CratesIo | LockSource::Registry { .. });
     let licenses = Vec::new();
     // Dependencies are encoded as `<name>` or `<name> <version>` or
     // `<name> <version> (registry+...)` per the Cargo.lock format
@@ -693,10 +669,11 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
     // Registry crates have an accessible `~/.cargo/registry/src/...`
     // Cargo.toml carrying `authors = [...]` that the lockfile
     // doesn't. Offline-safe: miss → None.
-    let maintainer = if matches!(kind, SourceKind::Registry) {
-        registry_cache_authors(&pkg.name, &pkg.version)
+    let maintainer = if crates_io { registry_cache_authors(&pkg.name, &pkg.version) } else { None };
+    let hashes = if from_registry {
+        pkg.checksum.as_deref().and_then(checksum_to_content_hash).into_iter().collect()
     } else {
-        None
+        Vec::new()
     };
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -725,12 +702,39 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: Vec::new(),
+        hashes,
         sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
     })
+}
+
+/// Spec 1971 (#2013, research R8): the exact package URL of the package a
+/// dependency string `name version (source)` names, from the same lockfile.
+/// `None` for a string without a source, or when no package matches. The
+/// source is compared as written, then by classification (a git source with
+/// and without its `#commit`).
+fn sourced_dependency(raw: &str, packages: &[CargoPackage], lockfile: &str) -> Option<String> {
+    let (head, rest) = raw.split_once(" (")?;
+    let source = rest.strip_suffix(')')?;
+    let (name, version) = head.split_once(' ')?;
+    let same = |p: &&CargoPackage| p.name == name && p.version == version;
+    if packages.iter().filter(same).count() < 2 {
+        return None;
+    }
+    let found = packages.iter().filter(same).find(|p| p.source.as_deref() == Some(source)).or_else(|| {
+        let want = LockSource::classify(Some(source), lockfile);
+        packages.iter().filter(same).find(|p| {
+            let have = LockSource::classify(p.source.as_deref(), lockfile);
+            match (&want, &have) {
+                (LockSource::Git { url: a, .. }, LockSource::Git { url: b, .. }) => a == b,
+                _ => want == have,
+            }
+        })
+    })?;
+    let source = LockSource::classify(found.source.as_deref(), lockfile);
+    source.purl(&found.name, &found.version).map(|p| p.as_str().to_string())
 }
 
 /// #1778 — C248 `waybill:membership-source` on a Cargo main module that only a
@@ -856,9 +860,6 @@ pub(crate) struct WorkspaceContext {
     /// license inheritance resolves against the same workspace root by the
     /// same walk-up; only the key differs.
     licenses: HashMap<PathBuf, String>,
-    /// `[workspace.package].publish` rules publishing out, for members
-    /// declaring `publish.workspace = true`. Same keying and walk-up.
-    unpublished: HashMap<PathBuf, bool>,
 }
 
 impl WorkspaceContext {
@@ -871,7 +872,6 @@ impl WorkspaceContext {
     pub(crate) fn build_from_manifests(manifests: &[PathBuf]) -> Self {
         let mut versions = HashMap::new();
         let mut licenses = HashMap::new();
-        let mut unpublished = HashMap::new();
         for manifest_path in manifests {
             let Ok(text) = std::fs::read_to_string(manifest_path) else {
                 continue;
@@ -891,9 +891,6 @@ impl WorkspaceContext {
             {
                 licenses.insert(parent_dir.to_path_buf(), license.to_string());
             }
-            if let Some(publish) = workspace_package.and_then(|p| p.get("publish")) {
-                unpublished.insert(parent_dir.to_path_buf(), publish_value_off(publish));
-            }
             let Some(version) = workspace_package
                 .and_then(|p| p.get("version"))
                 .and_then(|v| v.as_str())
@@ -902,7 +899,7 @@ impl WorkspaceContext {
             };
             versions.insert(parent_dir.to_path_buf(), version.to_string());
         }
-        Self { versions, licenses, unpublished }
+        Self { versions, licenses }
     }
 
     /// Look up the workspace-inherited `[workspace.package].version`
@@ -935,19 +932,6 @@ impl WorkspaceContext {
             cursor = dir.parent();
         }
         None
-    }
-
-    /// Whether the enclosing workspace's `[workspace.package].publish` rules
-    /// publishing out; `false` when it declares none.
-    fn workspace_unpublished(&self, member_manifest_dir: &Path) -> bool {
-        let mut cursor = Some(member_manifest_dir);
-        while let Some(dir) = cursor {
-            if let Some(off) = self.unpublished.get(dir) {
-                return *off;
-            }
-            cursor = dir.parent();
-        }
-        false
     }
 }
 
@@ -1028,26 +1012,6 @@ fn resolve_cargo_main_module_version(
     "0.0.0-unknown".to_string()
 }
 
-/// Internal marker: the manifest says `publish = false` (or `publish = []`).
-pub(crate) const UNPUBLISHED_KEY: &str = "waybill:cargo-unpublished";
-
-/// Cargo's `publish` rules publishing out when it is `false` or an empty
-/// registry list. Absent, `true` or a non-empty list proves nothing.
-fn publish_value_off(v: &toml::Value) -> bool {
-    v.as_bool() == Some(false) || v.as_array().is_some_and(|a| a.is_empty())
-}
-
-/// `[package].publish`, with `publish.workspace = true` read from the
-/// enclosing `[workspace.package].publish`.
-fn publish_ruled_out(package: &toml::Value, manifest_dir: &Path, workspace: &WorkspaceContext) -> bool {
-    match package.get("publish") {
-        Some(v) if v.get("workspace").and_then(|w| w.as_bool()) == Some(true) => {
-            workspace.workspace_unpublished(manifest_dir)
-        }
-        Some(v) => publish_value_off(v),
-        None => false,
-    }
-}
 
 /// Build the cargo main-module entry for a single `Cargo.toml`. Returns
 /// `None` when the manifest has no `[package]` table (workspace-only
@@ -1085,9 +1049,6 @@ fn build_cargo_main_module_entry(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
-    if publish_ruled_out(package, manifest_dir, workspace) {
-        extra_annotations.insert(UNPUBLISHED_KEY.to_string(), serde_json::Value::Bool(true));
-    }
 
     // Milestone 201 (FR-001, closes #587): stamp the workspace-toplevel
     // positive-identifier annotation when this manifest has BOTH a
@@ -2014,13 +1975,13 @@ fn parse_lockfile(
         // 4.5.21` in clap-rs/clap's workspace) resolve correctly
         // via the dual-key insert in `scan_fs/mod.rs`.
         if let Some(mut entry) = package_to_entry(pkg, &source_path) {
-            // Attach SHA-256 ContentHash to registry crates only.
-            // Git / path entries don't carry a checksum in the lockfile.
-            if classify_source(pkg.source.as_deref()) == SourceKind::Registry {
-                if let Some(ref checksum) = pkg.checksum {
-                    if let Some(hash) = checksum_to_content_hash(checksum) {
-                        entry.hashes.push(hash);
-                    }
+            // Spec 1971: a dependency written with its source names the
+            // package from that source, when two packages share its name and
+            // version (version 1 lockfiles write a source on every
+            // dependency; the others only then).
+            for (dep, raw) in entry.depends.iter_mut().zip(&pkg.dependencies) {
+                if let Some(exact) = sourced_dependency(raw, &doc.package, &source_path) {
+                    *dep = exact;
                 }
             }
             entry.source_path = source_path.clone();
@@ -2427,12 +2388,21 @@ fn finalize(
                 // `name_to_purl` lookup in `scan_fs/mod.rs` can
                 // disambiguate same-name multi-version crates. Same
                 // logic as `package_to_entry` above.
+                let lockfile = lock_path.to_string_lossy();
                 let dep_names: Vec<String> = pkg
                     .dependencies
                     .iter()
-                    .map(|d| match d.find(" (") {
-                        Some(idx) => d[..idx].to_string(),
-                        None => d.clone(),
+                    .map(|d| {
+                        // Spec 1971: a dependency named with its source, when
+                        // two packages share its name and version, is that
+                        // source's package.
+                        if let Some(exact) = sourced_dependency(d, &doc.package, &lockfile) {
+                            return exact;
+                        }
+                        match d.find(" (") {
+                            Some(idx) => d[..idx].to_string(),
+                            None => d.clone(),
+                        }
                     })
                     .collect();
                 workspace_root_deps
@@ -3151,23 +3121,6 @@ source = "registry+https://example.com/index"
                 assert!(matches!(err, CargoError::LockfileUnsupportedVersion { version: actual, .. } if actual == version));
             }
         }
-    }
-
-    #[test]
-    fn source_classification() {
-        assert_eq!(classify_source(None), SourceKind::Workspace);
-        assert_eq!(
-            classify_source(Some("registry+https://x")),
-            SourceKind::Registry
-        );
-        assert_eq!(
-            classify_source(Some("git+https://github.com/x/y")),
-            SourceKind::Git
-        );
-        assert_eq!(
-            classify_source(Some("path+file:///absolute/path")),
-            SourceKind::Path
-        );
     }
 
     #[test]

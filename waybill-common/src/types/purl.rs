@@ -184,6 +184,20 @@ impl Purl {
     pub fn as_str(&self) -> &str {
         &self.canonical
     }
+
+    /// Spec 1971: a qualifier's value, decoded, or `None` when the URL has no
+    /// qualifier by that key.
+    pub fn qualifier(&self, key: &str) -> Option<String> {
+        let parsed: packageurl::PackageUrl = self.canonical.parse().ok()?;
+        parsed.qualifiers().get(key).map(|v| v.to_string())
+    }
+
+    /// Spec 1971: whether the URL carries any qualifier.
+    pub fn has_qualifiers(&self) -> bool {
+        self.canonical
+            .parse::<packageurl::PackageUrl>()
+            .is_ok_and(|p| !p.qualifiers().is_empty())
+    }
 }
 
 impl core::fmt::Display for Purl {
@@ -214,6 +228,24 @@ impl From<Purl> for String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spec 1971: a qualifier reads back decoded, and a missing one is `None`.
+    #[test]
+    fn s1971_qualifier_reads_back_decoded() {
+        let value = "git+https://example.invalid/waybill-fixture.git@0123456789abcdef0123456789abcdef01234567";
+        let p = Purl::from_parts("cargo", "waybill-fixture-fork", Some("0.1.0"), &[("vcs_url", value)]).unwrap();
+        assert_eq!(p.qualifier("vcs_url").as_deref(), Some(value));
+        assert_eq!(p.qualifier("repository_url"), None);
+        assert!(p.has_qualifiers());
+
+        let bare = Purl::new("pkg:cargo/waybill-fixture-dep@1.0.0").unwrap();
+        assert_eq!(bare.qualifier("vcs_url"), None);
+        assert!(!bare.has_qualifiers());
+
+        let binary = Purl::new("pkg:cargo/waybill-fixture-dep@1.0.0?source=crates.io").unwrap();
+        assert_eq!(binary.qualifier("source").as_deref(), Some("crates.io"));
+        assert!(binary.has_qualifiers());
+    }
 
     /// #1046 — `from_parts` encodes a `vcs_url` value the way the reference
     /// serializer does, and the value round-trips.

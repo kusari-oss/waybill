@@ -1224,7 +1224,31 @@ per-package checksums. Scanning does not require regenerating old lockfiles.
 Unknown format versions report the affected path and version.
 
 **PURL format:** `pkg:cargo/<name>@<version>`. No namespace (crates.io is
-flat).
+flat). The crate's recorded `source` decides the rest (spec 1971, #2013):
+
+| Source in `Cargo.lock` | Package URL |
+|---|---|
+| crates.io (`registry+https://github.com/rust-lang/crates.io-index`, or `sparse+https://index.crates.io/`) | `pkg:cargo/<name>@<version>` |
+| another `registry+` or `sparse+` index, or an unknown scheme | `pkg:cargo/<name>@<version>?repository_url=<index>` |
+| `git+<url>?rev=…#<commit>` (any query) | `pkg:cargo/<name>@<version>?vcs_url=git+<url>@<commit>`, plus a `vcs` reference with that value |
+| path or workspace (no source) | `pkg:cargo/<name>@<version>`, `waybill:source-type` `path` or `workspace` |
+
+A cargo-auditable binary's `crates.io` crate gets the bare URL (the
+lockfile's identity, nested under the binary in CycloneDX); `registry` (an
+alternate registry), `git` and `local` get `?source=<value>`.
+
+**crates.io facts, for crates.io crates only:** the crates.io `distribution`
+and `website` references, supplier `crates.io`, deps.dev and ClearlyDefined
+lookups, and authors from the local registry cache go only to a crate whose
+source is crates.io. A git, path, workspace or alternate-registry crate, or a
+binary's crate not from `crates.io`, gets none of them, whatever its manifest's
+`publish` says: a lookup by name would answer for another package (caliptra-sw's
+git crate `crypto` got crates.io's unrelated `crypto`'s licence), and the page
+would be a 404 (64 of caliptra-sw's 66 workspace crates). Such a crate carries
+C191 `not-queried:source-not-indexed` when deps.dev ran online. Two crates of one
+name and version from different sources are two components. A matcher that
+ignores qualifiers still matches a git crate by its name (measured, OSV API and
+osv-scanner 2.7.1).
 
 **Evidence:** `PackageDatabase` for lockfile entries; `FilePathPattern`
 for `.crate` files in `~/.cargo/registry/cache`.
@@ -1242,10 +1266,10 @@ keeps its fields and gains the archive's path, SHA-512 and licence. A
 **Dep graph:** full tree. Cargo.lock's `[[package]].dependencies` array
 encodes every edge.
 
-**Hashes:** `Cargo.lock` `[[package]].checksum` (SHA-256) flows through to
-CycloneDX `components[].hashes[]`.
+**Hashes:** `Cargo.lock` `[[package]].checksum` (SHA-256), from any registry,
+flows through to CycloneDX `components[].hashes[]`.
 
-**Enrichment:**
+**Enrichment** (crates.io crates only):
 - deps.dev: fetches declared licenses and VCS URLs. Without deps.dev,
   cargo license coverage drops to zero (crates.io doesn't publish licenses
   into `Cargo.lock`, only into `Cargo.toml`).

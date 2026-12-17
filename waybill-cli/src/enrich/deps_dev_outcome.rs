@@ -29,6 +29,11 @@ pub(crate) enum Outcome {
     TransportFailure,
     /// No request was sent: the version is empty or a placeholder.
     IncompleteCoordinate,
+    /// Spec 1971: no request was sent because the component's recorded source
+    /// is not the registry deps.dev indexes (a git, path, workspace or
+    /// alternate-registry crate, or a binary crate not from `crates.io`), so a
+    /// name lookup would answer for another package.
+    SourceNotIndexed,
 }
 
 impl Outcome {
@@ -38,6 +43,7 @@ impl Outcome {
             Self::DeclinedInvalidLicense => "declined-invalid-license",
             Self::TransportFailure => "transport-failure",
             Self::IncompleteCoordinate => "not-queried:incomplete-coordinate",
+            Self::SourceNotIndexed => "not-queried:source-not-indexed",
         }
     }
 }

@@ -18,12 +18,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/waybill-fixture-twin/1.0.0"
-        }
-      ],
       "name": "waybill-fixture-twin",
       "properties": [
         {
@@ -52,9 +46,6 @@
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-twin@1.0.0",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "1.0.0"
     },

@@ -438,7 +438,7 @@ fn expected_modules() -> BTreeSet<String> {
         "pkg:golang/example.test/waybill-fixture-goa@v1.0.0",
         "pkg:golang/example.test/waybill-fixture-gob@v0.2.0",
         "pkg:golang/stdlib@v1.22.1",
-        "pkg:cargo/waybill-fixture-cratea@0.5.0?source=crates.io",
+        "pkg:cargo/waybill-fixture-cratea@0.5.0",
     ]
     .into_iter()
     .map(str::to_string)
@@ -464,7 +464,7 @@ fn us1_modules_compiled_into_present_outputs_are_the_members_dependencies() {
         (app.clone(), "pkg:golang/example.test/waybill-fixture-goa@v1.0.0".to_string()),
         (app.clone(), "pkg:golang/example.test/waybill-fixture-gob@v0.2.0".to_string()),
         (app, "pkg:golang/stdlib@v1.22.1".to_string()),
-        (tool, "pkg:cargo/waybill-fixture-cratea@0.5.0?source=crates.io".to_string()),
+        (tool, "pkg:cargo/waybill-fixture-cratea@0.5.0".to_string()),
     ]
     .into_iter()
     .collect();

@@ -1,0 +1,1260 @@
+{
+  "base": "5db72c430",
+  "tree": "chipsalliance/caliptra-sw caliptra-1.x 8a529ebc85635c440c617d2bdcf4b31d4f5c8eb7",
+  "components": [
+    {
+      "name": "caliptra-api",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-api-test-bin",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-api-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-auth-man-gen",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-auth-man-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-auth-manifest-app",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-bitstream-downloader",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-infra.git@9990da485779aa6bc5af14ea547db5c0ac8eebeb"
+    },
+    {
+      "name": "caliptra-builder",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-cfi-derive",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-cfi.git@72c75dc70cde4120a9ce149d4f5cb21621399958"
+    },
+    {
+      "name": "caliptra-cfi-derive-git",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-cfi.git@a98e499d279e81ae85881991b1e9eee354151189"
+    },
+    {
+      "name": "caliptra-cfi-lib",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-cfi.git@72c75dc70cde4120a9ce149d4f5cb21621399958"
+    },
+    {
+      "name": "caliptra-cfi-lib-git",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-cfi.git@a98e499d279e81ae85881991b1e9eee354151189"
+    },
+    {
+      "name": "caliptra-coverage",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-cpu",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-dpe",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@5a00caea4558def0902272b4869d9ea9dc56dc92"
+    },
+    {
+      "name": "caliptra-dpe-crypto",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@5a00caea4558def0902272b4869d9ea9dc56dc92"
+    },
+    {
+      "name": "caliptra-dpe-platform",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@5a00caea4558def0902272b4869d9ea9dc56dc92"
+    },
+    {
+      "name": "caliptra-dpe-response-buffer",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@5a00caea4558def0902272b4869d9ea9dc56dc92"
+    },
+    {
+      "name": "caliptra-drivers",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-drivers-fuzz",
+      "version": "0.0.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-drivers-test-bin",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu-bus",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu-cpu",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu-crypto",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu-derive",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu-periph",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-emu-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-error",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-file-header-fix",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-fmc",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-fpga-boss",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-gen-linker-scripts",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-hw-model",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-hw-model-c-binding",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-hw-model-test-fw",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-hw-model-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-app",
+      "version": "0.5.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-crypto",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-elf",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-fake-keys",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-gen",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-serde",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-verify",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-image-verify-fuzz",
+      "version": "0.0.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-kat",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-lms-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-mldsa",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-ocp-eat",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-sw.git@738094cfd1269fd945d55d157cb56b26f79ed92f"
+    },
+    {
+      "name": "caliptra-registers",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-registers-1_0",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-registers-latest",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-rom",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-rom-test-fmc",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-rom-test-rt",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-runtime",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-runtime-test-bin",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-shake",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-size-history",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-systemrdl",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-test",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-test-harness",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-test-harness-types",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-verilated",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-x509",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-x509-fuzz",
+      "version": "0.0.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra-zeros",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra_common",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "caliptra_registers_generator",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "compliance-test",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "crypto",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@e63241cebad7c96ff954ec7d33207fc96b3323ef"
+    },
+    {
+      "name": "dpe",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@e63241cebad7c96ff954ec7d33207fc96b3323ef"
+    },
+    {
+      "name": "example",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "openssl",
+      "version": "0.10.72",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/clundin25/rust-openssl.git@4ada1c1d7c264e052e7bb71ecddbd196a5c2a0c7"
+    },
+    {
+      "name": "openssl-macros",
+      "version": "0.1.1",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/clundin25/rust-openssl.git@4ada1c1d7c264e052e7bb71ecddbd196a5c2a0c7"
+    },
+    {
+      "name": "openssl-sys",
+      "version": "0.9.108",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/clundin25/rust-openssl.git@4ada1c1d7c264e052e7bb71ecddbd196a5c2a0c7"
+    },
+    {
+      "name": "platform",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/chipsalliance/caliptra-dpe.git@e63241cebad7c96ff954ec7d33207fc96b3323ef"
+    },
+    {
+      "name": "test-matrix",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "ufmt",
+      "version": "0.2.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/korran/ufmt.git@1d0743c1ffffc68bc05ca8eeb81c166192863f33"
+    },
+    {
+      "name": "ufmt-macros",
+      "version": "0.3.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/korran/ufmt.git@1d0743c1ffffc68bc05ca8eeb81c166192863f33"
+    },
+    {
+      "name": "ufmt-write",
+      "version": "0.1.0",
+      "source_type": "git",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed",
+      "vcs_url": "git+https://github.com/korran/ufmt.git@1d0743c1ffffc68bc05ca8eeb81c166192863f33"
+    },
+    {
+      "name": "ureg",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "ureg-codegen",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "ureg-schema",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "ureg-systemrdl",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "vector_gen",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    },
+    {
+      "name": "xtask",
+      "version": "0.1.0",
+      "source_type": "workspace",
+      "absent": [
+        "distribution",
+        "website",
+        "supplier",
+        "licence",
+        "documentation",
+        "waybill:deps-dev-match"
+      ],
+      "c191": "not-queried:source-not-indexed"
+    }
+  ],
+  "unchanged": "the 550 crates.io crates: every field as at main",
+  "edges": "the same count as at main; edges to a git crate name its qualified URL",
+  "deps_dev_attempted": 642
+}

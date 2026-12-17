@@ -90,6 +90,9 @@ pub fn cd_coord_for(component: &ResolvedComponent) -> Option<CdCoord> {
             name: component.name.clone(),
             revision: component.version.clone(),
         }),
+        // Spec 1971 (#2013): the coordinate names crates.io, so only a
+        // crates.io crate has one.
+        "cargo" if !crate::scan_fs::package_db::cargo::from_crates_io(&component.purl, component.source_type.as_deref()) => None,
         "cargo" => Some(CdCoord {
             cd_type: "crate".to_string(),
             provider: "cratesio".to_string(),
@@ -294,6 +297,23 @@ mod tests {
         assert_eq!(coord.cd_type, "crate");
         assert_eq!(coord.provider, "cratesio");
         assert_eq!(coord.url_path(), "crate/cratesio/-/serde/1.0.197");
+    }
+
+    /// Spec 1971 (#2013): a cargo crate not from crates.io has no
+    /// ClearlyDefined coordinate, which names crates.io.
+    #[test]
+    fn s1971_no_coordinate_for_a_non_crates_io_crate() {
+        for purl in [
+            "pkg:cargo/waybill-fixture-fork@1.0.0?vcs_url=git+https://example.invalid/fork.git%40abc",
+            "pkg:cargo/waybill-fixture-dep@1.0.0?repository_url=https://example.invalid/index",
+            "pkg:cargo/waybill-fixture-local@1.0.0?source=local",
+        ] {
+            assert!(cd_coord_for(&make_component(purl)).is_none(), "{purl}");
+        }
+        let mut workspace = make_component("pkg:cargo/waybill-fixture-ws@1.0.0");
+        workspace.source_type = Some("workspace".into());
+        assert!(cd_coord_for(&workspace).is_none());
+        assert!(cd_coord_for(&make_component("pkg:cargo/waybill-fixture-dep@1.0.0")).is_some(), "control");
     }
 
     #[test]

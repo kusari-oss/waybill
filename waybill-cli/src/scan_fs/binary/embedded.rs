@@ -411,8 +411,8 @@ mod tests {
         assert_eq!(
             purls(&c),
             vec![
-                "pkg:cargo/waybill-fixture-build@2.0.0?source=crates.io",
-                "pkg:cargo/waybill-fixture-dep@0.5.0?source=crates.io",
+                "pkg:cargo/waybill-fixture-build@2.0.0",
+                "pkg:cargo/waybill-fixture-dep@0.5.0",
             ],
             "the root crate is the program itself, not one of its dependencies"
         );

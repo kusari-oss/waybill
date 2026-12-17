@@ -1002,18 +1002,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:globset:globset:0.4.15:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/globset/0.4.15",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "globset",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.4.15"
     },
     {
@@ -1073,18 +1067,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep-cli:grep-cli:0.1.11:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep-cli/0.1.11",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-cli",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.11"
     },
     {
@@ -1144,18 +1132,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep-matcher:grep-matcher:0.1.7:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep-matcher/0.1.7",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-matcher",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.7"
     },
     {
@@ -1215,18 +1197,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep-pcre2:grep-pcre2:0.1.8:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep-pcre2/0.1.8",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-pcre2",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.8"
     },
     {
@@ -1286,18 +1262,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep-printer:grep-printer:0.2.2:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep-printer/0.2.2",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-printer",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.2.2"
     },
     {
@@ -1357,18 +1327,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep-regex:grep-regex:0.1.13:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep-regex/0.1.13",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-regex",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.13"
     },
     {
@@ -1428,18 +1392,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep-searcher:grep-searcher:0.1.14:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep-searcher/0.1.14",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-searcher",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.14"
     },
     {
@@ -1499,18 +1457,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:grep:grep:0.3.2:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/grep/0.3.2",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.3.2"
     },
     {
@@ -1570,18 +1522,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:ignore:ignore:0.4.23:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/ignore/0.4.23",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "ignore",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.4.23"
     },
     {
@@ -2843,18 +2789,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:ripgrep:ripgrep:14.1.1:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/ripgrep/14.1.1",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "ripgrep",
-      "supplier": "Organization: crates.io",
       "versionInfo": "14.1.1"
     },
     {
