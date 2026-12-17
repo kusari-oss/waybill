@@ -15,7 +15,9 @@
     - `haskell-flake`: a `.cabal` project beside its `flake.lock` (today's case, the control);
     - `two-projects-flake`: a crate and an npm package in one directory with a `flake.lock`;
     - `two-locks`: `a/flake.lock` and `b/flake.lock`, each with a node `utils` whose input `nixpkgs` is pinned to a different revision in each lock;
-    - `one-lock-two-repos`: one lock pinning `flake-compat` from two owners under node names `flake-compat` and `flake-compat_2`, each taken by a different node;
+    - `one-lock-two-revisions`: one lock pinning two revisions of one repository under node names `nixpkgs` and `nixpkgs_2`, each taken by a different node (US2 scenario 2);
+    - `one-lock-two-repos`: one lock pinning `flake-compat` from two owners under node names `flake-compat` and `flake-compat_2`, each taken by a different node (US2 scenario 4, slacklinker's shape);
+    - `flake-in-submodule`: a git submodule (built with the git submodule suite's helper) whose directory holds a `flake.lock` and no main module;
     - `lone-flake`: `infra/flake.lock`, no project anywhere;
     - `flake-under-project`: a crate in `a/` with `a/nix/flake.lock`;
     - `flake-above-project`: a root `flake.lock` with one crate in `pkgs/a/`;
@@ -45,22 +47,25 @@
 
 **Goal**: FR-001, FR-002, FR-005, FR-008. **Independent test**: in `crate-flake` and `go-flake`, the project depends on its flake's root inputs, with build scope.
 
-- [ ] T005 [US1] `declared_attach.rs`: add `OwnerIndex::flake_owners(&self, rel_file: &Path) -> FlakeOwners`, where `enum FlakeOwners<'a> { Projects(Vec<&'a str>), Subject }`.
+- [ ] T005 [US1] `declared_attach.rs`:
+  - the index's candidates hold `Purl` (parse a submodule's package URL once; skip an unparsable one with a DEBUG line); `owner_of` and `enclosing` keep returning `&str` through `as_str`;
+  - add `OwnerIndex::flake_owners(&self, rel_file: &Path) -> FlakeOwners<'_>`, where `enum FlakeOwners<'a> { Projects(Vec<&'a Purl>), Subject }`.
   - It walks up from the file's directory to the root.
   - At the first directory with any candidate, it returns every candidate ranked below `RANK_SUBMODULE`, or the submodule if that is all there is.
   - Unit tests: two main modules in one directory both returned; a submodule-only directory; walking up past an empty directory; nothing up to the root gives `Subject`; a CMake project counts; `/r/foo` does not contain `/r/foobar`.
 - [ ] T006 [US1] `waybill-cli/src/scan_fs/package_db/nix/mod.rs`:
-  - `attach_inputs_to_projects(components, relationships, index, scan_root) -> BTreeSet<String>`, returning the flake root anchors: for each root input (`ROOT_INPUT_KEY`), owners from `index.flake_owners(lock path)`; an edge from each owner except the input itself, else the input's package URL into the anchors;
+  - `attach_inputs_to_projects(components, relationships, scan_root, mode, submodule_dirs) -> Vec<Purl>`, returning the flake root anchors (sorted by `as_str`, de-duplicated). With no root input, it returns before building an `OwnerIndex`. For each root input (`ROOT_INPUT_KEY`), the owners come from `index.flake_owners(lock path)`: an edge from each owner except the input itself, else the input's `Purl` into the anchors;
   - remove `owners_of` and the source-type filter;
   - update the module tests (around `:700`–`:900`). The `rc` helper gains the main-module role. `a_project_above_the_flake_does_not_own_it` becomes `a_project_above_the_flake_owns_it_when_nothing_nearer_does`, and `with_no_project_beside_the_flake_only_an_unambiguous_nearest_one_owns_it` becomes "a project below does not own it; the subject does". The other tests keep their assertions.
 - [ ] T007 [US1] `waybill-cli/src/scan_fs/component_passes.rs`:
-  - `ComponentPassState.flake_root_anchors: BTreeSet<String>` and a `FlakeRootAnchors` resource;
+  - `ComponentPassState.flake_root_anchors: Vec<Purl>` and a `FlakeRootAnchors` resource;
   - `NIX_FLAKE_INPUTS` keeps its place, reads `Components, Relationships, SubmoduleDirs, Root, ScanMode`, builds an `OwnerIndex`, and writes `Relationships, FlakeRootAnchors`;
-  - `root_anchors` reads `FlakeRootAnchors` and adds them to `anchors` and to `non_runtime_root_anchors`;
+  - `root_anchors` reads `FlakeRootAnchors`, converts each with `as_str().to_string()`, and adds them to `anchors` and to `non_runtime_root_anchors`;
+  - search `pass:cmake-search-pair` and `pass:cmake-mark-vendored` for any write to a main module or its source paths. Record the result in plan.md (US1). If either writes one, build the flake index in `pass:owner-edges` instead and move the flake attachment there;
   - update `tests/cataloger_reachability.rs` if it names the old call shape.
-- [ ] T008 [US1] In `file_owners.rs`, assert, in all three formats:
+- [ ] T008 [US1] In `file_owners.rs`, assert in all three formats, including build scope (FR-008) for both a project's edge and the subject's anchor: CycloneDX's non-runtime scope, SPDX 2.3 `BUILD_DEPENDENCY_OF`, SPDX 3's build-scoped relationship. Cover:
   - **scenarios 1–4:** `crate-flake` (only `tools/a`'s crate owns it), `go-flake`, `haskell-flake` (unchanged from its baseline), and `two-projects-flake` (both own it);
-  - **the edge cases:** `lone-flake` (the subject depends on each root input; SPDX 2.3 `BUILD_DEPENDENCY_OF`; every flake component reachable), `flake-under-project` (`a/`'s crate owns it), `flake-above-project` (the subject owns it, not `pkgs/a`).
+  - **the edge cases:** `lone-flake` (the subject depends on each root input; every flake component reachable), `flake-under-project` (`a/`'s crate owns it), `flake-above-project` (the subject owns it, not `pkgs/a`), `flake-in-submodule` (the submodule owns it).
 
 ## Phase 4: User Story 2, a flake's edges land on the revision its lock pins (P1)
 
@@ -68,7 +73,7 @@
 
 - [ ] T009 [P] [US2] `nix/mod.rs::emit_for_lockfile`: `depends` holds `identify(target).purl.as_str()`. Unit test: a lock with two same-named repositories, where each referencing node's `depends` names its own package URL.
 - [ ] T010 [US2] In `file_owners.rs`, assert:
-  - US2 scenarios 1–3 (`two-locks`, `one-lock-two-repos`, the `follows` in `crate-flake`). Port `flake_edges.py`'s comparison to Rust: each lock's graph with `follows` resolved, against the document's `dependencies`;
+  - US2 scenarios 1–4 (`two-locks`, `one-lock-two-revisions`, the `follows` in `crate-flake`, `one-lock-two-repos`). Port `flake_edges.py`'s comparison to Rust: each lock's graph with `follows` resolved, against the document's `dependencies`;
   - right = all, wrong = 0, missing = 0.
 
 ## Phase 5: User Story 3, every requirements file the scan reads is connected (P2)
@@ -98,7 +103,7 @@
   - regenerate its `flake-unreferenced` and `projects` baselines in T016.
 - [ ] T015 Write the docs:
   - `docs/ecosystems.md`: who owns a `flake.lock`, and exact flake edges;
-  - `docs/reference/sbom-format-mapping.md`: C45's note on flake inputs, if it describes their owner;
+  - `docs/reference/sbom-format-mapping.md`: amend C45's sentence that `reachable-only-through-unemitted-package` covers a flake input its lock references. After this spec, every flake's root inputs are reached, so the label applies only to a node referenced solely by unreachable nodes (research R6);
   - `CHANGELOG.md` `[Unreleased]`;
   - CLAUDE.md "Recent Changes".
 - [ ] T016 Regenerate every committed baseline. Run each suite's `WAYBILL_UPDATE_*`, listed by `git grep -h -o 'WAYBILL_UPDATE_[A-Z0-9_]*' waybill-cli/tests | sort -u`, with `${=ENVS}` in zsh. Exclude the frozen C249 baseline's variable.
