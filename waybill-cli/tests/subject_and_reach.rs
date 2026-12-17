@@ -497,3 +497,236 @@ fn cdx_reach_and_reasons(cdx: &Value) -> BTreeMap<String, (bool, Option<String>)
         .collect()
 }
 
+
+/// FR-005: every CycloneDX `dependencies` reference names a component the
+/// document contains (the subject included).
+fn assert_refs_resolve(cdx: &Value, label: &str) {
+    let mut have: BTreeSet<String> = cdx_components(cdx)
+        .into_iter()
+        .filter_map(|c| c["bom-ref"].as_str().map(str::to_string))
+        .collect();
+    have.insert(cdx["metadata"]["component"]["bom-ref"].as_str().unwrap().to_string());
+    for d in cdx["dependencies"].as_array().into_iter().flatten() {
+        let refs = std::iter::once(&d["ref"]).chain(d["dependsOn"].as_array().into_iter().flatten());
+        for r in refs.filter_map(Value::as_str) {
+            assert!(have.contains(r), "{label}: dependencies names {r}, which no component carries");
+        }
+    }
+}
+
+fn subject_purl(run: &Run) -> String {
+    run.cdx()["metadata"]["component"]["purl"].as_str().unwrap().to_string()
+}
+
+// ---------------------------------------------------------------------
+// User Story 1: a directory is not one of its JARs (#2022)
+// ---------------------------------------------------------------------
+
+const CLI: &str = "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0";
+const TOOL: &str = "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0";
+
+#[test]
+fn us1_a_directory_of_applications_is_not_one_of_its_jars() {
+    let (run, _) = run_case("cellar", "none");
+    assert_eq!(subject_purl(&run), "pkg:generic/waybill-fixture-root@0.0.0");
+    let maven = maven_components(run.cdx());
+    assert!(maven.contains(CLI) && maven.contains(TOOL), "{maven:?}");
+}
+
+#[test]
+fn us1_the_roots_own_target_jar_is_the_subject() {
+    let (run, _) = run_case("root-target", "none");
+    assert_eq!(subject_purl(&run), "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0");
+    assert!(maven_components(run.cdx()).is_empty(), "the subject is not also a component");
+}
+
+#[test]
+fn us1_a_target_name_match_is_the_subject_and_a_second_stays_a_component() {
+    let (run, _) = run_case("target-name", "none");
+    let first = "pkg:maven/dev.waybill.fixture/waybill-fixture-root@1.0";
+    let second = "pkg:maven/dev.waybill.other/waybill-fixture-root@2.0";
+    let subject = subject_purl(&run);
+    assert!(subject == first || subject == second, "{subject}");
+    let other = if subject == first { second } else { first };
+    let maven = maven_components(run.cdx());
+    assert!(maven.contains(other) && !maven.contains(&subject), "{maven:?}");
+}
+
+#[test]
+fn us1_a_nested_projects_target_jar_is_a_component() {
+    let (run, _) = run_case("nested-target", "none");
+    assert_eq!(subject_purl(&run), "pkg:generic/waybill-fixture-root@0.0.0");
+    assert!(maven_components(run.cdx()).contains("pkg:maven/dev.waybill.fixture/waybill-fixture-sub@1.0"));
+}
+
+#[test]
+fn us1_an_image_keeps_its_jars_and_stays_the_subject() {
+    for (case, want) in [("image-one-jar", vec![CLI]), ("image-two-jars", vec![CLI, TOOL])] {
+        let (run, _) = run_case(case, "none");
+        assert_eq!(subject_purl(&run), "pkg:generic/waybill-perf:latest@0.0.0", "{case}");
+        let maven = maven_components(run.cdx());
+        for p in want {
+            assert!(maven.contains(p), "{case}: {p} missing from {maven:?}");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// User Story 2: one subject in every format (#1980)
+// ---------------------------------------------------------------------
+
+#[test]
+fn us2_one_subject_in_every_format() {
+    let (run, _) = run_case("root-target", "none");
+    let purl = "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0";
+    let cdx = run.cdx();
+    assert_eq!(cdx["metadata"]["component"]["bom-ref"], purl);
+    assert!(
+        cdx["dependencies"].as_array().unwrap().iter().any(|d| d["ref"] == purl),
+        "the root's dependencies entry uses the subject's reference"
+    );
+    let spdx = run.spdx23();
+    let described = spdx["documentDescribes"][0].as_str().unwrap();
+    let pkg = spdx["packages"].as_array().unwrap().iter().find(|p| p["SPDXID"] == described).unwrap();
+    assert!(
+        pkg["externalRefs"].as_array().unwrap().iter().any(|r| r["referenceLocator"] == purl),
+        "SPDX 2.3 describes {pkg}"
+    );
+    let spdx3 = run.spdx3();
+    let graph = spdx3["@graph"].as_array().unwrap();
+    let doc = graph.iter().find(|e| e["type"] == "SpdxDocument").unwrap();
+    let root = doc["rootElement"][0].as_str().unwrap();
+    let root_pkg = graph.iter().find(|e| e["spdxId"] == root).unwrap();
+    assert_eq!(root_pkg["software_packageUrl"], purl);
+}
+
+#[test]
+fn us2_every_dependencies_reference_resolves() {
+    for (case, variants) in CASES {
+        for v in *variants {
+            let (run, _) = run_case(case, v);
+            assert_refs_resolve(run.cdx(), &format!("{case}/{v}"));
+        }
+    }
+}
+
+const CASES: &[(&str, &[&str])] = &[
+    ("cellar", &["none"]),
+    ("root-target", &["none"]),
+    ("target-name", &["none"]),
+    ("nested-target", &["none"]),
+    ("image-one-jar", &["none"]),
+    ("image-two-jars", &["none"]),
+    ("projects", &["none", "root-name", "root-purl"]),
+    ("lockfile-only", &["none", "root-name"]),
+    ("lone-module-no-deps", &["none", "root-name"]),
+    ("flake-unreferenced", &["none"]),
+    ("go-indirect", &["none", "root-name"]),
+];
+
+// ---------------------------------------------------------------------
+// User Story 3: naming the root changes nothing (#2014)
+// ---------------------------------------------------------------------
+
+/// FR-007: the same reachability and reasons for every component both
+/// documents list (with `--root-purl` the crate is the root, not a
+/// component).
+fn assert_same_reach(case: &str, a: &str, b: &str) {
+    let (ra, _) = run_case(case, a);
+    let (rb, _) = run_case(case, b);
+    let ma = cdx_reach_and_reasons(ra.cdx());
+    let mb = cdx_reach_and_reasons(rb.cdx());
+    for (k, va) in &ma {
+        if let Some(vb) = mb.get(k) {
+            assert_eq!(va, vb, "{case}: {k} differs between {a} (left) and {b} (right)");
+        }
+    }
+}
+
+#[test]
+fn us3_naming_the_root_changes_nothing() {
+    assert_same_reach("projects", "none", "root-name");
+    assert_same_reach("projects", "none", "root-purl");
+    assert_same_reach("lockfile-only", "none", "root-name");
+    assert_same_reach("lone-module-no-deps", "none", "root-name");
+    assert_same_reach("go-indirect", "none", "root-name");
+}
+
+/// FR-006: in a scan with projects, what no project reaches is not tied to
+/// the root, and each one is explained.
+#[test]
+fn us3_a_stray_component_is_unreachable_with_a_reason() {
+    for (case, v) in [("projects", "none"), ("lone-module-no-deps", "none")] {
+        let (run, _) = run_case(case, v);
+        let reach = cdx_reach_and_reasons(run.cdx());
+        let stray: Vec<_> = reach.iter().filter(|(_, (r, _))| !r).collect();
+        assert!(!stray.is_empty(), "{case}: nothing stray");
+        for (k, (_, reason)) in stray {
+            assert!(reason.is_some(), "{case}: {k} is unreachable with no reason");
+        }
+    }
+}
+
+/// FR-006a: with no project, or in an image, the root reaches every
+/// graph-top, named or not.
+#[test]
+fn us3_without_a_project_the_root_reaches_every_graph_top() {
+    for (case, v) in [("lockfile-only", "none"), ("lockfile-only", "root-name"), ("image-one-jar", "none")] {
+        let (run, _) = run_case(case, v);
+        for (k, (reached, _)) in cdx_reach_and_reasons(run.cdx()) {
+            assert!(reached, "{case}/{v}: {k} is unreachable");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// User Story 4: reasons say why
+// ---------------------------------------------------------------------
+
+fn reason_of(run: &Run, purl: &str) -> Option<String> {
+    cdx_reach_and_reasons(run.cdx()).get(purl).and_then(|(_, r)| r.clone())
+}
+
+fn flake(repo: &str, rev: &str) -> String {
+    format!("pkg:github/waybill-fixture/{repo}@{rev}")
+}
+
+/// FR-010: a referenced flake input is reached only through the flake.
+#[test]
+fn us4_a_referenced_flake_input_is_reached_only_through_the_flake() {
+    for v in ["none", "root-name"] {
+        let (run, _) = run_case("projects", v);
+        for (repo, rev) in [("nixpkgs", REV_A), ("utils", REV_B), ("systems", REV_C)] {
+            assert_eq!(
+                reason_of(&run, &flake(repo, rev)).as_deref(),
+                Some("reachable-only-through-unemitted-package"),
+                "{v}: {repo}"
+            );
+        }
+    }
+}
+
+/// FR-010: only a node nothing references is `unreferenced-lock-node`.
+#[test]
+fn us4_an_unreferenced_flake_node_keeps_its_label() {
+    let (run, _) = run_case("flake-unreferenced", "none");
+    assert_eq!(reason_of(&run, &flake("orphan", REV_A)).as_deref(), Some("unreferenced-lock-node"));
+    assert_eq!(
+        reason_of(&run, &flake("nixpkgs", REV_A)).as_deref(),
+        Some("reachable-only-through-unemitted-package")
+    );
+}
+
+/// FR-011: a `go.mod`'s `// indirect` requirement is not a stale `go.sum`
+/// entry because another module requires another version.
+#[test]
+fn us4_an_indirect_requirement_is_not_a_stale_go_sum_entry() {
+    for v in ["none", "root-name"] {
+        let (run, _) = run_case("go-indirect", v);
+        assert_eq!(
+            reason_of(&run, "pkg:golang/golang.org/x/text@v0.3.0").as_deref(),
+            Some("unresolved-indirect-require"),
+            "{v}"
+        );
+    }
+}

@@ -553,7 +553,7 @@
         },
         {
           "name": "waybill:orphan-reason",
-          "value": "unreferenced-lock-node"
+          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:source-url",
@@ -889,6 +889,10 @@
         {
           "name": "waybill:sbom-tier",
           "value": "source"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
         },
         {
           "name": "waybill:pants-resolve",

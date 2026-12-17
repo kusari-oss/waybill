@@ -792,7 +792,6 @@ impl CycloneDxBuilder {
         let effective_components: &[ResolvedComponent] = document_graph.effective(components);
         let retained_main_module_purls: Vec<String> = document_graph.retained_main_module_purls.clone();
         let target_ref: String = document_graph.target_ref.clone();
-        let m158_workspace_peer_edges: &[Relationship] = &document_graph.workspace_peer_edges;
         let graph_completeness = document_graph.completeness.clone();
 
         // FR-013 tracing log line (research §R8). Grep-friendly for
@@ -1004,7 +1003,7 @@ impl CycloneDxBuilder {
             Some(crate::generate::graph_completeness::anchor_resolve_components(
                 &crate::generate::graph_completeness::anchor_retained_mainmod_edges(
                     relationships,
-                    &retained_main_module_purls,
+                    &document_graph.root_main_modules,
                     document_graph.subject_alias.as_deref(),
                     &target_ref,
                 ),
@@ -1014,27 +1013,8 @@ impl CycloneDxBuilder {
         let effective_relationships_base: &[Relationship] = filtered_relationships_owned
             .as_deref()
             .unwrap_or(relationships);
-        // Milestone 158 US1 — append the workspace-peer synthetic
-        // edges computed above so `build_dependencies` naturally
-        // emits root → each-loser edges in the CDX `dependencies[]`
-        // output. Reuses the same edge set the graph-completeness
-        // BFS was run against for internal consistency.
-        let effective_relationships_owned: Option<Vec<Relationship>> =
-            if !m158_workspace_peer_edges.is_empty() {
-                Some(
-                    effective_relationships_base
-                        .iter()
-                        .cloned()
-                        .chain(m158_workspace_peer_edges.iter().cloned())
-                        .collect(),
-                )
-            } else {
-                None
-            };
-        let effective_relationships: &[Relationship] = effective_relationships_owned
-            .as_deref()
-            .unwrap_or(effective_relationships_base);
-        let deps = build_dependencies(effective_components, effective_relationships, &target_ref, self.cross_ecosystem_edges_report.as_ref(), Some(&bom_refs), &root_anchors);
+        let effective_relationships: &[Relationship] = effective_relationships_base;
+        let deps = build_dependencies(effective_components, effective_relationships, &target_ref, self.cross_ecosystem_edges_report.as_ref(), Some(&bom_refs), &root_anchors, document_graph.attaches_graph_tops);
         // m1068 (#1039): the scan's VEX, against this document's `bom-ref`s.
         let mut vex_refs = super::vex::BomRefIndex::new(
             metadata

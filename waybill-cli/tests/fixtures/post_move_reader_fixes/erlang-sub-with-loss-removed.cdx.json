@@ -225,10 +225,6 @@
           "value": "app-src"
         },
         {
-          "name": "waybill:unresolved-declared-dep",
-          "value": "[\"kernel\",\"stdlib\"]"
-        },
-        {
           "name": "waybill:unresolved-reason",
           "value": "no matching entry in rebar.lock"
         }
@@ -299,7 +295,7 @@
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
-        "value": "2"
+        "value": "0"
       }
     ],
     "supplier": {

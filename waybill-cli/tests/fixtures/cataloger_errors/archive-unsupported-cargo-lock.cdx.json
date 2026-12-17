@@ -163,6 +163,10 @@
           "value": "archive"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-archive"
+        },
+        {
           "name": "waybill:version-absence",
           "value": "by-construction"
         }
@@ -353,7 +357,6 @@
     {
       "dependsOn": [
         "pkg:cargo/waybill-fixture-app@0.1.0",
-        "pkg:generic/waybill-fixture-inner.tar?file-sha256=a360331f44aa91fa342ad5344d254e7931ebd5b0d579ec2a7795d71c6b445e59",
         "pkg:npm/waybill-fixture-web@1.0.0"
       ],
       "ref": "waybill-fixture-root@0.0.0"
@@ -434,7 +437,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic"
       },
       {
         "name": "waybill:workspaces-detected",

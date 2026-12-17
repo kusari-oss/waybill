@@ -228,11 +228,10 @@
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
       "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-RHHNV5RIU7ONBJSW",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-CSKPXR3OBUCLFRAN",
       "to": [
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4FPLTV3YC74UYT3O",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6NCARYNFNTMCMKFU",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EZX25FVD7WVB55ZM"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6NCARYNFNTMCMKFU"
       ],
       "type": "Relationship"
     },

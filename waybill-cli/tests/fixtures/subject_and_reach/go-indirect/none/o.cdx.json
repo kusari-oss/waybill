@@ -307,6 +307,10 @@
           "value": "go-sum-fallback"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "unresolved-indirect-require"
+        },
+        {
           "name": "waybill:resolver-step",
           "value": "go-sum-fallback"
         },
@@ -440,8 +444,7 @@
     {
       "dependsOn": [
         "pkg:golang/example.com/waybill-fixture-a@v0.0.0-unknown",
-        "pkg:golang/example.com/waybill-fixture-b@v0.0.0-unknown",
-        "pkg:golang/golang.org/x/text@v0.3.0"
+        "pkg:golang/example.com/waybill-fixture-b@v0.0.0-unknown"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -522,7 +525,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "go-transitive-coverage-degraded: 3 transitive edge(s) not populated"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; go-transitive-coverage-degraded: 3 transitive edge(s) not populated"
       },
       {
         "name": "waybill:workspaces-detected",

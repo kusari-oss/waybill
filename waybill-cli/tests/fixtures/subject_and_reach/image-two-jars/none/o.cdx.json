@@ -118,8 +118,114 @@
       "type": "file"
     },
     {
-      "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0",
-      "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+      "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-cli:1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/app/waybill-fixture-cli-1.0.jar"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c"
+        }
+      ],
+      "name": "waybill-fixture-cli",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:dev.waybill.fixture:waybill-fixture-cli:1.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:fixture:waybill-fixture-cli:1.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-cli:waybill-fixture-cli:1.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/app/waybill-fixture-cli-1.0.jar\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:layer-digest",
+          "value": "sha256:14dc1e69756b21e8b6a0a4443bd8c4e990b4b522d16cf3fe6d13fd41bbb30bee"
+        }
+      ],
+      "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+      "supplier": {
+        "name": "dev.waybill.fixture"
+      },
+      "type": "library",
+      "version": "1.0"
+    },
+    {
+      "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0",
+      "components": [
+        {
+          "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0#pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0",
+          "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*",
+          "evidence": {
+            "identity": [
+              {
+                "confidence": 0.85,
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "manifest-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "opt/app/waybill-fixture-tool-2.0.jar"
+              }
+            ]
+          },
+          "name": "waybill-fixture-vendored",
+          "properties": [
+            {
+              "name": "waybill:cpe-candidates",
+              "value": "[\"cpe:2.3:a:dev.waybill.fixture:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:fixture:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-vendored:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*\"]"
+            },
+            {
+              "name": "waybill:source-files",
+              "value": "[\"opt/app/waybill-fixture-tool-2.0.jar\"]"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:layer-digest",
+              "value": "sha256:14dc1e69756b21e8b6a0a4443bd8c4e990b4b522d16cf3fe6d13fd41bbb30bee"
+            }
+          ],
+          "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0",
+          "supplier": {
+            "name": "dev.waybill.fixture"
+          },
+          "type": "library",
+          "version": "3.0"
+        }
+      ],
+      "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-tool:2.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -140,11 +246,17 @@
           }
         ]
       },
-      "name": "waybill-fixture-vendored",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e04d85caf1bcc5357782658951b0f9d0217d15f83d4b0522a143e1df20becd87"
+        }
+      ],
+      "name": "waybill-fixture-tool",
       "properties": [
         {
           "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:dev.waybill.fixture:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:fixture:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-vendored:waybill-fixture-vendored:3.0:*:*:*:*:*:*:*\"]"
+          "value": "[\"cpe:2.3:a:dev.waybill.fixture:waybill-fixture-tool:2.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:fixture:waybill-fixture-tool:2.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-tool:waybill-fixture-tool:2.0:*:*:*:*:*:*:*\"]"
         },
         {
           "name": "waybill:source-files",
@@ -157,18 +269,14 @@
         {
           "name": "waybill:layer-digest",
           "value": "sha256:14dc1e69756b21e8b6a0a4443bd8c4e990b4b522d16cf3fe6d13fd41bbb30bee"
-        },
-        {
-          "name": "waybill:orphan-reason",
-          "value": "contained-in-orphan"
         }
       ],
-      "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0",
+      "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0",
       "supplier": {
         "name": "dev.waybill.fixture"
       },
       "type": "library",
-      "version": "3.0"
+      "version": "2.0"
     }
   ],
   "compositions": [
@@ -182,6 +290,8 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0",
         "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0"
       ]
     },
@@ -190,6 +300,8 @@
       "dependencies": [
         "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c",
         "pkg:generic/waybill-fixture-tool-2.0.jar?file-sha256=e04d85caf1bcc5357782658951b0f9d0217d15f83d4b0522a143e1df20becd87",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0",
         "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0"
       ]
     },
@@ -217,12 +329,22 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0"
+      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-vendored@3.0#pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0"
     },
     {
       "dependsOn": [
         "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c",
-        "pkg:generic/waybill-fixture-tool-2.0.jar?file-sha256=e04d85caf1bcc5357782658951b0f9d0217d15f83d4b0522a143e1df20becd87"
+        "pkg:generic/waybill-fixture-tool-2.0.jar?file-sha256=e04d85caf1bcc5357782658951b0f9d0217d15f83d4b0522a143e1df20becd87",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0"
       ],
       "ref": "waybill-perf:latest@0.0.0"
     }
@@ -270,7 +392,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":1}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":3}"
       },
       {
         "name": "waybill:archives-not-opened",
@@ -302,7 +424,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, maven"
+        "value": "transitive-edges-unresolvable: generic, maven"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

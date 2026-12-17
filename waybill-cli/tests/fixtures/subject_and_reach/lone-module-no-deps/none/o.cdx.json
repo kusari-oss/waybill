@@ -35,6 +35,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"other\"]"
         }
@@ -80,6 +84,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"other\"]"
         }
@@ -107,7 +115,10 @@
       "assemblies": [
         "pkg:gem/waybill-fixture-a@1.0.0",
         "pkg:gem/waybill-fixture-b@1.1.0"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
         "pkg:gem/waybill-fixture-a@1.0.0",
         "pkg:gem/waybill-fixture-b@1.1.0"
@@ -128,9 +139,7 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [
-        "pkg:gem/waybill-fixture-a@1.0.0"
-      ],
+      "dependsOn": [],
       "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
     },
     {
@@ -251,7 +260,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "multi-ecosystem-partial-root: gem"
       },
       {
         "name": "waybill:workspaces-detected",

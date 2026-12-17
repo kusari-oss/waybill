@@ -510,7 +510,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-DP5AYXDDN57VK5OS",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unreferenced-lock-node\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CIDVWWNJSLSLVXZD",
       "type": "Annotation"
     },
@@ -862,7 +862,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UDMVDDU3TRGNV476",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unreferenced-lock-node\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EJJVNP6QEHJ7ORLK",
       "type": "Annotation"
     },
@@ -958,7 +958,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ZXNCA2CPW5E3E2R7",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unreferenced-lock-node\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JDSTKSUO7PRKSFEO",
       "type": "Annotation"
     }

@@ -308,7 +308,7 @@
         },
         {
           "name": "waybill:orphan-reason",
-          "value": "stale-go-sum-entry"
+          "value": "unresolved-indirect-require"
         },
         {
           "name": "waybill:resolver-step",

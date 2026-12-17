@@ -802,6 +802,8 @@ pub fn build_metadata(
         scan_target_kind,
     );
     let override_active = root_override.is_active();
+    let coord_subject = matches!(selection.subject, crate::generate::root_selector::ResolvedRootSubject::MavenCoord)
+        && scan_target_coord.is_some();
     let (main_module, subject_name, subject_version, synthetic_component_purl): (
         Option<&ResolvedComponent>,
         String,
@@ -865,15 +867,7 @@ pub fn build_metadata(
             // Some; defend against an unexpected None by falling back to
             // the synthetic placeholder.
             match scan_target_coord {
-                Some(coord) => {
-                    let purl = format!(
-                        "pkg:maven/{}/{}@{}",
-                        encode_purl_segment(&coord.group),
-                        encode_purl_segment(&coord.artifact),
-                        encode_purl_segment(&coord.version),
-                    );
-                    (None, coord.artifact.clone(), coord.version.clone(), purl)
-                }
+                Some(coord) => (None, coord.artifact.clone(), coord.version.clone(), coord.purl()),
                 None => {
                     let purl = format!(
                         "pkg:generic/{}@{}",
@@ -1361,7 +1355,9 @@ pub fn build_metadata(
                 serde_json::Value::String(subject_name.clone())
             },
             "version": subject_version,
-            "bom-ref": if main_module.is_some() && !override_active {
+            // Spec 1972 (#1980): a JAR subject's reference is its package
+            // URL too, which the root's `dependencies` entry uses.
+            "bom-ref": if (main_module.is_some() || coord_subject) && !override_active {
                 // Milestone 053: when the metadata.component is the
                 // Go main-module (and the operator has NOT overridden
                 // the root identity per milestone 077), its bom-ref

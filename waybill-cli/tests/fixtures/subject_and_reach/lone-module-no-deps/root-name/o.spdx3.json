@@ -269,6 +269,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-JDDOXU2EDDRPLWD4",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"foreign-build-system\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-POOD2F6JLNK24PC5",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-JT724EN2GCVRR2D2",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"other/Gemfile.lock\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4MFZFYK4IBJ4ZGBX",
@@ -392,6 +400,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PTSQQVIF3CARYUO4",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"app/Cargo.lock\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GL2W7SKEUYUEEF5F",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-WVQBL6JEU5TFFLUQ",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"foreign-build-system\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4MFZFYK4IBJ4ZGBX",
       "type": "Annotation"
     },
     {

@@ -1232,7 +1232,7 @@
   "added_root_edges": [],
   "classes": {
    "pkg:cargo/waybill-fixture-rs@0.1.0": "main-module",
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12": "flat",
+   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12": "anchor-like:installed",
    "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678": "flat",
    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a": "flat",
    "pkg:npm/waybill-fixture-web@1.0.0": "main-module",
@@ -1242,7 +1242,6 @@
   "kind": "placeholder-open",
   "newly_reachable": [],
   "newly_unreachable": [
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
    "pkg:pypi/waybill-fixture-py@2.0.0"
   ],
@@ -1250,7 +1249,6 @@
   "reason_removed": [],
   "relabel_flake": [],
   "removed_root_edges": [
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
    "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
    "pkg:pypi/waybill-fixture-py@2.0.0"
@@ -1261,7 +1259,7 @@
   "added_root_edges": [],
   "classes": {
    "pkg:cargo/waybill-fixture-rs@0.1.0": "main-module",
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12": "flat",
+   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12": "anchor-like:installed",
    "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a": "flat",
    "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678": "flat",
    "pkg:npm/waybill-fixture-web@1.0.0": "main-module",
@@ -1271,14 +1269,12 @@
   "kind": "placeholder-open",
   "newly_reachable": [],
   "newly_unreachable": [
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
    "pkg:pypi/waybill-fixture-py@2.0.0"
   ],
   "reason_mismatch": [],
   "reason_removed": [],
   "relabel_flake": [],
   "removed_root_edges": [
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
    "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
    "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
    "pkg:pypi/waybill-fixture-py@2.0.0"
@@ -1289,7 +1285,7 @@
   "added_root_edges": [],
   "classes": {
    "pkg:cargo/waybill-fixture-rs@0.1.0": "main-module",
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12": "flat",
+   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12": "anchor-like:installed",
    "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678": "flat",
    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a": "flat",
    "pkg:npm/waybill-fixture-web@1.0.0": "main-module",
@@ -1299,7 +1295,6 @@
   "kind": "placeholder-open",
   "newly_reachable": [],
   "newly_unreachable": [
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
    "pkg:pypi/waybill-fixture-py@2.0.0"
   ],
@@ -1307,7 +1302,6 @@
   "reason_removed": [],
   "relabel_flake": [],
   "removed_root_edges": [
-   "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
    "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
    "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
    "pkg:pypi/waybill-fixture-py@2.0.0"
@@ -5467,6 +5461,259 @@
   "relabel_flake": [],
   "removed_root_edges": [],
   "root": "waybill-fixture-root@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/cellar/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-cli@1.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {
+   "pkg:cargo/waybill-fixture-dep@1.2.0": "flat"
+  },
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/flake-unreferenced/none/o.cdx.json",
+  "kind": "promoted-open",
+  "newly_reachable": [],
+  "newly_unreachable": [
+   "pkg:cargo/waybill-fixture-dep@1.2.0"
+  ],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/orphan@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "removed_root_edges": [
+   "pkg:cargo/waybill-fixture-dep@1.2.0"
+  ],
+  "root": "pkg:cargo/waybill-fixture-app@0.1.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {
+   "pkg:golang/example.com/waybill-fixture-a@v0.0.0-unknown": "main-module",
+   "pkg:golang/example.com/waybill-fixture-b@v0.0.0-unknown": "main-module",
+   "pkg:golang/golang.org/x/text@v0.3.0": "flat"
+  },
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/go-indirect/none/o.cdx.json",
+  "kind": "placeholder-open",
+  "newly_reachable": [],
+  "newly_unreachable": [
+   "pkg:golang/golang.org/x/text@v0.3.0"
+  ],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [
+   "pkg:golang/golang.org/x/text@v0.3.0"
+  ],
+  "root": "waybill-fixture-root@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/go-indirect/root-name/o.cdx.json",
+  "kind": "named",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-named@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/image-one-jar/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-perf:latest@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/image-two-jars/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-perf:latest@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/lockfile-only/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-root@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/lockfile-only/root-name/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-named@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {
+   "pkg:pypi/waybill-fixture-tool@1.0.0": "flat"
+  },
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/lone-module-no-deps/none/o.cdx.json",
+  "kind": "promoted-open",
+  "newly_reachable": [],
+  "newly_unreachable": [
+   "pkg:pypi/waybill-fixture-tool@1.0.0"
+  ],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [
+   "pkg:pypi/waybill-fixture-tool@1.0.0"
+  ],
+  "root": "pkg:cargo/waybill-fixture-app@0.1.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/lone-module-no-deps/root-name/o.cdx.json",
+  "kind": "named",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-named@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/nested-target/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-sub@1.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {
+   "pkg:cargo/waybill-fixture-app@0.1.0": "main-module",
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567": "flat",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef": "flat",
+   "pkg:golang/example.com/waybill-fixture-svc@v0.0.0-unknown": "main-module"
+  },
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/projects/none/o.cdx.json",
+  "kind": "placeholder-open",
+  "newly_reachable": [],
+  "newly_unreachable": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "root": "waybill-fixture-root@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/projects/root-name/o.cdx.json",
+  "kind": "named",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-named@0.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/projects/root-purl/o.cdx.json",
+  "kind": "named",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-app@0.1.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/root-target/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-app@1.0.0"
+ },
+ {
+  "added_root_edges": [],
+  "classes": {},
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/target-name/none/o.cdx.json",
+  "kind": "no-project",
+  "newly_reachable": [],
+  "newly_unreachable": [],
+  "reason_mismatch": [],
+  "reason_removed": [],
+  "relabel_flake": [],
+  "removed_root_edges": [],
+  "root": "waybill-fixture-root@1.0"
  },
  {
   "added_root_edges": [],

@@ -47,7 +47,13 @@ const FIXTURE_SUBPATH: &str = "pip_poetry";
 // synthetic root, so they attached none and disagreed with CycloneDX on the
 // subject's direct dependencies (measured at `main`: 25 / 0 / 0). All three
 // now share one rule (`generate::root_edges`, research R2): 25 / 25 / 25.
-const EXPECTED_WAYBILL_EDGE_COUNT: usize = 89;
+//
+// 89 → 100: spec 1972 (#2014). A scan with a project no longer attaches the
+// graph-tops to its root, so the 25 fallback edges go; the Poetry-legacy
+// main module now depends on what `[tool.poetry]` declares (dependencies,
+// dev-dependencies and groups, milestone 670's deferred half): 36 edges.
+// 64 + 36 = 100, and every lock entry is reached through them.
+const EXPECTED_WAYBILL_EDGE_COUNT: usize = 100;
 
 const EXPECTED_REPRESENTATIVE_EDGES: &[(&str, &str)] = &[
     // build → packaging.

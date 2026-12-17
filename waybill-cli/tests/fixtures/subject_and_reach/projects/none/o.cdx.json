@@ -169,6 +169,10 @@
           "value": "default-branch"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"infra\"]"
         }
@@ -231,6 +235,10 @@
           "value": "default-branch"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"infra\"]"
         }
@@ -291,6 +299,10 @@
         {
           "name": "waybill:nix-original-pin-state",
           "value": "default-branch"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:workspace-member",
@@ -497,11 +509,6 @@
         "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
         "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
         "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
-      ],
-      "dependencies": [
-        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
-        "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
-        "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
       ]
     },
     {
@@ -515,6 +522,9 @@
     {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+        "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+        "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef",
         "pkg:golang/example.com/waybill-fixture-svc@v0.0.0-unknown",
         "pkg:golang/github.com/waybill-fixture/lib@v1.0.0",
         "pkg:golang/stdlib@v1.22"
@@ -576,8 +586,6 @@
     {
       "dependsOn": [
         "pkg:cargo/waybill-fixture-app@0.1.0",
-        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
-        "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef",
         "pkg:golang/example.com/waybill-fixture-svc@v0.0.0-unknown"
       ],
       "ref": "waybill-fixture-root@0.0.0"
@@ -659,7 +667,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "go-transitive-coverage-degraded: 1 transitive edge(s) not populated"
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root; go-transitive-coverage-degraded: 1 transitive edge(s) not populated"
       },
       {
         "name": "waybill:workspaces-detected",

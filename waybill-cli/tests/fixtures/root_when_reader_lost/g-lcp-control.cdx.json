@@ -47,10 +47,6 @@
           "value": "main-module"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "unresolved-indirect-require"
-        },
-        {
           "name": "waybill:produces-binaries",
           "value": "[\"gen\"]"
         },
@@ -120,10 +116,7 @@
         "pkg:golang/example.invalid/waybill-fixture/gen@v0.0.0-unknown",
         "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.21"
-      ]
-    },
-    {
-      "aggregate": "unknown",
+      ],
       "dependencies": [
         "pkg:golang/example.invalid/waybill-fixture/gen@v0.0.0-unknown",
         "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown",
@@ -152,6 +145,7 @@
     },
     {
       "dependsOn": [
+        "pkg:golang/example.invalid/waybill-fixture/gen@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.21"
       ],
       "ref": "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown"
@@ -287,11 +281,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",

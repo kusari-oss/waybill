@@ -40,7 +40,7 @@ const LOCKFILE_NAMES: &[&str] = &[
     "packages.lock.json",
 ];
 
-fn is_lockfile(source_path: &str) -> bool {
+pub(crate) fn is_lockfile(source_path: &str) -> bool {
     Path::new(source_path)
         .file_name()
         .and_then(|n| n.to_str())

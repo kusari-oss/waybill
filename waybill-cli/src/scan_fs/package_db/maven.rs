@@ -145,6 +145,7 @@ impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
             #[cfg(unix)]
             &ctx.claims.inodes,
             ctx.scan_target_name,
+            ctx.scan_mode,
             ctx.exclude_set,
         );
         let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
@@ -240,6 +241,7 @@ pub(crate) fn build_and_run(
         #[cfg(unix)]
         &claimed_inodes,
         None,
+        crate::scan_fs::ScanMode::Path,
         exclude_set,
     );
     entries
@@ -285,17 +287,28 @@ const MAX_JAR_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
 /// BFS lookups but never enumerated wholesale — otherwise a developer
 /// running waybill against a project fixture would drag every cached
 /// artifact on their laptop into the SBOM.
-/// Maven coord identified as the scan subject — either by
-/// artifactId match against `target_name` (Fix B) or by the fat-jar
-/// heuristic (M3). Surfaced through the Maven reader's return value
-/// up to `scan_cmd::execute`, where it overrides the generic
-/// `pkg:generic/<target_name>@0.0.0` `metadata.component` with the
-/// real Maven coord.
+/// Maven coord identified as the scan subject: in a directory scan, a JAR
+/// whose artifactId matches the target name (Fix B), or the root's own
+/// `target/<artifactId>-<version>.jar` (spec 1972). Root selection can
+/// make it the document's subject.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScanTargetCoord {
     pub group: String,
     pub artifact: String,
     pub version: String,
+}
+
+impl ScanTargetCoord {
+    /// Spec 1972 (#1980): the subject's one reference in every format,
+    /// `pkg:maven/<group>/<artifact>@<version>`, each segment encoded.
+    pub fn purl(&self) -> String {
+        format!(
+            "pkg:maven/{}/{}@{}",
+            encode_purl_segment(&self.group),
+            encode_purl_segment(&self.artifact),
+            encode_purl_segment(&self.version),
+        )
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -1593,19 +1606,27 @@ pub(crate) struct EmbeddedMavenMeta {
 /// the embedded `pom.xml`'s `<dependencies>` list when that file is
 /// present alongside. Refuses zip-slip attempts by rejecting any
 /// entry whose normalised path contains `..`.
-/// Feature 008 US3: true when `jar_path` lives directly inside a
-/// directory named `target/`. This is the canonical Maven build
-/// output location (`<project>/target/<artifactId>-<version>.jar`).
-/// Used alongside `jar_stem_matches_coord` to distinguish an
-/// unclaimed build-output JAR (scan subject) from any other unclaimed
-/// JAR (which may legitimately be a dependency).
-pub(crate) fn jar_is_under_maven_target_dir(jar_path: &Path) -> bool {
-    jar_path
-        .parent()
-        .and_then(|p| p.file_name())
-        .and_then(|n| n.to_str())
-        .map(|n| n == "target")
-        .unwrap_or(false)
+/// Spec 1972: true when `jar_path` is `<root>/target/<file>.jar`, the
+/// build output of a project at the scan root (`<project>/target/
+/// <artifactId>-<version>.jar` is Maven's default). A JAR under a nested
+/// project's `target/` is that project's, not the scan's.
+pub(crate) fn jar_is_root_target_output(jar_path: &Path, root: &Path) -> bool {
+    let Some(dir) = jar_path.parent() else {
+        return false;
+    };
+    if dir.file_name().is_none_or(|n| n != "target") {
+        return false;
+    }
+    let Some(project) = dir.parent() else {
+        return false;
+    };
+    // The walker may hand over the canonical path of a root given another
+    // way (`/var` and `/private/var` on macOS).
+    project == root
+        || matches!(
+            (std::fs::canonicalize(project), std::fs::canonicalize(root)),
+            (Ok(a), Ok(b)) if a == b
+        )
 }
 
 /// Feature 008 US3: true when `jar_path`'s filename stem (minus the
@@ -1625,18 +1646,6 @@ pub(crate) fn jar_stem_matches_coord(jar_path: &Path, coord: &PomProperties) -> 
     stem == expected
 }
 
-/// Feature 007 US4: check whether a JAR's manifest declares an
-/// executable entry point (`Main-Class: …`). Executable JARs are
-/// almost always build outputs (shade-plugin / spring-boot-plugin /
-/// maven-assembly-plugin); a dependency JAR would rarely declare one.
-/// Used to broaden the fat-jar project-self heuristic so Spring-Boot-
-/// style executable JARs — which typically bundle their dependencies
-/// in a way that erases the nested `META-INF/maven/` metadata and so
-/// fail the `meta_list.len() >= 2` check — are still recognized as
-/// scan subjects and promoted to `metadata.component` instead of
-/// leaking into `components[]` as a self-reference.
-///
-/// Returns `false` on any I/O, zip, or manifest-parse failure.
 /// Feature 009: walk every `.jar` under a MavenRepoCache's
 /// rootfs-scoped roots, without the depth cap / dotdir skip that
 /// `walk_for_maven` applies. `.m2/repository/` is a dotdir that
@@ -2074,48 +2083,6 @@ pub(crate) fn emit_shade_relocation_entries(
     }
 }
 
-pub(crate) fn jar_has_main_class_manifest(archive_path: &Path) -> bool {
-    let Ok(file) = std::fs::File::open(archive_path) else {
-        return false;
-    };
-    let Ok(mut zip) = zip::ZipArchive::new(file) else {
-        return false;
-    };
-    let Ok(mut entry) = zip.by_name("META-INF/MANIFEST.MF") else {
-        return false;
-    };
-    // Cap manifest read — real manifests are small (<8KB); truncating
-    // the scan at a modest bound prevents DoS from a zip with a huge
-    // MANIFEST.MF entry.
-    const MANIFEST_READ_CAP: u64 = 64 * 1024;
-    if entry.size() > MANIFEST_READ_CAP {
-        return false;
-    }
-    use std::io::Read;
-    let mut buf = Vec::with_capacity(entry.size() as usize);
-    if entry.read_to_end(&mut buf).is_err() {
-        return false;
-    }
-    let text = match std::str::from_utf8(&buf) {
-        Ok(t) => t,
-        Err(_) => return false,
-    };
-    // Manifest attributes are one-per-line, case-insensitive keys,
-    // continuation lines begin with a single leading space. Detecting
-    // `Main-Class:` at the start of a line (post-line-unfold) is
-    // sufficient — Main-Class values never span continuation lines
-    // in practice.
-    for line in text.lines() {
-        let lower = line.to_ascii_lowercase();
-        if lower.starts_with("main-class:") {
-            // Value must be non-empty after the colon.
-            if line.split_once(':').map(|x| x.1).is_some_and(|v| !v.trim().is_empty()) {
-                return true;
-            }
-        }
-    }
-    false
-}
 
 // walker-audit: false-positive — opens ONE caller-supplied JAR and iterates its zip entries; no directory traversal
 pub(crate) fn walk_jar_maven_meta(archive_path: &Path) -> Vec<EmbeddedMavenMeta> {
@@ -3213,6 +3180,7 @@ pub fn read_with_claims(
         #[cfg(unix)]
         claimed_inodes,
         scan_target_name,
+        crate::scan_fs::ScanMode::Path,
         exclude_set,
     )
 }
@@ -3229,6 +3197,8 @@ pub(crate) fn finalize(
     claimed: &std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
     scan_target_name: Option<&str>,
+    // Spec 1972: an image scan takes no JAR as its subject.
+    scan_mode: crate::scan_fs::ScanMode,
     // T039 (2026-08-23): `exclude_set` is no longer used inside
     // finalize — main-module pom filtering now derives from the
     // pilot-collected `pom_files` ancestor-path filter instead of
@@ -3737,129 +3707,53 @@ pub(crate) fn finalize(
             // fallback path at `builder.rs:build_components` demotes
             // them to top-level.
             //
-            // Two heuristics, either fires:
+            // Spec 1972 (#2022): which JAR is the scan's own build output,
+            // and so its subject. Only in a directory scan, and only two
+            // rules, both about the scan itself:
             //
-            // 1. **target_name match (Fix B).** Case-insensitive
-            //    exact equality between the primary coord's
-            //    artifactId and the scan target name. Covers the
-            //    common case where the built artifact's name
-            //    matches the image tag.
+            // 1. **Target-name match (Fix B).** The primary coordinate's
+            //    artifactId equals the scan target's name, ignoring case.
+            // 2. **The root's build output.** An unclaimed
+            //    `<root>/target/<artifactId>-<version>.jar`.
             //
-            // 2. **Unclaimed fat-jar heuristic (M3 + post-PR-#2
-            //    refinement).** The JAR contains ≥2
-            //    `META-INF/maven/<g>/<a>/pom.properties` entries —
-            //    classic shade-plugin fat-jar signature with one
-            //    primary + N vendored children. An *unclaimed*
-            //    fat-jar on disk is almost certainly the build
-            //    output, not a dependency. Post-PR-#2, the JAR
-            //    walker no longer skips OS-claimed JARs (they emit
-            //    with `co_owned_by = "rpm"/"deb"/"apk"` tags), so
-            //    this heuristic gates on `co_owned_by.is_none()`:
-            //    distro-shipped fat JARs like Fedora's
-            //    `/usr/share/java/guava/guava.jar` must NOT be
-            //    treated as the scan subject.
+            // An image scan's subject is the image (#1170, chosen before the
+            // coordinate is consulted), so there it takes none. The fat-JAR
+            // and `Main-Class` rules (milestone 3, feature 007) are gone: in
+            // a directory of many applications they made one application's
+            // library the subject, and removed every other match from the
+            // inventory too (8 JARs in a Homebrew Cellar).
             //
-            // Surfaces the suppressed coord through
-            // `scan_target_coord` back to the caller for
-            // `metadata.component` promotion.
-            if meta.is_primary {
+            // Only the first match is the subject and leaves the
+            // components; a later one stays a component.
+            if meta.is_primary && scan_mode == crate::scan_fs::ScanMode::Path {
                 let target_name_matches = scan_target_name
                     .map(|t| meta.coord.artifact_id.eq_ignore_ascii_case(t))
                     .unwrap_or(false);
-                // Fat-jar heuristic (M3 + refinement): a JAR with ≥2
-                // embedded META-INF/maven/ entries is almost always a
-                // shade-plugin fat-jar, i.e. a build output that IS
-                // the scan subject. BUT after the PR #2 claim-skip
-                // lift, this loop now also runs on RPM/deb/apk-owned
-                // JARs — distro-shipped fat JARs like Fedora's
-                // `/usr/share/java/guava/guava.jar` (which bundles
-                // `failureaccess` etc.). Those are dependencies of
-                // the scan target, not the scan subject, so the
-                // heuristic must NOT suppress their primary coord.
-                //
-                // Gate on `co_owned_by.is_none()`: only unclaimed
-                // fat JARs are scan-subject candidates. Claimed fat
-                // JARs emit their primary normally (carrying the
-                // `waybill:co-owned-by = rpm` tag PR #2 established).
-                let is_unclaimed_fat_jar =
-                    meta_list.len() >= 2 && co_owned_by.is_none();
-                // Feature 007 US4: broaden the heuristic to also
-                // cover executable JARs with a single recognizable
-                // coord. Spring Boot's repackage plugin, the Maven
-                // assembly plugin's `jar-with-dependencies`
-                // descriptor, and similar tooling produce an
-                // executable JAR whose vendored deps live at
-                // non-standard paths (`BOOT-INF/lib/*.jar`, flat
-                // `lib/*`, etc.) — so `walk_jar_maven_meta` sees
-                // only the project's own primary coord and the
-                // `meta_list.len() >= 2` check misses. A
-                // `Main-Class:` in the manifest reliably
-                // distinguishes a build output from a dependency.
-                let is_executable_unclaimed_jar = meta.is_primary
-                    && co_owned_by.is_none()
-                    && jar_has_main_class_manifest(std::path::Path::new(&source_path));
-                // Feature 008 US3: Maven `target/`-dir path heuristic.
-                // Canonical Maven build output: `<project>/target/
-                // <artifactId>-<version>.jar`. When an unclaimed JAR
-                // lives directly inside a directory named `target/`
-                // AND its filename stem exactly matches its primary
-                // coord's `<artifactId>-<version>`, it is — by
-                // convention — the scan subject, not a dependency.
-                //
-                // The combination is very high-specificity: a
-                // dependency JAR at `/usr/share/java/<name>.jar` has
-                // no `target/` parent dir, so no over-suppression.
-                // Closes the sbom-fixture@1.0.0 polyglot FP that
-                // escapes both the `meta_list.len() >= 2` fat-jar
-                // gate (single coord) and the US4 Main-Class gate
-                // (ordinary Maven JAR Plugin output, no Main-Class).
-                let is_maven_target_dir_jar = meta.is_primary
-                    && co_owned_by.is_none()
-                    && jar_is_under_maven_target_dir(
-                        std::path::Path::new(&source_path),
-                    )
-                    && jar_stem_matches_coord(
-                        std::path::Path::new(&source_path),
-                        &meta.coord,
-                    );
-                if target_name_matches
-                    || is_unclaimed_fat_jar
-                    || is_executable_unclaimed_jar
-                    || is_maven_target_dir_jar
-                {
-                    let reason = if target_name_matches {
-                        "target-name-match"
-                    } else if is_unclaimed_fat_jar {
-                        "unclaimed-fat-jar-heuristic"
-                    } else if is_executable_unclaimed_jar {
-                        "executable-jar-heuristic"
-                    } else {
-                        "maven-target-dir-heuristic"
-                    };
-                    tracing::debug!(
-                        artifact_id = %meta.coord.artifact_id,
-                        version = %meta.coord.version,
-                        reason = reason,
-                        "suppressing scan-target primary coord from components[]"
-                    );
-                    // Record the suppressed coord for metadata.component
-                    // promotion. If multiple primaries fire the
-                    // heuristic (rare: image contains several fat
-                    // JARs), the first-seen wins; rest are still
-                    // suppressed but logged.
+                let jar = std::path::Path::new(&source_path);
+                let is_root_build_output = co_owned_by.is_none()
+                    && jar_is_root_target_output(jar, rootfs)
+                    && jar_stem_matches_coord(jar, &meta.coord);
+                if target_name_matches || is_root_build_output {
+                    let reason = if target_name_matches { "target-name-match" } else { "root-target-dir" };
                     if scan_target_coord.is_none() {
+                        tracing::debug!(
+                            artifact_id = %meta.coord.artifact_id,
+                            version = %meta.coord.version,
+                            reason = reason,
+                            "the scan target's primary coordinate is the subject, not a component"
+                        );
                         scan_target_coord = Some(ScanTargetCoord {
                             group: meta.coord.group_id.clone(),
                             artifact: meta.coord.artifact_id.clone(),
                             version: meta.coord.version.clone(),
                         });
-                    } else {
-                        tracing::warn!(
-                            artifact_id = %meta.coord.artifact_id,
-                            "multiple scan-target primary coords detected; keeping first-seen for metadata.component",
-                        );
+                        continue;
                     }
-                    continue;
+                    tracing::debug!(
+                        artifact_id = %meta.coord.artifact_id,
+                        reason = reason,
+                        "a second scan-target match stays a component"
+                    );
                 }
             }
             // Primary coord stays top-level (parent_purl = None); every
@@ -4615,79 +4509,29 @@ mod tests {
     }
 
     #[test]
-    fn main_class_manifest_detects_executable_jar() {
-        let tmp = write_jar_with_entries(&[
-            (
-                "META-INF/MANIFEST.MF",
-                b"Manifest-Version: 1.0\nMain-Class: com.example.Main\n",
-            ),
-        ]);
-        assert!(jar_has_main_class_manifest(tmp.path()));
+    fn root_target_output_is_the_roots_own_target_directory() {
+        let root = std::path::Path::new("/opt/javaapp");
+        assert!(jar_is_root_target_output(
+            std::path::Path::new("/opt/javaapp/target/sbom-fixture-1.0.0.jar"),
+            root
+        ));
     }
 
+    /// Spec 1972: a nested project's `target/`, a JAR deeper inside
+    /// `target/`, a directory merely named like one, and a JAR outside the
+    /// root are not the scan's build output.
     #[test]
-    fn main_class_manifest_case_insensitive() {
-        let tmp = write_jar_with_entries(&[
-            (
-                "META-INF/MANIFEST.MF",
-                b"Manifest-Version: 1.0\nmain-class: com.example.Main\n",
-            ),
-        ]);
-        assert!(jar_has_main_class_manifest(tmp.path()));
-    }
-
-    #[test]
-    fn main_class_manifest_rejects_library_jar_without_main_class() {
-        let tmp = write_jar_with_entries(&[
-            (
-                "META-INF/MANIFEST.MF",
-                b"Manifest-Version: 1.0\nCreated-By: Apache Maven 3.9.1\n",
-            ),
-        ]);
-        assert!(!jar_has_main_class_manifest(tmp.path()));
-    }
-
-    #[test]
-    fn main_class_manifest_rejects_empty_value() {
-        let tmp = write_jar_with_entries(&[
-            (
-                "META-INF/MANIFEST.MF",
-                b"Manifest-Version: 1.0\nMain-Class: \n",
-            ),
-        ]);
-        assert!(!jar_has_main_class_manifest(tmp.path()));
-    }
-
-    #[test]
-    fn main_class_manifest_returns_false_when_no_manifest() {
-        let tmp = write_jar_with_entries(&[("SomeClass.class", b"not-a-manifest")]);
-        assert!(!jar_has_main_class_manifest(tmp.path()));
-    }
-
-    #[test]
-    fn target_dir_detected_for_canonical_maven_path() {
-        assert!(jar_is_under_maven_target_dir(std::path::Path::new(
-            "/opt/javaapp/target/sbom-fixture-1.0.0.jar"
-        )));
-        assert!(jar_is_under_maven_target_dir(std::path::Path::new(
-            "/home/dev/myproj/target/foo-2.0.jar"
-        )));
-    }
-
-    #[test]
-    fn target_dir_rejects_other_paths() {
-        assert!(!jar_is_under_maven_target_dir(std::path::Path::new(
-            "/usr/share/java/guava.jar"
-        )));
-        assert!(!jar_is_under_maven_target_dir(std::path::Path::new(
-            "/usr/lib/java/target-bundle.jar"
-        )));
-        // A JAR nested deeper than the immediate target/ parent
-        // (target/subfolder/X.jar) should NOT trigger — Maven
-        // doesn't produce that layout.
-        assert!(!jar_is_under_maven_target_dir(std::path::Path::new(
-            "/opt/app/target/classes/extra/x.jar"
-        )));
+    fn root_target_output_rejects_other_paths() {
+        let root = std::path::Path::new("/opt/javaapp");
+        for jar in [
+            "/opt/javaapp/sub/target/x-1.0.jar",
+            "/opt/javaapp/target/classes/x-1.0.jar",
+            "/opt/javaapp/target-bundle/x-1.0.jar",
+            "/opt/javaapp/x-1.0.jar",
+            "/usr/share/java/target/guava.jar",
+        ] {
+            assert!(!jar_is_root_target_output(std::path::Path::new(jar), root), "{jar}");
+        }
     }
 
     #[test]
@@ -6907,12 +6751,10 @@ mod tests {
     // --- Fat-jar heuristic (M3) -----------------------------------------
 
     #[test]
-    fn fat_jar_primary_suppressed_without_target_name() {
-        // Fat JAR (≥2 embedded META-INF/maven entries) with
-        // scan_target_name=None — M3's heuristic fires regardless of
-        // target-name match. Primary suppressed; vendored children
-        // still emit. Surfaced scan_target_coord carries the
-        // suppressed identity.
+    fn fat_jar_primary_is_a_component_without_a_target_name() {
+        // Spec 1972 (#2022): a fat JAR is no longer the scan's subject for
+        // being fat. In a directory of applications every library's fat
+        // JAR matched, and every match left the inventory.
         let dir = tempfile::tempdir().unwrap();
         let jar_path = dir.path().join("sbom-fixture.jar");
         write_jar(
@@ -6926,13 +6768,8 @@ mod tests {
                     "META-INF/maven/com.google.guava/guava/pom.properties",
                     b"groupId=com.google.guava\nartifactId=guava\nversion=32.1.3-jre\n",
                 ),
-                (
-                    "META-INF/maven/org.slf4j/slf4j-api/pom.properties",
-                    b"groupId=org.slf4j\nartifactId=slf4j-api\nversion=2.0.9\n",
-                ),
             ],
         );
-
         let empty_claims: std::collections::HashSet<std::path::PathBuf> =
             std::collections::HashSet::new();
         #[cfg(unix)]
@@ -6949,15 +6786,68 @@ mod tests {
             &Default::default(),
         );
         let names: Vec<&str> = out.iter().map(|e| e.name.as_str()).collect();
-        assert!(
-            !names.contains(&"sbom-fixture"),
-            "fat-jar primary must be suppressed: {names:?}",
-        );
+        assert!(names.contains(&"sbom-fixture"), "{names:?}");
         assert!(names.contains(&"guava"));
-        assert!(names.contains(&"slf4j-api"));
-        let coord = scan_target.expect("scan_target_coord must be surfaced");
-        assert_eq!(coord.artifact, "sbom-fixture");
-        assert_eq!(coord.version, "1.0.0");
+        assert!(scan_target.is_none());
+    }
+
+    /// Spec 1972: the two remaining rules apply to a directory scan only,
+    /// and only the first match leaves the components.
+    #[test]
+    fn s1972_scan_target_rules_by_scan_mode() {
+        let run = |mode: crate::scan_fs::ScanMode, target: Option<&str>, jars: &[(&str, &str)]| {
+            let dir = tempfile::tempdir().unwrap();
+            let mut jar_files = Vec::new();
+            for (rel, artifact) in jars {
+                let path = dir.path().join(rel);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                let props = format!("groupId=dev.waybill.fixture\nartifactId={artifact}\nversion=1.0\n");
+                write_jar(
+                    &path,
+                    &[(&format!("META-INF/maven/dev.waybill.fixture/{artifact}/pom.properties"), props.as_bytes())],
+                );
+                jar_files.push(path);
+            }
+            let claims = std::collections::HashSet::new();
+            #[cfg(unix)]
+            let inodes = std::collections::HashSet::new();
+            let (out, coord) = finalize(
+                MavenDiscoveredPaths { pom_files: Vec::new(), jar_files },
+                dir.path(),
+                false,
+                true,
+                &claims,
+                #[cfg(unix)]
+                &inodes,
+                target,
+                mode,
+                &Default::default(),
+            );
+            let names: Vec<String> = out.iter().map(|e| e.name.clone()).collect();
+            (names, coord.map(|c| c.artifact))
+        };
+        use crate::scan_fs::ScanMode::{Image, Path};
+        let root_output = [("target/waybill-fixture-app-1.0.jar", "waybill-fixture-app")];
+        let (names, coord) = run(Path, None, &root_output);
+        assert_eq!(coord.as_deref(), Some("waybill-fixture-app"));
+        assert!(!names.contains(&"waybill-fixture-app".to_string()), "{names:?}");
+        let (names, coord) = run(Image, None, &root_output);
+        assert!(coord.is_none() && names.contains(&"waybill-fixture-app".to_string()), "{names:?}");
+        let nested = [("sub/target/waybill-fixture-sub-1.0.jar", "waybill-fixture-sub")];
+        let (names, coord) = run(Path, None, &nested);
+        assert!(coord.is_none() && names.contains(&"waybill-fixture-sub".to_string()), "{names:?}");
+        let named = [("lib/waybill-fixture-tool-1.0.jar", "waybill-fixture-tool")];
+        let (_, coord) = run(Path, Some("waybill-fixture-tool"), &named);
+        assert_eq!(coord.as_deref(), Some("waybill-fixture-tool"));
+        let (names, coord) = run(Image, Some("waybill-fixture-tool"), &named);
+        assert!(coord.is_none() && names.contains(&"waybill-fixture-tool".to_string()), "{names:?}");
+        let two = [
+            ("a/waybill-fixture-tool-1.0.jar", "waybill-fixture-tool"),
+            ("b/waybill-fixture-tool-2.0.jar", "waybill-fixture-tool"),
+        ];
+        let (names, coord) = run(Path, Some("waybill-fixture-tool"), &two);
+        assert!(coord.is_some());
+        assert_eq!(names.iter().filter(|n| *n == "waybill-fixture-tool").count(), 1, "the second match stays: {names:?}");
     }
 
     #[test]

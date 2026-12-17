@@ -220,6 +220,10 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-binary"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
@@ -535,8 +539,6 @@
       "dependsOn": [
         "pkg:cargo/waybill-fixture-rs@0.1.0",
         "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
-        "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
-        "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
         "pkg:npm/waybill-fixture-web@1.0.0",
         "pkg:pypi/waybill-fixture-py@2.0.0"
       ],
@@ -621,7 +623,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic; cataloger-deselected: go_binary"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic; cataloger-deselected: go_binary"
       },
       {
         "name": "waybill:workspaces-detected",

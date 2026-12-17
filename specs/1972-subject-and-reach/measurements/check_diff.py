@@ -83,24 +83,39 @@ def reach(doc):
     return root, comps, edges, seen
 
 
+def is_otp_placeholder(ref):
+    """Spec 1972: an Erlang project's edge to an OTP placeholder
+    (`pkg:generic/<atom>@unspecified`), which the reader now writes."""
+    return ref.startswith("pkg:generic/") and ref.endswith("@unspecified")
+
+
 def masked(doc):
     d = copy.deepcopy(doc)
     root = d["metadata"]["component"].get("bom-ref")
     d["dependencies"] = [e for e in d.get("dependencies", []) or [] if e.get("ref") != root]
+    for e in d["dependencies"]:
+        if "dependsOn" in e:
+            e["dependsOn"] = [t for t in e["dependsOn"] if not is_otp_placeholder(t)]
     d.pop("compositions", None)
+    # Spec 1972's Erlang edge fix: a project now reaches its OTP
+    # placeholders, so their names leave its unresolved list and the count.
+    erlang = '.app.src"' in json.dumps(doc)
+    doc_masked = MASKED_DOC_PROPS | ({"waybill:unresolved-declared-dep-count"} if erlang else set())
+    comp_masked = {"waybill:orphan-reason"} | ({"waybill:unresolved-declared-dep"} if erlang else set())
     md = d.get("metadata", {})
     if "properties" in md:
-        md["properties"] = [p for p in md["properties"] if p.get("name") not in MASKED_DOC_PROPS]
+        md["properties"] = [p for p in md["properties"] if p.get("name") not in doc_masked]
 
     def strip(cs):
         for c in cs or []:
             if "properties" in c:
-                c["properties"] = [p for p in c["properties"] if p.get("name") != "waybill:orphan-reason"]
+                c["properties"] = [p for p in c["properties"] if p.get("name") not in comp_masked]
                 if not c["properties"]:
                     del c["properties"]
             strip(c.get("components"))
 
     strip(d.get("components"))
+    strip([d.get("metadata", {}).get("component") or {}])
     return d
 
 

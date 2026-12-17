@@ -482,7 +482,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-FHK5KPL5RPQ5BUDS",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"stale-go-sum-entry\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unresolved-indirect-require\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Q4ZNQI2XV7WZEKYR",
       "type": "Annotation"
     },

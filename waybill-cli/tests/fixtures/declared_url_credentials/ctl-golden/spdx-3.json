@@ -982,7 +982,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-APPYNK35NV43OVGD",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unreferenced-lock-node\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZOVCWYCTGGTH2AZJ",
       "type": "Annotation"
     },
@@ -1168,6 +1168,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-DBJUVESLZVALF4YA",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"CMakeLists.txt\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XHK3XYKY5BUSVNTR",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-DCZKOD64BCXY7LHT",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"foreign-build-system\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6CP7UPKDWTDH77LU",
       "type": "Annotation"
     },
     {

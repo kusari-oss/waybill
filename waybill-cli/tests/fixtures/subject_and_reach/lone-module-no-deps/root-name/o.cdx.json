@@ -89,6 +89,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"other\"]"
         }
@@ -132,6 +136,10 @@
         {
           "name": "waybill:sbom-tier",
           "value": "source"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
         },
         {
           "name": "waybill:workspace-member",

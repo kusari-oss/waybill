@@ -112,18 +112,6 @@
       "type": "software_Package"
     },
     {
-      "completeness": "complete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VVU3WQDQBKB4BNIR",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-2M44ERYRUDATLU5K",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SZ7A3XWDH6KA52O",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KOXQNJJMG55VJOTM"
-      ],
-      "type": "Relationship"
-    },
-    {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SZ7A3XWDH6KA52O",

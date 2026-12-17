@@ -170,7 +170,7 @@
         },
         {
           "name": "waybill:orphan-reason",
-          "value": "unreferenced-lock-node"
+          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:workspace-member",
@@ -236,7 +236,7 @@
         },
         {
           "name": "waybill:orphan-reason",
-          "value": "unreferenced-lock-node"
+          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:workspace-member",
@@ -302,7 +302,7 @@
         },
         {
           "name": "waybill:orphan-reason",
-          "value": "unreferenced-lock-node"
+          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:workspace-member",

@@ -41,6 +41,8 @@ use crate::scan_fs::package_db::maven::ScanTargetCoord;
 
 const ANNOTATION_KEY: &str = "waybill:orphan-reason";
 
+use crate::scan_fs::package_db::golang::legacy::GO_INDIRECT_REQUIRE_KEY;
+
 /// Milestone 866 — module identity for the same-name sibling check.
 ///
 /// `Purl::name()` returns the LAST path segment, which for a Go module
@@ -466,6 +468,26 @@ pub fn classify_orphans(
         .map(|c| c.purl.ecosystem().to_string())
         .collect();
 
+    // Spec 1972: the Pants resolves whose resolve component the subject
+    // reaches, by (namespace, resolve name). Their entries' own arm below.
+    let pants_key = |c: &ResolvedComponent| -> Vec<(String, String)> {
+        use crate::scan_fs::package_db::pants_resolve;
+        let ns = c
+            .extra_annotations
+            .get(pants_resolve::NAMESPACE_KEY)
+            .map(|v| v.to_string())
+            .unwrap_or_default();
+        pants_resolve::read(&c.extra_annotations).into_iter().map(|r| (ns.clone(), r)).collect()
+    };
+    let reached_resolves: HashSet<(String, String)> = components
+        .iter()
+        .filter(|c| {
+            c.extra_annotations.get("waybill:component-kind").and_then(|v| v.as_str()) == Some("lockfile-resolve")
+        })
+        .filter(|c| reachable_set.contains(&crate::generate::graph_completeness::node_key(c)))
+        .flat_map(&pants_key)
+        .collect();
+
     let mut counts = OrphanReasonCounts::default();
 
     // Step 2: iterate every component; classify orphans.
@@ -475,8 +497,12 @@ pub fn classify_orphans(
         let ecosystem = c.purl.ecosystem().to_string();
         let purl_str = c.purl.as_str().to_string();
 
-        // 2a. Non-orphan (reachable via BFS) → skip.
+        // 2a. Non-orphan (reachable via BFS) → skip. Spec 1972 (FR-013): a
+        // reader's reason does not survive on a component the subject
+        // reaches. The Go reader stamps `unresolved-indirect-require` on any
+        // module nothing names, before the root's edges exist.
         if reachable_set.contains(&crate::generate::graph_completeness::node_key(c)) {
+            c.extra_annotations.remove(ANNOTATION_KEY);
             continue;
         }
 
@@ -620,7 +646,14 @@ pub fn classify_orphans(
         // first so that feature 1218's FR-004 — every component carrying an
         // m167 code still carries it — holds by POSITION rather than by
         // case analysis.
+        // Spec 1972 (FR-011): a version a `go.mod` requires `// indirect` is
+        // part of the build, whatever another module requires; with no edge
+        // reaching it, it is an unresolved indirect requirement, not a stale
+        // `go.sum` entry.
+        let indirect_require = ecosystem == "golang"
+            && c.extra_annotations.get(GO_INDIRECT_REQUIRE_KEY) == Some(&serde_json::json!(true));
         let code = match (ecosystem.as_str(), has_reachable_sibling) {
+            ("golang", _) if indirect_require => OrphanReasonCode::UnresolvedIndirectRequire,
             ("golang", true) => OrphanReasonCode::StaleGoSumEntry,
             ("npm", true) => OrphanReasonCode::DeadLockfileEntry,
             ("npm", false) => OrphanReasonCode::HoistedUnused,
@@ -734,7 +767,39 @@ pub fn classify_orphans(
                     // emits inputs as components but wires edges only
                     // between lockfile nodes, so a dangling input is a
                     // statement about the lockfile, not about the build.
+                    //
+                    // Spec 1972 (FR-010): checked now. A node the lock's root
+                    // node takes, or another node of the same lock, is
+                    // referenced: every path to it runs through the flake
+                    // itself, which the scan does not emit (#2014).
+                    let marked = |key: &str| c.extra_annotations.get(key) == Some(&serde_json::json!(true));
+                    if marked(crate::scan_fs::package_db::nix::ROOT_INPUT_KEY)
+                        || marked(crate::scan_fs::package_db::nix::LOCK_REFERENCED_KEY)
+                    {
+                        OrphanReasonCode::ReachableOnlyThroughUnemittedPackage
+                    } else {
+                        OrphanReasonCode::UnreferencedLockNode
+                    }
+                } else if pants_key(c).iter().any(|k| reached_resolves.contains(k)) {
+                    // Spec 1972: an entry of a Pants lock whose resolve
+                    // component the subject reaches (milestone 868). The
+                    // resolve reaches its declared top-level requirements and
+                    // they their dependencies, so an unreachable entry is one
+                    // nothing in its lock references. The flat attach used to
+                    // hide it. Without a reached resolve, no claim is made.
                     OrphanReasonCode::UnreferencedLockNode
+                } else if (c.evidence.source_file_paths.iter().any(|p| crate::scan_fs::lock_scope::is_lockfile(p))
+                    || !pants_key(c).is_empty())
+                    && !ecosystems_with_reachable.contains(&ecosystem)
+                {
+                    // Spec 1972: an entry of a lockfile no project in the scan
+                    // encloses (a stray `Gemfile.lock`, a `gradle.lockfile`
+                    // with no build file), or of a Pants lock whose resolve
+                    // nothing reaches. The subject's projects do not build
+                    // with that package manager: mechanism C's meaning, which
+                    // its manifest arm above reads off file names only. Same
+                    // exclusion: never when the ecosystem is reachable.
+                    OrphanReasonCode::ForeignBuildSystem
                 } else if matches!(
                     c.extra_annotations
                         .get("waybill:closure-member-role")
@@ -1947,5 +2012,112 @@ mod tests {
     fn s1541_a_conan_recipe_is_a_build_manifest() {
         let c = unreachable_from("pkg:conan/gtest@1.11.0", "rocprim/conanfile.py");
         assert_eq!(code_for(c).as_deref(), Some("foreign-build-system"));
+    }
+
+    // ---------------------------------------------------------------
+    // Spec 1972 (#2014)
+    // ---------------------------------------------------------------
+
+    /// FR-013: a reachable component carries no reason, including one a
+    /// reader set.
+    #[test]
+    fn s1972_a_reachable_component_loses_a_readers_reason() {
+        let mut c = mk("pkg:golang/example.com/pretty@v0.1.0");
+        c.extra_annotations.insert(ANNOTATION_KEY.to_string(), json!("unresolved-indirect-require"));
+        let mut comps = vec![c];
+        let reachable: HashSet<String> = ["pkg:golang/example.com/pretty@v0.1.0".to_string()].into_iter().collect();
+        classify_orphans(&mut comps, &reachable);
+        assert_eq!(reason_of(&comps[0]), None);
+    }
+
+    /// FR-011: a `go.mod`'s `// indirect` requirement is not a stale
+    /// `go.sum` entry when another version is reachable.
+    #[test]
+    fn s1972_an_indirect_requirement_with_a_reachable_sibling() {
+        let mut marked = unreachable_from("pkg:golang/golang.org/x/text@v0.25.0", "runner/go.sum");
+        marked.extra_annotations.insert(GO_INDIRECT_REQUIRE_KEY.to_string(), json!(true));
+        let unmarked = unreachable_from("pkg:golang/golang.org/x/net@v0.40.0", "runner/go.sum");
+        let mut comps = vec![
+            mk("pkg:golang/golang.org/x/text@v0.34.0"),
+            marked,
+            mk("pkg:golang/golang.org/x/net@v0.49.0"),
+            unmarked,
+        ];
+        let reachable: HashSet<String> = ["pkg:golang/golang.org/x/text@v0.34.0", "pkg:golang/golang.org/x/net@v0.49.0"]
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        classify_orphans(&mut comps, &reachable);
+        assert_eq!(reason_of(&comps[1]), Some("unresolved-indirect-require"));
+        assert_eq!(reason_of(&comps[3]), Some("stale-go-sum-entry"), "the control keeps its label");
+    }
+
+    /// FR-010: a flake node its lock references (as a root input or by
+    /// another node) is reached only through the unemitted flake; one
+    /// nothing references keeps `unreferenced-lock-node`.
+    #[test]
+    fn s1972_a_referenced_flake_node() {
+        let flake = |purl: &str, key: Option<&str>| {
+            let mut c = unreachable_from(purl, "infra/flake.lock");
+            c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
+            if let Some(k) = key {
+                c.extra_annotations.insert(k.to_string(), json!(true));
+            }
+            c
+        };
+        let mut comps = vec![
+            flake("pkg:github/waybill-fixture/nixpkgs@1", Some(crate::scan_fs::package_db::nix::ROOT_INPUT_KEY)),
+            flake("pkg:github/waybill-fixture/systems@2", Some(crate::scan_fs::package_db::nix::LOCK_REFERENCED_KEY)),
+            flake("pkg:github/waybill-fixture/orphan@3", None),
+        ];
+        classify_orphans(&mut comps, &HashSet::new());
+        assert_eq!(reason_of(&comps[0]), Some("reachable-only-through-unemitted-package"));
+        assert_eq!(reason_of(&comps[1]), Some("reachable-only-through-unemitted-package"));
+        assert_eq!(reason_of(&comps[2]), Some("unreferenced-lock-node"));
+    }
+
+    fn pants_entry(purl: &str, resolve: &str) -> ResolvedComponent {
+        use crate::scan_fs::package_db::pants_resolve;
+        let mut c = unreachable_from(purl, "3rdparty/jvm/default.lock");
+        c.extra_annotations.insert(pants_resolve::ANNOTATION_KEY.to_string(), json!(format!("[\"{resolve}\"]")));
+        c.extra_annotations.insert(pants_resolve::NAMESPACE_KEY.to_string(), json!("jvm"));
+        c
+    }
+
+    /// Spec 1972: a Pants lock entry unreachable while its resolve is
+    /// reached is one nothing in its lock references; with no resolve
+    /// reached, Pants is not the projects' build system.
+    #[test]
+    fn s1972_a_pants_lock_entry() {
+        use crate::scan_fs::package_db::pants_resolve;
+        let mut resolve = mk("pkg:generic/jvm-default?pants-namespace=jvm");
+        resolve.extra_annotations.insert("waybill:component-kind".to_string(), json!("lockfile-resolve"));
+        resolve.extra_annotations.insert(pants_resolve::ANNOTATION_KEY.to_string(), json!("[\"jvm-default\"]"));
+        resolve.extra_annotations.insert(pants_resolve::NAMESPACE_KEY.to_string(), json!("jvm"));
+        let mut comps = vec![
+            resolve,
+            pants_entry("pkg:maven/dev.waybill.fixture/a@1.0", "jvm-default"),
+            pants_entry("pkg:maven/dev.waybill.fixture/b@1.0", "other"),
+        ];
+        let reachable: HashSet<String> =
+            ["pkg:generic/jvm-default?pants-namespace=jvm".to_string()].into_iter().collect();
+        classify_orphans(&mut comps, &reachable);
+        assert_eq!(reason_of(&comps[1]), Some("unreferenced-lock-node"));
+        assert_eq!(reason_of(&comps[2]), Some("foreign-build-system"));
+    }
+
+    /// Spec 1972: an entry of a lockfile no project encloses is
+    /// `foreign-build-system`, unless its ecosystem is reachable.
+    #[test]
+    fn s1972_a_stray_lockfile_entry() {
+        let mut comps = vec![
+            unreachable_from("pkg:gem/waybill-fixture-a@1.0.0", "other/Gemfile.lock"),
+            unreachable_from("pkg:cargo/waybill-fixture-x@1.0.0", "other/Cargo.lock"),
+            mk("pkg:cargo/waybill-fixture-app@0.1.0"),
+        ];
+        let reachable: HashSet<String> = ["pkg:cargo/waybill-fixture-app@0.1.0".to_string()].into_iter().collect();
+        classify_orphans(&mut comps, &reachable);
+        assert_eq!(reason_of(&comps[0]), Some("foreign-build-system"));
+        assert_eq!(reason_of(&comps[1]), None, "the subject builds with cargo");
     }
 }

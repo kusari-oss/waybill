@@ -13,16 +13,23 @@
 //!
 //! The rule, one definition for all four:
 //!
-//! - **Gate.** The fallback is open when no relationship leaves the root
-//!   other than to a lockfile-resolve component (#892, #894). It applies to
-//!   any root: synthetic, promoted main module or operator override.
-//!   Every `RelationshipType` is a dependency type, and emitter-built
-//!   tool-use edges (#1438) are not scan relationships, so neither can
-//!   close it.
+//! - **Gate.** The root reaches every graph-top only when the scan is an
+//!   explicit image, or has no main module (spec 1972, #2014). It is a
+//!   property of the scan, computed once per document by
+//!   [`attaches_graph_tops`] over the components *before* a named root
+//!   demotes its main modules, so naming the root cannot change it. Until
+//!   spec 1972 the gate closed on any relationship from the root, so a named
+//!   root's edges to the main modules, or a promoted root's own
+//!   dependencies, switched it off, and the flag decided reach.
+//! - **Installed packages.** A package an installed-package database lists
+//!   is a graph-top the root reaches whatever the gate
+//!   ([`is_installed_package`]).
+//! - **Main modules.** Every root reaches the scan's main modules
+//!   (`graph_completeness::root_main_modules`), as ordinary relationships.
 //! - **Anchors** are root edges supplied out of band: a supplement's
 //!   subject's dependencies (#1009), top-level git submodules (spec 1530)
 //!   and requirements declared at the scan root (spec 1537). They are added
-//!   after the gate is decided and never change it.
+//!   whatever the gate.
 //! - **Graph-tops** are components with no container (`parent_purl` is
 //!   `None`) that no relationship targets. A nested component is reached
 //!   through its container, not as a dependency of the root.
@@ -31,39 +38,52 @@ use std::collections::{BTreeSet, HashSet};
 
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
-fn is_resolve_component(c: &ResolvedComponent) -> bool {
-    c.extra_annotations
-        .get("waybill:component-kind")
-        .and_then(|v| v.as_str())
-        == Some("lockfile-resolve")
+use crate::generate::root_selector::ScanTargetKind;
+
+/// Spec 1972 (#2014): whether the root reaches every graph-top. An image
+/// contains everything installed in it, and a scan with no project has
+/// nothing else for its root to reach; a directory with projects is those
+/// projects, and what none of them reaches is an orphan with a reason.
+///
+/// `components` must be the scan's components before a named root's
+/// demotion (`root_selector::apply_main_module_drop_or_demote`), which
+/// removes the main-module role this reads.
+pub(crate) fn attaches_graph_tops(components: &[ResolvedComponent], kind: ScanTargetKind) -> bool {
+    kind == ScanTargetKind::ExplicitImage
+        || !components.iter().any(crate::generate::root_selector::is_main_module)
 }
 
-/// Whether the fallback applies: no relationship leaves `root_ref` except to
-/// a lockfile-resolve component.
-pub(crate) fn fallback_open(
-    components: &[ResolvedComponent],
-    relationships: &[Relationship],
-    root_ref: &str,
-) -> bool {
-    let resolve: HashSet<&str> = components
-        .iter()
-        .filter(|c| is_resolve_component(c))
-        .map(|c| c.purl.as_str())
-        .collect();
-    !relationships
-        .iter()
-        .any(|r| r.from == root_ref && !resolve.contains(r.to.as_str()))
+/// Spec 1972: a package an installed-package database lists (dpkg, apk, the
+/// rpm database, pacman, opkg, Homebrew). The root reaches it whether or
+/// not the scan has projects: it is the scanned tree's contents, as an
+/// image's packages are, not a dependency a project failed to declare.
+/// Not the `deployed` tier alone, which pip, npm and Composer installs
+/// share, where an unreached package is an orphan with its own reason.
+pub(crate) fn is_installed_package(c: &ResolvedComponent) -> bool {
+    use waybill_common::types::vocab::{EvidenceKind, SbomTier};
+    match c.evidence_kind {
+        Some(
+            EvidenceKind::RpmdbSqlite
+            | EvidenceKind::AlpmLocalDb
+            | EvidenceKind::OpkgStatusDb
+            | EvidenceKind::BrewInstallReceipt
+            | EvidenceKind::BrewCaskMetadata,
+        ) => true,
+        _ => matches!(c.purl.ecosystem(), "deb" | "apk") && c.sbom_tier == Some(SbomTier::Deployed),
+    }
 }
 
 /// The root's direct targets that do not come from a relationship sourced
-/// at the root: present anchors, plus the graph-tops when the fallback is
-/// open. Emitters add an edge for each. Sorted, and never contains
-/// `root_ref` or a relationship target the root already has.
+/// at the root: present anchors, plus the graph-tops when `attach`, and the
+/// installed packages among them always ([`is_installed_package`]). Emitters
+/// add an edge for each. Sorted, and never contains `root_ref` or a
+/// relationship target the root already has.
 pub(crate) fn synthesized_root_targets(
     components: &[ResolvedComponent],
     relationships: &[Relationship],
     root_ref: &str,
     anchors: &[String],
+    attach: bool,
 ) -> BTreeSet<String> {
     let present: HashSet<&str> = components.iter().map(|c| c.purl.as_str()).collect();
     let existing: HashSet<&str> = relationships
@@ -76,12 +96,13 @@ pub(crate) fn synthesized_root_targets(
         .filter(|a| present.contains(a.as_str()))
         .cloned()
         .collect();
-    if !root_ref.is_empty() && fallback_open(components, relationships, root_ref) {
+    if !root_ref.is_empty() {
         let depended_on: HashSet<&str> = relationships.iter().map(|r| r.to.as_str()).collect();
         out.extend(
             components
                 .iter()
                 .filter(|c| c.parent_purl.is_none())
+                .filter(|c| attach || is_installed_package(c))
                 .map(|c| c.purl.as_str())
                 .filter(|p| !depended_on.contains(p))
                 .map(str::to_string),
@@ -98,13 +119,14 @@ pub(crate) fn root_targets(
     relationships: &[Relationship],
     root_ref: &str,
     anchors: &[String],
+    attach: bool,
 ) -> BTreeSet<String> {
     let mut out: BTreeSet<String> = relationships
         .iter()
         .filter(|r| r.from == root_ref)
         .map(|r| r.to.clone())
         .collect();
-    out.extend(synthesized_root_targets(components, relationships, root_ref, anchors));
+    out.extend(synthesized_root_targets(components, relationships, root_ref, anchors, attach));
     out
 }
 
@@ -124,29 +146,32 @@ mod tests {
         items.iter().map(|x| x.to_string()).collect()
     }
 
-    #[test]
-    fn an_anchor_does_not_close_the_gate() {
-        let comps = vec![make_component(A), make_component(B), make_component(DEP)];
-        let got = root_targets(&comps, &[], ROOT, &[DEP.to_string()]);
-        assert_eq!(got, s(&[A, B, DEP]));
+    fn main_module(purl: &str) -> ResolvedComponent {
+        let mut c = make_component(purl);
+        c.extra_annotations
+            .insert("waybill:component-role".to_string(), serde_json::json!("main-module"));
+        c
     }
 
     #[test]
-    fn a_dependency_edge_closes_the_gate_and_anchors_still_attach() {
+    fn anchors_attach_with_the_gate_open_or_closed() {
+        let comps = vec![make_component(A), make_component(B), make_component(DEP)];
+        assert_eq!(root_targets(&comps, &[], ROOT, &[DEP.to_string()], true), s(&[A, B, DEP]));
+        assert_eq!(root_targets(&comps, &[], ROOT, &[DEP.to_string()], false), s(&[DEP]));
+    }
+
+    #[test]
+    fn a_closed_gate_keeps_relationships_and_anchors() {
         let comps = vec![make_component(A), make_component(C), make_component(DEP)];
-        let got = root_targets(&comps, &[rel(ROOT, C)], ROOT, &[DEP.to_string()]);
+        let got = root_targets(&comps, &[rel(ROOT, C)], ROOT, &[DEP.to_string()], false);
         assert_eq!(got, s(&[C, DEP]), "A is not a declared target and the gate is closed");
     }
 
+    /// Spec 1972: a relationship from the root no longer closes the gate.
     #[test]
-    fn a_resolve_anchor_does_not_close_the_gate() {
-        let mut resolve = make_component("pkg:generic/waybill-fixture-resolve");
-        resolve
-            .extra_annotations
-            .insert("waybill:component-kind".to_string(), serde_json::json!("lockfile-resolve"));
-        let comps = vec![resolve, make_component(A)];
-        let got = root_targets(&comps, &[rel(ROOT, "pkg:generic/waybill-fixture-resolve")], ROOT, &[]);
-        assert_eq!(got, s(&["pkg:generic/waybill-fixture-resolve", A]));
+    fn an_open_gate_attaches_whatever_the_root_already_targets() {
+        let comps = vec![make_component(A), make_component(C)];
+        assert_eq!(root_targets(&comps, &[rel(ROOT, C)], ROOT, &[], true), s(&[A, C]));
     }
 
     #[test]
@@ -154,45 +179,83 @@ mod tests {
         let mut nested = make_component("pkg:generic/waybill-fixture-nested@1");
         nested.parent_purl = Some(A.to_string());
         let comps = vec![make_component(A), nested];
-        assert_eq!(root_targets(&comps, &[], ROOT, &[]), s(&[A]));
+        assert_eq!(root_targets(&comps, &[], ROOT, &[], true), s(&[A]));
     }
 
     #[test]
     fn a_depended_on_component_is_not_a_graph_top() {
         let comps = vec![make_component(A), make_component(B)];
         let rels = vec![rel(A, B)];
-        assert_eq!(root_targets(&comps, &rels, ROOT, &[]), s(&[A]));
+        assert_eq!(root_targets(&comps, &rels, ROOT, &[], true), s(&[A]));
     }
 
     #[test]
     fn the_root_is_never_its_own_target_and_a_missing_anchor_is_dropped() {
         let comps = vec![make_component(ROOT), make_component(A)];
-        let got = root_targets(&comps, &[], ROOT, &[ROOT.to_string(), "pkg:generic/waybill-fixture-gone@1".to_string()]);
+        let got = root_targets(&comps, &[], ROOT, &[ROOT.to_string(), "pkg:generic/waybill-fixture-gone@1".to_string()], true);
         assert_eq!(got, s(&[A]));
     }
 
     #[test]
     fn synthesized_targets_exclude_existing_root_edges() {
         let comps = vec![make_component(C), make_component(DEP)];
-        let got = synthesized_root_targets(&comps, &[rel(ROOT, C)], ROOT, &[C.to_string(), DEP.to_string()]);
+        let got = synthesized_root_targets(&comps, &[rel(ROOT, C)], ROOT, &[C.to_string(), DEP.to_string()], false);
         assert_eq!(got, s(&[DEP]));
     }
 
+    /// Spec 1972: the gate is a property of the scan. A main module anywhere
+    /// closes it for a directory; an image keeps it open; no main module
+    /// opens it.
+    #[test]
+    fn the_gate_is_decided_by_the_scan() {
+        let none = vec![make_component(A), make_component(B)];
+        let with_project = vec![make_component(A), main_module(C)];
+        assert!(attaches_graph_tops(&none, ScanTargetKind::Path));
+        assert!(!attaches_graph_tops(&with_project, ScanTargetKind::Path));
+        assert!(attaches_graph_tops(&with_project, ScanTargetKind::ExplicitImage));
+        assert!(attaches_graph_tops(&none, ScanTargetKind::NixClosure));
+        let mut nested = main_module(DEP);
+        nested.parent_purl = Some(A.to_string());
+        assert!(
+            !attaches_graph_tops(&[make_component(A), nested], ScanTargetKind::Path),
+            "a nested main module is a project too: a named root keeps it"
+        );
+    }
+
+    /// Spec 1972: an installed-package database's packages are the tree's
+    /// contents, reached with the gate closed; a `deployed` pip package is
+    /// not one of them.
+    #[test]
+    fn installed_packages_are_reached_with_the_gate_closed() {
+        use waybill_common::types::vocab::{EvidenceKind, SbomTier};
+        let mut deb = make_component("pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64");
+        deb.sbom_tier = Some(SbomTier::Deployed);
+        let mut brew = make_component("pkg:brew/waybill-fixture-keg@1.0");
+        brew.evidence_kind = Some(EvidenceKind::BrewInstallReceipt);
+        let mut wheel = make_component(A);
+        wheel.sbom_tier = Some(SbomTier::Deployed);
+        let comps = vec![deb, brew, wheel, main_module(C)];
+        let got = root_targets(&comps, &[], ROOT, &[], false);
+        assert_eq!(
+            got,
+            s(&["pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64", "pkg:brew/waybill-fixture-keg@1.0"])
+        );
+    }
+
     /// Contract I-4: every target is a relationship target, an anchor, or,
-    /// only while no non-resolve dependency edge leaves the root, a
-    /// graph-top without a container.
+    /// only while the gate is open, a graph-top without a container.
     #[test]
     fn every_target_is_declared_anchored_or_an_open_gate_graph_top() {
         let mut nested = make_component("pkg:generic/waybill-fixture-nested@1");
         nested.parent_purl = Some(A.to_string());
         let cases: Vec<(Vec<ResolvedComponent>, Vec<Relationship>, Vec<String>)> = vec![
             (vec![make_component(A), make_component(B), nested.clone()], vec![], vec![]),
-            (vec![make_component(A), make_component(B), make_component(C)], vec![rel(ROOT, C)], vec![A.to_string()]),
+            (vec![make_component(A), make_component(B), main_module(C)], vec![rel(ROOT, C)], vec![A.to_string()]),
             (vec![make_component(A), make_component(B)], vec![rel(A, B)], vec![DEP.to_string()]),
         ];
         for (comps, rels, anchors) in cases {
-            let open = fallback_open(&comps, &rels, ROOT);
-            for t in root_targets(&comps, &rels, ROOT, &anchors) {
+            let open = attaches_graph_tops(&comps, ScanTargetKind::Path);
+            for t in root_targets(&comps, &rels, ROOT, &anchors, open) {
                 let declared = rels.iter().any(|r| r.from == ROOT && r.to == t);
                 let anchored = anchors.contains(&t);
                 let top = comps.iter().any(|c| c.purl.as_str() == t && c.parent_purl.is_none())

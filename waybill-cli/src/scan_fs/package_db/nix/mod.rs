@@ -41,6 +41,13 @@ use lockfile::FlakeLockDocument;
 /// `root_selector::is_internal_emission_key`).
 pub const ROOT_INPUT_KEY: &str = "waybill:nix-root-input";
 
+/// Spec 1972 (FR-010): internal marker on a node another node of the same
+/// lock references (the root node included, follows resolved). Read by the
+/// orphan classifier, which needs it because the edges themselves carry
+/// bare names: a lock pinning two `nixpkgs` revisions resolves both edges to
+/// one of them. Never emitted.
+pub const LOCK_REFERENCED_KEY: &str = "waybill:nix-lock-referenced";
+
 #[derive(Debug, Default)]
 pub(crate) struct NixDiscoveredPaths {
     pub(crate) flake_locks: Vec<PathBuf>,
@@ -130,6 +137,12 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
     // aliases resolve to so no second component is minted for one pin.
     let mut out: Vec<PackageDbEntry> = Vec::new();
     let root_inputs = doc.root_input_keys();
+    let referenced: std::collections::HashSet<&str> = doc
+        .nodes
+        .values()
+        .flat_map(|n| n.inputs.values())
+        .filter_map(|edge| doc.resolve(edge))
+        .collect();
 
     for (node_key, node, locked) in doc.emittable_nodes() {
         let Some(id) = identity::identify(node_key, locked) else {
@@ -190,6 +203,9 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
         // later from edge shape. Internal only; see `ROOT_INPUT_KEY`.
         if root_inputs.contains(node_key) {
             extra.insert(ROOT_INPUT_KEY.to_string(), json!(true));
+        }
+        if referenced.contains(node_key) {
+            extra.insert(LOCK_REFERENCED_KEY.to_string(), json!(true));
         }
 
         // FR-008 — an input that declares its own inputs gets an edge to each,
@@ -761,6 +777,33 @@ mod tests {
     #[test]
     fn the_marker_is_never_emitted() {
         assert!(crate::generate::root_selector::is_internal_emission_key(ROOT_INPUT_KEY));
+        assert!(crate::generate::root_selector::is_internal_emission_key(LOCK_REFERENCED_KEY));
+    }
+
+    /// Spec 1972 (FR-010): every node another node of the lock references
+    /// is marked, the root's inputs and nested ones alike; a node nothing
+    /// references is not.
+    #[test]
+    fn referenced_nodes_carry_the_lock_marker() {
+        let node = |repo: &str, rev: &str, inputs: &str| {
+            format!(
+                r#""{repo}": {{ {inputs}"locked": {{ "lastModified": 1, "narHash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "owner": "waybill-fixture", "repo": "{repo}", "rev": "{rev}", "type": "github" }}, "original": {{ "owner": "waybill-fixture", "repo": "{repo}", "type": "github" }} }}"#
+            )
+        };
+        let lock = format!(
+            "{{ \"nodes\": {{ {}, {}, {}, \"root\": {{ \"inputs\": {{ \"a\": \"a\" }} }} }}, \"root\": \"root\", \"version\": 7 }}",
+            node("a", "0123456789abcdef0123456789abcdef01234567", r#""inputs": { "b": "b" }, "#),
+            node("b", "89abcdef0123456789abcdef0123456789abcdef", ""),
+            node("c", "fedcba9876543210fedcba9876543210fedcba98", ""),
+        );
+        let doc = parse_flake_lock_str(&lock).unwrap();
+        let mut marked: Vec<String> = emit_for_lockfile(Path::new("/x/flake.lock"), &doc)
+            .into_iter()
+            .filter(|e| e.extra_annotations.get(LOCK_REFERENCED_KEY) == Some(&json!(true)))
+            .map(|e| e.name)
+            .collect();
+        marked.sort();
+        assert_eq!(marked, vec!["a".to_string(), "b".to_string()]);
     }
 
     /// FR-011 — a flake in one directory does not attach to another directory's

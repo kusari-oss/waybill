@@ -71,32 +71,31 @@
   "creationInfo": "<masked>",
   "dataLicense": "CC0-1.0",
   "documentDescribes": [
-    "SPDXRef-DocumentRoot-<masked>"
+    "SPDXRef-Package-56XOBGCB7JZQQSRA"
   ],
   "documentNamespace": "<masked>",
   "name": "Waybill source scan (identity unavailable)",
   "packages": [
     {
-      "SPDXID": "SPDXRef-DocumentRoot-<masked>",
+      "SPDXID": "SPDXRef-Package-56XOBGCB7JZQQSRA",
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/waybill-fixture-root@0.0.0",
+          "referenceLocator": "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0",
           "referenceType": "purl"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
-      "name": "waybill-fixture-root",
-      "supplier": "Organization: waybill contributors",
-      "versionInfo": "0.0.0"
+      "name": "waybill-fixture-app",
+      "versionInfo": "1.0.0"
     }
   ],
   "relationships": [
     {
-      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relatedSpdxElement": "SPDXRef-Package-56XOBGCB7JZQQSRA",
       "relationshipType": "DESCRIBES",
       "spdxElementId": "SPDXRef-DOCUMENT"
     }

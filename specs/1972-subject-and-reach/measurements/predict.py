@@ -72,7 +72,19 @@ def explained(p):
     )
 
 
+def installed(c, p):
+    """root_edges::is_installed_package: the root reaches these whatever
+    the gate (spec 1972, plan-session clarification)."""
+    purl = c.get("purl") or ""
+    if p.get("waybill:evidence-kind") in ("rpmdb-sqlite", "alpm-local-db", "opkg-status-db",
+                                          "brew-install-receipt", "brew-cask-metadata"):
+        return True
+    return (purl.startswith("pkg:deb/") or purl.startswith("pkg:apk/")) and p.get("waybill:sbom-tier") == "deployed"
+
+
 def anchor_like(c, p):
+    if installed(c, p):
+        return "installed"
     mech = p.get("waybill:source-mechanism") or ""
     files = p.get("waybill:source-files") or ""
     if p.get("waybill:component-kind") == "lockfile-resolve":
