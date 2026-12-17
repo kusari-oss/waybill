@@ -106,7 +106,7 @@
   - `docs/reference/sbom-format-mapping.md`: amend C45's sentence that `reachable-only-through-unemitted-package` covers a flake input its lock references. After this spec, every flake's root inputs are reached, so the label applies only to a node referenced solely by unreachable nodes (research R6);
   - `CHANGELOG.md` `[Unreleased]`;
   - CLAUDE.md "Recent Changes".
-- [ ] T016 Regenerate every committed baseline. Run each suite's `WAYBILL_UPDATE_*`, listed by `git grep -h -o 'WAYBILL_UPDATE_[A-Z0-9_]*' waybill-cli/tests | sort -u`, with `${=ENVS}` in zsh. Exclude the frozen C249 baseline's variable.
+- [X] T016 Regenerate every committed baseline. Run each suite's `WAYBILL_UPDATE_*`, listed by `git grep -h -o 'WAYBILL_UPDATE_[A-Z0-9_]*' waybill-cli/tests | sort -u`, with `${=ENVS}` in zsh. Exclude the frozen C249 baseline's variable.
   - Run `check_diff.py` over every changed document.
   - Gate: no unpredicted differences, and the controls fire.
   - Record the result in `measurements/goldens.md`.

@@ -183,18 +183,19 @@ fn root_out_edges(s: &Scan) -> [Vec<String>; 3] {
 }
 
 /// The control the two tests below rest on: the overlap is real. Without the
-/// closure the Cargo reader alone yields three dependency edges; with it the
-/// scan's internal list holds six, and the documents still describe the same
-/// three pairs. If the closure stopped contributing, or stopped landing on the
+/// closure the Cargo reader alone yields three dependency edges, plus (since
+/// spec 1973, #2026) the crate's edge to the `nixpkgs` its own `flake.lock`
+/// pins; with the closure the scan's internal list holds the closure's three
+/// more, and the documents still describe the same four pairs. If the closure stopped contributing, or stopped landing on the
 /// Cargo PURLs, this fails rather than letting the dedup tests pass vacuously.
 #[test]
 fn the_closure_contributes_the_same_pairs_the_cargo_reader_does() {
     let without = scan(&[]);
     let with = closure_scan();
-    assert_eq!(internal_relationship_count(&without), 3, "{}", without.stderr);
+    assert_eq!(internal_relationship_count(&without), 4, "{}", without.stderr);
     assert_eq!(
         internal_relationship_count(&with),
-        6,
+        7,
         "the closure's three edges must arrive alongside the Cargo reader's three\n{}",
         with.stderr
     );
@@ -204,7 +205,7 @@ fn the_closure_contributes_the_same_pairs_the_cargo_reader_does() {
             .map(|(a, b, _)| (a, b))
             .collect()
     };
-    assert_eq!(pairs(&without).len(), 3);
+    assert_eq!(pairs(&without).len(), 4);
     assert_eq!(pairs(&without), pairs(&with));
 }
 
@@ -222,7 +223,7 @@ fn spdx23_emits_each_relationship_once() {
         "SPDX 2.3 relationships carry duplicates: {triples:#?}"
     );
     let deps = spdx23_dependencies(&s.spdx23);
-    assert_eq!(deps.len(), 3, "{deps:#?}");
+    assert_eq!(deps.len(), 4, "{deps:#?}");
     assert!(
         deps.iter().any(|(_, _, k)| k == "DEV_DEPENDENCY_OF"),
         "the dev-dependency edge is typed: {deps:#?}"
@@ -237,8 +238,8 @@ fn root_out_edges_agree_across_formats() {
     let [cdx, spdx23, spdx3] = root_out_edges(&s);
     assert_eq!(
         cdx,
-        vec!["waybill-fixture-devlib".to_string(), "waybill-fixture-lib".to_string()],
-        "CycloneDX root out-edges"
+        vec!["nixpkgs".to_string(), "waybill-fixture-devlib".to_string(), "waybill-fixture-lib".to_string()],
+        "CycloneDX root out-edges (the flake's `nixpkgs` since spec 1973)"
     );
     assert_eq!(spdx23, cdx, "SPDX 2.3 root out-edges disagree with CycloneDX");
     assert_eq!(spdx3, cdx, "SPDX 3 root out-edges disagree with CycloneDX");
@@ -264,7 +265,7 @@ fn dependency_edge_counts_agree_across_formats() {
         .flat_map(|e| e["to"].as_array().cloned().unwrap_or_default())
         .filter(|t| t != "NoAssertionElement")
         .count();
-    assert_eq!(cdx, 3);
+    assert_eq!(cdx, 4, "three Cargo edges and, since spec 1973, the flake's");
     assert_eq!(spdx23, cdx, "SPDX 2.3 vs CycloneDX");
     assert_eq!(spdx3, cdx, "SPDX 3 vs CycloneDX");
 }
