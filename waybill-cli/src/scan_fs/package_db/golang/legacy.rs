@@ -740,6 +740,120 @@ where
     out
 }
 
+/// Spec 1974 (#2032, FR-003): the components of a module whose directory
+/// has no `go.sum` (absent, not empty): each `require` of its `go.mod`, at
+/// tier `design` (declared, not verified: no hash), with `source_path` the
+/// `go.mod`. A tidied `go.mod` names every module providing a package the
+/// module builds, at the version MVS selected (research R1).
+///
+/// Skipped: a requirement `apply_replace_and_exclude` drops (excluded, or
+/// replaced by a local path) and one whose path is a member of an
+/// enclosing workspace (`members`): both are the scan's own modules, not
+/// downloads.
+pub(crate) fn build_entries_from_requires<F>(
+    doc: &GoModDocument,
+    go_mod_path: &str,
+    lookup_depends: F,
+    members: &HashSet<String>,
+) -> Vec<PackageDbEntry>
+where
+    F: Fn(&str, &str) -> Vec<String>,
+{
+    let mut out = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for req in &doc.requires {
+        if members.contains(&req.path) {
+            continue;
+        }
+        let Some((path, version)) = apply_replace_and_exclude(&req.path, &req.version, &doc.replaces, &doc.excludes)
+        else {
+            continue;
+        };
+        if members.contains(&path) {
+            continue;
+        }
+        let Some(purl) = build_golang_purl(&path, &version) else {
+            continue;
+        };
+        if !seen.insert(purl.as_str().to_string()) {
+            continue;
+        }
+        let depends = lookup_depends(&path, &version);
+        out.push(PackageDbEntry {
+            extra_source_paths: Vec::new(),
+            depends_ecosystem: None,
+            build_inclusion: None,
+            purl,
+            name: path,
+            version,
+            arch: None,
+            source_path: go_mod_path.to_string(),
+            depends,
+            maintainer: None,
+            licenses: Vec::new(),
+            lifecycle_scope: None,
+            requirement_ranges: Vec::new(),
+            source_type: None,
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            raw_version: None,
+            parent_purl: None,
+            npm_role: None,
+            co_owned_by: None,
+            hashes: Vec::new(),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
+            shade_relocation: None,
+            extra_annotations: Default::default(),
+            binary_role: None,
+        });
+    }
+    out
+}
+
+/// Spec 1974 (FR-003): the module paths of the workspace that encloses
+/// `project_root`: the nearest `go.work` at or above it, up to the scan
+/// root, as the Go tool finds it. Its `use` directories' `go.mod` module
+/// paths. Empty with `GOWORK=off` (milestone 161's FR-006), with no
+/// `go.work`, or with one that does not parse.
+fn enclosing_workspace_members(project_root: &Path, rootfs: &Path) -> HashSet<String> {
+    let mut members = HashSet::new();
+    if std::env::var("GOWORK").as_deref() == Ok("off") {
+        return members;
+    }
+    let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let (start, root) = (canon(project_root), canon(rootfs));
+    for dir in start.ancestors() {
+        if !dir.starts_with(&root) {
+            break;
+        }
+        let go_work = dir.join("go.work");
+        if go_work.is_file() {
+            let Ok(text) = std::fs::read_to_string(&go_work) else {
+                return members;
+            };
+            let Ok(work) = crate::scan_fs::package_db::golang::gowork::parse_go_work_full(&text) else {
+                return members;
+            };
+            for used in &work.use_paths {
+                let module = std::fs::read_to_string(dir.join(used).join("go.mod"))
+                    .ok()
+                    .and_then(|t| parse_go_mod(&t).module_path);
+                if let Some(m) = module {
+                    members.insert(m);
+                }
+            }
+            return members;
+        }
+    }
+    members
+}
+
 /// Issue #364 — build a `stdlib` `PackageDbEntry` for a Go project
 /// whose go.mod declares `go <version>`. `bare_version` is the
 /// pre-stripped version string (no `v`/`go` prefix; e.g. `"1.21.5"`).
@@ -2052,23 +2166,26 @@ fn read_with_options(
         let gosum_fallback_set: HashSet<String> =
             graph_map.gosum_fallback_paths().into_iter().collect();
 
-        let mut entries = build_entries_from_go_module_with_lookup(
-            doc,
-            sums,
-            &source_path,
-            |path, version| {
-                let id = crate::scan_fs::package_db::golang::module_id::ModuleId::new(
-                    path.to_string(),
-                    version.to_string(),
-                );
-                graph_map
-                    .requires(&id)
-                    .iter()
-                    .map(|m| m.path().to_string())
-                    .collect()
-            },
-            &gosum_fallback_set,
-        );
+        let lookup = |path: &str, version: &str| -> Vec<String> {
+            let id = crate::scan_fs::package_db::golang::module_id::ModuleId::new(
+                path.to_string(),
+                version.to_string(),
+            );
+            graph_map
+                .requires(&id)
+                .iter()
+                .map(|m| m.path().to_string())
+                .collect()
+        };
+        // Spec 1974 (#2032): a module with no `go.sum` still names what
+        // it requires. An empty `go.sum` is read as one.
+        let mut entries = if go_sum_path.symlink_metadata().is_err() {
+            let go_mod_source = project_root.join("go.mod").to_string_lossy().into_owned();
+            let members = enclosing_workspace_members(project_root, rootfs);
+            build_entries_from_requires(doc, &go_mod_source, lookup, &members)
+        } else {
+            build_entries_from_go_module_with_lookup(doc, sums, &source_path, lookup, &gosum_fallback_set)
+        };
         mark_indirect_requires(&mut entries, doc);
 
         // Issue #255: filter `+incompatible` legacy-version residue
@@ -4450,6 +4567,53 @@ tool (
     // ---------------------------------------------------------------
     // Milestone 049 — collect_test_imports + compute_transitive_prod_set
     // ---------------------------------------------------------------
+
+    /// Spec 1974 (FR-003): with no `go.sum`, each requirement is a
+    /// `design` component with no hash; a workspace member and a local
+    /// replacement are not; a module replacement is the replacement.
+    #[test]
+    fn s1974_requirements_without_a_go_sum() {
+        let doc = parse_go_mod(
+            "module example.com/m\n\ngo 1.22\n\nrequire (\n\
+             \texample.com/direct v1.2.0\n\
+             \texample.com/indirect v0.3.0 // indirect\n\
+             \texample.com/member v1.0.0\n\
+             \texample.com/local v1.0.0\n\
+             \texample.com/old v1.0.0\n)\n\n\
+             replace example.com/local => ../local\n\
+             replace example.com/old => example.com/new v2.0.0\n",
+        );
+        let members = HashSet::from(["example.com/member".to_string()]);
+        let entries = build_entries_from_requires(&doc, "m/go.mod", |p, _| vec![format!("{p}-dep")], &members);
+        let got: Vec<(&str, &str)> = entries.iter().map(|e| (e.name.as_str(), e.version.as_str())).collect();
+        assert_eq!(
+            got,
+            [("example.com/direct", "v1.2.0"), ("example.com/indirect", "v0.3.0"), ("example.com/new", "v2.0.0")]
+        );
+        for e in &entries {
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design), "{}", e.name);
+            assert!(e.hashes.is_empty(), "{}", e.name);
+            assert_eq!(e.source_path, "m/go.mod");
+            assert_eq!(e.depends, [format!("{}-dep", e.name)]);
+        }
+    }
+
+    /// Spec 1974 (FR-003): the enclosing `go.work`'s members, found by
+    /// walking up from the module, not past the scan root.
+    #[test]
+    fn s1974_enclosing_workspace_members() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("root");
+        for (sub, module) in [("ws/a", "example.com/a"), ("ws/shared", "example.com/shared"), ("other", "example.com/other")] {
+            std::fs::create_dir_all(root.join(sub)).unwrap();
+            std::fs::write(root.join(sub).join("go.mod"), format!("module {module}\n\ngo 1.22\n")).unwrap();
+        }
+        std::fs::write(root.join("ws/go.work"), "go 1.22\n\nuse (\n\t./a\n\t./shared\n)\n").unwrap();
+        let got = enclosing_workspace_members(&root.join("ws/a"), &root);
+        assert_eq!(got, HashSet::from(["example.com/a".to_string(), "example.com/shared".to_string()]));
+        assert!(enclosing_workspace_members(&root.join("other"), &root).is_empty());
+        assert!(enclosing_workspace_members(&root.join("ws/a"), &root.join("ws/a")).is_empty(), "not above the root");
+    }
 
     /// Spec 1974: module discovery enters `_` and `.` directories, but a
     /// module's own imports still follow the Go tool's package rule, so

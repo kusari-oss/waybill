@@ -434,11 +434,14 @@ fn us2_a_module_with_no_go_sum_lists_its_requirements() {
     let cdx = run.cdx();
     let main = golang_purls(cdx).into_iter().find(|p| p.contains(&format!("{FX}-m@"))).unwrap();
     let main_ref = component(cdx, &main).unwrap()["bom-ref"].as_str().unwrap().to_string();
-    for purl in [gp(&dep("direct"), "v1.2.0"), gp(&dep("indirect"), "v0.3.0")] {
+    for (purl, direct) in [(gp(&dep("direct"), "v1.2.0"), true), (gp(&dep("indirect"), "v0.3.0"), false)] {
         let c = component(cdx, &purl).unwrap_or_else(|| panic!("{purl} missing; have {:?}", golang_purls(cdx)));
         assert_eq!(prop(c, "waybill:sbom-tier"), Some("design"), "{purl}");
         assert!(c["hashes"].as_array().is_none_or(Vec::is_empty), "{purl}: no hash claimed");
-        assert!(deps_of(cdx, &main_ref).contains(c["bom-ref"].as_str().unwrap()), "the module depends on {purl}");
+        // FR-003 as amended: the edges and reason a `go.sum` gives too.
+        assert_eq!(deps_of(cdx, &main_ref).contains(c["bom-ref"].as_str().unwrap()), direct, "{purl}: a main-module edge only to a direct requirement");
+        let reason = (!direct).then_some("unresolved-indirect-require");
+        assert_eq!(prop(c, "waybill:orphan-reason"), reason, "{purl}");
     }
     assert!(prop(component(cdx, &main).unwrap(), "waybill:unresolved-declared-dep").is_none(), "its requirements resolve now");
     // FR-003a: the Go inventory is not claimed complete.

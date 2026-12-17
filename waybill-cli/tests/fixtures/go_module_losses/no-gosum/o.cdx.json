@@ -2,6 +2,108 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-direct@v1.2.0",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-direct:example.com\\/waybill-fixture-direct:v1.2.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "m/go.mod"
+          }
+        ]
+      },
+      "name": "example.com/waybill-fixture-direct",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-direct:example.com\\\\/waybill-fixture-direct:v1.2.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-direct:v1.2.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"m/go.mod\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"m\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-direct@v1.2.0",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v1.2.0"
+    },
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-indirect@v0.3.0",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-indirect:example.com\\/waybill-fixture-indirect:v0.3.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "m/go.mod"
+          }
+        ]
+      },
+      "name": "example.com/waybill-fixture-indirect",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-indirect:example.com\\\\/waybill-fixture-indirect:v0.3.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-indirect:v0.3.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"m/go.mod\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "unresolved-indirect-require"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"m\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-indirect@v0.3.0",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v0.3.0"
+    },
+    {
       "bom-ref": "pkg:golang/stdlib@v1.22",
       "cpe": "cpe:2.3:a:golang:go:1.22:*:*:*:*:*:*:*",
       "evidence": {
@@ -46,12 +148,19 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "assemblies": [
+        "pkg:golang/example.com/waybill-fixture-direct@v1.2.0",
+        "pkg:golang/example.com/waybill-fixture-indirect@v0.3.0",
         "pkg:golang/example.com/waybill-fixture-m@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.22"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
+        "pkg:golang/example.com/waybill-fixture-direct@v1.2.0",
+        "pkg:golang/example.com/waybill-fixture-indirect@v0.3.0",
         "pkg:golang/example.com/waybill-fixture-m@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.22"
       ]
@@ -71,7 +180,16 @@
   ],
   "dependencies": [
     {
+      "dependsOn": [],
+      "ref": "pkg:golang/example.com/waybill-fixture-direct@v1.2.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/example.com/waybill-fixture-indirect@v0.3.0"
+    },
+    {
       "dependsOn": [
+        "pkg:golang/example.com/waybill-fixture-direct@v1.2.0",
         "pkg:golang/stdlib@v1.22"
       ],
       "ref": "pkg:golang/example.com/waybill-fixture-m@v0.0.0-unknown"
@@ -139,10 +257,6 @@
         {
           "name": "waybill:cpe-candidates",
           "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-m:example.com\\\\/waybill-fixture-m:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-m:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
-        },
-        {
-          "name": "waybill:unresolved-declared-dep",
-          "value": "example.com/waybill-fixture-direct v1.2.0"
         }
       ],
       "purl": "pkg:golang/example.com/waybill-fixture-m@v0.0.0-unknown",
@@ -161,6 +275,9 @@
     ],
     "lifecycles": [
       {
+        "phase": "design"
+      },
+      {
         "phase": "pre-build"
       }
     ],
@@ -175,7 +292,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":4}"
       },
       {
         "name": "waybill:go-mod-why",
@@ -207,7 +324,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: golang"
       },
       {
         "name": "waybill:workspaces-detected",
@@ -231,7 +352,7 @@
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
-        "value": "1"
+        "value": "0"
       }
     ],
     "supplier": {

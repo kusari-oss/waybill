@@ -73,13 +73,13 @@
 
 **Goal**: FR-003. **Independent test**: `no-gosum` lists both requirements at tier `design`.
 
-- [ ] T008 [P] [US2] `golang/legacy.rs`:
+- [X] T008 [P] [US2] `golang/legacy.rs`:
   - where a project's `go.sum` is read, when `<dir>/go.sum` does not exist (absent, not empty), build entries with new `build_entries_from_requires(doc, go_mod_path, lookup, members)`;
   - **what each entry is:** each `doc.requires` after `apply_replace_and_exclude`, tier `Design`, no hashes, `source_path` = the `go.mod`, `depends` from the lookup;
   - **skipped:** a requirement whose path an enclosing `go.work` `use`s, or whose replacement is a local path;
   - unit tests: two requirements (one `// indirect`); a workspace member; a local-path `replace`; a non-local `replace`.
-- [ ] T009 [US2] In `go_module_losses.rs`, assert:
-  - `no-gosum`: `-direct@v1.2.0` and `-indirect@v0.3.0` are components, tier `design`, no hashes; the main module depends on each; `waybill:unresolved-declared-dep` is gone;
+- [X] T009 [US2] In `go_module_losses.rs`, assert:
+  - `no-gosum`: `-direct@v1.2.0` and `-indirect@v0.3.0` are components, tier `design`, no hashes; the main module depends on the direct one, and the `// indirect` one carries `unresolved-indirect-require`, as in `with-gosum` (FR-003 as amended); `waybill:unresolved-declared-dep` is gone;
   - `with-gosum` is unchanged from its baseline;
   - `no-gosum`'s C104 and Go composition are not `complete` (FR-003a), with the value T002 predicted;
   - `workspace-no-gosum`: the member is one component (its main module), not also `pkg:golang/example.com/waybill-fixture-shared@v1.0.0`, and `-ext` is `design`;
