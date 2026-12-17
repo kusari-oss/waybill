@@ -114,7 +114,7 @@
 
   Record in `measurements/public_repos.md` and `measurements/walk_cost.md`.
 - [X] T015 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T016 Open the PR ("Closes #2030, #2032, #2033, #2034") and dispatch `public-corpus.yml` with `regen_goldens`.
+- [X] T016 Open the PR ("Closes #2030, #2032, #2033, #2034") and dispatch `public-corpus.yml` with `regen_goldens`.
   - Check every corpus golden change against the prediction, including `compositions` and the graph-completeness reason, which the goldens' filter keeps.
   - Scan a target's tree at its pin for any change not predicted.
   - Then commit the regenerated goldens.

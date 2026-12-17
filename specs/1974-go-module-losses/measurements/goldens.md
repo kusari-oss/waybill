@@ -42,3 +42,9 @@ Found while checking the change: disabling milestone 192's synthesis (`bfs.rs`, 
 **`mod_why_scaling` (R4):** its assertions passed, as predicted.
 
 **`no-gosum` (FR-003a):** T002 predicted `partial` with a `transitive-edges-unresolvable` reason naming golang. The value is `partial`, with `orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: golang`. The orphan is the `// indirect` requirement, `unresolved-indirect-require`, as in `with-gosum`; that follows from the FR-003 amendment. The Go `assemblies` composition is `incomplete` (`with-gosum`: `complete`).
+
+## Corpus goldens (T016)
+
+**Prediction:** no golden changes. The three Go targets (go-cobra, go-opentelemetry, pants-example-golang) are cached locally. Their 31 `go.mod` files include none under a `.` or `_` directory, none without a `go.sum`, and no `+incompatible` requirement beside its `/vN`.
+
+**Result:** `public-corpus.yml` with `regen_goldens`, run 50155707863, scanned commit `f9c5333362828f300e5440b75aac62046afcfb19` (its summary names the scanned commit apart from the workflow definition's `073ff2c1f`). It regenerated all 28 targets and reported every golden byte-identical. Checked independently: the artifact's 88 files equal the 88 committed files, 0 differing, 0 missing.
