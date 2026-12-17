@@ -14,6 +14,12 @@
 - Q: Should the archive's component get dependency edges from its declared dependencies? → A: No. A cached archive is not installed, and its requirements are ranges, not resolved versions.
 - Q: What becomes of a `.gem` or `.crate` whose metadata cannot be read? → A: It is opened as a tree, as today. No finding is lost, and `archives.rs::main_module_markers_inside_archives_name_the_archive` keeps passing.
 
+### Plan-time findings (2026-12-17, measured; see research.md)
+
+- **Licences:** today the versionless twins found inside cached gems carry the gem's declared licences (`debug@0.0.0-unknown`: `Ruby`, `BSD-2-Clause`), while the installed copies carry none. So the archive's component carries its declared licences, and gives them to an installed copy that has none (FR-008).
+- **Hashes:** an archive's SHA-256 equals its registry checksum: `anyhow-1.0.102.crate` equals `Cargo.lock`'s `checksum`, and `debug-1.11.0.gem` equals rubygems.org's `sha`. So the component carries the archive's digests (FR-009).
+- **Reach:** the change covers every place the archive descent opens a `.gem` or `.crate` today, `vendor/` and dot-directories included, and no place it does not open them except test-input directories and depths beyond 16, where such an archive was previously not reported at all (FR-010).
+
 ## Context
 
 **Measured** (2026-12-17, main `e7f94d85`; to be re-derived at plan time).
@@ -64,7 +70,7 @@ A team scans a machine or image holding Cargo's download cache. Each cached `.cr
 **Acceptance Scenarios**:
 
 1. **Given** `anyhow-1.0.97.crate`, `anyhow-1.0.102.crate` and `anyhow-1.0.104.crate`, **When** the directory is scanned, **Then** the document has exactly `pkg:cargo/anyhow@1.0.97`, `@1.0.102` and `@1.0.104`, none a main module, and no other `pkg:cargo` component.
-2. **Given** the same crates beside a project whose own `Cargo.lock` names some of the same packages, **When** the tree is scanned, **Then** the project's components and edges are exactly what they are without the cache.
+2. **Given** the same crates beside a project whose own `Cargo.lock` names some of the same packages, **When** the tree is scanned, **Then** the project's components keep their versions, tiers, scopes and edges. One the cache also holds lists the `.crate` as a further source, with its hashes and declared licence.
 
 ---
 
@@ -88,18 +94,21 @@ A team scans a machine or image holding Cargo's download cache. Each cached `.cr
 - **FR-005**: The component of a package archive MUST carry no dependency edges taken from the archive's declared dependencies.
 - **FR-006**: An archive whose metadata cannot be read MUST be opened as a tree, exactly as today: what it gives is unchanged.
 - **FR-007**: Every document change MUST be predicted per component before regeneration, and verified by a masked diff with controls.
+- **FR-008**: The component of a package archive MUST carry the licences its metadata declares. When it merges with an installed or locked copy that declares none, the merged component MUST carry them.
+- **FR-009**: The component of a package archive MUST carry the archive's SHA-256 and SHA-512.
+- **FR-010**: Every `.gem` or `.crate` the archive descent would open MUST be read as a package (unless its metadata cannot be read). A `.gem` or `.crate` the descent does not reach (`.cargo/`, `.git/`, `.venv/`, `node_modules/`, `target/`) MUST stay unreported.
 
 ### Key Entities
 
 - **Package archive**: a `.gem` or `.crate` file. Its package's name and version are read from the metadata it carries.
-- **Installed package**: the same package as installed, for example a gem's specification under `specifications/`. A package archive and its installed copy are one component.
+- **Installed package**: the same package as installed, for example a gem's specification under `specifications/`, or locked, as a `Cargo.lock` entry. A package archive and its installed copy are one component, which keeps the installed copy's fields and adds the archive's path, hashes and, where it has none, licences.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: In the census Homebrew Cellar, no main module comes from Ruby's gem cache (before: 11), and the document's root is not a cached gem.
-- **SC-002**: Every gem in the Cellar's cache is reported exactly once, at the version its installed copy states (before: 10 also at `0.0.0-unknown`).
+- **SC-002**: Every gem in the Cellar's cache is reported exactly once, at the version its installed copy states (before: 10 also at `0.0.0-unknown`), with the cached archive among its sources and its metadata's declared licences.
 - **SC-003**: A tree of three cached crates gives exactly three cargo components (before: 3 main modules and about 110 more components).
 - **SC-004**: No committed document changes except as predicted per component, and no other census document changes.
 

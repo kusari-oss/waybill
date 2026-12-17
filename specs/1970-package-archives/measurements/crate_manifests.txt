@@ -1,0 +1,2 @@
+crates 2041  {'read': 2041}
+Cargo.toml bytes: min 359  median 1954  max 69072
