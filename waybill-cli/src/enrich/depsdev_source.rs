@@ -1990,6 +1990,12 @@ mod persistence_tests {
         enrich_components(&source, &mut cs, EnrichmentPass::Initial).await;
         assert!(cs[0].licenses.is_empty(), "the workspace crate takes nothing from the cache");
         assert!(!cs[1].licenses.is_empty(), "control: the crates.io crate of that name is served from it");
+        // Offline with a cache the pass plans its keys, so the gate runs; it
+        // records nothing offline, as for every other `not-queried:`.
+        assert!(
+            !cs[0].extra_annotations.contains_key(super::super::deps_dev_outcome::OUTCOME_ANNOTATION),
+            "no C191 offline"
+        );
     }
 
     async fn source(server: &MockServer, disk_root: &std::path::Path) -> DepsDevSource {

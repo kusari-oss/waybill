@@ -81,10 +81,14 @@ struct Scan {
 }
 
 fn scan(root: &Path) -> Scan {
-    let out = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
+    scan_with_home(root, home.path())
+}
+
+fn scan_with_home(root: &Path, home: &Path) -> Scan {
+    let out = tempfile::tempdir().unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .env("HOME", home.path())
+        .env("HOME", home)
         .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
         .env_remove("WAYBILL_CYCLONEDX_VERSION")
         .args(["--offline", "sbom", "scan", "--path"])
@@ -469,4 +473,25 @@ fn s1971_us4_crates_io_sparse_spelling() {
         facts(&s, "pkg:cargo/waybill-fixture-dep@1.0.0"),
         Facts { refs: crates_io_refs("waybill-fixture-dep", "1.0.0"), supplier: Some("crates.io".into()) }
     );
+}
+
+/// Authors come from the local registry cache for a crates.io crate only: a
+/// git crate named like a cached crate does not take that crate's authors.
+#[test]
+fn s1971_us1_registry_cache_authors_for_crates_io_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let cache = home.join(".cargo/registry/src/index.crates.io-0000000000000000");
+    for (name, version, author) in [("waybill-fixture-fork", "0.1.0", "Unrelated Author"), ("waybill-fixture-dep", "1.0.0", "Dep Author")] {
+        write(&cache, &format!("{name}-{version}/Cargo.toml"), &format!("[package]\nname = \"{name}\"\nversion = \"{version}\"\nauthors = [\"{author}\"]\n"));
+    }
+    let root = dir.path().join("waybill-fixture-root");
+    let src = git_source(FORK_URL, &format!("rev={COMMIT}"), COMMIT);
+    project(&root, &["waybill-fixture-dep", "waybill-fixture-fork"], &[
+        package("waybill-fixture-dep", "1.0.0", Some(CRATES_IO), &[]),
+        package("waybill-fixture-fork", "0.1.0", Some(&src), &[]),
+    ]);
+    let s = scan_with_home(&root, &home);
+    assert_eq!(facts(&s, "pkg:cargo/waybill-fixture-dep@1.0.0").supplier.as_deref(), Some("Dep Author"), "control");
+    assert_eq!(facts(&s, &git_purl("waybill-fixture-fork", "0.1.0", FORK_URL, COMMIT)).supplier, None);
 }

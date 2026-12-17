@@ -236,11 +236,11 @@
   - `CLAUDE.md` Recent Changes, one entry;
   - `docs/reference/sbom-format-mapping.md` already has C191 and C272 (T006, T019).
 - [X] T026 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary line>' prepr -- ./scripts/pre-pr.sh`, with an empty `WAYBILL_DEPS_DEV_CACHE_DIR` (#2019).
-- [ ] T027 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, and dispatch `public-corpus.yml` with `regen_goldens` on the branch (one dispatch).
+- [X] T027 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, and dispatch `public-corpus.yml` with `regen_goldens` on the branch (one dispatch).
   - Check the returned `rust-ripgrep` and `nix-closure-slacklinker` goldens with `check_docs.py`. No other target may change.
   - Commit them.
   - Open the PR ("Closes #2013") with the read-only corpus run. Nothing is committed after it; its result goes in the PR description.
-- [ ] T028 After the PR opens, mutations on the decision points only, each restored with plain `cp` plus a fresh mtime, a rebuild after the round, and an unmutated baseline (memory):
+- [X] T028 After the PR opens, mutations on the decision points only, each restored with plain `cp` plus a fresh mtime, a rebuild after the round, and an unmutated baseline (memory):
   - each `LockSource` classification;
   - the `vcs_url` value (commit, query, userinfo);
   - the `repository_url` value;

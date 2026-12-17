@@ -27,6 +27,7 @@
 - **A checksum is the crate's own,** from any registry. It is not a crates.io fact (R16).
 - **The deps.dev dependency graph seeds Maven only,** so it is not a gate (R5).
 - **#1748's `publish = false` marker** had no reader left and was removed (R17).
+- **SC-005 named two corpus targets; three changed.** `hpack-hs-temporal-sdk` pins four git crates whose URLs the harness keeps in CycloneDX `compositions` after filtering out the cargo components. Only those references changed (`measurements/after.md`).
 
 ## Context
 

@@ -756,12 +756,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/globset/0.4.15"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -792,9 +786,6 @@
         }
       ],
       "purl": "pkg:cargo/globset@0.4.15",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.4.15"
     },
@@ -821,12 +812,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep-cli/0.1.11"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -857,9 +842,6 @@
         }
       ],
       "purl": "pkg:cargo/grep-cli@0.1.11",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.1.11"
     },
@@ -886,12 +868,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep-matcher/0.1.7"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -922,9 +898,6 @@
         }
       ],
       "purl": "pkg:cargo/grep-matcher@0.1.7",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.1.7"
     },
@@ -951,12 +924,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep-pcre2/0.1.8"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -987,9 +954,6 @@
         }
       ],
       "purl": "pkg:cargo/grep-pcre2@0.1.8",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.1.8"
     },
@@ -1016,12 +980,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep-printer/0.2.2"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -1052,9 +1010,6 @@
         }
       ],
       "purl": "pkg:cargo/grep-printer@0.2.2",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.2.2"
     },
@@ -1081,12 +1036,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep-regex/0.1.13"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -1117,9 +1066,6 @@
         }
       ],
       "purl": "pkg:cargo/grep-regex@0.1.13",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.1.13"
     },
@@ -1146,12 +1092,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep-searcher/0.1.14"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -1182,9 +1122,6 @@
         }
       ],
       "purl": "pkg:cargo/grep-searcher@0.1.14",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.1.14"
     },
@@ -1211,12 +1148,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/grep/0.3.2"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -1247,9 +1178,6 @@
         }
       ],
       "purl": "pkg:cargo/grep@0.3.2",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.3.2"
     },
@@ -1276,12 +1204,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/ignore/0.4.23"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -1312,9 +1234,6 @@
         }
       ],
       "purl": "pkg:cargo/ignore@0.4.23",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.4.23"
     },
@@ -2382,12 +2301,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/ripgrep/14.1.1"
-        }
-      ],
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -2422,9 +2335,6 @@
         }
       ],
       "purl": "pkg:cargo/ripgrep@14.1.1",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "14.1.1"
     },

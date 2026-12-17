@@ -122,11 +122,9 @@
         }
       ],
       "name": "grep-regex",
-      "software_homePage": "https://crates.io/crates/grep-regex/0.1.13",
       "software_packageUrl": "pkg:cargo/grep-regex@0.1.13",
       "software_packageVersion": "0.1.13",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2NNC4U6DHTK24JS6",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -264,11 +262,9 @@
         }
       ],
       "name": "grep-cli",
-      "software_homePage": "https://crates.io/crates/grep-cli/0.1.11",
       "software_packageUrl": "pkg:cargo/grep-cli@0.1.11",
       "software_packageVersion": "0.1.11",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5FJFICU7KAHCNZLV",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -514,11 +510,9 @@
         }
       ],
       "name": "grep-pcre2",
-      "software_homePage": "https://crates.io/crates/grep-pcre2/0.1.8",
       "software_packageUrl": "pkg:cargo/grep-pcre2@0.1.8",
       "software_packageVersion": "0.1.8",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-76UIUDZFOBBNPE6O",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -692,11 +686,9 @@
         }
       ],
       "name": "grep-searcher",
-      "software_homePage": "https://crates.io/crates/grep-searcher/0.1.14",
       "software_packageUrl": "pkg:cargo/grep-searcher@0.1.14",
       "software_packageVersion": "0.1.14",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DWOOZ2AJSVEARYTL",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -852,11 +844,9 @@
         }
       ],
       "name": "grep",
-      "software_homePage": "https://crates.io/crates/grep/0.3.2",
       "software_packageUrl": "pkg:cargo/grep@0.3.2",
       "software_packageVersion": "0.3.2",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-F4NS6T7DXDCGCVE6",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -994,11 +984,9 @@
         }
       ],
       "name": "grep-printer",
-      "software_homePage": "https://crates.io/crates/grep-printer/0.2.2",
       "software_packageUrl": "pkg:cargo/grep-printer@0.2.2",
       "software_packageVersion": "0.2.2",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IBXIATPXMEI2HRHE",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -1076,11 +1064,9 @@
         }
       ],
       "name": "ripgrep",
-      "software_homePage": "https://crates.io/crates/ripgrep/14.1.1",
       "software_packageUrl": "pkg:cargo/ripgrep@14.1.1",
       "software_packageVersion": "14.1.1",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IPRKQ3QNBZL2OZAZ",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -1446,11 +1432,9 @@
         }
       ],
       "name": "grep-matcher",
-      "software_homePage": "https://crates.io/crates/grep-matcher/0.1.7",
       "software_packageUrl": "pkg:cargo/grep-matcher@0.1.7",
       "software_packageVersion": "0.1.7",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QQNTQ2GI3JI6NLWR",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -1576,11 +1560,9 @@
         }
       ],
       "name": "globset",
-      "software_homePage": "https://crates.io/crates/globset/0.4.15",
       "software_packageUrl": "pkg:cargo/globset@0.4.15",
       "software_packageVersion": "0.4.15",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TCWKS5CJXP25XWSZ",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {
@@ -1598,11 +1580,9 @@
         }
       ],
       "name": "ignore",
-      "software_homePage": "https://crates.io/crates/ignore/0.4.23",
       "software_packageUrl": "pkg:cargo/ignore@0.4.23",
       "software_packageVersion": "0.4.23",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TDPMFO4SKDRHLDBJ",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {

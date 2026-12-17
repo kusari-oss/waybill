@@ -57,3 +57,21 @@ Online, empty `WAYBILL_DEPS_DEV_CACHE_DIR`. `check_caliptra.py main.cdx.json bra
 The lockfile alone in an empty directory, `--offline`:
 - **The git crate:** `sigstore 0.11.0` (`source = "git+https://github.com/kusari-sandbox/sigstore-rs.git?tag=v0.11.0-waybill-3#b6d9765…"`) is `pkg:cargo/sigstore@0.11.0?vcs_url=git+https://github.com/kusari-sandbox/sigstore-rs.git%40b6d9765d7c0a367a4ee8637d36c3c6652e33c971`, with that `vcs` reference and no supplier or crates.io reference. crates.io publishes a `sigstore` 0.11.0, so at main this fork carried the upstream crate's identity.
 - **Its crates.io neighbours** (`sigstore_protobuf_specs`, `sigstore-protobuf-specs-derive`) keep their crates.io references and their supplier from the registry cache.
+
+## Corpus goldens (T027)
+
+`public-corpus.yml` with `regen_goldens` on the branch at `beb1a912c` (run 50030362130, success). The artifact holds 88 files for the 28 targets, and every committed golden file is in it.
+- **Identical:** 81 files.
+- **Predicted and changed:** `rust-ripgrep` and `nix-closure-slacklinker`, all three formats. `check_docs.py` against the committed copies finds 0 differences in each (10 and 540 cargo components predicted to change).
+- **Changed but not predicted:** `hpack-hs-temporal-sdk/cdx.json`. Its tree pins four git crates from `temporalio/sdk-rust` at `43d582b57fbc63d858a35f11ebfee193bda00834` (`temporalio-client`, `-common`, `-macros`, `-sdk-core`). The harness filters the target's cargo components out of the golden but keeps their URLs in CycloneDX `compositions` (`assemblies` and `dependencies`, entry 232 of each). Those eight strings are the whole change: each URL gains its `vcs_url`. Its SPDX goldens are unchanged.
+- **Why it was missed:** the census counted components, not every string, and the target is not in this host's corpus cache. SC-005 predicted two targets; three changed.
+
+## Mutations (T028)
+
+`mutations-1971.py`, 26 decision-point mutations. Each run applies one exact replacement, runs the build-time subset (`--lib --bins --test cargo_source_identity --test cargo_main_module_website --test binary_tier_cataloger --test closure_binary_contents`), and restores the file with `shutil.copyfile` plus `os.utime`, checking the restore byte for byte. An unmutated baseline runs after each round.
+
+- **First round:** 24 of 26 killed; baseline `6561 tests run: 6561 passed`. Two survived:
+  - **m17, C191 recorded offline:** the offline case ran without a disk cache, and deps.dev then returns before planning keys, so the gate was never reached. The cached-answer test now also asserts no C191 offline.
+  - **m19, registry-cache authors for any source:** no test seeded a registry cache. `s1971_us1_registry_cache_authors_for_crates_io_only` now does, under the scan's own `HOME`: a git crate named like a cached crate takes no authors, and the crates.io control takes its own.
+- **Second round** (m17 and m19 only): both killed; baseline `6562 tests run: 6562 passed`.
+- **Gate re-run on the final code:** `Summary [ 249.035s] 11412 tests run: 11412 passed, 62 skipped`, `>>> all pre-PR checks passed.`.
