@@ -36,7 +36,7 @@ All measurements 2026-12-17, main `073ff2c1f`, unless stated. Probes are in `mea
 **Mechanism:** `ReaderRegistration.descend_into` cannot express "every dot-directory except": a glob set has no negation. It becomes an optional rule with an included set and an optional excluded set. 61 registration literals name the field, but only the ~10 that set it change.
 
 **Module caches:**
-- a cached module's directory is named `<path>@<version>`, wherever the cache sits; an ancestor named so is a cache and is not read (FR-002);
+- a cached module's directory is named `<last path element>@v<semver>` (for example `cobra@v1.8.0`), wherever the cache sits; an ancestor named so is a cache and is not read (FR-002). The `@v` plus semver shape keeps a pnpm store's `pkg@1.0.0` out, which sits under `node_modules` anyway;
 - the existing `go/pkg/mod` window stays.
 
 ## R3. The scope of what a hidden module contributes
@@ -66,7 +66,7 @@ All measurements 2026-12-17, main `073ff2c1f`, unless stated. Probes are in `mea
 | `workspace_mode` | 2 | their one requirement is a member: no change |
 | `mod_why_scaling/{mod-a,mod-b,mod-c,loose}` | 4 | requirements on non-member fixture modules become `design` components |
 
-**Prediction:** the documents built from `mod_why_scaling` change by those components. The suites that read it (`mod_why_scaling.rs`, `go_per_mainmod_scope.rs`, `split_modes.rs`, `warm_go_cache.rs`) are checked per document at implement.
+**Prediction:** scans of `mod_why_scaling` gain those components. Only `tests/mod_why_scaling.rs` reads that fixture, and it keeps no committed baselines, only assertions in code, so the predicted change is in those assertions (T002), not in committed documents.
 
 ## R5. `+incompatible` beside `/vN`
 
@@ -85,6 +85,6 @@ All measurements 2026-12-17, main `073ff2c1f`, unless stated. Probes are in `mea
 ## R7. Prediction and verification
 
 - **Committed documents:** spec 1973's `predict.py` / `check.py` shape, with this spec's predictions:
-  - `design` components and edges added in the `mod_why_scaling` documents;
+  - none expected among the committed documents (`mod_why_scaling`'s change is in its suite's assertions, R4);
   - nothing else.
 - **Public repositories:** for each of grafana (`.citools/*`), newrelic/go-agent, argo-cd and kubernetes (`_mock`), fetch the manifests at the pin and predict per module what the fix adds, then scan before and after. For grafana, verify or correct the 247 figure.

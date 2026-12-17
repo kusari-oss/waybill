@@ -15,7 +15,7 @@ No new emitted field. In-process only.
 
 A `go.mod` whose path, relative to the scan root, has a directory segment starting with `.` or `_`, except when a segment is:
 - `testdata`, or one of the excluded names (VCS metadata, tool homes, caches, editor state: research R2);
-- part of a module cache: a `go/pkg/mod` window, or a segment shaped `<path>@<version>`.
+- part of a module cache: a `go/pkg/mod` window, or a segment shaped `<name>@v<semver>` (Go's module cache layout).
 
 ## Scope class `HiddenGo` (`scan_fs/ci_scope.rs`)
 

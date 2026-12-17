@@ -11,7 +11,7 @@
 
 - `testdata/`, `vendor/`, VCS metadata (`.git`, `.hg`, `.svn`, `.bzr`).
 - Tool homes and caches (research R2's list).
-- A module cache: a `go/pkg/mod` path, or a directory named `<path>@<version>`.
+- A module cache: a `go/pkg/mod` path, or a directory named `<name>@v<semver>`.
 - The GOROOT tree (milestone 217).
 
 ## C3. A `go.mod` with no `go.sum`

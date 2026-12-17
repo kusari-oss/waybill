@@ -96,8 +96,8 @@ A team scans a repository that requires both an `+incompatible` release of a mod
 ### Edge Cases
 
 - **A `_` or `.` at or above the scan root:** suppresses nothing, as today.
-- **A module cache or VCS directory** (`.git/`, a Go module cache under `.cache/`): never read as a project, whatever the answer to the first question. A cached module is not a module the repository builds.
-- **A module both skipped and not:** a module reachable by two paths, one of them through a skipped directory, is read once.
+- **A module cache, VCS directory, tool home or editor state** (`.git/`, `.cargo/`, a Go module cache under `.cache/`): never read as a project (FR-002). A cached module is not a module the repository builds.
+- **A module both skipped and not:** a module reachable by two paths (a symlink from `.tools/` to `tools/`) is read once, by the walker's canonical visited set (specs 054, 1717). The suite checks it.
 - **An `+incompatible` version required only `// indirect`:** kept, as a direct requirement is.
 - **A `go.mod` with no `go.sum` and no requirements:** gives its module and `stdlib`, as today.
 - **A `replace` directive in a module with no `go.sum`:** the replacement's version and path are used, as the reader already applies `replace`.
@@ -107,8 +107,9 @@ A team scans a repository that requires both an `+incompatible` release of a mod
 ### Functional Requirements
 
 - **FR-001**: A Go module whose `go.mod` lies under a `.`- or `_`-prefixed directory below the scan root MUST be read, and what it alone contributes MUST carry a non-runtime (Development) scope, with a derivation saying why (as spec 1613's `ci-directory` does). A component the repository also requires from a module outside such a directory keeps that module's scope.
-- **FR-002**: A module under a `testdata/` directory, a VCS directory or a Go module cache MUST NOT be read as a project.
-- **FR-003**: A Go module with a `go.mod` and no `go.sum` MUST list each requirement (direct and `// indirect`, after `replace`) as a component at the version `go.mod` states, tier `design`, with the module depending on each. No hash is claimed. A requirement the module's own `go.sum` would have listed is emitted the same way whether or not `go.sum` exists, apart from tier and hashes.
+- **FR-002**: A module under any of these MUST NOT be read as a project: a `testdata/` directory; VCS metadata (`.git`, `.hg`, `.svn`, `.bzr`); a tool home or cache (`.cache`, `.cargo`, `.rustup`, `.venv` and the rest of research R2's list); editor state (`.idea`, `.vscode`); a Go module cache (a `go/pkg/mod` path, or a directory named `<path>@v<semver>`). None of these is a module the repository builds, and walking tool homes costs seconds per 50,000 files (research R2).
+- **FR-003**: A Go module with a `go.mod` and no `go.sum` MUST list each requirement (direct and `// indirect`, after `replace`) as a component at the version `go.mod` states, tier `design`, with the module depending on each. No hash is claimed. For a tidied module the components equal those its `go.sum` would give, apart from tier and hashes (research R1).
+- **FR-003a**: A document holding a `go.sum`-less module's requirements MUST NOT claim its Go inventory complete. #2032's documents said `waybill:graph-completeness: complete` with none of the requirements listed; `design`-tier requirements are declared, not resolved. T002 predicts what the existing completeness rules (spec 1677) already say for it; if they would say `complete`, the implementation changes that.
 - **FR-004**: An `+incompatible` version that a module's `go.mod` requires, directly or `// indirect`, MUST be a component, whether or not a `/vN` sibling is required too.
 - **FR-005**: An `+incompatible` version that only `go.sum` lists, beside a `/vN` sibling, MUST still be dropped (#256).
 - **FR-006**: A module root the scan does not read under FR-002 changes nothing, as today: `testdata/` fixtures, VCS directories and module caches are not the repository's modules.
@@ -126,7 +127,7 @@ A team scans a repository that requires both an `+incompatible` release of a mod
 
 ### Measurable Outcomes
 
-- **SC-001**: grafana's six `.citools/` tool modules and kubernetes' `_mock` module are read, with their dependencies non-runtime (before: no components).
+- **SC-001**: grafana's six `.citools/` tool modules and kubernetes' `_mock` module are read, and the dependencies only they contribute are non-runtime (before: no components).
 - **SC-002**: newrelic/go-agent's 63 `go.sum`-less modules list their declared dependencies as `design`-tier components (before: none of 92).
 - **SC-003**: argo-cd's document lists `github.com/evanphx/json-patch@v5.9.11+incompatible` beside `/v5@v5.9.11` (before: `/v5` only).
 - **SC-004**: No committed document or corpus golden changes except as predicted, including the corpus goldens' compositions and graph-completeness reasons.
