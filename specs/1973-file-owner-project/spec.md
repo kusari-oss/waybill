@@ -83,6 +83,7 @@ A team reads the dependency graph of a repository with several `flake.lock` file
 1. **Given** two locks pinning different `nixpkgs` revisions, each used by another input, **When** the tree is scanned, **Then** each input's edge reaches its own lock's revision.
 2. **Given** one lock that pins two revisions of one repository under two node names, **When** it is scanned, **Then** each node's edges reach the revision it resolves to.
 3. **Given** a lock whose node takes an input through `follows`, **When** it is scanned, **Then** the edge reaches the node the `follows` path resolves to.
+4. **Given** one lock that pins two different repositories under one name (as nix-closure-slacklinker pins two `flake-compat`s), **When** it is scanned, **Then** each node's edge reaches the repository it takes.
 
 ---
 
@@ -132,8 +133,8 @@ A team scans a Rust virtual workspace that keeps a `requirements.txt` (or a `fla
 ### Functional Requirements
 
 - **FR-001**: The owner of a `flake.lock` and of a pip requirements file MUST be decided by one rule: the projects in the nearest directory, from the file's own up to the scan root, that holds any project (a main module of any ecosystem, or a git submodule).
-- **FR-002**: When several projects share that directory, a requirements file MUST go to one of them by spec 1537's ranks (a Python project first), and a `flake.lock` MUST go to every project there, as each does today.
-- **FR-003**: A project's directory MUST be its own: for a cargo crate, the directory of its `Cargo.toml`, not of the workspace's shared `Cargo.lock`. For every other ecosystem, the directory of its manifest or the project directory its reader records.
+- **FR-002**: When several projects share that directory, a requirements file MUST go to one of them by spec 1537's ranks (a Python project first), as today. A `flake.lock` MUST go to every main module there, as today, or to the submodule when a submodule is the only project there.
+- **FR-003**: A project's directory MUST be its own. Where its reader records a directory hint, the hint decides: for a cargo crate, the directory of its `Cargo.toml`, not of the workspace's shared `Cargo.lock`; for an Erlang project, the directory above its `src/`. For every other ecosystem, the directory of its manifest or the project directory its reader records.
 - **FR-004**: A cargo virtual workspace MUST NOT be represented by any one of its member crates. A file at its root MUST be handled as a file with no project there (FR-005): the nearest project above it, else the document's subject.
 - **FR-005**: A file with no project from its directory up to the scan root MUST be attached to the document's subject, as spec 1537 attaches a requirements file today. This holds for a `flake.lock` too, with build scope.
 - **FR-006**: Every file the pip reader reads as a requirements file MUST be attached by FR-001 to FR-005.

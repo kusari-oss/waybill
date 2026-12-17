@@ -6,6 +6,7 @@ Observable in every format through `dependencies` (CycloneDX), `DEPENDS_ON` / `B
 
 - **Given** a `flake.lock` in a directory holding one or more main modules, of any ecosystem,
 - **then** each of them depends on each input the lock's root node declares, with build scope.
+- **Given** a directory holding only a git submodule, **then** the submodule does.
 
 ## C2. A flake with no project in its directory
 

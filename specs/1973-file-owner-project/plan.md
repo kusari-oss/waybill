@@ -34,7 +34,7 @@ Research: [research.md](research.md).
 |---|---|
 | I. Pure Rust | Pass. No dependency. |
 | III. Fail Closed | Pass. Nothing new can fail. |
-| IV. Type-Driven Correctness | Pass, improved. A project's directory becomes one function, and a requirements file one test, where each had two copies that disagreed. |
+| IV. Type-Driven Correctness | Pass. The new boundaries carry package URLs as `Purl`: flake owners and flake root anchors. They become strings only where they join the anchor state that is already string-typed, in `pass:root-anchors`. Retyping that state, and the owner index's existing `&str` queries, is out of scope. A project's directory becomes one function, and a requirements file one test, where each had two copies that disagreed. |
 | V. Specification Compliance | Pass. No new key. Root edges to flake inputs are typed by scope, as the formats already type anchors. |
 | VII. Test Isolation | Pass. New fixtures use synthetic `waybill-fixture-*` names. |
 | VIII. Completeness | Pass, improved. 15 census packages and every caliptra-sw flake input gain their place in the graph. |
@@ -64,19 +64,22 @@ Re-checked after Phase 1: no change.
 
 ### US1: owners of a flake
 
-- **`OwnerIndex::flake_owners(rel_file) -> Owners`:**
-  - `Projects(Vec<&str>)`: every main-module candidate (rank below `RANK_SUBMODULE`) of the nearest directory, walking up from the file's own, that holds any candidate;
+- **The owner index's candidates hold `Purl`** (a submodule's package URL is parsed once at build; an unparsable one is skipped with a DEBUG line). `owner_of` and `enclosing` keep returning `&str` through `as_str`, so their callers do not change.
+- **`OwnerIndex::flake_owners(rel_file) -> FlakeOwners<'_>`:**
+  - `Projects(Vec<&Purl>)`: every main-module candidate (rank below `RANK_SUBMODULE`) of the nearest directory, walking up from the file's own, that holds any candidate;
   - `Projects(vec![submodule])` when that directory holds only a submodule;
   - `Subject` when no directory up to the scan root holds one.
 - **`nix::attach_inputs_to_projects`:** it takes the root, the scan mode and the submodule directories, and builds an index.
   - For each emitted root input (the internal root-input marker), the owners are found by its lock path.
   - `Projects`: an edge from each owner except the input itself, as today.
-  - `Subject`: the input's package URL goes into a returned `BTreeSet<String>` of flake root anchors.
+  - `Subject`: the input's `Purl` goes into the returned flake root anchors, a `Vec<Purl>` sorted by `as_str` and de-duplicated (`Purl` has no `Ord`).
+  - With no root input in the scan, it returns before building the index, so scans without flakes do no new work.
   - `owners_of` and the source-type filter are removed.
 - **`pass:nix-flake-inputs`:**
   - It stays at its place in `COMPONENT_PASSES`, so relationships are appended where they are today.
-  - It reads `SubmoduleDirs`, `Root`, `ScanMode`, and writes `Relationships` and a new `FlakeRootAnchors` resource (`ComponentPassState.flake_root_anchors: BTreeSet<String>`).
-- **`pass:root-anchors`:** it reads `FlakeRootAnchors`, adds them to the anchors and to `non_runtime_root_anchors` (research R5).
+  - It reads `SubmoduleDirs`, `Root`, `ScanMode`, and writes `Relationships` and a new `FlakeRootAnchors` resource (`ComponentPassState.flake_root_anchors: Vec<Purl>`).
+  - Its index is built before `pass:cmake-search-pair` and `pass:cmake-mark-vendored` edit components; `pass:owner-edges` builds its own afterwards. They agree only if those two passes change no main module and no main module's paths. T007 checks this by search and records the result here.
+- **`pass:root-anchors`:** it reads `FlakeRootAnchors`, converts them to strings, and adds them to the anchors and to `non_runtime_root_anchors` (research R5).
 
 ### US3: the requirements-file test
 
