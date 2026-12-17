@@ -25,7 +25,7 @@
     - `rooted-ws-reqs`: a workspace whose root is itself a package, with a root `requirements.txt`;
     - `py-dev-reqs`: a `pyproject.toml` project with `dev-requirements.txt`, `requirements-test.txt` and `.ci/requirements.txt`.
   - **Baselines:** each case's CycloneDX, SPDX 2.3 and SPDX 3 documents, saved at the base commit under `waybill-cli/tests/fixtures/file_owners/` (`WAYBILL_UPDATE_FILE_OWNERS=1`). Masked as spec 1972's suite masks.
-- [ ] T002 Write `specs/1973-file-owner-project/measurements/predict.py` and `check_diff.py`, run with `python3 -I -B`. Copy spec 1972's `check_diff.py` shape, with its fixed-point reachability.
+- [X] T002 Write `specs/1973-file-owner-project/measurements/predict.py` and `check_diff.py`, run with `python3 -I -B`. Copy spec 1972's `check_diff.py` shape, with its fixed-point reachability.
   - **What `predict.py` names:** for each committed CycloneDX document with flake components that no project depends on today (research R5: six), the predicted change:
     - the root gains edges to flake components only;
     - every flake component except one labelled `unreferenced-lock-node` becomes reachable and loses its reason;
