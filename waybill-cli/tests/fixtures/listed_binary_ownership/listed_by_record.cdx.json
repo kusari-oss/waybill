@@ -127,10 +127,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-expimpl.so.2?file-sha256=bfd63b509124739b1e93095eb2e57541aec0c69e0d5435c0e1f4d2900ebda228",
@@ -293,10 +289,6 @@
             {
               "name": "waybill:binary-packed",
               "value": "none"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/libwaybill-fixture-pkgcore.so.1?file-sha256=d4e5daac9ecd5966c0fafa9920f23f2a74466790d7526da82ae069c5dea799fd",
@@ -363,10 +355,6 @@
             {
               "name": "waybill:elf-runpath",
               "value": "[\"$ORIGIN/../lib\"]"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/waybill-fixture-pkg-tool?file-sha256=5b60afef7e797f8b745630352b0da44b8e6641a04e0dd866b39ce8fccd8d5a7d",
@@ -661,6 +649,10 @@
     },
     {
       "dependsOn": [
+        "pkg:generic/waybill-fixture-exp@2.0.0",
+        "pkg:generic/waybill-fixture-left@1.0.0",
+        "pkg:generic/waybill-fixture-pkg@1.0.0",
+        "pkg:generic/waybill-fixture-right@1.1.0",
         "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
       ],
       "ref": "pkg:generic/rocm@9.9.0a20260101"
@@ -818,7 +810,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 9 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: generic"
       },
       {
         "name": "waybill:workspaces-detected",

@@ -1092,13 +1092,8 @@
     {
       "dependsOn": [
         "pkg:golang/github.com/waybill-fixture/api@v0.0.0-unknown",
-        "pkg:golang/github.com/waybill-fixture/bar@v2.1.3",
-        "pkg:golang/github.com/waybill-fixture/baz@v0.9.0",
         "pkg:golang/github.com/waybill-fixture/frontend@v0.0.0-unknown",
-        "pkg:golang/github.com/waybill-fixture/one@v1.0.0",
-        "pkg:golang/github.com/waybill-fixture/root-dep@v1.0.0",
-        "pkg:golang/github.com/waybill-fixture/root@v0.0.0-unknown",
-        "pkg:golang/github.com/waybill-fixture/two@v2.0.0"
+        "pkg:golang/github.com/waybill-fixture/root@v0.0.0-unknown"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -1187,7 +1182,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "go-transitive-coverage-degraded: 9 transitive edge(s) not populated; cataloger-deselected: binary, go_binary"
+        "value": "orphaned-components-detected: 5 component(s) not reachable from root; go-transitive-coverage-degraded: 9 transitive edge(s) not populated; cataloger-deselected: binary, go_binary"
       },
       {
         "name": "waybill:workspaces-detected",

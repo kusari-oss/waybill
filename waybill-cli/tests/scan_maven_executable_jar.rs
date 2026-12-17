@@ -1,6 +1,12 @@
 //! Integration tests for feature 007 US4 — Maven fat-jar project-self
 //! filter via `Main-Class:` manifest heuristic.
 //!
+//! Spec 1972 (#2022) removed that heuristic and the fat-JAR one: in a
+//! directory of applications they made one application's library the
+//! subject. A directory scan now takes a JAR as its subject only when it
+//! matches the target name or is the root's own `target/` output; the
+//! assertions below say which.
+//!
 //! Background: the pre-existing fat-jar heuristic (M3 + refinement)
 //! suppresses a JAR's primary coord from `components[]` when the JAR
 //! has ≥2 embedded `META-INF/maven/` entries (i.e. a shade-plugin
@@ -72,18 +78,18 @@ fn maven_purls(sbom: &serde_json::Value) -> Vec<String> {
 /// would be false (only 1 coord), so the primary coord would emit
 /// as a regular Maven component.
 ///
-/// Post-US4: the Main-Class manifest attribute identifies this as
-/// an executable build output; the primary coord is suppressed.
+/// Post-US4: the Main-Class manifest attribute identified this as an
+/// executable build output and suppressed its primary coord.
+///
+/// Spec 1972: a `Main-Class` no longer makes a JAR the subject, so its
+/// coordinate is a component.
 #[test]
-fn executable_jar_primary_coord_is_suppressed_from_components() {
+fn executable_jar_primary_coord_is_a_component() {
     let sbom = scan_path(&fixture_root());
     let purls = maven_purls(&sbom);
     assert!(
-        !purls
-            .iter()
-            .any(|p| p.contains("com.example/sbom-fixture")),
-        "executable JAR's own coord (com.example/sbom-fixture) must \
-         be suppressed from components[] (US4); got {purls:?}"
+        purls.iter().any(|p| p.contains("com.example/sbom-fixture")),
+        "an executable JAR in a directory is a component (spec 1972); got {purls:?}"
     );
 }
 
@@ -136,25 +142,32 @@ fn build_ordinary_maven_jar(target_dir: &std::path::Path, artifact: &str, versio
 }
 
 #[test]
-fn ordinary_maven_target_jar_is_suppressed_via_target_dir_heuristic() {
-    // Mirrors the polyglot sbom-fixture scenario: a single-coord
-    // Maven JAR under `target/` with no Main-Class. Neither the
-    // classic fat-jar heuristic (needs ≥2 embedded coords) nor
-    // US4's Main-Class gate fires. US3's `target/`-dir heuristic
-    // must catch it.
+fn ordinary_maven_target_jar_at_the_root_is_the_subject() {
+    // A single-coord Maven JAR under the scan root's own `target/`, named
+    // after its coordinate: the root's build output, so the subject
+    // (spec 1972), and not a component.
     let dir = tempfile::tempdir().expect("tempdir");
-    let target_dir = dir.path().join("opt/javaapp/target");
-    build_ordinary_maven_jar(&target_dir, "sbom-fixture", "1.0.0");
+    build_ordinary_maven_jar(&dir.path().join("target"), "sbom-fixture", "1.0.0");
+    let sbom = scan_path(dir.path());
+    assert!(
+        !maven_purls(&sbom).iter().any(|p| p.contains("com.example/sbom-fixture")),
+        "the root's own target/ JAR is the subject, not a component"
+    );
+    assert_eq!(
+        sbom["metadata"]["component"]["purl"].as_str(),
+        Some("pkg:maven/com.example/sbom-fixture@1.0.0")
+    );
+}
 
+#[test]
+fn a_nested_projects_target_jar_is_a_component() {
+    // Spec 1972: a JAR under a nested project's `target/` is that
+    // project's output, not the scan's.
+    let dir = tempfile::tempdir().expect("tempdir");
+    build_ordinary_maven_jar(&dir.path().join("opt/javaapp/target"), "sbom-fixture", "1.0.0");
     let sbom = scan_path(dir.path());
     let purls = maven_purls(&sbom);
-    assert!(
-        !purls
-            .iter()
-            .any(|p| p.contains("com.example/sbom-fixture")),
-        "Maven build-output JAR under target/ must be suppressed by \
-         the 008 US3 target-dir heuristic; got {purls:?}"
-    );
+    assert!(purls.iter().any(|p| p.contains("com.example/sbom-fixture")), "{purls:?}");
 }
 
 #[test]
@@ -209,31 +222,11 @@ fn maven_target_dir_jar_with_mismatched_stem_is_emitted() {
 }
 
 #[test]
-fn executable_jar_self_coord_promoted_to_metadata_component() {
-    // The suppressed primary coord is surfaced via ScanTargetCoord
-    // and promoted into CDX `metadata.component` — same path M3 uses
-    // for target-name-match and classic fat-jar suppressions.
+fn an_executable_jar_does_not_become_the_directorys_subject() {
+    // Spec 1972 (#2022): before, the suppressed coordinate was promoted
+    // into `metadata.component`, so a directory scan described one of its
+    // JARs. The subject is now the directory.
     let sbom = scan_path(&fixture_root());
-    // metadata.component may be a single object (not array).
-    let mc_purl = sbom["metadata"]["component"]["purl"]
-        .as_str()
-        .map(str::to_string);
-    // The promotion may or may not fire depending on the broader
-    // scan pipeline; at minimum the suppression must not re-surface
-    // the coord anywhere in components[].
-    let purls = maven_purls(&sbom);
-    let in_components = purls
-        .iter()
-        .any(|p| p.contains("com.example/sbom-fixture"));
-    assert!(
-        !in_components,
-        "sbom-fixture must not reappear in components[]: {purls:?}"
-    );
-    // Soft assertion on promotion: log but don't hard-fail. If the
-    // builder promotes to metadata.component, great; if not, the
-    // minimum guarantee (suppress from components[]) is the
-    // spec-FR-compliance win.
-    eprintln!(
-        "metadata.component.purl = {mc_purl:?} (informational)"
-    );
+    let mc_purl = sbom["metadata"]["component"]["purl"].as_str().unwrap_or_default();
+    assert!(!mc_purl.contains("sbom-fixture"), "the subject is {mc_purl}");
 }

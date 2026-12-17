@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -288,12 +288,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-directory\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"test-data-binary\"}"
         }
       ],
       "checksums": [
@@ -454,7 +448,17 @@
       "spdxElementId": "SPDXRef-Package-2UDKPAJMILDYCVRU"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-2UDKPAJMILDYCVRU",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-G7JMMGKXGFU2QPGP",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-WFYLNTQ5WXH6P7F7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
     },

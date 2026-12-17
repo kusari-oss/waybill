@@ -4597,11 +4597,13 @@ mod catalog_tests {
         write(root, "environment-setup-waybill-fixture", "export WAYBILL_FIXTURE=1\n");
         std::fs::create_dir_all(root.join("etc/init.d")).unwrap();
         write(root, "var/lib/opkg/status", "Package: waybill-fixture-opkg\nVersion: 1.0\nArchitecture: all\nStatus: install user installed\n");
-        // A jar named after one of several coordinates it embeds: the
-        // scan's own build output.
+        // The root's own build output (spec 1972: `<root>/target/
+        // <artifactId>-<version>.jar`), embedding several coordinates.
         {
             use std::io::Write as _;
-            let mut w = zip::ZipWriter::new(std::fs::File::create(root.join("waybill-fixture-app.jar")).unwrap());
+            std::fs::create_dir_all(root.join("target")).unwrap();
+            let mut w =
+                zip::ZipWriter::new(std::fs::File::create(root.join("target/waybill-fixture-app-1.0.0.jar")).unwrap());
             let opts = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
             for artifact in ["waybill-fixture-app", "waybill-fixture-lib-a", "waybill-fixture-lib-b"] {
                 w.start_file(format!("META-INF/maven/invalid.example.waybill/{artifact}/pom.properties"), opts).unwrap();

@@ -41,7 +41,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 9 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -227,12 +227,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/libwaybill-fixture-expimpl.so.2\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -310,12 +304,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/libwaybill-fixture-pkgcore.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -573,12 +561,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-runpath\",\"value\":[\"$ORIGIN/../lib\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -886,7 +868,27 @@
       "spdxElementId": "SPDXRef-Package-KSTZ76JUOCT5D5KI"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-FHYJUWYKMWSJLWQV",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-G7JMMGKXGFU2QPGP",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-QRFT6ZHTWUF6W664",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-VX54LBNRN76UTL63",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-XM2ICFEZJLDRRAQJ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
     },

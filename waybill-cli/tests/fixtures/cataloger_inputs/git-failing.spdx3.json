@@ -237,17 +237,6 @@
       "type": "Organization"
     },
     {
-      "completeness": "complete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-HNOLGNTLGGZZEX6U",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-BK6V7GT5M4OEFEEL",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N32ZV2N4FMWOB26L"
-      ],
-      "type": "Relationship"
-    },
-    {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FRAIPEG6Z3U33IRJ",
@@ -290,6 +279,18 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-P5G6QYNTQLJNSB2B",
       "to": [
         "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "complete",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-HNOLGNTLGGZZEX6U",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-WPGCFBZ6FRE42XL4",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N32ZV2N4FMWOB26L",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QERYOHGF6GSNK57P"
       ],
       "type": "Relationship"
     },
@@ -743,7 +744,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVSJNKJPCFZTHVYE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 4 component(s) not reachable from root\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 3 component(s) not reachable from root\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

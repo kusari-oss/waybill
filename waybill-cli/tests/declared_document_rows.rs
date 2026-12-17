@@ -434,5 +434,21 @@ fn s1723_a_scan_target_jar_is_the_document_root() {
     let run = scan(&root, &[], &[], true);
     let component = &cdx(&run)["metadata"]["component"];
     assert_eq!(component["name"], "waybill-fixture-app", "{component}");
+    // Spec 1972 (#1980): the same subject in all three formats, named by
+    // its package URL.
+    let purl = "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0";
+    assert_eq!(component["bom-ref"], purl);
+    assert!(cdx(&run)["dependencies"].as_array().unwrap().iter().any(|d| d["ref"] == purl));
+    let doc = |name: &str| &run.docs.iter().find(|(n, _)| n == name).unwrap().1;
+    let spdx = doc("o.spdx.json");
+    let described = spdx["documentDescribes"][0].as_str().unwrap();
+    assert!(
+        spdx["packages"].as_array().unwrap().iter().any(|p| p["SPDXID"] == described
+            && p["externalRefs"].as_array().into_iter().flatten().any(|r| r["referenceLocator"] == purl)),
+        "SPDX 2.3 describes {described}"
+    );
+    let graph = doc("o.spdx3.json")["@graph"].as_array().unwrap();
+    let root_iri = graph.iter().find(|e| e["type"] == "SpdxDocument").unwrap()["rootElement"][0].clone();
+    assert!(graph.iter().any(|e| e["spdxId"] == root_iri && e["software_packageUrl"] == purl));
     save_docs("maven-coordinate", &run, &masks(&[(&root, "<root>")]));
 }

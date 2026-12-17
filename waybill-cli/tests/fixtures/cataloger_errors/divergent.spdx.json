@@ -250,16 +250,6 @@
       "relatedSpdxElement": "SPDXRef-Package-VVU3WQDQBKB4BNIR",
       "relationshipType": "DESCRIBES",
       "spdxElementId": "SPDXRef-DOCUMENT"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-3SZ7A3XWDH6KA52O",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-VVU3WQDQBKB4BNIR"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-KOXQNJJMG55VJOTM",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-VVU3WQDQBKB4BNIR"
     }
   ],
   "spdxVersion": "SPDX-2.3"

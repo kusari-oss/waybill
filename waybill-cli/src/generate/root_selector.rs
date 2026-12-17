@@ -1154,8 +1154,19 @@ mod tests {
             .map(|(k, _)| *k)
             .collect();
         // Spec 1966 added `waybill:symbol-evidence` (CycloneDX's identity
-        // method reads it; no emitter writes it).
-        assert_eq!(added, vec!["waybill:depends-pending", "waybill:nested-licenses", "waybill:symbol-evidence"]);
+        // method reads it; no emitter writes it). Spec 1972 added the Go
+        // reader's `// indirect` marker and the flake reader's referenced-
+        // node marker, both read only by the orphan classifier.
+        assert_eq!(
+            added,
+            vec![
+                "waybill:depends-pending",
+                "waybill:go-indirect-require",
+                "waybill:nested-licenses",
+                "waybill:nix-lock-referenced",
+                "waybill:symbol-evidence",
+            ]
+        );
         for (key, kind) in COMPONENT_KEYS {
             assert_eq!(is_internal_emission_key(key), *kind == KeyKind::Internal, "{key}");
         }

@@ -517,11 +517,6 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-EZX25FVD7WVB55ZM",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-CTGA4P6IJXSL7KKG",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-4FPLTV3YC74UYT3O"

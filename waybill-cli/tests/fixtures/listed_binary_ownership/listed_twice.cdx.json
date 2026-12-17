@@ -69,10 +69,6 @@
             {
               "name": "waybill:lifecycle-scope-derivation",
               "value": "test-directory"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "test-data-binary"
             }
           ],
           "purl": "pkg:generic/waybill-fixture-abtst?file-sha256=a1c7ee799f02173c762853697dc40399ea0831efccf9964f7af73970dee49f4b",
@@ -199,10 +195,6 @@
             {
               "name": "waybill:lifecycle-scope-derivation",
               "value": "test-directory"
-            },
-            {
-              "name": "waybill:orphan-reason",
-              "value": "test-data-binary"
             }
           ],
           "purl": "pkg:generic/waybill-fixture-abtst?file-sha256=a1c7ee799f02173c762853697dc40399ea0831efccf9964f7af73970dee49f4b",
@@ -355,6 +347,8 @@
   "dependencies": [
     {
       "dependsOn": [
+        "pkg:generic/waybill-fixture-a@1.0.0",
+        "pkg:generic/waybill-fixture-b@2.0.0",
         "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
       ],
       "ref": "pkg:generic/rocm@9.9.0a20260101"
@@ -506,7 +500,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+        "value": "transitive-edges-unresolvable: generic"
       },
       {
         "name": "waybill:workspaces-detected",

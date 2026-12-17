@@ -61,14 +61,13 @@ pub fn build_document(
     // identically across all three emitters (CDX, SPDX 2.3, SPDX 3
     // here). When the new `preserve_manifest_main_module` flag is set,
     // the helper takes the demote-as-library branch; the demoted entry's
-    // PURL still lands in `dropped_main_module_purls` so the
+    // PURL is among the main modules the root reaches (spec 1972), so the
     // `package_iri_by_purl` aliasing below fires per US1 clarification
     // Option A (recorded 2026-06-29).
     let drop_result = crate::generate::root_selector::apply_main_module_drop_or_demote(
         scan.components,
         &scan.root_override,
     );
-    let dropped_main_module_purls: Vec<String> = drop_result.retained_main_module_purls;
     let subject_alias: Option<String> = drop_result.subject_alias;
     let filtered_components_owned: Option<Vec<ResolvedComponent>> =
         if override_active {
@@ -596,11 +595,6 @@ pub fn build_document(
         "0.0.0",
         scan.scan_target_kind,
     );
-    let m158_workspace_peer_edges =
-        crate::generate::graph_completeness::build_workspace_peer_edges(
-            &m158_selection,
-            scan.components,
-        );
     // Milestone 194 US4 — compute target_ref eagerly so we can pre-
     // rewrite dropped-mainmod edges (via `anchor_retained_mainmod_edges`)
     // BEFORE the classifier runs, mirroring the CDX path (#570) and
@@ -616,7 +610,7 @@ pub fn build_document(
         crate::generate::root_selector::ResolvedRootSubject::MavenCoord => scan
             .document_facts
             .get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC)
-            .map(|c| format!("pkg:maven/{}/{}@{}", c.group, c.artifact, c.version))
+            .map(|c| c.purl())
             .unwrap_or_default(),
         crate::generate::root_selector::ResolvedRootSubject::SyntheticPlaceholder { name, version } => {
             format!("pkg:generic/{name}@{version}")
@@ -658,27 +652,6 @@ pub fn build_document(
     // then opened the issue-#236 fallback below and let it attach every
     // component nothing depends on — including components the same
     // document reports as unreachable orphans.
-    let m158_augmented_relationships: Vec<waybill_common::resolution::Relationship> =
-        crate::generate::graph_completeness::anchor_resolve_components(
-            &crate::generate::graph_completeness::anchor_retained_mainmod_edges(
-                scan.relationships,
-                &dropped_main_module_purls,
-                subject_alias.as_deref(),
-                &m158_target_ref,
-            ),
-            scan.components,
-            &m158_target_ref,
-        )
-        .into_iter()
-        .chain(m158_workspace_peer_edges.iter().cloned())
-        .collect();
-
-    // Milestone 158 US2 — the multi-root BFS reachability pass on the
-    // AUGMENTED SPDX 3 graph, feeding the two document-scope annotations.
-    // Milestone 1069 (#878): computed here, before the relationships, because
-    // it also decides their native `completeness` through the predicate
-    // CycloneDX `compositions[]` uses.
-    // Milestone 1273 FR-005 — see the CycloneDX builder.
     let m1273_unread: Vec<(&str, usize)> = scan
         .document_facts
         .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
@@ -687,7 +660,7 @@ pub fn build_document(
     // Spec 1722: the root's anchors, from the document facts and the
     // supplement, once for both their readers.
     let root_anchors = crate::supplement::root_anchors(scan.document_facts);
-    let m158_graph_completeness = crate::generate::graph_completeness::for_document(
+    let m158_graph = crate::generate::graph_completeness::for_document(
         unfiltered_components,
         scan.relationships,
         &crate::generate::graph_completeness::DocumentSubject {
@@ -702,8 +675,23 @@ pub fn build_document(
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&scan.closure_read_gaps()),
         scan.cataloger_failures,
-    )
-    .completeness;
+    );
+    // Spec 1972: the root reaches the shared set of main modules, built from
+    // this format's root reference, and the graph-tops only when the scan
+    // decides so.
+    let m158_augmented_relationships: Vec<waybill_common::resolution::Relationship> =
+        crate::generate::graph_completeness::anchor_resolve_components(
+            &crate::generate::graph_completeness::anchor_retained_mainmod_edges(
+                scan.relationships,
+                &m158_graph.root_main_modules,
+                subject_alias.as_deref(),
+                &m158_target_ref,
+            ),
+            scan.components,
+            &m158_target_ref,
+        );
+    let m158_attach = m158_graph.attaches_graph_tops;
+    let m158_graph_completeness = m158_graph.completeness;
     // Spec 1677 (FR-010): a projection of the coverage decision CycloneDX
     // `compositions` is emitted from, so SPDX 3's claims cover every ecosystem
     // CycloneDX covers. Over `scan.components`, as before, so a dropped main
@@ -762,6 +750,7 @@ pub fn build_document(
             &m158_augmented_relationships,
             &m158_target_ref,
             &anchors,
+            m158_attach,
         );
         let reached: std::collections::HashSet<String> = all_relationships
             .iter()
@@ -1110,6 +1099,37 @@ fn pick_root_iri(
         let comp = &components[*idx];
         if let Some(iri) = package_iri_by_purl.get(comp.purl.as_str()) {
             return (vec![iri.clone()], false);
+        }
+    }
+
+    // Spec 1972 (#1980): a JAR subject is its own package, named by its
+    // package URL as in CycloneDX, not the placeholder.
+    if let crate::generate::root_selector::ResolvedRootSubject::MavenCoord = &selection.subject {
+        if let Some(coord) = scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC) {
+            let purl = coord.purl();
+            if let Some(iri) = package_iri_by_purl.get(purl.as_str()) {
+                return (vec![iri.clone()], false);
+            }
+            let iri = format!("{doc_iri}/pkg-{}", hash_prefix(purl.as_bytes(), 16));
+            packages.insert(
+                0,
+                json!({
+                    "type": "software_Package",
+                    "spdxId": iri,
+                    "creationInfo": CREATION_INFO_ID,
+                    "name": coord.artifact,
+                    "software_packageVersion": coord.version,
+                    "software_packageUrl": purl,
+                    "externalIdentifier": [
+                        {
+                            "type": "ExternalIdentifier",
+                            "externalIdentifierType": "packageUrl",
+                            "identifier": purl,
+                        },
+                    ],
+                }),
+            );
+            return (vec![iri], true);
         }
     }
 

@@ -1125,6 +1125,29 @@ pub(crate) fn build_pip_main_module_entry(
         // reader — an SBOM that lists the dependencies and
         // simultaneously asserts the project depends on nothing.
         depends.extend(resolve_setuptools_dynamic_depends(project_root, project, &parsed));
+    } else if let Some(poetry) = parsed.get("tool").and_then(|t| t.get("poetry")) {
+        // Spec 1972: the Poetry-legacy branch, deferred by milestone 670.
+        // The sections `pyproject_declared_deps` reads (4-6): runtime
+        // dependencies except the interpreter, `dev-dependencies` and each
+        // group's. Without them the project depended on nothing, and its
+        // own `poetry.lock` entries were reached only by the root's flat
+        // attach, which a scan with projects no longer makes (#2014).
+        let mut tables: Vec<&toml::value::Table> = Vec::new();
+        for key in ["dependencies", "dev-dependencies"] {
+            if let Some(t) = poetry.get(key).and_then(|v| v.as_table()) {
+                tables.push(t);
+            }
+        }
+        if let Some(groups) = poetry.get("group").and_then(|v| v.as_table()) {
+            for group in groups.values() {
+                if let Some(t) = group.get("dependencies").and_then(|v| v.as_table()) {
+                    tables.push(t);
+                }
+            }
+        }
+        for table in tables {
+            depends.extend(table.keys().filter(|k| !k.eq_ignore_ascii_case("python")).cloned());
+        }
     }
     // Order-preserving dedup: a name can be declared both statically
     // and dynamically. `Vec::dedup` only collapses *adjacent* repeats,
@@ -2358,6 +2381,36 @@ version = "1.0.0"
             "m670 v1: Poetry-legacy main-module emits empty depends; deps handled by pyproject_declared_deps"
         );
         assert!(is_poetry_legacy);
+    }
+
+    /// Spec 1972: a Poetry-legacy project depends on what `[tool.poetry]`
+    /// declares, the interpreter excepted, so its lock entries are reached
+    /// through it rather than by the root's flat attach.
+    #[test]
+    fn s1972_poetry_legacy_main_module_depends_on_its_declared_deps() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_pyproject(
+            tmp.path(),
+            r#"
+[tool.poetry]
+name = "waybill-fixture-app"
+version = "1.0.0"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+waybill-fixture-a = "^1.0"
+
+[tool.poetry.dev-dependencies]
+waybill-fixture-b = "*"
+
+[tool.poetry.group.docs.dependencies]
+waybill-fixture-c = "*"
+"#,
+        );
+        let (entry, _) = build_pip_main_module_entry(tmp.path());
+        let mut depends = entry.unwrap().depends;
+        depends.sort();
+        assert_eq!(depends, vec!["waybill-fixture-a", "waybill-fixture-b", "waybill-fixture-c"]);
     }
 
     #[test]

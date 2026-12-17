@@ -23,7 +23,7 @@ use waybill_common::resolution::{
     EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent,
 };
 
-use crate::generate::root_selector::{ResolvedRootSubject, RootSelectionResult};
+use crate::generate::root_selector::RootSelectionResult;
 
 pub mod bfs;
 pub mod document;
@@ -221,6 +221,8 @@ pub fn compute_graph_completeness(
     unread_manifests: UnreadManifests<'_>,
     // Spec 1722: the root's anchors, which were read from thread-local state.
     root_anchors: &[String],
+    // Spec 1972: `root_edges::attaches_graph_tops` for this document.
+    attach: bool,
 ) -> GraphCompletenessResult {
     // Milestone 194 US3: file-tier components (m133) carry
     // `waybill:component-tier: file` and have no dep-graph edges by
@@ -298,6 +300,7 @@ pub fn compute_graph_completeness(
             relationships,
             target_ref,
             &anchors,
+            attach,
         );
         if !targets.is_empty() {
             edges.insert(target_ref.to_string(), targets.into_iter().collect());
@@ -789,107 +792,34 @@ fn classify_transitive_edges_unresolvable(
     Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems: sorted, inventory: inventory.into_iter().collect() })
 }
 
-/// Milestone 158 FR-002 — construct the synthetic `root → loser`
-/// dependency edges that link workspace peers into the primary
-/// root's `dependsOn`. Returns an empty vec when there are no
-/// losers OR when the selection subject doesn't map to a component
-/// (operator-override, maven-coord, synthetic-placeholder — those
-/// paths already have no losers per milestone-127 root_selector
-/// contract, so this defensively degrades to empty).
+/// Spec 1972 (#2014, FR-008): the main modules the root reaches by an edge.
 ///
-/// Callers append the returned edges to the existing
-/// `Relationship[]` list. Both `build_dependencies` (CDX) and
-/// `build_relationships` (SPDX 2.3 + SPDX 3) naturally emit the
-/// resulting root → loser edges via their existing infrastructure.
-pub fn build_workspace_peer_edges(
-    selection: &RootSelectionResult,
+/// With a named root, the main modules it retained (milestone 860, every
+/// one except the subject alias). Otherwise, every component marked as a
+/// main module except the selected subject. Both are the same set, so a
+/// named and an unnamed root reach the same components. It replaces
+/// milestone 158's workspace-peer edges, which gave a promoted root edges to
+/// its losers only, and for Go only to those sharing a workspace directory,
+/// and gave a placeholder root none, leaving the flat attach to supply them.
+///
+/// `components` are the scan's components before the override's demotion.
+pub fn root_main_modules(
     components: &[ResolvedComponent],
-) -> Vec<Relationship> {
-    if selection.losers.is_empty() {
-        return Vec::new();
+    override_active: bool,
+    retained: &[String],
+    subject_main_module: Option<&str>,
+) -> Vec<String> {
+    if override_active {
+        return retained.to_vec();
     }
-    let (root_purl, subject_ws_members) = match &selection.subject {
-        ResolvedRootSubject::MainModule(idx) => {
-            match components.get(*idx) {
-                Some(c) => (
-                    c.purl.as_str().to_string(),
-                    workspace_member_dirs(c),
-                ),
-                None => return Vec::new(),
-            }
-        }
-        // The other 3 subject variants (MavenCoord, SyntheticPlaceholder,
-        // OperatorOverride) all produce empty `losers` per milestone-127
-        // FR-006 — reaching this arm with non-empty losers would be a
-        // root_selector bug, not a 158 concern. Degrade to empty.
-        _ => return Vec::new(),
-    };
-    // Milestone 233 (FR-002) — for GOLANG-subject scans, only synthesize
-    // peer edges to losers that share at least one
-    // `waybill:workspace-member` directory with the subject. Truly
-    // independent Go main-modules (each declaring its own workspace
-    // directory, no overlap with the subject) are NOT peers; a phantom
-    // `subject dependsOn independent-mainmod` edge here is the
-    // reporter's ticket failure class.
-    //
-    // Other ecosystems (cargo, npm workspaces) have legitimate cross-
-    // main-module peer relationships expressed via `workspaces` /
-    // `[workspace.members]` in the root manifest — the workspace-member
-    // annotation there does NOT literally overlap (root: `.`; member:
-    // `subdir/`), but the peer edge is real. Preserve pre-m233 behavior
-    // for non-golang subjects to avoid regressing npm/cargo workspace
-    // completeness.
-    let subject_purl_is_golang = root_purl.starts_with("pkg:golang/");
-    let subject_is_scoped = subject_purl_is_golang && !subject_ws_members.is_empty();
-    selection
-        .losers
+    let mut seen: HashSet<String> = HashSet::new();
+    components
         .iter()
-        .filter_map(|loser_purl| {
-            if subject_is_scoped {
-                let loser_component =
-                    components.iter().find(|c| c.purl.as_str() == loser_purl.as_str())?;
-                let loser_ws_members = workspace_member_dirs(loser_component);
-                if !loser_ws_members
-                    .iter()
-                    .any(|d| subject_ws_members.contains(d))
-                {
-                    return None;
-                }
-            }
-            Some(Relationship {
-                from: root_purl.clone(),
-                to: loser_purl.as_str().to_string(),
-                relationship_type: RelationshipType::DependsOn,
-                provenance: EnrichmentProvenance {
-                    source: "milestone-158-workspace-peer-linkage".to_string(),
-                    data_type: "dependency-graph".to_string(),
-                },
-            })
-        })
+        .filter(|c| crate::generate::root_selector::is_main_module(c))
+        .map(|c| c.purl.as_str().to_string())
+        .filter(|p| Some(p.as_str()) != subject_main_module)
+        .filter(|p| seen.insert(p.clone()))
         .collect()
-}
-
-/// Milestone 233 helper — decode a component's `waybill:workspace-member`
-/// annotation into the set of directories it names. Empty set means the
-/// annotation is absent or unparseable; callers may treat that as "no
-/// workspace scoping information available."
-fn workspace_member_dirs(c: &ResolvedComponent) -> std::collections::HashSet<String> {
-    let Some(v) = c.extra_annotations.get("waybill:workspace-member") else {
-        return std::collections::HashSet::new();
-    };
-    match v {
-        serde_json::Value::String(s) => {
-            serde_json::from_str::<Vec<String>>(s)
-                .unwrap_or_default()
-                .into_iter()
-                .collect()
-        }
-        serde_json::Value::Array(a) => a
-            .iter()
-            .filter_map(|e| e.as_str().map(str::to_string))
-            .collect(),
-        _ => std::collections::HashSet::new(),
-    }
 }
 
 /// Milestone 192 pre-rewrite: re-anchor DependsOn edges whose `.from`
@@ -1176,7 +1106,7 @@ mod tests {
 
     #[test]
     fn empty_components_is_trivially_complete() {
-        let result = compute_graph_completeness(&[], &[], &selection_with_main_module(0), "", &[], &[]);
+        let result = compute_graph_completeness(&[], &[], &selection_with_main_module(0), "", &[], &[], false);
         assert_eq!(result.value, GraphCompletenessValue::Complete);
         assert_eq!(result.total_count, 0);
         assert_eq!(result.reachable_count, 0);
@@ -1206,6 +1136,7 @@ mod tests {
             "",
             &[],
             &[],
+            false,
         );
         assert_eq!(result.value, GraphCompletenessValue::Complete);
         assert!(result.reason_codes.is_empty());
@@ -1236,6 +1167,7 @@ mod tests {
             "",
             &[],
             &[],
+            false,
         );
         assert_eq!(result.value, GraphCompletenessValue::Partial);
         assert_eq!(result.orphan_count, 1);
@@ -1277,6 +1209,7 @@ mod tests {
             "",
             &[],
             &[],
+            false,
         );
         assert_eq!(result.value, GraphCompletenessValue::Complete);
         assert!(result.reason_codes.is_empty());
@@ -1313,6 +1246,7 @@ mod tests {
             "",
             &[],
             &[],
+            false,
         );
         assert_eq!(result.value, GraphCompletenessValue::Partial);
         // Should have BOTH reason codes.
@@ -1344,12 +1278,12 @@ mod tests {
         // gap class, so `partial` is honest (not `unknown`).
         let components = vec![mk_component("pkg:npm/orphan@1.0.0")];
         let selection = RootSelectionResult {
-            subject: ResolvedRootSubject::MainModule(99), // invalid idx
+            subject: crate::generate::root_selector::ResolvedRootSubject::MainModule(99), // invalid idx
             heuristic: None,
             losers: Vec::new(),
             lost_catalogers: Vec::new(),
         };
-        let result = compute_graph_completeness(&components, &[], &selection, "", &[], &[]);
+        let result = compute_graph_completeness(&components, &[], &selection, "", &[], &[], false);
         assert_eq!(result.value, GraphCompletenessValue::Partial);
         assert!(result.reason_codes.iter().any(|c| matches!(
             c,
@@ -1375,27 +1309,29 @@ mod s1537_root_edges_tests {
     const C: &str = "pkg:pypi/waybill-fixture-c@3.0.0";
     const DEP: &str = "pkg:generic/waybill-fixture-dep@1";
 
-    fn grade(components: &[ResolvedComponent], rels: &[Relationship], anchors: &[&str]) -> GraphCompletenessResult {
+    fn grade(components: &[ResolvedComponent], rels: &[Relationship], anchors: &[&str], attach: bool) -> GraphCompletenessResult {
         let anchors: Vec<String> = anchors.iter().map(|a| a.to_string()).collect();
-        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[], &anchors)
+        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[], &anchors, attach)
     }
 
-    /// #1566's shape: an anchor and no relationship edge. The gate stays
-    /// open, so every graph-top is attached and the verdict is `complete`.
+    /// #1566's shape: an anchor, no relationship edge and no project. The
+    /// gate is open, so every graph-top is attached and the verdict is
+    /// `complete`.
     #[test]
     fn an_anchored_root_with_no_edges_is_complete() {
         let comps = vec![mk_component(A), mk_component(B), mk_component(DEP)];
-        let r = grade(&comps, &[], &[DEP]);
+        let r = grade(&comps, &[], &[DEP], true);
         assert_eq!(r.value, GraphCompletenessValue::Complete, "{:?}", r.reason_codes);
         assert_eq!(r.orphan_count, 0);
     }
 
-    /// A declared edge closes the gate; an undeclared package is stranded and
-    /// the verdict must not say `complete`.
+    /// With the gate closed (a scan with a project, spec 1972), an
+    /// undeclared package is stranded and the verdict must not say
+    /// `complete`.
     #[test]
-    fn a_declared_edge_closes_the_gate_and_the_stranded_package_is_graded() {
+    fn a_closed_gate_strands_an_undeclared_package() {
         let comps = vec![mk_component(A), mk_component(C), mk_component(DEP)];
-        let r = grade(&comps, &[mk_rel(ROOT, C)], &[DEP]);
+        let r = grade(&comps, &[mk_rel(ROOT, C)], &[DEP], false);
         assert_ne!(r.value, GraphCompletenessValue::Complete);
         assert_eq!(r.orphan_count, 1);
         assert!(!r.reachable_set.contains(A));
@@ -1414,8 +1350,12 @@ mod s1537_root_edges_tests {
         ];
         for (comps, rels, anchors) in cases {
             let owned: Vec<String> = anchors.iter().map(|a| a.to_string()).collect();
+            let attach = crate::generate::root_edges::attaches_graph_tops(
+                &comps,
+                crate::generate::root_selector::ScanTargetKind::Path,
+            );
             let mut want: HashSet<String> =
-                crate::generate::root_edges::root_targets(&comps, &rels, ROOT, &owned).into_iter().collect();
+                crate::generate::root_edges::root_targets(&comps, &rels, ROOT, &owned, attach).into_iter().collect();
             loop {
                 let more: Vec<String> = rels
                     .iter()
@@ -1428,7 +1368,7 @@ mod s1537_root_edges_tests {
                 want.extend(more);
             }
             want.retain(|p| comps.iter().any(|c| c.purl.as_str() == p));
-            let got = grade(&comps, &rels, &anchors).reachable_set;
+            let got = grade(&comps, &rels, &anchors, attach).reachable_set;
             assert_eq!(got, want);
         }
     }
@@ -1454,8 +1394,10 @@ mod s1541_containment_tests {
         c
     }
 
+    /// The gate closed: these cases model a scan with a project, where a
+    /// loose top-level component is not attached (spec 1972).
     fn grade(components: &[ResolvedComponent], rels: &[Relationship]) -> GraphCompletenessResult {
-        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[], &[])
+        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[], &[], false)
     }
 
     /// FR-003: a component nested in a reachable container is reachable.

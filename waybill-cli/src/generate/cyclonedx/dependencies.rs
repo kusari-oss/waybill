@@ -52,6 +52,8 @@ pub fn build_dependencies(
     bom_refs: Option<&super::builder::BomRefIndex>,
     // Spec 1722: the root's anchors (`supplement::root_anchors`).
     root_anchors: &[String],
+    // Spec 1972: `root_edges::attaches_graph_tops` for this document.
+    attach: bool,
 ) -> serde_json::Value {
     // Build a map of ref -> set of dependency refs.
     let mut dep_map: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -86,6 +88,7 @@ pub fn build_dependencies(
         relationships,
         target_ref,
         &anchors,
+        attach,
     );
     if !synthesized.is_empty() {
         dep_map
@@ -254,7 +257,7 @@ mod tests {
             make_component("tokio", "1.38.0"),
         ];
 
-        let result = build_dependencies(&components, &[], "myapp@0.1.0", None, None, &[]);
+        let result = build_dependencies(&components, &[], "myapp@0.1.0", None, None, &[], true);
         let deps = result.as_array().expect("array");
 
         // Should have 3 entries: myapp target + 2 components.
@@ -314,7 +317,7 @@ mod tests {
             },
         ];
 
-        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[]);
+        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[], true);
         let deps = result.as_array().unwrap();
         let target = deps.iter().find(|d| d["ref"] == "myapp@0.1.0").unwrap();
         let target_deps: Vec<&str> = target["dependsOn"]
@@ -327,7 +330,7 @@ mod tests {
     }
 
     #[test]
-    fn primary_fallback_skipped_when_target_already_has_deps() {
+    fn primary_fallback_skipped_when_the_scan_has_a_project() {
         // If something already populated target's dependsOn, don't
         // override it.
         let components = vec![make_component("serde", "1.0.197")];
@@ -340,7 +343,7 @@ mod tests {
                 data_type: "test".to_string(),
             },
         }];
-        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[]);
+        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[], false);
         let deps = result.as_array().unwrap();
         let target = deps.iter().find(|d| d["ref"] == "myapp@0.1.0").unwrap();
         let target_deps: Vec<&str> = target["dependsOn"]
@@ -381,7 +384,7 @@ mod tests {
             },
         ];
 
-        let result = build_dependencies(&components, &relationships, "target@0.1.0", None, None, &[]);
+        let result = build_dependencies(&components, &relationships, "target@0.1.0", None, None, &[], false);
         let deps = result.as_array().expect("array");
 
         // Find the myapp entry.
@@ -403,7 +406,7 @@ mod tests {
             make_component("alpha", "1.0.0"),
         ];
 
-        let result = build_dependencies(&components, &[], "target@0.1.0", None, None, &[]);
+        let result = build_dependencies(&components, &[], "target@0.1.0", None, None, &[], true);
         let deps = result.as_array().expect("array");
 
         // BTreeMap ensures alphabetical ordering by ref.
@@ -433,7 +436,7 @@ mod tests {
             edge("pkg:cargo/zlib@1.3", RelationshipType::DependsOn),
             edge("pkg:cargo/api-a@1.0", RelationshipType::Provides),
         ];
-        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[]);
+        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[], false);
         let deps = result.as_array().unwrap();
         let lib = deps.iter().find(|d| d["ref"] == "pkg:cargo/cryptolib@3.1.0").unwrap();
         assert_eq!(lib["dependsOn"], serde_json::json!(["pkg:cargo/zlib@1.3"]));

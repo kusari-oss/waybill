@@ -1768,6 +1768,29 @@ fn stamp_go_transitive_annotations(
     }
 }
 
+/// Spec 1972 (FR-011): marks a Go component whose path and version a
+/// `go.mod` requires `// indirect`. Internal (`annotation_keys`), never
+/// emitted; read by the orphan classifier, which then calls an unreachable
+/// marked module `unresolved-indirect-require` rather than a stale `go.sum`
+/// entry, whatever version another module requires.
+pub const GO_INDIRECT_REQUIRE_KEY: &str = "waybill:go-indirect-require";
+
+/// Spec 1972: sets [`GO_INDIRECT_REQUIRE_KEY`] on each entry that is one of
+/// `doc`'s `// indirect` requirements, after `replace` and `exclude`.
+fn mark_indirect_requires(entries: &mut [PackageDbEntry], doc: &GoModDocument) {
+    let wanted: HashSet<(String, String)> = doc
+        .requires
+        .iter()
+        .filter(|req| req.indirect)
+        .filter_map(|req| apply_replace_and_exclude(&req.path, &req.version, &doc.replaces, &doc.excludes))
+        .collect();
+    for e in entries.iter_mut() {
+        if wanted.contains(&(e.name.clone(), e.version.clone())) {
+            e.extra_annotations.insert(GO_INDIRECT_REQUIRE_KEY.to_string(), serde_json::json!(true));
+        }
+    }
+}
+
 /// Fold a later project root's entry for a module version into the entry
 /// an earlier root already emitted.
 ///
@@ -1786,6 +1809,8 @@ fn stamp_go_transitive_annotations(
 ///   add a dangling edge.
 /// - **Transitive annotations**: first-wins, unchanged. They never
 ///   disagreed in that measurement.
+/// - **[`GO_INDIRECT_REQUIRE_KEY`]** (spec 1972): kept if either root's
+///   go.mod requires the version `// indirect`.
 fn merge_shared_module_entry(kept: &mut PackageDbEntry, other: PackageDbEntry) {
     if kept.source_path != other.source_path
         && !kept.extra_source_paths.contains(&other.source_path)
@@ -1796,6 +1821,9 @@ fn merge_shared_module_entry(kept: &mut PackageDbEntry, other: PackageDbEntry) {
         if !kept.depends.contains(&dep) {
             kept.depends.push(dep);
         }
+    }
+    if let Some(v) = other.extra_annotations.get(GO_INDIRECT_REQUIRE_KEY) {
+        kept.extra_annotations.insert(GO_INDIRECT_REQUIRE_KEY.to_string(), v.clone());
     }
 }
 
@@ -2024,7 +2052,7 @@ fn read_with_options(
         let gosum_fallback_set: HashSet<String> =
             graph_map.gosum_fallback_paths().into_iter().collect();
 
-        let entries = build_entries_from_go_module_with_lookup(
+        let mut entries = build_entries_from_go_module_with_lookup(
             doc,
             sums,
             &source_path,
@@ -2041,6 +2069,7 @@ fn read_with_options(
             },
             &gosum_fallback_set,
         );
+        mark_indirect_requires(&mut entries, doc);
 
         // Issue #255: filter `+incompatible` legacy-version residue
         // when a same-base-path `/vN` module is present.
@@ -3347,6 +3376,29 @@ fn should_skip_descent(path: &std::path::Path) -> bool {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1972 (FR-011): the go.mod's `// indirect` requirement is
+    /// marked at the version it names; a direct one, and another version of
+    /// the same module, are not.
+    #[test]
+    fn s1972_indirect_requirements_are_marked() {
+        let doc = parse_go_mod(
+            "module example.com/runner\n\ngo 1.22\n\nrequire (\n\tgolang.org/x/text v0.25.0 // indirect\n\tgolang.org/x/net v0.40.0\n)\n",
+        );
+        let sums = parse_go_sum(
+            "golang.org/x/text v0.25.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\
+             golang.org/x/text v0.34.0 h1:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=\n\
+             golang.org/x/net v0.40.0 h1:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC=\n",
+        );
+        let mut entries = build_entries_from_go_module_with_lookup(&doc, &sums, "go.sum", |_, _| Vec::new(), &HashSet::new());
+        mark_indirect_requires(&mut entries, &doc);
+        let marked: Vec<String> = entries
+            .iter()
+            .filter(|e| e.extra_annotations.get(GO_INDIRECT_REQUIRE_KEY) == Some(&serde_json::json!(true)))
+            .map(|e| format!("{}@{}", e.name, e.version))
+            .collect();
+        assert_eq!(marked, vec!["golang.org/x/text@v0.25.0".to_string()]);
+    }
 
     /// Spec 1723: C136's text, as the three emitters wrote it.
     #[test]

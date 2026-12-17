@@ -534,7 +534,29 @@ fn finalize(
         let nearby_config = find_nearest_config(app_src_path, &config_data);
 
         // Build the union of dep atoms per Q2+Q3.
-        let depends_union: Vec<String> = compute_main_module_depends(manifest, nearby_config);
+        //
+        // Spec 1972: an application atom no lockfile resolves is emitted
+        // below as an OTP placeholder, `pkg:generic/<atom>@unspecified`.
+        // It is named here by that package URL; a bare atom is looked up in
+        // the project's own ecosystem and never meets it, which left
+        // `kernel` and `stdlib` with no edge from the project declaring
+        // them, reached only by the root's flat attach.
+        let app_atoms: HashSet<&String> = manifest
+            .required_apps
+            .iter()
+            .chain(&manifest.included_apps)
+            .chain(&manifest.optional_apps)
+            .collect();
+        let depends_union: Vec<String> = compute_main_module_depends(manifest, nearby_config)
+            .into_iter()
+            .map(|d| {
+                if app_atoms.contains(&d) && !lockfile_names.contains(&d) {
+                    format!("pkg:generic/{d}@unspecified")
+                } else {
+                    d
+                }
+            })
+            .collect();
 
         // Emit main-module component.
         if let Some(main_module) = build_main_module_component(
@@ -1944,6 +1966,34 @@ fn minimal_qualifier_encode(s: &str) -> String {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1972: the project names its OTP placeholders by package URL,
+    /// so its edges to `kernel` and `stdlib` resolve; a locked application
+    /// keeps its bare name for the lock's entry.
+    #[test]
+    fn s1972_otp_placeholders_are_named_by_package_url() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(
+            src.join("waybill_fixture_app.app.src"),
+            "{application, waybill_fixture_app, [{vsn, \"1.0.0\"}, {applications, [kernel, stdlib, cowboy]}]}.\n",
+        )
+        .unwrap();
+        std::fs::write(
+            tmp.path().join("rebar.lock"),
+            "{\"1.2.0\",\n[{<<\"cowboy\">>,{pkg,<<\"cowboy\">>,<<\"2.10.0\">>},0}]}.\n",
+        )
+        .unwrap();
+        let out = read(tmp.path(), false, &ExclusionSet::default());
+        let main = out.iter().find(|e| e.name == "waybill_fixture_app").unwrap();
+        let mut depends = main.depends.clone();
+        depends.sort();
+        assert_eq!(
+            depends,
+            vec!["cowboy", "pkg:generic/kernel@unspecified", "pkg:generic/stdlib@unspecified"]
+        );
+    }
 
     #[test]
     fn tokenize_modern_hex_entry() {

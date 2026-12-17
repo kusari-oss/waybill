@@ -353,7 +353,6 @@
     },
     {
       "dependsOn": [
-        "pkg:generic/file-tier?content-sha256=3c4d71b903549cb35f5c76477e2939812a242f3d88fa4fbaac19f01bc02b2913",
         "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown",
         "pkg:golang/example.invalid/waybill-fixture-b@v0.0.0-unknown"
       ],

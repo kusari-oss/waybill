@@ -206,6 +206,10 @@
       "assemblies": [
         "pkg:generic/rocm@9.9.0a20260101",
         "pkg:generic/waybill-fixture-base@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:generic/rocm@9.9.0a20260101",
+        "pkg:generic/waybill-fixture-base@1.0.0"
       ]
     },
     {
@@ -217,13 +221,6 @@
       "dependencies": [
         "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
         "pkg:github/waybill-fixture/waybill-fixture-base@2222222222222222222222222222222222222222"
-      ]
-    },
-    {
-      "aggregate": "unknown",
-      "dependencies": [
-        "pkg:generic/rocm@9.9.0a20260101",
-        "pkg:generic/waybill-fixture-base@1.0.0"
       ]
     },
     {
@@ -262,7 +259,8 @@
     },
     {
       "dependsOn": [
-        "pkg:generic/rocm@9.9.0a20260101"
+        "pkg:generic/rocm@9.9.0a20260101",
+        "pkg:generic/waybill-fixture-base@1.0.0"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -334,11 +332,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",

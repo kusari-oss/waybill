@@ -1,0 +1,36 @@
+Spec 1972, T002: the temporary instrumentation behind flat_gate_open_roots.txt.
+Applied to `waybill-cli/src/generate/root_edges.rs` at f5a72129, the whole
+suite was run once with WAYBILL_S1972_TRACE=<file>
+(`cargo nextest run --workspace --no-fail-fast`: 11430 passed), and the
+change was reverted. Each line names a root whose fallback gate was open in
+some scan, with the graph-tops it attached. Parallel tests interleave
+appends: 14,984 of 17,492 lines parsed; each root is logged at least four
+times per scan (three formats and the classifier).
+
+--- a/waybill-cli/src/generate/root_edges.rs
++++ b/waybill-cli/src/generate/root_edges.rs
+@@ synthesized_root_targets
+     if !root_ref.is_empty() && fallback_open(components, relationships, root_ref) {
+         let depended_on: HashSet<&str> = relationships.iter().map(|r| r.to.as_str()).collect();
+-        out.extend(
+-            components
+-                .iter()
+-                .filter(|c| c.parent_purl.is_none())
+-                .map(|c| c.purl.as_str())
+-                .filter(|p| !depended_on.contains(p))
+-                .map(str::to_string),
+-        );
++        let flat: Vec<String> = components
++                .iter()
++                .filter(|c| c.parent_purl.is_none())
++                .map(|c| c.purl.as_str())
++                .filter(|p| !depended_on.contains(p))
++                .map(str::to_string).collect();
++        if let Ok(path) = std::env::var("WAYBILL_S1972_TRACE") {
++            use std::io::Write as _;
++            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
++                let _ = writeln!(f, "{}", serde_json::json!({"root": root_ref, "flat": flat, "anchors": anchors}));
++            }
++        }
++        out.extend(flat);
+     }

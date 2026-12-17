@@ -208,6 +208,10 @@
           "value": "archive"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-archive"
+        },
+        {
           "name": "waybill:version-absence",
           "value": "by-construction"
         }
@@ -424,6 +428,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
+        },
+        {
           "name": "waybill:pants-resolve",
           "value": "[\"default\"]"
         },
@@ -489,6 +497,10 @@
           "value": "lockfile-only"
         },
         {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"waybill-fixture-member.tar!/jvmapp\"]"
         }
@@ -537,10 +549,6 @@
       "assemblies": [
         "pkg:maven/dev.waybill.fixture/waybill-fixture-jvm@1.0.0",
         "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
-      ],
-      "dependencies": [
-        "pkg:maven/dev.waybill.fixture/waybill-fixture-jvm@1.0.0",
-        "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
       ]
     },
     {
@@ -551,7 +559,9 @@
         "pkg:generic/waybill-fixture-member.tar?file-sha256=4f35bcdf5887667fff3649ecd22171ff2ac661f0b393ba8689a4e0f97c51c61a",
         "pkg:hackage/base",
         "pkg:hackage/waybill-fixture-dep",
-        "pkg:hackage/waybill-fixture-hs@0.1.0"
+        "pkg:hackage/waybill-fixture-hs@0.1.0",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-jvm@1.0.0",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
       ]
     },
     {
@@ -610,12 +620,8 @@
     {
       "dependsOn": [
         "pkg:cargo/waybill-fixture-twin@1.0.0",
-        "pkg:generic/file-tier?content-sha256=09d0564f7cd5dfc577809b2e50b01287f1c4af1c001ce995d0f00236dab900dd",
         "pkg:generic/waybill-fixture-cm",
-        "pkg:generic/waybill-fixture-member.tar?file-sha256=4f35bcdf5887667fff3649ecd22171ff2ac661f0b393ba8689a4e0f97c51c61a",
-        "pkg:hackage/waybill-fixture-hs@0.1.0",
-        "pkg:maven/dev.waybill.fixture/waybill-fixture-jvm@1.0.0",
-        "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
+        "pkg:hackage/waybill-fixture-hs@0.1.0"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -702,7 +708,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic, hackage"
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
       },
       {
         "name": "waybill:workspaces-detected",

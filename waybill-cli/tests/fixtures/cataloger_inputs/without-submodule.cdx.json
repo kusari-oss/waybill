@@ -534,6 +534,7 @@
     },
     {
       "dependsOn": [
+        "pkg:generic/waybill-fixture-a@1.2.3",
         "pkg:generic/waybill_fixture_app"
       ],
       "ref": "waybill-fixture-root@1"
@@ -618,7 +619,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 4 component(s) not reachable from root"
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root"
       },
       {
         "name": "waybill:workspaces-detected",

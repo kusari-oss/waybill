@@ -37,7 +37,7 @@
       "dataLicense": "https://spdx.org/licenses/CC0-1.0",
       "name": "Waybill source scan (identity unavailable)",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-56XOBGCB7JZQQSRA"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "SpdxDocument"
@@ -47,14 +47,14 @@
       "externalIdentifier": [
         {
           "externalIdentifierType": "packageUrl",
-          "identifier": "pkg:generic/waybill-fixture-root@0.0.0",
+          "identifier": "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0",
           "type": "ExternalIdentifier"
         }
       ],
-      "name": "waybill-fixture-root",
-      "software_packageUrl": "pkg:generic/waybill-fixture-root@0.0.0",
-      "software_packageVersion": "0.0.0",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
+      "name": "waybill-fixture-app",
+      "software_packageUrl": "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0",
+      "software_packageVersion": "1.0.0",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-56XOBGCB7JZQQSRA",
       "type": "software_Package"
     },
     {

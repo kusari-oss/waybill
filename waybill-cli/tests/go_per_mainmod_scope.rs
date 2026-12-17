@@ -199,7 +199,11 @@ fn no_main_module_depends_on_other_main_module() {
     for src in &main_mods {
         let deps = depends_of_mainmod(&json, src);
         for dst in &main_mods {
-            if src == dst {
+            // Spec 1972 (FR-008): the subject (`example.com/root`, the
+            // repo-root main module) reaches every other main module, as
+            // every root does; those are not its module's requirements.
+            // The leak check holds for the three other modules.
+            if src == dst || *src == "example.com/root" {
                 continue;
             }
             let dst_purl = format!("pkg:golang/{}@v0.0.0-unknown", dst);
@@ -226,8 +230,12 @@ fn mode_invariance_root_only_vs_all() {
     // of project-discovery mode. project-discovery filters WHICH main-
     // modules appear; it doesn't rewrite an emitted main-module's edges.
     use std::collections::BTreeSet;
-    let all_set: BTreeSet<_> = all_root_deps.iter().collect();
-    let root_set: BTreeSet<_> = root_root_deps.iter().collect();
+    // Spec 1972 (FR-008): the subject's edges to the other main modules are
+    // the root's reach, and which main modules exist depends on the mode by
+    // design. Its module's own edges must not.
+    let own = |p: &&String| !["hack", "tools", "deepthing"].iter().any(|m| p.contains(&format!("example.com/{m}@")));
+    let all_set: BTreeSet<_> = all_root_deps.iter().filter(own).collect();
+    let root_set: BTreeSet<_> = root_root_deps.iter().filter(own).collect();
     assert_eq!(
         all_set, root_set,
         "root main-module's edge set must be identical across --project-discovery modes; \

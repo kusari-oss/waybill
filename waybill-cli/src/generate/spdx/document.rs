@@ -422,14 +422,12 @@ pub fn build_document(
     // identically across all three emitters (CDX, SPDX 2.3 here,
     // SPDX 3). When the new `preserve_manifest_main_module` flag is
     // set, the helper takes the demote-as-library branch; the demoted
-    // entry's PURL still lands in `dropped_main_module_purls` so the
-    // downstream relationship aliasing fires per US1 clarification
-    // Option A (recorded 2026-06-29).
+    // entry's PURL is among the main modules the root reaches (spec 1972,
+    // `DocumentGraph::root_main_modules`).
     let drop_result = crate::generate::root_selector::apply_main_module_drop_or_demote(
         artifacts.components,
         &artifacts.root_override,
     );
-    let dropped_main_module_purls: Vec<String> = drop_result.retained_main_module_purls;
     let subject_alias: Option<String> = drop_result.subject_alias;
     let filtered_components_owned: Option<Vec<waybill_common::resolution::ResolvedComponent>> =
         if override_active {
@@ -517,6 +515,21 @@ pub fn build_document(
         "0.0.0",
         artifacts.scan_target_kind,
     );
+    // Spec 1972 (#1980): the JAR subject's package, when the selector chose
+    // one: an existing component with its package URL, else synthesized.
+    let coordinate_subject: Option<(SpdxId, Option<SpdxPackage>)> = match (
+        &selection.subject,
+        artifacts.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
+    ) {
+        (crate::generate::root_selector::ResolvedRootSubject::MavenCoord, Some(coord)) => {
+            let purl = coord.purl();
+            match artifacts.components.iter().find(|c| c.purl.as_str() == purl) {
+                Some(c) => Some((SpdxId::for_purl(&c.purl), None)),
+                None => coordinate_root(coord).map(|(id, root)| (id, Some(root))),
+            }
+        }
+        _ => None,
+    };
     let (root_ids, synthetic_root) = match &selection.subject {
         crate::generate::root_selector::ResolvedRootSubject::OperatorOverride => {
             let (id, root) = synthesize_root_with_override(
@@ -532,6 +545,16 @@ pub fn build_document(
         crate::generate::root_selector::ResolvedRootSubject::MainModule(idx) => {
             let purl = &artifacts.components[*idx].purl;
             (vec![SpdxId::for_purl(purl)], None)
+        }
+        // Spec 1972 (#1980): a JAR subject is its own package, named by its
+        // package URL as in CycloneDX, not the placeholder.
+        crate::generate::root_selector::ResolvedRootSubject::MavenCoord
+            if coordinate_subject.is_some() =>
+        {
+            match coordinate_subject {
+                Some((id, root)) => (vec![id], root),
+                None => (Vec::new(), None),
+            }
         }
         _ => match top_level.len() {
             0 => {
@@ -612,63 +635,6 @@ pub fn build_document(
     // Milestone 860 (#863) FR-008 — anchor the emitted root to every
     // retained main module, mirroring the CDX side so both formats
     // describe the same graph.
-    if override_active && !dropped_main_module_purls.is_empty() {
-        if let Some(root_id) = root_ids.first() {
-            for purl in &dropped_main_module_purls {
-                // `for_purl` hashes the canonical PURL string, so a
-                // re-parse round-trips to the same SPDXID the package
-                // emitter used for this component.
-                let Ok(parsed) = waybill_common::types::purl::Purl::new(purl) else {
-                    continue;
-                };
-                let target = super::ids::SpdxId::for_purl(&parsed);
-                if target != *root_id {
-                    relationships.push(super::relationships::SpdxRelationship {
-                        source: root_id.clone(),
-                        target,
-                        kind: super::relationships::SpdxRelationshipType::DependsOn,
-                        comment: None,
-                    });
-                }
-            }
-        }
-    }
-
-    // Milestone 158 US1 — append workspace-peer synthetic edges so
-    // SPDX 2.3 emits DEPENDS_ON relationships from the primary root
-    // to each detected workspace peer (loser). Byte-identical to the
-    // CDX side's peer-linkage. Reuses milestone-127's `losers` list.
-    let m158_workspace_peer_edges =
-        crate::generate::graph_completeness::build_workspace_peer_edges(
-            &selection,
-            artifacts.components,
-        );
-    if !m158_workspace_peer_edges.is_empty() {
-        if let crate::generate::root_selector::ResolvedRootSubject::MainModule(idx) = &selection.subject {
-            if let Some(root_c) = artifacts.components.get(*idx) {
-                let root_id = super::ids::SpdxId::for_purl(&root_c.purl);
-                for loser_purl in &selection.losers {
-                    relationships.push(super::relationships::SpdxRelationship {
-                        source: root_id.clone(),
-                        target: super::ids::SpdxId::for_purl(loser_purl),
-                        kind: super::relationships::SpdxRelationshipType::DependsOn,
-                        comment: None,
-                    });
-                }
-            }
-        }
-    }
-
-    // Milestone 158 US2 — compute the multi-root BFS reachability
-    // pass on the AUGMENTED graph (post workspace-peer linkage) and
-    // pass into `annotate_document` for the two document-scope
-    // annotations. Independently computed from the CDX side because
-    // each format has its own emission flow — the result is
-    // deterministic (same select_root ladder, same seed set, same
-    // edges) so both emissions agree byte-equally on the value.
-    // Milestone 158 — pass the emitted SPDX root's PURL (or empty when
-    // the synthetic-root fallback fired without a Package ref) as the
-    // target_ref so BFS mirrors the emitter's primary-dep-fallback.
     let m158_target_ref: String = match &selection.subject {
         crate::generate::root_selector::ResolvedRootSubject::MainModule(idx) => artifacts
             .components
@@ -678,7 +644,7 @@ pub fn build_document(
         crate::generate::root_selector::ResolvedRootSubject::MavenCoord => artifacts
             .document_facts
             .get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC)
-            .map(|c| format!("pkg:maven/{}/{}@{}", c.group, c.artifact, c.version))
+            .map(|c| c.purl())
             .unwrap_or_default(),
         crate::generate::root_selector::ResolvedRootSubject::SyntheticPlaceholder { name, version } => {
             format!("pkg:generic/{name}@{version}")
@@ -694,24 +660,6 @@ pub fn build_document(
     // machinery double-rewrites via the existing dropped-mainmod
     // alias in `spdx/relationships.rs` and produces empty
     // `.dependsOn` on the synthesized root.
-    let m194_classifier_relationships: Vec<waybill_common::resolution::Relationship> = {
-        let prerewritten = crate::generate::graph_completeness::anchor_resolve_components(
-            &crate::generate::graph_completeness::anchor_retained_mainmod_edges(
-                artifacts.relationships,
-                &dropped_main_module_purls,
-                subject_alias.as_deref(),
-                &m158_target_ref,
-            ),
-            artifacts.components,
-            &m158_target_ref,
-        );
-        prerewritten
-            .into_iter()
-            .chain(m158_workspace_peer_edges.iter().cloned())
-            .collect()
-    };
-    // Milestone 1273 FR-005 — see the CycloneDX builder for why this is
-    // carried rather than inferred.
     let m1273_unread: Vec<(&str, usize)> = artifacts
         .document_facts
         .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
@@ -720,7 +668,7 @@ pub fn build_document(
     // Spec 1722: the root's anchors, from the document facts and the
     // supplement, once for both their readers.
     let root_anchors = crate::supplement::root_anchors(artifacts.document_facts);
-    let m158_graph_completeness = crate::generate::graph_completeness::for_document(
+    let m158_graph = crate::generate::graph_completeness::for_document(
         unfiltered_components,
         artifacts.relationships,
         &crate::generate::graph_completeness::DocumentSubject {
@@ -735,8 +683,45 @@ pub fn build_document(
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&artifacts.closure_read_gaps()),
         artifacts.cataloger_failures,
-    )
-    .completeness;
+    );
+    // Spec 1972: the root reaches the shared set of main modules (every
+    // format builds the same edges from its own root reference), replacing
+    // this builder's own root -> retained and root -> loser pushes, and the
+    // graph-tops only when the scan decides so.
+    let m194_classifier_relationships: Vec<waybill_common::resolution::Relationship> =
+        crate::generate::graph_completeness::anchor_resolve_components(
+            &crate::generate::graph_completeness::anchor_retained_mainmod_edges(
+                artifacts.relationships,
+                &m158_graph.root_main_modules,
+                subject_alias.as_deref(),
+                &m158_target_ref,
+            ),
+            artifacts.components,
+            &m158_target_ref,
+        );
+    let m158_attach = m158_graph.attaches_graph_tops;
+    // Spec 1972: the root's edge to each main module is a plain
+    // DEPENDS_ON, as SPDX 3's `dependsOn` and CycloneDX's `dependsOn` are,
+    // whatever the main module's scope. Emitted before the loop below,
+    // which would otherwise type it by the target's scope
+    // (`TEST_DEPENDENCY_OF` for a test-scoped module) and part from SPDX 3.
+    if let Some(root_id) = root_ids.first() {
+        for purl in &m158_graph.root_main_modules {
+            let Ok(parsed) = waybill_common::types::purl::Purl::new(purl) else {
+                continue;
+            };
+            let target = super::ids::SpdxId::for_purl(&parsed);
+            if target != *root_id {
+                relationships.push(super::relationships::SpdxRelationship {
+                    source: root_id.clone(),
+                    target,
+                    kind: super::relationships::SpdxRelationshipType::DependsOn,
+                    comment: None,
+                });
+            }
+        }
+    }
+    let m158_graph_completeness = m158_graph.completeness;
 
     // Spec 1537 (#1566), research R2: the root's direct targets come from
     // the one rule every format and the completeness classifier share
@@ -754,6 +739,7 @@ pub fn build_document(
             &m194_classifier_relationships,
             &m158_target_ref,
             &anchors,
+            m158_attach,
         );
         let reached: std::collections::HashSet<SpdxId> = relationships
             .iter()
@@ -992,6 +978,37 @@ fn synthesize_root(
         primary_package_purpose: None,
     };
     (id, root)
+}
+
+/// Spec 1972 (#1980): the package for a JAR subject, with the identity
+/// CycloneDX gives it: SPDXID from its package URL, its artifact as name,
+/// its version. `None` only if the package URL does not parse.
+fn coordinate_root(coord: &crate::scan_fs::package_db::maven::ScanTargetCoord) -> Option<(SpdxId, SpdxPackage)> {
+    use super::packages::{SpdxExternalRef, SpdxExternalRefCategory, SpdxLicenseField};
+    let purl = waybill_common::types::purl::Purl::new(&coord.purl()).ok()?;
+    let id = SpdxId::for_purl(&purl);
+    let root = SpdxPackage {
+        spdx_id: id.clone(),
+        name: coord.artifact.clone(),
+        version_info: coord.version.clone(),
+        download_location: "NOASSERTION".to_string(),
+        supplier: None,
+        originator: None,
+        files_analyzed: false,
+        checksums: Vec::new(),
+        license_declared: SpdxLicenseField::NoAssertion,
+        license_concluded: SpdxLicenseField::NoAssertion,
+        copyright_text: None,
+        external_refs: vec![SpdxExternalRef {
+            category: SpdxExternalRefCategory::PackageManager,
+            ref_type: "purl".to_string(),
+            locator: purl.as_str().to_string(),
+            comment: None,
+        }],
+        annotations: Vec::new(),
+        primary_package_purpose: None,
+    };
+    Some((id, root))
 }
 
 /// Milestone 077 — synthesize a root Package using operator-supplied

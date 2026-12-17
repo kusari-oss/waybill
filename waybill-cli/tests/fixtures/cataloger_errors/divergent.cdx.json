@@ -129,10 +129,7 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [
-        "pkg:generic/file-tier?content-sha256=09d0564f7cd5dfc577809b2e50b01287f1c4af1c001ce995d0f00236dab900dd",
-        "pkg:generic/file-tier?content-sha256=3500771a6746f84452d7aed91e80e2e417cf8b4ad6b66ba46003a7c318fc24d2"
-      ],
+      "dependsOn": [],
       "ref": "pkg:cargo/waybill-fixture-twin@1.0.0"
     },
     {

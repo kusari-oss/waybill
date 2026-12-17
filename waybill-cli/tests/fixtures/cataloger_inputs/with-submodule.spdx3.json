@@ -259,6 +259,19 @@
       "type": "Relationship"
     },
     {
+      "completeness": "complete",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-HNOLGNTLGGZZEX6U",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-HTXPE7VFT7NQXNYW",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BTEO2ZKBWZTFFJGN",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N32ZV2N4FMWOB26L",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QERYOHGF6GSNK57P"
+      ],
+      "type": "Relationship"
+    },
+    {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HVV4ALH34QBW3UWM",
@@ -266,18 +279,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-P5G6QYNTQLJNSB2B",
       "to": [
         "NoAssertionElement"
-      ],
-      "type": "Relationship"
-    },
-    {
-      "completeness": "complete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-HNOLGNTLGGZZEX6U",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-RVPWUUJIIYZGB34I",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BTEO2ZKBWZTFFJGN",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N32ZV2N4FMWOB26L"
       ],
       "type": "Relationship"
     },
@@ -735,7 +736,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVSJNKJPCFZTHVYE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 4 component(s) not reachable from root\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 3 component(s) not reachable from root\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

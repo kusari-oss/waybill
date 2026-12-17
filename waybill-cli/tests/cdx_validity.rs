@@ -161,6 +161,17 @@ fn s1968_every_committed_cyclonedx_document_validates() {
         if !repeated.is_empty() {
             failures.push(format!("{rel}: repeated bom-ref {repeated:?}"));
         }
+        // Spec 1972 FR-005: before it, the scan-target baseline's root
+        // entry named a component no document contained (#1980).
+        let dangling = dangling_refs(&doc);
+        if !dangling.is_empty() {
+            failures.push(format!("{rel}: dependencies name {dangling:?}, which no component carries"));
+        }
+        // Spec 1972 FR-013: a reachable component carries no orphan reason.
+        let stale = reachable_with_reason(&doc);
+        if !stale.is_empty() {
+            failures.push(format!("{rel}: reachable yet carries waybill:orphan-reason: {stale:?}"));
+        }
         let excluded = EXCLUDED.iter().any(|(p, _)| *p == rel);
         if errors.is_empty() == excluded {
             failures.push(if excluded {
@@ -173,6 +184,79 @@ fn s1968_every_committed_cyclonedx_document_validates() {
     println!("checked {checked} CycloneDX documents; other versions not validated: {other_versions:?}");
     assert!(checked > 0, "no CycloneDX document found under {}", root.display());
     assert!(failures.is_empty(), "{} document(s):\n  {}", failures.len(), failures.join("\n  "));
+}
+
+/// Spec 1972 FR-005: every `dependencies` reference (`ref`, `dependsOn`,
+/// `provides`) that names no component, the subject or a service.
+fn dangling_refs(doc: &Value) -> Vec<String> {
+    let mut have: std::collections::HashSet<&str> = all_components(doc)
+        .into_iter()
+        .filter_map(|c| c["bom-ref"].as_str())
+        .collect();
+    have.extend(doc.pointer("/metadata/component/bom-ref").and_then(Value::as_str));
+    have.extend(doc["services"].as_array().into_iter().flatten().filter_map(|s| s["bom-ref"].as_str()));
+    let mut out: Vec<String> = Vec::new();
+    for d in doc["dependencies"].as_array().into_iter().flatten() {
+        let refs = std::iter::once(&d["ref"])
+            .chain(d["dependsOn"].as_array().into_iter().flatten())
+            .chain(d["provides"].as_array().into_iter().flatten());
+        out.extend(refs.filter_map(Value::as_str).filter(|r| !have.contains(r)).map(str::to_string));
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Spec 1972 FR-013: components the subject reaches (by `dependencies`, or
+/// as the nested component of a reached one) that carry
+/// `waybill:orphan-reason`.
+fn reachable_with_reason(doc: &Value) -> Vec<String> {
+    let Some(root) = doc.pointer("/metadata/component/bom-ref").and_then(Value::as_str) else {
+        return Vec::new();
+    };
+    let edges: std::collections::HashMap<&str, Vec<&str>> = doc["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|d| {
+            Some((d["ref"].as_str()?, d["dependsOn"].as_array().into_iter().flatten().filter_map(Value::as_str).collect()))
+        })
+        .collect();
+    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    let mut queue = vec![root];
+    while let Some(r) = queue.pop() {
+        if seen.insert(r) {
+            queue.extend(edges.get(r).into_iter().flatten());
+        }
+    }
+    let mut out = Vec::new();
+    fn walk(cs: &Value, reached: bool, seen: &std::collections::HashSet<&str>, out: &mut Vec<String>) {
+        for c in cs.as_array().into_iter().flatten() {
+            let here = reached || c["bom-ref"].as_str().is_some_and(|r| seen.contains(r));
+            if here && property(c, "waybill:orphan-reason").is_some() {
+                out.push(c["bom-ref"].as_str().unwrap_or_default().to_string());
+            }
+            walk(&c["components"], here, seen, out);
+        }
+    }
+    walk(&doc["components"], false, &seen, &mut out);
+    out
+}
+
+/// Spec 1972: the two whole-corpus checks fire on the defects they exist
+/// for (controls for `dangling_refs` and `reachable_with_reason`).
+#[test]
+fn s1972_the_reference_and_reason_checks_fire() {
+    let doc = json!({
+        "metadata": {"component": {"bom-ref": "R"}},
+        "components": [
+            {"bom-ref": "a", "properties": [{"name": "waybill:orphan-reason", "value": "hoisted-unused"}]},
+            {"bom-ref": "b", "properties": [{"name": "waybill:orphan-reason", "value": "hoisted-unused"}]}
+        ],
+        "dependencies": [{"ref": "R", "dependsOn": ["a", "ghost"]}]
+    });
+    assert_eq!(dangling_refs(&doc), vec!["ghost".to_string()]);
+    assert_eq!(reachable_with_reason(&doc), vec!["a".to_string()], "b is unreachable, so its reason stands");
 }
 
 /// A hermetic scan of `path`; returns the CycloneDX document.

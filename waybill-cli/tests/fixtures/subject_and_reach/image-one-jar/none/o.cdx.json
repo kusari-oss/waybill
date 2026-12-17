@@ -1,0 +1,269 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/app/waybill-fixture-cli-1.0.jar"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "05f1118c8e6fbf6b3bf71071d95a8b2cc93aae6411b7b74df5a0b67485e1e850c23f3c2e96e2f26e555c6c459e27ef344c55cfe629d2289e3d7f061f9c7ba754"
+        }
+      ],
+      "name": "waybill-fixture-cli-1.0.jar",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/app/waybill-fixture-cli-1.0.jar\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "archive"
+        },
+        {
+          "name": "waybill:layer-digest",
+          "value": "sha256:436deeea3e5a8cca72b51a63f00547eea735c815243956c3165a50cb58293e56"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c",
+      "type": "file"
+    },
+    {
+      "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+      "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-cli:1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/app/waybill-fixture-cli-1.0.jar"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c"
+        }
+      ],
+      "name": "waybill-fixture-cli",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:dev.waybill.fixture:waybill-fixture-cli:1.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:fixture:waybill-fixture-cli:1.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-cli:waybill-fixture-cli:1.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/app/waybill-fixture-cli-1.0.jar\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:layer-digest",
+          "value": "sha256:436deeea3e5a8cca72b51a63f00547eea735c815243956c3165a50cb58293e56"
+        }
+      ],
+      "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0",
+      "supplier": {
+        "name": "dev.waybill.fixture"
+      },
+      "type": "library",
+      "version": "1.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-perf:latest@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-perf:latest@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-cli-1.0.jar?file-sha256=40094db153ab6c9b06db87efe12fbd894414e90e219419c114cf87beecaba81c",
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0"
+      ],
+      "ref": "waybill-perf:latest@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-perf:latest@0.0.0",
+      "externalReferences": [
+        {
+          "comment": "auto-detected from resolved image reference",
+          "type": "distribution",
+          "url": "waybill-perf:latest"
+        }
+      ],
+      "name": "waybill-perf:latest",
+      "purl": "pkg:generic/waybill-perf:latest@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "container-image-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":1}"
+      },
+      {
+        "name": "waybill:archives-not-opened",
+        "value": "[{\"format\":\"zip\",\"path\":\"opt/app/waybill-fixture-cli-1.0.jar\",\"reason\":\"not-supported-format\"}]"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic, maven"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>",
+    "tools": {
+      "components": [
+        {
+          "name": "waybill",
+          "publisher": "waybill contributors",
+          "type": "application",
+          "version": "<masked-tool-version>"
+        }
+      ]
+    }
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

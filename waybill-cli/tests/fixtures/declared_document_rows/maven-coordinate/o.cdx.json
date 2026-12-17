@@ -5,14 +5,14 @@
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "waybill-fixture-root@0.0.0"
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0"
       ]
     }
   ],
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "waybill-fixture-root@0.0.0"
+      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0"
     }
   ],
   "metadata": {
@@ -22,7 +22,7 @@
       }
     ],
     "component": {
-      "bom-ref": "waybill-fixture-app@1.0.0",
+      "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0",
       "name": "waybill-fixture-app",
       "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0",
       "type": "application",

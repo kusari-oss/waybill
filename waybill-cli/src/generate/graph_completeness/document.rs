@@ -11,7 +11,7 @@
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
 use super::{
-    anchor_resolve_components, anchor_retained_mainmod_edges, build_workspace_peer_edges,
+    anchor_resolve_components, anchor_retained_mainmod_edges, root_main_modules,
     compute_graph_completeness, GraphCompletenessResult, UnreadManifests,
 };
 use crate::generate::root_selector::{
@@ -46,7 +46,13 @@ pub struct DocumentGraph {
     /// The graph root's ref: the subject main module's PURL, or
     /// `<name>@<version>` for a synthetic subject.
     pub target_ref: String,
-    pub workspace_peer_edges: Vec<Relationship>,
+    /// Spec 1972: the main modules the root reaches by an edge
+    /// (`graph_completeness::root_main_modules`), whether or not it was
+    /// named. Each format builds the edges from its own root reference.
+    pub root_main_modules: Vec<String>,
+    /// Spec 1972: whether the root also reaches every graph-top
+    /// (`root_edges::attaches_graph_tops`).
+    pub attaches_graph_tops: bool,
     pub completeness: GraphCompletenessResult,
 }
 
@@ -95,24 +101,27 @@ pub fn for_document(
         _ => None,
     };
 
-    let workspace_peer_edges = build_workspace_peer_edges(&selection, effective_components);
+    let root_main_modules = root_main_modules(
+        components,
+        root_override.is_active(),
+        &retained_main_module_purls,
+        subject_main_module.as_deref(),
+    );
+    let attaches_graph_tops = crate::generate::root_edges::attaches_graph_tops(components, subject.target_kind);
 
     // Milestone 192: re-anchor a dropped main module's edges onto the root
     // before the BFS, or the root cannot reach the dependencies that hung
-    // off it.
+    // off it. Spec 1972: and give the root an edge to every main module.
     let relationships: Vec<Relationship> = anchor_resolve_components(
         &anchor_retained_mainmod_edges(
             relationships,
-            &retained_main_module_purls,
+            &root_main_modules,
             subject_alias.as_deref(),
             &target_ref,
         ),
         effective_components,
         &target_ref,
-    )
-    .into_iter()
-    .chain(workspace_peer_edges.iter().cloned())
-    .collect();
+    );
 
     let completeness = super::apply_cataloger_failures(super::apply_closure_read(
         super::apply_scope_drop(
@@ -123,6 +132,7 @@ pub fn for_document(
                 &target_ref,
                 unread_manifests,
                 subject.root_anchors,
+                attaches_graph_tops,
             ),
             scope_drop,
         ),
@@ -135,7 +145,8 @@ pub fn for_document(
         subject_alias,
         subject_main_module,
         target_ref,
-        workspace_peer_edges,
+        root_main_modules,
+        attaches_graph_tops,
         completeness,
     }
 }
@@ -173,6 +184,16 @@ fn target_ref_for(
     };
     match main_module_purl {
         Some(c) => c.purl.as_str().to_string(),
-        None => format!("{name}@{version}"),
+        // Spec 1972 (#1980): a JAR subject is its own package, named by its
+        // package URL in every format; the placeholder reference named a
+        // component the document did not contain.
+        None => match (&selection.subject, subject.scan_target_coord) {
+            (ResolvedRootSubject::MavenCoord, Some(coord))
+                if !root_override.is_active() && subject.target_kind != ScanTargetKind::ExplicitImage =>
+            {
+                coord.purl()
+            }
+            _ => format!("{name}@{version}"),
+        },
     }
 }

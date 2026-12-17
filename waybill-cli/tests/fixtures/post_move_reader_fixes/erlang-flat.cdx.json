@@ -160,10 +160,6 @@
           "value": "true"
         },
         {
-          "name": "waybill:unresolved-declared-dep",
-          "value": "[\"kernel\",\"stdlib\"]"
-        },
-        {
           "name": "waybill:unresolved-reason",
           "value": "no matching entry in rebar.lock"
         },
@@ -183,6 +179,10 @@
       "assemblies": [
         "pkg:generic/kernel@unspecified",
         "pkg:generic/stdlib@unspecified"
+      ],
+      "dependencies": [
+        "pkg:generic/kernel@unspecified",
+        "pkg:generic/stdlib@unspecified"
       ]
     },
     {
@@ -194,8 +194,6 @@
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:generic/kernel@unspecified",
-        "pkg:generic/stdlib@unspecified",
         "pkg:hex/waybill_fixture_flat@1.0.0"
       ]
     },
@@ -222,7 +220,10 @@
       "ref": "pkg:generic/stdlib@unspecified"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/kernel@unspecified",
+        "pkg:generic/stdlib@unspecified"
+      ],
       "ref": "pkg:hex/waybill_fixture_flat@1.0.0"
     },
     {
@@ -299,7 +300,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: hex"
+        "value": "transitive-edges-unresolvable: hex"
       },
       {
         "name": "waybill:workspaces-detected",
@@ -307,7 +308,7 @@
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
-        "value": "2"
+        "value": "0"
       }
     ],
     "supplier": {
