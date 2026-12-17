@@ -1563,6 +1563,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         pants_go_build_files,
         root_anchors: Vec::new(),
         non_runtime_root_anchors: Vec::new(),
+        flake_root_anchors: Vec::new(),
         statuses: cataloger_statuses,
         identity,
     };

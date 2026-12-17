@@ -1,0 +1,92 @@
+[
+ {
+  "file": "waybill-cli/tests/fixtures/declared_url_credentials/ctl-golden/cdx.json",
+  "removed_root_edges": [],
+  "added_edges": [
+   [
+    "pkg:generic/waybill_fixture_superbuild",
+    "pkg:generic/waybill-fixture-input@a32edd7654519351e48e80372a928df336394670"
+   ]
+  ],
+  "added_root_edges": [],
+  "reason_removed": [
+   "pkg:generic/waybill-fixture-input@a32edd7654519351e48e80372a928df336394670"
+  ],
+  "relabel_flake": []
+ },
+ {
+  "file": "waybill-cli/tests/fixtures/public_corpus/haskell-security-advisories/cdx.json",
+  "removed_root_edges": [],
+  "added_edges": [],
+  "added_root_edges": [
+   "pkg:github/nixos/nixpkgs@567a49d1913ce81ac6e9582e3553dd90a955875f",
+   "pkg:github/numtide/flake-utils@11707dc2f618dd54ca8739b309ec4fc024de578b"
+  ],
+  "reason_removed": [
+   "pkg:github/nix-systems/default@da67096a3b9bf56a91d16901293e51ba5b49a27e",
+   "pkg:github/nixos/nixpkgs@567a49d1913ce81ac6e9582e3553dd90a955875f",
+   "pkg:github/numtide/flake-utils@11707dc2f618dd54ca8739b309ec4fc024de578b"
+  ],
+  "relabel_flake": []
+ },
+ {
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/flake-unreferenced/none/o.cdx.json",
+  "removed_root_edges": [],
+  "added_edges": [],
+  "added_root_edges": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "reason_removed": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "relabel_flake": []
+ },
+ {
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/projects/none/o.cdx.json",
+  "removed_root_edges": [],
+  "added_edges": [],
+  "added_root_edges": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "reason_removed": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "relabel_flake": []
+ },
+ {
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/projects/root-name/o.cdx.json",
+  "removed_root_edges": [],
+  "added_edges": [],
+  "added_root_edges": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "reason_removed": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "relabel_flake": []
+ },
+ {
+  "file": "waybill-cli/tests/fixtures/subject_and_reach/projects/root-purl/o.cdx.json",
+  "removed_root_edges": [],
+  "added_edges": [],
+  "added_root_edges": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "reason_removed": [
+   "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+   "pkg:github/waybill-fixture/systems@fedcba9876543210fedcba9876543210fedcba98",
+   "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+  ],
+  "relabel_flake": []
+ }
+]

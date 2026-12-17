@@ -742,43 +742,18 @@ fn uncontained_losses(c: &ResolvedComponent) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn first_source_path(c: &ResolvedComponent) -> Option<String> {
-    c.evidence.source_file_paths.first().cloned().or_else(|| {
-        c.extra_annotations.get("waybill:source-files").and_then(|v| match v {
-            serde_json::Value::String(s) => Some(s.clone()),
-            serde_json::Value::Array(arr) => arr.first().and_then(|x| x.as_str()).map(str::to_string),
-            _ => None,
-        })
-    })
-}
-
 /// A main module's own directory, relative to the scan root and
 /// `/`-separated; `""` is the scan root. `None` when what its reader
-/// recorded does not locate it.
-///
-/// A component merged out of an opened archive is located by its rewritten
-/// path (`<archive>!/<member>`); the cargo hint on it is a path in the inner
-/// scan and is not used.
+/// recorded does not locate it. Spec 1973: the owner index's function
+/// (`declared_attach::project_dir`), so containment and file ownership
+/// agree on where a project is.
 pub(crate) fn own_directory(
     c: &ResolvedComponent,
     scan_roots: &[PathBuf],
     mode: crate::scan_fs::ScanMode,
 ) -> Option<String> {
-    let source = first_source_path(c)?;
-    // A directory marker holds an absolute path, in whichever form of the
-    // scan root its reader was given; both forms are tried.
-    let derive = |path: &str| {
-        scan_roots
-            .iter()
-            .find_map(|root| crate::scan_fs::workspace_root::derive_workspace_root(path, root, mode))
-            .map(|dir| if dir == "." { String::new() } else { dir })
-    };
-    if !source.contains("!/") {
-        if let Some(hint) = c.extra_annotations.get(MANIFEST_DIR_KEY).and_then(|v| v.as_str()) {
-            return derive(hint);
-        }
-    }
-    derive(&source)
+    let roots: Vec<&std::path::Path> = scan_roots.iter().map(PathBuf::as_path).collect();
+    crate::scan_fs::declared_attach::project_dir(c, &roots, mode)
 }
 
 /// Where the project a lost-reader record stands for is: `Some(dir)` for a

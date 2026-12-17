@@ -1,0 +1,383 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "infra/flake.lock"
+          }
+        ]
+      },
+      "name": "nixpkgs",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"infra/flake.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "build"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "nix-flake-input"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "nix-flake-lock"
+        },
+        {
+          "name": "waybill:nix-nar-hash",
+          "value": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        {
+          "name": "waybill:nix-original-pin-state",
+          "value": "default-branch"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"infra\"]"
+        }
+      ],
+      "purl": "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+      "scope": "excluded",
+      "type": "library",
+      "version": "0123456789abcdef0123456789abcdef01234567"
+    },
+    {
+      "bom-ref": "pkg:github/waybill-fixture/nixpkgs@89abcdef0123456789abcdef0123456789abcdef",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "infra/flake.lock"
+          }
+        ]
+      },
+      "name": "nixpkgs",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"infra/flake.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "build"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "nix-flake-input"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "nix-flake-lock"
+        },
+        {
+          "name": "waybill:nix-nar-hash",
+          "value": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        {
+          "name": "waybill:nix-original-pin-state",
+          "value": "default-branch"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"infra\"]"
+        }
+      ],
+      "purl": "pkg:github/waybill-fixture/nixpkgs@89abcdef0123456789abcdef0123456789abcdef",
+      "scope": "excluded",
+      "type": "library",
+      "version": "89abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "bom-ref": "pkg:github/waybill-fixture/utils@fedcba9876543210fedcba9876543210fedcba98",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "infra/flake.lock"
+          }
+        ]
+      },
+      "name": "utils",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"infra/flake.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "build"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "nix-flake-input"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "nix-flake-lock"
+        },
+        {
+          "name": "waybill:nix-nar-hash",
+          "value": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        {
+          "name": "waybill:nix-original-pin-state",
+          "value": "default-branch"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"infra\"]"
+        }
+      ],
+      "purl": "pkg:github/waybill-fixture/utils@fedcba9876543210fedcba9876543210fedcba98",
+      "scope": "excluded",
+      "type": "library",
+      "version": "fedcba9876543210fedcba9876543210fedcba98"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ],
+      "dependencies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+        "pkg:github/waybill-fixture/nixpkgs@89abcdef0123456789abcdef0123456789abcdef",
+        "pkg:github/waybill-fixture/utils@fedcba9876543210fedcba9876543210fedcba98"
+      ],
+      "dependencies": [
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+        "pkg:github/waybill-fixture/nixpkgs@89abcdef0123456789abcdef0123456789abcdef",
+        "pkg:github/waybill-fixture/utils@fedcba9876543210fedcba9876543210fedcba98"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:github/waybill-fixture/nixpkgs@89abcdef0123456789abcdef0123456789abcdef",
+        "pkg:github/waybill-fixture/utils@fedcba9876543210fedcba9876543210fedcba98"
+      ],
+      "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/waybill-fixture/nixpkgs@89abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "dependsOn": [
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567"
+      ],
+      "ref": "pkg:github/waybill-fixture/utils@fedcba9876543210fedcba9876543210fedcba98"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:cargo/waybill-fixture-app@0.1.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:0.1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "crate/Cargo.lock"
+          }
+        ]
+      },
+      "name": "waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"crate/Cargo.lock\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"crate\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "workspace"
+        }
+      ],
+      "purl": "pkg:cargo/waybill-fixture-app@0.1.0",
+      "type": "application",
+      "version": "0.1.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":1}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"crate\",\"infra\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>",
+    "tools": {
+      "components": [
+        {
+          "name": "waybill",
+          "publisher": "waybill contributors",
+          "type": "application",
+          "version": "<masked-tool-version>"
+        }
+      ]
+    }
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

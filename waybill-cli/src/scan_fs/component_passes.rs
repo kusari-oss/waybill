@@ -44,6 +44,9 @@ pub(crate) struct ComponentPassState {
     pub(crate) pants_go_build_files: Option<Vec<PathBuf>>,
     pub(crate) root_anchors: Vec<String>,
     pub(crate) non_runtime_root_anchors: Vec<String>,
+    /// Spec 1973: the root inputs of flakes no project owns, from
+    /// `pass:nix-flake-inputs` (before de-duplication) for `pass:root-anchors`.
+    pub(crate) flake_root_anchors: Vec<waybill_common::types::purl::Purl>,
     /// What became of each cataloger in this scan's dispatch (empty when
     /// nothing was dispatched).
     pub(crate) statuses: BTreeMap<CatalogerId, CatalogerStatus>,
@@ -101,8 +104,8 @@ impl Pass<ComponentPassState> for Simple {
 }
 
 use Resource::{
-    CmakeLinks, Components, DocumentFacts, PantsGoBuildFiles, Relationships, Root, RootAnchors, SearchPairing,
-    SubmoduleDirs,
+    CmakeLinks, Components, DocumentFacts, FlakeRootAnchors, PantsGoBuildFiles, Relationships, Root, RootAnchors,
+    SearchPairing, SubmoduleDirs,
 };
 
 /// Feature 008 US2 (G6): cache-ZIP Go components the BuildInfo does not
@@ -115,12 +118,23 @@ static GO_CACHE_ZIP_FILTER: Simple = Simple {
 };
 
 /// Milestone 925 FR-007: flake inputs attach to the project that builds
-/// with them, before the scope rewrite types those edges.
+/// with them, before the scope rewrite types those edges. Spec 1973: by the
+/// owner index, and the root inputs of a flake no project owns go to the
+/// subject through `pass:root-anchors`. Before de-duplication, while each
+/// input still has one lock path.
 static NIX_FLAKE_INPUTS: Simple = Simple {
     id: "pass:nix-flake-inputs",
-    reads: &[Components, Relationships],
-    writes: &[Relationships],
-    run: |s| package_db::nix::attach_inputs_to_projects(&s.components, &mut s.relationships),
+    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode],
+    writes: &[Relationships, FlakeRootAnchors],
+    run: |s| {
+        s.flake_root_anchors = package_db::nix::attach_inputs_to_projects(
+            &s.components,
+            &mut s.relationships,
+            &s.root,
+            s.scan_mode,
+            &s.submodule_dirs,
+        );
+    },
 };
 
 /// Spec 1614: a CMake package search for something already present is not
@@ -338,7 +352,7 @@ static WORKSPACE_ROOT_TAG: Simple = Simple {
 /// document's root. Its edges are recomputed and discarded.
 static ROOT_ANCHORS: Simple = Simple {
     id: "pass:root-anchors",
-    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode, CmakeLinks, SearchPairing],
+    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode, CmakeLinks, SearchPairing, FlakeRootAnchors],
     writes: &[RootAnchors],
     run: root_anchors,
 };
@@ -355,16 +369,28 @@ fn root_anchors(s: &mut ComponentPassState) {
     anchors.extend(cmake_search_pair::enclose_projects(&s.components, &s.relationships, &searched, &index, root).root_anchors);
     anchors.extend(searched);
     anchors.extend(super::workspace_root_anchors(&s.components, &s.relationships));
+    // Spec 1973 (research R5): a flake's inputs are build inputs, so its
+    // anchors shield nothing from non-runtime scope.
+    let flakes: Vec<String> = s.flake_root_anchors.iter().map(|p| p.as_str().to_string()).collect();
+    anchors.extend(flakes.iter().cloned());
+    let mut non_runtime = non_runtime;
+    non_runtime.extend(flakes);
     s.root_anchors = anchors.into_iter().collect();
     s.non_runtime_root_anchors = non_runtime;
 }
 
 /// The components stage, in the base commit's order (contract C1).
+///
+/// Spec 1973: `pass:nix-flake-inputs` runs after the two CMake passes, so
+/// its owner index sees the components `pass:owner-edges` sees:
+/// `pass:cmake-search-pair` removes a CMake project a submodule or record
+/// absorbs (spec 1618), which would otherwise still own a flake. Neither
+/// CMake pass appends relationships, so the relationship order is unchanged.
 pub(crate) static COMPONENT_PASSES: &[Step<ComponentPassState>] = &[
     Step::Pass(&GO_CACHE_ZIP_FILTER),
-    Step::Pass(&NIX_FLAKE_INPUTS),
     Step::Pass(&CMAKE_SEARCH_PAIR),
     Step::Pass(&CMAKE_MARK_VENDORED),
+    Step::Pass(&NIX_FLAKE_INPUTS),
     Step::Pass(&OWNER_EDGES),
     Step::Pass(&LIFECYCLE_SCOPE_EDGES),
     Step::Pass(&DEDUPLICATE),
@@ -416,9 +442,9 @@ mod tests {
             ids,
             [
                 "pass:go-cache-zip-filter",
-                "pass:nix-flake-inputs",
                 "pass:cmake-search-pair",
                 "pass:cmake-mark-vendored",
+                "pass:nix-flake-inputs",
                 "pass:owner-edges",
                 "pass:lifecycle-scope-edges",
                 "pass:deduplicate",
@@ -515,6 +541,7 @@ mod tests {
             pants_go_build_files: None,
             root_anchors: Vec::new(),
             non_runtime_root_anchors: Vec::new(),
+            flake_root_anchors: Vec::new(),
             statuses: BTreeMap::new(),
             identity: crate::scan_fs::binary::identity::embedded(),
         }

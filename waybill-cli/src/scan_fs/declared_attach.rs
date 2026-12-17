@@ -28,6 +28,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Component, Path, PathBuf};
 
+use waybill_common::types::purl::Purl;
 use waybill_common::resolution::{
     EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent,
 };
@@ -72,12 +73,59 @@ pub(crate) fn relative(p: &str, scan_root: &Path, canonical_root: &Path) -> Opti
 /// spec 1542 sorts the merged list, so the first path may be the lockfile.
 /// The first path that names a directory in the tree wins; otherwise the
 /// first path, as before (CMake and Go record a manifest file).
-fn project_path<'a>(c: &'a ResolvedComponent, scan_root: &Path, canonical_root: &Path) -> Option<&'a String> {
-    let paths = &c.evidence.source_file_paths;
+fn project_path<'a>(paths: &'a [String], roots: &[&Path]) -> Option<&'a String> {
     paths
         .iter()
-        .find(|p| relative(p, scan_root, canonical_root).is_some_and(|rel| canonical_root.join(rel).is_dir()))
+        .find(|p| roots.iter().any(|r| relative(p, r, r).is_some_and(|rel| r.join(rel).is_dir())))
         .or_else(|| paths.first())
+}
+
+/// Spec 1973 (FR-003): a main module's own directory, relative to the scan
+/// root and `/`-separated; `""` is the root. One function for the owner
+/// index and for root selection's containment (`root_selector::own_directory`).
+///
+/// - A component from an opened archive (a first path with `!/`) is
+///   located by its rewritten path: a reader's hint there is a path of the
+///   inner scan.
+/// - Otherwise the reader's directory hint (`waybill:manifest-dir`) decides:
+///   cargo records the workspace's shared `Cargo.lock` as every member's
+///   source, Erlang its `src/<app>.app.src`.
+/// - Otherwise the first source path that names a directory in the tree
+///   (spec 1642), else the first.
+///
+/// `roots` holds the forms of the scan root a reader may have recorded
+/// (given and canonical); each is tried. `None` when nothing recorded
+/// locates it.
+pub(crate) fn project_dir(c: &ResolvedComponent, roots: &[&Path], mode: crate::scan_fs::ScanMode) -> Option<String> {
+    let recorded: Vec<String>;
+    let paths: &[String] = if c.evidence.source_file_paths.is_empty() {
+        recorded = c
+            .extra_annotations
+            .get("waybill:source-files")
+            .and_then(|v| match v {
+                serde_json::Value::String(s) => Some(s.clone()),
+                serde_json::Value::Array(a) => a.first().and_then(|x| x.as_str()).map(str::to_string),
+                _ => None,
+            })
+            .into_iter()
+            .collect();
+        &recorded
+    } else {
+        &c.evidence.source_file_paths
+    };
+    let derive = |p: &str| {
+        roots
+            .iter()
+            .find_map(|r| crate::scan_fs::workspace_root::derive_workspace_root(p, r, mode))
+            .map(|d| if d == "." { String::new() } else { d })
+    };
+    let archived = paths.first().is_some_and(|p| p.contains("!/"));
+    if !archived {
+        if let Some(hint) = c.extra_annotations.get(crate::generate::root_selector::MANIFEST_DIR_KEY).and_then(|v| v.as_str()) {
+            return derive(hint);
+        }
+    }
+    derive(project_path(paths, roots)?)
 }
 
 fn is_main_module(c: &ResolvedComponent) -> bool {
@@ -87,11 +135,12 @@ fn is_main_module(c: &ResolvedComponent) -> bool {
         == Some("main-module")
 }
 
-/// The pip reader's own file test (`pip/mod.rs`: `requirements*.txt`).
+/// Spec 1973 (FR-006): the pip reader's own test, so every file it reads
+/// as a requirements file (`dev-requirements.txt`, `requirements-test.txt`,
+/// a listed directory's `*requirements*.txt`) is attached. `path` is
+/// root-relative, as the listed-directory rule takes it with no root.
 fn is_requirements_file(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.starts_with("requirements") && n.ends_with(".txt"))
+    crate::scan_fs::package_db::pip::requirements_txt::is_requirements_file(path, None)
 }
 
 /// Spec 1642 (FR-003): a directory whose owner the PURL decides, because the
@@ -162,6 +211,21 @@ pub(crate) struct OwnerIndex {
     by_dir: BTreeMap<PathBuf, String>,
     /// Every candidate per directory, best first (spec 1618 `enclosing`).
     all_by_dir: BTreeMap<PathBuf, Vec<Candidate>>,
+    /// Spec 1973: each candidate's package URL as a `Purl`, for queries
+    /// that hand owners on (`flake_owners`). A submodule whose package URL
+    /// does not parse has no entry.
+    purls: BTreeMap<String, Purl>,
+}
+
+/// Spec 1973 (FR-001, FR-002, FR-005): who owns a `flake.lock`.
+#[derive(Debug, PartialEq)]
+pub(crate) enum FlakeOwners<'a> {
+    /// Every main module of the nearest directory holding a project, or
+    /// the submodule when a submodule is the only project there.
+    Projects(Vec<&'a Purl>),
+    /// No project from the flake's directory up to the scan root: the
+    /// document's subject.
+    Subject,
 }
 
 impl OwnerIndex {
@@ -176,6 +240,7 @@ impl OwnerIndex {
         let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
         let mut best: BTreeMap<PathBuf, Candidate> = BTreeMap::new();
         let mut all_by_dir: BTreeMap<PathBuf, Vec<Candidate>> = BTreeMap::new();
+        let mut purls: BTreeMap<String, Purl> = BTreeMap::new();
         let mut offer = |dir: PathBuf, rank: u8, purl: &str| {
             let cand = (rank, purl.to_string());
             all_by_dir.entry(dir.clone()).or_default().push(cand.clone());
@@ -187,13 +252,10 @@ impl OwnerIndex {
             }
         };
         for c in components.iter().filter(|c| is_main_module(c)) {
-            // A main module's project directory is what the
-            // `waybill:workspace-member` annotation reports, from the same
-            // function: `path+file://<abs dir>` (pip, npm, cargo) or a
-            // manifest path's directory. `.` is the scan root.
-            let Some(first) = project_path(c, scan_root, &canonical_root) else { continue };
-            let Some(ws) = crate::scan_fs::workspace_root::derive_workspace_root(first, &canonical_root, mode) else { continue };
-            let dir = if ws == "." { PathBuf::new() } else { PathBuf::from(ws) };
+            // Spec 1973 (FR-003): the project's own directory, as root
+            // selection's containment reads it.
+            let Some(dir) = project_dir(c, &[canonical_root.as_path(), scan_root], mode) else { continue };
+            let dir = PathBuf::from(dir);
             let rank = if c.purl.ecosystem() == "pypi" {
                 RANK_PYPI_MAIN_MODULE
             } else if crate::scan_fs::package_db::cmake::projects::is_cmake_project(c) {
@@ -202,11 +264,18 @@ impl OwnerIndex {
                 RANK_OTHER_MAIN_MODULE
             };
             offer(dir, rank, c.purl.as_str());
+            purls.insert(c.purl.as_str().to_string(), c.purl.clone());
         }
         for (dir, purl) in submodule_dirs {
             let Some(s) = dir.to_str() else { continue };
             let Some(rel) = relative(s, scan_root, &canonical_root) else { continue };
             offer(rel, RANK_SUBMODULE, purl);
+            match Purl::new(purl) {
+                Ok(p) => {
+                    purls.insert(purl.clone(), p);
+                }
+                Err(e) => tracing::debug!(purl = %purl, error = %e, "owner index: a submodule's package URL does not parse"),
+            }
         }
         let by_dir: BTreeMap<PathBuf, String> = best.into_iter().map(|(d, (_, p))| (d, p)).collect();
         log_purl_ties(&all_by_dir);
@@ -216,7 +285,28 @@ impl OwnerIndex {
         }
         tracing::debug!(owners = ?by_dir, "declared requirements: owner index");
         census_owner_candidates(components, &all_by_dir, &by_dir);
-        Self { by_dir, all_by_dir }
+        Self { by_dir, all_by_dir, purls }
+    }
+
+    /// Spec 1973: the owners of a `flake.lock` at `file` (relative to the
+    /// scan root). Walks up from its directory to the root inclusive; at the
+    /// first directory holding any candidate, every main module there owns
+    /// it, else the submodule (FR-002). A flake never goes to a sibling or a
+    /// project below it.
+    pub(crate) fn flake_owners(&self, file: &Path) -> FlakeOwners<'_> {
+        let Some(dir) = file.parent() else { return FlakeOwners::Subject };
+        for d in dir.ancestors() {
+            let Some(cands) = self.all_by_dir.get(d) else { continue };
+            let of_rank = |keep: fn(u8) -> bool| -> Vec<&Purl> {
+                cands.iter().filter(|(r, _)| keep(*r)).filter_map(|(_, p)| self.purls.get(p)).collect()
+            };
+            let projects = of_rank(|r| r < RANK_SUBMODULE);
+            let owners = if projects.is_empty() { of_rank(|r| r == RANK_SUBMODULE) } else { projects };
+            if !owners.is_empty() {
+                return FlakeOwners::Projects(owners);
+            }
+        }
+        FlakeOwners::Subject
     }
 
     /// The nearest owner of a file, walking up from its directory to the
@@ -746,5 +836,90 @@ mod tests {
         let got = run(&comps, &[]);
         assert_eq!(got.root_anchors, [A, B].iter().map(|s| s.to_string()).collect());
         assert_eq!(got.runtime_root_anchors, [A].iter().map(|s| s.to_string()).collect());
+    }
+
+    fn dir(c: &ResolvedComponent) -> Option<String> {
+        project_dir(c, &[Path::new(ROOT)], crate::scan_fs::ScanMode::Path)
+    }
+
+    fn hinted(c: ResolvedComponent, hint: &str) -> ResolvedComponent {
+        let mut c = c;
+        c.extra_annotations.insert(
+            crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+            serde_json::json!(format!("path+file://{ROOT}/{hint}")),
+        );
+        c
+    }
+
+    /// Spec 1973 (FR-003): a crate recording its workspace's shared
+    /// `Cargo.lock` is placed by its own manifest's directory.
+    #[test]
+    fn s1973_a_crate_is_in_its_own_directory_not_its_lockfiles() {
+        let c = hinted(main_module("pkg:cargo/waybill-fixture-a@0.1.0", "Cargo.lock"), "tools/a");
+        assert_eq!(dir(&c).as_deref(), Some("tools/a"));
+        let bare = main_module("pkg:cargo/waybill-fixture-a@0.1.0", "Cargo.lock");
+        assert_eq!(dir(&bare).as_deref(), Some(""), "without a hint, the lockfile's directory, as before");
+    }
+
+    /// An Erlang project's hint is the directory above its `src/`.
+    #[test]
+    fn s1973_an_erlang_project_is_above_its_src() {
+        let c = hinted(main_module("pkg:hex/waybill_fixture@1.0.0", "app/src/waybill_fixture.app.src"), "app");
+        assert_eq!(dir(&c).as_deref(), Some("app"));
+    }
+
+    /// A component from an opened archive is placed by its rewritten path;
+    /// its hint names the inner scan.
+    #[test]
+    fn s1973_an_archive_member_ignores_its_hint() {
+        let c = hinted(main_module("pkg:cargo/waybill-fixture-a@0.1.0", "pkgs/x.tar!/inner/Cargo.lock"), "elsewhere");
+        assert_eq!(dir(&c).as_deref(), Some("pkgs/x.tar!/inner"));
+    }
+
+    /// Spec 1642's preference survives: the first recorded path that names
+    /// a directory in the tree, else the first.
+    #[test]
+    fn s1973_a_recorded_directory_is_preferred_to_a_lockfile() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join("svc")).unwrap();
+        let root = tmp.path();
+        let mut c = main_module("pkg:pypi/waybill-fixture-py@1.0.0", "uv.lock");
+        c.evidence.source_file_paths.push(format!("path+file://{}/svc", root.display()));
+        assert_eq!(project_dir(&c, &[root], crate::scan_fs::ScanMode::Path).as_deref(), Some("svc"));
+    }
+
+    /// With no recorded path, the emitted `waybill:source-files` locates it,
+    /// as root selection always read it.
+    #[test]
+    fn s1973_the_emitted_source_files_are_the_fallback() {
+        let mut c = main_module("pkg:golang/example.com/x@v1.0.0", "x/go.mod");
+        c.evidence.source_file_paths.clear();
+        c.extra_annotations.insert("waybill:source-files".to_string(), serde_json::json!(["y/go.mod"]));
+        assert_eq!(dir(&c).as_deref(), Some("y"));
+        c.extra_annotations.remove("waybill:source-files");
+        assert_eq!(dir(&c), None);
+    }
+
+    /// Spec 1973 (the probe): a root requirements file of a virtual
+    /// workspace is no member crate's; it is the subject's.
+    #[test]
+    fn s1973_a_virtual_workspace_root_file_is_the_subjects() {
+        let a = hinted(main_module("pkg:cargo/waybill-fixture-a@0.1.0", "Cargo.lock"), "crate-a");
+        let b = hinted(main_module("pkg:cargo/waybill-fixture-b@0.1.0", "Cargo.lock"), "crate-b");
+        let d = run(&[a, b, declared(A, &["requirements.txt"])], &[]);
+        assert!(d.edges.is_empty(), "{:?}", edges(&d));
+        assert_eq!(d.root_anchors, [A.to_string()].into_iter().collect());
+    }
+
+    /// Spec 1973 (FR-006): every name the pip reader reads is a member.
+    #[test]
+    fn s1973_every_requirements_file_the_pip_reader_reads_is_attached() {
+        let app = "pkg:pypi/waybill-fixture-app@1.0.0";
+        for file in ["dev-requirements.txt", "requirements-test.txt", ".ci/lint_requirements.txt", "requirements.txt"] {
+            let comps = [main_module(app, "pyproject.toml"), declared(A, &[file])];
+            assert_eq!(edges(&run(&comps, &[])), vec![(app.to_string(), A.to_string())], "{file}");
+        }
+        let comps = [main_module(app, "pyproject.toml"), declared(A, &["notes.txt"])];
+        assert!(edges(&run(&comps, &[])).is_empty(), "notes.txt is not a requirements file");
     }
 }

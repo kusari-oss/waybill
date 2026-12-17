@@ -663,7 +663,9 @@ fn us3_naming_the_root_changes_nothing() {
 /// the root, and each one is explained.
 #[test]
 fn us3_a_stray_component_is_unreachable_with_a_reason() {
-    for (case, v) in [("projects", "none"), ("lone-module-no-deps", "none")] {
+    // Spec 1973: `projects`' flake is now the subject's, so its stray
+    // components were its inputs; `flake-unreferenced` keeps one.
+    for (case, v) in [("flake-unreferenced", "none"), ("lone-module-no-deps", "none")] {
         let (run, _) = run_case(case, v);
         let reach = cdx_reach_and_reasons(run.cdx());
         let stray: Vec<_> = reach.iter().filter(|(_, (r, _))| !r).collect();
@@ -698,17 +700,15 @@ fn flake(repo: &str, rev: &str) -> String {
     format!("pkg:github/waybill-fixture/{repo}@{rev}")
 }
 
-/// FR-010: a referenced flake input is reached only through the flake.
+/// FR-010, since spec 1973: a flake no project owns is the subject's, so
+/// its referenced inputs are reached and carry no reason, named or not.
 #[test]
-fn us4_a_referenced_flake_input_is_reached_only_through_the_flake() {
+fn us4_a_flake_no_project_owns_is_the_subjects() {
     for v in ["none", "root-name"] {
         let (run, _) = run_case("projects", v);
+        let reach = cdx_reach_and_reasons(run.cdx());
         for (repo, rev) in [("nixpkgs", REV_A), ("utils", REV_B), ("systems", REV_C)] {
-            assert_eq!(
-                reason_of(&run, &flake(repo, rev)).as_deref(),
-                Some("reachable-only-through-unemitted-package"),
-                "{v}: {repo}"
-            );
+            assert_eq!(reach.get(&flake(repo, rev)), Some(&(true, None)), "{v}: {repo}");
         }
     }
 }
@@ -718,10 +718,8 @@ fn us4_a_referenced_flake_input_is_reached_only_through_the_flake() {
 fn us4_an_unreferenced_flake_node_keeps_its_label() {
     let (run, _) = run_case("flake-unreferenced", "none");
     assert_eq!(reason_of(&run, &flake("orphan", REV_A)).as_deref(), Some("unreferenced-lock-node"));
-    assert_eq!(
-        reason_of(&run, &flake("nixpkgs", REV_A)).as_deref(),
-        Some("reachable-only-through-unemitted-package")
-    );
+    // Spec 1973: a referenced input is the subject's now.
+    assert_eq!(reason_of(&run, &flake("nixpkgs", REV_A)), None);
 }
 
 /// FR-011: a `go.mod`'s `// indirect` requirement is not a stale `go.sum`

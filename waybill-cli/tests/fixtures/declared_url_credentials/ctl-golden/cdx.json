@@ -552,10 +552,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:source-url",
           "value": "https://dl.example/waybill-fixture-input.tar.gz"
         },
@@ -1438,6 +1434,7 @@
     {
       "dependsOn": [
         "pkg:generic/waybill-fixture-cred@v1.0.0",
+        "pkg:generic/waybill-fixture-input@a32edd7654519351e48e80372a928df336394670",
         "pkg:pypi/waybill-fixture-cred"
       ],
       "ref": "pkg:generic/waybill_fixture_superbuild"
@@ -1562,7 +1559,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 12 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi"
+        "value": "orphaned-components-detected: 11 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi"
       },
       {
         "name": "waybill:workspaces-detected",

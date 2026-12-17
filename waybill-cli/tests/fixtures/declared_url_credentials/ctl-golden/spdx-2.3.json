@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 12 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 11 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -798,12 +798,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nix-original-pin-state\",\"value\":\"default-branch\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1759,6 +1753,11 @@
       "relatedSpdxElement": "SPDXRef-Package-WZJDRGFBZCDWQMDD",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-ZBZ4HFFISRPIUH3R"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-XHK3XYKY5BUSVNTR",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-ZOVCWYCTGGTH2AZJ"
     }
   ],
   "spdxVersion": "SPDX-2.3"

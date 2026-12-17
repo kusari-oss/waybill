@@ -791,6 +791,29 @@ transitive resolution succeeds even in an offline environment. Not a
 design-tier fix, but a related "how do I get more resolved components?"
 lever.
 
+#### Who a `flake.lock` belongs to
+
+A flake's root inputs are build dependencies of the project the flake belongs
+to (spec 1973, #2026). Since spec 1973 that is decided as it is for a pip
+requirements file:
+
+- **The projects of the nearest directory.** Walk up from the flake's own
+  directory to the scan root; the first directory holding a project gives the
+  flake to every main module there, of any ecosystem (a cargo crate, a Go
+  module, a Haskell package), or to the git submodule when that is all there
+  is. A project above the flake owns it when nothing nearer does; a project
+  below it never does.
+- **A project's directory is its own.** A cargo crate is placed by its own
+  `Cargo.toml`, not by the workspace's shared `Cargo.lock`; a cargo virtual
+  workspace's root holds no project.
+- **No project at all:** the flake's root inputs are dependencies of the
+  document's subject, with build scope, as a requirements file with no project
+  is (spec 1537).
+
+Every edge between flake inputs names its target's package URL, so it reaches
+the revision its own lock pins, even when the scan holds other locks pinning
+other revisions, or one lock pins two repositories of one name (#2027).
+
 #### nixpkgs-resolved Haskell versions
 
 A Haskell project that builds through Nix declares ranges in `.cabal` and
