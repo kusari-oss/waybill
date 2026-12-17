@@ -13,7 +13,7 @@ Observable in every format through `dependencies` (CycloneDX), `DEPENDS_ON` / `B
 - **then** the owners are those of the nearest ancestor directory that holds one, by C1;
 - **and if** no directory up to the scan root holds one, the document's subject depends on each root input, with build scope.
 
-A project below the flake does not own it.
+A project below the flake does not own it. A project above it does, when nothing nearer does (#961's "never above" is reversed).
 
 ## C3. A project's directory
 

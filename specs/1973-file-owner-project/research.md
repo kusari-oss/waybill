@@ -36,6 +36,7 @@ All measurements 2026-12-17, main `0269ec120` (branch base `2a6ca5c2a`). Scripts
 - 31 committed CycloneDX documents (corpus goldens included) hold flake components, with 34 project-to-input edges.
 - Every one of those edges is a Haskell main module in the flake's own directory.
 - No document uses the dropped "one project below the flake" case.
+- **Above, too** (tasks session): #961 ruled that a project above a flake never owns it. The one rule reverses that, decided in the tasks session. No measured flake has a project above it: none in the committed documents or corpus goldens, and none of caliptra-sw's four.
 
 ## R3. A project's own directory
 

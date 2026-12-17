@@ -18,6 +18,7 @@ The defects:
 ### Session 2026-12-17 (specify)
 
 - Q: Where do the inputs of a `flake.lock` go when no project is in its directory or any directory above it? → A: To the document's subject, as a requirements file with no project goes (spec 1537): the flake pins the repository's development environment, which is the repository's build tooling. One rule for every file found at a path. The flake reader's "one project below the flake" case is dropped; no committed document or corpus golden uses it.
+- Q (tasks): the flake reader deliberately never lets a project in a directory above a flake own it (#961: "a project above the flake never owns it"); the one rule walks up, as for requirements files. Which? → A: Walk up. A project owns a flake nested in its tree with no project of its own (for example `a/nix/flake.lock`), the most specific owner; a flake still never reaches across to a sibling directory. Measured: no committed document, corpus golden or caliptra-sw flake has a project above it.
 - Q: Who owns a file at the root of a cargo virtual workspace (no root package)? → A: Nothing represents a virtual workspace, so the file is handled as if no project were there: the nearest project above it, else the document's subject. A workspace whose root is itself a package keeps that crate as the owner.
 
 ## Context
@@ -119,6 +120,7 @@ A team scans a Rust virtual workspace that keeps a `requirements.txt` (or a `fla
 
 - **A flake with no project anywhere above it** (caliptra-sw's root and `host-runner` flakes): its root inputs are dependencies of the document's subject, with build scope. Its other inputs are reached through its nodes' edges.
 - **A flake with a project below it but none beside or above it:** handled as a flake with no project; the project below does not own it.
+- **A flake below a project with no project of its own** (`a/nix/flake.lock`): the project in `a/` owns it. Until now a project above never did (#961).
 - **A flake beside two projects** (for example a crate and an npm package in one directory): every project there owns it, as today.
 - **A requirements file beside two projects:** the Python project owns it, as today (spec 1537's ranks).
 - **A file inside a git submodule:** the submodule is a project for this purpose, as spec 1537 decided.
