@@ -691,13 +691,15 @@ fn s1970_a_claimed_archive_is_not_opened_under_any_root_spelling() {
     let root = dir.path().join(ROOT);
     write_tree(&root, &[(&format!("{CACHE}/waybill-fixture-gem-1.2.3.gem"), fixture_gem())]);
     std::fs::create_dir_all(dir.path().join("other")).unwrap();
-    let mut spellings = vec![dir.path().join("other").join("..").join(ROOT)];
+    let dotted = dir.path().join("other").join("..").join(ROOT);
     #[cfg(unix)]
-    {
+    let spellings = {
         let link = dir.path().join("link-root");
         std::os::unix::fs::symlink(&root, &link).unwrap();
-        spellings.push(link);
-    }
+        vec![dotted, link]
+    };
+    #[cfg(not(unix))]
+    let spellings = vec![dotted];
     for path in spellings {
         let s = scan_path(&path, &[]);
         one(&s, GEM);
