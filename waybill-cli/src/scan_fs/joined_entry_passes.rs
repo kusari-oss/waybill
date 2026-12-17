@@ -250,7 +250,7 @@ static BINARY_JOIN: Simple = Simple {
 /// mechanism. Missing records are none (FR-005).
 static INSTALLED_LIB_RESOLVE: Simple = Simple {
     id: "pass:installed-lib-resolve",
-    reads: &[Entries, BinaryStart, InstalledLibRecords, Root, OsClaimsRes, EmbeddedFindings],
+    reads: &[Entries, BinaryStart, InstalledLibRecords, Root, OsClaimsRes, EmbeddedFindings, IdentityCatalog],
     writes: &[Entries, InstalledLibCoverage, FileAttributions, TestDeclarationsRes],
     inputs: &[ReaderId::INSTALLED_LIB],
     after: &[],
@@ -264,6 +264,7 @@ static INSTALLED_LIB_RESOLVE: Simple = Simple {
             &s.os_claims(),
             &s.entries[s.binary_start..],
             &s.embedded_findings,
+            s.identity,
         );
         s.installed_lib_coverage = resolved.coverage;
         s.entries.splice(s.binary_start..s.binary_start, resolved.entries);

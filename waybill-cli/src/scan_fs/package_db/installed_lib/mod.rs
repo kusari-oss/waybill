@@ -98,6 +98,9 @@ pub(crate) struct Record {
     pub(crate) resolved: Option<PathBuf>,
     /// Module or package name, declared case.
     pub(crate) name: String,
+    /// Spec 1969 (#2005): a `.pc` file's `Name:` line; `None` for CMake
+    /// records and for a module with none.
+    pub(crate) module_name: Option<String>,
     /// The install prefix, absolute. `None` for an unrecognised location.
     pub(crate) prefix: Option<PathBuf>,
     pub(crate) version: Result<String, SkipReason>,
@@ -506,6 +509,7 @@ fn read_record_as(path: &Path, scan_root: &Path, kind: RecordKind, name: &str) -
         path: path.to_path_buf(),
         resolved: resolved.clone(),
         name,
+        module_name: None,
         prefix,
         version: Err(SkipReason::Malformed),
         requires: Vec::new(),
@@ -526,6 +530,7 @@ fn read_record_as(path: &Path, scan_root: &Path, kind: RecordKind, name: &str) -
             // path it opened.
             let dir = path.parent().map(|d| d.to_string_lossy().into_owned());
             let pc = pkgconfig::parse_in(&content, dir.as_deref());
+            record.module_name = pc.name;
             record.version = pc.version;
             record.requires = pc.requires;
             record.requires_private = pc.requires_private;

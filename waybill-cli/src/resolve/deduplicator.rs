@@ -448,6 +448,16 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             for (key, value) in other.extra_annotations {
                 // Spec 1958 (FR-014): every import that contributed to a
                 // merged component stays named.
+                // Spec 1969 (C336): every `Name:` line that joined a merged
+                // component stays listed, sorted; the same union as C325's.
+                if key == crate::scan_fs::package_db::installed_lib::resolve::PKG_CONFIG_NAME_KEY {
+                    let merged = match best.extra_annotations.get(&key) {
+                        Some(existing) => crate::scan_fs::catalog::import::union_imported_by(existing, &value),
+                        None => value,
+                    };
+                    best.extra_annotations.insert(key, merged);
+                    continue;
+                }
                 if key == crate::scan_fs::catalog::import::IMPORTED_BY_KEY {
                     let merged = match best.extra_annotations.get(&key) {
                         Some(existing) => crate::scan_fs::catalog::import::union_imported_by(existing, &value),
@@ -923,6 +933,31 @@ mod tests {
             mk("vers:generic/>=4.1.0", "series 4.1: y", "/b/lib.so"),
         ]);
         assert!(!open[0].extra_annotations.contains_key(VERSION_RANGE_KEY), "a span that states nothing is dropped");
+    }
+
+    /// Spec 1969 (C336): records merged into one component keep every
+    /// `Name:` line, sorted and once each.
+    #[test]
+    fn s1969_pkg_config_names_are_unioned() {
+        use crate::scan_fs::package_db::installed_lib::resolve::PKG_CONFIG_NAME_KEY;
+        let mk = |file: &str, name: &str| {
+            let mut c = make_component("pkg:generic/libressl@4.4.1", ResolutionTechnique::PackageDatabase, 0.85, vec![], vec![file]);
+            c.extra_annotations.insert(PKG_CONFIG_NAME_KEY.to_string(), serde_json::json!([{ "file": file, "name": name }]));
+            c
+        };
+        let merged = deduplicate(vec![
+            mk("l/libssl.pc", "LibreSSL-libssl"),
+            mk("l/openssl.pc", "LibreSSL"),
+            mk("l/libssl.pc", "LibreSSL-libssl"),
+        ]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(
+            merged[0].extra_annotations[PKG_CONFIG_NAME_KEY],
+            serde_json::json!([
+                { "file": "l/libssl.pc", "name": "LibreSSL-libssl" },
+                { "file": "l/openssl.pc", "name": "LibreSSL" },
+            ])
+        );
     }
 
     /// Spec 1968 (#2007): a Maven package read at `design` from a Gradle

@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **LibreSSL is no longer reported as OpenSSL (#2005).**
+  - **Before:** LibreSSL ships `openssl.pc`, `libcrypto.pc` and `libssl.pc` for compatibility. waybill named a pkg-config record after its file, so a LibreSSL install gave `pkg:generic/openssl@<LibreSSL's version>` with OpenSSL's CPE. A matcher applied OpenSSL's advisories to it.
+  - **Now:** each module's `Name:` line is read (`LibreSSL`, `LibreSSL-libcrypto`). A module whose `Name:` names an identity-corpus library other than its file name's is that library's: LibreSSL's modules join `pkg:generic/libressl@<version>`, with LibreSSL's CPE.
+  - **`libcrypto` and `libssl`:** both forks use these names, so their records had no CPE. `Name:` now says whose they are: OpenSSL's join `openssl@<version>`, LibreSSL's join `libressl@<version>`. A `Name:` naming neither library leaves the record as it was.
+  - **New row C336** `waybill:pkg-config-name`: the `Name:` lines that decided an identity. CycloneDX carries it natively, as the `manifest-analysis` identity method's `value`; SPDX 2.3 and 3 as an annotation.
+  - **Documents:** no committed document changes; only scans of installed OpenSSL or LibreSSL pkg-config modules do.
+
 Three defects that each made a CycloneDX document fail its own specification (spec 1968).
 
 - **One Maven package is one component (#2007).**

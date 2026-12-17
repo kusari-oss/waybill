@@ -1,0 +1,6 @@
+502 files: {'Name equals stem': 405, 'Name differs': 97}
+Name names a different corpus library than the stem: 4
+   ('openssl@3/3.6.5/lib/pkgconfig/libcrypto.pc', 'OpenSSL-libcrypto', '<shared>', 'openssl')
+   ('openssl@3/3.6.5/lib/pkgconfig/libssl.pc', 'OpenSSL-libssl', '<shared>', 'openssl')
+   ('openssl@4/4.1.0/lib/pkgconfig/libcrypto.pc', 'OpenSSL-libcrypto', '<shared>', 'openssl')
+   ('openssl@4/4.1.0/lib/pkgconfig/libssl.pc', 'OpenSSL-libssl', '<shared>', 'openssl')

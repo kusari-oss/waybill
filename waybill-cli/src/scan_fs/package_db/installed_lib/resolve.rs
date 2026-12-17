@@ -31,6 +31,11 @@ pub(crate) const EMBEDDED_PATH_BINARIES: &str = "waybill:embedded-path-binaries"
 pub(crate) const NOT_DECLARED: &str = "not-declared";
 /// C103, widened (research R5): the declared case of a CMake package name.
 const CMAKE_DECLARED_NAME: &str = "waybill:cmake-find-package-name";
+
+/// Spec 1969 (#2005), C336: the `Name:` lines that decided a pkg-config
+/// record's identity, `[{"file", "name"}]`. CycloneDX writes it as the
+/// `manifest-analysis` identity method's `value`; SPDX as an annotation.
+pub(crate) const PKG_CONFIG_NAME_KEY: &str = "waybill:pkg-config-name";
 /// Spec 1711 (C261): the config that `include()`s a version file CMake's
 /// version selection does not read.
 pub(crate) const CMAKE_VERSION_INCLUDED_BY: &str = "waybill:cmake-version-included-by";
@@ -191,11 +196,57 @@ impl Coverage {
     }
 }
 
+/// Spec 1969 (#2005): the identity-corpus library a pkg-config record's
+/// `Name:` line names, when it is not the library the record's file name
+/// resolves to. LibreSSL ships `openssl.pc` with `Name: LibreSSL`, and both
+/// forks ship `libcrypto.pc` and `libssl.pc`, names two libraries list.
+///
+/// The `Name:` is matched whole, else by its part before the first `-`
+/// (`LibreSSL-libcrypto`), ignoring case, and names a library only when
+/// exactly one lists it. It decides only when the file name itself names a
+/// corpus library: a different one (LibreSSL's `openssl.pc`), or a name two
+/// libraries share (`libcrypto`, `libssl`). `None` otherwise:
+/// - a `Name:` naming nothing;
+/// - a `Name:` naming the file name's own library (`libtls.pc`'s
+///   `LibreSSL-libtls`, `sqlite3.pc`'s `SQLite`);
+/// - a file name the corpus does not list (libnl's `libnl-genl-3.0.pc`,
+///   `Name: libnl-genl`), which would make a sub-library its project, a
+///   separate decision (spec 1969, clarification 4).
+fn library_by_name_line(
+    record: &Record,
+    lname: &str,
+    catalog: &crate::scan_fs::binary::identity::IdentityCatalog,
+) -> Option<String> {
+    if record.kind != RecordKind::PkgConfig {
+        return None;
+    }
+    let value = record.module_name.as_deref()?;
+    let named = catalog
+        .only_library_named_ignoring_case(value)
+        .or_else(|| value.split_once('-').and_then(|(head, _)| catalog.only_library_named_ignoring_case(head)))?;
+    let differs = catalog.only_library_named_ignoring_case(lname).is_some_and(|stem| stem != named);
+    (differs || catalog.shares_name(lname)).then(|| named.to_string())
+}
+
+/// `path` relative to `root`, `/`-separated; the path itself when outside.
+fn root_relative(path: &Path, root: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+}
+
 /// A record that will become an entry.
 struct Live {
     record: Record,
     prefix: PathBuf,
+    /// The module or package name, lowercased: what `Requires:`, binary and
+    /// link-name matching compare against.
     lname: String,
+    /// Spec 1969: the entry's name and the purl's: `lname`, or the library
+    /// the record's `Name:` line names (`library_by_name_line`).
+    identity: String,
+    /// Spec 1969, C336: `(root-relative .pc path, Name:)` when `identity`
+    /// came from the `Name:` line.
+    name_evidence: Option<(String, String)>,
     version: String,
     purl: Purl,
     /// Spec 1714 (FR-004): the `.pc` file's `-l` names, each with one of its
@@ -266,6 +317,7 @@ pub(crate) fn resolve(
     claims: &OsClaims<'_>,
     binaries: &[PackageDbEntry],
     embedded: &BTreeMap<String, crate::scan_fs::binary::embedded_paths::EmbeddedPathFinding>,
+    catalog: &crate::scan_fs::binary::identity::IdentityCatalog,
 ) -> Resolved {
     let Phase1 { records, targets: targets_files, ctest: ctest_files } = phase1;
     // Spec 1711 (research R6): directories holding a CMake version record of
@@ -318,14 +370,17 @@ pub(crate) fn resolve(
             }
         };
         let lname = record.name.to_lowercase();
-        let purl_str = format!("pkg:generic/{}@{}", encode_purl_segment(&lname), encode_purl_segment(&version));
+        let named = library_by_name_line(&record, &lname, catalog);
+        let identity = named.clone().unwrap_or_else(|| lname.clone());
+        let name_evidence = named.and(record.module_name.clone()).map(|n| (root_relative(&record.path, scan_root), n));
+        let purl_str = format!("pkg:generic/{}@{}", encode_purl_segment(&identity), encode_purl_segment(&version));
         let Ok(purl) = Purl::new(&purl_str) else {
             tracing::warn!(reader = "installed-lib", path = %record.path.display(), purl = %purl_str, "unparseable PURL");
             cov.skip(SkipReason::Malformed);
             continue;
         };
         let link_names = link_dirs(&record.link_names, scan_root);
-        live.push(Live { record, prefix, lname, version, purl, link_names });
+        live.push(Live { record, prefix, lname, identity, name_evidence, version, purl, link_names });
     }
     live.sort_by(|a, b| (a.record.kind, &a.record.path).cmp(&(b.record.kind, &b.record.path)));
 
@@ -360,6 +415,7 @@ pub(crate) fn resolve(
                     path: v.decl,
                     resolved: v.resolved,
                     name: v.name.clone(),
+                    module_name: None,
                     prefix: Some(v.prefix.clone()),
                     version: Err(SkipReason::NoVersion),
                     requires: Vec::new(),
@@ -368,6 +424,8 @@ pub(crate) fn resolve(
                     included_by: None,
                 },
                 prefix: v.prefix,
+                identity: v.name.clone(),
+                name_evidence: None,
                 lname: v.name,
                 version: String::new(),
                 purl,
@@ -1394,12 +1452,15 @@ fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Ve
     if l.record.kind == RecordKind::CmakeVersion && l.record.name != l.lname {
         extra_annotations.insert(CMAKE_DECLARED_NAME.to_string(), serde_json::json!(l.record.name));
     }
+    if let Some((file, name)) = &l.name_evidence {
+        extra_annotations.insert(PKG_CONFIG_NAME_KEY.to_string(), serde_json::json!([{ "file": file, "name": name }]));
+    }
     PackageDbEntry {
         extra_source_paths: binaries,
         depends_ecosystem: None,
         build_inclusion: None,
         purl: l.purl.clone(),
-        name: l.lname.clone(),
+        name: l.identity.clone(),
         version: l.version.clone(),
         arch: None,
         source_path: l.record.path.to_string_lossy().into_owned(),
@@ -1440,6 +1501,7 @@ mod tests {
             path: PathBuf::from(path),
             resolved: Some(PathBuf::from(path)),
             name: name.into(),
+            module_name: None,
             prefix: Some(PathBuf::from(prefix)),
             version: Ok(version.into()),
             requires: req.iter().map(|s| s.to_string()).collect(),
@@ -1462,7 +1524,7 @@ mod tests {
             #[cfg(unix)]
             inodes: &inodes,
         };
-        let r = resolve(Phase1 { records, ..Phase1::default() }, Path::new("/nonexistent-root"), &claims, binaries, &BTreeMap::new());
+        let r = resolve(Phase1 { records, ..Phase1::default() }, Path::new("/nonexistent-root"), &claims, binaries, &BTreeMap::new(), crate::scan_fs::binary::identity::embedded());
         (r.entries, r.coverage.unwrap())
     }
 
@@ -1637,6 +1699,8 @@ mod tests {
                 record: pc(path, "bin", "/", "0", &[], &[]),
                 prefix: PathBuf::from("/"),
                 lname: "bin".into(),
+                identity: "bin".into(),
+                name_evidence: None,
                 version: "0".into(),
                 purl: Purl::new("pkg:generic/bin@0").unwrap(),
                 link_names: Vec::new(),
@@ -1676,7 +1740,7 @@ mod tests {
             #[cfg(unix)]
             inodes: &inodes,
         };
-        resolve(Phase1 { records, ..Phase1::default() }, Path::new("/r"), &claims, binaries, &BTreeMap::new()).entries
+        resolve(Phase1 { records, ..Phase1::default() }, Path::new("/r"), &claims, binaries, &BTreeMap::new(), crate::scan_fs::binary::identity::embedded()).entries
     }
 
     fn listed(entries: &[PackageDbEntry], purl: &str) -> Vec<String> {
@@ -1783,6 +1847,8 @@ mod tests {
                     record: rec(kind, path, name, "/r", version, &[], &[]),
                     prefix: PathBuf::from("/r"),
                     lname: name.into(),
+                    identity: name.into(),
+                    name_evidence: None,
                     version: version.into(),
                     purl: Purl::new(&if version.is_empty() { format!("pkg:generic/{name}") } else { format!("pkg:generic/{name}@{version}") })
                         .unwrap(),

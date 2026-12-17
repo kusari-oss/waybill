@@ -196,6 +196,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:pe-pdb-id", Component),
     ("waybill:pe-subsystem", Component),
     ("waybill:peer-edge-targets", Component),
+    ("waybill:pkg-config-name", Component),
     ("waybill:pkg-config-private-requires", Component),
     ("waybill:pnpm-alias", Component),
     ("waybill:produces-binaries", Component),

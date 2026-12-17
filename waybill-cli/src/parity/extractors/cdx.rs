@@ -1232,6 +1232,31 @@ cdx_anno!(c332_cdx, "waybill:identity-corpus", document);
 // Spec 1966: C335, a versionless symbol identification's version range.
 cdx_anno!(c335_cdx, "waybill:version-range", component);
 
+/// Spec 1969 (C336): CycloneDX carries the `Name:` lines natively, as the
+/// `manifest-analysis` identity method's `value` (`Name: <name> (<file>)`,
+/// joined with `; `). Read back into the SPDX annotation's array, compared
+/// element by element as the annotation's values are.
+pub(super) fn c336_cdx(doc: &Value) -> BTreeSet<String> {
+    walk_cdx_components_and_main_module(doc)
+        .iter()
+        .flat_map(|c| c.pointer("/evidence/identity").and_then(|i| i.as_array()).into_iter().flatten())
+        .filter(|i| i.get("field").and_then(|f| f.as_str()) == Some("purl"))
+        .flat_map(|i| i.get("methods").and_then(|m| m.as_array()).into_iter().flatten())
+        .filter(|m| m.get("technique").and_then(|t| t.as_str()) == Some("manifest-analysis"))
+        .filter_map(|m| m.get("value")?.as_str())
+        .flat_map(|v| {
+            let items: Vec<Value> = v
+                .split("; ")
+                .filter_map(|entry| {
+                    let (name, file) = entry.strip_prefix("Name: ")?.rsplit_once(" (")?;
+                    Some(serde_json::json!({ "file": file.strip_suffix(')')?, "name": name }))
+                })
+                .collect();
+            super::common::canonicalize_atomic_values(&Value::Array(items))
+        })
+        .collect()
+}
+
 /// Spec 1962: C333's sources. CycloneDX carries them natively: each
 /// component's `evidence.identity[].tools` refers to a `data` component in
 /// `metadata.tools.components`, whose version is the source
