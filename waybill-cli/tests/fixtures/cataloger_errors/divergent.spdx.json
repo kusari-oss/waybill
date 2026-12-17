@@ -145,11 +145,6 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:waybill-fixture-twin:waybill-fixture-twin:1.0.0:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/waybill-fixture-twin/1.0.0",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
@@ -157,7 +152,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-twin",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: crates.io",
       "versionInfo": "1.0.0"
     },
     {

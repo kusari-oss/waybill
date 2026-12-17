@@ -486,7 +486,7 @@ fn component_from_entry(entry: &PackageDbEntry) -> ResolvedComponent {
         supplier: entry
             .maintainer
             .clone()
-            .or_else(|| crate::scan_fs::supplier_from_purl(&entry.purl)),
+            .or_else(|| crate::scan_fs::supplier_from_purl(&entry.purl, entry.source_type.as_deref())),
         cpes: vec![],
         advisories: vec![],
         occurrences: vec![],
@@ -510,6 +510,7 @@ fn component_from_entry(entry: &PackageDbEntry) -> ResolvedComponent {
         shade_relocation: entry.shade_relocation,
         external_references: crate::scan_fs::external_refs_from_purl(
             &entry.purl,
+            entry.source_type.as_deref(),
             &entry.extra_annotations,
         ),
         extra_annotations: entry.extra_annotations.clone(),

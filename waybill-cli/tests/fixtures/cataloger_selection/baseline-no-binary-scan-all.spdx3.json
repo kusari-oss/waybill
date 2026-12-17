@@ -85,12 +85,10 @@
         }
       ],
       "name": "waybill-fixture-rs",
-      "software_homePage": "https://crates.io/crates/waybill-fixture-rs/0.1.0",
       "software_packageUrl": "pkg:cargo/waybill-fixture-rs@0.1.0",
       "software_packageVersion": "0.1.0",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-22C63EHGXPZTK2ZL",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
     },
     {

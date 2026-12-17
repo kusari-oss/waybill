@@ -100,7 +100,7 @@
       "versionInfo": "1"
     },
     {
-      "SPDXID": "SPDXRef-Package-E5JVFT4GTCHPO427",
+      "SPDXID": "SPDXRef-Package-7VSCHN7JSXNGY6CH",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -142,12 +142,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cargo-auditable-source\",\"value\":\"crates.io\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:license-source\",\"value\":\"registry-required\"}"
         }
       ],
@@ -155,7 +149,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
+          "referenceLocator": "pkg:cargo/waybill-fixture-crate@1.2.3",
           "referenceType": "purl"
         },
         {
@@ -182,7 +176,7 @@
       "versionInfo": "1.2.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-PROQWRYSHSY45HTP",
+      "SPDXID": "SPDXRef-Package-XNXEXZNWJ4WQ4FOA",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -224,12 +218,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cargo-auditable-source\",\"value\":\"crates.io\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:license-source\",\"value\":\"registry-required\"}"
         }
       ],
@@ -237,7 +225,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io",
+          "referenceLocator": "pkg:cargo/waybill-fixture-rsapp@0.1.0",
           "referenceType": "purl"
         },
         {
@@ -359,19 +347,19 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-E5JVFT4GTCHPO427",
+      "relatedSpdxElement": "SPDXRef-Package-7VSCHN7JSXNGY6CH",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-P5JWS3SJ5POFBNEP"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-PROQWRYSHSY45HTP",
+      "relatedSpdxElement": "SPDXRef-Package-XNXEXZNWJ4WQ4FOA",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-P5JWS3SJ5POFBNEP"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-E5JVFT4GTCHPO427",
+      "relatedSpdxElement": "SPDXRef-Package-7VSCHN7JSXNGY6CH",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-PROQWRYSHSY45HTP"
+      "spdxElementId": "SPDXRef-Package-XNXEXZNWJ4WQ4FOA"
     }
   ],
   "spdxVersion": "SPDX-2.3"

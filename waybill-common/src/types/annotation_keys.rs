@@ -53,7 +53,6 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:cargo-activation-evidence", Component),
     ("waybill:cargo-auditable-kind", Component),
     ("waybill:cargo-auditable-source", Component),
-    ("waybill:cargo-unpublished", Internal),
     ("waybill:cargo-vcs-source-url", Component),
     ("waybill:closure-admission", Component),
     ("waybill:closure-binary-identity", Component),

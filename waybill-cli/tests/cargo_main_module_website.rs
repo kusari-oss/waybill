@@ -1,5 +1,12 @@
-//! A cargo main module's crates.io website: kept unless the manifest rules
-//! publishing out, and carried by all three formats (parity A9).
+//! A cargo crate's crates.io website, carried by all three formats (parity
+//! A9).
+//!
+//! #1748 gave a cargo main module a crates.io page unless its manifest ruled
+//! publishing out. Spec 1971 (#2013) replaces that rule: a workspace crate gets
+//! no crates.io page whatever `publish` says, because waybill cannot tell
+//! offline whether it is published, and the page it would invent was a 404 for
+//! 64 of caliptra-sw's 66 workspace crates and another project's crate for the
+//! other 2. The cross-format check now runs on the crates.io dependency.
 
 #![allow(clippy::unwrap_used)]
 
@@ -11,34 +18,38 @@ use std::process::Command;
 use serde_json::Value;
 
 const APP: &str = "waybill-fixture-app";
+const DEP: &str = "waybill-fixture-dep";
 
 fn write(p: &Path, text: &str) {
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
     std::fs::write(p, text).unwrap();
 }
 
-/// A two-crate project; `package_extra` is appended to `[package]`.
+/// A two-crate project, the dependency from crates.io; `package_extra` is
+/// appended to `[package]`.
 fn project(dir: &Path, package_extra: &str, workspace: &str) {
     write(
         &dir.join("Cargo.toml"),
         &format!(
             "[package]\nname = \"{APP}\"\nversion = \"0.1.0\"\n{package_extra}\n{workspace}\n\
-             [dependencies]\nwaybill-fixture-dep = \"1\"\n"
+             [dependencies]\n{DEP} = \"1\"\n"
         ),
     );
     write(
         &dir.join("Cargo.lock"),
         &format!(
             "version = 3\n\n[[package]]\nname = \"{APP}\"\nversion = \"0.1.0\"\n\
-             dependencies = [\"waybill-fixture-dep\"]\n\n\
-             [[package]]\nname = \"waybill-fixture-dep\"\nversion = \"1.0.0\"\n"
+             dependencies = [\"{DEP}\"]\n\n\
+             [[package]]\nname = \"{DEP}\"\nversion = \"1.0.0\"\n\
+             source = \"registry+https://github.com/rust-lang/crates.io-index\"\n\
+             checksum = \"3c2f6d0bf1d2e5a3c4b5a6978877665544332211ffeeddccbbaa998877665544\"\n"
         ),
     );
 }
 
-/// Scan in all three formats and assert parity. Returns the main module's
-/// website URLs from each format, CycloneDX first.
-fn websites(dir: &Path) -> [Vec<String>; 3] {
+/// Scan in all three formats and assert parity. Returns, per format,
+/// CycloneDX first, the website URLs of the main module and of the dependency.
+fn websites(dir: &Path) -> [(Vec<String>, Vec<String>); 3] {
     let out = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let f = |n: &str| out.path().join(n);
@@ -61,66 +72,75 @@ fn websites(dir: &Path) -> [Vec<String>; 3] {
     let read = |n: &str| -> Value { serde_json::from_slice(&std::fs::read(f(n)).unwrap()).unwrap() };
 
     let cdx = read("waybill.cdx.json");
-    let subject = &cdx["metadata"]["component"];
-    assert_eq!(subject["name"], APP, "the main module is the subject");
-    let c: Vec<String> = subject["externalReferences"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|r| r["type"] == "website")
-        .map(|r| r["url"].as_str().unwrap().to_string())
-        .collect();
+    assert_eq!(cdx["metadata"]["component"]["name"], APP, "the main module is the subject");
+    let cdx_of = |c: &Value| -> Vec<String> {
+        c["externalReferences"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|r| r["type"] == "website")
+            .map(|r| r["url"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let dep = cdx["components"].as_array().unwrap().iter().find(|c| c["name"] == DEP).unwrap();
+    let c = (cdx_of(&cdx["metadata"]["component"]), cdx_of(dep));
 
-    let s2: Vec<String> = read("waybill.spdx.json")["packages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|p| p["name"] == APP)
-        .flat_map(|p| p["externalRefs"].as_array().cloned().unwrap_or_default())
-        .filter(|r| r["referenceType"] == "website")
-        .map(|r| r["referenceLocator"].as_str().unwrap().to_string())
-        .collect();
+    let spdx = read("waybill.spdx.json");
+    let s2_of = |name: &str| -> Vec<String> {
+        spdx["packages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|p| p["name"] == name)
+            .flat_map(|p| p["externalRefs"].as_array().cloned().unwrap_or_default())
+            .filter(|r| r["referenceType"] == "website")
+            .map(|r| r["referenceLocator"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let s2 = (s2_of(APP), s2_of(DEP));
 
-    let s3: Vec<String> = read("waybill.spdx3.json")["@graph"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|e| e["name"] == APP)
-        .filter_map(|e| e["software_homePage"].as_str().map(str::to_string))
-        .collect();
+    let spdx3 = read("waybill.spdx3.json");
+    let s3_of = |name: &str| -> Vec<String> {
+        spdx3["@graph"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["name"] == name)
+            .filter_map(|e| e["software_homePage"].as_str().map(str::to_string))
+            .collect()
+    };
+    let s3 = (s3_of(APP), s3_of(DEP));
     [c, s2, s3]
 }
 
+fn dep_page() -> Vec<String> {
+    vec![format!("https://crates.io/crates/{DEP}/1.0.0")]
+}
+
 #[test]
-fn main_module_website_in_every_format() {
+fn crates_io_dependency_website_in_every_format() {
     let t = tempfile::tempdir().unwrap();
     project(t.path(), "", "");
-    let url = format!("https://crates.io/crates/{APP}/0.1.0");
-    for (format, got) in ["cdx", "spdx-2.3", "spdx-3"].iter().zip(websites(t.path())) {
-        assert_eq!(got, vec![url.clone()], "{format}");
+    for (format, (app, dep)) in ["cdx", "spdx-2.3", "spdx-3"].iter().zip(websites(t.path())) {
+        assert_eq!(dep, dep_page(), "{format}: the crates.io dependency keeps its page");
+        assert!(app.is_empty(), "{format}: the main module has no crates.io page: {app:?}");
     }
 }
 
+/// Whatever `publish` says, the main module has no crates.io page.
 #[test]
-fn publish_ruled_out_drops_the_website() {
-    for extra in ["publish = false", "publish = []"] {
+fn publish_does_not_decide_the_main_module_website() {
+    for (extra, workspace) in [
+        ("publish = false", ""),
+        ("publish = []", ""),
+        ("publish = [\"crates-io\"]", ""),
+        ("publish.workspace = true", "[workspace]\n[workspace.package]\npublish = false\n"),
+    ] {
         let t = tempfile::tempdir().unwrap();
-        project(t.path(), extra, "");
-        assert!(websites(t.path()).iter().all(Vec::is_empty), "{extra}");
+        project(t.path(), extra, workspace);
+        for (format, (app, dep)) in ["cdx", "spdx-2.3", "spdx-3"].iter().zip(websites(t.path())) {
+            assert!(app.is_empty(), "{format} with {extra:?}: {app:?}");
+            assert_eq!(dep, dep_page(), "{format} with {extra:?}");
+        }
     }
-}
-
-#[test]
-fn inherited_publish_false_drops_the_website() {
-    let t = tempfile::tempdir().unwrap();
-    project(t.path(), "publish.workspace = true", "[workspace]\n[workspace.package]\npublish = false\n");
-    assert!(websites(t.path()).iter().all(Vec::is_empty));
-}
-
-/// Negative control: a registry list names where it is published.
-#[test]
-fn publish_to_a_registry_keeps_the_website() {
-    let t = tempfile::tempdir().unwrap();
-    project(t.path(), "publish = [\"crates-io\"]", "");
-    assert!(websites(t.path()).iter().all(|w| w.len() == 1));
 }

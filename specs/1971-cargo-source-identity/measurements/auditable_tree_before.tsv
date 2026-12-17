@@ -1,0 +1,4 @@
+pkg:cargo/anyhow@1.0.102		distribution,website
+pkg:cargo/anyhow@1.0.102?source=crates.io	waybill:cargo-auditable-source=crates.io	distribution,website
+pkg:cargo/waybill-fixture-app@0.1.0	waybill:source-type=workspace	website
+pkg:cargo/waybill-fixture-app@0.1.0?source=local	waybill:cargo-auditable-source=local	distribution,website

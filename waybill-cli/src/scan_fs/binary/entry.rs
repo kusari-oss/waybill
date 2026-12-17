@@ -193,6 +193,9 @@ pub(super) fn version_match_to_entry(
     })
 }
 
+/// Upstream's `Source::CratesIo` (`auditable-serde` at `74ae2874`).
+const CRATES_IO_SOURCE: &str = "crates.io";
+
 /// Convert a parsed cargo-auditable manifest into per-crate
 /// `PackageDbEntry` rows (milestone 029). Each manifest entry becomes
 /// a `pkg:cargo/<name>@<version>` component with
@@ -201,10 +204,12 @@ pub(super) fn version_match_to_entry(
 /// component. Index-based `dependencies` resolve to PURL-keyed
 /// `depends` edges.
 ///
-/// PURL qualifiers per source:
-/// * `registry` → no qualifier (crates.io is the implicit default).
-/// * `git` / `local` / `path` / `unknown` → `?source=<source>`
-///   marker so consumers can filter non-registry crates.
+/// PURL qualifiers per source, as upstream's `auditable-serde` writes it
+/// (spec 1971, #2013):
+/// * `crates.io` → no qualifier: purl-spec's default repository for
+///   `cargo`, so the crate is the lockfile's crate of that name and version.
+/// * `registry` (an alternate registry), `git`, `local` and anything else →
+///   `?source=<source>`; such a crate is given nothing about crates.io.
 ///
 /// Output is deterministically ordered by `(name, version, source)`
 /// triple — matches the cargo lockfile reader's contract so the bytes
@@ -225,7 +230,7 @@ pub(super) fn cargo_auditable_packages_to_entries(
         .iter()
         .map(|p| {
             let qualifier = match p.source.as_str() {
-                "registry" => String::new(),
+                CRATES_IO_SOURCE => String::new(),
                 other => format!("?source={}", encode_purl_segment(other)),
             };
             let purl_str = format!(
@@ -274,9 +279,9 @@ pub(super) fn cargo_auditable_packages_to_entries(
             // Spec 1640 (#1647, D18): the declared source, without userinfo, for
             // both the raw source annotation and the VCS URL.
             let source = waybill::identifiers::sanitize::sanitize_declared_url(&pkg.source, &path.display().to_string()).into_owned();
-            // Source annotation only when not "registry" (the
-            // crates.io default is implied by the bare PURL).
-            if source != "registry" {
+            // C272 only when the URL is qualified: crates.io is implied by
+            // the bare URL.
+            if source != CRATES_IO_SOURCE {
                 extra.insert(
                     "waybill:cargo-auditable-source".to_string(),
                     serde_json::Value::String(source.clone()),
@@ -355,12 +360,12 @@ pub(super) fn cargo_auditable_packages_to_entries(
             .extra_annotations
             .get("waybill:cargo-auditable-source")
             .and_then(|v| v.as_str())
-            .unwrap_or("registry");
+            .unwrap_or(CRATES_IO_SOURCE);
         let b_src = b
             .extra_annotations
             .get("waybill:cargo-auditable-source")
             .and_then(|v| v.as_str())
-            .unwrap_or("registry");
+            .unwrap_or(CRATES_IO_SOURCE);
         (a.name.as_str(), a.version.as_str(), a_src)
             .cmp(&(b.name.as_str(), b.version.as_str(), b_src))
     });
@@ -1851,7 +1856,7 @@ mod tests {
                 cargo_auditable::CargoAuditablePackage {
                     name: "serde".to_string(),
                     version: "1.0.193".to_string(),
-                    source: "registry".to_string(),
+                    source: "crates.io".to_string(),
                     kind: Some("runtime".to_string()),
                     dependencies: Vec::new(),
                     root: false,
@@ -1886,9 +1891,15 @@ mod tests {
             entries[0].purl.as_str(),
             "pkg:cargo/myapp@1.2.3?source=local"
         );
-        // serde + tokio are `registry`-sourced → no qualifier.
+        // Spec 1971: serde is upstream's `crates.io` → no qualifier; tokio
+        // is `registry`, an alternate registry → qualified.
         assert_eq!(entries[1].purl.as_str(), "pkg:cargo/serde@1.0.193");
-        assert_eq!(entries[2].purl.as_str(), "pkg:cargo/tokio@1.35.1");
+        assert_eq!(entries[2].purl.as_str(), "pkg:cargo/tokio@1.35.1?source=registry");
+        assert!(!entries[1].extra_annotations.contains_key("waybill:cargo-auditable-source"));
+        assert_eq!(
+            entries[2].extra_annotations.get("waybill:cargo-auditable-source"),
+            Some(&serde_json::Value::String("registry".to_string())),
+        );
 
         // Every entry shares the contracted evidence-kind + confidence.
         for e in &entries {
@@ -1906,7 +1917,7 @@ mod tests {
             entries[0].depends,
             vec![
                 "pkg:cargo/serde@1.0.193".to_string(),
-                "pkg:cargo/tokio@1.35.1".to_string()
+                "pkg:cargo/tokio@1.35.1?source=registry".to_string()
             ]
         );
 

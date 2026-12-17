@@ -86,7 +86,7 @@
   "documentDescribes": [
     "SPDXRef-Package-7I3OEASNAR5ZCRZY"
   ],
-  "documentNamespace": "https://waybill.kusari.dev/spdx/I3CX77T2ORLSBLWTQLNAGK5DCV5X6KHE",
+  "documentNamespace": "https://waybill.kusari.dev/spdx/DDWBBDLZVVYI62R4A3PNRZ7ZXQ4X6DBZ",
   "name": "my-app 0.1.0",
   "packages": [
     {
@@ -216,11 +216,6 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:my-app:my-app:0.1.0:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/my-app/0.1.0",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
@@ -228,11 +223,10 @@
       "licenseDeclared": "NOASSERTION",
       "name": "my-app",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-AMQQ7AE3OQIQRIZH",
+      "SPDXID": "SPDXRef-Package-AAFFB6USA5ENXLZC",
       "annotations": [
         {
           "annotationDate": "1970-01-01T00:00:00Z",
@@ -275,7 +269,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/my-fork@0.1.0",
+          "referenceLocator": "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12",
           "referenceType": "purl"
         },
         {
@@ -285,20 +279,14 @@
         },
         {
           "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/api/v1/crates/my-fork/0.1.0/download",
-          "referenceType": "distribution"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/my-fork/0.1.0",
-          "referenceType": "website"
+          "referenceLocator": "git+https://github.com/me/my-fork@abcdef1234567890abcdef1234567890abcdef12",
+          "referenceType": "vcs"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "my-fork",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.0"
     },
     {
@@ -736,23 +724,12 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:workspace-local:workspace-local:0.1.0:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/api/v1/crates/workspace-local/0.1.0/download",
-          "referenceType": "distribution"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/workspace-local/0.1.0",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "workspace-local",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.0"
     }
   ],
@@ -763,7 +740,7 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-AMQQ7AE3OQIQRIZH",
+      "relatedSpdxElement": "SPDXRef-Package-AAFFB6USA5ENXLZC",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-7I3OEASNAR5ZCRZY"
     },

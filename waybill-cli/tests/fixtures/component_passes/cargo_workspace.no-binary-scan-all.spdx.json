@@ -239,11 +239,6 @@
           "referenceCategory": "SECURITY",
           "referenceLocator": "cpe:2.3:a:waybill-fixture-ws-member:waybill-fixture-ws-member:0.1.0:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/crates/waybill-fixture-ws-member/0.1.0",
-          "referenceType": "website"
         }
       ],
       "filesAnalyzed": false,
@@ -251,7 +246,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-ws-member",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: crates.io",
       "versionInfo": "0.1.0"
     }
   ],

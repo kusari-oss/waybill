@@ -57,7 +57,7 @@
       "version": "1.0.80"
     },
     {
-      "bom-ref": "pkg:cargo/my-fork@0.1.0",
+      "bom-ref": "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12",
       "cpe": "cpe:2.3:a:my-fork:my-fork:0.1.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
@@ -81,12 +81,8 @@
       },
       "externalReferences": [
         {
-          "type": "distribution",
-          "url": "https://crates.io/api/v1/crates/my-fork/0.1.0/download"
-        },
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/my-fork/0.1.0"
+          "type": "vcs",
+          "url": "git+https://github.com/me/my-fork@abcdef1234567890abcdef1234567890abcdef12"
         }
       ],
       "name": "my-fork",
@@ -108,10 +104,7 @@
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:cargo/my-fork@0.1.0",
-      "supplier": {
-        "name": "crates.io"
-      },
+      "purl": "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12",
       "type": "library",
       "version": "0.1.0"
     },
@@ -468,16 +461,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://crates.io/api/v1/crates/workspace-local/0.1.0/download"
-        },
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/workspace-local/0.1.0"
-        }
-      ],
       "name": "workspace-local",
       "properties": [
         {
@@ -498,9 +481,6 @@
         }
       ],
       "purl": "pkg:cargo/workspace-local@0.1.0",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "library",
       "version": "0.1.0"
     }
@@ -511,7 +491,7 @@
       "assemblies": [
         "pkg:cargo/anyhow@1.0.80",
         "pkg:cargo/my-app@0.1.0",
-        "pkg:cargo/my-fork@0.1.0",
+        "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12",
         "pkg:cargo/proc-macro2@1.0.76",
         "pkg:cargo/quote@1.0.35",
         "pkg:cargo/serde@1.0.197",
@@ -523,7 +503,7 @@
       "dependencies": [
         "pkg:cargo/anyhow@1.0.80",
         "pkg:cargo/my-app@0.1.0",
-        "pkg:cargo/my-fork@0.1.0",
+        "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12",
         "pkg:cargo/proc-macro2@1.0.76",
         "pkg:cargo/quote@1.0.35",
         "pkg:cargo/serde@1.0.197",
@@ -554,7 +534,7 @@
     {
       "dependsOn": [
         "pkg:cargo/anyhow@1.0.80",
-        "pkg:cargo/my-fork@0.1.0",
+        "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12",
         "pkg:cargo/serde@1.0.197",
         "pkg:cargo/serde_derive@1.0.197",
         "pkg:cargo/workspace-local@0.1.0"
@@ -563,7 +543,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:cargo/my-fork@0.1.0"
+      "ref": "pkg:cargo/my-fork@0.1.0?vcs_url=git+https://github.com/me/my-fork%40abcdef1234567890abcdef1234567890abcdef12"
     },
     {
       "dependsOn": [
@@ -637,12 +617,6 @@
           }
         ]
       },
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://crates.io/crates/my-app/0.1.0"
-        }
-      ],
       "name": "my-app",
       "properties": [
         {
@@ -671,9 +645,6 @@
         }
       ],
       "purl": "pkg:cargo/my-app@0.1.0",
-      "supplier": {
-        "name": "crates.io"
-      },
       "type": "application",
       "version": "0.1.0"
     },
