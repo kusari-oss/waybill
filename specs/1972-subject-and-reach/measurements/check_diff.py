@@ -66,20 +66,20 @@ def reach(doc):
     root = doc["metadata"]["component"]["bom-ref"]
     comps = walk(doc.get("components"))
     edges = {d.get("ref"): list(d.get("dependsOn") or []) for d in doc.get("dependencies", []) or []}
+    # Edges and containment to a fixed point: a nested component a reached
+    # container holds is reached, and so is everything it depends on.
     seen, q = set(), deque([root])
-    while q:
-        r = q.popleft()
-        if r in seen:
-            continue
-        seen.add(r)
-        q.extend(edges.get(r, []))
-    changed = True
-    while changed:
-        changed = False
-        for ref, (_, parent) in comps.items():
-            if parent in seen and ref not in seen:
-                seen.add(ref)
-                changed = True
+    while True:
+        while q:
+            r = q.popleft()
+            if r in seen:
+                continue
+            seen.add(r)
+            q.extend(edges.get(r, []))
+        grown = [ref for ref, (_, parent) in comps.items() if parent in seen and ref not in seen]
+        if not grown:
+            break
+        q.extend(grown)
     return root, comps, edges, seen
 
 

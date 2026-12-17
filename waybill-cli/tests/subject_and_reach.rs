@@ -465,6 +465,14 @@ fn cdx_reachable(cdx: &Value) -> BTreeSet<String> {
             (d["ref"].as_str().unwrap(), to)
         })
         .collect();
+    // Edges and containment to a fixed point, as the classifier reaches.
+    let mut children: HashMap<String, Vec<String>> = HashMap::new();
+    for c in cdx_components(cdx) {
+        let r = c["bom-ref"].as_str().unwrap_or("").to_string();
+        for n in c["components"].as_array().into_iter().flatten() {
+            children.entry(r.clone()).or_default().push(n["bom-ref"].as_str().unwrap_or("").to_string());
+        }
+    }
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut queue = VecDeque::from([root]);
     while let Some(r) = queue.pop_front() {
@@ -474,18 +482,10 @@ fn cdx_reachable(cdx: &Value) -> BTreeSet<String> {
         for t in edges.get(r.as_str()).into_iter().flatten() {
             queue.push_back((*t).to_string());
         }
-    }
-    let mut nested = Vec::new();
-    for c in cdx_components(cdx) {
-        if seen.contains(c["bom-ref"].as_str().unwrap_or("")) {
-            let mut stack: Vec<&Value> = c["components"].as_array().into_iter().flatten().collect();
-            while let Some(n) = stack.pop() {
-                nested.push(n["bom-ref"].as_str().unwrap_or("").to_string());
-                stack.extend(n["components"].as_array().into_iter().flatten());
-            }
+        for n in children.get(&r).into_iter().flatten() {
+            queue.push_back(n.clone());
         }
     }
-    seen.extend(nested);
     seen
 }
 
