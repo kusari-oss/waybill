@@ -2980,7 +2980,7 @@ fn collect_imports_filtered(
             continue;
         };
         if meta.is_dir() {
-            if should_skip_descent(&path) {
+            if should_skip_package_dir(&path) {
                 continue;
             }
             collect_imports_filtered(&path, depth + 1, known_modules, out, scope);
@@ -3100,19 +3100,49 @@ pub(crate) struct GolangDiscoveredPaths {
     pub(crate) go_mod_paths: Vec<PathBuf>,
 }
 
-/// True iff any ancestor of `path` (a) has basename `testdata`, (b)
-/// has basename starting with `_`, or (c) participates in a
-/// `go/pkg/mod` 3-component sliding window. Mirrors legacy
-/// `should_skip_descent` for the ancestors of matched `go.mod` files.
-fn go_mod_ancestor_filter(path: &Path) -> bool {
-    let components: Vec<&str> = path
+/// Spec 1974 (FR-002, research R2): the dot-directories the Go reader
+/// does not enter even though it enters other dot-directories: VCS
+/// metadata, tool homes and caches, editor state. None holds a module the
+/// repository builds, and tool homes can hold tens of thousands of files.
+/// Matched case-insensitively.
+pub(crate) const HIDDEN_DIRS_NOT_READ: &[&str] = &[
+    ".git", ".hg", ".svn", ".bzr",
+    ".cache", ".cargo", ".rustup", ".npm", ".pnpm-store", ".yarn", ".m2", ".gradle", ".ivy2", ".sbt",
+    ".venv", ".tox", ".nox", ".pyenv", ".rbenv", ".nvm", ".local", ".terraform", ".direnv", ".stack",
+    ".cabal", ".ghcup",
+    ".idea", ".vscode",
+];
+
+fn is_hidden_dir_not_read(name: &str) -> bool {
+    HIDDEN_DIRS_NOT_READ.iter().any(|n| n.eq_ignore_ascii_case(name))
+}
+
+/// Spec 1974 (FR-002): a directory Go's module cache names after a module
+/// version, `<name>@v<semver>` (`cobra@v1.8.0`), wherever the cache sits.
+/// A pnpm store's `pkg@1.0.0` is not one.
+fn is_module_cache_dir(name: &str) -> bool {
+    name.split_once("@v").is_some_and(|(module, version)| {
+        !module.is_empty() && version.starts_with(|c: char| c.is_ascii_digit()) && version.contains('.')
+    })
+}
+
+/// True iff any directory of `rel` (a `go.mod` path relative to the scan
+/// root) is one the Go reader does not read a module under: `testdata`,
+/// a module cache (a `go/pkg/mod` window, or a `<name>@v<semver>`
+/// directory), or a dot-directory of [`HIDDEN_DIRS_NOT_READ`]. Spec 1974:
+/// `_`- and other `.`-prefixed directories are read (#2030, #2034).
+fn go_mod_ancestor_filter(rel: &Path) -> bool {
+    let components: Vec<&str> = rel
         .components()
-        .filter_map(|c| c.as_os_str().to_str())
+        .filter_map(|c| match c {
+            std::path::Component::Normal(s) => s.to_str(),
+            _ => None,
+        })
         .collect();
     // Iterate over ancestor dir names (all but the last component,
     // which is `go.mod` itself).
     for name in &components[..components.len().saturating_sub(1)] {
-        if name.starts_with('_') || *name == "testdata" {
+        if *name == "testdata" || is_module_cache_dir(name) || is_hidden_dir_not_read(name) {
             return true;
         }
     }
@@ -3128,9 +3158,8 @@ fn on_go_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     if path.file_name().and_then(|s| s.to_str()) != Some("go.mod") {
         return;
     }
-    if go_mod_ancestor_filter(path) {
-        return;
-    }
+    // Spec 1974: filtered in `finalize`, against the path relative to the
+    // scan root, so a directory above the root never decides.
     let Some(state) = ctx.state::<Mutex<GolangDiscoveredPaths>>(ReaderId::GOLANG) else {
         return;
     };
@@ -3180,7 +3209,12 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let paths = extract_paths(registration).go_mod_paths;
+        let root = std::fs::canonicalize(ctx.root).unwrap_or_else(|_| ctx.root.to_path_buf());
+        let mut paths = extract_paths(registration).go_mod_paths;
+        paths.retain(|p| {
+            let rel = p.strip_prefix(&root).or_else(|_| p.strip_prefix(ctx.root)).unwrap_or(p);
+            !go_mod_ancestor_filter(rel)
+        });
         // An empty list is passed as "none", and the reader then walks
         // the tree itself: what `read_all` did when it ran this reader
         // (`specs/1694-five-readers-on-trait/measurements/fallback-walk.md`).
@@ -3192,13 +3226,19 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
 
 fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/go.mod"])?;
+    // Spec 1974 (#2030): every dot-directory but the ones no module the
+    // repository builds lives in. `_` directories are walked already.
+    let descend_into = crate::scan_fs::walk_registry::DescendRule {
+        include: globset_from_patterns(&[".*"])?,
+        exclude: Some(crate::scan_fs::walk_registry::globset_from_patterns_case_insensitive(HIDDEN_DIRS_NOT_READ)?),
+    };
     Ok(ReaderRegistration {
         reader_id: ReaderId::GOLANG,
         state: Some(Arc::new(Mutex::new(GolangDiscoveredPaths::default()))),
         patterns,
         on_file: Some(on_go_file),
         on_dir: None,
-        descend_into: None,
+        descend_into: Some(descend_into),
     })
 }
 
@@ -3337,13 +3377,33 @@ fn should_skip_descent(path: &std::path::Path) -> bool {
     let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
         return true;
     };
-    // Per `go help packages`: "Directory and file names that begin
-    // with '.' or '_' are ignored by the go tool, as are directories
-    // named 'testdata'." We mirror the same three rules so waybill's
-    // workspace discovery sees exactly what `go list ./...` would.
+    // `go help packages`: "Directory and file names that begin with '.'
+    // or '_' are ignored by the go tool, as are directories named
+    // 'testdata'." That is what one `./...` build includes, not which
+    // modules a repository holds: spec 1974 (#2030, #2034) looks for
+    // module roots under `.` and `_` too, except under VCS metadata, tool
+    // homes, caches and editor state. A module's own packages still follow
+    // the Go tool's rule ([`should_skip_package_dir`]).
+    if is_hidden_dir_not_read(name) || is_module_cache_dir(name) {
+        return true;
+    }
+    skips_either_way(path, name)
+}
+
+/// The directories one module's `./...` build does not include, per
+/// `go help packages`: names beginning with `.` or `_`, and the rest of
+/// [`should_skip_descent`]'s list. Used to collect a module's imports.
+fn should_skip_package_dir(path: &std::path::Path) -> bool {
+    let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
+        return true;
+    };
     if name.starts_with('.') || name.starts_with('_') {
         return true;
     }
+    skips_either_way(path, name)
+}
+
+fn skips_either_way(path: &std::path::Path, name: &str) -> bool {
     if matches!(
         name,
         "vendor" | "node_modules" | "target" | "dist" | "build" | "__pycache__" | "testdata"
@@ -4344,29 +4404,69 @@ tool (
     }
 
     #[test]
-    fn walker_skips_underscore_prefixed_subtree() {
-        // Per `go help packages`: directories whose name starts with
-        // `_` are ignored by the Go tool. Common patterns: `_fork/`,
-        // `_archive/`, `_examples/`. Match Go and skip.
+    fn walker_reads_underscore_and_dot_modules_but_not_testdata_caches_or_tool_homes() {
+        // Spec 1974 (#2030, #2034): the Go tool's `./...` ignores `_`, `.`
+        // and `testdata` directories, but a module root under `_` or `.`
+        // is still one of the repository's modules. `testdata`, module
+        // caches and tool homes stay unread (FR-002).
         let dir = tempfile::tempdir().unwrap();
         let real = dir.path().join("app");
         write_go_project(&real, "example.com/app", &[("github.com/real/dep", "v1.0.0")]);
-        let archived = real.join("_archive/oldproject");
-        write_go_project(&archived, "example.com/archived", &[]);
+        write_go_project(&real.join("_archive/oldproject"), "example.com/archived", &[]);
+        write_go_project(&real.join(".citools/lint"), "example.com/lint", &[]);
+        write_go_project(&real.join("testdata/fixture"), "example.com/fixture", &[]);
+        write_go_project(&real.join(".cache/mod"), "example.com/cached", &[]);
+        write_go_project(&real.join("cache/example.com/dep@v1.0.0"), "example.com/cachemod", &[]);
         let (entries, _) = read(dir.path(), false, &Default::default(), None);
-        assert!(
-            entries.iter().any(|e| e.name == "example.com/app"),
-            "real workspace must still emit: {entries:?}",
-        );
-        assert!(
-            !entries.iter().any(|e| e.name == "example.com/archived"),
-            "_-prefixed dir go.mod must NOT become a main-module: {entries:?}",
-        );
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        for read in ["example.com/app", "example.com/archived", "example.com/lint"] {
+            assert!(names.contains(&read), "{read} must be read: {names:?}");
+        }
+        for unread in ["example.com/fixture", "example.com/cached", "example.com/cachemod"] {
+            assert!(!names.contains(&unread), "{unread} must not be read: {names:?}");
+        }
+    }
+
+    /// Spec 1974: the module-cache directory shape and the filter on a
+    /// root-relative `go.mod` path.
+    #[test]
+    fn hidden_and_cache_directories_are_classified() {
+        assert!(is_module_cache_dir("cobra@v1.8.0"));
+        assert!(is_module_cache_dir("x@v0.0.0-20230101000000-abcdef123456"));
+        assert!(!is_module_cache_dir("pkg@1.0.0"), "a pnpm store name is not a module cache");
+        assert!(!is_module_cache_dir("@v1.0.0"));
+        assert!(is_hidden_dir_not_read(".GIT"), "case-insensitive");
+        assert!(!is_hidden_dir_not_read(".citools"));
+        let f = |p: &str| go_mod_ancestor_filter(Path::new(p));
+        assert!(!f("_tools/gen/go.mod"));
+        assert!(!f(".citools/src/lint/go.mod"));
+        assert!(f("a/testdata/x/go.mod"));
+        assert!(f(".venv/lib/x/go.mod"));
+        assert!(f("home/go/pkg/mod/github.com/x/y@v1.0.0/go.mod"));
+        assert!(f("cache/github.com/x/y@v1.2.3/go.mod"));
+        assert!(!f("go.mod"), "the root's own go.mod");
     }
 
     // ---------------------------------------------------------------
     // Milestone 049 — collect_test_imports + compute_transitive_prod_set
     // ---------------------------------------------------------------
+
+    /// Spec 1974: module discovery enters `_` and `.` directories, but a
+    /// module's own imports still follow the Go tool's package rule, so
+    /// `_examples/` and `.tools/` inside a module are not its production code.
+    #[test]
+    fn s1974_a_module_s_imports_skip_its_hidden_package_dirs() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("main.go"), "package main\nimport \"github.com/prod/lib\"\n").unwrap();
+        for sub in ["_examples", ".tools"] {
+            std::fs::create_dir(dir.path().join(sub)).unwrap();
+            std::fs::write(dir.path().join(sub).join("x.go"), "package x\nimport \"github.com/example/only\"\n").unwrap();
+        }
+        let known = vec!["github.com/example/only".to_string(), "github.com/prod/lib".to_string()];
+        let mut out = HashSet::new();
+        collect_production_imports(dir.path(), 0, &known, &mut out);
+        assert_eq!(out, HashSet::from(["github.com/prod/lib".to_string()]));
+    }
 
     #[test]
     fn collect_test_imports_records_only_test_files() {

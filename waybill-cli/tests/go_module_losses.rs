@@ -399,9 +399,13 @@ fn us1_hidden_modules_are_read_and_non_runtime() {
         assert_eq!(spdx3_annotation(run.spdx3(), &purl, DERIVATION).as_deref(), Some(derivation), "{purl}: SPDX 3 C62");
         assert!(reach.contains(c["bom-ref"].as_str().unwrap()), "{purl} is unreachable");
     }
-    for name in ["lint", "gen"] {
+    for (name, derivation) in [("lint", "hidden-directory"), ("gen", "hidden-directory"), ("citool", "ci-directory")] {
         let main = golang_purls(cdx).into_iter().find(|p| p.contains(&format!("{FX}-{name}@"))).unwrap_or_else(|| panic!("{name}'s main module missing"));
-        assert_eq!(prop(component(cdx, &main).unwrap(), DERIVATION), Some("hidden-directory"), "{main}");
+        let c = component(cdx, &main).unwrap();
+        assert_eq!(prop(c, DERIVATION), Some(derivation), "{main}");
+        assert_eq!(spdx23_annotation(run.spdx23(), &main, DERIVATION).as_deref(), Some(derivation), "{main}: SPDX 2.3 C62");
+        assert_eq!(spdx3_annotation(run.spdx3(), &main, DERIVATION).as_deref(), Some(derivation), "{main}: SPDX 3 C62");
+        assert!(reach.contains(c["bom-ref"].as_str().unwrap()), "{main} is unreachable");
     }
     let shared = component(cdx, &gp(&dep("shared"), "v1.0.0")).unwrap();
     assert_ne!(shared["scope"], "excluded", "the shared module is also app's, so stays runtime");

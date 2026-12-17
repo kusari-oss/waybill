@@ -52,17 +52,17 @@
 
 **Goal**: FR-001, FR-002. **Independent test**: `hidden-dirs`: the `.citools`, `_tools` and `.github` modules are read; the `testdata`, `.cache` and `@v1.0.0` ones are not.
 
-- [ ] T005 [US1] `waybill-cli/src/scan_fs/package_db/golang/legacy.rs`:
+- [X] T005 [US1] `waybill-cli/src/scan_fs/package_db/golang/legacy.rs`:
   - `registration()`: `descend_into = Some(DescendRule { include: ".*", exclude: <research R2's names> })`, case-insensitive (a `const` list beside the function, with its reason);
   - `go_mod_ancestor_filter`: keep `testdata` and the `go/pkg/mod` window; add a segment shaped `<name>@v<semver>` (a module cache) and R2's excluded names; drop the `_` rule;
   - `should_skip_descent` (the fallback walk): `.` and `_` no longer skip, except R2's names; `testdata`, `vendor` and the rest stay;
   - update `walker_skips_underscore_prefixed_subtree` to the new rule;
   - unit tests for an excluded name, a cache segment, and `testdata`.
-- [ ] T006 [US1] `waybill-cli/src/scan_fs/ci_scope.rs`:
+- [X] T006 [US1] `waybill-cli/src/scan_fs/ci_scope.rs`:
   - a `pkg:golang` component that is runtime and whose every source file lies under a `.`- or `_`-prefixed directory below the scan root (and under no listed CI or docs directory, whose class wins) becomes `Development`, with C62 `hidden-directory` (`DERIVATION_HIDDEN_DIRECTORY`);
   - `CiScopeSummary.hidden_go`, in the pass's INFO line (`cli/command_passes.rs` ~779);
   - unit tests: hidden only → `Development`; hidden and outside (merged source files) → unchanged; under `.github` → `ci-directory`; a non-Go component under `.citools` (none is read today) → unchanged.
-- [ ] T007 [US1] In `go_module_losses.rs`, assert on `hidden-dirs`, in all three formats:
+- [X] T007 [US1] In `go_module_losses.rs`, assert on `hidden-dirs`, in all three formats:
   - the `.citools`, `_tools` and `.github` modules' main modules and their only-there dependencies are `Development`, with C62 `hidden-directory` (`ci-directory` under `.github`);
   - the shared module required by `app/` too stays runtime;
   - `-never` is absent;
