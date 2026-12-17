@@ -203,9 +203,15 @@ impl Coverage {
 ///
 /// The `Name:` is matched whole, else by its part before the first `-`
 /// (`LibreSSL-libcrypto`), ignoring case, and names a library only when
-/// exactly one lists it. `None` when it names nothing, or names the library
-/// the file name already does (`libtls.pc`'s `LibreSSL-libtls`, `sqlite3.pc`'s
-/// `SQLite`): those records are unchanged.
+/// exactly one lists it. It decides only when the file name itself names a
+/// corpus library: a different one (LibreSSL's `openssl.pc`), or a name two
+/// libraries share (`libcrypto`, `libssl`). `None` otherwise:
+/// - a `Name:` naming nothing;
+/// - a `Name:` naming the file name's own library (`libtls.pc`'s
+///   `LibreSSL-libtls`, `sqlite3.pc`'s `SQLite`);
+/// - a file name the corpus does not list (libnl's `libnl-genl-3.0.pc`,
+///   `Name: libnl-genl`), which would make a sub-library its project, a
+///   separate decision (spec 1969, clarification 4).
 fn library_by_name_line(
     record: &Record,
     lname: &str,
@@ -218,7 +224,8 @@ fn library_by_name_line(
     let named = catalog
         .only_library_named_ignoring_case(value)
         .or_else(|| value.split_once('-').and_then(|(head, _)| catalog.only_library_named_ignoring_case(head)))?;
-    (catalog.only_library_named_ignoring_case(lname) != Some(named)).then(|| named.to_string())
+    let differs = catalog.only_library_named_ignoring_case(lname).is_some_and(|stem| stem != named);
+    (differs || catalog.shares_name(lname)).then(|| named.to_string())
 }
 
 /// `path` relative to `root`, `/`-separated; the path itself when outside.

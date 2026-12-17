@@ -12,6 +12,7 @@
 - Q: What does a record become when its `Name:` names a different library than its file name? → A: It is named after the `Name:` library (`pkg:generic/libressl@4.4.1`), merged with that library's other components, and carries its CPE.
 - Q: Does `Name:` decide the shared names `libcrypto` and `libssl`? → A: Yes. Each is identified as the library its `Name:` names, and so merges with that library's component.
 - Q: What is `Name:` matched against? → A: The identity corpus's existing library slugs and names, the whole value or its part before the first `-`. No corpus data change.
+- Q (raised by the census, T022: libnl's sub-library modules, whose file names the corpus does not list, merged into `libnl` by their `Name:` prefix): does a file name the corpus does not list count as "a different library"? → A: No. The rule fires only when the file name resolves to a different corpus library or is a shared name. A sub-library becoming its project is a separate decision.
 
 ## Context
 
@@ -98,7 +99,7 @@ A team scans a machine with OpenSSL, LibreSSL or both. The `libcrypto` and `libs
 
 - **FR-001**: The pkg-config reader MUST read a module's `Name:` line, with the same variable expansion the other fields get.
 - **FR-002**: A module's `Name:` MUST be matched against the identity corpus's libraries, by slug or listed name, ignoring case, as the whole value or, failing that, its part before the first `-`. A `Name:` matching no library, or matching more than one, names nothing.
-- **FR-003**: When a module's `Name:` names a library other than the one its file name resolves to, the record MUST be identified as the `Name:` library. Its component is named after that library (`pkg:generic/libressl@4.4.1` for LibreSSL's `openssl.pc`), merges with that library's other components of the same version, and carries that library's CPE.
+- **FR-003**: When a module's `Name:` names a library other than the one its file name resolves to, the record MUST be identified as the `Name:` library. A file name the identity corpus does not list resolves to no library, and its `Name:` decides nothing (clarification 4). Its component is named after that library (`pkg:generic/libressl@4.4.1` for LibreSSL's `openssl.pc`), merges with that library's other components of the same version, and carries that library's CPE.
 - **FR-004**: When a module's file name is one the identity corpus lists for more than one library (`libcrypto`, `libssl`), its `Name:` MUST decide which library it is, when it names one of them. The record then becomes that library's, as in FR-003. A shared name whose `Name:` names none of its libraries stays as it is today, without a CPE.
 - **FR-005**: A module whose `Name:` names no library, or the same library its file name resolves to, MUST produce exactly the component it produces today.
 - **FR-006**: No component MUST carry a library's CPE when the only evidence for it is a module whose `Name:` names a different library.

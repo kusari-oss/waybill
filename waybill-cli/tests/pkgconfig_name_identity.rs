@@ -356,3 +356,18 @@ fn s1969_c336_in_three_formats() {
     let errors = common::cdx_schema::cdx17_validation_errors(&cdx17);
     assert!(errors.is_empty(), "{errors:?}");
 }
+
+/// Clarification 4: a file name the corpus does not list decides nothing,
+/// even when its `Name:` prefix names a library. libnl's sub-library
+/// modules (`libnl-genl-3.0.pc`, `Name: libnl-genl`) stay as they are; the
+/// ROCm SDK's census found five such modules merging into `libnl` before the
+/// rule was narrowed.
+#[test]
+fn s1969_an_unlisted_file_name_is_unchanged() {
+    let pc = |name: &str| format!("{HEAD}Name: {name}\nVersion: 3.12.0\nLibs: -L${{libdir}} -lnl-genl-3\n").into_bytes();
+    let s = scan(&[("x/lib/pkgconfig/libnl-genl-3.0.pc".into(), pc("libnl-genl"))]);
+    let c = one(&s, "pkg:generic/libnl-genl-3.0@3.12.0");
+    assert_eq!(c["cpe"], Value::Null);
+    assert_eq!(prop(c, "waybill:pkg-config-name"), None);
+    assert!(named(&s, "pkg:generic/libnl@3.12.0").is_empty(), "{:?}", purls(&s));
+}

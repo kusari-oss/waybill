@@ -30,6 +30,10 @@ No change: none has a pkg-config record whose `Name:` names a corpus library (re
 
 OpenSSL 3.3.0: `libcrypto@3.3.0` and `libssl@3.3.0` become part of `openssl@3.3.0`, as above. `names_library` has no `.dll` form, so no DLL is attributed to those records, and no symbol join changes.
 
+## Correction after the first census (clarification 4)
+
+The first branch census (run 49935709495, at `f10cac24e`) also changed the ROCm SDK. libnl's five sub-library modules merged into `pkg:generic/libnl@3.12.0` by their `Name:` prefix, which this file did not predict. The rule is narrowed so that a file name the corpus does not list decides nothing. The SDK is again predicted unchanged, and the census is re-run at the narrowed commit.
+
 ## Everything else
 
 Byte-identical, apart from the per-scan serial and timestamp, and file hashes that differ between runs because the inputs differ (spec 1968's census found Alpine `scripts.tar` and Windows System32). This includes the ROCm SDK (`measure-full`).

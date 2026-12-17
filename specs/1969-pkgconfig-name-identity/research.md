@@ -38,6 +38,12 @@ The rule fires when:
   - `libtls.pc`: stem → `libressl` (a name only LibreSSL lists), `LibreSSL-libtls` → `libressl`. Same library, so it does not fire, and keeps today's `libtls@4.4.1` with LibreSSL's CPE.
 - **The corpus's shared names** are exactly `libcrypto` and `libssl` (`libressl`, `openssl`).
 
+**Narrowed after the census** (clarification 4, T022):
+- **What the first version did:** it fired whenever the stem's library was not the `Name:` library, including a stem the corpus does not list.
+- **What the census found:** in the ROCm SDK, libnl's `libnl-genl-3.0.pc`, `libnl-idiag-3.0.pc`, `libnl-nf-3.0.pc`, `libnl-route-3.0.pc` and `libnl-xfrm-3.0.pc` (`Name: libnl-genl` and so on, prefix `libnl`) merged into `pkg:generic/libnl@3.12.0`, while `libnl-3.0@3.12.0` stayed separate.
+- **Why the measurement missed it:** this machine's Homebrew Cellar has no libnl.
+- **The rule now:** it requires the stem to resolve to a different corpus library, or to be a shared name.
+
 **Alternatives**: exact `Name:` strings as new corpus data (clarification Q3 chose the existing catalog); a `Name:` that renames every record whose `Name:` names any corpus library. The latter would rename `libtls` and `sqlite3`, beyond the defect, with no measured gain.
 
 ## R3. The merge (clarification Q1)
