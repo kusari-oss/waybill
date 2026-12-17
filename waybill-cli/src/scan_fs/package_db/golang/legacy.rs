@@ -572,8 +572,13 @@ fn apply_replace_and_exclude(
     Some((module.to_string(), version.to_string()))
 }
 
+/// Whether a `replace` target is a directory, as Go reads it. Spec 1974
+/// measured Go 1.27.3 (`go mod edit -json`): `.`, `..`, `./x`, `../x`,
+/// `/x` and `c:/x` are directories; `.x` and `..x` are not. newrelic's
+/// `replace ... => ..` was read as a module named `..` before.
 fn looks_like_local_path(p: &str) -> bool {
-    p.starts_with("./") || p.starts_with("../") || p.starts_with('/')
+    let drive = p.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_alphabetic() && b[1] == b':');
+    p == "." || p == ".." || p.starts_with("./") || p.starts_with("../") || p.starts_with('/') || drive
 }
 
 /// Decode a go.sum `h1:<base64-sha256>` value into a `ContentHash`
@@ -4630,8 +4635,10 @@ tool (
              \texample.com/indirect v0.3.0 // indirect\n\
              \texample.com/member v1.0.0\n\
              \texample.com/local v1.0.0\n\
-             \texample.com/old v1.0.0\n)\n\n\
+             \texample.com/old v1.0.0\n\
+             \texample.com/parent v1.0.0\n)\n\n\
              replace example.com/local => ../local\n\
+             replace example.com/parent => ..\n\
              replace example.com/old => example.com/new v2.0.0\n",
         );
         let members = HashSet::from(["example.com/member".to_string()]);
@@ -4664,6 +4671,17 @@ tool (
         assert_eq!(got, HashSet::from(["example.com/a".to_string(), "example.com/shared".to_string()]));
         assert!(enclosing_workspace_members(&root.join("other"), &root).is_empty());
         assert!(enclosing_workspace_members(&root.join("ws/a"), &root.join("ws/a")).is_empty(), "not above the root");
+    }
+
+    /// Spec 1974: Go's directory replacements, as measured.
+    #[test]
+    fn s1974_local_replacement_targets() {
+        for dir in [".", "..", "./x", "../x", "/x", "c:/x", "C:/x"] {
+            assert!(looks_like_local_path(dir), "{dir}");
+        }
+        for module in [".x", "..x", "example.com/x", "x"] {
+            assert!(!looks_like_local_path(module), "{module}");
+        }
     }
 
     /// Spec 1974: module discovery enters `_` and `.` directories, but a

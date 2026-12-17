@@ -108,7 +108,7 @@
   - Run `check.py` over every changed document; update the assertions T002 listed to their predicted values.
   - Gate: no unpredicted difference, and the controls fire.
   - Record in `measurements/goldens.md`, including any miss.
-- [ ] T014 The four public repositories, after: rescan as in T003 with the branch and compare with the predictions. Then:
+- [X] T014 The four public repositories, after: rescan as in T003 with the branch and compare with the predictions. Then:
   - scan kubernetes' `_mock` layout (it has its own `go.work`, which the reader's workspace paths, milestones 161 and 231, can act on when `go` is present) with and without `go` on `PATH`, and compare (FR-007);
   - time a scan of a tree holding `.venv/` and `.git/` before and after (the plan's performance goal).
 

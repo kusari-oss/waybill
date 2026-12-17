@@ -69,8 +69,8 @@ REQ = re.compile(r"^\s*(?:require\s+)?([A-Za-z0-9][^\s()]*\.[^\s()]+)\s+(v[0-9][
 
 def requires(go_mod):
     body = re.sub(r"//[^\n]*", "", open(go_mod, errors="replace").read())
+    body = re.sub(r"\b(replace|exclude|retract)\s*\([^)]*\)", "", body)
     body = re.sub(r"^\s*(replace|exclude|retract)\b.*$", "", body, flags=re.M)
-    body = re.sub(r"\breplace\s*\([^)]*\)", "", body)
     return set(REQ.findall(body))
 
 
@@ -168,8 +168,10 @@ def main(argv):
         return 0
     binary, label = argv[3], argv[4]
     result = {}
+    out = os.path.join(os.path.dirname(work.rstrip("/")), f"out-{label}")
+    os.makedirs(out, exist_ok=True)
     for repo in PINS:
-        doc = scan(binary, os.path.join(work, repo), os.path.join(work, f"{repo}.{label}.cdx.json"))
+        doc = scan(binary, os.path.join(work, repo), os.path.join(out, f"{repo}.cdx.json"))
         result[repo] = summarize(doc)
     json.dump(result, open(os.path.join(os.path.dirname(work.rstrip("/")), f"public.{label}.json"), "w"), indent=1)
     for repo, s in result.items():
