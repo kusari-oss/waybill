@@ -126,8 +126,8 @@
 - [ ] T033 Open the PR (Closes #2022, #1980, #2014) and dispatch `public-corpus.yml` with `regen_goldens`. Check every corpus golden change against predictions (`haskell-security-advisories`' three flake inputs relabelled; FR-013 removals; nothing else), then commit the goldens.
 - [ ] T034 Dispatch `census-1963` in the fixture repository. Check the Cellar: no Maven subject, and `gradle-daemon-main`, `gradle-gradle-cli-main` and `jansi` present as `pkg:maven` components. Record in `measurements/census.md`.
 - [ ] T035 Final read-only corpus run with the PR; record in the PR description (no commit after).
-- [ ] T036 File a follow-up issue: `flake.lock` inputs are not attached to a co-located cargo or Go main module, because owners need a `*-main-module` source type (`nix/mod.rs:337`).
-- [ ] T037 After the PR opens, run mutations on the decision points only:
+- [X] T036 File a follow-up issue: `flake.lock` inputs are not attached to a co-located cargo or Go main module, because owners need a `*-main-module` source type (`nix/mod.rs:337`).
+- [X] T037 After the PR opens, run mutations on the decision points only:
   - each rule by scan mode;
   - keeping a second match;
   - the subject's reference in each format;
