@@ -164,6 +164,13 @@ fn build(case: &str, root: &Path) {
             cargo_crate(root, "crate", false);
             put(root, "infra/flake.lock", flake_lock(true).as_bytes());
         }
+        "anchored" => {
+            // Projects, and requirements declared at the scan root: spec
+            // 1537's anchor, which the root reaches whatever the gate.
+            cargo_crate(root, "crate", false);
+            go_module(root, "gomod", "waybill-fixture-svc", "", "");
+            put(root, "requirements.txt", b"waybill-fixture-pinned==1.0.0\n");
+        }
         "go-indirect" => {
             go_module(root, "a", "waybill-fixture-a", "\tgolang.org/x/text v0.3.0 // indirect\n", &x_text_sum("v0.3.0"));
             go_module(root, "b", "waybill-fixture-b", "\tgolang.org/x/text v0.2.0\n", &x_text_sum("v0.2.0"));
@@ -727,6 +734,21 @@ fn us4_an_indirect_requirement_is_not_a_stale_go_sum_entry() {
             reason_of(&run, "pkg:golang/golang.org/x/text@v0.3.0").as_deref(),
             Some("unresolved-indirect-require"),
             "{v}"
+        );
+    }
+}
+
+/// FR-009: spec 1537's anchors are still reached, with and without a root
+/// flag, in a scan whose projects close the gate.
+#[test]
+fn us3_anchors_are_still_reached() {
+    for v in ["none", "root-name"] {
+        let (run, _) = run_case("anchored", v);
+        let reach = cdx_reach_and_reasons(run.cdx());
+        assert_eq!(
+            reach.get("pkg:pypi/waybill-fixture-pinned@1.0.0").map(|(r, _)| *r),
+            Some(true),
+            "{v}: {reach:?}"
         );
     }
 }

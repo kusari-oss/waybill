@@ -1601,6 +1601,18 @@ is deferred.
 - `declared-not-cached` — deps.dev says it's a declared dep but not
   present locally at any version.
 
+**A JAR as the scan's subject (spec 1972):**
+In a directory scan, a JAR is the document's subject (its coordinate
+becomes `metadata.component`, SPDX 2.3's `documentDescribes` and SPDX 3's
+root, named by its package URL) only when its primary coordinate's
+artifactId equals the scan's target name, or when it is the root's own
+build output, `<root>/target/<artifactId>-<version>.jar`. Only the first
+such JAR is the subject; every other JAR, fat or executable, is a
+component with its own coordinate. An image scan's subject is the image,
+so there no JAR is the subject and every JAR is a component. Before spec
+1972, a fat JAR or a `Main-Class` manifest made a JAR the subject, and
+every matching JAR was dropped from the components (#2022).
+
 **Shade-plugin fat-jars (feature 009):**
 When a JAR contains `META-INF/DEPENDENCIES` (the Apache
 `maven-dependency-plugin`'s declared-transitive manifest), Waybill
