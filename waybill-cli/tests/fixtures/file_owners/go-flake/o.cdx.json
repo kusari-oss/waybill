@@ -54,10 +54,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"svc\"]"
         }
@@ -115,6 +111,9 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98"
+      ],
+      "dependencies": [
+        "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98"
       ]
     },
     {
@@ -126,12 +125,6 @@
       "dependencies": [
         "pkg:golang/example.com/waybill-fixture-svc@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.22"
-      ]
-    },
-    {
-      "aggregate": "unknown",
-      "dependencies": [
-        "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98"
       ]
     },
     {
@@ -154,6 +147,7 @@
     },
     {
       "dependsOn": [
+        "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98",
         "pkg:golang/stdlib@v1.22"
       ],
       "ref": "pkg:golang/example.com/waybill-fixture-svc@v0.0.0-unknown"
@@ -285,11 +279,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "multi-ecosystem-partial-root: github"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",

@@ -54,10 +54,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
@@ -82,10 +78,7 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567"
-      ]
-    },
-    {
-      "aggregate": "unknown",
+      ],
       "dependencies": [
         "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567"
       ]
@@ -105,7 +98,9 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567"
+      ],
       "ref": "pkg:cargo/waybill-fixture-a@0.1.0"
     },
     {
@@ -216,11 +211,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "multi-ecosystem-partial-root: github"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",

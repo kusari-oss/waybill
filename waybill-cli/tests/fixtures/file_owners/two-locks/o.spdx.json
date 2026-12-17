@@ -29,13 +29,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"partial\"}"
-    },
-    {
-      "annotationDate": "<masked>",
-      "annotationType": "OTHER",
-      "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"multi-ecosystem-partial-root: github\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"complete\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -215,12 +209,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"a\\\"]\"}"
         }
       ],
@@ -294,12 +282,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nix-original-pin-state\",\"value\":\"default-branch\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -383,12 +365,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"b\\\"]\"}"
         }
       ],
@@ -467,12 +443,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"reachable-only-through-unemitted-package\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"a\\\"]\"}"
         }
       ],
@@ -498,12 +468,22 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4KV56I4GUGWVG547",
+      "relatedSpdxElement": "SPDXRef-Package-GL2W7SKEUYUEEF5F",
       "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-YAJTYNEHLABO5PCU"
+      "spdxElementId": "SPDXRef-Package-4KV56I4GUGWVG547"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-EJJVNP6QEHJ7ORLK",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-CIDVWWNJSLSLVXZD"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GL2W7SKEUYUEEF5F",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-EJJVNP6QEHJ7ORLK"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-4KV56I4GUGWVG547",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-YAJTYNEHLABO5PCU"
     }

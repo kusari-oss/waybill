@@ -135,11 +135,12 @@ fn is_main_module(c: &ResolvedComponent) -> bool {
         == Some("main-module")
 }
 
-/// The pip reader's own file test (`pip/mod.rs`: `requirements*.txt`).
+/// Spec 1973 (FR-006): the pip reader's own test, so every file it reads
+/// as a requirements file (`dev-requirements.txt`, `requirements-test.txt`,
+/// a listed directory's `*requirements*.txt`) is attached. `path` is
+/// root-relative, as the listed-directory rule takes it with no root.
 fn is_requirements_file(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.starts_with("requirements") && n.ends_with(".txt"))
+    crate::scan_fs::package_db::pip::requirements_txt::is_requirements_file(path, None)
 }
 
 /// Spec 1642 (FR-003): a directory whose owner the PURL decides, because the
@@ -908,5 +909,17 @@ mod tests {
         let d = run(&[a, b, declared(A, &["requirements.txt"])], &[]);
         assert!(d.edges.is_empty(), "{:?}", edges(&d));
         assert_eq!(d.root_anchors, [A.to_string()].into_iter().collect());
+    }
+
+    /// Spec 1973 (FR-006): every name the pip reader reads is a member.
+    #[test]
+    fn s1973_every_requirements_file_the_pip_reader_reads_is_attached() {
+        let app = "pkg:pypi/waybill-fixture-app@1.0.0";
+        for file in ["dev-requirements.txt", "requirements-test.txt", ".ci/lint_requirements.txt", "requirements.txt"] {
+            let comps = [main_module(app, "pyproject.toml"), declared(A, &[file])];
+            assert_eq!(edges(&run(&comps, &[])), vec![(app.to_string(), A.to_string())], "{file}");
+        }
+        let comps = [main_module(app, "pyproject.toml"), declared(A, &["notes.txt"])];
+        assert!(edges(&run(&comps, &[])).is_empty(), "notes.txt is not a requirements file");
     }
 }

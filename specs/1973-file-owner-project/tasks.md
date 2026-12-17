@@ -71,8 +71,8 @@
 
 **Goal**: FR-007. **Independent test**: `two-locks` and `one-lock-two-repos` have every node edge on its own lock's revision.
 
-- [ ] T009 [P] [US2] `nix/mod.rs::emit_for_lockfile`: `depends` holds `identify(target).purl.as_str()`. Unit test: a lock with two same-named repositories, where each referencing node's `depends` names its own package URL.
-- [ ] T010 [US2] In `file_owners.rs`, assert:
+- [X] T009 [P] [US2] `nix/mod.rs::emit_for_lockfile`: `depends` holds `identify(target).purl.as_str()`. Unit test: a lock with two same-named repositories, where each referencing node's `depends` names its own package URL.
+- [X] T010 [US2] In `file_owners.rs`, assert:
   - US2 scenarios 1–4 (`two-locks`, `one-lock-two-revisions`, the `follows` in `crate-flake`, `one-lock-two-repos`). Port `flake_edges.py`'s comparison to Rust: each lock's graph with `follows` resolved, against the document's `dependencies`;
   - right = all, wrong = 0, missing = 0.
 
@@ -80,16 +80,16 @@
 
 **Goal**: FR-006. **Independent test**: in `py-dev-reqs`, the project depends on each package of all three files.
 
-- [ ] T011 [P] [US3] `declared_attach.rs`:
+- [X] T011 [P] [US3] `declared_attach.rs`:
   - remove `is_requirements_file`; `members_by_file` calls `crate::scan_fs::package_db::pip::requirements_txt::is_requirements_file(&rel, None)`;
   - unit tests: `dev-requirements.txt` and `.ci/requirements.txt` are members; `notes.txt` is not.
-- [ ] T012 [US3] In `file_owners.rs`, assert US3 scenarios 1–2 on `py-dev-reqs`: each package is a dependency of the project, scoped as its file is (spec 1615).
+- [X] T012 [US3] In `file_owners.rs`, assert US3 scenarios 1–2 on `py-dev-reqs`: each package is a dependency of the project, scoped as its file is (spec 1615).
 
 ## Phase 6: User Story 4, a file at a virtual-workspace root (P2)
 
 **Goal**: FR-003, FR-004. **Independent test**: in `virtual-ws-reqs`, no crate depends on the root requirements.
 
-- [ ] T013 [US4] In `file_owners.rs`, assert US4 scenarios 1–2:
+- [X] T013 [US4] In `file_owners.rs`, assert US4 scenarios 1–2:
   - `virtual-ws-reqs`: the subject depends on both packages, and neither crate does;
   - `rooted-ws-reqs`: the root crate owns its root `requirements.txt`.
 

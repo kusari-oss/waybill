@@ -209,10 +209,14 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
         }
 
         // FR-008 — an input that declares its own inputs gets an edge to each,
-        // rather than having them flattened onto the root. `depends` carries
-        // names; the scan orchestrator resolves them against the entries found
-        // in this same scan. `Follows` edges resolve to the node they alias, so
-        // an alias contributes an edge without contributing a component.
+        // rather than having them flattened onto the root. `Follows` edges
+        // resolve to the node they alias, so an alias contributes an edge
+        // without contributing a component.
+        //
+        // Spec 1973 (#2027): `depends` carries each target's package URL,
+        // which the scan resolves exactly. A bare name resolved to whichever
+        // component of that name the scan indexed last: another lock's
+        // revision, or another repository of the same name in this lock.
         let depends: Vec<String> = node
             .inputs
             .values()
@@ -222,7 +226,7 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
                     .get(target_key)
                     .and_then(|n| n.locked.as_ref())
                     .and_then(|l| identity::identify(target_key, l))
-                    .map(|t| t.name)
+                    .map(|t| t.purl.as_str().to_string())
             })
             .collect();
         let depends = {
@@ -882,6 +886,22 @@ mod tests {
         assert!(anchors.is_empty());
     }
 
+    /// Spec 1973 (#2027): a node's `depends` names its target's package URL,
+    /// so two repositories of one name in one lock stay apart.
+    #[test]
+    fn each_node_names_its_own_targets_package_url() {
+        let lock = r#"{ "nodes": {
+            "compat": { "locked": { "lastModified": 1, "narHash": "sha256-A=", "owner": "o", "repo": "flake-compat", "rev": "aaa", "type": "github" }, "original": { "owner": "o", "repo": "flake-compat", "type": "github" } },
+            "compat_2": { "locked": { "lastModified": 1, "narHash": "sha256-B=", "owner": "p", "repo": "flake-compat", "rev": "bbb", "type": "github" }, "original": { "owner": "p", "repo": "flake-compat", "type": "github" } },
+            "hooks": { "inputs": { "flake-compat": "compat" }, "locked": { "lastModified": 1, "narHash": "sha256-C=", "owner": "o", "repo": "hooks", "rev": "ccc", "type": "github" }, "original": { "owner": "o", "repo": "hooks", "type": "github" } },
+            "root": { "inputs": { "flake-compat": "compat_2", "hooks": "hooks" } } },
+          "root": "root", "version": 7 }"#;
+        let doc = parse_flake_lock_str(lock).unwrap();
+        let entries = emit_for_lockfile(Path::new("/x/flake.lock"), &doc);
+        let hooks = entries.iter().find(|e| e.name == "hooks").unwrap();
+        assert_eq!(hooks.depends, vec!["pkg:github/o/flake-compat@aaa".to_string()]);
+    }
+
     /// FR-007a — the edge must be build-scoped once the scope rewrite runs.
     /// Asserting only that an edge exists would pass under a plain DependsOn,
     /// which is the thing FR-007a forbids.
@@ -938,10 +958,11 @@ mod tests {
             .expect("flake-parts is emitted");
         assert_eq!(
             fp.depends,
-            vec!["nixpkgs".to_string()],
+            vec!["pkg:github/nixos/nixpkgs@cccccccccccccccccccccccccccccccccccccccc".to_string()],
             "FR-008: `flake-parts` declares `nixpkgs-lib`, which FOLLOWS to `nixpkgs`. \
              The edge belongs to flake-parts, not the root, and the alias must \
-             resolve to the pin it names rather than to itself"
+             resolve to the pin it names rather than to itself (named by its \
+             package URL since spec 1973)"
         );
     }
 }

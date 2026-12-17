@@ -54,10 +54,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"a\"]"
         }
@@ -118,10 +114,6 @@
         {
           "name": "waybill:nix-original-pin-state",
           "value": "default-branch"
-        },
-        {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:workspace-member",
@@ -186,10 +178,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"b\"]"
         }
@@ -252,10 +240,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"a\"]"
         }
@@ -283,10 +267,7 @@
         "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98",
         "pkg:github/waybill-fixture/utils@456789abcdef0123456789abcdef0123456789ab",
         "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
-      ]
-    },
-    {
-      "aggregate": "unknown",
+      ],
       "dependencies": [
         "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
         "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98",
@@ -309,7 +290,10 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:github/waybill-fixture/utils@456789abcdef0123456789abcdef0123456789ab",
+        "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+      ],
       "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
     },
     {
@@ -328,7 +312,7 @@
     },
     {
       "dependsOn": [
-        "pkg:github/waybill-fixture/nixpkgs@fedcba9876543210fedcba9876543210fedcba98"
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567"
       ],
       "ref": "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
     }
@@ -436,11 +420,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "multi-ecosystem-partial-root: github"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",

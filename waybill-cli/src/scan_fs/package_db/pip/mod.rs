@@ -85,7 +85,7 @@ pub(crate) use dist_info::candidate_site_packages_roots;
 pub(crate) mod extras;
 mod pipfile;
 mod poetry;
-mod requirements_txt;
+pub(crate) mod requirements_txt;
 pub(crate) mod uv_lock;
 
 pub use dist_info::{collect_record_owners, RecordOwners};

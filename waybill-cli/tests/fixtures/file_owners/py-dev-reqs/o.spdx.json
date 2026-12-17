@@ -35,13 +35,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"partial\"}"
-    },
-    {
-      "annotationDate": "<masked>",
-      "annotationType": "OTHER",
-      "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 2 component(s) not reachable from root\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"complete\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -417,7 +411,17 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-FHK4LXV7YTHRSZHL",
       "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-2IF6LM47TJZ2O727"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-FHK4LXV7YTHRSZHL",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-OW6GWWNEOEPGI2T6"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-FHK4LXV7YTHRSZHL",
+      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-QZJ7OI6YBI2JNXYM"
     }
   ],
   "spdxVersion": "SPDX-2.3"

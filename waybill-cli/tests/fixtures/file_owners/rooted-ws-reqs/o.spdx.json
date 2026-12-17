@@ -300,14 +300,14 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-Y3YBIEPLSAUQT5B6",
+      "relatedSpdxElement": "SPDXRef-Package-LUAMVDLKXYPK75BI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-4M32UIPC2UDWC5WT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-LUAMVDLKXYPK75BI",
+      "relatedSpdxElement": "SPDXRef-Package-Y3YBIEPLSAUQT5B6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-Y3YBIEPLSAUQT5B6"
+      "spdxElementId": "SPDXRef-Package-4M32UIPC2UDWC5WT"
     }
   ],
   "spdxVersion": "SPDX-2.3"

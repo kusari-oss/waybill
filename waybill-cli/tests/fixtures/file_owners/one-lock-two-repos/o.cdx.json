@@ -54,10 +54,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"infra\"]"
         }
@@ -118,10 +114,6 @@
         {
           "name": "waybill:nix-original-pin-state",
           "value": "default-branch"
-        },
-        {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
         },
         {
           "name": "waybill:workspace-member",
@@ -186,10 +178,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"infra\"]"
         }
@@ -216,10 +204,7 @@
         "pkg:github/waybill-fixture/flake-compat@0123456789abcdef0123456789abcdef01234567",
         "pkg:github/waybill-fixture/hooks@fedcba9876543210fedcba9876543210fedcba98",
         "pkg:github/waybill-other/flake-compat@89abcdef0123456789abcdef0123456789abcdef"
-      ]
-    },
-    {
-      "aggregate": "unknown",
+      ],
       "dependencies": [
         "pkg:github/waybill-fixture/flake-compat@0123456789abcdef0123456789abcdef01234567",
         "pkg:github/waybill-fixture/hooks@fedcba9876543210fedcba9876543210fedcba98",
@@ -241,7 +226,10 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:github/waybill-fixture/hooks@fedcba9876543210fedcba9876543210fedcba98",
+        "pkg:github/waybill-other/flake-compat@89abcdef0123456789abcdef0123456789abcdef"
+      ],
       "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
     },
     {
@@ -250,7 +238,7 @@
     },
     {
       "dependsOn": [
-        "pkg:github/waybill-other/flake-compat@89abcdef0123456789abcdef0123456789abcdef"
+        "pkg:github/waybill-fixture/flake-compat@0123456789abcdef0123456789abcdef01234567"
       ],
       "ref": "pkg:github/waybill-fixture/hooks@fedcba9876543210fedcba9876543210fedcba98"
     },
@@ -362,11 +350,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "multi-ecosystem-partial-root: github"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",

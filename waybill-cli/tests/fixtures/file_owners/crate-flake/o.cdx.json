@@ -154,10 +154,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"tools/a\"]"
         }
@@ -220,10 +216,6 @@
           "value": "default-branch"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "reachable-only-through-unemitted-package"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"tools/a\"]"
         }
@@ -251,10 +243,7 @@
       "assemblies": [
         "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
         "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
-      ]
-    },
-    {
-      "aggregate": "unknown",
+      ],
       "dependencies": [
         "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
         "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
@@ -275,7 +264,10 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:github/waybill-fixture/nixpkgs@0123456789abcdef0123456789abcdef01234567",
+        "pkg:github/waybill-fixture/utils@89abcdef0123456789abcdef0123456789abcdef"
+      ],
       "ref": "pkg:cargo/waybill-fixture-a@0.1.0"
     },
     {
@@ -364,11 +356,7 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "partial"
-      },
-      {
-        "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 2 component(s) not reachable from root"
+        "value": "complete"
       },
       {
         "name": "waybill:workspaces-detected",
