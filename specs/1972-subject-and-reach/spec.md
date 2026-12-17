@@ -169,7 +169,7 @@ A team reads why a component is in the document but not reachable from its subje
 - **FR-003**: A JAR that matches a rule but is not the subject MUST stay a component with its own coordinate. Only the subject's coordinate leaves the component list.
 - **FR-004**: A coordinate subject MUST be the same component in all three formats: CycloneDX's `metadata.component` and its root `dependencies` entry, SPDX 2.3's `documentDescribes`, and SPDX 3's root element.
 - **FR-005**: Every CycloneDX `dependencies` reference MUST be a `bom-ref` the document contains.
-- **FR-006**: In a directory scan with at least one main module (as FR-008 counts them), no root MUST be given edges to top-level components it does not otherwise reach. Each such non-file component MUST carry an orphan reason.
+- **FR-006**: In a directory scan with at least one main module (as FR-008 counts them), no root MUST be given edges to top-level components it does not otherwise reach. Each component the root reached before only through such an edge MUST be explained as invariant I7 defines: an orphan reason, or one of the other explanations I7 accepts (the file tier, C151, C197 `by-construction`, an `unreferenced` closure role, C170, C218).
 - **FR-006a**: In an image scan, or a directory scan with no main module, the root MUST reach every top-level component nothing else reaches, whether or not it was named.
 - **FR-007**: The set of reachable components, and every orphan reason, MUST be the same whether or not the root was named.
 - **FR-008**: Every root (placeholder, named or promoted) MUST reach the scan's main modules, besides its own dependencies and its anchors. The main modules are every component marked as one, the set a named root keeps today.
@@ -207,6 +207,7 @@ A team reads why a component is in the document but not reachable from its subje
 
 - #1851 and #1829: root candidates and names inside archives.
 - Giving file-tier components an orphan reason. They are excluded by design today.
+- Components already unreachable and unexplained before this spec: invariant I7's declared cells (`maven-guice`'s three) and 14 test-fixture documents' (listed by `measurements/predict.py`'s control). This spec adds none.
 - Cargo target selection (#2020, #2021).
 
 ## Constraints
