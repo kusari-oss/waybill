@@ -1,0 +1,650 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-app:example.com\\/waybill-fixture-app:v0.0.0-unknown:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "app/go.mod"
+          }
+        ]
+      },
+      "name": "example.com/waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-app:example.com\\\\/waybill-fixture-app:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-app:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app/go.mod\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:detected-go",
+          "value": "true"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:produces-binaries",
+          "value": "[\"app\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"app\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v0.0.0-unknown"
+    },
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-cached@v0.0.0-unknown",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-cached:example.com\\/waybill-fixture-cached:v0.0.0-unknown:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "cache/example.com/waybill-fixture-cached@v1.0.0/go.mod"
+          }
+        ]
+      },
+      "name": "example.com/waybill-fixture-cached",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-cached:example.com\\\\/waybill-fixture-cached:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-cached:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"cache/example.com/waybill-fixture-cached@v1.0.0/go.mod\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:detected-go",
+          "value": "true"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:produces-binaries",
+          "value": "[\"waybill-fixture-cachedv100\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"cache/example.com/waybill-fixture-cached@v1.0.0\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-cached@v0.0.0-unknown",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v0.0.0-unknown"
+    },
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-never@v1.0.0",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-never:example.com\\/waybill-fixture-never:v1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "cache/example.com/waybill-fixture-cached@v1.0.0/go.sum"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "name": "example.com/waybill-fixture-never",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-never:example.com\\\\/waybill-fixture-never:v1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-never:v1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"cache/example.com/waybill-fixture-cached@v1.0.0/go.sum\"]"
+        },
+        {
+          "name": "waybill:build-inclusion",
+          "value": "unknown"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:go-transitive-source",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:resolver-step",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"cache/example.com/waybill-fixture-cached@v1.0.0\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-never@v1.0.0",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v1.0.0"
+    },
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-shared@v1.0.0",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-shared:example.com\\/waybill-fixture-shared:v1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "app/go.sum"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "name": "example.com/waybill-fixture-shared",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-shared:example.com\\\\/waybill-fixture-shared:v1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-shared:v1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app/go.sum\"]"
+        },
+        {
+          "name": "waybill:build-inclusion",
+          "value": "unknown"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:go-transitive-source",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:resolver-step",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"app\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-shared@v1.0.0",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v1.0.0"
+    },
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-store-dep@v1.0.0",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-store-dep:example.com\\/waybill-fixture-store-dep:v1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "stores/pkg@1.0.0/go.sum"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "name": "example.com/waybill-fixture-store-dep",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-store-dep:example.com\\\\/waybill-fixture-store-dep:v1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-store-dep:v1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"stores/pkg@1.0.0/go.sum\"]"
+        },
+        {
+          "name": "waybill:build-inclusion",
+          "value": "unknown"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:go-transitive-source",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:resolver-step",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"stores/pkg@1.0.0\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-store-dep@v1.0.0",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v1.0.0"
+    },
+    {
+      "bom-ref": "pkg:golang/example.com/waybill-fixture-store@v0.0.0-unknown",
+      "cpe": "cpe:2.3:a:example.com\\/waybill-fixture-store:example.com\\/waybill-fixture-store:v0.0.0-unknown:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "stores/pkg@1.0.0/go.mod"
+          }
+        ]
+      },
+      "name": "example.com/waybill-fixture-store",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.com\\\\/waybill-fixture-store:example.com\\\\/waybill-fixture-store:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.com:example.com\\\\/waybill-fixture-store:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"stores/pkg@1.0.0/go.mod\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:detected-go",
+          "value": "true"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:produces-binaries",
+          "value": "[\"pkg100\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"stores/pkg@1.0.0\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.com/waybill-fixture-store@v0.0.0-unknown",
+      "supplier": {
+        "name": "example.com"
+      },
+      "type": "library",
+      "version": "v0.0.0-unknown"
+    },
+    {
+      "bom-ref": "pkg:golang/stdlib@v1.22",
+      "cpe": "cpe:2.3:a:golang:go:1.22:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "app/go.sum"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "cache/example.com/waybill-fixture-cached@v1.0.0/go.sum"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "stores/pkg@1.0.0/go.sum"
+          }
+        ]
+      },
+      "name": "stdlib",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app/go.sum\",\"cache/example.com/waybill-fixture-cached@v1.0.0/go.sum\",\"stores/pkg@1.0.0/go.sum\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"app\",\"cache/example.com/waybill-fixture-cached@v1.0.0\",\"stores/pkg@1.0.0\"]"
+        }
+      ],
+      "purl": "pkg:golang/stdlib@v1.22",
+      "type": "library",
+      "version": "v1.22"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown",
+        "pkg:golang/example.com/waybill-fixture-cached@v0.0.0-unknown",
+        "pkg:golang/example.com/waybill-fixture-never@v1.0.0",
+        "pkg:golang/example.com/waybill-fixture-shared@v1.0.0",
+        "pkg:golang/example.com/waybill-fixture-store-dep@v1.0.0",
+        "pkg:golang/example.com/waybill-fixture-store@v0.0.0-unknown",
+        "pkg:golang/stdlib@v1.22"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown",
+        "pkg:golang/example.com/waybill-fixture-cached@v0.0.0-unknown",
+        "pkg:golang/example.com/waybill-fixture-never@v1.0.0",
+        "pkg:golang/example.com/waybill-fixture-shared@v1.0.0",
+        "pkg:golang/example.com/waybill-fixture-store-dep@v1.0.0",
+        "pkg:golang/example.com/waybill-fixture-store@v0.0.0-unknown",
+        "pkg:golang/stdlib@v1.22"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:golang/example.com/waybill-fixture-shared@v1.0.0",
+        "pkg:golang/stdlib@v1.22"
+      ],
+      "ref": "pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown"
+    },
+    {
+      "dependsOn": [
+        "pkg:golang/example.com/waybill-fixture-never@v1.0.0",
+        "pkg:golang/stdlib@v1.22"
+      ],
+      "ref": "pkg:golang/example.com/waybill-fixture-cached@v0.0.0-unknown"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/example.com/waybill-fixture-never@v1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/example.com/waybill-fixture-shared@v1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/example.com/waybill-fixture-store-dep@v1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:golang/example.com/waybill-fixture-store-dep@v1.0.0",
+        "pkg:golang/stdlib@v1.22"
+      ],
+      "ref": "pkg:golang/example.com/waybill-fixture-store@v0.0.0-unknown"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/stdlib@v1.22"
+    },
+    {
+      "dependsOn": [
+        "pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown",
+        "pkg:golang/example.com/waybill-fixture-cached@v0.0.0-unknown",
+        "pkg:golang/example.com/waybill-fixture-store@v0.0.0-unknown"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":7}"
+      },
+      {
+        "name": "waybill:go-mod-why",
+        "value": "skipped"
+      },
+      {
+        "name": "waybill:go-mod-why-reason",
+        "value": "no-toolchain"
+      },
+      {
+        "name": "waybill:file-inventory-skipped-build-dirs",
+        "value": "3"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:root-selection-heuristic",
+        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "go-transitive-coverage-degraded: 3 transitive edge(s) not populated"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"app\",\"cache/example.com/waybill-fixture-cached@v1.0.0\",\"stores/pkg@1.0.0\"]"
+      },
+      {
+        "name": "waybill:go-cache-warming-mode",
+        "value": "off"
+      },
+      {
+        "name": "waybill:go-transitive-coverage",
+        "value": "unknown"
+      },
+      {
+        "name": "waybill:go-transitive-coverage-reason",
+        "value": "offline-mode: transitive edges from proxy fetches unavailable"
+      },
+      {
+        "name": "waybill:go-transitive-fallback-count",
+        "value": "3"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>",
+    "tools": {
+      "components": [
+        {
+          "name": "waybill",
+          "publisher": "waybill contributors",
+          "type": "application",
+          "version": "<masked-tool-version>"
+        }
+      ]
+    }
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

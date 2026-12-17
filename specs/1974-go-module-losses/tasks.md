@@ -8,7 +8,7 @@
 
 ## Phase 1: Setup (before any source change)
 
-- [ ] T001 Write the suite `waybill-cli/tests/go_module_losses.rs`, modelled on `tests/file_owners.rs` (offline scans, three formats, masks, `#![cfg(unix)]`).
+- [X] T001 Write the suite `waybill-cli/tests/go_module_losses.rs`, modelled on `tests/file_owners.rs` (offline scans, three formats, masks, `#![cfg(unix)]`).
   - **Environment:** scans run with `PATH` holding no `go` binary, and with `GOMODCACHE` pointing at an empty directory.
   - **Trees:** built in code with synthetic `example.com/waybill-fixture-*` modules and hand-written `go.sum` lines (fake `h1:` hashes, as `subject_and_reach.rs::go_module` does).
     - `hidden-dirs`: `app/` (requiring `example.com/waybill-fixture-shared v1.0.0`);
