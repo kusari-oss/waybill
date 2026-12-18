@@ -562,7 +562,7 @@ fn cdx_components(cdx: &Value) -> Vec<&Value> {
     out
 }
 
-fn props<'a>(c: &'a Value) -> BTreeMap<&'a str, &'a str> {
+fn props(c: &Value) -> BTreeMap<&str, &str> {
     c["properties"].as_array().into_iter().flatten().filter_map(|p| Some((p["name"].as_str()?, p["value"].as_str()?))).collect()
 }
 
