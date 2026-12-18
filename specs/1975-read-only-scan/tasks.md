@@ -103,12 +103,12 @@
 - [X] T013 [US4] Act on T003's decisions:
   - **Nix:** `--no-write-lock-file` on the project-flake calls (`nix/closure/`, `nix/eval/`) if T003 found a write.
   - **Gradle:** `--project-cache-dir <scratch>` in `gradle/subprocess.rs` if it suffices; otherwise Gradle joins the recorded writers.
-- [ ] T014 [US4] C337 `waybill:scan-root-writes`:
+- [X] T014 [US4] C337 `waybill:scan-root-writes`:
   - **When:** in `cli/scan_cmd.rs`, when a recorded writer will run (any `--plugin`; `--gradle-resolve` if T003 left Gradle writing), fingerprint the root before the plugins run and after the scan's last subprocess.
   - **The record:** a `DocumentFact` constant (as `catalog/import.rs`'s `IMPORTED_DOCUMENTS_DOC` is: `ParentOnly`, listed in `DECLARED_DOCUMENT_FACTS`) of `{files, by}`, emitted in the three formats, absent when empty.
   - **The catalog:** add the row to `docs/reference/sbom-format-mapping.md` with document scope, and the three `*_anno!` extractors.
   - **The debug check:** pass the recorded files to T010's comparison as exclusions.
-- [ ] T015 [US4] In `read_only_scan.rs`:
+- [X] T015 [US4] In `read_only_scan.rs`:
   - **A plugin that writes:** one creates `waybill-fixture-plugin-output.txt` under the scan root. C337 lists it with `by: ["plugin:<id>"]` in all three formats, and the debug check does not fail.
   - **A plugin that writes nothing:** no C337.
   - **`--warm-go-cache=per-workspace` on `go-workspace`:** the tree record is empty.

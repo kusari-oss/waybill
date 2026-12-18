@@ -170,6 +170,7 @@ pub(crate) type Rebase<T> = fn(&mut T, &dyn Fn(&Path) -> PathBuf);
 pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC,
     &crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC,
+    &crate::scan_fs::root_writes::SCAN_ROOT_WRITES_DOC,
     &crate::supplement::READER_ROOT_ANCHORS_DOC,
     &crate::scan_fs::package_db::cargo::DIVERGENCES_DOC,
     &crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC,

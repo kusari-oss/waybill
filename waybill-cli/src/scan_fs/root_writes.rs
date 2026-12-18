@@ -137,6 +137,34 @@ impl ScanRootFingerprint {
     }
 }
 
+/// C337 (spec 1975, FR-006): the files under the scan root that a writer
+/// the scan cannot keep out (a plugin, Gradle's build outputs) created,
+/// changed or removed, and those writers.
+pub(crate) const SCAN_ROOT_WRITES_KEY: &str = "waybill:scan-root-writes";
+
+/// C337's value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ScanRootWrites {
+    pub(crate) files: Vec<RootChange>,
+    /// The recorded writers that ran, sorted: `plugin:<cataloger id>`, `gradle`.
+    pub(crate) by: Vec<String>,
+}
+
+/// C337, a document fact (spec 1722): never merged out of an archive member,
+/// whose scan runs no plugin and no Gradle.
+pub(crate) static SCAN_ROOT_WRITES_DOC: crate::scan_fs::catalog::facts::DocumentFact<ScanRootWrites> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "scan-root-writes",
+        keys: &[SCAN_ROOT_WRITES_KEY],
+        rows: |w| {
+            let files: Vec<serde_json::Value> =
+                w.files.iter().map(|c| serde_json::json!({"path": c.path, "change": c.change.as_str()})).collect();
+            vec![crate::scan_fs::catalog::facts::Row::new(SCAN_ROOT_WRITES_KEY, serde_json::json!({"files": files, "by": w.by}))]
+        },
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 /// Spec 1975 (FR-007): the variable that turns on the test-suite check.
 /// `.cargo/config.toml` sets it for everything cargo runs; it is read
 /// only in debug builds.

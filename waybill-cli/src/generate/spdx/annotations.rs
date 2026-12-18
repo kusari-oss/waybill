@@ -1077,6 +1077,10 @@ pub fn annotate_document(
     for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC) {
         push(&mut out, row.key, row.value);
     }
+    // Spec 1975: C337, what a recorded writer changed under the scan root.
+    for row in artifacts.document_facts.rows(&crate::scan_fs::root_writes::SCAN_ROOT_WRITES_DOC) {
+        push(&mut out, row.key, row.value);
+    }
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {
         push(&mut out, row.key, row.value);

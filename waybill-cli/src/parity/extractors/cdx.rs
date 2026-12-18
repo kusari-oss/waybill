@@ -1223,6 +1223,8 @@ cdx_anno!(c323_cdx, "waybill:version-status", component);
 cdx_anno!(c324_cdx, "waybill:yocto-layer-version-missing", component);
 cdx_anno!(c325_cdx, "waybill:imported-by", component);
 cdx_anno!(c326_cdx, "waybill:imported-documents", document);
+// Spec 1975 (#2035): what a recorded writer changed under the scan root.
+cdx_anno!(c337_cdx, "waybill:scan-root-writes", document);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
 cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);

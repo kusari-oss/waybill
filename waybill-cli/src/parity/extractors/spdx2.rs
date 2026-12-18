@@ -866,6 +866,7 @@ spdx23_anno!(c323_spdx23, "waybill:version-status", component);
 spdx23_anno!(c324_spdx23, "waybill:yocto-layer-version-missing", component);
 spdx23_anno!(c325_spdx23, "waybill:imported-by", component);
 spdx23_anno!(c326_spdx23, "waybill:imported-documents", document);
+spdx23_anno!(c337_spdx23, "waybill:scan-root-writes", document);
 spdx23_anno!(c327_spdx23, "waybill:imported-relationships", document);
 spdx23_anno!(c328_spdx23, "waybill:imported-relationships-dropped", document);
 spdx23_anno!(c331_spdx23, "waybill:crypto-coverage", document);

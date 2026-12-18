@@ -156,6 +156,7 @@ const CASES: &[Case] = &[
     Case { name: "go-gowork-off-offline", root: "tree", net: Net::Offline, tool: "go", env: &[("GOWORK", "off")] },
     Case { name: "cargo-stale", root: "tree", net: Net::Online, tool: "cargo", env: &[] },
     Case { name: "cargo-fresh", root: "tree", net: Net::Online, tool: "cargo", env: &[] },
+    Case { name: "plugin", root: "tree", net: Net::Offline, tool: "git", env: &[] },
 ];
 
 fn case(name: &str) -> &'static Case {
@@ -212,6 +213,9 @@ fn build(c: &Case, top: &Path, go: Option<&GoEnv>) {
                 let more = format!("{app}waybill-fixture-opt2 = {{ path = \"../opt2\", optional = true }}\n");
                 std::fs::write(tree.join("app/Cargo.toml"), more).unwrap();
             }
+        }
+        "plugin" => {
+            put(&tree, "waybill-fixture.deps", b"waybill-fixture-app 1.0.0\n");
         }
         other => panic!("no case {other}"),
     }
@@ -611,4 +615,102 @@ fn us3_an_output_inside_the_scan_root_is_not_a_write() {
     assert!(dumped.changes.iter().any(|c| c.starts_with("tree/waybill-fixture-dump")), "the dump was written inside the root: {:?}", dumped.changes);
 }
 
+// ---------------------------------------------------------------------
+// User Story 4: an opt-in subprocess's writes are known
+// ---------------------------------------------------------------------
+
+/// A `#!/bin/sh` plugin printing a one-entry cataloger document; with
+/// `write`, it first creates `waybill-fixture-plugin-output.txt` in the
+/// scan root it is given.
+fn plugin_script(dir: &Path, write: bool) -> PathBuf {
+    let doc = serde_json::json!({
+        "schema": "waybill-cataloger-document/v1", "waybill_version": "0.0.0",
+        "cataloger": "waybill-fixture-writer", "status": "ran",
+        "entries": [{"purl": "pkg:generic/waybill-fixture-app@1.0.0", "name": "waybill-fixture-app", "version": "1.0.0",
+                     "source_path": "waybill-fixture.deps", "sbom_tier": "source"}],
+    });
+    let before = if write { "echo x > \"$1/waybill-fixture-plugin-output.txt\"" } else { ":" };
+    let p = dir.join("waybill-fixture-plugin.sh");
+    std::fs::write(&p, format!("#!/bin/sh\n{before}\ncat <<'EOF'\n{doc}\nEOF\n")).unwrap();
+    std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    p
+}
+
+/// C337 in each format, as the JSON value the document carries.
+fn c337(run: &Run) -> [Option<Value>; 3] {
+    const KEY: &str = "waybill:scan-root-writes";
+    let cdx = run.cdx()["metadata"]["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == KEY)
+        .map(|p| serde_json::from_str(p["value"].as_str().unwrap()).unwrap());
+    let envelope = |text: &str| -> Option<Value> {
+        let v: Value = serde_json::from_str(text).ok()?;
+        (v["field"] == KEY).then(|| v["value"].clone())
+    };
+    let spdx23 = run.docs.iter().find(|(n, _)| n == "o.spdx.json").unwrap().1["annotations"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find_map(|a| envelope(a["comment"].as_str()?));
+    let spdx3 = run.docs.iter().find(|(n, _)| n == "o.spdx3.json").unwrap().1["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| e["type"] == "Annotation")
+        .find_map(|a| envelope(a["statement"].as_str()?));
+    [cdx, spdx23, spdx3]
+}
+
+/// FR-006: a plugin cannot be kept from writing, so what it changed under
+/// the scan root is recorded (C337), in all three formats, and the
+/// test-suite check accepts the recorded files.
+#[test]
+fn us4_a_plugin_s_writes_are_recorded() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = plugin_script(dir.path(), true);
+    let Some(run) = run_case_with("plugin", |_| {}, |cmd| {
+        cmd.env(CHECK_ENV, "1").arg("--plugin").arg(&script);
+    }) else {
+        return;
+    };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    let want = serde_json::json!({
+        "files": [{"path": "waybill-fixture-plugin-output.txt", "change": "created"}],
+        "by": ["plugin:waybill-fixture-writer"],
+    });
+    let [cdx, spdx23, spdx3] = c337(&run);
+    // The CycloneDX property's value is the JSON text of the object.
+    assert_eq!(cdx.as_ref(), Some(&want), "CycloneDX");
+    assert_eq!(spdx23.map(|v| if v.is_string() { serde_json::from_str(v.as_str().unwrap()).unwrap() } else { v }), Some(want.clone()), "SPDX 2.3");
+    assert_eq!(spdx3.map(|v| if v.is_string() { serde_json::from_str(v.as_str().unwrap()).unwrap() } else { v }), Some(want), "SPDX 3");
+}
+
+#[test]
+fn us4_a_plugin_that_writes_nothing_gives_no_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = plugin_script(dir.path(), false);
+    let Some(run) = run_case_with("plugin", |_| {}, |cmd| {
+        cmd.arg("--plugin").arg(&script);
+    }) else {
+        return;
+    };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    assert_eq!(c337(&run), [None, None, None]);
+}
+
+/// Cache warming's `go mod download` wrote `go.work.sum` (research R4);
+/// it runs against the scratch copy too.
+#[test]
+fn us4_cache_warming_leaves_the_tree_unchanged() {
+    let Some(run) = run_case_with("go-workspace-online", |_| {}, |cmd| {
+        cmd.arg("--warm-go-cache=per-workspace");
+    }) else {
+        return;
+    };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    assert!(run.changes.is_empty(), "{:?}", run.changes);
+    assert!(run.stderr.contains("warming Go module cache"), "cache warming ran");
+}
 
