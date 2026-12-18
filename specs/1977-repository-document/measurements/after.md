@@ -52,4 +52,4 @@ A first branch build measured 4.77–4.85 s, with the check at 1,690 ms. The bou
 
 ## Installed-tree licences (T039)
 
-`sdk.md`.
+`sdk.md`: on the ROCm SDK, 24 of 35 file-sourced licences become identifiers (23 MIT, 1 Apache-2.0); the probe agrees on every file.

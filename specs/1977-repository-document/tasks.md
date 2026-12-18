@@ -203,13 +203,13 @@
   - a modified-file run giving `0.0.0`;
   - `git status` empty after each scan;
   - three timed runs with the base and the branch, for the clean check's cost.
-- [ ] T039 [P] Measure the shared classifier's effect on installed trees, if a ROCm SDK copy is on this host (`<scratch>/rocm-local`): component licences that change from `LicenseRef-…` to an identifier, recorded in `after.md`. Otherwise record that it was not measured.
+- [X] T039 [P] Measure the shared classifier's effect on installed trees, if a ROCm SDK copy is on this host (`<scratch>/rocm-local`): component licences that change from `LicenseRef-…` to an identifier, recorded in `after.md`. Otherwise record that it was not measured.
 - [X] T040 [P] Documentation:
   - `docs/user-guide/cli-reference.md`: the repository subject, C339, `--repo`/`--git-ref`; `--exclude-path` for non-dot CI directories, with R7's numbers (#2051);
   - `docs/reference/sbom-format-mapping.md`: rows C339/C340, the C69 value, the subject's `downloadLocation`, and C263 now on the subject;
   - `CHANGELOG.md`;
   - `CLAUDE.md` Recent Changes.
-- [ ] T041 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary …' prepr -- ./scripts/pre-pr.sh`. Read the per-target pass lines.
+- [X] T041 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary …' prepr -- ./scripts/pre-pr.sh`. Read the per-target pass lines.
 - [ ] T042 Open the PR ("Closes #2053, #2050, #2015, #2016, #2051"; "Refs #2023", with the description half filed as a new issue). Dispatch `public-corpus.yml` read-only (no `regen_goldens`, research R9 predicts no change). Mutations follow, only on the decision points:
   - the placeholder-to-repository rule and the clean verdict;
   - the exact-body match and the single-file attachment;
