@@ -10,13 +10,8 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 - [X] T001 Reword spec FR-006 and clarification 2 in `specs/1976-artifact-contents/spec.md`:
   - **FR-006:** a configuration describes the crate's own build, so it applies where the crate is a document's starting point (its own `--split` document, and the whole document's walk from it), not where another crate depends on it (research R5).
   - **Clarification 2:** cargo's `--offline` alone does not keep rustup off the network. The run sets `RUSTUP_AUTO_INSTALL=0` (R2).
-- [X] T002 Write `specs/1976-artifact-contents/measurements/predict.py`. It lists, from the committed documents under `waybill-cli/tests/fixtures/` and `waybill-cli/tests/fixtures/public_corpus/`, which documents can change:
-  - documents with `pkg:cargo` components;
-  - among them, those with a member edge whose declared section the fixture's manifests make dev or build, or whose fixture has a proc-macro member;
-  - every `--split` sub-document with `pkg:cargo` components.
-
-  Every other document is predicted byte-identical. Also check R5's inference (members' dev dependencies leaking into the runtime set) on caliptra-sw's whole document and on the committed fixtures, and record the result in `specs/1976-artifact-contents/measurements/goldens.md`.
-- [ ] T003 Copy spec 1973's `check.py` to `specs/1976-artifact-contents/measurements/check.py`. Adapt its masks to this feature's fields: cargo components' `scope`, C42, C62, C60, C61, and cargo relationship types. Include controls that must be reported: a changed non-cargo component, a changed version, and a removed component.
+- [X] T002 Predict which committed documents can change, per suite and per tree, in `specs/1976-artifact-contents/measurements/goldens.md`. Done as a census and a per-tree table, not as a script: of 1,274 committed documents, 129 carry `pkg:cargo`. No in-repo tree that commits a baseline declares dev, build or proc-macro crates, and only two corpus targets can change. Also checked R5's inference on caliptra-sw, and found a second defect (crates under-reported as development).
+- [X] T003 Copy spec 1973's `check.py` to `specs/1976-artifact-contents/measurements/check.py`. Adapt its masks to this feature's fields: cargo components' `scope`, C42, C62, C60, C61, and cargo relationship types. Include controls that must be reported: a changed non-cargo component, a changed version, and a removed component.
 
 ## Phase 2: Foundational
 
