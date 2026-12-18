@@ -12,7 +12,13 @@
 //!   `go.mod` and `go.sum`.
 //!
 //! Go reads sources from the real directories, so its output is unchanged
-//! (measured byte-identical, research R1). Every scratch is a subdirectory
+//! (measured byte-identical, research R1).
+//!
+//! Every child also gets `-buildvcs=false` (appended to `GOFLAGS`): with VCS
+//! stamping on, Go runs `git status`, which rewrites a racy `.git/index`
+//! (one whose files are as new as the index). The test-suite check found it
+//! on a freshly committed workspace (spec 1975, T011). Go applies a
+//! `GOFLAGS` entry only to commands that accept it. Every scratch is a subdirectory
 //! of one per-scan directory, `<temp>/waybill-scratch-<pid>-<nonce>/`,
 //! which [`ScratchRootGuard`] removes when the scan ends: a child a caller
 //! stopped waiting for may still be running, and its late write then lands
@@ -128,6 +134,7 @@ impl GoScratch {
     /// module-mode `-modfile=` is inserted after the subcommand words
     /// (`list`, or `mod <verb>`), so it is never read as a package.
     pub(crate) fn apply(&self, cmd: &mut Command, args: &[String]) {
+        add_goflag(cmd, "-buildvcs=false");
         let mut args = args.to_vec();
         match &self.mode {
             Mode::Workspace(go_work) => {
@@ -142,6 +149,18 @@ impl GoScratch {
         }
         cmd.args(args);
     }
+}
+
+/// Appends `flag` to the `GOFLAGS` the child gets: the value already set on
+/// `cmd` (the offline `-mod=mod`), else the inherited one.
+fn add_goflag(cmd: &mut Command, flag: &str) {
+    let set = cmd.get_envs().find(|(k, _)| *k == "GOFLAGS").map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()));
+    let current = match set {
+        Some(v) => v.unwrap_or_default(),
+        None => std::env::var("GOFLAGS").unwrap_or_default(),
+    };
+    let value = if current.trim().is_empty() { flag.to_string() } else { format!("{} {flag}", current.trim()) };
+    cmd.env("GOFLAGS", value);
 }
 
 enum WorkFile {
@@ -421,6 +440,20 @@ mod tests {
         s.apply(&mut cmd, &["list".into(), "all".into()]);
         let env: Vec<_> = cmd.get_envs().filter(|(k, _)| *k == "GOWORK").map(|(_, v)| v.unwrap().to_owned()).collect();
         assert_eq!(env, [copy.as_os_str().to_owned()]);
+    }
+
+    #[test]
+    fn buildvcs_is_off_and_goflags_already_set_are_kept() {
+        let goflags = |cmd: &Command| cmd.get_envs().find(|(k, _)| *k == "GOFLAGS").and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned());
+        let mut offline = Command::new("go");
+        offline.env("GOFLAGS", "-mod=mod");
+        GoScratch::nothing().apply(&mut offline, &["list".into(), "all".into()]);
+        assert_eq!(goflags(&offline).as_deref(), Some("-mod=mod -buildvcs=false"));
+        let mut plain = Command::new("go");
+        GoScratch::nothing().apply(&mut plain, &["mod".into(), "graph".into()]);
+        let inherited = std::env::var("GOFLAGS").unwrap_or_default();
+        let want = if inherited.trim().is_empty() { "-buildvcs=false".to_string() } else { format!("{} -buildvcs=false", inherited.trim()) };
+        assert_eq!(goflags(&plain), Some(want));
     }
 
     #[test]

@@ -137,6 +137,39 @@ impl ScanRootFingerprint {
     }
 }
 
+/// Spec 1975 (FR-007): the variable that turns on the test-suite check.
+/// `.cargo/config.toml` sets it for everything cargo runs; it is read
+/// only in debug builds.
+pub(crate) const CHECK_ENV: &str = "WAYBILL_CHECK_SCAN_ROOT_UNCHANGED";
+
+/// The test-suite check's first fingerprint, when the check is on: a debug
+/// build with [`CHECK_ENV`] set. A release build never reads the variable.
+pub(crate) fn debug_check_start(root: &Path) -> Option<ScanRootFingerprint> {
+    if cfg!(debug_assertions) && std::env::var_os(CHECK_ENV).is_some() {
+        Some(ScanRootFingerprint::take(root))
+    } else {
+        None
+    }
+}
+
+/// What changed under `root` since `before`, apart from `allowed`.
+pub(crate) fn debug_check_finish(before: Option<&ScanRootFingerprint>, root: &Path, allowed: &[RootChange]) -> Vec<RootChange> {
+    let Some(before) = before else {
+        return Vec::new();
+    };
+    before
+        .diff(&ScanRootFingerprint::take(root))
+        .into_iter()
+        .filter(|c| !allowed.iter().any(|a| a.path == c.path))
+        .collect()
+}
+
+/// The error line the check prints.
+pub(crate) fn describe(changes: &[RootChange]) -> String {
+    let list: Vec<String> = changes.iter().map(|c| format!("{} ({})", c.path, c.change.as_str())).collect();
+    format!("the scan changed files under the scan root: {}", list.join(", "))
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

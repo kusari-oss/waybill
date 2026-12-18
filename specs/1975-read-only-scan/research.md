@@ -44,6 +44,12 @@ The `go.work` is found as Go finds it: `GOWORK` if set (`off` means module mode,
 - Copying the whole module or workspace: unnecessary, because Go reads sources from the real directories.
 - `--no-go-mod-why` by default: it drops the classification.
 
+**Found by the test-suite check (T011): `.git/index`.**
+- **What happened:** on a freshly committed Go workspace, the classifier's `go` children rewrote `.git/index`. With VCS stamping on, Go runs `git status`, which refreshes a "racy" index, one whose files are as new as the index.
+- **Measured** with a debug test that turned off one piece at a time, each variant run twice with the same result: the index changes with the classifier on, and not with `WAYBILL_NO_GO_MOD_WHY=1` or with `-buildvcs=false`.
+- **Why R0 missed it:** R0's content probes hashed files, and racy-ness depends on timing, so they did not see it. The check compares length and modification time, and saw it.
+- **Decision:** every `go` child also gets `-buildvcs=false`, appended to `GOFLAGS`. Go applies a `GOFLAGS` entry only to commands that accept it. The classifier's output stays byte-identical: the suite's baselines and classifier lines are unchanged.
+
 ## R2. Keeping cargo's writes out of the tree
 
 **Decision:** `cargo metadata` runs with `--locked`. When it exits refusing to update the lock (exit 101; stderr "because --locked was passed"), the workspace takes the existing no-evidence path with a new reason, `NoEvidenceReason::LockfileStale`. That is recorded as C199 `waybill:cargo-activation-evidence` = `absent-lockfile-stale`. The scan runs `cargo metadata` only where a `Cargo.lock` exists (once per lockfile, online only), so a missing lock never reaches it.

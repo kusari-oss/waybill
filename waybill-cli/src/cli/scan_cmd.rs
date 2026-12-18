@@ -4126,6 +4126,9 @@ pub async fn execute(
     } else {
         scan_fs::ScanMode::Path
     };
+    // Spec 1975 (FR-007): the test-suite check's first fingerprint, before
+    // any plugin or reader runs (debug builds, `WAYBILL_CHECK_SCAN_ROOT_UNCHANGED`).
+    let tree_check = scan_fs::root_writes::debug_check_start(&root_path);
     // Spec 1959: each plugin runs once the scan root exists, in the order
     // named, before any cataloger. Its document joins as an imported one;
     // ids are unique across files and plugins.
@@ -4669,6 +4672,10 @@ pub async fn execute(
         ..
     } = state;
     cataloger_failures.extend(recorded);
+    // Spec 1975 (FR-007): every subprocess and reader has run; nothing after
+    // this point but the scan's own outputs writes, so they need no
+    // exemption.
+    let tree_changes = scan_fs::root_writes::debug_check_finish(tree_check.as_ref(), &root_path, &[]);
     // Spec 1957: the cataloger documents, before any SBOM is written, so a
     // failure to write one leaves no SBOM behind.
     if let (Some(dir), Some(sink)) = (&args.dump_catalogers, &dump_sink) {
@@ -5212,7 +5219,7 @@ pub async fn execute(
                 });
                 println!("{}", serde_json::to_string_pretty(&summary)?);
             }
-            return Ok(exit_status);
+            return Ok(scan_root_status(exit_status, &tree_changes));
         }
         // else: zero-boundary fallback — fall through to normal emit.
     }
@@ -5646,7 +5653,22 @@ pub async fn execute(
         relationships = relationships.len(),
         "SBOM written"
     );
-    Ok(exit_status)
+    Ok(scan_root_status(exit_status, &tree_changes))
+}
+
+/// `sbom scan` changed files under its scan root, found by the test-suite
+/// check (spec 1975, FR-007; debug builds only).
+pub(crate) const EXIT_SCAN_ROOT_CHANGED: u8 = 4;
+
+/// The exit status once the test-suite check has compared the scan root:
+/// `exit_status` when nothing changed, else [`EXIT_SCAN_ROOT_CHANGED`] with
+/// the files named on stderr. The outputs are written either way.
+fn scan_root_status(exit_status: u8, changes: &[scan_fs::root_writes::RootChange]) -> u8 {
+    if changes.is_empty() {
+        return exit_status;
+    }
+    eprintln!("error: {}", scan_fs::root_writes::describe(changes));
+    EXIT_SCAN_ROOT_CHANGED
 }
 
 /// `sbom scan` wrote its documents.

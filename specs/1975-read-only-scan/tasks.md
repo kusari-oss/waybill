@@ -82,11 +82,11 @@
 
 **Goal**: FR-007. **Independent test**: a fake `go` that writes into its working directory makes a scan fail, naming the file.
 
-- [ ] T010 [US3] `waybill-cli/src/cli/scan_cmd.rs` and `.cargo/config.toml`:
+- [X] T010 [US3] `waybill-cli/src/cli/scan_cmd.rs` and `.cargo/config.toml`:
   - **Debug builds only** (`#[cfg(debug_assertions)]`): with `WAYBILL_CHECK_SCAN_ROOT_UNCHANGED` set, `sbom scan` takes a `ScanRootFingerprint` before the first reader and plugin, and again after every output is written.
   - **The comparison:** exclude the output paths (`--output`, the `--dump-catalogers` directory) and the files C337 records (US4). On any other difference, print `error: the scan changed files under the scan root: <path> (<change>), …` and exit 4 (`EXIT_SCAN_ROOT_CHANGED`), after the outputs are written.
   - **Enable it:** add `WAYBILL_CHECK_SCAN_ROOT_UNCHANGED = "1"` to `.cargo/config.toml` `[env]`, with a comment naming this spec.
-- [ ] T011 [US3] In `read_only_scan.rs`:
+- [X] T011 [US3] In `read_only_scan.rs`:
   - **Control:** a fake `go` on `PATH` that writes `marker` into its working directory, then fails. A default scan of `go-workspace` exits 4 and names `marker`.
   - **The check's exclusions:** an `--output` inside the scan root does not trip the check.
   - **Absence:** a scan with the variable removed (`env_remove`) and the same fake `go` exits 0, so the check is what fails the control.

@@ -905,8 +905,9 @@ fn build_go_command(
 ) -> Command {
     let mut cmd = Command::new("go");
     cmd.current_dir(cwd);
-    scratch.apply(&mut cmd, args);
+    // The offline env first: the scratch appends to its `GOFLAGS`.
     apply_offline_env(&mut cmd, offline, workspace_mode);
+    scratch.apply(&mut cmd, args);
     // #1154. Applied to every `go` child, not only the preflight:
     // `go mod why` chunks run in the same cgroup over the same module
     // graph, so an unbounded chunk can be the process the kernel

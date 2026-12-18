@@ -538,3 +538,77 @@ fn us2_a_stale_cargo_lock_is_not_rewritten() {
     let opt = cdx_components(run.cdx()).into_iter().find(|c| c["name"] == "waybill-fixture-opt").unwrap_or_else(|| panic!("no optional component: {:?}", cdx_components(run.cdx()).iter().map(|c| (c["purl"].as_str(), c["scope"].as_str())).collect::<Vec<_>>()));
     assert_eq!(props(opt).get("waybill:cargo-activation-evidence").copied(), Some("absent-lockfile-stale"));
 }
+
+// ---------------------------------------------------------------------
+// User Story 3: the test suite catches a scan that writes
+// ---------------------------------------------------------------------
+
+const CHECK_ENV: &str = "WAYBILL_CHECK_SCAN_ROOT_UNCHANGED";
+
+/// A fake `go` on `PATH`: `go version` answers; every other call writes
+/// `marker` into its working directory and fails.
+fn writing_fake_go() -> (tempfile::TempDir, String) {
+    let fake = tempfile::tempdir().unwrap();
+    std::fs::write(
+        fake.path().join("go"),
+        "#!/bin/sh\nif [ \"$1\" = version ]; then echo 'go version go1.27.3 waybill-fixture'; exit 0; fi\necho x > marker\nexit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(fake.path().join("go"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let path = format!("{}:{}", fake.path().display(), std::env::var("PATH").unwrap_or_default());
+    (fake, path)
+}
+
+/// FR-007's control: a subprocess that writes into the tree makes the scan
+/// fail, naming the file, while the outputs are still written.
+#[test]
+fn us3_a_scan_that_writes_fails_naming_the_file() {
+    let (_fake, path) = writing_fake_go();
+    let Some(run) = run_case_with("go-workspace-online", |_| {}, |cmd| {
+        cmd.env("PATH", &path).env(CHECK_ENV, "1");
+    }) else {
+        return;
+    };
+    assert_eq!(run.status, 4, "{}", run.stderr);
+    // The fake ran in the member (`go mod graph`) and in the workspace
+    // root (the classifier's preflight).
+    assert!(run.stderr.contains("error: the scan changed files under the scan root: a/marker (created), marker (created)"), "{}", run.stderr);
+    assert_eq!(run.docs.len(), 3, "the outputs are written either way");
+}
+
+/// Without the variable, the same write goes unreported: the check is
+/// what fails the control.
+#[test]
+fn us3_without_the_variable_the_write_is_not_checked() {
+    let (_fake, path) = writing_fake_go();
+    let Some(run) = run_case_with("go-workspace-online", |_| {}, |cmd| {
+        cmd.env("PATH", &path).env_remove(CHECK_ENV);
+    }) else {
+        return;
+    };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    assert!(run.changes.iter().any(|c| c.ends_with("marker (created)")), "the fake go did write: {:?}", run.changes);
+}
+
+/// The scan's own outputs are written after the check's second fingerprint,
+/// so an output inside the scan root does not trip it.
+#[test]
+fn us3_an_output_inside_the_scan_root_is_not_a_write() {
+    let Some(run) = run_case_with("go-module-online", |_| {}, |cmd| {
+        cmd.env(CHECK_ENV, "1");
+    }) else {
+        return;
+    };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    let Some(dumped) = run_case_with("go-module-online", |_| {}, |cmd| {
+        // `--dump-catalogers` into a directory inside the scan root.
+        let root = cmd.get_args().skip_while(|a| *a != "--path").nth(1).unwrap().to_owned();
+        cmd.env(CHECK_ENV, "1").arg("--dump-catalogers").arg(Path::new(&root).join("waybill-fixture-dump"));
+    }) else {
+        return;
+    };
+    assert_eq!(dumped.status, 0, "{}", dumped.stderr);
+    assert!(dumped.changes.iter().any(|c| c.starts_with("tree/waybill-fixture-dump")), "the dump was written inside the root: {:?}", dumped.changes);
+}
+
+

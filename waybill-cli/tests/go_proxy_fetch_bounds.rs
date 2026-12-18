@@ -77,6 +77,9 @@ fn scan(root: &Path, goproxy: &str, extra_env: &[(&str, &str)], extra_args: &[&s
     let p = |f: &str| out.path().join(f);
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_waybill"));
     cmd.env_clear()
+        // Spec 1975: the test-suite check; `env_clear` drops what
+        // `.cargo/config.toml` set.
+        .env("WAYBILL_CHECK_SCAN_ROOT_UNCHANGED", "1")
         .env("PATH", empty_path.path())
         .env("HOME", home.path())
         .env("GOMODCACHE", &modcache)
