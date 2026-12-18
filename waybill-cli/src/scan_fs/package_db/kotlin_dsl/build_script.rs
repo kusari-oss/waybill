@@ -33,6 +33,9 @@ pub(super) struct KotlinDslEntry {
     pub(super) config: String,
     pub(super) raw: KotlinDepRaw,
     pub(super) source_set: Option<String>,
+    /// Spec 1978 (#2036): the variable an emptied version named, when no
+    /// literal defines it ([`resolve_variables`]).
+    pub(super) unresolved_version: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -44,7 +47,9 @@ pub(super) enum KotlinDepRaw {
 
 static GAV_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#"(?m)^\s*(?P<config>implementation|api|testImplementation|androidTestImplementation|debugImplementation|releaseImplementation|kapt|annotationProcessor|ksp|runtimeOnly|compileOnly|testRuntimeOnly|testCompileOnly)\s*\(\s*"(?P<gav>[^"]+)"\s*\)"#,
+        // Spec 1978: a `${…}` inside the string may hold quotes
+        // (`${property("x")}`); before, the string ended at the first.
+        r#"(?m)^\s*(?P<config>implementation|api|testImplementation|androidTestImplementation|debugImplementation|releaseImplementation|kapt|annotationProcessor|ksp|runtimeOnly|compileOnly|testRuntimeOnly|testCompileOnly)\s*\(\s*"(?P<gav>(?:\$\{[^}]*\}|[^"])+)"\s*\)"#,
     )
     .expect("GAV regex compiles")
 });
@@ -101,6 +106,7 @@ pub(super) fn extract_deps(content: &str) -> Vec<KotlinDslEntry> {
                         config: config.as_str().to_string(),
                         raw,
                         source_set: active_source_set.clone(),
+                        unresolved_version: None,
                     });
                 }
             }
@@ -112,6 +118,7 @@ pub(super) fn extract_deps(content: &str) -> Vec<KotlinDslEntry> {
                         alias: alias.as_str().to_string(),
                     },
                     source_set: active_source_set.clone(),
+                    unresolved_version: None,
                 });
             }
         } else if let Some(c) = NAMED_ARGS_RE.captures(line) {
@@ -129,6 +136,7 @@ pub(super) fn extract_deps(content: &str) -> Vec<KotlinDslEntry> {
                         version: version.as_str().to_string(),
                     },
                     source_set: active_source_set.clone(),
+                    unresolved_version: None,
                 });
             }
         }
@@ -179,6 +187,59 @@ fn parse_gav_string(s: &str) -> Option<KotlinDepRaw> {
         }),
         _ => None,
     }
+}
+
+/// Spec 1978 (#2036): resolve each declaration's variable references in
+/// `scope` (`gradle::variables`). An unresolved version empties it and is
+/// named on the entry; an unresolved group or name drops the declaration
+/// into `unnamed` (C341), since no identity can be named.
+pub(super) fn resolve_variables(
+    entries: Vec<KotlinDslEntry>,
+    scope: &crate::scan_fs::package_db::gradle::variables::Scope,
+    file_rel: &str,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+) -> Vec<KotlinDslEntry> {
+    let mut out = Vec::with_capacity(entries.len());
+    for mut entry in entries {
+        let names = match &entry.raw {
+            KotlinDepRaw::Gav { group, name, .. } | KotlinDepRaw::PartialGav { group, name } => Some((group.clone(), name.clone())),
+            KotlinDepRaw::CatalogAlias { .. } => None,
+        };
+        if let Some((group, name)) = names {
+            let (Ok(g), Ok(n)) = (scope.expand(&group), scope.expand(&name)) else {
+                let declaration = match &entry.raw {
+                    KotlinDepRaw::Gav { group, name, version } => format!("{group}:{name}:{version}"),
+                    _ => format!("{group}:{name}"),
+                };
+                unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    file: file_rel.to_string(),
+                    declaration,
+                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleVariableUnresolved,
+                });
+                continue;
+            };
+            match &mut entry.raw {
+                KotlinDepRaw::Gav { group, name, version } => {
+                    *group = g;
+                    *name = n;
+                    match scope.expand(version) {
+                        Ok(v) => *version = v,
+                        Err(var) => {
+                            version.clear();
+                            entry.unresolved_version = Some(var);
+                        }
+                    }
+                }
+                KotlinDepRaw::PartialGav { group, name } => {
+                    *group = g;
+                    *name = n;
+                }
+                KotlinDepRaw::CatalogAlias { .. } => {}
+            }
+        }
+        out.push(entry);
+    }
+    out
 }
 
 /// Project Kotlin dep configuration → waybill lifecycle scope per
@@ -266,12 +327,11 @@ pub(super) fn resolve_and_emit(
         // Milestone 236 (C151): buildscript-classpath declarations
         // always emit design-tier (see sbom_tier below); tag every
         // component with the Kotlin DSL buildscript reason string.
-        extra_annotations.insert(
-            "waybill:unresolved-reason".to_string(),
-            JsonValue::String(
-                "Kotlin DSL buildscript declaration; --include-declared-deps enables emission".to_string(),
-            ),
-        );
+        let reason = match &entry.unresolved_version {
+            Some(var) => format!("Gradle variable {var} has no literal definition"),
+            None => "Kotlin DSL buildscript declaration; --include-declared-deps enables emission".to_string(),
+        };
+        extra_annotations.insert("waybill:unresolved-reason".to_string(), JsonValue::String(reason));
         // Record the source-set hit BEFORE pushing the entry; the
         // tracker's finalize() runs later and stamps the merged array
         // onto every duplicate.
@@ -323,13 +383,9 @@ struct ResolvedDep {
 }
 
 fn build_maven_purl(group: &str, name: &str, version: &str) -> Option<Purl> {
-    Purl::new(&format!(
-        "pkg:maven/{}/{}@{}",
-        encode_purl_segment(group),
-        encode_purl_segment(name),
-        encode_purl_segment(version),
-    ))
-    .ok()
+    // Spec 1978: an unresolved version is no version (no `@`).
+    let version = if version.is_empty() { String::new() } else { format!("@{}", encode_purl_segment(version)) };
+    Purl::new(&format!("pkg:maven/{}/{}{version}", encode_purl_segment(group), encode_purl_segment(name))).ok()
 }
 
 #[cfg(test)]

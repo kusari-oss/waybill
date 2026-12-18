@@ -879,9 +879,9 @@ pub async fn enrich_components(
         // Spec 1971 (#2013): a cargo crate whose recorded source is not
         // crates.io is never looked up by name, in either pass: the answer
         // would be about whatever crates.io publishes under that name.
-        if c.purl.ecosystem() == "cargo"
-            && !crate::scan_fs::package_db::cargo::from_crates_io(&c.purl, c.source_type.as_deref())
-        {
+        // Spec 1978 (R5): the same for npm, pypi and pub artifacts a reader
+        // records as coming from git, a path, a workspace or a URL.
+        if !crate::scan_fs::registry::may_claim_registry(&c.purl, c.source_type.as_deref()) {
             if !source.offline {
                 deps_dev_outcome::record(c, Some(Outcome::SourceNotIndexed));
             }
@@ -1996,6 +1996,38 @@ mod persistence_tests {
             !cs[0].extra_annotations.contains_key(super::super::deps_dev_outcome::OUTCOME_ANNOTATION),
             "no C191 offline"
         );
+    }
+
+    /// Spec 1978 (R5): an npm or pypi artifact a reader records as coming
+    /// from git or a URL takes nothing cached under its name; a registry
+    /// artifact of the same name does.
+    #[tokio::test]
+    async fn s1978_a_cached_answer_is_not_applied_to_a_non_registry_artifact() {
+        let server = MockServer::start().await;
+        let dir = tempfile::tempdir().unwrap();
+        let client = DepsDevClient::new(std::time::Duration::from_secs(5)).with_base_url(format!("{}/v3", server.uri()));
+        let mut source = DepsDevSource::new(client, true);
+        source.disk = super::super::deps_dev_disk_cache::DepsDevDiskCache::at(dir.path().to_path_buf());
+        let answer = Some(VersionInfo { licenses: vec!["MIT".into()], links: vec![] });
+        for eco in ["npm", "pypi"] {
+            source.disk.put(&EnrichmentKey::from_purl_parts(eco, None, "waybill-fixture-x", "1.0.0").unwrap(), &answer, 3600);
+        }
+        let mut cs = vec![
+            super::tests::make_component("pkg:npm/waybill-fixture-x@1.0.0?vcs_url=git%2Bhttps%3A%2F%2Fexample.invalid%2Fx.git%40abc"),
+            super::tests::make_component("pkg:pypi/waybill-fixture-x@1.0.0?download_url=https%3A%2F%2Fexample.invalid%2Fx-1.0.0.tar.gz"),
+            super::tests::make_component("pkg:npm/waybill-fixture-x@1.0.0"),
+            super::tests::make_component("pkg:pypi/waybill-fixture-x@1.0.0"),
+        ];
+        let mut sourced = super::tests::make_component("pkg:pypi/waybill-fixture-x@1.0.0");
+        sourced.source_type = Some("git".into());
+        cs.push(sourced);
+        enrich_components(&source, &mut cs, EnrichmentPass::Initial).await;
+        for i in [0, 1, 4] {
+            assert!(cs[i].licenses.is_empty(), "{}: a non-registry artifact takes nothing", cs[i].purl.as_str());
+        }
+        for i in [2, 3] {
+            assert!(!cs[i].licenses.is_empty(), "control: {} is served", cs[i].purl.as_str());
+        }
     }
 
     async fn source(server: &MockServer, disk_root: &std::path::Path) -> DepsDevSource {

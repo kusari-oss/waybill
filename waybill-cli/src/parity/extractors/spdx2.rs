@@ -870,6 +870,8 @@ spdx23_anno!(c337_spdx23, "waybill:scan-root-writes", document);
 spdx23_anno!(c338_spdx23, "waybill:cargo-build-configurations", document);
 spdx23_anno!(c339_spdx23, "waybill:source-checkout", document);
 spdx23_anno!(c340_spdx23, "waybill:host-cache-facts", component);
+spdx23_anno!(c341_spdx23, "waybill:unnamed-declarations", document);
+spdx23_anno!(c342_spdx23, "waybill:template-manifests", document);
 spdx23_anno!(c327_spdx23, "waybill:imported-relationships", document);
 spdx23_anno!(c328_spdx23, "waybill:imported-relationships-dropped", document);
 spdx23_anno!(c331_spdx23, "waybill:crypto-coverage", document);

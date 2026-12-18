@@ -497,6 +497,7 @@ pub fn resolve_via_cache(
         edges,
         tier: GradleResolutionTier::Cache,
         fallback_history: Vec::new(),
+        unnamed: Vec::new(),
     })
 }
 

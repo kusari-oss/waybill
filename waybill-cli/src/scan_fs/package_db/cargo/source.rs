@@ -104,8 +104,14 @@ fn qualifier_pair(key: &str, value: &str) -> String {
 
 /// Whether a component is a crates.io crate, so may carry crates.io's facts: a
 /// `pkg:cargo` URL with no qualifier, from no git, path or workspace source.
+/// Spec 1978: the qualifier and source checks are the shared registry gate's,
+/// plus "no qualifier at all", which spec 1971's alternate-registry crates rely
+/// on (`?repository_url=` is one of the gate's qualifiers; a crate with any
+/// other qualifier is not a plain crates.io crate either).
 pub(crate) fn from_crates_io(purl: &Purl, source_type: Option<&str>) -> bool {
-    purl.ecosystem() == "cargo" && !purl.has_qualifiers() && !matches!(source_type, Some("workspace" | "path" | "git"))
+    purl.ecosystem() == "cargo"
+        && !purl.has_qualifiers()
+        && crate::scan_fs::registry::from_public_registry(purl, source_type)
 }
 
 #[cfg(test)]

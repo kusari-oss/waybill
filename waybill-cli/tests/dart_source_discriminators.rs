@@ -178,7 +178,8 @@ fn git_source_emits_resolved_sha_plus_vcs_url() {
     write_mixed_fixture(tmp.path());
 
     let doc = run_scan(tmp.path());
-    let expected = "pkg:pub/window_size@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://github.com/google/flutter-desktop-embedding.git#plugins/window_size";
+    // Spec 1978 (FR-011a): the lock's version, the commit in `vcs_url`.
+    let expected = "pkg:pub/window_size@0.1.0?vcs_url=git+https://github.com/google/flutter-desktop-embedding.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/window_size";
     let window = component_with_purl(&doc, expected)
         .unwrap_or_else(|| panic!("git-source PURL {expected} not found"));
     assert_eq!(

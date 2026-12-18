@@ -622,6 +622,9 @@ fn finalize(
         );
     }
 
+    // Spec 1978 (FR-014): a local dependency named as a project the scan
+    // reads is that project; dependents reach its main module by name.
+    source::drop_local_duplicates(&mut entries);
     NpmRead { entries, skipped_v1 }
 }
 
@@ -1208,6 +1211,7 @@ mod jsonc;
 mod package_lock;
 mod peer_optional;
 mod pnpm_lock;
+mod source;
 mod walk;
 mod yarn_lock;
 

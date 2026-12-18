@@ -13,15 +13,17 @@
 //! - **hosted**: `pkg:pub/<name>@<version>[?repository_url=<url>]`
 //!   (qualifier omitted when `description.url` is `https://pub.dev` or
 //!   the legacy `https://pub.dartlang.org`).
-//! - **git**:    `pkg:pub/<name>@<resolved-sha>?vcs_url=git+<url>[#<subpath>]`
+//! - **git**:    `pkg:pub/<name>@<lock version>?vcs_url=git+<url>@<resolved-sha>[#<subpath>]`
 //!   (`git+` scheme prefix per purl-spec git-source convention;
 //!   `description.path` surfaces as the `#<subpath>` fragment when
-//!   non-trivial).
+//!   non-trivial). Spec 1978: the commit is in `vcs_url`, not the
+//!   version, which is the lock's (a commit is no release).
 //! - **path**:   `pkg:generic/<name>@<version>` placeholder + the
 //!   `waybill:source-type = "pub-path"` annotation (path-deps have no
 //!   purl-spec-addressable identity per R1).
-//! - **sdk**:    `pkg:pub/<sdk-name>@0.0.0` (the literal `0.0.0` is
-//!   the purl-spec canonical example for SDK pseudo-deps).
+//! - **sdk**:    `pkg:pub/<sdk-name>@<lock version>`. Spec 1978 (#2045):
+//!   the lock's version, which is `0.0.0` for `flutter` but not for
+//!   `_macros` or `sky_engine`; `0.0.0` only when the lock records none.
 //!
 //! `waybill:source-type` values use the `pub-` prefix to avoid
 //! collision with cargo's existing C1-row values (`git`/`path`/
@@ -745,24 +747,27 @@ fn build_purl_for_lockfile_entry(
                 .filter(|p| !p.is_empty() && *p != ".")
                 .map(|p| format!("#{p}"))
                 .unwrap_or_default();
+            // Spec 1978 (FR-011a): the lock's version, the commit in
+            // `vcs_url` (the rule clarify Q1 and Q2 set for pip and npm).
+            let version = sanitize_purl_version(&entry.version);
+            let at = if version.is_empty() { String::new() } else { format!("@{version}") };
             format!(
-                "pkg:pub/{name}@{resolved_ref}?vcs_url=git+{url}{subpath}",
+                "pkg:pub/{name}{at}?vcs_url=git+{url}@{resolved_ref}{subpath}",
                 url = minimal_qualifier_encode(&url),
             )
         }
         ("path", LockfileDescription::Map(_)) => {
             format!("pkg:generic/{name}@{version}", version = sanitize_purl_version(&entry.version))
         }
-        ("sdk", LockfileDescription::Sdk(_sdk_family)) => {
-            // Per FR-011 + purl-spec canonical example: literal @0.0.0
-            // (never derived from entry.version, though entry.version
-            // is itself "0.0.0" per pub convention).
-            format!("pkg:pub/{name}@0.0.0")
-        }
-        ("sdk", LockfileDescription::Map(_)) => {
-            // Tolerant: some lockfile generators may emit sdk source
-            // with a map-shaped description. Still emit per FR-011.
-            format!("pkg:pub/{name}@0.0.0")
+        ("sdk", LockfileDescription::Sdk(_)) | ("sdk", LockfileDescription::Map(_)) => {
+            // Spec 1978 (#2045): the version the lock records. It is
+            // `0.0.0` for `flutter`, `flutter_test` and the like, and a
+            // real version for `_macros` (0.3.2) and `sky_engine`
+            // (0.0.99), whose purls used to say `0.0.0` beside it.
+            // (Some generators write the description as a map.)
+            let version = sanitize_purl_version(&entry.version);
+            let version = if version.is_empty() { "0.0.0".to_string() } else { version };
+            format!("pkg:pub/{name}@{version}")
         }
         (other, _) => {
             return Err(format!(
@@ -899,7 +904,7 @@ mod tests {
         assert_eq!(
             p.as_str(),
             format!(
-                "pkg:pub/window_size@{resolved}?vcs_url=git+https://github.com/google/flutter-desktop-embedding.git#plugins/window_size"
+                "pkg:pub/window_size@0.0.0?vcs_url=git+https://github.com/google/flutter-desktop-embedding.git@{resolved}#plugins/window_size"
             )
         );
     }

@@ -73,6 +73,8 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "installed-lib-records",
     "licence-files",
     "licence-files-root",
+    "rejected-templates",
+    "unnamed-declarations",
     "maven-scan-target-coord",
     "nix-closure-read",
     "opkg-scan-ambiguity",
@@ -199,6 +201,8 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC,
     &crate::scan_fs::package_db::go_crypto::COVERAGE_DOC,
     &crate::scan_fs::binary::identity::record::CORPUS_DOC,
+    &crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC,
+    &crate::scan_fs::package_db::identity_records::TEMPLATE_MANIFESTS_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.
@@ -761,6 +765,8 @@ mod tests {
             crate::scan_fs::package_db::licence_files::ROOT_FILES.id,
             crate::scan_fs::package_db::git_submodule::TRACKED.id,
             crate::scan_fs::package_db::brew::LICENCE_COUNTS.id,
+            crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS.id,
+            crate::scan_fs::package_db::name_validation::REJECTED_TEMPLATES.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

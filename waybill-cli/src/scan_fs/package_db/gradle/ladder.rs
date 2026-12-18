@@ -43,6 +43,8 @@ pub struct GradleResolvedGraph {
     pub edges: Vec<GradleEdge>,
     pub tier: GradleResolutionTier,
     pub fallback_history: Vec<(GradleResolutionTier, GradleFallbackReason)>,
+    /// Spec 1978: declarations no rule could name (C341).
+    pub unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
 }
 
 /// A single dependency edge: `source dependsOn target`.
@@ -167,6 +169,9 @@ pub struct GradleLadderConfig {
     /// that `--offline` promised would not happen. Gradle has its own
     /// `--offline`; passing it through is all this needs.
     pub offline: bool,
+    /// Spec 1978: the scan root, the bound for the static tier's variable
+    /// lookup (it never reads above it).
+    pub scan_root: std::path::PathBuf,
 }
 
 impl GradleLadderConfig {
@@ -181,6 +186,8 @@ impl GradleLadderConfig {
             gradle_timeout_secs: 300,
             gradle_extra_configurations: Vec::new(),
             offline: false,
+            // No root: the static tier reads the project's own files only.
+            scan_root: std::path::PathBuf::new(),
         }
     }
 }
@@ -277,7 +284,7 @@ pub fn resolve(
     }
 
     // US3 static parser (m235 Phase 5).
-    match try_static(project_dir) {
+    match try_static(project_dir, &config.scan_root) {
         Ok(mut graph) => {
             graph.fallback_history = history;
             return graph;
@@ -290,6 +297,7 @@ pub fn resolve(
         edges: Vec::new(),
         tier: GradleResolutionTier::LockfileOnly,
         fallback_history: history,
+        unnamed: Vec::new(),
     }
 }
 
@@ -300,8 +308,9 @@ pub fn resolve(
 /// tree (ladder degrades to lockfile-only).
 pub(super) fn try_static(
     project_dir: &Path,
+    scan_root: &Path,
 ) -> Result<GradleResolvedGraph, GradleFallbackReason> {
-    match static_parser::resolve_via_static_parse(project_dir) {
+    match static_parser::resolve_via_static_parse_in(project_dir, scan_root) {
         Ok(graph) => Ok(graph),
         Err(err) => {
             let reason = match err {

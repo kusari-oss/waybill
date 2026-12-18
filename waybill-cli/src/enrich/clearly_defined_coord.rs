@@ -80,6 +80,11 @@ pub fn cd_coord_for(component: &ResolvedComponent) -> Option<CdCoord> {
     if component.name.is_empty() || component.version.is_empty() {
         return None;
     }
+    // Spec 1971 (#2013), spec 1978 (R5): a coordinate names the registry
+    // (crates.io, npmjs, PyPI), so only an artifact that came from it has one.
+    if !crate::scan_fs::registry::may_claim_registry(&component.purl, component.source_type.as_deref()) {
+        return None;
+    }
     let ecosystem = component.purl.ecosystem();
     let namespace = component.purl.namespace();
     match ecosystem {
@@ -90,9 +95,6 @@ pub fn cd_coord_for(component: &ResolvedComponent) -> Option<CdCoord> {
             name: component.name.clone(),
             revision: component.version.clone(),
         }),
-        // Spec 1971 (#2013): the coordinate names crates.io, so only a
-        // crates.io crate has one.
-        "cargo" if !crate::scan_fs::package_db::cargo::from_crates_io(&component.purl, component.source_type.as_deref()) => None,
         "cargo" => Some(CdCoord {
             cd_type: "crate".to_string(),
             provider: "cratesio".to_string(),

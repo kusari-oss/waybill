@@ -4,7 +4,7 @@ use std::path::Path;
 
 
 use super::super::PackageDbEntry;
-use super::{build_npm_purl, NpmIntegrity};
+use super::NpmIntegrity;
 
 pub(super) fn read_package_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<PackageDbEntry>> {
     let path = rootfs.join("package-lock.json");
@@ -138,9 +138,19 @@ pub(crate) fn parse_package_lock(
             continue;
         }
 
-        let Some(purl) = build_npm_purl(&name, &version) else {
+        // Spec 1978 (#2037): `resolved` says where the entry came from; a
+        // git or archive source is not named as a registry package.
+        let source = tbl
+            .get("resolved")
+            .and_then(|v| v.as_str())
+            .map(super::source::classify)
+            .unwrap_or(super::source::Source::Registry);
+        let Some(named) = super::source::name_entry(&name, &version, &source, source_path) else {
             continue;
         };
+        let purl = named.purl;
+        let entry_source_type = named.source_type.map(str::to_string);
+        let version = named.version;
 
         let hashes = tbl
             .get("integrity")
@@ -349,7 +359,7 @@ pub(crate) fn parse_package_lock(
                 .collect(),
             lifecycle_scope,
             requirement_ranges: Vec::new(),
-            source_type: None,
+            source_type: entry_source_type,
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,
