@@ -689,4 +689,40 @@ mod us4 {
     }
 }
 
-mod us5 {}
+mod us5 {
+    //! #2045: a Dart SDK or git package carries its locked version. SDK
+    //! package names are the ones the ecosystem reserves.
+    use super::*;
+
+    const SHA: &str = "eb39649a76b87e8451baf75d10ce82ca3a3d5601";
+
+    #[test]
+    fn us5_sdk_and_git_packages_carry_the_locks_version() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "pubspec.yaml", "name: waybill_fixture_app\nversion: 1.0.0\nenvironment:\n  sdk: \">=3.0.0 <4.0.0\"\ndependencies:\n  flutter:\n    sdk: flutter\n");
+        write(
+            r,
+            "pubspec.lock",
+            &format!(
+                "packages:\n  _macros:\n    dependency: transitive\n    description: dart\n    source: sdk\n    version: \"0.3.2\"\n  flutter:\n    dependency: \"direct main\"\n    description: flutter\n    source: sdk\n    version: \"0.0.0\"\n  sky_engine:\n    dependency: transitive\n    description: flutter\n    source: sdk\n    version: \"0.0.99\"\n  waybill_fixture_lib:\n    dependency: \"direct main\"\n    description:\n      path: \"plugins/waybill_fixture_lib\"\n      ref: master\n      resolved-ref: \"{SHA}\"\n      url: \"https://git.example.invalid/org/waybill-fixture-lib.git\"\n    source: git\n    version: \"0.1.0\"\nsdks:\n  dart: \">=3.5.0 <4.0.0\"\n"
+            ),
+        );
+        let d = scan(r);
+        for purl in ["pkg:pub/_macros@0.3.2", "pkg:pub/sky_engine@0.0.99", "pkg:pub/flutter@0.0.0"] {
+            assert_in_all(&d, purl);
+        }
+        let git = component(&d.cdx, "pkg:pub/waybill_fixture_lib");
+        let purl = git["purl"].as_str().unwrap();
+        assert!(purl.starts_with("pkg:pub/waybill_fixture_lib@0.1.0?vcs_url="), "{purl}");
+        assert!(purl.contains(&format!("waybill-fixture-lib.git@{SHA}")) || purl.contains(&format!("waybill-fixture-lib.git%40{SHA}")), "{purl}");
+        assert_eq!(git["version"], "0.1.0");
+        for c in cdx_components(&d.cdx) {
+            if c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:pub/")) {
+                let p = c["purl"].as_str().unwrap();
+                let pv = p.split('@').nth(1).map(|v| v.split(['?', '#']).next().unwrap_or(v)).unwrap_or_default();
+                assert_eq!(pv, c["version"].as_str().unwrap_or_default(), "purl and version agree: {p}");
+            }
+        }
+    }
+}

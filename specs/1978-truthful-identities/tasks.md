@@ -209,13 +209,13 @@
 
 ### Tests for User Story 5 (write first; they fail before T035)
 
-- [ ] T034 [P] [US5] In `truthful_identities.rs` module `us5`:
+- [X] T034 [P] [US5] In `truthful_identities.rs` module `us5`:
   - `_macros@0.3.2` and `sky_engine@0.0.99` in all three formats; `flutter@0.0.0` unchanged;
   - a git entry `pkg:pub/waybill_fixture_lib@0.1.0?vcs_url=git+…@<ref>#<path>`.
 
 ### Implementation for User Story 5
 
-- [ ] T035 [US5] In `waybill-cli/src/scan_fs/package_db/dart.rs`:
+- [X] T035 [US5] In `waybill-cli/src/scan_fs/package_db/dart.rs`:
   - SDK: the purl version comes from `entry.version` (both `LockfileDescription` shapes);
   - git: `pkg:pub/<name>@<lock version>?vcs_url=git+<url>@<resolved-ref>` with its subpath, through `Purl::from_parts`.
 
