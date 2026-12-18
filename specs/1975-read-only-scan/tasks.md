@@ -53,12 +53,12 @@
   - **Module mode:** copy `go.mod`, and `go.sum` when present. Expose `apply(&mut Command, subcommand_len)`: it sets `GOWORK`, or inserts `-modfile=<dir>/go.mod` after the subcommand words.
   - **Where scratch lives:** every scratch is a subdirectory of one per-scan directory, `<temp>/waybill-scratch-<pid>-<nonce>/`, created on first use. Expose `ScratchRootGuard`, which removes that directory when dropped; `scan_cmd::execute` holds one for the whole scan (plan, "Lifetime").
   - **Unit tests:** block and single-line `use`; a quoted path; a comment; a module-path `replace` left alone; `GOWORK=off`; `GOWORK=<path>`; the upward search stopping at the first `go.work`; a child's subdirectory removed on drop; the per-scan directory removed by the guard while a subdirectory is still held.
-- [ ] T006 [US1] Use it at every `go` call site:
+- [X] T006 [US1] Use it at every `go` call site:
   - `golang/mod_why.rs::build_go_command` (the preflight and `go mod why`), holding the scratch until the child exits. A failure to prepare is the new `SkipReason::ScratchUnavailable` (`scratch-unavailable`), with a unit test.
   - `golang/go_mod_graph.rs` (`go mod graph`): a failure to prepare falls through the resolver ladder, as a missing `go` does.
   - `golang/warm_cache.rs` (`go mod download`): a failure to prepare is a failure class.
   - `git grep -n 'Command::new("go")' -- waybill-cli/src` lists no production call site without a scratch.
-- [ ] T007 [US1] In `read_only_scan.rs`, assert for `go-workspace` (online, offline), `go-module-offline`, `go-above-root` and `go-gowork-off`:
+- [X] T007 [US1] In `read_only_scan.rs`, assert for `go-workspace` (online, offline), `go-module-offline`, `go-above-root` and `go-gowork-off`:
   - the tree record is empty;
   - the documents equal the base baselines;
   - the classifier summary line (analyzed, prod, test, not_needed, skipped) equals the base log's;

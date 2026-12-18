@@ -67,7 +67,7 @@ impl CacheWarmingMode {
 
 /// Closed enum of per-workspace warming failure classes (FR-007).
 ///
-/// The six variants are exhaustive; adding a new class is a
+/// The seven variants are exhaustive (spec 1975 added `ScratchUnavailable`); adding a new class is a
 /// breaking change to the wire contract and requires a follow-up
 /// milestone.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize)]
@@ -94,6 +94,9 @@ pub enum WarmingFailureReason {
     /// The overall wall-clock budget was exhausted before this
     /// workspace could be attempted.
     BudgetExhausted,
+    /// Spec 1975: the scratch copy that keeps `go mod download`'s writes
+    /// out of the scanned tree could not be made, so it was not run.
+    ScratchUnavailable,
 }
 
 impl WarmingFailureReason {
@@ -110,6 +113,7 @@ impl WarmingFailureReason {
             Self::SubcommandFailed => "subcommand-failed",
             Self::ParseError => "parse-error",
             Self::BudgetExhausted => "budget-exhausted",
+            Self::ScratchUnavailable => "scratch-unavailable",
         }
     }
 }
@@ -412,16 +416,27 @@ fn run_go_mod_download(
     let (tx, rx) = mpsc::channel();
     let workspace = workspace.to_path_buf();
     thread::spawn(move || {
-        let result = Command::new("go")
-            .args(["mod", "download"])
-            .current_dir(&workspace)
-            .output();
+        // Spec 1975: `go mod download` writes `go.work.sum` in a workspace
+        // (research R4), so it runs against a scratch copy; the scratch
+        // lives in this thread, so it outlasts the child after a timeout.
+        let scratch = match super::scratch::GoScratch::prepare(&workspace) {
+            Ok(s) => s,
+            Err(_) => {
+                let _ = tx.send(Err(WarmingFailureReason::ScratchUnavailable));
+                return;
+            }
+        };
+        let mut cmd = Command::new("go");
+        cmd.current_dir(&workspace);
+        scratch.apply(&mut cmd, &["mod".to_string(), "download".to_string()]);
+        let result = cmd.output().map_err(|_| WarmingFailureReason::SpawnFailed);
         let _ = tx.send(result);
+        drop(scratch);
     });
 
     let output = match rx.recv_timeout(timeout) {
         Ok(Ok(o)) => o,
-        Ok(Err(_)) => return Err(WarmingFailureReason::SpawnFailed),
+        Ok(Err(reason)) => return Err(reason),
         Err(_) => return Err(WarmingFailureReason::Timeout),
     };
 

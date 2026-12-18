@@ -401,6 +401,9 @@ pub enum SkipReason {
     /// `UnresolvablePackages` so an operator knows more memory, not
     /// credentials, is the fix.
     OutOfMemory,
+    /// Spec 1975: the scratch copy that keeps a `go` child's writes out of
+    /// the scanned tree could not be made, so the child was not run.
+    ScratchUnavailable,
 }
 
 impl SkipReason {
@@ -411,6 +414,7 @@ impl SkipReason {
             SkipReason::BudgetExhausted => "budget-exhausted",
             SkipReason::UnresolvablePackages => "unresolvable-packages",
             SkipReason::OutOfMemory => "out-of-memory",
+            SkipReason::ScratchUnavailable => "scratch-unavailable",
         }
     }
 }
@@ -835,6 +839,9 @@ enum Invocation {
     Completed(std::process::Output),
     SpawnFailed(String),
     TimedOut,
+    /// Spec 1975: the scratch copy that keeps the child's writes out of
+    /// the tree could not be made, so the child was not run.
+    ScratchUnavailable(String),
 }
 
 /// Run a `go` subcommand in `cwd`, bounded by `timeout`. Uses the
@@ -858,13 +865,24 @@ fn run_bounded(
     let args = args.to_vec();
     let workspace_mode = workspace_mode.clone();
     thread::spawn(move || {
-        let mut cmd = build_go_command(&cwd, &args, offline, &workspace_mode, go_memory_limit);
-        let _ = tx.send(cmd.output());
+        // Spec 1975: the scratch lives in this thread, so it outlasts the
+        // child even when the caller has stopped waiting for it.
+        let scratch = match super::scratch::GoScratch::prepare(&cwd) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = tx.send(Err(e.to_string()));
+                return;
+            }
+        };
+        let mut cmd = build_go_command(&cwd, &args, offline, &workspace_mode, go_memory_limit, &scratch);
+        let _ = tx.send(Ok(cmd.output()));
+        drop(scratch);
     });
 
     match rx.recv_timeout(timeout) {
-        Ok(Ok(output)) => Invocation::Completed(output),
-        Ok(Err(e)) => Invocation::SpawnFailed(e.to_string()),
+        Ok(Ok(Ok(output))) => Invocation::Completed(output),
+        Ok(Ok(Err(e))) => Invocation::SpawnFailed(e.to_string()),
+        Ok(Err(scratch_error)) => Invocation::ScratchUnavailable(scratch_error),
         Err(_) => Invocation::TimedOut,
     }
 }
@@ -883,9 +901,11 @@ fn build_go_command(
     offline: bool,
     workspace_mode: &WorkspaceMode,
     go_memory_limit: Option<u64>,
+    scratch: &super::scratch::GoScratch,
 ) -> Command {
     let mut cmd = Command::new("go");
-    cmd.args(args).current_dir(cwd);
+    cmd.current_dir(cwd);
+    scratch.apply(&mut cmd, args);
     apply_offline_env(&mut cmd, offline, workspace_mode);
     // #1154. Applied to every `go` child, not only the preflight:
     // `go mod why` chunks run in the same cgroup over the same module
@@ -1056,6 +1076,17 @@ fn run_preflight(
             );
             Err(SkipReason::UnresolvablePackages)
         }
+        Invocation::ScratchUnavailable(detail) => {
+            tracing::warn!(
+                main_module = %preflight_dir.display(),
+                detail = %detail,
+                "go-mod-why analysis skipped (scratch-unavailable): the scratch \
+                 copy that keeps `go`'s writes out of the scanned tree could not \
+                 be made, so `go list all` was not run (spec 1975); \
+                 build-inclusion falls back to unknown markers"
+            );
+            Err(SkipReason::ScratchUnavailable)
+        }
     }
 }
 
@@ -1200,6 +1231,19 @@ pub fn analyze_main_module(
                      failed; this chunk's modules fall back to unknown markers"
                 );
                 mark_unresolved(&mut analysis, chunk);
+            }
+            Invocation::ScratchUnavailable(detail) => {
+                tracing::warn!(
+                    main_module = %main_module_dir.display(),
+                    detail = %detail,
+                    "go-mod-why analysis skipped (scratch-unavailable): the \
+                     scratch copy that keeps `go`'s writes out of the scanned \
+                     tree could not be made; remaining modules fall back to \
+                     unknown markers (spec 1975)"
+                );
+                analysis.skip_reason = Some(SkipReason::ScratchUnavailable);
+                mark_unresolved(&mut analysis, chunk_and_rest(module_paths, chunk));
+                return analysis;
             }
             Invocation::TimedOut => {
                 tracing::warn!(
@@ -2386,6 +2430,7 @@ mod m1154_gomemlimit_tests {
             false,
             &WorkspaceMode::Inactive,
             limit,
+            &super::super::scratch::GoScratch::nothing(),
         );
         cmd.get_envs()
             .map(|(k, v)| {

@@ -85,6 +85,12 @@ impl GoScratch {
         }
     }
 
+    /// A scratch that redirects nothing, for tests of how a command is built.
+    #[cfg(test)]
+    pub(crate) fn nothing() -> GoScratch {
+        GoScratch { _dir: None, mode: Mode::Nothing }
+    }
+
     fn new_dir() -> std::io::Result<tempfile::TempDir> {
         let root = scratch_root();
         std::fs::create_dir_all(root)?;

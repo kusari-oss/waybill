@@ -3489,6 +3489,9 @@ pub async fn execute(
     exclude_set: crate::scan_fs::package_db::exclude_path::ExclusionSet,
     supplement_cdx: Option<std::path::PathBuf>,
 ) -> anyhow::Result<u8> {
+    // Spec 1975: removes every scratch copy a `go` child used, including
+    // one a child still holds after its caller stopped waiting for it.
+    let _scratch_guard = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
     // Spec 1703 (FR-007): a selection is resolved before anything else, so
     // a refused one leaves no document and no other work behind. Taken as a
     // plain string (no clap parser), so a refusal exits 1, not clap's 2.

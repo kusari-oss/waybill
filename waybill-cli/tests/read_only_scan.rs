@@ -278,10 +278,12 @@ impl Run {
 
 /// Builds the case and scans it. `None` when its tool is missing.
 fn run_case(name: &str) -> Option<Run> {
-    run_case_with(name, |_| {})
+    run_case_with(name, |_| {}, |_| {})
 }
 
-fn run_case_with(name: &str, extra: impl FnOnce(&mut Command)) -> Option<Run> {
+/// `prepare` runs on the case's top directory after the tree is built;
+/// `extra` adjusts the scan's command.
+fn run_case_with(name: &str, prepare: impl FnOnce(&Path), extra: impl FnOnce(&mut Command)) -> Option<Run> {
     let c = case(name);
     if !tool(c.tool) || !tool("git") {
         return None;
@@ -291,6 +293,7 @@ fn run_case_with(name: &str, extra: impl FnOnce(&mut Command)) -> Option<Run> {
     let top = dir.path().join("waybill-fixture-case");
     std::fs::create_dir_all(&top).unwrap();
     build(c, &top, go.as_ref());
+    prepare(&top);
     let root = top.join(c.root);
     let home = tempfile::tempdir().unwrap();
     let out = tempfile::tempdir().unwrap();
@@ -425,6 +428,80 @@ fn us1_go_scans_leave_the_tree_unchanged() {
         assert_eq!(run.status, 0, "{name}: {}", run.stderr);
         assert!(run.changes.is_empty(), "{name}: the scan changed {:?}", run.changes);
     }
+}
+
+/// The spec's edge case: a read-only tree gives the verdicts a writable one
+/// does, since nothing needs writing.
+#[test]
+fn us1_a_read_only_tree_gives_the_same_verdicts() {
+    let Some(writable) = run_case("go-workspace-online") else { return };
+    let Some(read_only) = run_case_with(
+        "go-workspace-online",
+        |top| {
+            let o = Command::new("chmod").args(["-R", "a-w"]).arg(top.join("tree")).status().unwrap();
+            assert!(o.success());
+        },
+        |_| {},
+    ) else {
+        return;
+    };
+    assert_eq!(read_only.status, 0, "{}", read_only.stderr);
+    assert!(writable.classifier.is_some());
+    assert_eq!(read_only.classifier, writable.classifier, "(left: read-only tree, right: writable tree)");
+    assert!(read_only.changes.is_empty(), "{:?}", read_only.changes);
+}
+
+/// FR-008: a `go` child still running after its caller stopped waiting for
+/// it leaves no scratch behind. A fake `go` sleeps past a 200 ms classifier
+/// budget; the test waits for every fake child to finish, so none outlives
+/// the test.
+#[test]
+fn us1_a_timed_out_child_leaves_no_scratch() {
+    let fake = tempfile::tempdir().unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let log = fake.path().join("calls");
+    std::fs::write(
+        fake.path().join("go"),
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = version ]; then echo 'go version go1.27.3 waybill-fixture'; exit 0; fi\necho start >> '{log}'\nsleep 2\necho end >> '{log}'\nexit 1\n",
+            log = log.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(fake.path().join("go"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let path = format!("{}:{}", fake.path().display(), std::env::var("PATH").unwrap_or_default());
+    let tmp_path = tmp.path().to_path_buf();
+    let Some(run) = run_case_with(
+        "go-workspace-online",
+        |_| {},
+        |cmd| {
+            cmd.env("PATH", &path).env("TMPDIR", &tmp_path).env("WAYBILL_GO_MOD_WHY_BUDGET_MS", "200");
+        },
+    ) else {
+        return;
+    };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    let scratch_dirs = || -> Vec<String> {
+        std::fs::read_dir(tmp.path())
+            .unwrap()
+            .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+            .filter(|n| n.starts_with("waybill-scratch-"))
+            .collect()
+    };
+    assert!(scratch_dirs().is_empty(), "after the scan: {:?}", scratch_dirs());
+    // Wait for every fake child to end (each logs start and end).
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let text = std::fs::read_to_string(&log).unwrap_or_default();
+        let (starts, ends) = (text.matches("start").count(), text.matches("end").count());
+        if starts > 0 && starts == ends {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "fake go children did not finish: {text:?}");
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    assert!(scratch_dirs().is_empty(), "after the children ended: {:?}", scratch_dirs());
+    assert!(run.stderr.contains("budget"), "the classifier timed out: {}", run.stderr.lines().filter(|l| l.contains("go-mod-why")).collect::<Vec<_>>().join("\n"));
 }
 
 // ---------------------------------------------------------------------
