@@ -3288,6 +3288,25 @@ mod m179_dispatch_tests {
     }
 
     #[test]
+    fn s1976_a_crate_a_cargo_configuration_leaves_out_is_not_a_test_dependency() {
+        // Spec 1976 (research R7): `not-needed` from an operator's cargo
+        // configuration (C61 `cargo-configuration`) says the configured
+        // build does not include the crate, not that a test uses it. With
+        // no lifecycle scope (no `[dependencies]` anywhere in its
+        // workspace), the edge keeps its type.
+        let a = mk_component("pkg:cargo/waybill-fixture-rom@0.1.0", "waybill-fixture-rom", "0.1.0");
+        let mut b = mk_component("pkg:cargo/waybill-fixture-winonly@0.1.0", "waybill-fixture-winonly", "0.1.0");
+        b.build_inclusion = Some(BuildInclusion::NotNeeded);
+        b.extra_annotations.insert(
+            crate::resolve::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY.to_string(),
+            crate::resolve::cargo_scope::DERIVATION_CARGO_CONFIGURATION.into(),
+        );
+        let mut rels = vec![mk_rel(a.purl.as_str(), b.purl.as_str())];
+        apply_lifecycle_scope_to_edges(&[a, b], &mut rels);
+        assert!(matches!(rels[0].relationship_type, RelationshipType::DependsOn));
+    }
+
+    #[test]
     fn precedence_optional_wins_over_not_needed() {
         // Milestone 179 FR-14 precedence — when a target has BOTH
         // `lifecycle_scope = Some(Optional)` AND `build_inclusion =

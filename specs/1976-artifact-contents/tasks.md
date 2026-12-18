@@ -113,7 +113,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 - [X] T025 Measure caliptra-sw after the change. For SC-001, SC-002 and SC-003, compare the ROM, FMC and runtime documents (with and without configurations) against cargo with `measurements/classify.py`; for SC-006, run a configured scan under `--offline`. Record in `specs/1976-artifact-contents/measurements/after.md`.
 - [X] T026 The gate: `./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` with both expectations.
 - [ ] T027 Push and open the PR ("Closes #2020, #2052, #2021"). Dispatch `public-corpus.yml` with `regen_goldens=true` and check the artifact against T002's prediction.
-- [ ] T028 Mutations on the decision points, after the PR opens. Record in `specs/1976-artifact-contents/measurements/mutations.md`:
+- [X] T028 Mutations on the decision points, after the PR opens. Record in `specs/1976-artifact-contents/measurements/mutations.md`:
   - the dependency kind from sections;
   - the edge typing;
   - Phase A/B kinds;
