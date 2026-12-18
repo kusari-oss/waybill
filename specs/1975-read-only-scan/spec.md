@@ -31,19 +31,19 @@
   - **Up-to-date lock:** `--locked` succeeds and writes nothing.
   - **No lock:** without a `Cargo.lock`, `cargo metadata --offline` creates one. The scan runs it only where a `Cargo.lock` exists (once per lockfile, online scans only; `cargo.rs` milestone 205), so for the scan the case that matters is the stale lock.
 
-**Subprocesses a scan starts** (from `Command::new` in `waybill-cli/src`):
+**Subprocesses a scan starts** (from `Command::new` in `waybill-cli/src`; the "writes" column updated at plan with research R0–R4):
 
 | Subprocess | When | Writes into the tree? |
 |---|---|---|
-| `go list all` (classifier preflight) | default, `go` on `PATH` | yes: `go.work.sum` in a workspace (measured) |
-| `go mod why -m -vendor` | default, `go` on `PATH` | not on the reproduction; other shapes unmeasured |
-| `go mod graph` (`golang/go_mod_graph.rs:122`) | default, `go` on `PATH` | not on the reproduction; other shapes unmeasured |
-| `cargo metadata --offline` (`cargo.rs:300`) | default online, a `Cargo.lock` present | yes, when the lock is stale (measured) |
-| `git` (identifier auto-detection, `git describe` version ladder) | default | expected read-only; unmeasured |
-| `go mod download` (`--warm-go-cache`) | opt-in | unmeasured |
-| `./gradlew dependencies` (`--gradle-resolve`) | opt-in | expected: Gradle's `.gradle/` and `build/` |
-| `helm template` (`--helm-render`) | opt-in | unmeasured |
-| `nix` (`--nix-eval`, `--nix-closure`) | opt-in | unmeasured |
+| `go list all` (classifier preflight) | default, `go` on `PATH` | yes: `go.work.sum` in a workspace; `go.sum` in a single module under `--offline` when a needed line is missing (both measured end to end, research R0) |
+| `go mod why -m -vendor` | default, `go` on `PATH` | not measured to write (research R1) |
+| `go mod graph` (`golang/go_mod_graph.rs:122`) | default, `go` on `PATH` | not measured to write (research R1) |
+| `cargo metadata --offline` (`cargo.rs:300`) | default online, a `Cargo.lock` present | yes, when the lock is stale (measured end to end) |
+| `git` (identifier auto-detection, `git describe` version ladder) | default | no: no `.git` file changed in any measured scan (research R3) |
+| `go mod download` (`--warm-go-cache`) | opt-in | yes: `go.work.sum` in a workspace (research R4) |
+| `./gradlew dependencies` (`--gradle-resolve`) | opt-in | expected: Gradle's `.gradle/` and `build/` (inference; measured at implement in a container) |
+| `helm template` (`--helm-render`) | opt-in | no, on a minimal chart (research R4) |
+| `nix` (`--nix-eval`, `--nix-closure`) | opt-in | no, on a flake with no inputs; a flake with an input is measured at implement |
 | a plugin (`--plugin`) | opt-in | the plugin's own behaviour |
 
 ## User Scenarios & Testing *(mandatory)*
