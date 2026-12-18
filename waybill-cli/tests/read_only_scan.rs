@@ -166,6 +166,10 @@ fn case(name: &str) -> &'static Case {
 fn git(dir: &Path, args: &[&str]) {
     let o = Command::new("git")
         .args(["-c", "user.email=waybill-fixture@example.com", "-c", "user.name=waybill-fixture", "-c", "init.defaultBranch=main"])
+        // No background maintenance: after a commit git starts a detached
+        // process that holds .git/objects/maintenance.lock for a moment, and a
+        // scan that checks its root is unchanged sees it come or go.
+        .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
         // Spec 1977: a fixed date makes the tree's commit, and so the
         // repository subject's version, the same on every run.
         .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z")

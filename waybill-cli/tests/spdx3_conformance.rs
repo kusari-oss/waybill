@@ -928,6 +928,10 @@ fn source_tier_in_git_repo_passes_validator() {
     let git = |args: &[&str]| {
         let status = Command::new("git")
             .current_dir(project.path())
+            // No background maintenance: after a commit git starts a detached
+            // process that holds .git/objects/maintenance.lock for a moment, and a
+            // scan that checks its root is unchanged sees it come or go.
+            .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
             .args(args)
             // Suppress GPG / hooks / system-config influence.
             .env("GIT_AUTHOR_NAME", "test")
@@ -1187,6 +1191,10 @@ fn original_scheme_recoverable_from_comment() {
     let git = |args: &[&str]| {
         let status = Command::new("git")
             .current_dir(project.path())
+            // No background maintenance: after a commit git starts a detached
+            // process that holds .git/objects/maintenance.lock for a moment, and a
+            // scan that checks its root is unchanged sees it come or go.
+            .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
             .args(args)
             .env("GIT_AUTHOR_NAME", "test")
             .env("GIT_AUTHOR_EMAIL", "test@example.com")

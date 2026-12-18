@@ -75,6 +75,10 @@ fn git(home: &Path, dir: &Path, args: &[&str]) {
         .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z")
         .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
         .args(["-c", "init.defaultBranch=main", "-c", "commit.gpgsign=false"])
+        // No background maintenance: after a commit git starts a detached
+        // process that holds .git/objects/maintenance.lock for a moment, and a
+        // scan that checks its root is unchanged sees it come or go.
+        .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
         .args(args)
         .output()
         .unwrap();
