@@ -282,7 +282,9 @@ pub(crate) fn project_reach(
         .map(|c| c.purl.as_str())
         .collect();
     let lockfiles = edge_lockfiles(relationships);
-    let mut out: HashMap<&str, Vec<(usize, &str, Option<&str>)>> = HashMap::new();
+    // (relationship index, target, lockfile) per source.
+    type Out<'r> = HashMap<&'r str, Vec<(usize, &'r str, Option<&'r str>)>>;
+    let mut out: Out<'_> = HashMap::new();
     for (i, r) in relationships.iter().enumerate().filter(|(_, r)| follows(&r.relationship_type)) {
         out.entry(r.from.as_str()).or_default().push((i, r.to.as_str(), lockfiles[i].as_deref()));
     }
