@@ -334,9 +334,18 @@ fn not_needed(doc: &Value, name_version: &str) -> bool {
 }
 
 /// The configured crate's own document: cargo's sets as scopes.
+/// The configuration must have been applied: otherwise say why (C338's
+/// record, and the scan's warning carrying cargo's own error).
+fn assert_applied(s: &Scan) {
+    let record = c338(&s.cdx());
+    let applied = record[0]["results"].as_array().is_some_and(|r| !r.is_empty() && r.iter().all(|x| x["status"] == "applied"));
+    assert!(applied, "not applied: {record}\nstderr:\n{}", s.stderr);
+}
+
 #[test]
 fn us3_a_configuration_scopes_the_crate_s_build() {
     let s = scan("configured", &["--cargo-build-args", ROM], &[]);
+    assert_applied(&s);
     let split = s.split();
     let rom = &split["rom.cargo.cdx.json"];
     assert_eq!(scope_of(rom, "drivers@0.1.0"), "required");
@@ -364,6 +373,7 @@ fn us3_a_configuration_scopes_the_crate_s_build() {
 #[test]
 fn us3_features_and_targets_select_crates() {
     let with_feature = scan("configured", &["--cargo-build-args", &format!("{ROM} --features extra")], &[]);
+    assert_applied(&with_feature);
     let rom = &with_feature.split()["rom.cargo.cdx.json"];
     assert_eq!(scope_of(rom, "featopt@0.1.0"), "required");
     assert_eq!(inclusion(rom, "featopt@0.1.0"), (None, None));
@@ -392,6 +402,7 @@ fn c338(doc: &Value) -> Value {
 #[test]
 fn us4_the_configuration_is_recorded() {
     let s = scan("configured", &["--cargo-build-args", ROM], &[]);
+    assert_applied(&s);
     let record = c338(&s.cdx());
     let entry = &record[0];
     assert_eq!(entry["package"], "waybill-fixture-rom");
