@@ -100,7 +100,7 @@
 
 **Goal**: FR-006. **Independent test**: a plugin that writes into the scan root gives C337 in all three formats, and the debug check passes.
 
-- [ ] T013 [US4] Act on T003's decisions:
+- [X] T013 [US4] Act on T003's decisions:
   - **Nix:** `--no-write-lock-file` on the project-flake calls (`nix/closure/`, `nix/eval/`) if T003 found a write.
   - **Gradle:** `--project-cache-dir <scratch>` in `gradle/subprocess.rs` if it suffices; otherwise Gradle joins the recorded writers.
 - [ ] T014 [US4] C337 `waybill:scan-root-writes`:

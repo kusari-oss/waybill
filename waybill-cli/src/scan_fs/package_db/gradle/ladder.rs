@@ -205,6 +205,7 @@ pub(super) fn try_subprocess(
                 SubprocessOutcome::ToolMissing => GradleFallbackReason::MissingTool,
                 SubprocessOutcome::ParseError { .. } => GradleFallbackReason::ParseError,
                 SubprocessOutcome::NonZeroExit { .. } => GradleFallbackReason::SubprocessError,
+                SubprocessOutcome::ScratchUnavailable(_) => GradleFallbackReason::ScratchUnavailable,
             };
             tracing::warn!(
                 target: "waybill::gradle",

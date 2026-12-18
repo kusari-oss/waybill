@@ -36,6 +36,29 @@ fn source_fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/golden_inputs/gradle/wrapper_single_subproject")
 }
 
+/// Spec 1975: the scan gives Gradle `--project-cache-dir <a scratch
+/// directory>`, a fresh temporary path each run; the logged argv names it
+/// `<scratch>`.
+fn mask_project_cache_dir(argv: &str) -> String {
+    let mut out = String::new();
+    for line in argv.lines() {
+        let mut words = Vec::new();
+        let mut masking = false;
+        for w in line.split(' ') {
+            if masking {
+                words.push("<scratch>");
+                masking = false;
+                continue;
+            }
+            masking = w == "--project-cache-dir";
+            words.push(w);
+        }
+        out.push_str(&words.join(" "));
+        out.push('\n');
+    }
+    out
+}
+
 /// Copies the mock-wrapper fixture and wraps `gradlew` to log its arguments.
 fn project(dir: &Path) -> PathBuf {
     let root = dir.join("waybill-fixture-gradle");
@@ -91,7 +114,7 @@ fn scan(flags: &[&str], vars: &[(&str, &str)]) -> Outcome {
     if let Some(meta) = v.get_mut("metadata").and_then(Value::as_object_mut) {
         meta.remove("tools");
     }
-    let argv = std::fs::read_to_string(dir.path().join("argv.log")).unwrap_or_default();
+    let argv = mask_project_cache_dir(&std::fs::read_to_string(dir.path().join("argv.log")).unwrap_or_default());
     // The gradle static tier records the project directory as an absolute
     // host path (found while writing this test; #1843). The
     // scan directory is random per run, so it is replaced before comparing.

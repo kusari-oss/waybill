@@ -343,6 +343,9 @@ impl ClassifiedClosure {
 /// The flake is addressed through the **CLI flakeref form**. That is not a
 /// style choice: `builtins.getFlake` on a local path requires `--impure`
 /// (measured, research R4), and `--impure` is refused by `argv_is_safe`.
+///
+/// Spec 1975 (#2035): every call on the project's flake carries
+/// [`NO_WRITE_LOCK_FILE`], just before the flakeref.
 fn closure_argv<'a>(flakeref: &'a str, ifd: &IfdPolicyVerified) -> Vec<&'a str> {
     vec![
         "derivation",
@@ -351,9 +354,16 @@ fn closure_argv<'a>(flakeref: &'a str, ifd: &IfdPolicyVerified) -> Vec<&'a str> 
         "--option",
         IFD_SETTING,
         ifd.policy().setting(),
+        NO_WRITE_LOCK_FILE,
         flakeref,
     ]
 }
+
+/// Spec 1975 (#2035): Nix writes `flake.lock` beside a flake with an input
+/// and no (or a stale) lock, and `git add`s a lock it creates (measured with
+/// Nix 2.34.6, `measurements/optin.md`). With this flag it locks in memory
+/// and writes nothing into the scanned tree.
+pub(crate) const NO_WRITE_LOCK_FILE: &str = "--no-write-lock-file";
 
 /// Build the argv that lists the attributes under `packages.<system>`.
 fn attributes_argv<'a>(flakeref: &'a str, ifd: &IfdPolicyVerified) -> Vec<&'a str> {
@@ -365,6 +375,7 @@ fn attributes_argv<'a>(flakeref: &'a str, ifd: &IfdPolicyVerified) -> Vec<&'a st
         ifd.policy().setting(),
         "--apply",
         "builtins.attrNames",
+        NO_WRITE_LOCK_FILE,
         flakeref,
     ]
 }

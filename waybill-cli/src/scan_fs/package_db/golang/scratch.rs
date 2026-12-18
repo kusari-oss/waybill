@@ -41,6 +41,14 @@ fn scratch_root() -> &'static Path {
     })
 }
 
+/// A subdirectory of the per-scan scratch directory, removed when dropped.
+/// Gradle's `--project-cache-dir` uses one too (spec 1975).
+pub(crate) fn scratch_subdir(prefix: &str) -> std::io::Result<tempfile::TempDir> {
+    let root = scratch_root();
+    std::fs::create_dir_all(root)?;
+    tempfile::Builder::new().prefix(prefix).tempdir_in(root)
+}
+
 /// Removes the per-scan scratch directory when dropped. `scan_cmd::execute`
 /// holds one for the whole scan.
 #[must_use = "the scratch directory is removed when the guard is dropped"]
@@ -98,9 +106,7 @@ impl GoScratch {
     }
 
     fn new_dir() -> std::io::Result<tempfile::TempDir> {
-        let root = scratch_root();
-        std::fs::create_dir_all(root)?;
-        tempfile::Builder::new().prefix("go-").tempdir_in(root)
+        scratch_subdir("go-")
     }
 
     fn workspace(go_work: &Path) -> std::io::Result<GoScratch> {
