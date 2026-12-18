@@ -121,7 +121,7 @@
   - `--plugin` help (and `--gradle-resolve` if it writes);
   - `CHANGELOG.md` `[Unreleased]`;
   - CLAUDE.md "Recent Changes".
-- [ ] T017 Regenerate every committed baseline (each suite's `WAYBILL_UPDATE_*`, with `${=ENVS}`, excluding `WAYBILL_UPDATE_C249_BASELINE`).
+- [X] T017 Regenerate every committed baseline (each suite's `WAYBILL_UPDATE_*`, with `${=ENVS}`, excluding `WAYBILL_UPDATE_C249_BASELINE`).
   - **Check the changes:** run `check.py` over every changed document against T002's predictions. Gate: no unpredicted difference, and the controls fire.
   - **The debug check during the run:** any test it fails is a writer the prediction missed. Investigate it and record it as a miss, not a flake.
   - Record in `measurements/goldens.md`.
