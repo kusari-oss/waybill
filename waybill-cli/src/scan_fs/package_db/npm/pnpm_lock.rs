@@ -604,9 +604,22 @@ pub(crate) fn parse_pnpm_lock(
             continue;
         }
 
-        let Some(purl) = build_npm_purl(&name, &version) else {
+        // Spec 1978 (#2037): the key's version says where the entry came
+        // from (a codeload URL for a git dependency, `file:` for a local
+        // one); the entry's own `version` field, when present, is its
+        // package version.
+        let source = super::source::classify(&version);
+        let lock_version = tbl
+            .get(serde_yaml::Value::String("version".to_string()))
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+            .unwrap_or_else(|| version.clone());
+        let Some(named) = super::source::name_entry(&name, &lock_version, &source, source_path) else {
             continue;
         };
+        let purl = named.purl;
+        let entry_source_type = named.source_type.map(str::to_string);
+        let version = named.version;
 
         let hashes = tbl
             .get(serde_yaml::Value::String("resolution".to_string()))
@@ -710,7 +723,7 @@ pub(crate) fn parse_pnpm_lock(
             licenses: Vec::new(),
             lifecycle_scope,
             requirement_ranges: Vec::new(),
-            source_type: None,
+            source_type: entry_source_type,
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,

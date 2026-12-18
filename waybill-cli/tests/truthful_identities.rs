@@ -383,7 +383,94 @@ mod us1 {
     }
 }
 
-mod us2 {}
+mod us2 {
+    //! #2037: a git or local dependency is not presented as a registry
+    //! package, in lockfiles npm, yarn, pnpm and bun wrote themselves.
+    use super::*;
+
+    const SHA: &str = "ba9a4473850cb367936417e97f1f2191b7cc67dd";
+
+    fn components_named<'a>(cdx: &'a Value, name: &str) -> Vec<&'a Value> {
+        cdx_components(cdx).into_iter().filter(|c| c["name"] == name).collect()
+    }
+
+    /// The git dependency, for each tool: `vcs_url` names the repository
+    /// and commit, the version is the lock's (bun records none), and no
+    /// registry claim is made.
+    #[test]
+    fn us2_a_git_dependency_carries_its_repository_and_commit() {
+        for (tool, version, commit) in [("npm", Some("5.0.0"), SHA), ("yarn", Some("5.0.0"), SHA), ("pnpm", Some("5.0.0"), SHA), ("bun", None, "ba9a447")] {
+            let t = copy_fixture(tool);
+            let d = scan(t.path());
+            let gits = components_named(&d.cdx, "waybill-fixture-gitdep");
+            assert_eq!(gits.len(), 1, "{tool}: {gits:#?}");
+            let c = gits[0];
+            let purl = c["purl"].as_str().unwrap();
+            let want = match version {
+                Some(v) => format!("pkg:npm/waybill-fixture-gitdep@{v}?vcs_url="),
+                None => "pkg:npm/waybill-fixture-gitdep?vcs_url=".to_string(),
+            };
+            assert!(purl.starts_with(&want), "{tool}: {purl}");
+            let vcs = waybill_common::types::purl::Purl::new(purl).unwrap().qualifier("vcs_url").unwrap();
+            assert!(vcs.contains("waybill-fixture-org/waybill-fixture-gitdep") && vcs.ends_with(&format!("@{commit}")), "{tool}: {vcs}");
+            assert!(registry_claims(c).is_empty(), "{tool}: {c}");
+            assert_in_all(&d, purl);
+        }
+    }
+
+    /// The `file:` dependency is the project it names, once (pnpm and bun
+    /// listed it twice); the registry dependency is unchanged.
+    #[test]
+    fn us2_a_local_dependency_is_its_project_and_the_registry_one_is_unchanged() {
+        for tool in ["npm", "yarn", "pnpm", "bun"] {
+            let t = copy_fixture(tool);
+            let d = scan(t.path());
+            let locals = components_named(&d.cdx, "waybill-fixture-local");
+            assert_eq!(locals.len(), 1, "{tool}: {locals:#?}");
+            assert_eq!(locals[0]["purl"], "pkg:npm/waybill-fixture-local@0.3.0", "{tool}");
+            let reg = component(&d.cdx, "pkg:npm/waybill-fixture-registry");
+            assert_eq!(reg["purl"], "pkg:npm/waybill-fixture-registry@7.0.0", "{tool}");
+            assert!(!registry_claims(reg).is_empty(), "{tool}: control, a registry package keeps its claims");
+        }
+    }
+
+    /// No component of any tool's lockfile has a specifier as its version.
+    #[test]
+    fn us2_no_specifier_is_a_version() {
+        for tool in ["npm", "yarn", "pnpm", "bun"] {
+            let t = copy_fixture(tool);
+            let d = scan(t.path());
+            for c in cdx_components(&d.cdx) {
+                let v = c["version"].as_str().unwrap_or_default();
+                assert!(!(v.contains(':') || v.contains('/') || v.contains('#')), "{tool}: {v} in {}", c["purl"]);
+            }
+        }
+    }
+
+    /// yarn Berry's protocols (the committed spec 1271 fixture).
+    #[test]
+    fn us2_yarn_berry_protocols() {
+        let t = tempfile::tempdir().unwrap();
+        copy_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/yarn_lock/dev_scope_protocols"), t.path());
+        let d = scan(t.path());
+        let filed = component(&d.cdx, "pkg:npm/waybill-fixture-filed");
+        assert_eq!(filed["purl"], "pkg:npm/waybill-fixture-filed@1.0.0");
+        assert!(registry_claims(filed).is_empty(), "{filed}");
+        for name in ["waybill-fixture-linked", "waybill-fixture-portal"] {
+            let c = component(&d.cdx, &format!("pkg:npm/{name}"));
+            assert_eq!(c["purl"], format!("pkg:npm/{name}"), "0.0.0-use.local is no version");
+            assert!(registry_claims(c).is_empty(), "{c}");
+        }
+        let siblings = components_named(&d.cdx, "waybill-fixture-sibling");
+        assert_eq!(siblings.len(), 1, "the workspace member once, as its project: {siblings:#?}");
+        assert_eq!(siblings[0]["purl"], "pkg:npm/waybill-fixture-sibling@1.0.0");
+        assert_eq!(component(&d.cdx, "pkg:npm/waybill-fixture-patched")["purl"], "pkg:npm/waybill-fixture-patched@1.0.0");
+        assert_eq!(component(&d.cdx, "pkg:npm/waybill-fixture-runtime")["purl"], "pkg:npm/waybill-fixture-runtime@1.0.0");
+        for c in cdx_components(&d.cdx) {
+            assert_ne!(c["version"], "0.0.0-use.local", "{}", c["purl"]);
+        }
+    }
+}
 
 mod us3 {}
 

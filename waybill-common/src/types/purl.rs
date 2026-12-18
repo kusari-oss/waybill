@@ -165,6 +165,15 @@ impl Purl {
         Self::new(&p.to_string())
     }
 
+    /// Spec 1978: this PURL with one more qualifier, encoded by the reference
+    /// serializer as [`Purl::from_parts`] encodes it (for a namespaced PURL,
+    /// which `from_parts` cannot build).
+    pub fn with_qualifier(&self, key: &str, value: &str) -> Result<Self, PurlError> {
+        let mut p: packageurl::PackageUrl = self.canonical.parse().map_err(|e| PurlError::Invalid(format!("{e}")))?;
+        p.add_qualifier(key.to_string(), value.to_string()).map_err(|e| PurlError::Invalid(format!("{e}")))?;
+        Self::new(&p.to_string())
+    }
+
     pub fn ecosystem(&self) -> &str {
         &self.ecosystem
     }

@@ -266,7 +266,15 @@ fn parse_berry(
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
-        if let Some(entry) = build_entry(&name, &version, source_path, dep_names, &optional_names) {
+        // Spec 1978: `resolution` says where the entry came from
+        // (`npm:`, `file:`, `link:`, `portal:`, `workspace:`, `patch:`, git).
+        let source = body
+            .get(serde_yaml::Value::String("resolution".into()))
+            .and_then(|v| v.as_str())
+            .and_then(descriptor_spec)
+            .map(|spec| super::source::classify(spec.strip_prefix("npm:").unwrap_or(spec)))
+            .unwrap_or(super::source::Source::Registry);
+        if let Some(entry) = build_entry(&name, &version, source_path, dep_names, &optional_names, &source) {
             out.push(entry);
         }
     }
@@ -634,6 +642,8 @@ fn parse_v1(
     // headers (where one block declares two aliases of the same coord)
     // don't double-emit.
     let mut acc: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+    // Spec 1978 (#2037): where each entry came from.
+    let mut v1_sources: BTreeMap<(String, String), super::source::Source> = BTreeMap::new();
 
     // Milestone 159 (issue #493): collect all detected yarn v1
     // aliases during the parse pass. Consumed post-loop to build the
@@ -681,6 +691,7 @@ fn parse_v1(
         // Collect the indented body for this entry until the next
         // unindented line (a comment or another header).
         let mut version: Option<String> = None;
+        let mut resolved: Option<String> = None;
         let mut in_deps_block = false;
         // Milestone 181 T004 — companion boolean flipped when the
         // current sub-block is `optionalDependencies:` (vs the
@@ -707,6 +718,8 @@ fn parse_v1(
                 is_optional_block = false;
                 if let Some(rest) = trimmed.strip_prefix("version ") {
                     version = Some(unquote(rest.trim()).to_string());
+                } else if let Some(rest) = trimmed.strip_prefix("resolved ") {
+                    resolved = Some(unquote(rest.trim()).to_string());
                 } else if trimmed == "dependencies:" {
                     in_deps_block = true;
                     is_optional_block = false;
@@ -780,6 +793,15 @@ fn parse_v1(
                     } else {
                         (header_name.clone(), v)
                     };
+                // A `file:`/`link:` key says local; otherwise `resolved`
+                // (codeload or `git+…` for git, a tarball URL) says where.
+                let header_spec = line.trim_end_matches(':').split(',').next().and_then(descriptor_spec).unwrap_or("");
+                let source = if ["file:", "link:", "portal:"].iter().any(|p| header_spec.starts_with(p)) {
+                    super::source::Source::Local
+                } else {
+                    resolved.as_deref().map(super::source::classify).unwrap_or(super::source::Source::Registry)
+                };
+                v1_sources.entry((name.clone(), canonical_version.clone())).or_insert(source);
                 acc.entry((name, canonical_version))
                     .or_default()
                     .extend(dep_names);
@@ -865,7 +887,8 @@ fn parse_v1(
         if alias_count > 0 {
             unique = super::alias_mapping::rewrite_dep_names(&unique, &alias_map);
         }
-        if let Some(mut entry) = build_entry(&name, &version, source_path, unique, &optional_names) {
+        let source = v1_sources.get(&(name.clone(), version.clone())).cloned().unwrap_or(super::source::Source::Registry);
+        if let Some(mut entry) = build_entry(&name, &version, source_path, unique, &optional_names, &source) {
             // Milestone 159 FR-006 — attach `waybill:yarn-alias`
             // annotation on aliased components. Single local-name
             // emits Value::String; multi-alias (FR-012) emits
@@ -946,7 +969,10 @@ fn descriptor_to_name(descriptor: &str) -> Option<String> {
     } else {
         (unquoted.as_ref(), false)
     };
-    let at_idx = search_target.rfind('@')?;
+    // Spec 1978: the first `@` (after a scope's) ends the name. A name
+    // holds no other `@`; a range or protocol can (`patch:x@npm%3A1.0.0`,
+    // `git+ssh://git@host/...`).
+    let at_idx = search_target.find('@')?;
     let name_part = &search_target[..at_idx];
     if name_part.is_empty() {
         return None;
@@ -956,6 +982,15 @@ fn descriptor_to_name(descriptor: &str) -> Option<String> {
     } else {
         name_part.to_string()
     })
+}
+
+/// The part of a descriptor after its name (`npm:1.0.0`, `file:../x`,
+/// `patch:…`), the name ending at the first `@` after a scope's.
+fn descriptor_spec(descriptor: &str) -> Option<&str> {
+    let d = descriptor.trim().trim_matches('"');
+    let search = usize::from(d.starts_with('@'));
+    let at = d[search..].find('@')? + search;
+    Some(&d[at + 1..])
 }
 
 fn unquote(s: &str) -> String {
@@ -984,8 +1019,12 @@ fn build_entry(
     // empty `extra_annotations` — this is the SC-008 byte-identity
     // guard for the m106 US5 baseline + m159 alias regression tests.
     optional_names: &std::collections::HashSet<String>,
+    // Spec 1978 (#2037): where the entry came from.
+    source: &super::source::Source,
 ) -> Option<PackageDbEntry> {
-    let purl = build_npm_purl(name, version)?;
+    let named = super::source::name_entry(name, version, source, source_path)?;
+    let purl = named.purl;
+    let version = named.version.as_str();
     let (lifecycle_scope, extra_annotations): (
         Option<waybill_common::resolution::LifecycleScope>,
         BTreeMap<String, serde_json::Value>,
@@ -1013,7 +1052,7 @@ fn build_entry(
         licenses: Vec::new(),
         lifecycle_scope,
         requirement_ranges: Vec::new(),
-        source_type: None,
+        source_type: named.source_type.map(str::to_string),
         buildinfo_status: None,
         evidence_kind: None,
         binary_class: None,
@@ -2969,17 +3008,14 @@ __metadata:
                 m1271_scope_of(&entries, declared)
             );
         }
-        // The limitation, pinned, and stronger than the spec assumed:
-        // a `patch:` descriptor carries a SECOND `@` (the wrapped
-        // `name@npm%3Aversion`), which defeats `descriptor_to_name`, so
-        // the package is not merely unclassified — it is never emitted
-        // as a component at all. SC-008 holds either way; recorded
-        // here because the measured shape is what a future reader
-        // needs, not the shape the spec guessed.
-        assert!(
-            !entries.iter().any(|e| e.name == "waybill-fixture-patched"),
-            "measured: the patch:-wrapped package is not emitted as a component"
-        );
+        // A `patch:` descriptor carries a SECOND `@` (the wrapped
+        // `name@npm%3Aversion`). Until spec 1978 that defeated
+        // `descriptor_to_name` and the package was never emitted; it now
+        // splits at the first `@` and the package is named as the one it
+        // patches (#2037), still seeding no development scope.
+        let patched: Vec<&PackageDbEntry> = entries.iter().filter(|e| e.name == "waybill-fixture-patched").collect();
+        assert_eq!(patched.len(), 1, "the patch:-wrapped package is emitted once");
+        assert_eq!(patched[0].purl.as_str(), "pkg:npm/waybill-fixture-patched@1.0.0");
     }
 
     /// FR-004's fail-safe, from the other direction: a yarn project

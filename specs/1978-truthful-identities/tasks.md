@@ -118,23 +118,23 @@
 
 ### Tests for User Story 2 (write first; they fail before T019–T024)
 
-- [ ] T017 [P] [US2] In `truthful_identities.rs` module `us2`, scan each of T003's fixtures. Assert the contracts/js-non-registry.md "after" table:
+- [X] T017 [P] [US2] In `truthful_identities.rs` module `us2`, scan each of T003's fixtures. Assert the contracts/js-non-registry.md "after" table:
   - git dependency: `@5.0.0?vcs_url=git+…waybill-fixture-gitdep.git@<sha>` for npm, yarn and pnpm; versionless with `vcs_url` for bun;
   - no registry URL or supplier on it;
   - one `waybill-fixture-local` component per tool;
   - the registry dependency unchanged.
 
   Scan `tests/fixtures/yarn_lock/dev_scope_protocols` and assert its table (filed, linked, portal, sibling, patched, runtime).
-- [ ] T018 [P] [US2] In `tests/declared_url_credentials.rs`, add a `package-lock.json` git dependency with `{CRED}` in `resolved`: the `vcs_url` carries no credential.
+- [X] T018 [P] [US2] In `tests/declared_url_credentials.rs`, add a `package-lock.json` git dependency with `{CRED}` in `resolved`: the `vcs_url` carries no credential.
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] Add `waybill-cli/src/scan_fs/package_db/npm/source.rs` with `Source` and `name_entry` (data-model "Source"), and unit tests per variant, including `0.0.0-use.local` and a short bun commit. Declare it in `npm/mod.rs`.
-- [ ] T020 [P] [US2] `npm/package_lock.rs`: classify `resolved` (`git+`, `git:`, `github:`), `link: true` and relative paths, and non-registry tarballs (research R6 table). Name through `source::name_entry`.
-- [ ] T021 [P] [US2] `npm/yarn_lock.rs`: v1 (`resolved` codeload / `git+…`, `file:` keys) and Berry (`@git+…`, `@https://github…#commit=`, `@github:`, `file:`, `link:`, `portal:`, `workspace:`, `patch:`). Update the unit tests that assert today's protocol identities, each to the contracts/js-non-registry.md table.
-- [ ] T022 [P] [US2] `npm/pnpm_lock.rs`: `resolution.type: git`; `gitHosted: true` with a codeload tarball (commit from the URL); `link:`/`file:` versions; non-registry `resolution.tarball`.
-- [ ] T023 [P] [US2] `npm/bun_lock.rs`: specs `@github:`, `@git+`, `@git:` (git); `@file:`, `@link:`, `@workspace:` (local); `@https:` (tarball). The existing `NON_REGISTRY` list at its line ~177 is the starting point.
-- [ ] T024 [US2] Make `us2` and the new credential case pass, with the per-step subset including `test(npm::)`.
+- [X] T019 [US2] Add `waybill-cli/src/scan_fs/package_db/npm/source.rs` with `Source` and `name_entry` (data-model "Source"), and unit tests per variant, including `0.0.0-use.local` and a short bun commit. Declare it in `npm/mod.rs`.
+- [X] T020 [P] [US2] `npm/package_lock.rs`: classify `resolved` (`git+`, `git:`, `github:`), `link: true` and relative paths, and non-registry tarballs (research R6 table). Name through `source::name_entry`.
+- [X] T021 [P] [US2] `npm/yarn_lock.rs`: v1 (`resolved` codeload / `git+…`, `file:` keys) and Berry (`@git+…`, `@https://github…#commit=`, `@github:`, `file:`, `link:`, `portal:`, `workspace:`, `patch:`). Update the unit tests that assert today's protocol identities, each to the contracts/js-non-registry.md table.
+- [X] T022 [P] [US2] `npm/pnpm_lock.rs`: `resolution.type: git`; `gitHosted: true` with a codeload tarball (commit from the URL); `link:`/`file:` versions; non-registry `resolution.tarball`.
+- [X] T023 [P] [US2] `npm/bun_lock.rs`: specs `@github:`, `@git+`, `@git:` (git); `@file:`, `@link:`, `@workspace:` (local); `@https:` (tarball). The existing `NON_REGISTRY` list at its line ~177 is the starting point.
+- [X] T024 [US2] Make `us2` and the new credential case pass, with the per-step subset including `test(npm::)`.
 
 **Checkpoint**: US2 tests pass; `js_lockfiles_probe.sh` with the branch binary shows the "after" column for all four tools.
 

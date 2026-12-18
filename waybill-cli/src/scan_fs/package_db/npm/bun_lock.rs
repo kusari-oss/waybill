@@ -751,7 +751,10 @@ pub(crate) fn parse_bun_lock(
                 .cloned()
                 .unwrap_or_else(|| source_spec.to_string());
 
-            let Some(purl) = build_npm_purl(name, &resolved_version) else {
+            // Spec 1978 (#2037): a `github:`, `git+`, `file:` or URL spec is
+            // where the entry came from, not its version.
+            let source = super::source::classify(source_spec);
+            let Some(named) = super::source::name_entry(name, &resolved_version, &source, source_path) else {
                 tracing::warn!(
                     package = %name,
                     version = %resolved_version,
@@ -759,6 +762,9 @@ pub(crate) fn parse_bun_lock(
                 );
                 continue;
             };
+            let purl = named.purl;
+            let entry_source_type = named.source_type.map(str::to_string);
+            let resolved_version = named.version;
 
             out.push(PackageDbEntry {
                 extra_source_paths: Vec::new(),
@@ -774,7 +780,7 @@ pub(crate) fn parse_bun_lock(
                 licenses: Vec::new(),
                 lifecycle_scope: None,
                 requirement_ranges: Vec::new(),
-                source_type: None,
+                source_type: entry_source_type,
                 buildinfo_status: None,
                 evidence_kind: None,
                 binary_class: None,

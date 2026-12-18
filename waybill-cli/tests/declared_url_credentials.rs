@@ -458,6 +458,20 @@ fn d17w_requirements_unnamed_wheel() {
     assert_reaches(&s, "https://dl.example/archive/waybill_fixture_cred-1.0.0-py3-none-any.whl");
 }
 
+/// Spec 1978 (FR-021a): an npm git dependency's `vcs_url` is stripped too.
+#[test]
+fn d18g_package_lock_git_dependency() {
+    let lock = r#"{"name":"waybill-fixture-app","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{
+ "":{"name":"waybill-fixture-app","version":"1.0.0","dependencies":{"waybill-fixture-cred":"git+https://git.example/org/waybill-fixture-cred.git"}},
+ "node_modules/waybill-fixture-cred":{"version":"1.0.0","resolved":"git+https://{CRED}git.example/org/waybill-fixture-cred.git#0123456789abcdef0123456789abcdef01234567"}}}"#;
+    let s = d_case(
+        &[("package.json", r#"{"name":"waybill-fixture-app","version":"1.0.0","dependencies":{"waybill-fixture-cred":"git+https://git.example/org/waybill-fixture-cred.git"}}"#), ("package-lock.json", lock)],
+        "package-lock.json",
+    );
+    let c = one(&s, "pkg:npm/waybill-fixture-cred@1.0.0?vcs_url=");
+    assert!(c["purl"].as_str().unwrap().contains("git.example/org/waybill-fixture-cred.git"), "{c}");
+}
+
 const RECIPE: &str = "LICENSE = \"MIT\"\nSUMMARY = \"waybill fixture\"\nSRC_URI = \"git://{CRED}git.example/org/waybill-fixture-widget.git;branch=main;protocol=https\"\nSRCREV = \"abc123def456abc123def456abc123def456abcd\"\n";
 
 #[test]
