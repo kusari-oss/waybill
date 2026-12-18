@@ -16,7 +16,7 @@ waybill sbom scan --path <DIR> --cargo-build-args '<ARGS>' [--cargo-build-args '
 | `--all-features` | 0–1 | |
 
 - **Refused at parse** (exit 2, nothing scanned, the message names the argument): any other argument, a repeat where the table allows one, an empty value, or characters outside `[A-Za-z0-9_.+/:-]` in a name, target or feature.
-- **Configuring one package twice** is refused (one configuration per crate per scan; clarification 1).
+- **Configuring one package twice** is refused after parsing (exit 1, before anything is scanned; one configuration per crate per scan, clarification 1).
 
 ## What it does
 

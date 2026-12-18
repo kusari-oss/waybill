@@ -314,3 +314,174 @@ fn us1_b2_parity_holds_for_a_declared_dev_edge() {
     damaged.insert("pkg:cargo/waybill-fixture-x@1.0.0->pkg:cargo/waybill-fixture-y@1.0.0".to_string());
     assert!(matches!(row_verdict(Some(b2.directional), true, &damaged, &spdx23, &spdx3), Verdict::Fail));
 }
+
+// ---------------------------------------------------------------------
+// User Story 3: an operator says what a crate is built as
+// ---------------------------------------------------------------------
+
+const ROM: &str = "-p waybill-fixture-rom --target riscv32imc-unknown-none-elf";
+
+fn inclusion(doc: &Value, name_version: &str) -> (Option<String>, Option<String>) {
+    let c = walk(&doc["components"])
+        .into_iter()
+        .find(|c| format!("{}@{}", short(c["name"].as_str().unwrap_or("")), c["version"].as_str().unwrap_or("")) == name_version)
+        .unwrap_or_else(|| panic!("{name_version} not in the document"));
+    (prop(c, "waybill:build-inclusion").map(str::to_string), prop(c, "waybill:build-inclusion-derivation").map(str::to_string))
+}
+
+fn not_needed(doc: &Value, name_version: &str) -> bool {
+    inclusion(doc, name_version) == (Some("not-needed".into()), Some("cargo-configuration".into()))
+}
+
+/// The configured crate's own document: cargo's sets as scopes.
+#[test]
+fn us3_a_configuration_scopes_the_crate_s_build() {
+    let s = scan("configured", &["--cargo-build-args", ROM], &[]);
+    let split = s.split();
+    let rom = &split["rom.cargo.cdx.json"];
+    assert_eq!(scope_of(rom, "drivers@0.1.0"), "required");
+    assert_eq!(scope_of(rom, "macros@0.1.0"), "build");
+    assert_eq!(scope_of(rom, "macrohelp@0.1.0"), "build");
+    assert_eq!(scopes(rom)["macros@0.1.0"].2.as_deref(), Some("proc-macro"));
+    assert_eq!(scope_of(rom, "buildhelp@0.1.0"), "build");
+    assert_eq!(scope_of(rom, "testkit@0.1.0"), "development");
+    assert!(not_needed(rom, "winonly@0.1.0"), "the Windows-only crate is outside a RISC-V build");
+    assert!(not_needed(rom, "featopt@0.1.0"), "the feature is not enabled");
+    assert_eq!(scopes(rom)["winonly@0.1.0"].0, "excluded");
+    // Another crate's document walks `drivers` unconfigured.
+    let tool = &split["tool.cargo.cdx.json"];
+    assert_eq!(scope_of(tool, "winonly@0.1.0"), "required");
+    assert_eq!(inclusion(tool, "winonly@0.1.0"), (None, None));
+    // The whole document: `tool` reaches `drivers`, so `winonly` ships.
+    assert_eq!(inclusion(&s.cdx(), "winonly@0.1.0"), (None, None));
+    // `featopt` has its own `Cargo.toml` under the scan root, so it is a
+    // project of the repository: runtime there, with no mark.
+    assert_eq!(scope_of(&s.cdx(), "featopt@0.1.0"), "required");
+    assert_eq!(inclusion(&s.cdx(), "featopt@0.1.0"), (None, None));
+}
+
+/// Features and targets change the configured build.
+#[test]
+fn us3_features_and_targets_select_crates() {
+    let with_feature = scan("configured", &["--cargo-build-args", &format!("{ROM} --features extra")], &[]);
+    let rom = &with_feature.split()["rom.cargo.cdx.json"];
+    assert_eq!(scope_of(rom, "featopt@0.1.0"), "required");
+    assert_eq!(inclusion(rom, "featopt@0.1.0"), (None, None));
+    let windows = scan("configured", &["--cargo-build-args", "-p waybill-fixture-rom --target x86_64-pc-windows-msvc"], &[]);
+    let rom = &windows.split()["rom.cargo.cdx.json"];
+    assert_eq!(scope_of(rom, "winonly@0.1.0"), "required");
+    assert_eq!(inclusion(rom, "winonly@0.1.0"), (None, None));
+}
+
+fn c338(doc: &Value) -> Value {
+    let raw = doc["metadata"]["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == "waybill:cargo-build-configurations")
+        .and_then(|p| p["value"].as_str())
+        .unwrap_or_else(|| panic!("no C338"));
+    serde_json::from_str(raw).unwrap()
+}
+
+// ---------------------------------------------------------------------
+// User Story 4: the document says what its scopes describe
+// ---------------------------------------------------------------------
+
+/// C338 for an applied configuration, the same in three formats.
+#[test]
+fn us4_the_configuration_is_recorded() {
+    let s = scan("configured", &["--cargo-build-args", ROM], &[]);
+    let record = c338(&s.cdx());
+    let entry = &record[0];
+    assert_eq!(entry["package"], "waybill-fixture-rom");
+    assert_eq!(entry["target"], "riscv32imc-unknown-none-elf");
+    let result = &entry["results"][0];
+    assert_eq!(result["status"], "applied");
+    assert_eq!(result["crate"], "pkg:cargo/waybill-fixture-rom@0.1.0");
+    assert_eq!(result["unmatched"], 0);
+    let c338 = waybill::parity::extractors::EXTRACTORS.iter().find(|e| e.row_id == "C338").unwrap();
+    let (a, b, c) = ((c338.cdx)(&s.cdx()), (c338.spdx23)(&s.spdx2()), (c338.spdx3)(&s.spdx3()));
+    assert!(!a.is_empty());
+    assert_eq!(a, b);
+    assert_eq!(b, c);
+}
+
+/// A document with C338 and the volatile fields removed.
+fn without_c338(mut doc: Value) -> Value {
+    doc["serialNumber"] = Value::Null;
+    doc["metadata"]["timestamp"] = Value::Null;
+    if let Some(props) = doc["metadata"]["properties"].as_array_mut() {
+        props.retain(|p| p["name"] != "waybill:cargo-build-configurations");
+    }
+    doc
+}
+
+fn assert_not_applied(env: &[(&str, &str)], args: &str, reason: &str) {
+    let with = scan("configured", &["--cargo-build-args", args], env);
+    let record = c338(&with.cdx());
+    let got = record[0]["results"][0]["reason"].as_str().or(record[0]["reason"].as_str()).unwrap_or("");
+    assert_eq!(got, reason, "{record}");
+    let without = scan("configured", &[], env);
+    assert_eq!(without_c338(with.cdx()), without_c338(without.cdx()), "a configuration not applied changes nothing else");
+}
+
+#[test]
+fn us4_an_unknown_package_is_recorded() {
+    assert_not_applied(&[], "-p waybill-fixture-nope", "package-not-found");
+}
+
+#[cfg(unix)]
+fn fake_cargo(dir: &Path, stderr: &str) -> String {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = dir.join("cargo");
+    std::fs::write(&bin, format!("#!/bin/sh\necho '{stderr}' >&2\nexit 101\n")).unwrap();
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    dir.display().to_string()
+}
+
+#[cfg(unix)]
+#[test]
+fn us4_cargo_absent_is_recorded() {
+    let empty = tempfile::tempdir().unwrap();
+    let path = empty.path().display().to_string();
+    assert_not_applied(&[("PATH", path.as_str())], ROM, "cargo-not-found");
+}
+
+#[cfg(unix)]
+#[test]
+fn us4_a_toolchain_not_installed_is_recorded() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fake_cargo(dir.path(), "error: toolchain '1.94.1-x86_64-unknown-linux-gnu' is not installed");
+    assert_not_applied(&[("PATH", path.as_str())], ROM, "toolchain-not-installed");
+}
+
+#[cfg(unix)]
+#[test]
+fn us4_an_incomplete_cache_is_recorded() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fake_cargo(dir.path(), "error: failed to download `x v0.1.0`; attempting to make an HTTP request, but --offline was specified");
+    assert_not_applied(&[("PATH", path.as_str())], ROM, "cache-incomplete");
+}
+
+#[test]
+fn us3_a_repeated_package_is_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(fixture("configured"))
+        .args(["--cargo-build-args", ROM, "--cargo-build-args", "-p waybill-fixture-rom", "--output"])
+        .arg(tmp.path().join("x.json"))
+        .output()
+        .unwrap();
+    assert!(!o.status.success());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("names `waybill-fixture-rom` twice"));
+    let bad = Command::new(env!("CARGO_BIN_EXE_waybill"))
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(fixture("configured"))
+        .args(["--cargo-build-args", "-p waybill-fixture-rom --release"])
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(2), "a refused argument is a usage error");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("`--release` is not accepted"));
+}

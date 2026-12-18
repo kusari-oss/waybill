@@ -1647,6 +1647,7 @@ fn read_all_with(
         rpm: _,
         go: _,
         helm: _,
+        cargo: _,
         distro_version: _,
         os_id: _,
         claims: _,
@@ -2089,6 +2090,10 @@ fn read_all_with(
     // Spec 1722: in the document facts, only when there is at least one.
     if let Some(v) = shared_pilot.catalog.resolve(&cargo::DIVERGENCES).filter(|v| !v.is_empty()) {
         document_facts.insert(&cargo::DIVERGENCES_DOC, v);
+    }
+    // Spec 1976: C338, when any `--cargo-build-args` was given.
+    if let Some(v) = shared_pilot.catalog.resolve(&cargo::configured::CONFIGURATIONS) {
+        document_facts.insert(&cargo::configured::CONFIGURATIONS_DOC, v);
     }
     // Milestone 664 US2 T038: gem splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GEM));
@@ -2949,6 +2954,7 @@ mod tests {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3016,6 +3022,7 @@ Architecture: arm64
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3120,6 +3127,7 @@ o:waybill-fixture-ssl
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3202,6 +3210,7 @@ A:x86_64
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -4269,6 +4278,7 @@ mod catalog_tests {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),

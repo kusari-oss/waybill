@@ -34,6 +34,7 @@ use super::declared_license::{self, DeclaredLicense};
 
 mod source;
 pub(crate) mod sections;
+pub(crate) mod configured;
 pub(crate) use source::{from_crates_io, LockSource};
 
 // Milestone 664 US2 T037: shared-walker migration types.
@@ -517,9 +518,18 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
         match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set) {
-            Ok(CargoReadOutput { entries, divergences }) => {
+            Ok(CargoReadOutput { mut entries, divergences }) => {
+                // Spec 1976 (#2021): each operator configuration, applied
+                // with cargo's own resolution (research R1, R2).
+                let configurations = (!ctx.cargo.configurations.is_empty()).then(|| {
+                    configured::apply(&mut entries, &ctx.cargo.configurations, resolve_cargo_metadata_timeout())
+                });
                 let output = CatalogOutput::from_entries(entries);
-                Ok(if divergences.is_empty() { output } else { output.with_fact(&DIVERGENCES, divergences) })
+                let output = if divergences.is_empty() { output } else { output.with_fact(&DIVERGENCES, divergences) };
+                Ok(match configurations {
+                    Some(c) => output.with_fact(&configured::CONFIGURATIONS, c),
+                    None => output,
+                })
             }
             Err(error) => {
                 let CargoError::LockfileUnsupportedVersion { path, .. } = &error;

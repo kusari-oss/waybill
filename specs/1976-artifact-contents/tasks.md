@@ -70,18 +70,18 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 **Independent test**: the `configured/` workspace with `--cargo-build-args` gives cargo's own sets as scopes. Out-of-configuration crates are C60 `not-needed`/C61 `cargo-configuration`, and the not-applied paths change nothing else.
 
-- [ ] T016 [US3] Add `waybill-cli/src/scan_fs/package_db/cargo/configured.rs`:
+- [X] T016 [US3] Add `waybill-cli/src/scan_fs/package_db/cargo/configured.rs`:
   - `CargoBuildConfig` and its parser per `contracts/cargo-build-args.md` (unit tests for every refusal);
   - the `cargo tree` runner (four edge sets, `--locked --offline`, `RUSTUP_AUTO_INSTALL=0`, the m205 timeout) and its line parser (R3, decoded versions, source disambiguation; unit tests);
   - `NotAppliedReason` classification from cargo's exit and stderr.
-- [ ] T017 [US3] Add `--cargo-build-args` (repeatable) to `waybill-cli/src/cli/scan_cmd.rs` (`CargoCliFlags`, flattened). Carry the parsed configurations through `ScanRequest` into `CatalogContext.cargo` (`waybill-cli/src/scan_fs/catalog/mod.rs`, `context.rs`) and on to the cargo reader. Refuse a repeated package (exit 2).
-- [ ] T018 [US3] In `cargo.rs`, for each configuration and each matching member, run the runner in that member's workspace directory and map cargo's lines to component package URLs. Store configurations, outcomes and sets in the C338 `DocumentFact` value (`CARGO_BUILD_CONFIGURATIONS_DOC`, `ParentOnly`); `rows` writes the record only, never the sets.
-- [ ] T019 [US3] Apply configurations in `cargo_scope::derive`'s callers:
+- [X] T017 [US3] Add `--cargo-build-args` (repeatable) to `waybill-cli/src/cli/scan_cmd.rs` (`CargoCliFlags`, flattened). Carry the parsed configurations through `ScanRequest` into `CatalogContext.cargo` (`waybill-cli/src/scan_fs/catalog/mod.rs`, `context.rs`) and on to the cargo reader. Refuse a repeated package (exit 2).
+- [X] T018 [US3] In `cargo.rs`, for each configuration and each matching member, run the runner in that member's workspace directory and map cargo's lines to component package URLs. Store configurations, outcomes and sets in the C338 `DocumentFact` value (`CARGO_BUILD_CONFIGURATIONS_DOC`, `ParentOnly`); `rows` writes the record only, never the sets.
+- [X] T019 [US3] Apply configurations in `cargo_scope::derive`'s callers:
   - `pass:cargo-scopes` and `project_for_root` read the C338 fact and pass the configured roots;
   - mark `outside_configuration` components `BuildInclusion::NotNeeded` with C61 `cargo-configuration`;
   - in `waybill-cli/src/scan_fs/mod.rs`, limit `apply_lifecycle_scope_to_edges` pass 2 (`NotNeeded` → `TestDependsOn`) to the `go-mod-why` derivation;
   - add C61's `cargo-configuration` value in `docs/reference/sbom-format-mapping.md`.
-- [ ] T020 [US3] Integration tests in `waybill-cli/tests/artifact_contents.rs` on `configured/`:
+- [X] T020 [US3] Integration tests in `waybill-cli/tests/artifact_contents.rs` on `configured/`:
   - a target that excludes the Windows crate;
   - features that include or exclude the optional crate;
   - build and dev crates scoped;
@@ -92,12 +92,12 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 **Independent test**: C338 in three formats for an applied configuration, and for each not-applied reason with the rest of the document unchanged.
 
-- [ ] T021 [US4] Emit C338's rows:
+- [X] T021 [US4] Emit C338's rows:
   - in `waybill-cli/src/generate/cyclonedx/metadata.rs`, `waybill-cli/src/generate/spdx/annotations.rs` and `waybill-cli/src/generate/spdx/v3_annotations.rs` (after C337);
   - list it in `DECLARED_DOCUMENT_FACTS` (`waybill-cli/src/scan_fs/catalog/facts.rs`);
   - add `cdx_anno!`/`spdx23_anno!`/`spdx3_anno!` extractors and the registry entry (`waybill-cli/src/parity/extractors/`);
   - add catalog row C338 (document scope) in `docs/reference/sbom-format-mapping.md`.
-- [ ] T022 [US4] Integration tests in `waybill-cli/tests/artifact_contents.rs`:
+- [X] T022 [US4] Integration tests in `waybill-cli/tests/artifact_contents.rs`:
   - C338 applied, in three formats;
   - not applied: `cargo` absent from `PATH`, a fake `cargo` that prints rustup's not-installed message, a fake one that prints cargo's offline download error, and an unknown package.
 

@@ -323,6 +323,11 @@ pub(crate) fn apply_split_document(
     write_scopes(components, &derived);
 }
 
+/// C61's key, and its value for a crate an applied configuration leaves out
+/// (research R7).
+pub(crate) const BUILD_INCLUSION_DERIVATION_KEY: &str = "waybill:build-inclusion-derivation";
+pub(crate) const DERIVATION_CARGO_CONFIGURATION: &str = "cargo-configuration";
+
 /// C62's value for a cargo component that is Build only because of a
 /// proc-macro (research R7).
 pub(crate) const DERIVATION_PROC_MACRO: &str = "proc-macro";
@@ -338,7 +343,21 @@ pub(crate) const DERIVATION_PROC_MACRO: &str = "proc-macro";
 /// - Components the walk did not reach keep what they had.
 pub(crate) fn write_scopes(components: &mut [ResolvedComponent], derived: &DerivedScopes) {
     use crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION;
+    use waybill_common::resolution::BuildInclusion;
     for c in components.iter_mut() {
+        let purl = c.purl.as_str();
+        // C60/C61 (research R7): outside an applied configuration in this
+        // document, or no longer (a mark copied from another document).
+        let marked = c.extra_annotations.get(BUILD_INCLUSION_DERIVATION_KEY).and_then(|v| v.as_str())
+            == Some(DERIVATION_CARGO_CONFIGURATION);
+        if derived.outside_configuration.contains(purl) {
+            c.build_inclusion = Some(BuildInclusion::NotNeeded);
+            c.extra_annotations
+                .insert(BUILD_INCLUSION_DERIVATION_KEY.to_string(), DERIVATION_CARGO_CONFIGURATION.into());
+        } else if marked {
+            c.build_inclusion = None;
+            c.extra_annotations.remove(BUILD_INCLUSION_DERIVATION_KEY);
+        }
         let purl = c.purl.as_str();
         let Some(scope) = derived.scope.get(purl).copied() else { continue };
         c.lifecycle_scope = match (scope, c.lifecycle_scope) {

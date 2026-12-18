@@ -227,9 +227,17 @@ fn owner_edges(s: &mut ComponentPassState) {
 /// R5, R6). Before edge typing, which reads these scopes.
 static CARGO_SCOPES: Simple = Simple {
     id: "pass:cargo-scopes",
-    reads: &[Components, Relationships],
+    reads: &[Components, Relationships, DocumentFacts],
     writes: &[Components],
-    run: |s| crate::resolve::cargo_scope::apply_whole_document(&mut s.components, &s.relationships, &[]),
+    run: |s| {
+        // Spec 1976 (#2021): the applied `--cargo-build-args`, from C338.
+        let configured = s
+            .document_facts
+            .get(&super::package_db::cargo::configured::CONFIGURATIONS_DOC)
+            .map(|c| c.configured_roots())
+            .unwrap_or_default();
+        crate::resolve::cargo_scope::apply_whole_document(&mut s.components, &s.relationships, &configured)
+    },
 };
 
 /// Milestone 052: `DependsOn` edges typed by the target's scope.

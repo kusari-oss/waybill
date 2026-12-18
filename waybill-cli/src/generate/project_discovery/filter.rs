@@ -184,6 +184,7 @@ pub fn apply_scope_filter(
             root,
             &components,
             &relationships,
+            &[],
         );
         for c in &proj.components {
             reachable.insert(c.purl.as_str().to_string());

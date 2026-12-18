@@ -293,6 +293,9 @@ pub struct ScanRequest<'a> {
     /// Spec 1962: the identity catalog in use. An archive member's scan
     /// shares its parent's.
     pub identity: &'static binary::identity::IdentityCatalog,
+    /// Spec 1976: the operator's per-crate cargo build configurations. An
+    /// archive member's scan applies none.
+    pub cargo: &'a package_db::cargo::configured::CargoOptions,
 }
 
 /// The empty exclusion set of an archive member's scan.
@@ -315,6 +318,7 @@ impl<'a> ScanRequest<'a> {
             nix_closure: package_db::nix::closure::ClosureOptions::off(),
             dump: None,
             imports: &[],
+            cargo: &package_db::cargo::configured::CARGO_OPTIONS_OFF,
             ..*self
         }
     }
@@ -340,6 +344,7 @@ impl<'a> ScanRequest<'a> {
             self.dump,
             self.imports,
             self.identity,
+            self.cargo,
         )
     }
 }
@@ -412,13 +417,13 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
-    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded())
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
 /// [`ScanRequest`] sets.
 #[allow(clippy::too_many_arguments)]
-fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument], identity: &'static binary::identity::IdentityCatalog) -> Result<ScanResult, ScanError> {
+fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument], identity: &'static binary::identity::IdentityCatalog, cargo_options: &package_db::cargo::configured::CargoOptions) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -656,6 +661,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             rpm: &rpm_config,
             go: &go_options,
             helm: &helm_options,
+            cargo: cargo_options,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -2270,9 +2276,24 @@ pub(crate) fn apply_lifecycle_scope_to_edges(
     // m112 NotNeeded is a deliberate simplification (spec.md Assumption
     // 4) because m112 doesn't currently carry a "why NotNeeded" reason
     // code; a follow-up milestone MAY refine the dispatch once it does.
+    // Spec 1976 (research R7): a crate an operator's cargo configuration
+    // leaves out is not a test dependency; its edges keep their type.
+    let cargo_configured: std::collections::HashSet<&str> = components
+        .iter()
+        .filter(|c| {
+            c.extra_annotations
+                .get(crate::resolve::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY)
+                .and_then(|v| v.as_str())
+                == Some(crate::resolve::cargo_scope::DERIVATION_CARGO_CONFIGURATION)
+        })
+        .map(|c| c.purl.as_str())
+        .collect();
     let mut not_needed_rewrites = 0usize;
     for rel in relationships.iter_mut() {
         if !matches!(rel.relationship_type, RelationshipType::DependsOn) {
+            continue;
+        }
+        if cargo_configured.contains(rel.to.as_str()) {
             continue;
         }
         // Guard: skip if Pass 1 would have typed this (or already did).
