@@ -21,7 +21,7 @@ WAYBILL_DECLARED_URL_BIN=target/debug/waybill WAYBILL_UPDATE_DECLARED_URL_GOLDEN
 - **What:** ogmios's `package-lock.json` takes `json-schema-to-typescript` from a fork by git (`github.com/CardanoSolutions/json-schema-to-typescript` at `09cdb4c5`). Main named it `pkg:npm/json-schema-to-typescript@10.1.5`, the registry package, a different one. The branch names it `pkg:npm/json-schema-to-typescript@10.1.5?vcs_url=git+https://github.com/CardanoSolutions/json-schema-to-typescript.git@09cdb4c5…`: #2037's npm case, in a real tree.
 - **Change:** the golden is a reduced, masked view, in which only that package URL changes, twice (a composition's `assemblies` and `dependencies`). With the new URL replaced by the old, each emitted document equals its golden (checked on the run's `corpus-emitted-sboms` artifact). The SPDX goldens do not change.
 - **Why the prediction missed it:** R9 searched the documents for the five defects' visible shapes. In a document, this one looks exactly like a registry package; only the lockfile's `resolved` URL shows otherwise.
-- **Regenerated** through `public-corpus.yml` `regen_goldens`; `check.py` requires the replacement rule above, with a control.
+- **Regenerated** through `public-corpus.yml` `regen_goldens` (run 50370593533, on `331497005`). Its artifact holds all 87 golden files, as committed, and exactly these two differ byte-wise. `check.py` requires the replacement rule above, with a control: 7 changed files, 0 unpredicted, 6 controls reported.
 
 No other committed document changed (`git diff --diff-filter=M b0999a0da -- waybill-cli/tests/fixtures` lists these five JSON files and the two `rows.txt` files).
 

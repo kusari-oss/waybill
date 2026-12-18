@@ -66,3 +66,5 @@ yarn-guac-visualizer          105ms    5.89    901      0   1926      9    no  p
 python-flask                   72ms    7.51    108      0    216      5    no  complete
 ```
 (The five targets this spec's readers touch. The full table is in the run's log.)
+
+**Rerun after the mutation follow-ups** (the Gradle order fix): run 50370612829, scanned commit `331497005`. Again "No violations", 18 of 18; the five targets above give the same pkgs, files, edges and depth.

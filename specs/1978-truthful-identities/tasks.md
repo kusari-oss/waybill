@@ -234,7 +234,7 @@
   - a CLAUDE.md "Recent Changes" entry for 1978.
 - [X] T040 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary regex>' prepr -- ./scripts/pre-pr.sh`. Fix anything red, including other suites asserting today's identities.
 - [X] T041 Dispatch the quality corpus on the branch (`gh workflow run quality-corpus.yml --ref 1978-truthful-identities -f branch=1978-truthful-identities`). All 18 targets must be inside their bands (research R9); re-author a band only with a measured, attributed change.
-- [ ] T042 Push, open the PR ("Closes #2049, #2036, #2045, #2037, #2038"), and dispatch `public-corpus.yml` read-only (no golden predicted to change, R9).
+- [X] T042 Push, open the PR ("Closes #2049, #2036, #2045, #2037, #2038"), and dispatch `public-corpus.yml` read-only (no golden predicted to change, R9).
   - **Mutations** after the PR opens, decision points only:
     - the path/URL naming and its no-fallback rule;
     - the Gradle lookup order and unresolved fallback;
