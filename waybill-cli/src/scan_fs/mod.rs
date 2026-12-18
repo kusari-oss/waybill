@@ -41,6 +41,7 @@ pub mod oci_pull;
 pub mod os_release;
 pub mod package_db;
 pub(crate) mod produces_binaries;
+pub(crate) mod registry;
 pub mod repository;
 pub(crate) mod root_writes;
 pub(crate) mod ci_scope;
@@ -2509,7 +2510,9 @@ pub(crate) fn normalize_dep_name(ecosystem: &str, name: &str) -> String {
 /// the component's C1 value.
 pub(crate) fn supplier_from_purl(purl: &waybill_common::types::purl::Purl, source_type: Option<&str>) -> Option<String> {
     let ecosystem = purl.ecosystem();
-    if ecosystem == "cargo" && !package_db::cargo::from_crates_io(purl, source_type) {
+    // Spec 1978 (R5): no registry supplier for an artifact the reader records
+    // as coming from elsewhere (spec 1971 did this for cargo).
+    if !registry::may_claim_registry(purl, source_type) {
         return None;
     }
 
@@ -2577,6 +2580,10 @@ pub(crate) fn external_refs_from_purl(
     // binary's crate not from `crates.io`, would get another package's, or
     // a dead link (64 of caliptra-sw's 66 workspace pages were 404s).
     let crates_io = package_db::cargo::from_crates_io(purl, source_type);
+    // Spec 1978 (R5, #2037): a git, local, workspace or tarball npm dependency
+    // has no npm registry tarball; deriving one names an artifact that is not
+    // the dependency (or that does not exist).
+    let npm_registry = registry::may_claim_registry(purl, source_type);
     match ecosystem {
         "golang" => {
             // Existing milestone-001 heuristic.
@@ -2706,7 +2713,7 @@ pub(crate) fn external_refs_from_purl(
             // Verified for both plain and scoped names. The tarball
             // basename is the segment AFTER any `@scope/` prefix:
             // `@babel/code-frame` -> `code-frame-<version>.tgz`.
-            "npm" if !name.is_empty() => {
+            "npm" if npm_registry && !name.is_empty() => {
                 let full = match purl.namespace() {
                     Some(ns) if !ns.is_empty() => format!("{ns}/{name}"),
                     _ => name.to_string(),

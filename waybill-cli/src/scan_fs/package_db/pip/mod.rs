@@ -85,6 +85,7 @@ pub(crate) use dist_info::candidate_site_packages_roots;
 pub(crate) mod extras;
 mod pipfile;
 mod poetry;
+pub(crate) mod direct_reference;
 pub(crate) mod requirements_txt;
 pub(crate) mod uv_lock;
 
@@ -215,13 +216,17 @@ impl crate::scan_fs::catalog::Cataloger for PipCataloger {
         // joining the claim sets, so the binary scan still analyses what
         // a wheel vendors. Spec 1696: returned as a fact, which the Go
         // binary reader reads and `read_all` takes.
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(
+        // Spec 1978: requirements lines no rule could name, for C341.
+        let mut unnamed = Vec::new();
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize_with(
             ctx.root,
             extract_paths(registration),
             ctx.include_dev,
             ctx.exclude_set,
+            &mut unnamed,
         ))
-        .with_fact(&RECORD_OWNERS, collect_record_owners(ctx.root)))
+        .with_fact(&RECORD_OWNERS, collect_record_owners(ctx.root))
+        .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed))
     }
 }
 
@@ -332,7 +337,19 @@ fn finalize(
     rootfs: &Path,
     paths: PipDiscoveredPaths,
     include_dev: bool,
+    exclude_set: &super::exclude_path::ExclusionSet,
+) -> Vec<PackageDbEntry> {
+    finalize_with(rootfs, paths, include_dev, exclude_set, &mut Vec::new())
+}
+
+/// [`finalize`], recording the requirements lines no rule could name
+/// (spec 1978, C341).
+fn finalize_with(
+    rootfs: &Path,
+    paths: PipDiscoveredPaths,
+    include_dev: bool,
     _exclude_set: &super::exclude_path::ExclusionSet,
+    unnamed: &mut Vec<super::identity_records::UnnamedDeclaration>,
 ) -> Vec<PackageDbEntry> {
     // Sort project_roots deterministically for FR-006 byte-identity.
     // HashSet iteration order is nondeterministic; the pre-milestone
@@ -342,6 +359,8 @@ fn finalize(
     project_roots.sort();
 
     let mut entries: Vec<PackageDbEntry> = Vec::new();
+    // Spec 1978 (FR-001): path lines naming a project, linked below.
+    let mut path_requirements: Vec<requirements_txt::PathRequirement> = Vec::new();
 
     // Tier 1: installed venvs. The venv enumerator already handles
     // standard venv layouts (`.venv/`, `/usr/lib/python*/`, etc.) —
@@ -388,7 +407,9 @@ fn finalize(
             merge_without_override(&mut entries, lockfile_entries);
             editables.extend(uv_lock::editable_sources(project_root));
         }
-        if let Some(req_entries) = requirements_txt::read_requirements_files(project_root, rootfs) {
+        if let Some(req_entries) =
+            requirements_txt::read_requirements_files_with(project_root, rootfs, unnamed, &mut path_requirements)
+        {
             merge_without_override(&mut entries, req_entries);
         }
     }
@@ -537,6 +558,7 @@ fn finalize(
     // Milestone 068 same-PURL dedup. Rare given site-packages/__pycache__
     // are excluded from manifest discovery, but defensive (mirrors the
     // cargo / npm convention).
+    link_path_requirements(&mut entries, &path_requirements);
     let dedup_drops = dedup_pip_main_modules_by_purl(&mut entries);
     if !dedup_drops.is_empty() {
         let dropped_paths: Vec<String> = dedup_drops
@@ -1717,6 +1739,29 @@ fn census_merge_source(
 /// directory, spec 1537 FR-010, spec 1615).
 pub(crate) fn requirements_file_is_runtime(path: &Path, root: &Path) -> bool {
     requirements_txt::classify_requirements_scope_under(path, root).as_optional_name().is_none()
+}
+
+/// Spec 1978 (FR-001): each path line naming a project becomes a dependency
+/// of the requirements file's own project, by the target's name, so the edge
+/// pass links the two main modules. A line with no owning project (a scan
+/// root with no `pyproject.toml`) adds nothing: the target is a main module,
+/// attached to the document's root as every graph top is.
+fn link_path_requirements(entries: &mut [PackageDbEntry], links: &[requirements_txt::PathRequirement]) {
+    for link in links {
+        let Some(owner) = &link.owner else { continue };
+        let main = entries.iter_mut().find(|e| {
+            e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str()) == Some("main-module")
+                && std::fs::canonicalize(e.source_path.strip_prefix("path+file://").unwrap_or(&e.source_path))
+                    .is_ok_and(|p| p == *owner || p.parent() == Some(owner.as_path()))
+        });
+        if let Some(main) = main {
+            if normalize_pypi_name_for_purl(&main.name) != normalize_pypi_name_for_purl(&link.target)
+                && !main.depends.contains(&link.target)
+            {
+                main.depends.push(link.target.clone());
+            }
+        }
+    }
 }
 
 pub(crate) fn dedup_pip_main_modules_by_purl(

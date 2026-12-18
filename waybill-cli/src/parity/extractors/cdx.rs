@@ -1228,6 +1228,8 @@ cdx_anno!(c337_cdx, "waybill:scan-root-writes", document);
 cdx_anno!(c338_cdx, "waybill:cargo-build-configurations", document);
 cdx_anno!(c339_cdx, "waybill:source-checkout", document);
 cdx_anno!(c340_cdx, "waybill:host-cache-facts", component);
+cdx_anno!(c341_cdx, "waybill:unnamed-declarations", document);
+cdx_anno!(c342_cdx, "waybill:template-manifests", document);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
 cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);

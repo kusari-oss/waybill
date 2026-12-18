@@ -1,0 +1,392 @@
+//! Spec 1978: a component's identity names a real package, or the document
+//! says it could not name one (#2049, #2036, #2045, #2037, #2038).
+//!
+//! Every tree is written here, except the JavaScript lockfiles under
+//! `tests/fixtures/truthful_identities/`, which npm, yarn, pnpm and bun wrote
+//! themselves (names then made synthetic). Each scan is offline with an empty
+//! `HOME`, and runs with spec 1975's check that the scan root is unchanged.
+#![allow(clippy::unwrap_used)]
+
+mod common;
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde_json::Value;
+
+const C151: &str = "waybill:unresolved-reason";
+const C341: &str = "waybill:unnamed-declarations";
+const C342: &str = "waybill:template-manifests";
+
+struct Docs {
+    cdx: Value,
+    spdx23: Value,
+    spdx3: Value,
+    stderr: String,
+}
+
+/// Scan `root` into three formats written outside it, with an empty `HOME`.
+fn scan_with(root: &Path, extra: &[&str], home: Option<&Path>) -> Docs {
+    let out = tempfile::tempdir().unwrap();
+    let empty_home = tempfile::tempdir().unwrap();
+    let home = home.unwrap_or(empty_home.path());
+    let files = [out.path().join("o.cdx.json"), out.path().join("o.spdx.json"), out.path().join("o.spdx3.json")];
+    let o = Command::new(common::bin())
+        .env("HOME", home)
+        .env("GOMODCACHE", home)
+        .env("GOPATH", home)
+        .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
+        .env("NO_COLOR", "1")
+        .env("RUST_LOG", "info")
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(root)
+        .args(["--no-deep-hash", "--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"])
+        .arg("--output")
+        .arg(format!("cyclonedx-json={}", files[0].display()))
+        .arg("--output")
+        .arg(format!("spdx-2.3-json={}", files[1].display()))
+        .arg("--output")
+        .arg(format!("spdx-3-json={}", files[2].display()))
+        .args(extra)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&o.stderr).into_owned();
+    assert!(o.status.success(), "scan of {} failed ({:?}): {stderr}", root.display(), o.status.code());
+    let read = |p: &Path| serde_json::from_slice::<Value>(&std::fs::read(p).unwrap()).unwrap();
+    Docs { cdx: read(&files[0]), spdx23: read(&files[1]), spdx3: read(&files[2]), stderr }
+}
+
+fn scan(root: &Path) -> Docs {
+    scan_with(root, &[], None)
+}
+
+fn write(root: &Path, rel: &str, body: &str) {
+    let p = root.join(rel);
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, body).unwrap();
+}
+
+fn fixture(rel: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/truthful_identities").join(rel)
+}
+
+/// Copy a committed fixture directory into a fresh temporary tree.
+fn copy_fixture(rel: &str) -> tempfile::TempDir {
+    let dst = tempfile::tempdir().unwrap();
+    copy_dir(&fixture(rel), dst.path());
+    dst
+}
+
+fn copy_dir(src: &Path, dst: &Path) {
+    for e in std::fs::read_dir(src).unwrap() {
+        let e = e.unwrap();
+        let to = dst.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            std::fs::create_dir_all(&to).unwrap();
+            copy_dir(&e.path(), &to);
+        } else {
+            std::fs::copy(e.path(), &to).unwrap();
+        }
+    }
+}
+
+fn walk(cs: &Value) -> Vec<&Value> {
+    let mut out = Vec::new();
+    for c in cs.as_array().into_iter().flatten() {
+        out.push(c);
+        out.extend(walk(&c["components"]));
+    }
+    out
+}
+
+/// Every CycloneDX component, the subject included.
+fn cdx_components(cdx: &Value) -> Vec<&Value> {
+    let mut all = walk(&cdx["components"]);
+    if cdx["metadata"]["component"].is_object() {
+        all.push(&cdx["metadata"]["component"]);
+    }
+    all
+}
+
+fn property<'a>(c: &'a Value, key: &str) -> Option<&'a str> {
+    c["properties"].as_array()?.iter().find(|p| p["name"] == key)?["value"].as_str()
+}
+
+/// The package URLs of each format: CycloneDX, SPDX 2.3, SPDX 3.
+fn purls(d: &Docs) -> [BTreeSet<String>; 3] {
+    let cdx = cdx_components(&d.cdx).iter().filter_map(|c| c["purl"].as_str()).map(str::to_string).collect();
+    let spdx2 = d.spdx23["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|p| p["externalRefs"].as_array().into_iter().flatten())
+        .filter(|r| r["referenceType"] == "purl")
+        .filter_map(|r| r["referenceLocator"].as_str())
+        .map(str::to_string)
+        .collect();
+    let spdx3 = d.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["software_packageUrl"].as_str())
+        .map(str::to_string)
+        .collect();
+    [cdx, spdx2, spdx3]
+}
+
+/// Assert `purl` is in all three formats.
+fn assert_in_all(d: &Docs, purl: &str) {
+    for (i, set) in purls(d).iter().enumerate() {
+        assert!(set.contains(purl), "{purl} missing from format {i}: {set:#?}");
+    }
+}
+
+/// The one CycloneDX component whose package URL starts with `prefix`.
+fn component<'a>(cdx: &'a Value, prefix: &str) -> &'a Value {
+    let found: Vec<&Value> =
+        cdx_components(cdx).into_iter().filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with(prefix))).collect();
+    assert_eq!(found.len(), 1, "expected one component starting {prefix}: {:#?}", found.iter().map(|c| &c["purl"]).collect::<Vec<_>>());
+    found[0]
+}
+
+/// A document-scope row in CycloneDX `metadata.properties`, parsed.
+fn doc_row(cdx: &Value, key: &str) -> Option<Value> {
+    let v = cdx["metadata"]["properties"].as_array()?.iter().find(|p| p["name"] == key)?["value"].as_str()?;
+    Some(serde_json::from_str(v).unwrap())
+}
+
+/// The value of a document-scope row in each SPDX format's annotations.
+fn spdx_doc_rows(d: &Docs, key: &str) -> [Option<Value>; 2] {
+    let parse = |s: &str| -> Option<Value> {
+        let env: Value = serde_json::from_str(s).ok()?;
+        (env["field"] == key).then(|| env["value"].clone())
+    };
+    let two = d.spdx23["annotations"].as_array().into_iter().flatten().find_map(|a| parse(a["comment"].as_str()?));
+    let three = d.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| e["type"] == "Annotation")
+        .find_map(|e| parse(e["statement"].as_str()?));
+    [two, three]
+}
+
+/// A document-scope row, with the same value in all three formats.
+fn doc_row_all(d: &Docs, key: &str) -> Option<Value> {
+    let cdx = doc_row(&d.cdx, key);
+    let [two, three] = spdx_doc_rows(d, key);
+    assert_eq!(cdx, two, "{key}: CycloneDX and SPDX 2.3 disagree");
+    assert_eq!(cdx, three, "{key}: CycloneDX and SPDX 3 disagree");
+    cdx
+}
+
+/// The registry claims a component carries: supplier and registry references.
+fn registry_claims(c: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(s) = c["supplier"]["name"].as_str() {
+        out.push(format!("supplier {s}"));
+    }
+    for r in c["externalReferences"].as_array().into_iter().flatten() {
+        let url = r["url"].as_str().unwrap_or_default();
+        if ["registry.npmjs.org", "pypi.org", "crates.io", "pub.dev"].iter().any(|h| url.contains(h)) {
+            out.push(format!("{} {url}", r["type"]));
+        }
+    }
+    out
+}
+
+mod us1 {
+    //! #2049: every requirements line names its own package, or is recorded.
+    use super::*;
+
+    const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+
+    /// A tree with no root project: two local projects, and a root
+    /// `requirements.txt` holding one line of every kind.
+    fn lines_tree() -> tempfile::TempDir {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "libs/alpha/pyproject.toml", "[project]\nname = \"waybill-fixture-alpha\"\nversion = \"1.0.0\"\n");
+        write(r, "libs/beta/pyproject.toml", "[project]\nname = \"waybill-fixture-beta\"\nversion = \"2.0.0\"\n");
+        write(r, "notaproject/README", "not a project\n");
+        write(
+            r,
+            "requirements.txt",
+            &format!(
+                "./libs/alpha\n\
+                 ./libs/beta\n\
+                 git+https://github.com/example/waybill-fixture-gitpkg.git@v1.0\n\
+                 git+https://github.com/example/waybill-fixture-egg.git@v2.0#egg=waybill-fixture-egg\n\
+                 waybill-fixture-named @ git+https://github.com/example/waybill-fixture-named.git@{SHA}\n\
+                 https://example.com/dist/waybill_fixture_wheel-2.1.0-py3-none-any.whl\n\
+                 waybill-fixture-sdist @ https://example.com/dist/waybill_fixture_sdist-3.0.0.tar.gz\n\
+                 ./notaproject\n\
+                 ../waybill-fixture-outside\n\
+                 https://example.com/dist/README.txt\n"
+            ),
+        );
+        // The same repository at the same ref, from a second file.
+        write(r, "requirements-dev.txt", "git+https://github.com/example/waybill-fixture-gitpkg.git@v1.0\n");
+        t
+    }
+
+    #[test]
+    fn us1_no_line_is_named_unknown() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        for (i, set) in purls(&d).iter().enumerate() {
+            assert!(!set.iter().any(|p| p.starts_with("pkg:pypi/unknown")), "format {i}: {set:#?}");
+        }
+    }
+
+    #[test]
+    fn us1_a_path_line_to_a_scanned_project_is_that_project() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        let alpha = component(&d.cdx, "pkg:pypi/waybill-fixture-alpha");
+        assert_eq!(alpha["purl"], "pkg:pypi/waybill-fixture-alpha@1.0.0");
+        assert_eq!(property(alpha, "waybill:component-role"), Some("main-module"), "{alpha}");
+        assert_ne!(property(alpha, "waybill:source-type"), Some("local"), "the requirement must not relabel the project: {alpha}");
+        assert_in_all(&d, "pkg:pypi/waybill-fixture-beta@2.0.0");
+    }
+
+    #[test]
+    fn us1_an_unnamed_vcs_line_is_its_repository() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        let c = component(&d.cdx, "pkg:github/example/waybill-fixture-gitpkg");
+        assert_eq!(c["purl"], "pkg:github/example/waybill-fixture-gitpkg@v1.0");
+        assert_eq!(property(c, C151), Some("distribution name not in the requirement"), "{c}");
+        assert!(registry_claims(c).is_empty(), "{c}");
+        assert_in_all(&d, "pkg:github/example/waybill-fixture-gitpkg@v1.0");
+    }
+
+    #[test]
+    fn us1_a_named_vcs_line_keeps_its_ref_out_of_the_version() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        for (name, rf) in [("waybill-fixture-egg", "v2.0"), ("waybill-fixture-named", SHA)] {
+            let c = component(&d.cdx, &format!("pkg:pypi/{name}"));
+            let purl = c["purl"].as_str().unwrap();
+            assert!(purl.starts_with(&format!("pkg:pypi/{name}?vcs_url=")), "{purl}");
+            assert!(purl.contains(&format!("waybill-fixture-{}.git%40{rf}", name.trim_start_matches("waybill-fixture-"))), "{purl}");
+            assert!(c["version"].is_null(), "a ref is not a version: {c}");
+            assert!(c["cpe"].is_null(), "no CPE from a ref: {c}");
+            assert!(registry_claims(c).is_empty(), "{c}");
+            assert_in_all(&d, purl);
+        }
+    }
+
+    #[test]
+    fn us1_archive_urls_are_named_by_their_filename() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        for (prefix, version, url) in [
+            ("pkg:pypi/waybill-fixture-wheel@2.1.0?download_url=", "2.1.0", "https://example.com/dist/waybill_fixture_wheel-2.1.0-py3-none-any.whl"),
+            ("pkg:pypi/waybill-fixture-sdist@3.0.0?download_url=", "3.0.0", "https://example.com/dist/waybill_fixture_sdist-3.0.0.tar.gz"),
+        ] {
+            let c = component(&d.cdx, prefix);
+            assert_eq!(c["version"], version);
+            assert!(registry_claims(c).is_empty(), "{c}");
+            let distribution = c["externalReferences"].as_array().into_iter().flatten().any(|r| r["type"] == "distribution" && r["url"] == url);
+            assert!(distribution, "the download location is the URL: {c}");
+            assert_in_all(&d, c["purl"].as_str().unwrap());
+        }
+    }
+
+    #[test]
+    fn us1_unnameable_lines_are_recorded() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        let row = doc_row_all(&d, C341).expect("C341");
+        let items: Vec<(String, String, String)> = row
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| (i["file"].as_str().unwrap().into(), i["declaration"].as_str().unwrap().into(), i["reason"].as_str().unwrap().into()))
+            .collect();
+        assert_eq!(
+            items,
+            [
+                ("requirements.txt".to_string(), "../waybill-fixture-outside".to_string(), "path-outside-scan-root".to_string()),
+                ("requirements.txt".into(), "./notaproject".into(), "path-not-a-project".into()),
+                ("requirements.txt".into(), "https://example.com/dist/README.txt".into(), "url-not-a-distribution".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn us1_two_lines_naming_one_package_give_one_component() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        let n = cdx_components(&d.cdx)
+            .iter()
+            .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:github/example/waybill-fixture-gitpkg")))
+            .count();
+        assert_eq!(n, 1);
+    }
+
+    /// A nested project's requirements file names a sibling project: the
+    /// owner depends on it, and the sibling keeps its own fields (FR-001).
+    #[test]
+    fn us1_a_path_line_from_a_project_is_an_edge_to_the_other_project() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "libs/alpha/pyproject.toml", "[project]\nname = \"waybill-fixture-alpha\"\nversion = \"1.0.0\"\n");
+        write(r, "apps/web/pyproject.toml", "[project]\nname = \"waybill-fixture-web\"\nversion = \"0.2.0\"\n");
+        write(r, "apps/web/requirements.txt", "../../libs/alpha\n");
+        let d = scan(r);
+        let web = component(&d.cdx, "pkg:pypi/waybill-fixture-web")["bom-ref"].as_str().unwrap().to_string();
+        let alpha = component(&d.cdx, "pkg:pypi/waybill-fixture-alpha");
+        assert_eq!(property(alpha, "waybill:component-role"), Some("main-module"));
+        assert_ne!(property(alpha, "waybill:source-type"), Some("local"), "{alpha}");
+        let edge = d.cdx["dependencies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|e| e["ref"] == web.as_str() && e["dependsOn"].as_array().into_iter().flatten().any(|x| *x == alpha["bom-ref"]));
+        assert!(edge, "web depends on alpha: {}", d.cdx["dependencies"]);
+    }
+
+    /// A root project whose own requirements files name it: `.` beside it and
+    /// `..` from `requirements/base.txt` (analysis U1).
+    #[test]
+    fn us1_a_line_naming_its_own_project_gives_nothing() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "pyproject.toml", "[project]\nname = \"waybill-fixture-root\"\nversion = \"0.5.0\"\n");
+        write(r, "requirements.txt", "-i https://pypi.example.invalid/simple\n.\n");
+        write(r, "requirements/base.txt", "..\n");
+        let d = scan(r);
+        let n = cdx_components(&d.cdx)
+            .iter()
+            .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:pypi/waybill-fixture-root")))
+            .count();
+        assert_eq!(n, 1, "the project once, as itself");
+        for (i, set) in purls(&d).iter().enumerate() {
+            assert!(!set.iter().any(|p| p.starts_with("pkg:pypi/unknown")), "format {i}");
+        }
+        let root_ref = cdx_components(&d.cdx)
+            .into_iter()
+            .find(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:pypi/waybill-fixture-root")))
+            .and_then(|c| c["bom-ref"].as_str())
+            .unwrap()
+            .to_string();
+        let self_edge = d.cdx["dependencies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|e| e["ref"] == root_ref.as_str() && e["dependsOn"].as_array().into_iter().flatten().any(|x| x == root_ref.as_str()));
+        assert!(!self_edge, "no self-edge");
+        assert!(doc_row(&d.cdx, C341).is_none(), "nothing unnamed");
+    }
+}
+
+mod us2 {}
+
+mod us3 {}
+
+mod us4 {}
+
+mod us5 {}

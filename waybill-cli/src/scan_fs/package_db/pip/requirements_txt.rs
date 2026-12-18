@@ -180,6 +180,30 @@ fn matches_scope_filename(filename: &str, scope: &str) -> bool {
 pub(crate) const ANN_REQ_FILE_SCOPE: &str = "waybill:python-req-file-scope";
 
 pub(super) fn read_requirements_files(rootfs: &Path, scan_root: &Path) -> Option<Vec<PackageDbEntry>> {
+    read_requirements_files_with(rootfs, scan_root, &mut Vec::new(), &mut Vec::new())
+}
+
+/// Spec 1978 (FR-001): a path line naming a project the scan reads. It is no
+/// component of its own: the requirements file's own project (`owner`)
+/// depends on the target, by name, so the edge pass links the two main
+/// modules and neither one's fields change.
+#[derive(Clone, Debug)]
+pub(crate) struct PathRequirement {
+    /// The requirements file's own project directory (canonical), if any.
+    pub(crate) owner: Option<PathBuf>,
+    /// The target project's name, as its main module is named.
+    pub(crate) target: String,
+}
+
+/// [`read_requirements_files`], recording each line no rule can name in
+/// `unnamed` (spec 1978, C341), and each path line naming a project in
+/// `projects`.
+pub(super) fn read_requirements_files_with(
+    rootfs: &Path,
+    scan_root: &Path,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    projects: &mut Vec<PathRequirement>,
+) -> Option<Vec<PackageDbEntry>> {
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(rootfs) else {
         return None;
@@ -214,15 +238,140 @@ pub(super) fn read_requirements_files(rootfs: &Path, scan_root: &Path) -> Option
         for line in &parsed.rejected {
             tracing::debug!(path = %source_path, line = %line, "pip: skipping a line that is not a PEP 508 requirement");
         }
-        let mut file_entries: Vec<PackageDbEntry> = parsed
-            .entries
-            .into_iter()
-            .filter_map(|entry| entry.into_package_db_entry(&source_path, scope))
-            .collect();
+        let file_rel = crate::scan_fs::package_db::go_crypto::relative(&path, scan_root);
+        let mut file_entries: Vec<PackageDbEntry> = Vec::new();
+        for mut entry in parsed.entries {
+            if let Some(reason) = name_from_file(&mut entry, &path, scan_root) {
+                if let Unnamed::Project(owner) = reason {
+                    projects.push(PathRequirement { owner, target: entry.name.clone() });
+                    continue;
+                }
+                match reason {
+                    Unnamed::Drop | Unnamed::Project(_) => {}
+                    Unnamed::Record(reason) => unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                        file: file_rel.clone(),
+                        declaration: entry.range_spec.clone(),
+                        reason,
+                    }),
+                }
+                continue;
+            }
+            if let Some(e) = entry.into_package_db_entry(&source_path, scope) {
+                file_entries.push(e);
+            }
+        }
         link_via_annotations(&mut file_entries, &parse_via(&text));
         out.extend(file_entries);
     }
     if out.is_empty() { None } else { Some(out) }
+}
+
+/// What becomes of a line that gives no entry of its own.
+enum Unnamed {
+    /// It names the requirements file's own project: nothing, no self-edge.
+    Drop,
+    /// It names another project the scan reads: an edge from the file's
+    /// own project (FR-001), recorded as a [`PathRequirement`].
+    Project(Option<PathBuf>),
+    /// It goes to C341.
+    Record(crate::scan_fs::package_db::identity_records::UnnamedReason),
+}
+
+/// Spec 1978 (FR-001, FR-002, FR-005): what becomes of an unnamed line. A
+/// path to a project the scan reads names that project (its `pyproject.toml`,
+/// by the main-module function) and becomes an edge; a path to the file's own
+/// project, nothing; a line nothing names, a C341 item. `None` when the line
+/// goes on to [`RequirementsTxtEntry::into_package_db_entry`].
+fn name_from_file(entry: &mut RequirementsTxtEntry, file: &Path, scan_root: &Path) -> Option<Unnamed> {
+    use super::direct_reference::Reference;
+    use crate::scan_fs::package_db::identity_records::UnnamedReason;
+    if !entry.name.is_empty() {
+        return None;
+    }
+    match &entry.reference {
+        Some(Reference::Path(raw)) => match path_target(raw, file, scan_root) {
+            PathTarget::Project(main) => {
+                entry.name = main.name;
+                let owner = file.parent().and_then(|d| d.canonicalize().ok()).and_then(|d| {
+                    let root = scan_root.canonicalize().ok()?;
+                    own_project(&d, &root)
+                });
+                Some(Unnamed::Project(owner))
+            }
+            PathTarget::OwnProject => Some(Unnamed::Drop),
+            PathTarget::Unnamed(reason) => Some(Unnamed::Record(reason)),
+        },
+        Some(Reference::Archive(url)) if super::direct_reference::distribution_filename(url).is_none() => {
+            Some(Unnamed::Record(UnnamedReason::UrlNotADistribution))
+        }
+        _ => None,
+    }
+}
+
+enum PathTarget {
+    Project(PackageDbEntry),
+    OwnProject,
+    Unnamed(crate::scan_fs::package_db::identity_records::UnnamedReason),
+}
+
+/// Where a path line points, resolved against its requirements file's
+/// directory. A target outside the scan root is never read (FR-002).
+fn path_target(raw: &str, file: &Path, scan_root: &Path) -> PathTarget {
+    use crate::scan_fs::package_db::identity_records::UnnamedReason;
+    let root = scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf());
+    let base = file.parent().unwrap_or(scan_root);
+    let base = base.canonicalize().unwrap_or_else(|_| base.to_path_buf());
+    let lexical = lexical_join(&base, raw);
+    if !lexical.starts_with(&root) {
+        return PathTarget::Unnamed(UnnamedReason::PathOutsideScanRoot);
+    }
+    let Ok(target) = lexical.canonicalize() else {
+        return PathTarget::Unnamed(UnnamedReason::PathNotAProject);
+    };
+    if !target.starts_with(&root) {
+        // A link out of the scan root.
+        return PathTarget::Unnamed(UnnamedReason::PathOutsideScanRoot);
+    }
+    if own_project(&base, &root).as_deref() == Some(target.as_path()) {
+        return PathTarget::OwnProject;
+    }
+    match super::build_pip_main_module_entry(&target) {
+        (Some(main), _) => PathTarget::Project(main),
+        (None, _) => PathTarget::Unnamed(UnnamedReason::PathNotAProject),
+    }
+}
+
+/// `base` joined with `raw`, `.` and `..` folded without touching the disk.
+fn lexical_join(base: &Path, raw: &str) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in base.join(raw).components() {
+        match c {
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            std::path::Component::CurDir => {}
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+/// A requirements file's own project: the nearest directory at or above
+/// `dir`, within `root`, holding a `pyproject.toml` (analysis U1).
+fn own_project(dir: &Path, root: &Path) -> Option<PathBuf> {
+    let mut d = dir.to_path_buf();
+    loop {
+        if !d.starts_with(root) {
+            return None;
+        }
+        if d.join("pyproject.toml").is_file() {
+            return Some(d);
+        }
+        if d == root {
+            return None;
+        }
+        d = d.parent()?.to_path_buf();
+    }
 }
 
 /// Spec 1537 (#1234): a compiled requirements file (pip-compile, uv pip
@@ -369,6 +518,14 @@ pub(crate) struct RequirementsTxtEntry {
     /// `{url, kind, resolved_rev}` matching pip's PEP 610
     /// `direct_url.json` metadata shape.
     pub direct_url: Option<DirectUrlRef>,
+    /// Spec 1978 (#2049): what a non-registry line refers to. An entry with
+    /// an empty `name` and a reference is unnamed: it is named from the
+    /// reference (VCS, archive file name), or resolved against its file
+    /// (path) by `read_requirements_files`, and never given a fallback name.
+    pub reference: Option<super::direct_reference::Reference>,
+    /// Spec 1978: an identity decided outside the line (a path line's
+    /// target project, named by its own `pyproject.toml`).
+    pub purl_override: Option<Purl>,
 }
 
 /// Milestone 670 T012 — captured PEP 508 direct-URL source metadata.
@@ -467,26 +624,92 @@ fn extract_git_rev_from_url(url: &str) -> Option<String> {
     }
 }
 
+/// Spec 1978: the identity a line names (contracts/requirement-lines.md).
+struct Named {
+    purl: Purl,
+    name: String,
+    version: String,
+    /// C151 for a line whose identity is not a release (an unnamed VCS line,
+    /// a named one, an archive with no version in its file name).
+    unresolved: Option<&'static str>,
+    /// An archive line's URL, credentials removed: its download location.
+    artifact_url: Option<String>,
+}
+
 impl RequirementsTxtEntry {
+    /// Name the line, or `None` when nothing on it names a package (an
+    /// unnamed path, or an unnamed URL whose file name is no distribution):
+    /// the caller records those.
+    fn identity(&self, source_path: &str) -> Option<Named> {
+        use super::direct_reference::{self as dr, Reference};
+        if let Some(purl) = &self.purl_override {
+            return Some(Named {
+                purl: purl.clone(),
+                name: self.name.clone(),
+                version: self.version.clone(),
+                unresolved: None,
+                artifact_url: None,
+            });
+        }
+        let clean = |url: &str| waybill::identifiers::sanitize::sanitize_declared_url(url, source_path).into_owned();
+        match &self.reference {
+            Some(Reference::Vcs { url, rev }) => {
+                let url = clean(url);
+                if self.name.is_empty() {
+                    let (purl, name) = dr::repository(&url, rev.as_deref())?;
+                    let version = purl.version().unwrap_or_default().to_string();
+                    return Some(Named { purl, name, version, unresolved: Some(dr::VCS_UNNAMED_REASON), artifact_url: None });
+                }
+                let purl = dr::named_vcs(&self.name, &url, rev.as_deref())?;
+                Some(Named {
+                    purl,
+                    name: self.name.clone(),
+                    version: String::new(),
+                    unresolved: Some("VCS requirement: its ref is in vcs_url, not a release version"),
+                    artifact_url: None,
+                })
+            }
+            Some(Reference::Archive(url)) => {
+                let from_file = dr::distribution_filename(url);
+                let name = if self.name.is_empty() { from_file.as_ref()?.0.clone() } else { self.name.clone() };
+                let url = clean(url);
+                let version = (!self.version.is_empty()).then_some(self.version.as_str());
+                let purl = dr::pypi_with(&name, version, "download_url", &url)?;
+                Some(Named {
+                    purl,
+                    name,
+                    version: self.version.clone(),
+                    unresolved: version.is_none().then_some("PEP 508 direct-URL entry; no version in the file name"),
+                    artifact_url: Some(url),
+                })
+            }
+            Some(Reference::Path(_)) if self.name.is_empty() => None,
+            _ if self.name.is_empty() => None,
+            _ => Some(Named {
+                // PURL for empty version: `pkg:pypi/<name>` (no @).
+                purl: Purl::new(&build_pypi_purl_str(&self.name, &self.version)).ok()?,
+                name: self.name.clone(),
+                version: self.version.clone(),
+                unresolved: None,
+                artifact_url: None,
+            }),
+        }
+    }
+
     fn into_package_db_entry(
         self,
         source_path: &str,
         scope: RequirementsScope,
     ) -> Option<PackageDbEntry> {
-        if self.name.is_empty() {
-            return None;
-        }
-        // PURL for empty version: `pkg:pypi/<name>` (no @). packageurl
-        // crate accepts this.
-        let purl_str = build_pypi_purl_str(&self.name, &self.version);
-        let purl = Purl::new(&purl_str).ok()?;
+        let named = self.identity(source_path)?;
+        let purl = named.purl;
         // Tier: `source` when the requirement is exactly pinned
         // (`==` gives us a concrete version); `design` for ranges /
         // unpinned / URL refs where we kept the raw range string
         // but have no resolved version. A project that exclusively
         // pins its deps is authoritative for the pypi ecosystem —
         // `complete_ecosystems` keys off this.
-        let tier = if self.version.is_empty() {
+        let tier = if named.version.is_empty() {
             waybill_common::types::vocab::SbomTier::Design
         } else {
             waybill_common::types::vocab::SbomTier::Source
@@ -520,7 +743,9 @@ impl RequirementsTxtEntry {
             // 508 direct-URL entries — the resolution boundary is "URL
             // present but no rev extractable," which is diagnostically
             // distinct from "no version specifier on a registry entry."
-            let reason = if self.direct_url.is_some() && self.version.is_empty() {
+            let reason = if let Some(r) = named.unresolved {
+                r
+            } else if self.direct_url.is_some() && named.version.is_empty() {
                 "PEP 508 direct-URL entry; no rev extractable from URL"
             } else {
                 "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
@@ -528,6 +753,18 @@ impl RequirementsTxtEntry {
             extra_annotations.insert(
                 "waybill:unresolved-reason".to_string(),
                 serde_json::Value::String(reason.to_string()),
+            );
+        } else if let Some(r) = named.unresolved {
+            // An unnamed VCS line at a ref is versioned (its repository at
+            // that ref), and still names no distribution (spec 1978 FR-004).
+            extra_annotations.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(r.to_string()));
+        }
+        // Spec 1978 (FR-003): an archive line's URL is its download
+        // location, carried as the uv reader's recorded artifact URL is.
+        if let Some(url) = &named.artifact_url {
+            extra_annotations.insert(
+                super::uv_lock::ARTIFACT_URL_KEY.to_string(),
+                serde_json::Value::String(url.clone()),
             );
         }
         // Milestone 670 T013 — FR-005a scope-heuristic annotation.
@@ -580,8 +817,8 @@ impl RequirementsTxtEntry {
             depends_ecosystem: None,
             build_inclusion: None,
             purl,
-            name: self.name,
-            version: self.version,
+            name: named.name,
+            version: named.version,
             arch: None,
             source_path: source_path.to_string(),
             depends: Vec::new(),
@@ -698,7 +935,16 @@ fn parse_requirements_line_inner(line: &str) -> Option<RequirementsTxtEntry> {
     if let Some((name_part, url_part)) = body.split_once(" @ ") {
         if let Some(direct) = DirectUrlRef::parse(url_part) {
             if let Some(name) = tokenise_requires_dist_name(name_part) {
-                let version = direct.resolved_rev.clone().unwrap_or_default();
+                // Spec 1978 (#2049, clarify Q1): a git ref is not a release
+                // version; it goes to `vcs_url`. An archive's version is the
+                // one its file name states.
+                let reference = super::direct_reference::classify(url_part);
+                let version = match &reference {
+                    Some(super::direct_reference::Reference::Archive(url)) => {
+                        super::direct_reference::distribution_filename(url).map(|(_, v)| v).unwrap_or_default()
+                    }
+                    _ => String::new(),
+                };
                 let source_type = direct.kind.to_string();
                 return Some(RequirementsTxtEntry {
                     name,
@@ -707,6 +953,8 @@ fn parse_requirements_line_inner(line: &str) -> Option<RequirementsTxtEntry> {
                     source_type: Some(source_type),
                     hashes,
                     direct_url: Some(direct),
+                    reference,
+                    purl_override: None,
                 });
             }
         }
@@ -722,40 +970,45 @@ fn parse_requirements_line_inner(line: &str) -> Option<RequirementsTxtEntry> {
     // metadata, not a resolved version. The name-prefixed shape (`pkg
     // @ git+URL@rev`) treats the rev AS the resolved version because
     // the PEP 508 syntax makes that intent explicit.
-    if body.starts_with("git+") {
+    // Spec 1978 (#2049): an unnamed line (no `#egg=`) keeps an empty name;
+    // it is named from its reference, or recorded, never called `unknown`.
+    let is_vcs = ["git+", "hg+", "svn+", "bzr+"].iter().any(|s| body.starts_with(s));
+    if is_vcs {
         // e.g. `git+https://github.com/foo/bar.git@rev#egg=bar`
-        let name = egg_fragment(body).unwrap_or_else(|| "unknown".to_string());
-        let direct = DirectUrlRef::parse(body);
         return Some(RequirementsTxtEntry {
-            name,
+            name: egg_fragment(body).unwrap_or_default(),
             version: String::new(),
             range_spec: body.to_string(),
             source_type: Some("git".to_string()),
             hashes,
-            direct_url: direct,
+            direct_url: DirectUrlRef::parse(body),
+            reference: super::direct_reference::classify(body),
+            purl_override: None,
         });
     }
     if body.starts_with("http://") || body.starts_with("https://") {
-        let name = egg_fragment(body).unwrap_or_else(|| "unknown".to_string());
-        let direct = DirectUrlRef::parse(body);
+        let version = super::direct_reference::distribution_filename(body).map(|(_, v)| v).unwrap_or_default();
         return Some(RequirementsTxtEntry {
-            name,
-            version: String::new(),
+            name: egg_fragment(body).unwrap_or_default(),
+            version,
             range_spec: body.to_string(),
             source_type: Some("url".to_string()),
             hashes,
-            direct_url: direct,
+            direct_url: DirectUrlRef::parse(body),
+            reference: super::direct_reference::classify(body),
+            purl_override: None,
         });
     }
     if body.starts_with("file:") || body.starts_with('.') || body.starts_with('/') {
-        let name = egg_fragment(body).unwrap_or_else(|| "unknown".to_string());
         return Some(RequirementsTxtEntry {
-            name,
+            name: egg_fragment(body).unwrap_or_default(),
             version: String::new(),
             range_spec: body.to_string(),
             source_type: Some("local".to_string()),
             hashes,
             direct_url: None,
+            reference: super::direct_reference::classify(body),
+            purl_override: None,
         });
     }
 
@@ -781,6 +1034,8 @@ fn parse_requirements_line_inner(line: &str) -> Option<RequirementsTxtEntry> {
         source_type: None,
         hashes,
         direct_url: None,
+        reference: None,
+        purl_override: None,
     })
 }
 
@@ -1103,6 +1358,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
         assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
@@ -1121,6 +1378,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
         assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
@@ -1138,6 +1397,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
         assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
@@ -1162,6 +1423,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
         assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
@@ -1190,6 +1453,8 @@ urllib3>=2 \\
                 range_spec: range.into(),
                 source_type: None,
                 direct_url: None,
+                reference: None,
+                purl_override: None,
                 hashes: Vec::new(),
             };
             let pdb = entry
@@ -1216,6 +1481,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
         // packageurl-rs accepts `pkg:pypi/<name>` without @version.
@@ -1228,15 +1495,16 @@ urllib3>=2 \\
 
     #[test]
     fn m670_pep508_direct_url_git_with_rev_populates_version() {
-        // PEP 508 `pkg @ git+URL@<rev>` — the rev is the resolved
-        // version per Q5 clarification. source_type=git, direct_url
-        // annotation with resolved_rev populated.
+        // PEP 508 `pkg @ git+URL@<rev>`. Milestone 670 made the rev the
+        // version; spec 1978 (#2049, clarify Q1) moved it to `vcs_url`:
+        // a git ref is no release. source_type=git, direct_url annotation
+        // with resolved_rev populated, as before.
         let text =
             "pygments @ git+https://github.com/pygments/pygments.git@2cad2642\n";
         let entries = parse_requirements_file_text(text);
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].name, "pygments");
-        assert_eq!(entries[0].version, "2cad2642");
+        assert_eq!(entries[0].version, "");
         assert_eq!(entries[0].source_type.as_deref(), Some("git"));
 
         let direct = entries[0]
@@ -1253,7 +1521,8 @@ urllib3>=2 \\
             .clone()
             .into_package_db_entry("/req.txt", RequirementsScope::Main)
             .expect("converts");
-        assert_eq!(pdb.purl.as_str(), "pkg:pypi/pygments@2cad2642");
+        assert_eq!(pdb.purl.as_str(), "pkg:pypi/pygments?vcs_url=git+https://github.com/pygments/pygments.git%402cad2642");
+        assert!(pdb.version.is_empty(), "spec 1978: the rev is not a version");
         let anno = pdb
             .extra_annotations
             .get("waybill:direct-url-source")
@@ -1286,12 +1555,13 @@ urllib3>=2 \\
             .into_package_db_entry("/req.txt", RequirementsScope::Main)
             .expect("converts");
         assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
+        assert!(pdb.purl.as_str().starts_with("pkg:pypi/somepkg?vcs_url="), "spec 1978: {}", pdb.purl.as_str());
         assert_eq!(
             pdb.extra_annotations
                 .get("waybill:unresolved-reason")
                 .and_then(|v| v.as_str()),
-            Some("PEP 508 direct-URL entry; no rev extractable from URL"),
-            "T012 locked reason string differentiates direct-URL from unpinned-requirements case",
+            Some("VCS requirement: its ref is in vcs_url, not a release version"),
+            "spec 1978: a VCS requirement's reason names where its ref went",
         );
     }
 
@@ -1447,6 +1717,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry
             .into_package_db_entry("/proj/docs/requirements.txt", RequirementsScope::Optional("docs"))
@@ -1477,6 +1749,8 @@ urllib3>=2 \\
             source_type: None,
             hashes: Vec::new(),
             direct_url: None,
+            reference: None,
+            purl_override: None,
         };
         let pdb = entry
             .into_package_db_entry("/proj/requirements.txt", RequirementsScope::Main)

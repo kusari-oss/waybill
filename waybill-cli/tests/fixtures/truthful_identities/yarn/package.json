@@ -1,0 +1,1 @@
+{"name":"waybill-fixture-app","version":"1.0.0","private":true,"dependencies":{"waybill-fixture-registry":"7.0.0","waybill-fixture-gitdep":"github:waybill-fixture-org/waybill-fixture-gitdep#ba9a4473850cb367936417e97f1f2191b7cc67dd","waybill-fixture-local":"file:./local-thing"}}

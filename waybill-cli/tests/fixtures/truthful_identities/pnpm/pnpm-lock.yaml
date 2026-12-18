@@ -1,0 +1,41 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      waybill-fixture-gitdep:
+        specifier: github:waybill-fixture-org/waybill-fixture-gitdep#ba9a4473850cb367936417e97f1f2191b7cc67dd
+        version: https://codeload.github.com/waybill-fixture-org/waybill-fixture-gitdep/tar.gz/ba9a4473850cb367936417e97f1f2191b7cc67dd
+      waybill-fixture-registry:
+        specifier: 7.0.0
+        version: 7.0.0
+      waybill-fixture-local:
+        specifier: file:./local-thing
+        version: file:local-thing
+
+packages:
+
+  waybill-fixture-gitdep@https://codeload.github.com/waybill-fixture-org/waybill-fixture-gitdep/tar.gz/ba9a4473850cb367936417e97f1f2191b7cc67dd:
+    resolution: {gitHosted: true, integrity: sha512-7/A9uWe6+elnaUjZMqiQI1wmqLayuSKrNiC1eiArwgvbgw93BdhwHkrYKBJ5dK4/QFAILK1TPAQ8PzDecz6wdA==, tarball: https://codeload.github.com/waybill-fixture-org/waybill-fixture-gitdep/tar.gz/ba9a4473850cb367936417e97f1f2191b7cc67dd}
+    version: 5.0.0
+    engines: {node: '>=12'}
+
+  waybill-fixture-registry@7.0.0:
+    resolution: {integrity: sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==}
+    engines: {node: '>=0.12.0'}
+
+  waybill-fixture-local@file:local-thing:
+    resolution: {directory: local-thing, type: directory}
+
+snapshots:
+
+  waybill-fixture-gitdep@https://codeload.github.com/waybill-fixture-org/waybill-fixture-gitdep/tar.gz/ba9a4473850cb367936417e97f1f2191b7cc67dd: {}
+
+  waybill-fixture-registry@7.0.0: {}
+
+  waybill-fixture-local@file:local-thing: {}

@@ -1061,6 +1061,14 @@ fn push_document_fields(
     for row in scan.document_facts.rows(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC) {
         push(out, row.key, row.value);
     }
+    // Spec 1978: C341 and C342, what the scan could not name, and the
+    // templates it set aside.
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC) {
+        push(out, row.key, row.value);
+    }
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::identity_records::TEMPLATE_MANIFESTS_DOC) {
+        push(out, row.key, row.value);
+    }
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     for row in scan.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {
         push(out, row.key, row.value);

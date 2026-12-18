@@ -1115,6 +1115,16 @@ pub fn build_metadata(
     );
     // Spec 1977: C339, the repository checkout the subject was named from.
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC));
+    // Spec 1978: C341 and C342, what the scan could not name, and the
+    // templates it set aside.
+    crate::scan_fs::catalog::facts::Row::push_cdx(
+        &mut properties,
+        document_facts.rows(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC),
+    );
+    crate::scan_fs::catalog::facts::Row::push_cdx(
+        &mut properties,
+        document_facts.rows(&crate::scan_fs::package_db::identity_records::TEMPLATE_MANIFESTS_DOC),
+    );
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC));
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, crate::scan_fs::catalog::import::plugin_fact_rows(document_facts));

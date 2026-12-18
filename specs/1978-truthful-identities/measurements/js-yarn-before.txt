@@ -1,0 +1,4 @@
+  subject: pkg:npm/waybill-fixture-app@1.0.0 1.0.0
+  pkg:npm/waybill-fixture-gitdep@5.0.0 | v=5.0.0 | cpe=yes | sup=npmjs.com | distribution=https://registry.npmjs.org/waybill-fixture-gitdep/-/waybill-fixture-gitdep-5.0.0 | 
+  pkg:npm/waybill-fixture-local@0.3.0 | v=0.3.0 | cpe=yes | sup=npmjs.com |  | component-role=main-module
+  pkg:npm/waybill-fixture-registry@7.0.0 | v=7.0.0 | cpe=yes | sup=npmjs.com | distribution=https://registry.npmjs.org/waybill-fixture-registry/-/waybill-fixture-registry-7 | 

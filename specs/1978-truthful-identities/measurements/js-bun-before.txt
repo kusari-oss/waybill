@@ -1,0 +1,5 @@
+  subject: pkg:npm/waybill-fixture-app@1.0.0 1.0.0
+  pkg:npm/waybill-fixture-gitdep@github:waybill-fixture-org/waybill-fixture-gitdep#ba9a447 | v=github:waybill-fixture-org/waybill-fixture-gitdep#ba9a447 | cpe=yes | sup=npmjs.com | distribution=https://registry.npmjs.org/waybill-fixture-gitdep/-/waybill-fixture-gitdep-githu | 
+  pkg:npm/waybill-fixture-local@0.3.0 | v=0.3.0 | cpe=yes | sup=npmjs.com |  | component-role=main-module
+  pkg:npm/waybill-fixture-local@file:local-thing | v=file:local-thing | cpe=yes | sup=npmjs.com | distribution=https://registry.npmjs.org/waybill-fixture-local/-/waybill-fixture-local-file:lo | 
+  pkg:npm/waybill-fixture-registry@7.0.0 | v=7.0.0 | cpe=yes | sup=npmjs.com | distribution=https://registry.npmjs.org/waybill-fixture-registry/-/waybill-fixture-registry-7 | 
