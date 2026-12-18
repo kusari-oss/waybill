@@ -216,6 +216,10 @@ pub(crate) struct CargoReach {
     pub(crate) proc_macros: BTreeSet<TreeLine>,
 }
 
+/// Environment variables that would change how cargo resolves a build the
+/// operator did not describe: ambient compile flags and a default target.
+const AMBIENT_BUILD_VARS: &[&str] = &["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS", "CARGO_BUILD_TARGET"];
+
 const EDGE_SETS: [&str; 4] = ["normal,no-proc-macro", "normal", "normal,build", "normal,build,dev"];
 
 fn tree_args(config: &CargoBuildConfig, edges: &str) -> Vec<String> {
@@ -246,12 +250,23 @@ pub(crate) fn run(workspace_dir: &Path, config: &CargoBuildConfig, timeout: Dura
         let dir = workspace_dir.to_path_buf();
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let result = std::process::Command::new("cargo")
-                .args(&args)
-                .current_dir(&dir)
-                .env("RUSTUP_AUTO_INSTALL", "0")
-                .output();
-            let _ = tx.send(result);
+            let mut cmd = std::process::Command::new("cargo");
+            cmd.args(&args).current_dir(&dir).env("RUSTUP_AUTO_INSTALL", "0");
+            // The configuration is what the operator states plus the
+            // project's own `.cargo/config.toml`. Compile flags and a default
+            // target in the scanner's own environment are not the project's
+            // build: macOS CI's `RUSTFLAGS=-C split-debuginfo=unpacked` made
+            // rustc refuse the RISC-V target, and the configuration came back
+            // `cargo-failed`.
+            for (key, _) in std::env::vars_os() {
+                let key = key.to_string_lossy();
+                if AMBIENT_BUILD_VARS.contains(&key.as_ref())
+                    || (key.starts_with("CARGO_TARGET_") && key.ends_with("_RUSTFLAGS"))
+                {
+                    cmd.env_remove(key.as_ref());
+                }
+            }
+            let _ = tx.send(cmd.output());
         });
         let output = match rx.recv_timeout(timeout) {
             Ok(Ok(o)) => o,

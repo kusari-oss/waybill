@@ -20,7 +20,7 @@ waybill sbom scan --path <DIR> --cargo-build-args '<ARGS>' [--cargo-build-args '
 
 ## What it does
 
-- **The run:** for each crate named `<name>` (in every cargo workspace in the scan), waybill runs four `cargo tree` commands (R1) in that crate's workspace directory, with `--locked --offline` and `RUSTUP_AUTO_INSTALL=0`. Nothing is installed, fetched or written.
+- **The run:** for each crate named `<name>` (in every cargo workspace in the scan), waybill runs four `cargo tree` commands (R1) in that crate's workspace directory, with `--locked --offline` and `RUSTUP_AUTO_INSTALL=0`, and without the scanner's own `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS`, `CARGO_BUILD_TARGET` or `CARGO_TARGET_<triple>_RUSTFLAGS` (the project's `.cargo/config.toml` still applies). Nothing is installed, fetched or written.
 - **Where it applies:** where the crate is a document's starting point. That is its own `--split` document, and the whole document's walk from that crate (R5). Elsewhere the crate is reached as a dependency, and its dependent's build decides.
 - **Scopes:**
 

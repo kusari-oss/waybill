@@ -369,6 +369,20 @@ fn us3_a_configuration_scopes_the_crate_s_build() {
     assert_eq!(inclusion(&s.cdx(), "featopt@0.1.0"), (None, None));
 }
 
+/// Compile flags in the scanner's own environment do not reach the
+/// configured build (macOS CI sets `RUSTFLAGS=-C split-debuginfo=unpacked`,
+/// which rustc refuses for a RISC-V target).
+#[test]
+fn us3_ambient_rustflags_do_not_reach_the_configured_build() {
+    let s = scan(
+        "configured",
+        &["--cargo-build-args", ROM],
+        &[("RUSTFLAGS", "-C split-debuginfo=unpacked"), ("CARGO_BUILD_TARGET", "x86_64-pc-windows-msvc")],
+    );
+    assert_applied(&s);
+    assert!(not_needed(&s.split()["rom.cargo.cdx.json"], "winonly@0.1.0"));
+}
+
 /// Features and targets change the configured build.
 #[test]
 fn us3_features_and_targets_select_crates() {

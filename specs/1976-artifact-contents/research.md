@@ -66,6 +66,8 @@ Everything else the document reaches from the crate is outside the configuration
 - **The spec's assumption was wrong.** It said "cargo's `--offline` never touches the network" (clarification 2). That is true of cargo and not of rustup, and the variable closes the gap.
 - **Determinism:** a configuration that installs nothing and fetches nothing gives the same answer on every run of one host.
 
+**The scanner's own environment** (found by macOS CI at implement): compile flags and a default target in waybill's environment are not the project's build. With `RUSTFLAGS=-C split-debuginfo=unpacked` (set by the macOS CI jobs), rustc refused the RISC-V target, and the configuration came back `cargo-failed`; reproduced locally. The runs therefore remove `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS`, `CARGO_BUILD_TARGET` and every `CARGO_TARGET_<triple>_RUSTFLAGS`. The project's own `.cargo/config.toml` still applies: caliptra-sw's sets RISC-V target features.
+
 **Alternatives considered:**
 - Letting rustup install the pinned toolchain online (rejected: a scan would install software, and documents would depend on download success).
 - Overriding the pin with `RUSTUP_TOOLCHAIN=<default>` (rejected: it resolves with a toolchain the project does not use, silently).
