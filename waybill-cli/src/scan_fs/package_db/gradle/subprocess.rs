@@ -46,6 +46,10 @@ pub enum SubprocessOutcome {
     NonZeroExit { status: i32, stderr_tail: String },
     /// Output couldn't be parsed to a dependency tree.
     ParseError { line: usize, snippet: String },
+    /// Spec 1975: the scratch directory for `--project-cache-dir` could not
+    /// be made, so Gradle was not run (it would write `.gradle/` into the
+    /// scanned tree).
+    ScratchUnavailable(String),
 }
 
 /// A single parsed dependency entry from the ASCII-tree output.
@@ -542,12 +546,14 @@ pub(super) fn enumerate_subprojects(
     project_dir: &Path,
     timeout: Duration,
     offline: bool,
+    project_cache_dir: &Path,
 ) -> Result<Vec<String>, SubprocessOutcome> {
     let mut cmd = Command::new(wrapper);
     cmd.current_dir(project_dir);
     cmd.arg("projects");
     cmd.arg("--no-daemon");
     cmd.arg("--quiet");
+    cmd.arg("--project-cache-dir").arg(project_cache_dir);
     if offline {
         cmd.arg("--offline");
     }
@@ -602,7 +608,14 @@ pub fn resolve_via_subprocess(
     let wrapper = discover_wrapper(project_dir).ok_or(SubprocessOutcome::ToolMissing)?;
     let timeout = Duration::from_secs(config.gradle_timeout_secs.max(1));
 
-    let subs = enumerate_subprojects(&wrapper, project_dir, timeout, config.offline)?;
+    // Spec 1975 (#2035): Gradle's project cache (`.gradle/`) goes to a
+    // scratch directory outside the tree (measured: with it, a Groovy or
+    // Kotlin DSL project's tree is unchanged; `measurements/optin.md`).
+    // Build outputs it still writes, such as `buildSrc/build/`, are
+    // recorded as C337 by the scan command.
+    let project_cache = crate::scan_fs::package_db::golang::scratch::scratch_subdir("gradle-")
+        .map_err(|e| SubprocessOutcome::ScratchUnavailable(e.to_string()))?;
+    let subs = enumerate_subprojects(&wrapper, project_dir, timeout, config.offline, project_cache.path())?;
 
     let mut default_configs = vec!["runtimeClasspath".to_string(), "testRuntimeClasspath".to_string()];
     for extra in &config.gradle_extra_configurations {
@@ -627,6 +640,7 @@ pub fn resolve_via_subprocess(
                 config.gradle_daemon,
                 config.offline,
             ));
+            cmd.arg("--project-cache-dir").arg(project_cache.path());
 
             let output = spawn_with_timeout(cmd, timeout)?;
             if !output.status.success() {

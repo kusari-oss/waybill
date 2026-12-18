@@ -119,19 +119,30 @@ pub fn run_go_mod_graph(
     let (tx, rx) = mpsc::channel();
     let workspace_root = workspace_root.to_path_buf();
     thread::spawn(move || {
-        let result = Command::new("go")
-            .args(["mod", "graph"])
-            .current_dir(&workspace_root)
-            .output();
+        // Spec 1975: the child runs against a scratch copy of the file it
+        // would write beside; the scratch lives in this thread, so it
+        // outlasts the child even after a timeout.
+        let scratch = match super::scratch::GoScratch::prepare(&workspace_root) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = tx.send(Err(format!("the scratch copy that keeps `go`'s writes out of the scanned tree could not be made: {e}")));
+                return;
+            }
+        };
+        let mut cmd = Command::new("go");
+        cmd.current_dir(&workspace_root);
+        scratch.apply(&mut cmd, &["mod".to_string(), "graph".to_string()]);
+        let result = cmd.output().map_err(|e| format!("`go mod graph` spawn failed: {e}"));
         let _ = tx.send(result);
+        drop(scratch);
     });
 
     let output = match rx.recv_timeout(timeout) {
         Ok(Ok(o)) => o,
-        Ok(Err(e)) => {
+        Ok(Err(detail)) => {
             return StepResult::Failed(StepError {
                 class: ErrorClass::Other,
-                detail: format!("`go mod graph` spawn failed: {e}"),
+                detail,
             });
         }
         Err(_) => {

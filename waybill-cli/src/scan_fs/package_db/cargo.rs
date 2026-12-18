@@ -89,6 +89,11 @@ pub(super) enum CargoMetadataResolveFailure {
     /// it is a failure and takes the no-evidence fallback instead.
     #[error("`cargo metadata` resolve references package id {id} absent from `packages`")]
     UnresolvedPackageId { id: String },
+    /// Spec 1975 (#2035, #1303): `Cargo.lock` is out of date with the
+    /// manifests. `cargo metadata` would rewrite it, and `--locked` keeps
+    /// it from writing into the scanned tree.
+    #[error("`Cargo.lock` is out of date with the manifests, and the scan does not rewrite it (`cargo metadata --locked`); stderr head: {stderr_head}")]
+    LockfileStale { stderr_head: String },
 }
 
 /// What is known about which optional dependencies Cargo's resolved
@@ -179,6 +184,9 @@ pub(super) enum NoEvidenceReason {
     /// `cargo metadata` ran and failed: no cargo binary, a cold
     /// registry cache, a resolution error, or a timeout.
     CargoMetadataFailed,
+    /// Spec 1975: `Cargo.lock` is out of date with the manifests, so
+    /// `cargo metadata --locked` refused rather than rewrite it.
+    LockfileStale,
 }
 
 impl NoEvidenceReason {
@@ -190,6 +198,7 @@ impl NoEvidenceReason {
             NoEvidenceReason::NoManifest => "absent-no-manifest",
             NoEvidenceReason::Offline => "absent-offline",
             NoEvidenceReason::CargoMetadataFailed => "absent-cargo-metadata-failed",
+            NoEvidenceReason::LockfileStale => "absent-lockfile-stale",
         }
     }
 }
@@ -241,6 +250,15 @@ fn resolve_cargo_metadata_timeout() -> Duration {
     Duration::from_secs(secs)
 }
 
+/// Spec 1975: whether cargo refused because `--locked` kept it from
+/// creating or updating `Cargo.lock`. cargo 1.98.1 says "cannot update
+/// the lock file … because --locked was passed to prevent this" (or
+/// "cannot create"); older cargo said "… needs to be updated but --locked
+/// was passed to prevent this".
+fn refused_by_locked(stderr: &str) -> bool {
+    stderr.contains("--locked was passed")
+}
+
 fn cargo_metadata_cap_stderr_lines(bytes: &[u8], max_lines: usize) -> String {
     let text = String::from_utf8_lossy(bytes);
     text.lines().take(max_lines).collect::<Vec<_>>().join("\n")
@@ -260,17 +278,14 @@ fn cargo_metadata_cap_stderr_lines(bytes: &[u8], max_lines: usize) -> String {
 ///   workspace whose Cargo.toml declares a dep whose version isn't
 ///   in the local index cache would trigger a network fetch.
 ///
-/// Note: `--locked` is intentionally NOT set. It rejects any
-/// lockfile-vs-registry-cache checksum drift with an error — too
-/// strict for typical operator workspaces (routinely-stale
-/// Cargo.lock vs a slightly-newer registry cache is common and
-/// benign). Under `--offline` alone, cargo may rewrite Cargo.lock
-/// as a side effect if the manifest was touched — but for a scan
-/// of a directory at rest that's a no-op; the operator's next
-/// `cargo build` would do the same rewrite. FR-007 (determinism)
-/// is preserved: waybill's OWN output is a pure function of the
-/// resolved metadata, which is deterministic given the workspace
-/// state at scan time.
+/// - `--locked` — spec 1975 (#2035, #1303). Without it, cargo rewrites
+///   a `Cargo.lock` that is out of date with the manifests, writing into
+///   the scanned tree (measured: a package version bumped after locking).
+///   With it, cargo refuses exactly then, and succeeds on an up-to-date
+///   lock without writing (measured, cargo 1.98.1). A refusal is
+///   [`CargoMetadataResolveFailure::LockfileStale`], recorded as C199
+///   `absent-lockfile-stale`. Milestone 205 left `--locked` off and
+///   accepted the rewrite; a scan no longer writes into its input.
 ///
 /// On failure (BinaryNotFound / NonZeroExit / Timeout / ParseError
 /// / IoError) → FR-004 fallback handles uniformly.
@@ -298,7 +313,7 @@ pub(super) fn resolve_activated_deps_via_cargo_metadata(
     let ws_owned = workspace_root.to_path_buf();
     thread::spawn(move || {
         let result = Command::new("cargo")
-            .args(["metadata", "--format-version", "1", "--offline"])
+            .args(["metadata", "--format-version", "1", "--offline", "--locked"])
             .current_dir(&ws_owned)
             .output();
         let _ = tx.send(result);
@@ -315,9 +330,13 @@ pub(super) fn resolve_activated_deps_via_cargo_metadata(
     };
 
     if !output.status.success() {
+        let stderr_head = cargo_metadata_cap_stderr_lines(&output.stderr, 20);
+        if refused_by_locked(&String::from_utf8_lossy(&output.stderr)) {
+            return Err(CargoMetadataResolveFailure::LockfileStale { stderr_head });
+        }
         return Err(CargoMetadataResolveFailure::NonZeroExit {
             code: output.status.code().unwrap_or(-1),
-            stderr_head: cargo_metadata_cap_stderr_lines(&output.stderr, 20),
+            stderr_head,
         });
     }
 
@@ -2301,6 +2320,17 @@ fn finalize(
             ) {
                 Ok(packages) => FeatureActivation::Known(ActivatedSet::Packages(packages)),
                 Err(e) => {
+                    let stale = matches!(e, CargoMetadataResolveFailure::LockfileStale { .. });
+                    if stale {
+                        tracing::warn!(
+                            workspace = %workspace_root.display(),
+                            lock = %lock_path.display(),
+                            "Cargo.lock is out of date with its manifests; the scan does not \
+                             rewrite it (`cargo metadata --locked`, spec 1975), so there is \
+                             no feature-activation evidence for its declared-optional \
+                             dependencies"
+                        );
+                    }
                     tracing::warn!(
                         workspace = %workspace_root.display(),
                         reason = %e,
@@ -2331,6 +2361,8 @@ fn finalize(
                         FeatureActivation::Known(ActivatedSet::Names(
                             workspace_sections.feature_activated_optional.clone(),
                         ))
+                    } else if stale {
+                        FeatureActivation::Unknown(NoEvidenceReason::LockfileStale)
                     } else {
                         FeatureActivation::Unknown(NoEvidenceReason::CargoMetadataFailed)
                     }
@@ -4533,6 +4565,18 @@ version = "0.1.0"
         let io_err = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "nope");
         let e = CargoMetadataResolveFailure::from(io_err);
         assert_eq!(format!("{e}"), "`cargo metadata` I/O error: nope");
+    }
+
+    #[test]
+    fn s1975_a_locked_refusal_is_recognised() {
+        // cargo 1.98.1's two messages, measured; and an older cargo's.
+        assert!(refused_by_locked(
+            "error: cannot update the lock file /w/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag"
+        ));
+        assert!(refused_by_locked("error: cannot create the lock file /w/Cargo.lock because --locked was passed to prevent this"));
+        assert!(refused_by_locked("error: the lock file /w/Cargo.lock needs to be updated but --locked was passed to prevent this"));
+        assert!(!refused_by_locked("error: failed to load manifest for workspace member"));
+        assert_eq!(NoEvidenceReason::LockfileStale.as_annotation_value(), "absent-lockfile-stale");
     }
 
     #[test]

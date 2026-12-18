@@ -73,6 +73,9 @@ pub enum GradleFallbackReason {
     OperatorOptOut,
     /// Subprocess exited non-zero (build script broken, plugin missing).
     SubprocessError,
+    /// Spec 1975: the scratch directory that keeps Gradle's project cache
+    /// out of the scanned tree could not be made, so Gradle was not run.
+    ScratchUnavailable,
 }
 
 impl GradleFallbackReason {
@@ -85,6 +88,7 @@ impl GradleFallbackReason {
             Self::NoSourceFiles => "no-source-files",
             Self::OperatorOptOut => "operator-opt-out",
             Self::SubprocessError => "subprocess-error",
+            Self::ScratchUnavailable => "scratch-unavailable",
         }
     }
 }

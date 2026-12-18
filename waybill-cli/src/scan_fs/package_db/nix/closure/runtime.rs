@@ -240,6 +240,7 @@ pub(crate) fn selection_argv<'a>(flakeref: &'a str, ifd: &IfdPolicyVerified) -> 
         ifd.policy().setting(),
         "--apply",
         SELECTION_EXPR,
+        super::NO_WRITE_LOCK_FILE,
         flakeref,
     ]
 }

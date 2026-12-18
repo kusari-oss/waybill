@@ -1101,6 +1101,8 @@ pub fn build_metadata(
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC));
     // Spec 1958 (#1836): C326, the imported cataloger documents.
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC));
+    // Spec 1975: C337, what a recorded writer changed under the scan root.
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::root_writes::SCAN_ROOT_WRITES_DOC));
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC));
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, crate::scan_fs::catalog::import::plugin_fact_rows(document_facts));

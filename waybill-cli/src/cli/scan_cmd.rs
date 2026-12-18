@@ -296,7 +296,10 @@ fn referrer_media_type_for_format(fmt: &str) -> Option<&'static str> {
 #[derive(Args, Debug, Default)]
 pub struct GradleCliFlags {
     /// Opt-in: resolve Gradle transitive dependencies via `./gradlew
-    /// :sub:dependencies` subprocess. Requires JDK on `$PATH`.
+    /// :sub:dependencies` subprocess. Requires JDK on `$PATH`. Gradle's
+    /// project cache goes to a scratch directory outside the tree; build
+    /// outputs it writes there (`buildSrc/build/`) are recorded as
+    /// `waybill:scan-root-writes` (spec 1975).
     /// Default: off (waybill falls back to m106 lockfile reading).
     #[arg(long)]
     pub gradle_resolve: bool,
@@ -2288,6 +2291,8 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// digest. It gets the scan root as its argument and a context document
     /// on stdin; `--offline` reaches it as a request waybill cannot
     /// enforce. A failing plugin ends the scan. Not with --no-package-db.
+    /// Files it creates, changes or removes under the scan root are
+    /// recorded as `waybill:scan-root-writes` (spec 1975).
     #[arg(long, value_name = "PATH[@sha256:HEX]", action = clap::ArgAction::Append)]
     pub plugin: Vec<String>,
 
@@ -3489,6 +3494,9 @@ pub async fn execute(
     exclude_set: crate::scan_fs::package_db::exclude_path::ExclusionSet,
     supplement_cdx: Option<std::path::PathBuf>,
 ) -> anyhow::Result<u8> {
+    // Spec 1975: removes every scratch copy a `go` child used, including
+    // one a child still holds after its caller stopped waiting for it.
+    let _scratch_guard = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
     // Spec 1703 (FR-007): a selection is resolved before anything else, so
     // a refused one leaves no document and no other work behind. Taken as a
     // plain string (no clap parser), so a refusal exits 1, not clap's 2.
@@ -4123,6 +4131,14 @@ pub async fn execute(
     } else {
         scan_fs::ScanMode::Path
     };
+    // Spec 1975 (FR-007): the test-suite check's first fingerprint, before
+    // any plugin or reader runs (debug builds, `WAYBILL_CHECK_SCAN_ROOT_UNCHANGED`).
+    let tree_check = scan_fs::root_writes::debug_check_start(&root_path);
+    // Spec 1975 (FR-006, C337): a plugin, and Gradle's build outputs, can
+    // write into the tree and cannot be kept out, so what they change is
+    // recorded. Fingerprinted only when one of them will run.
+    let writes_before = (!plugins.is_empty() || args.gradle.gradle_resolve)
+        .then(|| scan_fs::root_writes::ScanRootFingerprint::take(&root_path));
     // Spec 1959: each plugin runs once the scan root exists, in the order
     // named, before any cataloger. Its document joins as an imported one;
     // ids are unique across files and plugins.
@@ -4139,6 +4155,12 @@ pub async fn execute(
     // C256 names every imported cataloger, the plugins' included (spec
     // 1958 R8), so it is recorded once they have run.
     let catalogers_selected = selection.with_imports(imports.iter().map(|d| d.id)).record();
+    let mut recorded_writers: Vec<String> =
+        imports.iter().filter(|d| d.plugin.is_some()).map(|d| format!("plugin:{}", d.id)).collect();
+    if args.gradle.gradle_resolve {
+        recorded_writers.push("gradle".to_string());
+    }
+    recorded_writers.sort();
     // Dual-SBOM scope auto-detection (see docs/reference/sbom-scopes.md:). Image scans default to
     // strict "artifact" scope (only list components actually on disk);
     // path scans default to permissive "manifest" scope (declared deps
@@ -4645,7 +4667,7 @@ pub async fn execute(
     let super::command_passes::CommandState {
         components,
         relationships,
-        document_facts,
+        mut document_facts,
         nix_closure,
         closure_contents,
         closure_compilers,
@@ -4666,6 +4688,25 @@ pub async fn execute(
         ..
     } = state;
     cataloger_failures.extend(recorded);
+    // Spec 1975 (FR-007): every subprocess and reader has run; nothing after
+    // this point but the scan's own outputs writes, so they need no
+    // exemption.
+    let recorded_writes: Vec<scan_fs::root_writes::RootChange> = match &writes_before {
+        Some(before) => before.diff(&scan_fs::root_writes::ScanRootFingerprint::take(&root_path)),
+        None => Vec::new(),
+    };
+    if !recorded_writes.is_empty() {
+        tracing::info!(
+            files = recorded_writes.len(),
+            by = %recorded_writers.join(","),
+            "recorded writers changed files under the scan root (spec 1975, C337)"
+        );
+        document_facts.insert(
+            &scan_fs::root_writes::SCAN_ROOT_WRITES_DOC,
+            scan_fs::root_writes::ScanRootWrites { files: recorded_writes.clone(), by: recorded_writers.clone() },
+        );
+    }
+    let tree_changes = scan_fs::root_writes::debug_check_finish(tree_check.as_ref(), &root_path, &recorded_writes);
     // Spec 1957: the cataloger documents, before any SBOM is written, so a
     // failure to write one leaves no SBOM behind.
     if let (Some(dir), Some(sink)) = (&args.dump_catalogers, &dump_sink) {
@@ -5209,7 +5250,7 @@ pub async fn execute(
                 });
                 println!("{}", serde_json::to_string_pretty(&summary)?);
             }
-            return Ok(exit_status);
+            return Ok(scan_root_status(exit_status, &tree_changes));
         }
         // else: zero-boundary fallback — fall through to normal emit.
     }
@@ -5643,7 +5684,22 @@ pub async fn execute(
         relationships = relationships.len(),
         "SBOM written"
     );
-    Ok(exit_status)
+    Ok(scan_root_status(exit_status, &tree_changes))
+}
+
+/// `sbom scan` changed files under its scan root, found by the test-suite
+/// check (spec 1975, FR-007; debug builds only).
+pub(crate) const EXIT_SCAN_ROOT_CHANGED: u8 = 4;
+
+/// The exit status once the test-suite check has compared the scan root:
+/// `exit_status` when nothing changed, else [`EXIT_SCAN_ROOT_CHANGED`] with
+/// the files named on stderr. The outputs are written either way.
+fn scan_root_status(exit_status: u8, changes: &[scan_fs::root_writes::RootChange]) -> u8 {
+    if changes.is_empty() {
+        return exit_status;
+    }
+    eprintln!("error: {}", scan_fs::root_writes::describe(changes));
+    EXIT_SCAN_ROOT_CHANGED
 }
 
 /// `sbom scan` wrote its documents.

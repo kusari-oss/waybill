@@ -76,12 +76,12 @@
   str = v: if builtins.isString v then v else null;
   };
 config show --option allow-import-from-derivation true
-derivation show -r --option allow-import-from-derivation true <root>#packages.aarch64-darwin.default
+derivation show -r --option allow-import-from-derivation true --no-write-lock-file <root>#packages.aarch64-darwin.default
 eval --impure --raw --expr builtins.currentSystem
 eval --impure --raw --expr builtins.currentSystem
-eval --json --option allow-import-from-derivation true --apply builtins.attrNames <root>#packages
-eval --json --option allow-import-from-derivation true --apply builtins.attrNames <root>#packages.aarch64-darwin
-eval --json --option allow-import-from-derivation true --apply d: if d.outputSpecified or false then { source = "output-specified"; outputs = [ d.outputName ]; } else { source = "outputs-to-install"; outputs = d.meta.outputsToInstall or null; } <root>#packages.aarch64-darwin.default
+eval --json --option allow-import-from-derivation true --apply builtins.attrNames --no-write-lock-file <root>#packages
+eval --json --option allow-import-from-derivation true --apply builtins.attrNames --no-write-lock-file <root>#packages.aarch64-darwin
+eval --json --option allow-import-from-derivation true --apply d: if d.outputSpecified or false then { source = "output-specified"; outputs = [ d.outputName ]; } else { source = "outputs-to-install"; outputs = d.meta.outputsToInstall or null; } --no-write-lock-file <root>#packages.aarch64-darwin.default
 eval --json --option allow-import-from-derivation true --expr let
 eval --json --option allow-import-from-derivation true --expr let
 in builtins.concatMap (n: builtins.concatMap (r: rowIn r n) roots) [ "waybill-fixture-app" "waybill-fixture-bash-get-version-5.3" "waybill-fixture-clang-src-21.1.8" "waybill-fixture-fix-16.patch" "waybill-fixture-gcc-simple-program-15.2.0" "waybill-fixture-libc-mini-0.27.1" "waybill-fixture-local.patch" "waybill-fixture-python3-3.13.12-env" "waybill-fixture-tool-0.7.2-vendor" "waybill-fixture-tree-9.10.3" ]

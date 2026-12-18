@@ -9,6 +9,22 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A scan no longer writes into the tree it scans (#2035, and #1303's `go.sum` and `Cargo.lock`).** Measured on main, a default scan wrote:
+  - `go.work.sum` in a Go workspace;
+  - `go.sum` in a Go module under `--offline`;
+  - a racy `.git/index`, through Go's VCS stamping;
+  - a stale `Cargo.lock`, which `cargo metadata` rewrote.
+
+  Now:
+  - **Go:** every `go` command the scan starts runs against a scratch copy of the `go.work` or `go.mod` it would write beside, with `-buildvcs=false`. Its output is unchanged.
+  - **cargo:** `cargo metadata` runs with `--locked`, and a stale lock is reported as `waybill:cargo-activation-evidence: absent-lockfile-stale` instead of being rewritten.
+  - **Opt-ins:**
+    - `--warm-go-cache` is covered by the same Go scratch.
+    - `--nix-closure` and `--nix-eval` no longer write (and `git add`) `flake.lock`.
+    - `--gradle-resolve` keeps `.gradle/` out of the tree.
+  - **What cannot be prevented** (a `--plugin`, read [Trust](docs/reference/cataloger-documents.md#trust) first; Gradle's build outputs) is recorded in the new `waybill:scan-root-writes`.
+
+  A debug-build check, on for every test, fails a scan that changes its scan root. See `docs/reference/what-a-scan-writes.md`.
 - **Go modules the reader lost (#2030, #2032, #2033, #2034).** Each case left a document saying `waybill:graph-completeness: complete`.
   - **Modules under `.` and `_` directories:** a `go.mod` under `.citools/`, `.tools/`, `_tools/` or kubernetes' `_mock/` is now read. What only such a module declares is `Development`, with `waybill:lifecycle-scope-derivation: hidden-directory` (`ci-directory` under a listed CI directory such as `.github/`). Not read: `testdata/`, Go module caches (a `go/pkg/mod` path or a `<name>@v<semver>` directory), VCS metadata, tool homes and caches (`.cache`, `.cargo`, `.venv`, ...) and editor state. A module's own imports still skip its `_examples/`, as the Go tool does.
   - **A `go.mod` with no `go.sum`:** its requirements are now components at the version `go.mod` states, tier `design`, with no hash. Before, the module gave only itself and `stdlib`. A workspace member and a local-path `replace` are not listed; a bare `.` or `..` replacement is a directory, as Go reads it (it was taken for a module named `..`). The Go composition is `incomplete` and graph completeness `partial`.
