@@ -47,7 +47,7 @@
 
 **Goal**: FR-001, FR-002. **Independent test**: `go-workspace` and `go-module-offline` are byte-identical after their scans, and their documents equal the base baselines.
 
-- [ ] T005 [US1] `waybill-cli/src/scan_fs/package_db/golang/scratch.rs` (new): `GoScratch::prepare(cwd) -> io::Result<GoScratch>` (data-model.md).
+- [X] T005 [US1] `waybill-cli/src/scan_fs/package_db/golang/scratch.rs` (new): `GoScratch::prepare(cwd) -> io::Result<GoScratch>` (data-model.md).
   - **Locate the workspace:** `GOWORK=off` → module mode; `GOWORK=<path>` → that file; otherwise the nearest `go.work` at or above `cwd`.
   - **Rewrite `go.work` textually:** local paths (`.`, `..`, `./…`, `../…`, quoted or bare) in `use` directives, single-line or block, and on the right of `replace … =>`, are made absolute against the `go.work`'s directory. Everything else is kept byte for byte. Copy `go.work.sum` when present.
   - **Module mode:** copy `go.mod`, and `go.sum` when present. Expose `apply(&mut Command, subcommand_len)`: it sets `GOWORK`, or inserts `-modfile=<dir>/go.mod` after the subcommand words.
