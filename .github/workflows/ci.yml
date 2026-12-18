@@ -232,6 +232,18 @@ jobs:
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      # The fixture-repo cache the other lanes restore (milestone 090):
+      # clippy runs waybill-cli/build.rs, which clones the fixture repo at
+      # the pinned SHA when ~/.cache/waybill/fixtures lacks it. Without
+      # the cache this lane was the only one that needed github.com on
+      # every run; on 2026-12-18 that clone timed out twice and turned
+      # main red while every test lane passed.
+      - name: Cache fixture repo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/waybill/fixtures
+          key: waybill-fixtures-${{ runner.os }}-${{ hashFiles('tests/fixtures.rev') }}
+
       # dtolnay/rust-toolchain leaves the bootstrap installer
       # (`rustup-init`) sitting at `~/.cargo/bin/rustup-init` alongside
       # the real `rustup`/`cargo`/`rustc` binaries. Cargo's `+stable`

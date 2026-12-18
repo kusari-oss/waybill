@@ -52,7 +52,10 @@ use common::normalize::apply_fake_home_env;
 
 fn run_git(dir: &Path, args: &[&str]) {
     let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(dir.to_str().unwrap()).args(args);
+    // No background maintenance: after a commit git starts a detached
+    // process that holds .git/objects/maintenance.lock for a moment, and a
+    // scan that checks its root is unchanged sees it come or go.
+    cmd.arg("-C").arg(dir.to_str().unwrap()).args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"]).args(args);
     let status = cmd.status().expect("git subprocess");
     assert!(status.success(), "git command failed: {cmd:?}");
 }
