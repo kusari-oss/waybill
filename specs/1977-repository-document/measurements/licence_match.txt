@@ -1,0 +1,47 @@
+== https://github.com/google/guice
+MATCH    Apache-2.0    COPYING
+== https://github.com/kusari-sandbox/example-javascript
+MATCH    Apache-2.0    LICENSE
+== https://github.com/haskell/aeson
+NONE     LICENSE
+         nearest BSD-3-Clause: body differs at char 504 (file body 1384, reference 1423)
+           file: 'istribution. 3. neither the name of the author nor the names of his contributors may be used to endo'
+           ref:  'istribution. 3. neither the name of the copyright holder nor the names of its contributors may be us'
+           after: ''
+== https://github.com/MercuryTechnologies/moat
+MATCH    MIT           LICENSE
+== https://github.com/spf13/cobra
+NONE     LICENSE.txt
+== https://github.com/open-telemetry/opentelemetry-go
+MATCH    Apache-2.0    LICENSE
+== https://github.com/kusari-sandbox/example-golang
+MATCH    Apache-2.0    LICENSE
+== https://github.com/haskell/haskell-language-server
+MATCH    Apache-2.0    LICENSE
+== https://github.com/pallets/flask
+MATCH    BSD-3-Clause  LICENSE.txt
+== https://github.com/kusari-sandbox/example-jvm
+MATCH    Apache-2.0    LICENSE
+== https://github.com/BurntSushi/ripgrep
+NONE     COPYING
+MATCH    MIT           LICENSE-MIT
+NONE     UNLICENSE
+== https://github.com/kusari-sandbox/example-python
+MATCH    Apache-2.0    LICENSE
+== https://github.com/kusari-sandbox/example-django
+MATCH    Apache-2.0    LICENSE
+== https://github.com/serokell/lootbox
+== https://github.com/expressjs/express
+MATCH    MIT           LICENSE
+== https://github.com/haskell/security-advisories
+NONE     LICENSE.txt
+== https://github.com/enragedginger/pants_backend_clojure
+NONE     LICENSE
+         nearest Apache-2.0: body differs at char 2259 (file body 9133, reference 9129)
+           file: 'eof, that is intentionally submitted to the licensor for inclusion in the work by the copyright owne'
+           ref:  'eof, that is intentionally submitted to licensor for inclusion in the work by the copyright owner or'
+           after: 'appendix: how to apply the apache license to your work. to apply the apache lice'
+== https://github.com/chipsalliance/caliptra-sw
+MATCH    Apache-2.0    LICENSE
+== https://github.com/chipsalliance/caliptra-rtl
+MATCH    Apache-2.0    LICENSE

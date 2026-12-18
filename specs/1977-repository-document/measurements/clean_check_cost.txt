@@ -1,0 +1,30 @@
+blobs=902 symlinks=0 gitlinks=2
+<caliptra-sw>: bytes=12085472 hash_seconds=0.146 differing=0
+  gitlink hw/1.0/rtl pinned=7c953512251707d6f77d7d9a2f6be186ed013d50 checked-out=7c953512251707d6f77d7d9a2f6be186ed013d50 match
+blobs=2556 symlinks=2 gitlinks=0
+<caliptra-sw>/hw/1.0/rtl: bytes=45406497 hash_seconds=0.395 differing=0
+  gitlink hw/latest/rtl pinned=5f85fb4bc95b753a2f7d042db7dc2644ca1e8c49 checked-out=5f85fb4bc95b753a2f7d042db7dc2644ca1e8c49 match
+blobs=2598 symlinks=2 gitlinks=0
+<caliptra-sw>/hw/latest/rtl: bytes=52576460 hash_seconds=0.446 differing=0
+blobs=902 symlinks=0 gitlinks=2
+<caliptra-sw>: bytes=12085472 hash_seconds=0.054 differing=0
+  gitlink hw/1.0/rtl pinned=7c953512251707d6f77d7d9a2f6be186ed013d50 checked-out=7c953512251707d6f77d7d9a2f6be186ed013d50 match
+blobs=2556 symlinks=2 gitlinks=0
+<caliptra-sw>/hw/1.0/rtl: bytes=45406497 hash_seconds=0.135 differing=0
+  gitlink hw/latest/rtl pinned=5f85fb4bc95b753a2f7d042db7dc2644ca1e8c49 checked-out=5f85fb4bc95b753a2f7d042db7dc2644ca1e8c49 match
+blobs=2598 symlinks=2 gitlinks=0
+<caliptra-sw>/hw/latest/rtl: bytes=52576460 hash_seconds=0.15 differing=0
+blobs=902 symlinks=0 gitlinks=2
+<caliptra-sw>: bytes=12085472 hash_seconds=0.055 differing=0
+  gitlink hw/1.0/rtl pinned=7c953512251707d6f77d7d9a2f6be186ed013d50 checked-out=7c953512251707d6f77d7d9a2f6be186ed013d50 match
+blobs=2556 symlinks=2 gitlinks=0
+<caliptra-sw>/hw/1.0/rtl: bytes=45406497 hash_seconds=0.134 differing=0
+  gitlink hw/latest/rtl pinned=5f85fb4bc95b753a2f7d042db7dc2644ca1e8c49 checked-out=5f85fb4bc95b753a2f7d042db7dc2644ca1e8c49 match
+blobs=2598 symlinks=2 gitlinks=0
+<caliptra-sw>/hw/latest/rtl: bytes=52576460 hash_seconds=0.167 differing=0
+haskell/haskell-language-server files=1933 bytes=13297866 index-free: modified in 0.376s; 6 finding(s)    untracked: ./emitted/haskell-language-server.cdx.json    untracked: ./emitted/haskell-language-server.cdx.json.actual    untracked: ./emitted/haskell-language-server.spdx.json    untracked: ./emitted/haskell-language-server.spdx.json.actual    untracked: ./emitted/haskell-language-server.spdx3.json    untracked: ./emitted/haskell-language-server.spdx3.json.actual oracle git status: modified; agree=True 
+haskell/haskell-language-server files=1933 bytes=13297866 index-free: modified in 0.108s; 6 finding(s)    untracked: ./emitted/haskell-language-server.cdx.json    untracked: ./emitted/haskell-language-server.cdx.json.actual    untracked: ./emitted/haskell-language-server.spdx.json    untracked: ./emitted/haskell-language-server.spdx.json.actual    untracked: ./emitted/haskell-language-server.spdx3.json    untracked: ./emitted/haskell-language-server.spdx3.json.actual oracle git status: modified; agree=True 
+haskell/haskell-language-server files=1933 bytes=13297866 index-free: modified in 0.110s; 6 finding(s)    untracked: ./emitted/haskell-language-server.cdx.json    untracked: ./emitted/haskell-language-server.cdx.json.actual    untracked: ./emitted/haskell-language-server.spdx.json    untracked: ./emitted/haskell-language-server.spdx.json.actual    untracked: ./emitted/haskell-language-server.spdx3.json    untracked: ./emitted/haskell-language-server.spdx3.json.actual oracle git status: modified; agree=True 
+open-telemetry/opentelemetry-go files=1628 bytes=33528342 index-free: modified in 0.478s; 6 finding(s)    untracked: ./emitted/go-opentelemetry.cdx.json    untracked: ./emitted/go-opentelemetry.cdx.json.actual    untracked: ./emitted/go-opentelemetry.spdx.json    untracked: ./emitted/go-opentelemetry.spdx.json.actual    untracked: ./emitted/go-opentelemetry.spdx3.json    untracked: ./emitted/go-opentelemetry.spdx3.json.actual oracle git status: modified; agree=True 
+open-telemetry/opentelemetry-go files=1628 bytes=33528342 index-free: modified in 0.127s; 6 finding(s)    untracked: ./emitted/go-opentelemetry.cdx.json    untracked: ./emitted/go-opentelemetry.cdx.json.actual    untracked: ./emitted/go-opentelemetry.spdx.json    untracked: ./emitted/go-opentelemetry.spdx.json.actual    untracked: ./emitted/go-opentelemetry.spdx3.json    untracked: ./emitted/go-opentelemetry.spdx3.json.actual oracle git status: modified; agree=True 
+open-telemetry/opentelemetry-go files=1628 bytes=33528342 index-free: modified in 0.122s; 6 finding(s)    untracked: ./emitted/go-opentelemetry.cdx.json    untracked: ./emitted/go-opentelemetry.cdx.json.actual    untracked: ./emitted/go-opentelemetry.spdx.json    untracked: ./emitted/go-opentelemetry.spdx.json.actual    untracked: ./emitted/go-opentelemetry.spdx3.json    untracked: ./emitted/go-opentelemetry.spdx3.json.actual oracle git status: modified; agree=True 

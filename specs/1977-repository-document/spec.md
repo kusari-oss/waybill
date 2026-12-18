@@ -33,6 +33,14 @@ Decided by default, not asked:
   - **The record:** the facts read are marked as coming from the host's cache.
   - **No cache:** the crate is as today.
 
+### Session 2026-12-18 (plan)
+
+Measurement at plan changed four statements; each is marked where it now reads differently.
+- **FR-001, FR-006, Assumptions (the clean check):** it cannot use `git status`. Hardened as spec 1530 hardens git, `git status` and `git diff-index` still run a filter program named in the scanned repository's configuration (research R1). The check is index-free.
+- **FR-002, Assumptions (forges):** the subject is named by the forge rule submodule components already use, not GitHub only.
+- **FR-011, SC-005 (#2023):** licence only, from 10 of the 19 crates. Descriptions have no field to go in, and the forks' manifests name their upstream repositories (research R6).
+- **SC-003:** the prompt's "37 components" was a miscount; the document has 38 (40 files), the same at `786364723` and `54bee123b`.
+
 ## Context
 
 **Measured** on 2026-12-18 at main `786364723`.
@@ -58,7 +66,7 @@ Decided by default, not asked:
 - **Same-named forks:** `korran/ufmt` and upstream `ufmt` are both cached as `ufmt-<hash>`.
 
 **#2015, files inside git submodules.**
-- **Binaries:** 38 ELF files under `hw/1.0/rtl` and `hw/latest/rtl` are `unowned-binary` orphans. They are test firmware under `src/integration/test_suites/` and a test bench under `src/ecc/tb/`, and make 37 components, since one file is identical in both submodules.
+- **Binaries:** 40 ELF files under `hw/1.0/rtl` and `hw/latest/rtl` are `unowned-binary` orphans: 38 components, two of which hold a file found in both submodules. They are test firmware under `src/integration/test_suites/` and a test bench under `src/ecc/tb/`.
 - **Scripts:** 11 file-tier script components there are unreachable, with no reason.
 - **The submodules:** the two submodule components (`pkg:github/chipsalliance/caliptra-rtl@<pin>`) have no children.
 - **Existing rules:** the file-owner index already treats a submodule as owning its directory, for declared requirements and CMake projects (spec 1973). Spec 1714 contains binaries in the packages that list them.
@@ -152,7 +160,7 @@ A repository holds a test plan spreadsheet. The document does not count it as an
 
 ### User Story 5 - A git-sourced crate states what its own manifest says (Priority: P3)
 
-A project depends on crates fetched from git repositories. When cargo's checkout cache on the scanning host holds the pinned commit, the crate carries the licence, description and repository its own manifest declares, and the document says those facts came from the host's cache.
+A project depends on crates fetched from git repositories. When cargo's checkout cache on the scanning host holds the pinned commit, the crate carries the licence its own manifest declares, and the document says the licence came from the host's cache.
 
 **Why this priority**: 19 of caliptra-sw's crates carry no licence today. Without spec 1971's crates.io lookup, nothing else says what they are. But the facts depend on the host, so this comes after the tree-derived stories.
 
@@ -160,7 +168,7 @@ A project depends on crates fetched from git repositories. When cargo's checkout
 
 **Acceptance Scenarios**:
 
-1. **Given** a git crate whose pinned commit is in the cache, **When** the tree is scanned, **Then** the crate carries its manifest's licence, description and repository, and is marked as read from the host's cache.
+1. **Given** a git crate whose pinned commit is in the cache, **When** the tree is scanned, **Then** the crate carries its manifest's licence, and is marked as read from the host's cache.
 2. **Given** a manifest that inherits its licence from its workspace (`license.workspace = true`), **When** it is scanned, **Then** the crate carries the checkout's workspace licence.
 3. **Given** only a checkout of a same-named fork, or of another commit, **When** it is scanned, **Then** the crate carries nothing from it.
 4. **Given** no cache, or an image scan, **When** it is scanned, **Then** the crate is as today.
@@ -182,12 +190,12 @@ A project depends on crates fetched from git repositories. When cargo's checkout
 
 ### Functional Requirements
 
-- **FR-001**: When a directory scan's subject would be today's placeholder, the scan root is a git checkout's top, and the tree is clean, the subject's version MUST be the `HEAD` commit. "Clean" means no modified, staged or untracked-and-not-ignored files, submodules included.
-- **FR-002**: That subject MUST be named from the checkout's `origin` remote: `pkg:github/<owner>/<repo>` for a GitHub remote, else `pkg:generic/<repository name>`, else the directory's name.
+- **FR-001**: When a directory scan's subject would be today's placeholder, the scan root is a git checkout's top, and the tree is clean, the subject's version MUST be the `HEAD` commit. "Clean" means the working tree's content equals `HEAD`'s and no untracked file is outside git's ignore rules, submodules included (plan research R1: content, executable bit and symlink target for each tracked file; each checked-out submodule at its pinned commit and itself clean).
+- **FR-002**: That subject MUST be named from the checkout's remote (`origin`, else `upstream`, else the first listed, as the scan already chooses it), by the rule submodule components use (spec 1530): a forge's purl type for GitHub, GitLab, Bitbucket and Codeberg remotes, else `pkg:generic/<repository name>` with the remote as `vcs_url`, else the directory's name.
 - **FR-003**: A dirty tree MUST keep version `0.0.0`, and the document MUST record the commit the tree differs from and that it differs.
 - **FR-004**: `--repo` with `--git-ref` MUST name the subject from that URL at that ref.
 - **FR-005**: SPDX 2.3's `downloadLocation` for the subject, and the equivalent in the other formats, MUST name the repository at the commit when the commit is known.
-- **FR-006**: Determining the commit and the tree's state MUST NOT write anything into the tree (spec 1975).
+- **FR-006**: Determining the commit and the tree's state MUST NOT write anything into the tree (spec 1975), and MUST NOT run a git command that loads the index: research R1 measured `git status` and `git diff-index` running a filter program the scanned repository's configuration names, even with spec 1530's hardening.
 - **FR-007**: When the subject stands for the repository (FR-001 to FR-004), a single licence file at the repository's top MUST be the subject's declared licence. Its identifier comes from:
   - an SPDX header; else
   - an exact match, whitespace normalised, against the known texts (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0); else
@@ -197,13 +205,13 @@ A project depends on crates fetched from git repositories. When cargo's checkout
 - **FR-008**: Projects that declare no licence MUST stay without one. A subject that is a project keeps its own declared licence.
 - **FR-009**: Each file a pinned submodule tracks MUST be contained in that submodule's component: binaries, archives and file-tier components. A file in several submodules is contained in each. Untracked files are not attributed.
 - **FR-010**: A recognised Office Open XML or OpenDocument file MUST NOT be recorded as an archive not opened. It MUST NOT lower any completeness claim, and MUST NOT be listed as a component. Recognition MUST distinguish NuGet packages and EPUB books, which stay as today.
-- **FR-011**: On a directory scan, a git-sourced crate whose pinned commit's checkout is in the scanning host's cargo cache, and is shown to be of the crate's recorded repository, MUST carry the licence (including workspace-inherited), description and repository its manifest declares. The facts MUST be marked as read from the host's cache.
+- **FR-011**: On a directory scan, a git-sourced crate whose pinned commit's checkout is in the scanning host's cargo cache, and is shown to be of the crate's recorded repository, MUST carry the licence its manifest declares (including workspace-inherited). The licence MUST be marked as read from the host's cache. A checkout counts as the crate's only when its `HEAD` is the pinned commit (research R6). Descriptions and the manifest's `repository` are not read (research R6: components have no description field, and the measured forks' manifests name the upstream repository, not the one the code came from).
 - **FR-012**: The documentation MUST say how to keep a non-dot CI directory's projects out of a scan (`--exclude-path`), with the caliptra-sw measurement. #2051 is closed by it.
 - **FR-013**: Documents MUST change only as predicted before regeneration, verified by a masked diff with controls.
 
 ### Key Entities
 
-- **Repository identity:** the remote URL, the `HEAD` commit, and whether the tree is clean, read without writing.
+- **Repository identity:** the remote URL, the `HEAD` commit, and whether the tree is clean, read without writing and without loading the index.
 - **Root licence file:** a licence file at the repository's top, with its identifier and how it was found (header, exact text, or `LicenseRef`).
 - **Submodule ownership:** a submodule's directory, its pinned commit, and the files it tracks.
 - **Document file:** an Office Open XML or OpenDocument container, told apart from NuGet and EPUB by its own parts.
@@ -215,17 +223,17 @@ A project depends on crates fetched from git repositories. When cargo's checkout
 
 - **SC-001**: A clean clone of caliptra-sw, scanned at its top, has the subject `pkg:github/chipsalliance/caliptra-sw@8a529ebc85635c440c617d2bdcf4b31d4f5c8eb7` in all three formats. With one tracked file modified, the version is `0.0.0` and the commit is recorded.
 - **SC-002**: That subject's declared licence is `Apache-2.0` in all three formats, sourced from the root `LICENSE`. 0 of its crates gain a licence they do not declare.
-- **SC-003**: The 37 binary components and 11 script components under caliptra-sw's submodules are contained in their submodules' components, and none of them carries an orphan reason.
+- **SC-003**: The 38 binary components and 11 script components under caliptra-sw's submodules are contained in their submodules' components, and none of them carries an orphan reason.
 - **SC-004**: `Caliptra_TestPlan.xlsx` gives no component and no "archive not opened" record. A synthetic complete tree with only an `.xlsx` added stays complete, while the `.nupkg` and EPUB controls are unchanged.
-- **SC-005**: With cargo's checkout cache present, each of caliptra-sw's 19 git crates whose manifest declares a licence carries it, marked as from the host's cache. A crate whose cached checkout is of another repository or commit carries nothing from it. Without the cache, every git crate is as today.
+- **SC-005**: With cargo's checkout cache present, the 10 of caliptra-sw's 19 git crates whose manifests declare a licence (cargo's own reading, research R6) carry it, marked as from the host's cache; the other 9 carry none. A crate whose cached checkout is of another repository or commit carries nothing from it. Without the cache, every git crate is as today.
 - **SC-006**: Every committed document and corpus golden changes only as predicted, verified by a masked diff with controls.
 - **SC-007**: Every scan in the suite leaves its tree unchanged (spec 1975's check), including the git and cache reads.
 
 ## Assumptions
 
-- **The commit is read** with git commands that take no optional locks (`git --no-optional-locks`), as spec 1975 found a plain `git status` can rewrite a racy index. The cost is measured at plan on caliptra-sw.
+- **The commit and the tree's state are read** with git commands that neither write nor load the index (`ls-tree`, `rev-parse`, `hash-object --no-filters`, `check-ignore --no-index`, `cat-file`), each measured not to run a program the repository names (research R1). The check costs 0.1 to 0.5 s on the measured trees.
 - **Spec 074's reason stands:** a dirty tree is not a commit. Only a clean one is anchored.
-- **GitHub only:** purl types for other forges (`gitlab`, `bitbucket`) are not used without a measured need. Their remotes give `pkg:generic/<repository name>`.
+- **Forges:** the subject uses the forge rule submodule components already use (spec 1530), so a repository and its submodules are named alike.
 - **Exact licence texts** are embedded data, whitespace-normalised. Copyright lines are compared as text, so an MIT file with its own copyright line matches only when the known text's copyright line is a placeholder the rule names (decided at plan). Spec 1713's rejection was of approximate identification; exact matching is not that.
 - **Submodule tracking** is read from the submodule's own git data without writing, and the plan measures how. When it cannot be read, the submodule's files are not attributed.
 - **Host dependence (#2023):** documents differ between hosts with and without cargo's cache. That is accepted and recorded, as the registry-cache author lookup already is.

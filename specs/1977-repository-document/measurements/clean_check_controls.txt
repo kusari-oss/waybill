@@ -1,0 +1,42 @@
+== fresh clone (control: clean)
+index-free: clean; 0 finding(s)
+oracle git status: clean; agree=True
+== ignored files only (clean)
+index-free: clean; 0 finding(s)
+oracle git status: clean; agree=True
+== modified tracked file
+index-free: modified; 1 finding(s)
+   modified: ./a.txt
+oracle git status: modified; agree=True
+== untracked file
+index-free: modified; 1 finding(s)
+   untracked: ./new.txt
+oracle git status: modified; agree=True
+== untracked file in a new directory
+index-free: modified; 1 finding(s)
+   untracked: ./newdir/deep/f
+oracle git status: modified; agree=True
+== deleted tracked file
+index-free: modified; 1 finding(s)
+   deleted: ./a.txt
+oracle git status: modified; agree=True
+== executable bit removed
+index-free: modified; 1 finding(s)
+   mode-changed: ./run.sh
+oracle git status: modified; agree=True
+== symlink retargeted
+index-free: modified; 1 finding(s)
+   symlink-changed: ./link
+oracle git status: modified; agree=True
+== modified file inside the submodule
+index-free: modified; 1 finding(s)
+   modified: vendor/sub/s.txt
+oracle git status: modified; agree=True
+== untracked file inside the submodule
+index-free: modified; 1 finding(s)
+   untracked: vendor/sub/u.txt
+oracle git status: modified; agree=True
+== submodule at another commit
+index-free: modified; 1 finding(s)
+   submodule-commit: ./vendor/sub
+oracle git status: modified; agree=True
