@@ -125,7 +125,7 @@
   - **Check the changes:** run `check.py` over every changed document against T002's predictions. Gate: no unpredicted difference, and the controls fire.
   - **The debug check during the run:** any test it fails is a writer the prediction missed. Investigate it and record it as a miss, not a flake.
   - Record in `measurements/goldens.md`.
-- [ ] T018 After (`specs/1975-read-only-scan/measurements/after.md`):
+- [X] T018 After (`specs/1975-read-only-scan/measurements/after.md`):
   - run `measurements/scan_probe.sh` and `optin_probe.sh` with the branch's binary, and compare with research R0 and R4;
   - time the kubernetes reproduction's scan, 3 runs each with main's and the branch's binary, alternating, for the plan's performance goal.
 - [ ] T019 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
