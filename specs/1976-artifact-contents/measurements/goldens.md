@@ -46,3 +46,27 @@ Against `cargo tree --workspace --target all` (default features) from the root w
   - `scan_fs::component_passes`'s pinned pass order gains `pass:cargo-scopes`;
   - `transitive_parity_cargo` counts 321 `DEPENDS_ON` edges, not 322. `clap → automod` is now `DEV_DEPENDENCY_OF`, as clap's manifest declares; the one SPDX difference between main and the branch on that fixture is exactly that edge.
 - **Corpus goldens** (`rust-ripgrep`, `hpack-hs-temporal-sdk`) are checked from the corpus run with the PR.
+
+## Corpus goldens (T027)
+
+`public-corpus.yml` with `regen_goldens`, run 50230151724, scanned `5052d702`:
+- **Prediction met:** 3 goldens changed, all `rust-ripgrep` (cdx, spdx-2.3, spdx-3). `hpack-hs-temporal-sdk` did not change.
+- **`nix-closure-slacklinker`** failed in the harness's own setup (class `corpus-infra`, invariant `nix-realise`): `nix build` of the pinned output timed out after 600 s building `refinery-cli`, before waybill scanned anything. That is the same failure as PR #2048's first final run, and it is predicted unchanged (no cargo members).
+
+**`check.py`** on ripgrep's three regenerated documents: 0 differences outside the cargo scope fields and cargo edge types, and the same dependency pairs. Its controls report all three damages.
+
+The changes, traced to ripgrep's manifests at `0e8390a6`:
+- **13 member edges** `DEPENDS_ON` → `DEV_DEPENDENCY_OF`. Each matches a `[dev-dependencies]` entry:
+
+  | Member | Dev dependencies |
+  |---|---|
+  | root `Cargo.toml` | `serde`, `serde_derive`, `walkdir` |
+  | `globset` | `glob`, `serde_json` |
+  | `grep` | `termcolor`, `walkdir` |
+  | `ignore` | `bstr`, `crossbeam-channel` |
+  | `grep-matcher` | `regex` |
+  | `grep-printer` | `grep-regex` |
+  | `grep-searcher` | `grep-regex`, `regex` |
+
+- **3 components** go from runtime to development: `crossbeam-channel`, `glob`, `regex`. In `Cargo.lock` only `ignore`, `globset`, `grep-matcher` and `grep-searcher` list them, each of which declares them only under `[dev-dependencies]`. They were runtime through the reader's closure leak (R5).
+- **Cargo could not check this:** `cargo tree --workspace` offline failed on this clone, "no matching package named `pcre2`", because the local cache is cold for the `pcre2` feature. That is `cache-incomplete`.
