@@ -17,8 +17,10 @@
 **Lookup order**, first hit wins:
 1. the declaring build file (last assignment);
 2. the project directory's `gradle.properties`;
-3. the root project's build file (the directory with `settings.gradle[.kts]`, at or above, within the scan root);
-4. the root's `gradle.properties`.
+3. the root's `gradle.properties`;
+4. the root project's build file (the directory with `settings.gradle[.kts]`, at or above, within the scan root).
+
+Measured on Gradle 8.10.2 (`measurements/gradle_order_probe.sh`): Gradle sets the root's `gradle.properties` on every project, so in a subproject it comes before the root build file's `ext`. In the root project itself, its own `ext` (step 1) wins.
 
 The host's `~/.gradle/gradle.properties` is never read.
 

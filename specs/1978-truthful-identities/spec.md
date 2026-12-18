@@ -73,8 +73,9 @@ Decided by default, not asked:
   - **Which definitions:** a variable is resolved from literal definitions only, nearest first:
     - the declaring file (`ext.x =`, `ext { x = }`, Kotlin `val x =`, `extra["x"] =`);
     - that project's `gradle.properties`;
-    - the root project's build file (`ext`, `buildscript { ext }`);
-    - the root's `gradle.properties`.
+    - the root's `gradle.properties`;
+    - the root project's build file (`ext`, `buildscript { ext }`).
+    - *(Root order corrected at implementation: Gradle 8.10.2 gives a subproject the root's `gradle.properties` before the root build file's `ext`, `measurements/gradle_order_probe.sh`.)*
   - **Property reads:** `property("x")` and `findProperty("x")` read the `gradle.properties` files.
   - **Unresolved:** an unresolvable version gives a versionless component whose unresolved reason names the variable.
   - **The one-line block:** a one-line `dependencies { … }` block is read like a multi-line one, since the parser being changed is the same.
@@ -205,8 +206,8 @@ A team scans a Flutter application. SDK packages whose lockfile records a versio
 - **FR-007**: A `$x` or `${x}` reference in a Gradle coordinate MUST resolve against literal definitions, nearest first:
   1. the declaring file: Groovy `def x`, `ext.x`, `ext { x }`, Kotlin `val x`, `extra["x"]` *(`def` added at plan)*;
   2. that project's `gradle.properties`;
-  3. the root project's build file: `ext`, `buildscript { ext }`;
-  4. the root's `gradle.properties`.
+  3. the root's `gradle.properties`;
+  4. the root project's build file: `ext`, `buildscript { ext }` *(3 and 4 swapped at implementation, as Gradle 8.10.2 resolves them: `measurements/gradle_order_probe.sh`)*.
 
   `property("x")` and `findProperty("x")` read the `gradle.properties` files.
 - **FR-008**: An unresolved version MUST give a component with no version. Its unresolved reason MUST name the variable. The reference text MUST NOT appear in any version, purl or CPE.

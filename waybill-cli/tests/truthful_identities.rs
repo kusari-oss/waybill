@@ -381,6 +381,24 @@ mod us1 {
         assert!(!self_edge, "no self-edge");
         assert!(doc_row(&d.cdx, C341).is_none(), "nothing unnamed");
     }
+
+    /// The line names its own project even when that project's
+    /// `pyproject.toml` names nothing, so it is dropped, not recorded as a
+    /// path that is not a project (found by mutation p5: a named project is
+    /// also skipped by the edge's own-name check, so only this case tells
+    /// the two rules apart).
+    #[test]
+    fn us1_a_line_naming_its_own_nameless_project_gives_nothing() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "pyproject.toml", "[build-system]\nrequires = [\"setuptools\"]\n");
+        write(r, "requirements.txt", ".\n");
+        let d = scan(r);
+        assert!(doc_row_all(&d, C341).is_none(), "nothing unnamed");
+        for (i, set) in purls(&d).iter().enumerate() {
+            assert!(!set.iter().any(|p| p.starts_with("pkg:pypi/unknown")), "format {i}");
+        }
+    }
 }
 
 mod us2 {
@@ -546,6 +564,43 @@ mod us3 {
         assert_eq!(version_of(&d, "waybill-fixture-k3"), "6.6");
     }
 
+    /// The order Gradle 8.10.2 resolves a name in
+    /// (`measurements/gradle_order_probe.sh`): a subproject's own build
+    /// file, its `gradle.properties`, the root's `gradle.properties`, the
+    /// root build file.
+    #[test]
+    fn us3_the_order_is_gradles() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "settings.gradle", "include ':app'\n");
+        write(r, "gradle.properties", "rootBoth=1.0\n");
+        write(r, "build.gradle", "ext.rootBoth = '2.0'\n");
+        write(r, "app/gradle.properties", "appBoth=4.0\n");
+        write(
+            r,
+            "app/build.gradle",
+            &format!("plugins {{ id 'java-library' }}\next.appBoth = '3.0'\ndependencies {{\n    implementation \"{G}:waybill-fixture-a:$appBoth\"\n    implementation \"{G}:waybill-fixture-r:$rootBoth\"\n}}\n"),
+        );
+        let d = scan(r);
+        assert_eq!(version_of(&d, "waybill-fixture-a"), "3.0", "the build file's ext over its gradle.properties");
+        assert_eq!(version_of(&d, "waybill-fixture-r"), "1.0", "the root's gradle.properties over the root build file's ext");
+    }
+
+    #[test]
+    fn us3_an_undefined_kotlin_version_is_versionless_with_its_reason() {
+        let t = tempfile::tempdir().unwrap();
+        write(
+            t.path(),
+            "build.gradle.kts",
+            &format!("plugins {{ `java-library` }}\ndependencies {{\n    implementation(\"{G}:waybill-fixture-ku:$nowhereVersion\")\n}}\n"),
+        );
+        let d = scan(t.path());
+        let c = component(&d.cdx, &format!("pkg:maven/{G}/waybill-fixture-ku"));
+        assert_eq!(c["purl"], format!("pkg:maven/{G}/waybill-fixture-ku"));
+        assert!(c["version"].is_null() || c["version"] == "", "{c}");
+        assert_eq!(property(c, C151), Some("Gradle variable nowhereVersion has no literal definition"));
+    }
+
     #[test]
     fn us3_an_undefined_version_is_versionless_with_its_reason() {
         let t = tempfile::tempdir().unwrap();
@@ -686,6 +741,32 @@ mod us4 {
         let d = scan(r);
         assert_in_all(&d, "pkg:npm/waybill-fixture-kept@1.0.0");
         assert!(!purls(&d)[0].iter().any(|p| p.contains("project-name")));
+    }
+
+    /// A real gemspec and a template gemspec in one directory: the gem
+    /// reader records the directory as each main module's source, so only
+    /// the marked entry goes, and C342 names the template's file even
+    /// where the real one sorts first (found by mutation t3).
+    #[test]
+    fn us4_a_real_gemspec_beside_a_template_gemspec_is_kept() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "a-real.gemspec", "Gem::Specification.new do |s|\n  s.name = 'waybill-fixture-real'\n  s.version = '1.0.0'\n  s.add_dependency 'waybill-fixture-kept'\nend\n");
+        write(r, "z-template.gemspec", "Gem::Specification.new do |s|\n  s.name = '<%= name %>'\n  s.version = '0.1.0'\nend\n");
+        write(r, "Gemfile", "source 'https://rubygems.org'\ngemspec\n");
+        write(
+            r,
+            "Gemfile.lock",
+            "GEM\n  remote: https://rubygems.org/\n  specs:\n    waybill-fixture-kept (1.2.0)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  waybill-fixture-kept\n\nBUNDLED WITH\n   2.5.0\n",
+        );
+        let d = scan(r);
+        assert_in_all(&d, "pkg:gem/waybill-fixture-real@1.0.0");
+        assert_in_all(&d, "pkg:gem/waybill-fixture-kept@1.2.0");
+        for (i, set) in purls(&d).iter().enumerate() {
+            assert!(!set.iter().any(|p| p.contains("name %")), "format {i}: {set:?}");
+        }
+        let row = doc_row_all(&d, C342).expect("C342");
+        assert_eq!(row, serde_json::json!([{"file": "z-template.gemspec", "lockfiles": [], "marker": "<%"}]));
     }
 }
 

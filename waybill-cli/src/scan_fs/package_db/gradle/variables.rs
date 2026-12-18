@@ -7,9 +7,9 @@
 //! `buildscript { ext.x = "…" }`. Only literal right-hand sides are read;
 //! nothing is evaluated, and only files under the scan root (never the
 //! host's `~/.gradle/gradle.properties`), so a document depends on the tree
-//! alone. Lookup, nearest first: the declaring build file (last literal
-//! assignment), its project's `gradle.properties`, the root project's build
-//! files, the root's `gradle.properties`.
+//! alone. Lookup, nearest first, as Gradle 8.10.2 resolves it: the declaring
+//! build file (last literal assignment), its project's `gradle.properties`,
+//! the root's `gradle.properties`, the root project's build files.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -170,20 +170,26 @@ pub(crate) struct Scope {
 
 impl Scope {
     /// The scope of `build_file`: its own definitions, its project's
-    /// `gradle.properties`, then the root project's (the nearest directory
-    /// at or above holding `settings.gradle[.kts]`, within `scan_root`).
+    /// `gradle.properties`, then the root project's `gradle.properties` and
+    /// build files (the root is the nearest directory at or above holding
+    /// `settings.gradle[.kts]`, within `scan_root`).
     pub(crate) fn for_build_file(build_file: &Path, scan_root: &Path) -> Scope {
         let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
         let project = build_file.parent().unwrap_or(scan_root);
         let mut layers = vec![definitions(&read(build_file)), properties(&read(&project.join("gradle.properties")))];
         if let Some(root) = root_project(project, scan_root) {
             if root != project {
+                // Gradle sets the root's `gradle.properties` on every
+                // project, so in a subproject it comes before the root build
+                // file's `ext` (measured on Gradle 8.10.2,
+                // `measurements/gradle_order_probe.sh`). In the root project
+                // itself its own `ext` wins, as the first layer gives.
+                layers.push(properties(&read(&root.join("gradle.properties"))));
                 let mut root_defs = HashMap::new();
                 for f in ["build.gradle", "build.gradle.kts"] {
                     root_defs.extend(definitions(&read(&root.join(f))));
                 }
                 layers.push(root_defs);
-                layers.push(properties(&read(&root.join("gradle.properties"))));
             }
         }
         Scope { layers }

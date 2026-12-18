@@ -13,8 +13,8 @@ rest must be equal.
 
 `--controls` damages a copy of a predicted file three ways (another
 component's supplier, another component's purl, a removed component), a
-composition naming no predicted component, and a one-line document's other
-row, and expects each to be reported.
+composition naming no predicted component, a one-line document's other row,
+and a corpus golden's other reference, and expects each to be reported.
 """
 import copy
 import json
@@ -39,6 +39,19 @@ ONELINE = {
     "waybill-cli/tests/fixtures/catalog_facts/merged-archive.cdx.json",
 }
 ONELINE_PURLS = ("pkg:maven/dev.waybill.fixture/waybill-fixture-lib",)
+
+# Found by the first read-only corpus run (run 50364808870): ogmios's
+# package-lock.json takes json-schema-to-typescript from a fork by git, which
+# main named as the registry package. The corpus golden is a reduced view in
+# which only that package URL changes, so the new golden must equal the base
+# once the new URL is replaced by the old.
+CORPUS = {
+    "waybill-cli/tests/fixtures/public_corpus/hpack-ogmios/cdx.json",
+    "waybill-cli/tests/fixtures/public_corpus/hpack-ogmios-no-generated-cabal/cdx.json",
+}
+CORPUS_OLD = "pkg:npm/json-schema-to-typescript@10.1.5"
+CORPUS_NEW = ("pkg:npm/json-schema-to-typescript@10.1.5?vcs_url=git+https://github.com/CardanoSolutions/"
+              "json-schema-to-typescript.git%4009cdb4c5d46a7eeae4fbb39b6815ad385b3160eb")
 ONELINE_ROWS = {"waybill:gradle-resolution-tier", "waybill:workspaces-detected"}
 
 
@@ -178,6 +191,14 @@ def compare_oneline(base, new):
     return [] if a == b else [f"differs outside the declared component and {sorted(ONELINE_ROWS)}"]
 
 
+def compare_corpus(base_text, new_text):
+    if new_text.count(CORPUS_NEW) == 0:
+        return ["the fork's package URL is missing"]
+    if json.loads(new_text.replace(CORPUS_NEW, CORPUS_OLD)) != json.loads(base_text):
+        return ["differs beyond the fork's package URL"]
+    return []
+
+
 def changed_files():
     # Modified files only: files this spec adds (its own fixtures) existed
     # nowhere at the base, so they cannot have changed.
@@ -189,6 +210,11 @@ def main():
     bad = 0
     files = changed_files()
     for path in files:
+        if path in CORPUS:
+            problems = compare_corpus(git("show", f"{BASE}:{path}"), open(path).read())
+            print(f"{'FAIL' if problems else 'ok  '} {path} (corpus golden){': ' + '; '.join(problems) if problems else ''}")
+            bad += bool(problems)
+            continue
         if path in ONELINE:
             problems = compare_oneline(json.loads(git("show", f"{BASE}:{path}")), json.load(open(path)))
             print(f"{'FAIL' if problems else 'ok  '} {path} (one-line block){': ' + '; '.join(problems) if problems else ''}")
@@ -208,7 +234,7 @@ def main():
             print(f"FAIL {path}: " + "; ".join(problems))
         else:
             print(f"ok   {path}")
-    missing = sorted((PREDICTED | ONELINE) - set(files))
+    missing = sorted((PREDICTED | ONELINE | CORPUS) - set(files))
     for path in missing:
         print(f"NOT CHANGED (predicted) {path}")
     print(f"# {len(files)} changed files, {bad} with unpredicted differences, {len(missing)} predicted but unchanged",
@@ -252,6 +278,13 @@ def controls():
     row["value"] = row["value"] + "x"
     found = bool(compare_oneline(base, d))
     print(f"control one-line row: {'reported' if found else 'MISSED'}")
+    ok &= found
+    # A corpus golden: another reference changed as well.
+    path = sorted(CORPUS)[0]
+    base_text = git("show", f"{BASE}:{path}")
+    damaged = base_text.replace(CORPUS_OLD, CORPUS_NEW).replace('"pkg:npm/', '"pkg:npm/x', 1)
+    found = bool(compare_corpus(base_text, damaged))
+    print(f"control corpus: {'reported' if found else 'MISSED'}")
     ok &= found
     return 0 if ok else 1
 

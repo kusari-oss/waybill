@@ -110,7 +110,7 @@ No one-line `dependencies { … }` block with a declaration appears in solr's 98
   - `buildscript { ext.x = … }`;
   - `gradle.properties` `x=…` / `x: …`.
 - **References resolved:** `$x`, `${x}`, `${rootProject.x}`, `${rootProject.ext.x}`, `${project.x}`, `${property("x")}`, `${findProperty("x")}`, `${project.property("x")}`.
-- **Order,** nearest first: the declaring file (last literal assignment in it), that project's `gradle.properties`, the root project's build files (`build.gradle`/`.kts`), the root's `gradle.properties`. The root is the directory holding `settings.gradle[.kts]` at or above the project, within the scan root.
+- **Order,** nearest first: the declaring file (last literal assignment in it), that project's `gradle.properties`, the root's `gradle.properties`, the root project's build files (`build.gradle`/`.kts`). The root is the directory holding `settings.gradle[.kts]` at or above the project, within the scan root. *Corrected at implementation (T042): this said the root build files came before the root's `gradle.properties`. Gradle 8.10.2 gives a subproject the root's `gradle.properties` first, because it sets them on every project (`measurements/gradle_order_probe.sh`).*
 - **Never read:** the host's `~/.gradle/gradle.properties`, nor `-P` arguments.
 - **One-line blocks:** the coordinate regexes accept a declaration after `{` or `;` on the same line (`(?m)(?:^|[{;])\s*(implementation|…)`), so `dependencies { implementation "g:a:1.0" }` is read (FR-010).
 - **Unresolved version:** a versionless component, `waybill:unresolved-reason` = `Gradle variable <name> has no literal definition`.
@@ -212,6 +212,7 @@ Identity by variant:
     - the Dart git package `pkg:pub/waybill_fixture_lib@<ref>?vcs_url=git+…#plugins/waybill_fixture_lib` takes the lock's version, with the ref in `vcs_url` (R9a).
   - A second search found no other committed npm, pypi or pub component carrying a non-registry C1 or a `vcs_url`/`download_url`/`repository_url` qualifier. So the registry gate changes nothing else.
   - **Found at T036, not predicted:** three document rows follow from the pip component gaining a version (`goldens.md`). C209 counts one more component with CPE candidates; C104's reason no longer names pypi as unresolvable; pypi's composition becomes `complete`. `check.py` requires exactly these values.
+  - **Found by the first read-only corpus run, not predicted:** ogmios's git dependency on a fork of `json-schema-to-typescript`, named as the registry package on main. In a document it shows no defect pattern, so the search above could not find it (`goldens.md`).
   - **Found at the gate (T040), not predicted:** spec 1690's `catalog_facts` baselines (`gradle`, `merged-archive`) write a one-line `dependencies { … }` block. US3 now reads it, so they change. `oneline_block.sh` shows the result equals the base's for the same block on several lines (`goldens.md`).
   - Everything else is byte-identical (0 carry any other changed pattern, R0).
   - `measurements/check.py`, after spec 1973's, masks exactly that component, and checks every other byte. Controls: a changed supplier elsewhere, a changed purl elsewhere.

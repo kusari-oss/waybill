@@ -78,9 +78,19 @@ M = [
     # Templates: the marker and what a template takes with it.
     ("t1", NAMES, '    if s.contains("{{") && s.contains("}}") {', "    if false {",
      "test(name_validation::) | test(us4_)"),
-    ("t2", TPL, "                pure && s.parent() == Some(dir.as_path()) && crate::scan_fs::lock_scope::is_lockfile(&s.to_string_lossy())",
-     "                false", "test(templates::) | test(us4_)"),
-    ("t3", TPL, "            let pure = !real_dirs.contains(&(dir.clone(), eco.clone()));", "            let pure = true;",
+    ("t2", TPL, "                    || (s.parent() == Some(dir.as_path()) && crate::scan_fs::lock_scope::is_lockfile(&s.to_string_lossy()))",
+     "                    || false", "test(templates::) | test(us4_)"),
+    ("t3", TPL, "            if e.purl.ecosystem() != eco || real_dirs.contains(&(dir.clone(), eco.clone())) {",
+     "            if e.purl.ecosystem() != eco {", "test(templates::) | test(us4_)"),
+    # Added after the first run (mutations.md): the root order Gradle uses,
+    # the template gemspec chosen by its marker, and a marked entry always
+    # removed.
+    ("v6", VARS, '                layers.push(properties(&read(&root.join("gradle.properties"))));\n                let mut root_defs = HashMap::new();\n                for f in ["build.gradle", "build.gradle.kts"] {\n                    root_defs.extend(definitions(&read(&root.join(f))));\n                }\n                layers.push(root_defs);',
+     '                let mut root_defs = HashMap::new();\n                for f in ["build.gradle", "build.gradle.kts"] {\n                    root_defs.extend(definitions(&read(&root.join(f))));\n                }\n                layers.push(root_defs);\n                layers.push(properties(&read(&root.join("gradle.properties"))));',
+     "test(variables::) | test(us3_)"),
+    ("t4", TPL, "            if let Some(found) = specs.iter().find(|p| holds_marker(p)).or(specs.first()) {",
+     "            if let Some(found) = specs.first() {", "test(templates::) | test(us4_)"),
+    ("t5", TPL, "        if template_marker(&e.name).is_some() || e.purl.namespace().and_then(template_marker).is_some() {\n            return false;\n        }\n", "",
      "test(templates::) | test(us4_)"),
 ]
 

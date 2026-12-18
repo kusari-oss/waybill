@@ -33,7 +33,7 @@ A per-scan cache keyed by build-file path.
 |---|---|---|
 | `file` | `HashMap<String, String>` | literal definitions in one build file, last wins |
 | `properties` | `HashMap<String, String>` | one `gradle.properties` |
-| `scope` | file → project properties → root build files → root properties | lookup order (R4) |
+| `scope` | file → project properties → root properties → root build files | lookup order (R4; root order measured on Gradle 8.10.2) |
 
 **Resolution:** `resolve(reference, &Scope) -> Result<String, Unresolved { variable }>`.
 

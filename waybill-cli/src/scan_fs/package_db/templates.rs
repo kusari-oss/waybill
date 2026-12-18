@@ -23,8 +23,10 @@ fn source_file(p: &str) -> PathBuf {
     PathBuf::from(p.strip_prefix("path+file://").unwrap_or(p))
 }
 
-/// The manifest a template directory holds, by ecosystem.
-fn manifest_in(dir: &Path, ecosystem: &str) -> PathBuf {
+/// The manifest a template directory holds, by ecosystem. A directory can
+/// hold several gemspecs; the template's is the one whose text holds the
+/// marker, so a real gemspec beside it is never named in C342.
+fn manifest_in(dir: &Path, ecosystem: &str, marker: &str) -> PathBuf {
     let names: &[&str] = match ecosystem {
         "npm" => &["package.json"],
         "cargo" => &["Cargo.toml"],
@@ -43,8 +45,9 @@ fn manifest_in(dir: &Path, ecosystem: &str) -> PathBuf {
         if let Ok(rd) = std::fs::read_dir(dir) {
             let mut specs: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "gemspec")).collect();
             specs.sort();
-            if let Some(first) = specs.into_iter().next() {
-                return first;
+            let holds_marker = |p: &PathBuf| std::fs::read_to_string(p).is_ok_and(|t| t.contains(marker));
+            if let Some(found) = specs.iter().find(|p| holds_marker(p)).or(specs.first()) {
+                return found.clone();
             }
         }
     }
@@ -60,7 +63,7 @@ pub(crate) fn set_aside(entries: &mut Vec<PackageDbEntry>, root: &Path) -> Vec<T
         let Some(marker) = marker else { continue };
         let src = source_file(&e.source_path);
         let (dir, manifest) = if src.is_dir() {
-            let m = manifest_in(&src, e.purl.ecosystem());
+            let m = manifest_in(&src, e.purl.ecosystem(), marker);
             (src, m)
         } else {
             (src.parent().map(Path::to_path_buf).unwrap_or_default(), src.clone())
@@ -77,7 +80,9 @@ pub(crate) fn set_aside(entries: &mut Vec<PackageDbEntry>, root: &Path) -> Vec<T
         e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str()) == Some("main-module")
     };
     // A directory where a real (unmarked) main module of the ecosystem also
-    // lives is no pure template: only the marked entries go there.
+    // lives is no pure template: only the marked entries go there. (A gem
+    // or npm main module records its directory, not its file, so matching
+    // sources by directory there would take the real project too.)
     let real_dirs: BTreeSet<(PathBuf, String)> = entries
         .iter()
         .filter(|e| is_main(e) && template_marker(&e.name).is_none())
@@ -89,17 +94,18 @@ pub(crate) fn set_aside(entries: &mut Vec<PackageDbEntry>, root: &Path) -> Vec<T
         .collect();
     let mut lockfiles: Vec<BTreeSet<PathBuf>> = vec![BTreeSet::new(); templates.len()];
     entries.retain(|e| {
+        if template_marker(&e.name).is_some() || e.purl.namespace().and_then(template_marker).is_some() {
+            return false;
+        }
         let sources: Vec<PathBuf> = std::iter::once(&e.source_path).chain(&e.extra_source_paths).map(|s| source_file(s)).collect();
         for (i, (dir, eco, manifest, _)) in templates.iter().enumerate() {
-            if e.purl.ecosystem() != eco {
+            if e.purl.ecosystem() != eco || real_dirs.contains(&(dir.clone(), eco.clone())) {
                 continue;
             }
-            let pure = !real_dirs.contains(&(dir.clone(), eco.clone()));
             let in_template = |s: &PathBuf| {
-                if s == dir || s == manifest {
-                    return true;
-                }
-                pure && s.parent() == Some(dir.as_path()) && crate::scan_fs::lock_scope::is_lockfile(&s.to_string_lossy())
+                s == dir
+                    || s == manifest
+                    || (s.parent() == Some(dir.as_path()) && crate::scan_fs::lock_scope::is_lockfile(&s.to_string_lossy()))
             };
             if sources.iter().all(in_template) {
                 for s in &sources {
