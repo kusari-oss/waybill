@@ -5,10 +5,11 @@
 //! inside a submodule are projects with identities of their own, which
 //! spec 1973's owner index already places. A file in several submodules'
 //! lists is contained in each, by spec 1714's rule (one copy per further
-//! owner, after spec 1536); the innermost submodule wins over one that
-//! holds it. Containment is `parent_purl`, which the emitters render as
-//! CycloneDX nesting and SPDX `CONTAINS`/`contains`, and which
-//! reachability follows (spec 1541), so a contained binary is no orphan.
+//! owner, after spec 1536). A nested submodule's files are listed by it
+//! alone: its parent's tree lists the gitlink, not the files. Containment
+//! is `parent_purl`, which the emitters render as CycloneDX nesting and
+//! SPDX `CONTAINS`/`contains`, and which reachability follows (spec 1541),
+//! so a contained binary is no orphan.
 
 use std::path::Path;
 
@@ -42,12 +43,11 @@ fn rel(p: &str, roots: &[std::path::PathBuf]) -> String {
     p.replace('\\', "/")
 }
 
-/// The submodules owning `path`: of those whose list holds it, the ones
-/// whose directory is deepest (a nested submodule over its parent).
+/// The submodules whose pinned tree lists `path`. At most one: paths are
+/// prefixed with their submodule's directory, and a parent's tree lists a
+/// nested submodule as one gitlink entry, never its files.
 fn owners<'a>(path: &str, tracked: &'a [TrackedSubmodule]) -> Vec<&'a TrackedSubmodule> {
-    let holding: Vec<&TrackedSubmodule> = tracked.iter().filter(|t| t.paths.contains(path)).collect();
-    let deepest = holding.iter().map(|t| t.dir.len()).max().unwrap_or(0);
-    holding.into_iter().filter(|t| t.dir.len() == deepest).collect()
+    tracked.iter().filter(|t| t.paths.contains(path)).collect()
 }
 
 /// Contain each candidate whose every path some submodule lists.

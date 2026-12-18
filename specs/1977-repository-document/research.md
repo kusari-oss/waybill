@@ -150,7 +150,7 @@ A first version of the probe dropped every line beginning "copyright" and delete
 - **The fact:** the lists travel as an internal document fact, `git_submodule::TRACKED_DOC` (no rows): submodule purl → root-relative paths.
 - **Containment:** a new command pass, `pass:submodule-files`, after `pass:resolved-phase` (so file-tier components exist) and before `pass:ci-scope`. It sets `parent_purl` on every binary-file, archive or file-tier component that has no container yet and whose every path is listed by a submodule's pinned tree.
   - A component listed by two submodules is copied, one copy per further submodule (spec 1714's `contain_listed` rule, after spec 1536).
-  - Nested submodules: the innermost submodule's list wins.
+  - Nested submodules: a parent's tree lists the nested submodule as one gitlink entry, never its files, so only the innermost submodule's list holds them.
 - **What is not contained:** package components (crates, Go modules) inside a submodule. They are projects with identities of their own, and spec 1973's owner index already treats the submodule as their owner for declared requirements.
 
 **Measured** (`caliptra.md`): the two pinned trees list 5,158 paths, including all 38 binary files, the spreadsheet and the 11 scripts. Listing a 228k-entry tree took 0.31 s in spec 1530 (R4).

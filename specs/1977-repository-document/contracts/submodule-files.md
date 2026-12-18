@@ -19,9 +19,9 @@ The pass runs after `pass:resolved-phase` and before `pass:ci-scope`.
 
 **Candidates:** components with `parent_purl == None` that are a binary file (`?file-sha256=` purl), an archive (`BinaryRole::Archive`), or a file-tier component.
 
-**The rule:** a candidate whose every source path (root-relative) is in some submodule's set is contained in each submodule whose set holds one of its paths and whose directory is the innermost one holding it. The first such submodule becomes `parent_purl`; each further one gets a copy (spec 1714's `contain_listed`). Package components are never candidates.
+**The rule:** a candidate whose every source path (root-relative) is in some submodule's set is contained in each submodule whose set holds one of its paths. The first such submodule becomes `parent_purl`; each further one gets a copy (spec 1714's `contain_listed`). A nested submodule's files are in its set alone, because its parent's tree lists it as one gitlink entry, so the innermost submodule owns them without a rule of its own. Package components are never candidates.
 
-**INFO line:** `submodule files contained` with `contained`, `copies`, `submodules_listed` and `submodules_unlisted`.
+**INFO line:** `submodule files contained` with `contained`, `copies` and `submodules_listed` (the submodules whose pinned tree was listed).
 
 ## Output
 

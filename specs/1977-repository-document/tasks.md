@@ -210,7 +210,7 @@
   - `CHANGELOG.md`;
   - `CLAUDE.md` Recent Changes.
 - [X] T041 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary …' prepr -- ./scripts/pre-pr.sh`. Read the per-target pass lines.
-- [ ] T042 Open the PR ("Closes #2053, #2050, #2015, #2016, #2051"; "Refs #2023", with the description half filed as a new issue). Dispatch `public-corpus.yml` read-only (no `regen_goldens`, research R9 predicts no change). Mutations follow, only on the decision points:
+- [X] T042 Open the PR ("Closes #2053, #2050, #2015, #2016, #2051"; "Refs #2023", with the description half filed as a new issue). Dispatch `public-corpus.yml` read-only (no `regen_goldens`, research R9 predicts no change). Mutations follow, only on the decision points:
   - the placeholder-to-repository rule and the clean verdict;
   - the exact-body match and the single-file attachment;
   - the commit check of a checkout;

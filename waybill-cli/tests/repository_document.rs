@@ -750,3 +750,58 @@ fn us5_no_licence_without_proof_of_the_commit() {
     cached_checkout(&home, DEP_COMMIT, false, true, &[("Cargo.toml", "[package]\nname = \"waybill-fixture-dep\"\nversion = \"0.2.0\"\n")]);
     assert_eq!(licence_and_mark(&scan_with_home(&fx, &root, &home), "waybill-fixture-dep"), none);
 }
+
+#[test]
+fn us3_a_file_also_outside_every_submodule_is_not_contained() {
+    let fx = GitFixture::new();
+    let bytes = common::installed_lib::elf_shared_lib(b"waybill-fixture-dup");
+    sub_repo(&fx, "sub-a", &[("fw/dup.so", bytes.clone(), false)]);
+    let top = fx.path("top");
+    crate_at(&top, "a", "waybill-fixture-a");
+    crate_at(&top, "b", "waybill-fixture-b");
+    write_bytes(&top, "tools/dup.so", &bytes, false);
+    commit(&fx, &top, None);
+    fx.add_submodule("top", "sub-a", "hw/a");
+    let d = scan(&fx, &top);
+    // One component holds both copies: one path the submodule lists, one
+    // it does not. Containment needs every path, so it stays top-level.
+    let found = parents_of(&d.cdx, "dup.so");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].0, None, "a file the superproject also holds was given to the submodule");
+}
+
+#[test]
+fn us5_an_image_scan_takes_nothing_from_the_hosts_cache() {
+    use common::synthetic_image::{build_synthetic_image, ImageFile};
+    let fx = GitFixture::new();
+    let home = fx.path("cargo-home");
+    cached_checkout(&home, DEP_COMMIT, false, true, &[("Cargo.toml", DEP_MANIFEST_MIT)]);
+    let lock = format!(
+        "version = 3\n\n[[package]]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\ndependencies = [\n \"waybill-fixture-dep\",\n]\n\n[[package]]\nname = \"waybill-fixture-dep\"\nversion = \"0.2.0\"\nsource = \"git+{DEP_URL}#{DEP_COMMIT}\"\n"
+    );
+    let (_keep, tar) = build_synthetic_image(&[
+        ImageFile { path: "app/Cargo.toml", content: b"[package]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n".to_vec() },
+        ImageFile { path: "app/Cargo.lock", content: lock.into_bytes() },
+        ImageFile { path: "app/src/main.rs", content: b"fn main() {}\n".to_vec() },
+    ]);
+    let out = tempfile::tempdir().unwrap();
+    let cdx_path = out.path().join("o.cdx.json");
+    let o = Command::new(common::bin())
+        .env("HOME", fx.home())
+        .env("CARGO_HOME", &home)
+        .env("NO_COLOR", "1")
+        .args(["--offline", "sbom", "scan", "--image"])
+        .arg(&tar)
+        .arg("--output")
+        .arg(&cdx_path)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let cdx: Value = serde_json::from_slice(&std::fs::read(&cdx_path).unwrap()).unwrap();
+    // The crate is in the document (so the check below is not vacuous),
+    // and carries nothing from the host's cache: the image's crates are not
+    // the host's.
+    let dep = component(&cdx, "waybill-fixture-dep");
+    assert!(dep.get("licenses").is_none(), "{dep}");
+    assert!(!dep.to_string().contains("waybill:host-cache-facts"), "{dep}");
+}
