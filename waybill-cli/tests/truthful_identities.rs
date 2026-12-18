@@ -590,6 +590,103 @@ mod us3 {
     }
 }
 
-mod us4 {}
+mod us4 {
+    //! #2038: a template is not a project.
+    use super::*;
+
+    const MARKERS: [&str; 4] = ["{{", "}}", "<%", "%>"];
+
+    /// A real crate at the root and six templates under `templates/`.
+    fn templates_tree() -> tempfile::TempDir {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "Cargo.toml", "[package]\nname = \"waybill-fixture-real\"\nversion = \"1.0.0\"\nedition = \"2021\"\n");
+        write(r, "src/main.rs", "fn main() {}\n");
+        write(r, "templates/cargo/Cargo.toml", "[package]\nname = \"{{project-name}}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n");
+        write(r, "templates/cargo/src/main.rs", "fn main() {}\n");
+        write(r, "templates/npm/package.json", r#"{"name":"{{name}}","version":"0.0.1","dependencies":{"waybill-fixture-tpldep":"1.0.0"}}"#);
+        write(
+            r,
+            "templates/npm/package-lock.json",
+            r#"{"name":"{{name}}","version":"0.0.1","lockfileVersion":3,"requires":true,"packages":{"":{"name":"{{name}}","version":"0.0.1","dependencies":{"waybill-fixture-tpldep":"1.0.0"}},"node_modules/waybill-fixture-tpldep":{"version":"1.0.0","resolved":"https://registry.npmjs.org/waybill-fixture-tpldep/-/waybill-fixture-tpldep-1.0.0.tgz"}}}"#,
+        );
+        write(r, "templates/go/go.mod", "module {{.ModulePath}}\n\ngo 1.22\n");
+        write(r, "templates/gem/fixture.gemspec", "Gem::Specification.new do |s|\n  s.name = '<%= name %>'\n  s.version = '0.1.0'\nend\n");
+        write(
+            r,
+            "templates/pods/Podfile",
+            "target '{{app.name}}_iOS' do\nplatform :ios, '{{apple.ios-version}}'\n  pod '{{this.name}}'\nend\n",
+        );
+        write(r, "templates/py/pyproject.toml", "[project]\nname = \"{{package-name}}\"\nversion = \"0.1.0\"\n");
+        t
+    }
+
+    #[test]
+    fn us4_no_component_is_named_after_a_placeholder() {
+        let t = templates_tree();
+        let d = scan(t.path());
+        for (i, set) in purls(&d).iter().enumerate() {
+            for p in set {
+                assert!(!MARKERS.iter().any(|m| p.contains(m) || p.contains(&m.replace('{', "%7B").replace('}', "%7D"))), "format {i}: {p}");
+            }
+        }
+        for c in cdx_components(&d.cdx) {
+            let name = c["name"].as_str().unwrap_or_default();
+            assert!(!MARKERS.iter().any(|m| name.contains(m)), "{name}");
+        }
+        assert!(!purls(&d)[0].iter().any(|p| p.contains("waybill-fixture-tpldep")), "the template's lockfile goes with it");
+        assert_eq!(d.cdx["metadata"]["component"]["name"], "waybill-fixture-real", "the subject is the real project");
+    }
+
+    #[test]
+    fn us4_each_template_is_listed_and_warned() {
+        let t = templates_tree();
+        let d = scan(t.path());
+        let row = doc_row_all(&d, C342).expect("C342");
+        let files: Vec<&str> = row.as_array().unwrap().iter().map(|i| i["file"].as_str().unwrap()).collect();
+        assert_eq!(
+            files,
+            [
+                "templates/cargo/Cargo.toml",
+                "templates/gem/fixture.gemspec",
+                "templates/go/go.mod",
+                "templates/npm/package.json",
+                "templates/pods/Podfile",
+                "templates/py/pyproject.toml",
+            ]
+        );
+        let npm = row.as_array().unwrap().iter().find(|i| i["file"] == "templates/npm/package.json").unwrap();
+        assert_eq!(npm["lockfiles"], serde_json::json!(["templates/npm/package-lock.json"]));
+        assert_eq!(npm["marker"], "{{");
+        let gem = row.as_array().unwrap().iter().find(|i| i["file"] == "templates/gem/fixture.gemspec").unwrap();
+        assert_eq!(gem["marker"], "<%");
+        for f in ["Cargo.toml", "fixture.gemspec", "go.mod", "package.json", "Podfile"] {
+            assert!(
+                d.stderr.lines().any(|l| l.contains("template manifest set aside") && l.contains(f)),
+                "no WARN names {f}: {}",
+                d.stderr.lines().filter(|l| l.contains("WARN")).collect::<Vec<_>>().join("\n")
+            );
+        }
+    }
+
+    /// Control: a lockfile of another ecosystem in a template's directory
+    /// belongs to a real project there, and is kept.
+    #[test]
+    fn us4_a_real_projects_lockfile_beside_a_template_is_kept() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "Cargo.toml", "[package]\nname = \"{{project-name}}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+        write(r, "src/main.rs", "fn main() {}\n");
+        write(r, "package.json", r#"{"name":"waybill-fixture-web","version":"2.0.0","dependencies":{"waybill-fixture-kept":"1.0.0"}}"#);
+        write(
+            r,
+            "package-lock.json",
+            r#"{"name":"waybill-fixture-web","version":"2.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"waybill-fixture-web","version":"2.0.0","dependencies":{"waybill-fixture-kept":"1.0.0"}},"node_modules/waybill-fixture-kept":{"version":"1.0.0","resolved":"https://registry.npmjs.org/waybill-fixture-kept/-/waybill-fixture-kept-1.0.0.tgz"}}}"#,
+        );
+        let d = scan(r);
+        assert_in_all(&d, "pkg:npm/waybill-fixture-kept@1.0.0");
+        assert!(!purls(&d)[0].iter().any(|p| p.contains("project-name")));
+    }
+}
 
 mod us5 {}

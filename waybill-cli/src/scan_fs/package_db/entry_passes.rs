@@ -326,8 +326,33 @@ impl Pass<EntryPassState> for CmakeSearchEvidence {
     }
 }
 
+/// Spec 1978 (#2038): template manifests are set aside before any other
+/// pass sees their entries, and listed in C342 (`templates::set_aside`).
+pub(crate) struct TemplateManifests;
+impl Pass<EntryPassState> for TemplateManifests {
+    fn id(&self) -> PassId {
+        PassId::new("pass:template-manifests")
+    }
+    fn reads(&self) -> &'static [Resource] {
+        &[Entries, Root, Resource::DocumentFacts]
+    }
+    fn writes(&self) -> &'static [Resource] {
+        &[Entries, Resource::DocumentFacts]
+    }
+    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+        let found = super::templates::set_aside(&mut s.entries, &s.root);
+        if !found.is_empty() {
+            let mut all = s.document_facts.get(&super::identity_records::TEMPLATE_MANIFESTS_DOC).cloned().unwrap_or_default();
+            all.extend(found);
+            s.document_facts.insert(&super::identity_records::TEMPLATE_MANIFESTS_DOC, super::identity_records::normalised(all));
+        }
+        Ok(())
+    }
+}
+
 /// The central reader function's passes, in the order it always ran them.
 pub(crate) const ENTRY_PASSES: &[Step<EntryPassState>] = &[
+    Step::Pass(&TemplateManifests),
     Step::Pass(&GoLinked),
     Step::Pass(&GoProductionSet),
     Step::Pass(&GoMainModule),

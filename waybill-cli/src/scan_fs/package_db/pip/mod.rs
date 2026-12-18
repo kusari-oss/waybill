@@ -218,15 +218,21 @@ impl crate::scan_fs::catalog::Cataloger for PipCataloger {
         // binary reader reads and `read_all` takes.
         // Spec 1978: requirements lines no rule could name, for C341.
         let mut unnamed = Vec::new();
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize_with(
-            ctx.root,
-            extract_paths(registration),
-            ctx.include_dev,
-            ctx.exclude_set,
-            &mut unnamed,
-        ))
-        .with_fact(&RECORD_OWNERS, collect_record_owners(ctx.root))
-        .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed))
+        let mut templates = Vec::new();
+        let entries = finalize_with(ctx.root, extract_paths(registration), ctx.include_dev, ctx.exclude_set, &mut unnamed, &mut templates);
+        let root = ctx.root.canonicalize().unwrap_or_else(|_| ctx.root.to_path_buf());
+        let templates: Vec<super::identity_records::TemplateManifest> = templates
+            .into_iter()
+            .map(|(manifest, marker)| super::identity_records::TemplateManifest {
+                file: super::go_crypto::relative(&manifest.canonicalize().unwrap_or(manifest), &root),
+                lockfiles: Vec::new(),
+                marker,
+            })
+            .collect();
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_fact(&RECORD_OWNERS, collect_record_owners(ctx.root))
+            .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed)
+            .with_fact(&super::name_validation::REJECTED_TEMPLATES, templates))
     }
 }
 
@@ -339,7 +345,7 @@ fn finalize(
     include_dev: bool,
     exclude_set: &super::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
-    finalize_with(rootfs, paths, include_dev, exclude_set, &mut Vec::new())
+    finalize_with(rootfs, paths, include_dev, exclude_set, &mut Vec::new(), &mut Vec::new())
 }
 
 /// [`finalize`], recording the requirements lines no rule could name
@@ -350,6 +356,7 @@ fn finalize_with(
     include_dev: bool,
     _exclude_set: &super::exclude_path::ExclusionSet,
     unnamed: &mut Vec<super::identity_records::UnnamedDeclaration>,
+    templates: &mut Vec<(PathBuf, &'static str)>,
 ) -> Vec<PackageDbEntry> {
     // Sort project_roots deterministically for FR-006 byte-identity.
     // HashSet iteration order is nondeterministic; the pre-milestone
@@ -434,7 +441,8 @@ fn finalize_with(
     // both this pyproject_declared_deps loop AND the subsequent
     // build_pip_main_module_entry loop skip the rejected root. One
     // WARN log per rejection is emitted by the filter itself.
-    let (project_roots, names_rejected) = filter_project_roots_by_name(&project_roots);
+    let (project_roots, names_rejected, rejected_templates) = filter_project_roots_by_name(&project_roots);
+    templates.extend(rejected_templates);
 
     let mut covered_names: std::collections::HashSet<String> =
         entries.iter().map(|e| e.name.clone()).collect();
@@ -833,9 +841,12 @@ fn extract_pyproject_effective_name(
 /// Ordering guarantee: the returned Vec preserves the input order of
 /// non-rejected roots (`retain`-style semantics), matching what the
 /// downstream loops in `read()` expect for deterministic emission.
-fn filter_project_roots_by_name(project_roots: &[PathBuf]) -> (Vec<PathBuf>, usize) {
+fn filter_project_roots_by_name(project_roots: &[PathBuf]) -> (Vec<PathBuf>, usize, Vec<(PathBuf, &'static str)>) {
     let mut retained = Vec::with_capacity(project_roots.len());
     let mut rejected = 0usize;
+    // Spec 1978: a rejected name holding a template marker is a template
+    // manifest (C342).
+    let mut templates: Vec<(PathBuf, &'static str)> = Vec::new();
     for project_root in project_roots {
         let manifest_path = project_root.join("pyproject.toml");
         let Ok(text) = std::fs::read_to_string(&manifest_path) else {
@@ -869,10 +880,13 @@ fn filter_project_roots_by_name(project_roots: &[PathBuf]) -> (Vec<PathBuf>, usi
                     "pip: pyproject.toml [project].name failed PEP 508 validation; skipping whole manifest"
                 );
                 rejected += 1;
+                if let Some(marker) = super::name_validation::template_marker(&name) {
+                    templates.push((manifest_path.clone(), marker));
+                }
             }
         }
     }
-    (retained, rejected)
+    (retained, rejected, templates)
 }
 
 /// Resolve PEP 621 dynamic dependency metadata into main-module

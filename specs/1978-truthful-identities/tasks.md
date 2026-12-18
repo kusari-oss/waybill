@@ -180,19 +180,19 @@
 
 ### Tests for User Story 4 (write first; they fail before T032–T033)
 
-- [ ] T030 [P] [US4] In `truthful_identities.rs` module `us4`:
+- [X] T030 [P] [US4] In `truthful_identities.rs` module `us4`:
   - none of the six templates contributes a component, including the npm template's lockfile entries;
   - C342 lists each, with its marker and dropped lockfiles; the pip one comes through `REJECTED_TEMPLATES`;
   - one WARN names each template file (FR-018), read from the scan's stderr;
   - the real project and its dependencies are unchanged;
   - the subject is the real project, not a template;
   - **control:** a lockfile the real project also reads, in a template's directory, is kept.
-- [ ] T031 [P] [US4] Unit tests for `name_validation::template_marker`: `{{x}}`, `{{ x }}`, `<%= x %>`, half markers (`{{` alone) not counted, `${x}` not counted.
+- [X] T031 [P] [US4] Unit tests for `name_validation::template_marker`: `{{x}}`, `{{ x }}`, `<%= x %>`, half markers (`{{` alone) not counted, `${x}` not counted.
 
 ### Implementation for User Story 4
 
-- [ ] T032 [US4] In `waybill-cli/src/scan_fs/package_db/name_validation.rs`, add `template_marker(s) -> Option<&'static str>` and the internal fact `REJECTED_TEMPLATES`. In `pip/mod.rs`, report a rejected `pyproject.toml` name that has a marker through that fact (spec 677's rejection otherwise unchanged).
-- [ ] T033 [US4] In `waybill-cli/src/scan_fs/package_db/entry_passes.rs`, add `pass:template-manifests`, first in `ENTRY_PASSES` (contracts/templates.md):
+- [X] T032 [US4] In `waybill-cli/src/scan_fs/package_db/name_validation.rs`, add `template_marker(s) -> Option<&'static str>` and the internal fact `REJECTED_TEMPLATES`. In `pip/mod.rs`, report a rejected `pyproject.toml` name that has a marker through that fact (spec 677's rejection otherwise unchanged).
+- [X] T033 [US4] In `waybill-cli/src/scan_fs/package_db/entry_passes.rs`, add `pass:template-manifests`, first in `ENTRY_PASSES` (contracts/templates.md):
   - find, drop and keep as the contract says, using `lock_scope::is_lockfile` (make it reachable if needed);
   - one WARN per template;
   - give the C342 items, plus `REJECTED_TEMPLATES`, to `read_all` for `TEMPLATE_MANIFESTS_DOC`.

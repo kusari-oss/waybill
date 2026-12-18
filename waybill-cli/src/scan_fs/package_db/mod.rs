@@ -69,6 +69,7 @@ pub mod maven;
 pub mod maven_sidecar;
 pub(crate) mod name_validation;
 pub(crate) mod identity_records;
+pub(crate) mod templates;
 pub mod npm;
 pub mod nuget;
 pub mod opkg;
@@ -2131,6 +2132,14 @@ fn read_all_with(
     // Spec 1977: the scan root's licence files, for `pass:repository-subject`.
     if let Some(v) = shared_pilot.catalog.resolve(&licence_files::ROOT_FILES) {
         document_facts.insert(&licence_files::ROOT_LICENCES_DOC, v);
+    }
+    // Spec 1978: C342 starts with the templates a reader rejected itself;
+    // `pass:template-manifests` adds the ones the entries show.
+    if let Some(v) = shared_pilot.catalog.resolve(&name_validation::REJECTED_TEMPLATES) {
+        let v = identity_records::normalised(v);
+        if !v.is_empty() {
+            document_facts.insert(&identity_records::TEMPLATE_MANIFESTS_DOC, v);
+        }
     }
     // Spec 1978: C341, every reader's declarations no rule could name.
     if let Some(v) = shared_pilot.catalog.resolve(&identity_records::UNNAMED_DECLARATIONS) {

@@ -237,3 +237,46 @@ mod tests {
         );
     }
 }
+
+/// Spec 1978 (#2038): the template marker a name holds, if any: `{{…}}`
+/// (Jinja, Handlebars, cargo-generate, Go templates) or `<%…%>` (ERB).
+/// Measured: none of the 42,344 names in 1,269 committed documents holds
+/// either (research R0). `${` is not a template marker: it is an unresolved
+/// variable, which each reader handles.
+pub(crate) fn template_marker(s: &str) -> Option<&'static str> {
+    if s.contains("{{") && s.contains("}}") {
+        Some("{{")
+    } else if s.contains("<%") && s.contains("%>") {
+        Some("<%")
+    } else {
+        None
+    }
+}
+
+/// Spec 1978: template manifests a reader rejected itself before any entry
+/// existed (pip's PEP 508 check, spec 677), for C342.
+pub(crate) static REJECTED_TEMPLATES: crate::scan_fs::catalog::facts::FactDecl<
+    Vec<crate::scan_fs::package_db::identity_records::TemplateManifest>,
+> = crate::scan_fs::catalog::facts::FactDecl {
+    id: "rejected-templates",
+    rule: crate::scan_fs::catalog::facts::Rule::Combine(|mut a, b| {
+        a.extend(b);
+        a
+    }),
+    to_json: None,
+};
+
+#[cfg(test)]
+mod template_marker_tests {
+    use super::template_marker;
+
+    #[test]
+    fn s1978_markers() {
+        for (s, m) in [("{{project-name}}", Some("{{")), ("tauri-plugin-{{ plugin_name }}-api", Some("{{")), ("<%= name %>", Some("<%"))] {
+            assert_eq!(template_marker(s), m, "{s}");
+        }
+        for s in ["{{half", "half}}", "${x}", "<%open", "waybill-fixture-real", "@scope/name"] {
+            assert_eq!(template_marker(s), None, "{s}");
+        }
+    }
+}
