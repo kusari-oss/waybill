@@ -38,3 +38,11 @@ Against `cargo tree --workspace --target all` (default features) from the root w
   - **Cause:** inference, from the code map's description of `cargo_bfs_closure`. The reader's name-based closure stops at nodes it cannot follow, here through a git dependency.
   - **Effect:** under-reporting what ships, which is the dangerous direction (spec 1269's guard).
   - **Fix:** the derivation walks the emitted edges, which resolve these names.
+
+## Result (T024)
+
+- **Regeneration:** every `WAYBILL_UPDATE_*` variable but `WAYBILL_UPDATE_C249_BASELINE` (54), full suite. `git status` afterwards: no committed document changed, as predicted for the in-repo suites.
+- **Two test expectations changed**, neither a document:
+  - `scan_fs::component_passes`'s pinned pass order gains `pass:cargo-scopes`;
+  - `transitive_parity_cargo` counts 321 `DEPENDS_ON` edges, not 322. `clap → automod` is now `DEV_DEPENDENCY_OF`, as clap's manifest declares; the one SPDX difference between main and the branch on that fixture is exactly that edge.
+- **Corpus goldens** (`rust-ripgrep`, `hpack-hs-temporal-sdk`) are checked from the corpus run with the PR.

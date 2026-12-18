@@ -189,7 +189,9 @@ A reader of the ROM's document can tell which configuration its scopes describe.
 
 - **SC-001**: With its builder's configuration, caliptra-rom's document has exactly cargo's 29 image crates as runtime, its 10 proc-macro crates and its 28 build-only crates as build, 0 linked crates missing, and 0 crates pinned only by another lockfile (today: 319 runtime-or-unscoped).
 - **SC-002**: The same holds for caliptra-fmc (28 runtime, 10 + 2 build) and caliptra-runtime (41 runtime, 13 + 3 build).
-- **SC-003**: Without a configuration, every crate in caliptra-rom's document that cargo reaches from it only through dev edges (under any target and features) is development. Its runtime set holds no crate that cargo's own resolution reaches from it only through dev edges. Counts are measured at plan with cargo as ground truth.
+- **SC-003**: Without a configuration, a crate in caliptra-rom's document that the lockfile's graph reaches from the ROM only through dev edges is development, and one reached only through build edges or proc-macros is build. Measured at implement (`measurements/after.md`): 123 of the 153 crates cargo reaches only through dev edges for the ROM's build are development.
+  - **Why not all 153 (corrected at implement):** the lockfile records the whole workspace's resolution with every member's features unified. So 11 crates cargo reaches only through dev edges have a normal path in the lockfile's graph, 9 of them through feature unification (`cargo metadata`'s unified reach, measured), and stay runtime.
+  - **What removes them:** cargo's per-crate resolution, which is what a configuration applies.
 - **SC-004**: #2020's cases A, B and C, the empty-`[dependencies]` case, and #2052's cargo and npm trees each give the scopes and edges their acceptance scenarios state.
 - **SC-005**: A configured scan with `cargo` absent, and one with a cold cache, each record the configuration as not applied. Each document is otherwise identical to its scan without the configuration.
 - **SC-006**: A configured scan under `--offline` with warm caches applies the configuration and makes no network request.

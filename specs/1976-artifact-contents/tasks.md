@@ -105,12 +105,12 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T023 Documentation:
+- [X] T023 Documentation:
   - `docs/user-guide/cli-reference.md` (`--cargo-build-args`);
   - `CHANGELOG.md` (`[Unreleased]`);
   - `CLAUDE.md` (Recent Changes, 1976).
-- [ ] T024 Regenerate committed baselines with every `WAYBILL_UPDATE_*` variable except `WAYBILL_UPDATE_C249_BASELINE`. Check the regenerated documents with `measurements/check.py` against T002's prediction, controls included. Record the result in `specs/1976-artifact-contents/measurements/goldens.md`.
-- [ ] T025 Measure caliptra-sw after the change. For SC-001, SC-002 and SC-003, compare the ROM, FMC and runtime documents (with and without configurations) against cargo with `measurements/classify.py`; for SC-006, run a configured scan under `--offline`. Record in `specs/1976-artifact-contents/measurements/after.md`.
+- [X] T024 Regenerate committed baselines with every `WAYBILL_UPDATE_*` variable except `WAYBILL_UPDATE_C249_BASELINE`. Check the regenerated documents with `measurements/check.py` against T002's prediction, controls included. Record the result in `specs/1976-artifact-contents/measurements/goldens.md`.
+- [X] T025 Measure caliptra-sw after the change. For SC-001, SC-002 and SC-003, compare the ROM, FMC and runtime documents (with and without configurations) against cargo with `measurements/classify.py`; for SC-006, run a configured scan under `--offline`. Record in `specs/1976-artifact-contents/measurements/after.md`.
 - [ ] T026 The gate: `./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` with both expectations.
 - [ ] T027 Push and open the PR ("Closes #2020, #2052, #2021"). Dispatch `public-corpus.yml` with `regen_goldens=true` and check the artifact against T002's prediction.
 - [ ] T028 Mutations on the decision points, after the PR opens. Record in `specs/1976-artifact-contents/measurements/mutations.md`:

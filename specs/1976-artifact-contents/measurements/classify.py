@@ -50,7 +50,11 @@ for c in comps:
     elif locks and "Cargo.lock" not in locks: row = "7 pinned only by another lockfile"
     else: row = "6 other features, or not from this crate"
     rows[row] += 1
-    scope[(row, c.get("scope") or "required")] += 1
+    p = props(c)
+    label = p.get("waybill:lifecycle-scope") or (c.get("scope") or "required")
+    if p.get("waybill:build-inclusion") == "not-needed":
+        label = "not-needed"
+    scope[(row, label)] += 1
 print(f"{crate}: {sum(rows.values())} cargo components besides the subject")
 for r in sorted(rows):
     print(f"  {r}: {rows[r]}   scopes today: " + ", ".join(f"{s}={n}" for (rr, s), n in sorted(scope.items()) if rr == r))

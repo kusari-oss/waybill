@@ -465,6 +465,8 @@ mod tests {
                 "pass:cmake-mark-vendored",
                 "pass:nix-flake-inputs",
                 "pass:owner-edges",
+                // Spec 1976: cargo scopes, before edge typing reads them.
+                "pass:cargo-scopes",
                 "pass:lifecycle-scope-edges",
                 "pass:deduplicate",
                 "pass:design-source-reconcile",
