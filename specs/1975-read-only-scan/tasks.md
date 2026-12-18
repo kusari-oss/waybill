@@ -22,7 +22,7 @@
     - **`cargo-fresh`:** the same crate with an up-to-date lock (the control).
   - **Baselines:** every case's three documents and its tree record, saved at the base commit under `waybill-cli/tests/fixtures/read_only_scan/` (`WAYBILL_UPDATE_READ_ONLY_SCAN=1`).
   - **Before changing code:** confirm with main's binary that each writer case writes what research R0 measured (`go.work.sum`; `go.sum`; `Cargo.lock`), that the log shows `preflight_invocations=1` where the classifier should run, and that the controls write nothing. Adjust a tree until it does; a tree that does not reproduce the write tests nothing.
-- [ ] T002 Predictions (`specs/1975-read-only-scan/measurements/goldens.md`).
+- [X] T002 Predictions (`specs/1975-read-only-scan/measurements/goldens.md`).
   - **Committed documents:**
     - find every committed baseline from a scan that ran a `go` child (a classifier summary line with `preflight_invocations` > 0 in the suites that keep logs, and the suites that run with `go` on `PATH`);
     - find every online scan of a crate with a `Cargo.lock` (`git grep` the suites for scans without `--offline`);
