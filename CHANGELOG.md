@@ -9,6 +9,26 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A component's identity names a real package, or the document says it could not name one (#2049, #2036, #2045, #2037, #2038).**
+  - **pip (#2049):** a requirements line no longer becomes `pkg:pypi/unknown`, several of which merged into one (OctoPrint's bare `.` did).
+    - **Archive URLs:** named and versioned from the wheel or sdist file name, with a `download_url` qualifier.
+    - **VCS lines:** carry their ref in `vcs_url`, never as the version; an unnamed one is its repository (`pkg:github/<owner>/<repo>@<ref>`).
+    - **Path lines:** a path naming a scanned project is an edge from the requirements file's own project.
+    - **Unnameable lines:** go to the new `waybill:unnamed-declarations` (C341).
+    - **No PyPI claims:** none of these claims a PyPI supplier or is looked up there.
+  - **Gradle (#2036):** a `$variable` version is resolved from literal definitions in the build files and `gradle.properties` (`def`, `ext`, `val`, `extra`, `buildscript { ext }`, `property("x")`), never above the scan root. Measured: an Android app's 13 `@$lifecycle_version`-style versions became their literal values.
+    - **Unresolved version:** the component is versionless, and its reason names the variable.
+    - **Unresolved group or artifact:** goes to C341.
+    - **One-line blocks:** `dependencies { … }` on one line is now read.
+  - **Dart (#2045):** SDK packages carry the lock's version (`_macros@0.3.3`, not `@0.0.0`), and git packages carry the lock's version with the commit in `vcs_url`.
+  - **JavaScript (#2037):** git dependencies in npm, yarn, pnpm and bun lockfiles are `pkg:npm/<name>@<lock version>?vcs_url=git+<url>@<commit>`. All four tools' lockfiles had misnamed them as registry packages.
+    - **Local dependencies:** a `file:`/`link:`/`portal:`/`workspace:` dependency is the project it names, or versionless; never `0.0.0-use.local`.
+    - **Tarballs and patches:** a tarball outside any registry carries `download_url`, and yarn `patch:` entries are named as the package they patch.
+    - **No npm claims:** none of these claims the npm registry.
+  - **Templates (#2038):** a manifest whose name holds `{{…}}` or `<%…%>` (cargo-generate, npm, Go, ERB-gemspec, Podfile and Cookiecutter templates) is set aside with its lockfile. It is warned about and listed in the new `waybill:template-manifests` (C342). It had become the document's subject.
+  - **One registry check** (spec 1971's, now for cargo, npm, pypi and pub) decides every registry supplier, registry URL, deps.dev and ClearlyDefined lookup.
+  - **Credentials:** every URL in a new qualifier is stripped of them.
+
 - **A repository scan's document names the repository, states its licence, and owns its submodules' files (#2053, #2050, #2015, #2016; #2023 in part; #2051 documented).** Measured on chipsalliance/caliptra-sw at `8a529ebc`:
   - **Subject:** it was `pkg:generic/<directory>@0.0.0` with no licence. A clean checkout's subject is now `pkg:github/chipsalliance/caliptra-sw@8a529ebc…`, with SPDX `downloadLocation` `git+https://github.com/chipsalliance/caliptra-sw.git@8a529ebc…`, and its root `LICENSE` is its declared `Apache-2.0`.
   - **Dirty trees:** a checkout that differs from its commit keeps the placeholder, and the new `waybill:source-checkout` (C339) says how it differs.

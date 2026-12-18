@@ -558,8 +558,11 @@ fn s1_ssh_git_user_changes_that_url_alone() {
 
 // ---------------------------------------------------------------------
 // C-ctl (T003, FR-006): every directory-scan fixture with clean URLs, in one
-// tree, is byte-identical to the golden generated from `main`'s binary
-// (`WAYBILL_DECLARED_URL_BIN=<main binary> WAYBILL_UPDATE_DECLARED_URL_GOLDENS=1`).
+// tree, is byte-identical to the committed golden. It was generated from
+// `main`'s binary (`WAYBILL_DECLARED_URL_BIN=<binary>
+// WAYBILL_UPDATE_DECLARED_URL_GOLDENS=1`), and is regenerated only when the
+// shared output changes on purpose, checked by a masked diff: spec 1978
+// (`specs/1978-truthful-identities/measurements/goldens.md`).
 // ---------------------------------------------------------------------
 
 const GOLDEN_ENV: &str = "WAYBILL_UPDATE_DECLARED_URL_GOLDENS";

@@ -73,16 +73,90 @@ def strip(node, ids):
     return node
 
 
-def compare(base, new):
+# Document rows that follow from the pip component gaining a version (found
+# at T036, goldens.md): one more component with CPE candidates (C209), pypi
+# no longer named unresolvable (C104's reason), pypi's composition complete.
+CONSEQUENCE_FIELDS = {"waybill:cpe-coverage", "waybill:graph-completeness-reason", "compositions"}
+
+
+def drop_consequences(doc):
+    """Remove the three consequence rows, and the compositions they move."""
+    if isinstance(doc.get("metadata"), dict):
+        props = doc["metadata"].get("properties") or []
+        doc["metadata"]["properties"] = [p for p in props if p.get("name") not in CONSEQUENCE_FIELDS]
+        doc.pop("compositions", None)
+
+    def keep_annotation(a):
+        text = a.get("comment") or a.get("statement") or ""
+        try:
+            field = json.loads(text).get("field")
+        except (ValueError, AttributeError):
+            return True
+        return field not in CONSEQUENCE_FIELDS
+
+    if "annotations" in doc:
+        doc["annotations"] = [a for a in doc["annotations"] if keep_annotation(a)]
+    if "@graph" in doc:
+        doc["@graph"] = [e for e in doc["@graph"] if e.get("type") != "Annotation" or keep_annotation(e)]
+        # SPDX 3 dependency claims carry the composition's completeness;
+        # they move with it, so compare them without it.
+        for e in doc["@graph"]:
+            if e.get("type") in ("Relationship", "LifecycleScopedRelationship"):
+                e.pop("completeness", None)
+    return doc
+
+
+def consequences_as_predicted(base, new):
+    """The three consequence rows changed exactly as predicted (CycloneDX):
+    C209 has one more component with candidates and one fewer addressable
+    without a CPE; C104's reason no longer names pypi; and only the
+    compositions naming a masked component changed."""
+    problems = []
+    prop = lambda d, k: next((p["value"] for p in d["metadata"].get("properties", []) if p["name"] == k), None)
+    b209, n209 = json.loads(prop(base, "waybill:cpe-coverage")), json.loads(prop(new, "waybill:cpe-coverage"))
+    want = dict(b209, with_candidates=b209["with_candidates"] + 1, addressable_without_cpe=b209["addressable_without_cpe"] - 1)
+    if n209 != want:
+        problems.append(f"C209 {b209} -> {n209}")
+    if prop(base, "waybill:graph-completeness-reason").replace(", pypi", "") != prop(new, "waybill:graph-completeness-reason"):
+        problems.append("C104 reason changed beyond dropping pypi")
     ids = masked_ids(base) | masked_ids(new)
-    a, b = strip(base, ids), strip(new, ids)
+    names_masked = lambda c: any(r in ids for r in c.get("assemblies", []) + c.get("dependencies", []))
+    keep = lambda d: sorted(json.dumps(c, sort_keys=True) for c in d.get("compositions", []) if not names_masked(c))
+    if keep(base) != keep(new):
+        problems.append("a composition not naming a predicted component changed")
+    return problems
+
+
+def as_multiset(doc):
+    """Relationship order follows derived IDs; compare SPDX relationships
+    and graph elements as a multiset, without a relationship's own ID."""
+    if "@graph" in doc:
+        items = []
+        for e in doc["@graph"]:
+            if e.get("type") in ("Relationship", "LifecycleScopedRelationship"):
+                e = {k: v for k, v in e.items() if k != "spdxId"}
+            items.append(json.dumps(e, sort_keys=True))
+        doc["@graph"] = sorted(items)
+    if "relationships" in doc:
+        doc["relationships"] = sorted(json.dumps(r, sort_keys=True) for r in doc["relationships"])
+    return doc
+
+
+def compare(base, new, consequences=True):
+    ids = masked_ids(base) | masked_ids(new)
+    a, b = strip(copy.deepcopy(base), ids), strip(copy.deepcopy(new), ids)
+    if consequences:
+        a, b = drop_consequences(a), drop_consequences(b)
+    a, b = as_multiset(a), as_multiset(b)
     if a == b:
         return []
     return [f"differs outside the predicted components (masked ids: {sorted(ids)})"]
 
 
 def changed_files():
-    out = git("diff", "--name-only", BASE, "--", "waybill-cli/tests/fixtures")
+    # Modified files only: files this spec adds (its own fixtures) existed
+    # nowhere at the base, so they cannot have changed.
+    out = git("diff", "--name-only", "--diff-filter=M", BASE, "--", "waybill-cli/tests/fixtures")
     return [p for p in out.split() if p.endswith(".json")]
 
 
@@ -97,6 +171,8 @@ def main():
         base = json.loads(git("show", f"{BASE}:{path}"))
         new = json.load(open(path))
         problems = compare(base, new)
+        if path.endswith("cdx.json"):
+            problems += consequences_as_predicted(base, new)
         if problems:
             bad += 1
             print(f"FAIL {path}: " + "; ".join(problems))
@@ -126,9 +202,18 @@ def controls():
     damaged.append(("removed", d))
     ok = True
     for name, d in damaged:
-        found = bool(compare(doc, d))
+        found = bool(compare(doc, d, consequences=False))
         print(f"control {name}: {'reported' if found else 'MISSED'}")
         ok &= found
+    # A composition that names no predicted component, damaged.
+    base = json.loads(git("show", f"{BASE}:{path}"))
+    d = copy.deepcopy(doc)
+    ids = masked_ids(base) | masked_ids(doc)
+    other = next(c for c in d["compositions"] if not any(r in ids for r in c.get("assemblies", []) + c.get("dependencies", [])))
+    other["aggregate"] = "unknown" if other.get("aggregate") != "unknown" else "complete"
+    found = bool(consequences_as_predicted(base, d))
+    print(f"control composition: {'reported' if found else 'MISSED'}")
+    ok &= found
     return 0 if ok else 1
 
 

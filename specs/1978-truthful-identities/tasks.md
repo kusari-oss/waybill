@@ -225,10 +225,10 @@
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T036 Regenerate the predicted committed documents: `declared_url_credentials/ctl-golden` through its own switch (`WAYBILL_DECLARED_URL_BIN=target/debug/waybill WAYBILL_UPDATE_DECLARED_URL_GOLDENS=1`, that suite only). Update the C-ctl comment in `tests/declared_url_credentials.rs`, which says the golden is generated from `main`'s binary: it is regenerated when the shared output changes on purpose, as here. Run `measurements/check.py` and its `--controls`: 0 unpredicted differences, and each control reported. Record the result in `measurements/goldens.md`.
-- [ ] T037 [P] Write `specs/1978-truthful-identities/measurements/after.md`. Fetch the trees with `measurements/fetch_trees.sh` (full commits; U2), then run `real_trees.sh` and `js_lockfiles_probe.sh` with the branch binary on the same trees, each defect count against `before.md` (SC-001, SC-002), and C341/C342 as written for each tree.
-- [ ] T038 [P] Validate C341 and C342 in all three formats (SC-005): the CycloneDX 1.6 schema via `tests/common/cdx_schema.rs`, and `spdx3-validate` on a document carrying both (a fixture from `us3` plus `us4`). Add the check to `truthful_identities.rs`.
-- [ ] T039 [P] Docs:
+- [X] T036 Regenerate the predicted committed documents: `declared_url_credentials/ctl-golden` through its own switch (`WAYBILL_DECLARED_URL_BIN=target/debug/waybill WAYBILL_UPDATE_DECLARED_URL_GOLDENS=1`, that suite only). Update the C-ctl comment in `tests/declared_url_credentials.rs`, which says the golden is generated from `main`'s binary: it is regenerated when the shared output changes on purpose, as here. Run `measurements/check.py` and its `--controls`: 0 unpredicted differences, and each control reported. Record the result in `measurements/goldens.md`.
+- [X] T037 [P] Write `specs/1978-truthful-identities/measurements/after.md`. Fetch the trees with `measurements/fetch_trees.sh` (full commits; U2), then run `real_trees.sh` and `js_lockfiles_probe.sh` with the branch binary on the same trees, each defect count against `before.md` (SC-001, SC-002), and C341/C342 as written for each tree.
+- [X] T038 [P] Validate C341 and C342 in all three formats (SC-005): the CycloneDX 1.6 schema via `tests/common/cdx_schema.rs`, and `spdx3-validate` on a document carrying both (a fixture from `us3` plus `us4`). Add the check to `truthful_identities.rs`.
+- [X] T039 [P] Docs:
   - `docs/reference/sbom-format-mapping.md`: C341, C342, and C151's two new reason texts;
   - `CHANGELOG.md` (`[Unreleased]`): the five fixes, the registry gate, and the two records;
   - a CLAUDE.md "Recent Changes" entry for 1978.

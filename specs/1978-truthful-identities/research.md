@@ -211,6 +211,7 @@ Identity by variant:
     - `waybill-fixture-cred` becomes `pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz`, with version `1.0.0`, a download location, and no `PyPI` supplier (R2);
     - the Dart git package `pkg:pub/waybill_fixture_lib@<ref>?vcs_url=git+…#plugins/waybill_fixture_lib` takes the lock's version, with the ref in `vcs_url` (R9a).
   - A second search found no other committed npm, pypi or pub component carrying a non-registry C1 or a `vcs_url`/`download_url`/`repository_url` qualifier. So the registry gate changes nothing else.
+  - **Found at T036, not predicted:** three document rows follow from the pip component gaining a version (`goldens.md`). C209 counts one more component with CPE candidates; C104's reason no longer names pypi as unresolvable; pypi's composition becomes `complete`. `check.py` requires exactly these values.
   - Everything else is byte-identical (0 carry any other changed pattern, R0).
   - `measurements/check.py`, after spec 1973's, masks exactly that component, and checks every other byte. Controls: a changed supplier elsewhere, a changed purl elsewhere.
 - **Unit tests:** the yarn Berry protocol fixture's assertions in `yarn_lock.rs` change wherever they assert today's protocol identities. Each is predicted per entry in `contracts/js-non-registry.md`.

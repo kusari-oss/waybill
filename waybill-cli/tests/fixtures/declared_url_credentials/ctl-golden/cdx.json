@@ -968,6 +968,63 @@
       "version": "0.1.0"
     },
     {
+      "bom-ref": "pkg:pub/waybill_fixture_lib@0.1.0?vcs_url=git+https://git.example/org/waybill-fixture-lib.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/waybill_fixture_lib",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "dart-git/pubspec.lock"
+          }
+        ]
+      },
+      "name": "waybill_fixture_lib",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"dart-git/pubspec.lock\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "pub-git"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "pubspec-lock"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "dead-lockfile-entry"
+        },
+        {
+          "name": "waybill:vcs-ref",
+          "value": "master"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"dart-git\"]"
+        }
+      ],
+      "purl": "pkg:pub/waybill_fixture_lib@0.1.0?vcs_url=git+https://git.example/org/waybill-fixture-lib.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/waybill_fixture_lib",
+      "type": "library",
+      "version": "0.1.0"
+    },
+    {
       "bom-ref": "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com",
       "evidence": {
         "identity": [
@@ -1023,64 +1080,8 @@
       "version": "2.0.0"
     },
     {
-      "bom-ref": "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "dart-git/pubspec.lock"
-          }
-        ]
-      },
-      "name": "waybill_fixture_lib",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"dart-git/pubspec.lock\"]"
-        },
-        {
-          "name": "waybill:source-type",
-          "value": "pub-git"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:evidence-kind",
-          "value": "pubspec-lock"
-        },
-        {
-          "name": "waybill:orphan-reason",
-          "value": "dead-lockfile-entry"
-        },
-        {
-          "name": "waybill:vcs-ref",
-          "value": "master"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\"dart-git\"]"
-        }
-      ],
-      "purl": "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib",
-      "type": "library",
-      "version": "0.1.0"
-    },
-    {
-      "bom-ref": "pkg:pypi/waybill-fixture-cred",
+      "bom-ref": "pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz",
+      "cpe": "cpe:2.3:a:waybill-fixture-cred:waybill-fixture-cred:1.0.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -1101,8 +1102,18 @@
           }
         ]
       },
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz"
+        }
+      ],
       "name": "waybill-fixture-cred",
       "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-cred:waybill-fixture-cred:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-cred:waybill-fixture-cred:1.0.0:*:*:*:*:*:*:*\"]"
+        },
         {
           "name": "waybill:source-files",
           "value": "[\"requirements.txt\"]"
@@ -1117,7 +1128,7 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:direct-url-source",
@@ -1128,19 +1139,13 @@
           "value": "pip-requirements-txt"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "PEP 508 direct-URL entry; no rev extractable from URL"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:pypi/waybill-fixture-cred",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
+      "purl": "pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz",
+      "type": "library",
+      "version": "1.0.0"
     },
     {
       "bom-ref": "pkg:pypi/waybill-fixture-reg@1.0.0",
@@ -1325,14 +1330,14 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:pub/waybill_fixture_app@0.1.0",
-        "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com",
-        "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib"
+        "pkg:pub/waybill_fixture_lib@0.1.0?vcs_url=git+https://git.example/org/waybill-fixture-lib.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/waybill_fixture_lib",
+        "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com"
       ]
     },
     {
-      "aggregate": "incomplete",
+      "aggregate": "complete",
       "assemblies": [
-        "pkg:pypi/waybill-fixture-cred",
+        "pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz",
         "pkg:pypi/waybill-fixture-reg@1.0.0",
         "pkg:pypi/waybill-fixture-url@1.0.0"
       ]
@@ -1354,9 +1359,9 @@
         "pkg:generic/waybill_fixture_superbuild",
         "pkg:maven/dev.waybill.fixture/internal-source@1.0.0",
         "pkg:pub/waybill_fixture_app@0.1.0",
+        "pkg:pub/waybill_fixture_lib@0.1.0?vcs_url=git+https://git.example/org/waybill-fixture-lib.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/waybill_fixture_lib",
         "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com",
-        "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib",
-        "pkg:pypi/waybill-fixture-cred",
+        "pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz",
         "pkg:pypi/waybill-fixture-reg@1.0.0",
         "pkg:pypi/waybill-fixture-url@1.0.0"
       ]
@@ -1435,7 +1440,7 @@
       "dependsOn": [
         "pkg:generic/waybill-fixture-cred@v1.0.0",
         "pkg:generic/waybill-fixture-input@a32edd7654519351e48e80372a928df336394670",
-        "pkg:pypi/waybill-fixture-cred"
+        "pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz"
       ],
       "ref": "pkg:generic/waybill_fixture_superbuild"
     },
@@ -1455,15 +1460,15 @@
     },
     {
       "dependsOn": [],
+      "ref": "pkg:pub/waybill_fixture_lib@0.1.0?vcs_url=git+https://git.example/org/waybill-fixture-lib.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/waybill_fixture_lib"
+    },
+    {
+      "dependsOn": [],
       "ref": "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/waybill-fixture-cred"
+      "ref": "pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz"
     },
     {
       "dependsOn": [],
@@ -1523,7 +1528,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":1,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":18,\"with_candidates\":3}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":18,\"with_candidates\":4}"
       },
       {
         "name": "waybill:declared-downloads",
@@ -1559,7 +1564,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 11 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi"
+        "value": "orphaned-components-detected: 11 component(s) not reachable from root; transitive-edges-unresolvable: generic"
       },
       {
         "name": "waybill:workspaces-detected",

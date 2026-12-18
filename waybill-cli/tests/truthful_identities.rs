@@ -726,3 +726,30 @@ mod us5 {
         }
     }
 }
+
+/// SC-005 (T038): a document carrying both new records validates (CycloneDX
+/// 1.6 schema, `spdx3-validate`).
+#[test]
+fn s1978_documents_with_both_records_validate() {
+    let t = tempfile::tempdir().unwrap();
+    let r = t.path();
+    write(r, "requirements.txt", "./waybill-fixture-nothing-here\nhttps://example.com/dist/README.txt\n");
+    write(r, "templates/cargo/Cargo.toml", "[package]\nname = \"{{project-name}}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    write(r, "templates/cargo/src/main.rs", "fn main() {}\n");
+    let d = scan(r);
+    assert!(doc_row_all(&d, C341).is_some() && doc_row_all(&d, C342).is_some(), "both records present");
+    let errors = common::cdx_schema::cdx_validation_errors(&d.cdx);
+    assert!(errors.is_empty(), "CycloneDX 1.6: {errors:?}");
+    let validator = common::workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
+    if !validator.exists() {
+        assert!(std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR").ok().as_deref() != Some("1"));
+        eprintln!("[truthful_identities] S1978-SPDX3-VALIDATOR-SKIPPED");
+        return;
+    }
+    let out = tempfile::tempdir().unwrap();
+    let doc = out.path().join("d.spdx3.json");
+    std::fs::write(&doc, serde_json::to_vec(&d.spdx3).unwrap()).unwrap();
+    let o = common::spdx3_validate::command(&validator).arg("--quiet").arg("-j").arg(&doc).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
+}
