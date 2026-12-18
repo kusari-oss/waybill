@@ -32,6 +32,13 @@ Real trees named in the issues:
 
 The input's other questions have informed defaults, recorded under Assumptions for `/speckit-clarify` to revisit.
 
+### Session 2026-12-18 (clarify)
+
+- Q: Where does the "own data wins" rule apply? → A: Every ecosystem, and both enrichment sources (deps.dev and ClearlyDefined). deps.dev's licence merge is shared by every ecosystem, so the doubled `AND` is not npm's alone (FR-001, FR-003).
+- Q: The package's own licence is not an SPDX expression (`SEE LICENSE IN LICENSE.md`, `BSD`), but the lookup's is. What is declared? → A: Own data wins only when it parses as an SPDX expression. Otherwise the lookup's expression is declared, and the package's own text is recorded in the same record, the other way round (FR-003, FR-003a).
+- Q: How does an overlay port's `port-version` appear? → A: The version is the upstream version (`1.2.3`). A non-zero `port-version` is recorded separately on the component, so CPE and OSV matching see the upstream version (FR-012, FR-012a).
+- Q: A Go module has several licence files. Which gives its licence? → A: A file named exactly `LICENSE`, `LICENCE` or `COPYING` (any extension) is the module's licence, whatever suffixed files sit beside it (`LICENSE-3rdparty.csv`). Several such, or only suffixed ones (`LICENSE-APACHE` and `LICENSE-MIT`), give none (FR-008, FR-010).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A choice of licences stays a choice (Priority: P1)
@@ -47,6 +54,7 @@ A compliance reviewer reads a dual-licensed npm package's licence from the SBOM.
 1. **Given** a lockfile licence `(MPL-2.0 OR Apache-2.0)` and a deps.dev licence `Apache-2.0 OR MPL-2.0`, **When** scanned online, **Then** CycloneDX carries one licence expression and SPDX one expression with no `AND`, the same as offline.
 2. **Given** the same lockfile, **When** scanned offline and online, **Then** the licence fields are identical in all three formats.
 3. **Given** a lockfile licence `MIT` and a deps.dev licence `Apache-2.0`, **When** scanned online, **Then** the declared licence is `MIT` alone, and the component records that the lookup said `Apache-2.0`.
+4. **Given** a package in another ecosystem (PyPI, Maven, cargo) whose own licence and a lookup's differ in spelling only, **When** scanned online, **Then** it carries one licence, as in scenario 1.
 
 ---
 
@@ -100,19 +108,22 @@ A reviewer scanning a C++ project that uses vcpkg overlay ports expects each dep
 
 ### Edge Cases
 
-- **Not an SPDX expression:** the lockfile's licence does not parse (`SEE LICENSE IN LICENSE.md`, a URL). Then two values are compared as text, and the package's own value is kept.
+- **Not an SPDX expression:** the lockfile's licence does not parse (`SEE LICENSE IN LICENSE.md`, a URL). If the lookup's does, the lookup's is declared and the lockfile's text is recorded (FR-003). If neither parses, the two are compared as text and the package's own value is kept.
 - **Nested operators:** `(MIT AND BSD-3-Clause) OR Apache-2.0` and `Apache-2.0 OR (BSD-3-Clause AND MIT)` are one expression. `MIT AND Apache-2.0` and `MIT OR Apache-2.0` are not.
 - **Exceptions:** `GPL-2.0-only WITH Classpath-exception-2.0` is one operand, and is not equal to `GPL-2.0-only`.
 - **The lookup gives no licence:** deps.dev gives none or `NOASSERTION`; the package's own licence stands alone.
 - **Only the lookup gives a licence:** it is used, as today.
 - **Composer:** `proprietary`, or a non-SPDX string, is handled as the project's own `composer.json` licence is today. An empty array is no licence.
-- **Go, several licence files** in one module (e.g. `LICENSE` and `LICENSE-APACHE`): no single file is the licence. The module carries none, as spec 1977 decided for a repository with several root licence files.
-- **Go, recognised names:** `LICENSE`, `LICENCE`, `COPYING`, with or without an extension, matched case-insensitively, in the module's own directory.
+- **Go, several licence files** in one module:
+  - `LICENSE` beside `LICENSE-3rdparty.csv`: the plain-named `LICENSE` is the module's licence (FR-008).
+  - `LICENSE-APACHE` beside `LICENSE-MIT`: no plain-named file, so none. The files don't say whether the licences combine with `OR` or `AND`.
+  - `LICENSE` beside `LICENSE.md`: two plain-named files, so none.
+- **Go, recognised names:** a plain-named licence file is one whose name, without one extension and ignoring case, is `LICENSE`, `LICENCE` or `COPYING`, in the module's own directory. `NOTICE` and suffixed names (`LICENSE-*`) are not licence files here, as in spec 1977's repository-root rule.
 - **Go, vendored modules** (under `vendor/`) are dependencies, not the repository's own modules, and are not affected.
 - **vcpkg, missing port:** an overlay path that does not exist, or a port directory without a `vcpkg.json`, changes nothing for that dependency.
 - **vcpkg, paths outside the root:** an overlay path outside the scan root is not read.
 - **vcpkg, one directory or many:** an overlay entry pointing at a single port directory is read as that port; one pointing at a directory of ports, as each.
-- **vcpkg, `port-version` 0 or absent:** no suffix.
+- **vcpkg, `port-version` 0 or absent:** nothing is recorded (FR-012a).
 - **vcpkg, `overlay-triplets`:** ignored.
 
 ## Requirements *(mandatory)*
@@ -120,10 +131,10 @@ A reviewer scanning a C++ project that uses vcpkg overlay ports expects each dep
 ### Functional Requirements
 
 **A licence named once (#2044)**
-- **FR-001**: Two licence expressions for one component MUST be recorded once when they are equal in meaning: the same operators over the same operands, ignoring brackets and the order of operands joined by one operator.
+- **FR-001**: Two licence expressions for one component MUST be recorded once when they are equal in meaning: the same operators over the same operands, ignoring brackets and the order of operands joined by one operator. This applies in every ecosystem.
 - **FR-002**: When two sources agree (FR-001), the spelling kept MUST be the package's own data (the lockfile or manifest) as written.
-- **FR-003**: When the package's own data and an enrichment source give licences that differ in meaning, the package's own licence MUST be the declared licence. The enrichment's value MUST NOT be merged into it.
-- **FR-003a**: The enrichment's differing value MUST be recorded on the component, naming the source and the value. This is a component-level record in all three formats, absent when the sources agree or only one gives a licence. It MUST have a row in the format mapping, with extractors for all three formats.
+- **FR-003**: When the package's own data and an enrichment source (deps.dev or ClearlyDefined) give licences that differ in meaning, the package's own licence MUST be the declared licence when it parses as an SPDX expression. When it does not, and the enrichment's does, the enrichment's expression MUST be declared instead. When neither parses, the package's own text is kept. The other value MUST NOT be merged into the declared licence. This applies in every ecosystem.
+- **FR-003a**: The value not declared (FR-003) MUST be recorded on the component, naming its source (the package's own data, or the enrichment source) and the value. This is a component-level record in all three formats, absent when the sources agree or only one gives a licence. It MUST have a row in the format mapping, with extractors for all three formats.
 - **FR-004**: A component's declared licence that is one expression MUST be emitted as a single expression: CycloneDX `expression`, and that expression in SPDX. It MUST NOT be split into several `license.name` entries, or joined with `AND` to a copy of itself.
 - **FR-005**: The same input MUST give the same licence fields online and offline, except where the package's own data has no licence and only the lookup supplies one.
 
@@ -132,13 +143,14 @@ A reviewer scanning a C++ project that uses vcpkg overlay ports expects each dep
 - **FR-007**: A value that is not an SPDX identifier MUST be handled as the project's own `composer.json` licence is today.
 
 **Go module licence files (#2056)**
-- **FR-008**: A Go module of the scanned repository (main or nested, each with its own `go.mod`) whose directory holds exactly one licence file MUST be classified as installed trees classify one. The order is: an SPDX header; a Debian copyright file; the exact text of a known licence; otherwise a `LicenseRef-<hash>` carrying the file's text.
+- **FR-008**: A Go module of the scanned repository (main or nested, each with its own `go.mod`) whose directory holds exactly one plain-named licence file (see Edge Cases) MUST have that file classified as installed trees classify one. The order is: an SPDX header; a Debian copyright file; the exact text of a known licence; otherwise a `LicenseRef-<hash>` carrying the file's text.
 - **FR-009**: A licence identified by its exact text MUST be the module's declared licence, by its SPDX identifier, as spec 1977 records a repository's root licence.
-- **FR-010**: A module with no licence file of its own, or with several, MUST carry no licence from this rule. An existing SPDX-header result MUST NOT change.
+- **FR-010**: A module with no plain-named licence file of its own, or with several, MUST carry no licence from this rule. Suffixed licence files beside it don't change the result. An existing SPDX-header result MUST NOT change.
 
 **vcpkg overlay ports (#2046)**
 - **FR-011**: The reader MUST read `overlay-ports` from a manifest's inline `vcpkg-configuration`, and from a `vcpkg-configuration.json` beside it. Paths resolve from the manifest's directory, and only within the scan root.
-- **FR-012**: A root dependency an overlay port provides MUST take its version from the port's manifest (`version`, `version-semver`, `version-date` or `version-string`), with a non-zero `port-version` written as vcpkg writes it. Its licence is the port's `license`, declared.
+- **FR-012**: A root dependency an overlay port provides MUST take its version from the port's manifest (`version`, `version-semver`, `version-date` or `version-string`), as the upstream version alone. Its licence is the port's `license`, declared.
+- **FR-012a**: A non-zero `port-version` MUST NOT be part of the version, package URL or CPE. It MUST be recorded on the component in all three formats, with a row in the format mapping and extractors for each format. With `port-version` 0 or absent, nothing is recorded.
 - **FR-013**: An overlay port's own dependencies MUST be dependencies of the port, with `host: true` ones at build scope, and MUST NOT be listed as the project's direct dependencies.
 - **FR-014**: An overlay port's manifest MUST NOT be read as a project manifest. An overlay directory named `ports` MUST be read like any other.
 
@@ -151,10 +163,10 @@ A reviewer scanning a C++ project that uses vcpkg overlay ports expects each dep
 ### Key Entities
 
 - **Licence expression**: a parsed SPDX expression: operands (licence identifiers, `LicenseRef`s, each with an optional exception) joined by `AND`/`OR`. It has a written spelling and a meaning; two spellings can share a meaning.
-- **Licence disagreement record**: on a component, the licence an enrichment source gave when it differs in meaning from the package's own (FR-003a), naming the source.
+- **Licence disagreement record**: on a component, the licence value not declared when the package's own data and an enrichment source differ in meaning (FR-003a), naming its source.
 - **Licence source**: where a component's licence comes from. Either the package's own data (lockfile, manifest, the module's licence file) or an enrichment lookup (deps.dev). The two are compared by meaning.
 - **Licence file classification**: the outcome of reading one licence file. It is an SPDX header, a Debian copyright file, a known licence's exact text, or text that becomes a `LicenseRef` carrying it.
-- **Overlay port**: a vcpkg port directory the project names in `overlay-ports`. Its manifest gives the provided dependency's name, version and licence, and the port's own dependencies.
+- **Overlay port**: a vcpkg port directory the project names in `overlay-ports`. Its manifest gives the provided dependency's name, upstream version, `port-version` and licence, and the port's own dependencies.
 
 ## Success Criteria *(mandatory)*
 
@@ -166,9 +178,9 @@ A reviewer scanning a C++ project that uses vcpkg overlay ports expects each dep
   - both Go modules carry a licence from their own files;
   - the overlay-port dependency is at `1.2.3` with `MIT`, and `vcpkg-cmake` is not a direct dependency of the project.
 - **SC-002**: On the real trees measured at plan, every component counted as affected before is fixed after:
-  - components with a doubled `OR` licence → 0;
+  - components with a licence doubled by a lookup, in any ecosystem → 0;
   - locked composer packages whose lock entry has a licence → all carry it;
-  - the repositories' own Go modules with one licence file → all carry a licence;
+  - the repositories' own Go modules with one plain-named licence file → all carry a licence;
   - overlay-port dependencies → all versioned, and licensed where the port states one.
 - **SC-003**: Run over every pair of distinct licence expressions on one component in the committed corpus goldens, the comparison of FR-001 merges no two expressions that differ in meaning.
 - **SC-004**: Every committed document and corpus golden is byte-identical unless predicted otherwise, checked with a masked diff and controls. All 18 quality-corpus targets are inside their bands on the branch.
@@ -182,11 +194,10 @@ Defaults chosen where the input asked; `/speckit-clarify` may revisit any of the
 - **Spelling kept when sources agree** (FR-002): the package's own data, as written, not a canonical form. That keeps the offline document's spelling and changes no committed document for this reason alone.
 - **Composer:** the lock entry's licence is declared. The rule for arrays and non-SPDX values is the one #954 and #1431 set for `composer.json`.
 - **Go:**
-  - The licence file names are the ones the licence-file cataloger already uses.
+  - Licence file names follow spec 1977's root rule (`LICENSE*`, `LICENCE*`, `COPYING*`), narrowed to plain names (FR-008); `NOTICE` is not one. (Corrected at clarify: this said the licence-file cataloger's list, which includes `NOTICE*` and `copyright` and contradicted the edge case.)
   - A nested module with no licence file takes none from a parent directory. One case of inheritance was seen (grafana `apps/live`), and that rule is out of scope here.
-  - Several licence files means no licence, as spec 1977 decided for repository roots.
 - **vcpkg:**
-  - The version field order is `version`, `version-semver`, `version-date`, `version-string`. vcpkg writes a non-zero `port-version` as `#<n>`; plan confirms how the package URL carries it.
+  - The version field order is `version`, `version-semver`, `version-date`, `version-string`; a manifest gives one.
   - A port's host dependencies are build-scope edges from the port.
   - A root dependency still without a version does not change graph completeness: completeness is about edges, which are complete.
 - **Lookups:** online behaviour uses the existing deps.dev client; no new lookup is added.
