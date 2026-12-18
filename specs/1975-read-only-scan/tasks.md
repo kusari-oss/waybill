@@ -38,7 +38,7 @@
 
 ## Phase 2: Foundational (blocks US3 and US4)
 
-- [ ] T004 `waybill-cli/src/scan_fs/root_writes.rs` (new, declared in `scan_fs/mod.rs`):
+- [X] T004 `waybill-cli/src/scan_fs/root_writes.rs` (new, declared in `scan_fs/mod.rs`):
   - `ScanRootFingerprint::take(root) -> ScanRootFingerprint`: a stat walk that does not follow symlinks, keyed by root-relative `/` path, holding `(kind, len, mtime_ns)`. An unreadable entry is listed with its error kind.
   - `diff(&before, &after) -> Vec<RootChange { path, change: Created | Changed | Removed }>`, sorted by path.
   - **Unit tests:** created, changed (length, then mtime only), removed, a directory created, a symlink not followed, an unreadable entry.
