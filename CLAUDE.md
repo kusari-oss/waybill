@@ -199,6 +199,21 @@ file:line in backtraces. CI's debug info was measured and left unchanged:
 runner-to-runner noise (38–51% for one setting) exceeded any setting's effect
 (`specs/1661-test-debuginfo/measurements/ci.md`).
 
+### Before opening a PR: what the branch changes in the corpus
+
+`scripts/corpus-diff-local.sh [BASE_REF]` runs the public corpus in
+regeneration mode at HEAD and at the merge base, on this machine, and lists the
+golden files whose content differs between the two runs. It takes 3 to 4
+minutes here (measured on macOS with warm corpus caches); a CI corpus cycle
+takes about 23, and finding drift only there cost spec 1978 two extra cycles.
+
+It compares the two runs, not the committed goldens. Run on macOS, or with a
+warm `~/.cargo` or Go module cache, the corpus does not match the Linux CI
+goldens, on main too. Both runs share the host, so those effects cancel. Targets
+it could not scan are listed as NOT COVERED; only CI checks them. It does not
+replace the CI corpus run, and nothing it writes is committed: goldens are
+regenerated only by `public-corpus.yml`'s `regen_goldens`.
+
 ### Run the gate in the configuration that can fail
 
 `--features ebpf-tracing` passing is not evidence about the default
