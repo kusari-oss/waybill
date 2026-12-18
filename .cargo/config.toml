@@ -36,6 +36,6 @@ WAYBILL_CORPUS_STALE_DAYS = "0"
 # build, this makes `sbom scan` fingerprint its scan root before any plugin or
 # reader runs and again before its outputs are written, and exit 4 naming
 # every file that changed. Every test that scans therefore checks it; a test
-# that clears its child's environment sets the variable itself. Release
-# builds never read it.
+# that clears its child's environment sets the variable itself. An empty
+# value turns it off. Release builds never read it.
 WAYBILL_CHECK_SCAN_ROOT_UNCHANGED = "1"

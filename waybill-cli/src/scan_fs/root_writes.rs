@@ -171,9 +171,11 @@ pub(crate) static SCAN_ROOT_WRITES_DOC: crate::scan_fs::catalog::facts::Document
 pub(crate) const CHECK_ENV: &str = "WAYBILL_CHECK_SCAN_ROOT_UNCHANGED";
 
 /// The test-suite check's first fingerprint, when the check is on: a debug
-/// build with [`CHECK_ENV`] set. A release build never reads the variable.
+/// build with [`CHECK_ENV`] set to a non-empty value (an empty value turns
+/// off what `.cargo/config.toml` sets, which cargo never overrides). A
+/// release build never reads the variable.
 pub(crate) fn debug_check_start(root: &Path) -> Option<ScanRootFingerprint> {
-    if cfg!(debug_assertions) && std::env::var_os(CHECK_ENV).is_some() {
+    if cfg!(debug_assertions) && std::env::var_os(CHECK_ENV).is_some_and(|v| !v.is_empty()) {
         Some(ScanRootFingerprint::take(root))
     } else {
         None
