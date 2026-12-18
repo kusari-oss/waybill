@@ -128,7 +128,7 @@
 - [X] T018 After (`specs/1975-read-only-scan/measurements/after.md`):
   - run `measurements/scan_probe.sh` and `optin_probe.sh` with the branch's binary, and compare with research R0 and R4;
   - time the kubernetes reproduction's scan, 3 runs each with main's and the branch's binary, alternating, for the plan's performance goal.
-- [ ] T019 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
+- [X] T019 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T020 Open the PR ("Closes #2035") and dispatch `public-corpus.yml` with `regen_goldens`.
   - Check every corpus golden change against the prediction (none expected).
   - The corpus job runs its scans through the test harness, so the debug check runs there too. A failure names a writer on a real tree: record it.
