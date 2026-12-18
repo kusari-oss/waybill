@@ -10,7 +10,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 - [X] T001 Reword spec FR-006 and clarification 2 in `specs/1976-artifact-contents/spec.md`:
   - **FR-006:** a configuration describes the crate's own build, so it applies where the crate is a document's starting point (its own `--split` document, and the whole document's walk from it), not where another crate depends on it (research R5).
   - **Clarification 2:** cargo's `--offline` alone does not keep rustup off the network. The run sets `RUSTUP_AUTO_INSTALL=0` (R2).
-- [ ] T002 Write `specs/1976-artifact-contents/measurements/predict.py`. It lists, from the committed documents under `waybill-cli/tests/fixtures/` and `waybill-cli/tests/fixtures/public_corpus/`, which documents can change:
+- [X] T002 Write `specs/1976-artifact-contents/measurements/predict.py`. It lists, from the committed documents under `waybill-cli/tests/fixtures/` and `waybill-cli/tests/fixtures/public_corpus/`, which documents can change:
   - documents with `pkg:cargo` components;
   - among them, those with a member edge whose declared section the fixture's manifests make dev or build, or whose fixture has a proc-macro member;
   - every `--split` sub-document with `pkg:cargo` components.
