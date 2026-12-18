@@ -133,7 +133,7 @@
   - Check every corpus golden change against the prediction (none expected).
   - The corpus job runs its scans through the test harness, so the debug check runs there too. A failure names a writer on a real tree: record it.
   - Commit goldens only if any change.
-- [ ] T021 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1974's runner):
+- [X] T021 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1974's runner):
   - the scratch `GOWORK`;
   - the `-modfile` argument;
   - the upward `go.work` search;
