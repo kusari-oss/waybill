@@ -20,6 +20,10 @@ Both are component scope, written in all three formats, each with a format-mappi
 - **Parity:** `SymmetricEqual`.
 - **No native field** (R7): the version is the upstream version.
 
+## C294 `waybill:license-source`, one value added
+
+`deps-dev`: the declared licence is the one deps.dev gave, either because the package states none, or because its own does not parse (FR-003b). The row is a plain string; only its catalog text changes.
+
 ## Unchanged, reused
 
 C263 `waybill:licence-files` (spec 1713) on a Go module licensed from its own file. The internal `waybill:licence-sources` annotation carries the text and path; it is filtered from output.

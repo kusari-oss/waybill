@@ -14,12 +14,12 @@
 
 Inputs: `own` (the component's declared licences before the lookup) and `lookup` (deps.dev's expressions for this version).
 
-| Condition | Declared afterwards | C343 entries added |
-|---|---|---|
-| `own` empty | `lookup`, de-duplicated by meaning | none |
-| `L` same meaning as an `own` entry | `own` | none |
-| some `own` parses, none equals `L` | `own` | `{source: "deps-dev", value: L}` |
-| no `own` parses, `L` parses | `L` | `{source: "package", value: <own text>}` for each own text |
+| Condition | Declared afterwards | C343 entries added | C294 `waybill:license-source` |
+|---|---|---|---|
+| `own` empty | `lookup`, de-duplicated by meaning | none | `deps-dev` |
+| `L` same meaning as an `own` entry | `own` | none | unchanged |
+| some `own` parses, none equals `L` | `own` | `{source: "deps-dev", value: L}` | unchanged |
+| no `own` parses, `L` parses | `L` | `{source: "package", value: <own text>}` for each own text | `deps-dev` |
 
 Applying the same lookup twice changes nothing more. C343 is a set: sorted, de-duplicated, absent when empty.
 

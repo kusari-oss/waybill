@@ -13,13 +13,13 @@
 
 ## Own data and a lookup (FR-003)
 
-| own | deps.dev | declared | C343 |
-|---|---|---|---|
-| `(MPL-2.0 OR Apache-2.0)` | `Apache-2.0 OR MPL-2.0` | `(MPL-2.0 OR Apache-2.0)` | absent |
-| `MIT` | `Apache-2.0` | `MIT` | `[{"source":"deps-dev","value":"Apache-2.0"}]` |
-| `The Apache Software License, Version 2.0` | `Apache-2.0` | `Apache-2.0` | `[{"source":"package","value":"The Apache Software License, Version 2.0"}]` |
-| none | `MIT` | `MIT` | absent |
-| `SEE LICENSE IN LICENSE.md` | none | `SEE LICENSE IN LICENSE.md` (as today) | absent |
+| own | deps.dev | declared | C343 | C294 |
+|---|---|---|---|---|
+| `(MPL-2.0 OR Apache-2.0)` | `Apache-2.0 OR MPL-2.0` | `(MPL-2.0 OR Apache-2.0)` | absent | unchanged |
+| `MIT` | `Apache-2.0` | `MIT` | `[{"source":"deps-dev","value":"Apache-2.0"}]` | unchanged |
+| `The Apache Software License, Version 2.0` | `Apache-2.0` | `Apache-2.0` | `[{"source":"package","value":"The Apache Software License, Version 2.0"}]` | `deps-dev` |
+| none | `MIT` | `MIT` | absent | `deps-dev` |
+| `SEE LICENSE IN LICENSE.md` | none | `SEE LICENSE IN LICENSE.md` (as today) | absent | unchanged |
 
 - **Every ecosystem:** the rule is the same in all of them; the decision lives in the one place deps.dev licences are applied.
 - **ClearlyDefined:** it writes concluded licences only, de-duplicated by meaning.

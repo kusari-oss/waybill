@@ -32,6 +32,8 @@
   - `docs/reference/sbom-format-mapping.md` rows (scope `component`, SymmetricEqual, each with its native-field audit, R3 and R7);
   - extractors in `waybill-cli/src/parity/extractors/{cdx,spdx2,spdx3,mod}.rs` (`cdx_anno!`, `spdx23_anno!`, `spdx3_anno!`).
 
+  - C294 `waybill:license-source`'s catalog row gains the value `deps-dev` (FR-003b).
+
   `mapping_doc_bidirectional` and spec 1955's key-catalogue tests pass.
 
 ## Phase 3: User Story 1 — a choice of licences stays a choice (P1) 🎯 MVP
@@ -46,15 +48,16 @@
   - applying the same info twice changes nothing more;
   - the same cases with `system` `pypi`, `cargo` and `maven`;
   - lookup values equal to one another are added once on a fill;
-  - C343's value is sorted and absent when empty.
+  - C343's value is sorted and absent when empty;
+  - C294 is `deps-dev` after a fill and after a replacement, and unchanged when the package's own licence stays declared (FR-003b).
 - [ ] T008 [P] [US1] In `waybill-cli/tests/truthful_licences.rs`, module `us1`, using `seed_deps_dev`:
   - spec US1 scenarios 1–4, in all three formats: the npm `dompurify` case, `MIT` against `Apache-2.0`, Guice's `The Apache Software License, Version 2.0` against `Apache-2.0` (a `pom.xml` with real coordinates), and a PyPI package spelled differently;
   - the documents with and without the seeded cache are byte-identical for `dompurify`'s licence fields (FR-005).
 
 ### Implementation
 
-- [ ] T009 [US1] The own-data rule in `DepsDevSource::apply_version_info` (`waybill-cli/src/enrich/depsdev_source.rs`), per data-model "Licence decision per component". Write C343 to the component's `extra_annotations` as a sorted JSON array string.
-- [ ] T010 [P] [US1] `waybill-cli/src/enrich/clearly_defined_source.rs` `apply_definition`: skip a concluded licence `same_meaning` as an existing one; add a unit test.
+- [ ] T009 [US1] The own-data rule in `DepsDevSource::apply_version_info` (`waybill-cli/src/enrich/depsdev_source.rs`), per data-model "Licence decision per component". Write C343 to the component's `extra_annotations` as a sorted JSON array string, and C294 `waybill:license-source` = `deps-dev` whenever the declared licence is the lookup's (FR-003b).
+- [ ] T010 [P] [US1] `waybill-cli/src/enrich/clearly_defined_source.rs` `apply_definition`: skip a concluded licence `same_meaning` as an existing one; add a unit test. Then audit every other place that pushes onto `licenses` or `concluded_licenses` (the deduplicator, the supplement merge, the Nix closure join, `pass:conclude-licenses`; `grep` for `licenses.push`, `licenses.extend`, `concluded_licenses.push`). Apply `same_meaning` wherever two sources meet on one component, and list each site with its outcome in `measurements/merge_sites.md` (FR-001, analyze C1).
 - [ ] T011 [US1] Confirm the emitters: a single declared expression is CycloneDX `{"expression": …}` and SPDX's expression with no `AND`, and C343 appears in all three formats. Component annotations normally flow through `extra_annotations`; add an emitter row only if a format drops it. Run T007, T008 and the subset; full nextest for the story.
 
 ## Phase 4: User Story 2 — a locked composer package carries its licence (P1)
@@ -107,7 +110,13 @@
 
 ## Phase 7: Polish and verification
 
-- [ ] T018 SC-003: an ignored test in `waybill-common` (`cargo test -p waybill-common -- --ignored s1979_goldens`) lists every pair of distinct licence expressions on one component across the committed goldens that `same_meaning` calls equal. Record the list in `measurements/sc003.md`, and confirm by reading each that it is a reordering or regrouping only. Its control: a pair from `contracts/licence-rules.md` that must not appear.
+- [ ] T018 SC-003: an ignored test in `waybill-cli/tests/truthful_licences.rs` (`s1979_sc003`) runs `same_meaning` over every pair of distinct licence expressions on one component in two populations:
+  - the committed goldens;
+  - T019's online "before" documents (`<scratch>/before1979/*.on.cdx.json`, given by an environment variable).
+
+  It reports the number of pairs examined per population, and every pair called equal. Record them in `measurements/sc003.md`, and confirm by reading each that it is a reordering or regrouping only.
+  - **Positive control:** the online documents must give express's `type-fest` pairs as equal.
+  - **Negative control:** Guice's `The Apache Software License, Version 2.0` against `Apache-2.0` must not appear (analyze A1).
 - [ ] T019 Real trees after, with the branch binary:
   - run `measurements/real_trees.sh`, with the same arguments as `before.md`;
   - run `own_data.py` and `licence_classes.py`;

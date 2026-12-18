@@ -36,6 +36,10 @@ Measurements are in `measurements/before.md`, from `fetch_trees.sh`, `real_trees
 - **None of the package's licences parses, and `L` does:** declare `L`, and record each of the package's own texts as `{source: "package", value: <text>}` (clarify Q2).
 - **Twice over:** the pass runs at most twice (`pass:deps-dev-licences` and its post-graph rerun). A second application finds `L` already declared (equal meaning) and records nothing new; the record is a set.
 
+**Provenance (FR-003b, analyze D2):** C3 `waybill:deps-dev-match` says the component was matched, not where its licence came from. So whenever the declared licence is the lookup's (a fill or a replacement), `apply_version_info` sets C294 `waybill:license-source` = `deps-dev`; on a replacement this overwrites a reader's value, such as Maven's `pom-xml`, which described the text now in C343. C294 is a plain string row, written today by the Maven, cargo-auditable and .NET readers, so the value needs only its catalog row updated. The value is set only online, or offline from a cached answer, so committed documents scanned offline with no cache don't change.
+
+**Other places licences meet (FR-001, analyze C1):** the enrichment merges are the ones measured to double. Implementation lists every other push onto `licenses` or `concluded_licenses` (the deduplicator, the supplement merge, the Nix closure join, `pass:conclude-licenses`), and applies `same_meaning` wherever two sources meet on one component (T010).
+
 **ClearlyDefined:** it writes only `concluded_licenses` (A8, a native field), never the declared licence, so FR-003 already holds for it. The one change is its de-duplication: against existing concluded licences by meaning (R1), not by string.
 
 **Rationale:**
