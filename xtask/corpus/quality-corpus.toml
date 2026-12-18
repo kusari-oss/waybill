@@ -133,7 +133,26 @@ timeout_secs = 900  # ~100s observed; headroom for a cold runner
 # decrease would trip it while a 20% increase would not. Re-centred on
 # the new observation at the file's usual +/-10%, which TIGHTENS the
 # ceiling (363 -> 330) rather than widening anything.
-pkgs      = { min = 410, max = 502 }
+#
+# Re-measured 2026-12-18, isolated env, waybill @ 786364723 (CI run
+# 50219141804, and locally with the harness's flags):
+#   pkgs=505 files=300 edges=644 depth=2 flat=false
+#   waybill self-report: partial
+# `pkgs` rises 494 -> 505 under spec 1974 (#2034), which reads a Go module
+# whose go.mod sits under a `_`-prefixed directory and scopes what it alone
+# contributes as development. #2034's own real example was this target's
+# staging/src/k8s.io/kms/internal/plugins/_mock/ module, and all 11 new
+# components come from it:
+#   - the module itself (k8s.io/kms/plugins/mock);
+#   - 4 of its requirements no other module here uses at that version
+#     (crypto11, pkcs11, pkg/errors, pool);
+#   - 6 versions only its go.sum lists (go-spew, go-difflib, testify, and
+#     three otel modules).
+# Its other requirements were already present at the same versions, and
+# nothing was removed: waybill @ e7f94d85 (the last green nightly) gives
+# 494 on the same checkout. `edges` moves 640 -> 644, inside its band.
+# Only `pkgs` violated; bound +/-10% of 505.
+pkgs      = { min = 455, max = 555 }
 files     = { min = 270, max = 330 }
 edges     = { min = 576, max = 704 }
 max_depth = { min = 1, max = 6 }
