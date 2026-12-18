@@ -231,8 +231,9 @@ fn us1_f6_npm_nested_by_path_kept() {
         let d = scan(&fixture("f6-npm-path"), mode);
         let p = same_purls_everywhere(&d);
         assert!(p.contains("pkg:npm/waybill-fixture-lib@0.2.0"), "{mode}: {p:?}");
-        // The versionless declared component (research R2) rides along too.
-        assert!(p.contains("pkg:npm/waybill-fixture-lib"), "{mode}: {p:?}");
+        // Spec 1978 (FR-014): the `file:` declaration is the project it
+        // names, once. A versionless duplicate rode along until then.
+        assert!(!p.contains("pkg:npm/waybill-fixture-lib"), "{mode}: {p:?}");
         assert!(
             edge(&d.cdx, "pkg:npm/waybill-fixture-root-js", "pkg:npm/waybill-fixture-lib@0.2.0"),
             "{mode}: root → lib"

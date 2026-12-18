@@ -7,9 +7,19 @@ WAYBILL_DECLARED_URL_BIN=target/debug/waybill WAYBILL_UPDATE_DECLARED_URL_GOLDEN
   cargo nextest run -p waybill --test declared_url_credentials -E 'test(c_ctl)'
 ```
 
-No other committed document changed (`git diff --diff-filter=M b0999a0da -- waybill-cli/tests/fixtures` lists only these three).
+**Found at the gate (T040), not predicted:** `catalog_facts/{gradle,merged-archive}.{cdx.json,rows.txt}`, spec 1690's byte-identity baselines (`WAYBILL_UPDATE_CATALOG_FACTS_BASELINE=1`). Their `build.gradle` writes `dependencies { implementation '…:1.2.3' }` on one line, which US3 now reads.
+- **Probe** (`oneline_block.sh <base> <branch> <dir>`): the branch's document for the one-line block equals the base's for the same block on several lines, and the branch's own. Only the root directory's name differs. Control: the base's one-line document differs.
+  ```
+  branch one-line == base multi-line:   True
+  branch one-line == branch multi-line: True
+  control, base one-line == base multi-line (expect False): False
+  ```
+- **What changes:** the declared `pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3` merges with its lockfile entry. The static tier adds its fields (the project directory in `waybill:source-files`, `waybill:gradle-subproject-tier` `static`, C151), and C69's tier row goes `lockfile-only` → `static` in all three formats. `waybill:workspaces-detected` gains `.`. In `merged-archive`, the component's `foreign-build-system` orphan reason goes.
+- **Pre-existing, not changed:** the merged component is `source` tier and carries C151 (`declared in build.gradle; US2 cache reader had no matching seed`), which the mapping doc says appears only on `design` components. The base does the same for a multi-line block, so the deduplicator rule is outside this spec.
 
-**`check.py`** (with `--controls`): 3 changed files, 0 with unpredicted differences. Each of the 4 damage controls (another component's supplier, its purl, a removed component, a composition naming no predicted component) is reported.
+No other committed document changed (`git diff --diff-filter=M b0999a0da -- waybill-cli/tests/fixtures` lists these five JSON files and the two `rows.txt` files).
+
+**`check.py`** (with `--controls`): 5 changed files, 0 with unpredicted differences. Each of the 5 damage controls is reported: another component's supplier, its purl, a removed component, a composition naming no predicted component, and another document row in a one-line document.
 
 **What changed, as predicted (research R9):**
 - `waybill-fixture-cred @ https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz` became `pkg:pypi/waybill-fixture-cred@1.0.0?download_url=https://dl.example/archive/waybill_fixture_cred-1.0.0.tar.gz`: version from the sdist file name, the URL its download location, no `PyPI` supplier.

@@ -551,8 +551,16 @@
         ],
         "occurrences": [
           {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "jvmapp"
+          },
+          {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
             "location": "jvmapp/gradle.lockfile"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "waybill-fixture-inner.tar!/inner/jvmapp"
           },
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
@@ -568,7 +576,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"jvmapp/gradle.lockfile\",\"waybill-fixture-inner.tar!/inner/jvmapp/gradle.lockfile\"]"
+          "value": "[\"jvmapp\",\"jvmapp/gradle.lockfile\",\"waybill-fixture-inner.tar!/inner/jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp/gradle.lockfile\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -580,15 +588,15 @@
         },
         {
           "name": "waybill:gradle-subproject-tier",
-          "value": "lockfile-only"
+          "value": "static"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "foreign-build-system"
+          "name": "waybill:unresolved-reason",
+          "value": "declared in build.gradle; US2 cache reader had no matching seed"
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
+          "value": "[\".\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
         }
       ],
       "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3",
@@ -870,7 +878,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"3rdparty/jvm\",\"3rdparty/python\",\"hp\",\"hs\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner/hs\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
+        "value": "[\".\",\"3rdparty/jvm\",\"3rdparty/python\",\"hp\",\"hs\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner\",\"waybill-fixture-inner.tar!/inner/hs\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
@@ -890,7 +898,7 @@
       },
       {
         "name": "waybill:gradle-resolution-tier",
-        "value": "lockfile-only"
+        "value": "static"
       },
       {
         "name": "waybill:gradle-fallback-reason",

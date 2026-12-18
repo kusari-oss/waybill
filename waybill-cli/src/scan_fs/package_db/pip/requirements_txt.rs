@@ -291,8 +291,8 @@ fn name_from_file(entry: &mut RequirementsTxtEntry, file: &Path, scan_root: &Pat
     }
     match &entry.reference {
         Some(Reference::Path(raw)) => match path_target(raw, file, scan_root) {
-            PathTarget::Project(main) => {
-                entry.name = main.name;
+            PathTarget::Project(name) => {
+                entry.name = name;
                 let owner = file.parent().and_then(|d| d.canonicalize().ok()).and_then(|d| {
                     let root = scan_root.canonicalize().ok()?;
                     own_project(&d, &root)
@@ -310,7 +310,8 @@ fn name_from_file(entry: &mut RequirementsTxtEntry, file: &Path, scan_root: &Pat
 }
 
 enum PathTarget {
-    Project(PackageDbEntry),
+    /// The project's name, as its main module is named.
+    Project(String),
     OwnProject,
     Unnamed(crate::scan_fs::package_db::identity_records::UnnamedReason),
 }
@@ -337,7 +338,7 @@ fn path_target(raw: &str, file: &Path, scan_root: &Path) -> PathTarget {
         return PathTarget::OwnProject;
     }
     match super::build_pip_main_module_entry(&target) {
-        (Some(main), _) => PathTarget::Project(main),
+        (Some(main), _) => PathTarget::Project(main.name),
         (None, _) => PathTarget::Unnamed(UnnamedReason::PathNotAProject),
     }
 }
@@ -893,7 +894,7 @@ pub(crate) fn parse_requirements(text: &str) -> ParsedRequirements {
         }
 
         match parse_requirements_line(line) {
-            Line::Entry(entry) => out.entries.push(entry),
+            Line::Entry(entry) => out.entries.push(*entry),
             Line::Skipped => {}
             Line::NotPep508 => out.rejected.push(line.to_string()),
         }
@@ -902,7 +903,7 @@ pub(crate) fn parse_requirements(text: &str) -> ParsedRequirements {
 }
 
 enum Line {
-    Entry(RequirementsTxtEntry),
+    Entry(Box<RequirementsTxtEntry>),
     /// A requirement whose environment marker excludes it.
     Skipped,
     /// Not a PEP 508 requirement, e.g. a cget `owner/repo@ref` line (#1522).
@@ -915,7 +916,7 @@ fn parse_requirements_line(line: &str) -> Line {
         Some(entry) if validate_pep508_name(&entry.name).is_err() && entry.source_type.is_none() => {
             Line::NotPep508
         }
-        Some(entry) => Line::Entry(entry),
+        Some(entry) => Line::Entry(Box::new(entry)),
         None if is_bare_at_reference(line) => Line::NotPep508,
         None => Line::Skipped,
     }

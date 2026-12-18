@@ -4,7 +4,10 @@
 //!
 //! Every expected file under `tests/fixtures/catalog_facts/` was written by
 //! this test at the base commit, before any production change
-//! (`WAYBILL_UPDATE_CATALOG_FACTS_BASELINE=1`). Each case has a control:
+//! (`WAYBILL_UPDATE_CATALOG_FACTS_BASELINE=1`). Spec 1978 regenerated the
+//! `gradle` and `merged-archive` files: their one-line `dependencies { … }`
+//! block is now read, as the same block on several lines always was
+//! (`specs/1978-truthful-identities/measurements/goldens.md`). Each case has a control:
 //! the document must carry the reader's document-scope row, so a fixture
 //! that does not exercise the reader fails.
 //!

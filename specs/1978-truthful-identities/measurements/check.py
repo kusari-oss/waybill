@@ -12,8 +12,9 @@ reference to it (bom-refs, SPDX IDs, relationships, dependency lists), then the
 rest must be equal.
 
 `--controls` damages a copy of a predicted file three ways (another
-component's supplier, another component's purl, a removed component) and
-expects each to be reported.
+component's supplier, another component's purl, a removed component), a
+composition naming no predicted component, and a one-line document's other
+row, and expects each to be reported.
 """
 import copy
 import json
@@ -28,16 +29,28 @@ PREDICTED = {
 }
 MASKED_PURLS = ("pkg:pypi/waybill-fixture-cred", "pkg:pub/waybill_fixture_lib")
 
+# Found at the gate (T040): spec 1690's byte-identity baselines write their
+# build.gradle with a one-line `dependencies { … }` block, which US3 now
+# reads. oneline_block.sh shows the branch's document for that block equals
+# the base's for the same block on several lines. Here only the declared
+# Maven component and the two document rows the static tier sets may differ.
+ONELINE = {
+    "waybill-cli/tests/fixtures/catalog_facts/gradle.cdx.json",
+    "waybill-cli/tests/fixtures/catalog_facts/merged-archive.cdx.json",
+}
+ONELINE_PURLS = ("pkg:maven/dev.waybill.fixture/waybill-fixture-lib",)
+ONELINE_ROWS = {"waybill:gradle-resolution-tier", "waybill:workspaces-detected"}
+
 
 def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 
-def masked_ids(doc):
+def masked_ids(doc, purls=MASKED_PURLS):
     ids = set()
 
     def masked(purl):
-        return isinstance(purl, str) and purl.startswith(MASKED_PURLS)
+        return isinstance(purl, str) and purl.startswith(purls)
 
     def walk_cdx(cs):
         for c in cs or []:
@@ -153,6 +166,18 @@ def compare(base, new, consequences=True):
     return [f"differs outside the predicted components (masked ids: {sorted(ids)})"]
 
 
+def compare_oneline(base, new):
+    """The one-line block documents: equal once the declared component and
+    the static tier's two document rows are removed."""
+    ids = masked_ids(base, ONELINE_PURLS) | masked_ids(new, ONELINE_PURLS)
+    a, b = strip(copy.deepcopy(base), ids), strip(copy.deepcopy(new), ids)
+    for d in (a, b):
+        d["metadata"]["properties"] = [p for p in d["metadata"].get("properties", []) if p["name"] not in ONELINE_ROWS]
+    if not ids:
+        return ["the declared component is missing"]
+    return [] if a == b else [f"differs outside the declared component and {sorted(ONELINE_ROWS)}"]
+
+
 def changed_files():
     # Modified files only: files this spec adds (its own fixtures) existed
     # nowhere at the base, so they cannot have changed.
@@ -164,6 +189,11 @@ def main():
     bad = 0
     files = changed_files()
     for path in files:
+        if path in ONELINE:
+            problems = compare_oneline(json.loads(git("show", f"{BASE}:{path}")), json.load(open(path)))
+            print(f"{'FAIL' if problems else 'ok  '} {path} (one-line block){': ' + '; '.join(problems) if problems else ''}")
+            bad += bool(problems)
+            continue
         if path not in PREDICTED:
             print(f"UNPREDICTED {path}")
             bad += 1
@@ -178,7 +208,7 @@ def main():
             print(f"FAIL {path}: " + "; ".join(problems))
         else:
             print(f"ok   {path}")
-    missing = sorted(PREDICTED - set(files))
+    missing = sorted((PREDICTED | ONELINE) - set(files))
     for path in missing:
         print(f"NOT CHANGED (predicted) {path}")
     print(f"# {len(files)} changed files, {bad} with unpredicted differences, {len(missing)} predicted but unchanged",
@@ -213,6 +243,15 @@ def controls():
     other["aggregate"] = "unknown" if other.get("aggregate") != "unknown" else "complete"
     found = bool(consequences_as_predicted(base, d))
     print(f"control composition: {'reported' if found else 'MISSED'}")
+    ok &= found
+    # The one-line documents: another document row changed.
+    path = sorted(ONELINE)[0]
+    base = json.loads(git("show", f"{BASE}:{path}"))
+    d = copy.deepcopy(json.load(open(path)))
+    row = next(p for p in d["metadata"]["properties"] if p["name"] not in ONELINE_ROWS)
+    row["value"] = row["value"] + "x"
+    found = bool(compare_oneline(base, d))
+    print(f"control one-line row: {'reported' if found else 'MISSED'}")
     ok &= found
     return 0 if ok else 1
 

@@ -14,8 +14,8 @@ waybill:resolve-ownership="{\"declared\":[\"jvm:jvm-default\",\"python:python-de
 {"schema":"waybill-annotation/v1","field":"waybill:resolve-ownership","value":{"declared":["jvm:jvm-default","python:python-default"],"discovered":[],"unanchored_lockfiles":0,"weak_classification":2}}
 == cyclonedx waybill:gradle-resolution-tier: 2
 waybill:gradle-resolution-tier
-waybill:gradle-resolution-tier="lockfile-only"
+waybill:gradle-resolution-tier="static"
 == spdx-2.3 waybill:gradle-resolution-tier: 1
-{"schema":"waybill-annotation/v1","field":"waybill:gradle-resolution-tier","value":"lockfile-only"}
+{"schema":"waybill-annotation/v1","field":"waybill:gradle-resolution-tier","value":"static"}
 == spdx-3 waybill:gradle-resolution-tier: 1
-{"schema":"waybill-annotation/v1","field":"waybill:gradle-resolution-tier","value":"lockfile-only"}
+{"schema":"waybill-annotation/v1","field":"waybill:gradle-resolution-tier","value":"static"}
