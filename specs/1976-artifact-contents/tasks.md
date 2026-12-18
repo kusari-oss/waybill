@@ -49,11 +49,11 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
   Declare its reads and writes per spec 1704.
 - [X] T011 [US1] In `waybill-cli/src/generate/split.rs`, `project_for_root` runs `cargo_scope::derive` with the subject as the only root and rewrites the projected `pkg:cargo` components' `lifecycle_scope` and C62 `proc-macro` (removing a C62 `proc-macro` the subject's walk does not give).
-- [ ] T012 [US1] Integration tests in `waybill-cli/tests/artifact_contents.rs`:
+- [X] T012 [US1] Integration tests in `waybill-cli/tests/artifact_contents.rs`:
   - cases A–D (whole and split; SPDX 2.3 edge types and CycloneDX scopes);
   - the proc-macro workspace;
   - a check that every scan in the suite leaves its tree unchanged (spec 1975's check is on).
-- [ ] T013 [US1] Parity:
+- [X] T013 [US1] Parity:
   - in `waybill-cli/src/parity/extractors/cdx.rs`, B2's CycloneDX extractor compares only edge kinds CycloneDX can state (R7), with a control showing a real mismatch is still reported;
   - in `docs/reference/sbom-format-mapping.md`, add C62's `proc-macro` value and a B2 note on per-edge kinds.
 
@@ -64,7 +64,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 - [X] T014 [US2] In `waybill-cli/src/generate/split.rs`, `project_for_root`'s BFS carries the lockfile context of R6 (from each edge's `provenance.source`, `lock_scope::is_lockfile`, `LockScopes::of` for main modules). It keeps only relationships the walk followed.
 
   `project_for_root`'s other caller, project discovery (`waybill-cli/src/generate/project_discovery/filter.rs:183`), gets the same walk. Its tests run in this task's subset, and T002 lists its committed documents among those that can change.
-- [ ] T015 [US2] Integration tests in `waybill-cli/tests/artifact_contents.rs`: `leak-cargo` and `leak-npm`, split and whole.
+- [X] T015 [US2] Integration tests in `waybill-cli/tests/artifact_contents.rs`: `leak-cargo` and `leak-npm`, split and whole.
 
 ## Phase 5: User Story 3: an operator says what a crate is built as (P2)
 

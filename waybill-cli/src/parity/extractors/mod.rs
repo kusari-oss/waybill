@@ -136,7 +136,12 @@ pub static EXTRACTORS: &[ParityExtractor] = &[
     ParityExtractor { row_id: "A16", label: "external ref — attestation",   cdx: cdx_attestation,   spdx23: spdx23_attestation,   spdx3: spdx3_attestation,   directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     // Section B — Graph structure
     ParityExtractor { row_id: "B1",  label: "dependency edge (runtime)", cdx: cdx_runtime_deps, spdx23: spdx23_runtime_deps, spdx3: spdx3_runtime_deps, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Relationship },
-    ParityExtractor { row_id: "B2",  label: "dependency edge (dev)",   cdx: cdx_dev_deps,    spdx23: spdx23_dev_deps,    spdx3: spdx3_dev_deps,    directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Relationship },
+    // Spec 1976 (#2020): a cargo edge is typed by the manifest section that
+    // declares it, so SPDX can carry a dev edge into a component another
+    // member ships (runtime). CycloneDX scopes components, not edges (#1701),
+    // and states only edges into non-runtime targets: every one of those must
+    // be in both SPDX documents.
+    ParityExtractor { row_id: "B2",  label: "dependency edge (dev)",   cdx: cdx_dev_deps,    spdx23: spdx23_dev_deps,    spdx3: spdx3_dev_deps,    directional: Directionality::CdxSubsetOfSpdx, order_sensitive: false, scope: Scope::Relationship },
     ParityExtractor { row_id: "B3",  label: "nested containment",      cdx: cdx_containment, spdx23: spdx23_containment, spdx3: spdx3_containment, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Relationship },
     // B4 image/filesystem root: each format encodes the root
     // PURL with format-specific name-sanitization (CDX preserves

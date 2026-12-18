@@ -67,7 +67,14 @@ const FIXTURE_SUBPATH: &str = "cargo";
 //
 // The typing is the correct one: clap activates clap_derive through
 // its default `derive` feature, so clap_derive ships.
-const EXPECTED_WAYBILL_EDGE_COUNT: usize = 322;
+//
+// Spec 1976 (#2020): 322 → 321. `clap → automod` is now typed by the
+// manifest section that declares it, `[dev-dependencies]`, so it is
+// `DEV_DEPENDENCY_OF` and no longer counted. It was `DEPENDS_ON` because the
+// reader's runtime closure reached `automod` through `clap`'s own lockfile
+// entry, which lists clap's dev dependencies too, once another member
+// depended on `clap` normally.
+const EXPECTED_WAYBILL_EDGE_COUNT: usize = 321;
 
 /// Representative edges that waybill **actually emits** today — pinning
 /// current behavior so future milestones can't silently regress.
@@ -91,8 +98,10 @@ const EXPECTED_WAYBILL_EDGE_COUNT: usize = 322;
 ///   post-088 invariant; future cargo-reader changes that drop
 ///   proc-macro outgoing edges fail this test.
 const EXPECTED_REPRESENTATIVE_EDGES: &[(&str, &str)] = &[
-    // Confirmed in waybill output — clap workspace root depends on automod.
-    ("pkg:cargo/clap", "pkg:cargo/automod"),
+    // Confirmed in waybill output — clap workspace root depends on
+    // clap_builder. (It named automod until spec 1976, which types that
+    // edge as clap's dev dependency.)
+    ("pkg:cargo/clap", "pkg:cargo/clap_builder"),
     // Confirmed — anstream emits style-stripper deps.
     ("pkg:cargo/anstream", "pkg:cargo/anstyle"),
     // Confirmed — terminal_size emits libc on unix.
