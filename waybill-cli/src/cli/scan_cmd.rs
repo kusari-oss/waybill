@@ -296,7 +296,10 @@ fn referrer_media_type_for_format(fmt: &str) -> Option<&'static str> {
 #[derive(Args, Debug, Default)]
 pub struct GradleCliFlags {
     /// Opt-in: resolve Gradle transitive dependencies via `./gradlew
-    /// :sub:dependencies` subprocess. Requires JDK on `$PATH`.
+    /// :sub:dependencies` subprocess. Requires JDK on `$PATH`. Gradle's
+    /// project cache goes to a scratch directory outside the tree; build
+    /// outputs it writes there (`buildSrc/build/`) are recorded as
+    /// `waybill:scan-root-writes` (spec 1975).
     /// Default: off (waybill falls back to m106 lockfile reading).
     #[arg(long)]
     pub gradle_resolve: bool,
@@ -2288,6 +2291,8 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// digest. It gets the scan root as its argument and a context document
     /// on stdin; `--offline` reaches it as a request waybill cannot
     /// enforce. A failing plugin ends the scan. Not with --no-package-db.
+    /// Files it creates, changes or removes under the scan root are
+    /// recorded as `waybill:scan-root-writes` (spec 1975).
     #[arg(long, value_name = "PATH[@sha256:HEX]", action = clap::ArgAction::Append)]
     pub plugin: Vec<String>,
 

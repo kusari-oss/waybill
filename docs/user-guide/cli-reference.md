@@ -595,6 +595,11 @@ waybill sbom scan --path ./my-gradle-project \
 The other four `--gradle-*` flags (below) are inert without
 `--gradle-resolve`.
 
+Gradle's project cache goes to a scratch directory outside the scanned
+tree (`--project-cache-dir`). Build outputs Gradle still writes there,
+such as `buildSrc/build/`, are recorded in `waybill:scan-root-writes`.
+See [What a scan writes](../reference/what-a-scan-writes.md).
+
 ### `--gradle-daemon`
 
 By default, waybill passes `--no-daemon` to every `./gradlew`

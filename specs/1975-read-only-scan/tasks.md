@@ -115,7 +115,7 @@
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T016 Docs:
+- [X] T016 Docs:
   - `docs/reference/sbom-format-mapping.md`: C199's `absent-lockfile-stale`, C196 `waybill:go-mod-why-reason`'s `scratch-unavailable`, and the C337 row;
   - a user-guide section "What a scan writes" (the contract's table, R4's measured opt-ins);
   - `--plugin` help (and `--gradle-resolve` if it writes);
