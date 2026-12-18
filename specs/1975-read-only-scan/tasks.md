@@ -129,9 +129,9 @@
   - run `measurements/scan_probe.sh` and `optin_probe.sh` with the branch's binary, and compare with research R0 and R4;
   - time the kubernetes reproduction's scan, 3 runs each with main's and the branch's binary, alternating, for the plan's performance goal.
 - [X] T019 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest summary>' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T020 Open the PR ("Closes #2035") and dispatch `public-corpus.yml` with `regen_goldens`.
+- [X] T020 Open the PR ("Closes #2035") and dispatch `public-corpus.yml` with `regen_goldens`.
   - Check every corpus golden change against the prediction (none expected).
-  - The corpus job runs its scans through the test harness, so the debug check runs there too. A failure names a writer on a real tree: record it.
+  - The corpus job builds and tests with `--release`, so the debug-build check does not run there (corrected at T020: the first wording said it did).
   - Commit goldens only if any change.
 - [X] T021 After the PR opens, run mutations on the decision points only (`measurements/mutations.py`, spec 1974's runner):
   - the scratch `GOWORK`;
@@ -143,7 +143,7 @@
   - `--locked`, and the refusal parser;
   - the debug check's comparison, and its output exclusion;
   - C337's record.
-- [ ] T022 Final read-only corpus run on the PR head. Record it in the PR description (no commit after).
+- [X] T022 Final read-only corpus run on the PR head. Record it in the PR description (no commit after). Its result is in PR #2048's description, not here.
 
 ## Dependencies & Execution Order
 

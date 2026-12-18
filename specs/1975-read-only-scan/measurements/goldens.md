@@ -27,3 +27,11 @@ Every suite was regenerated with every `WAYBILL_UPDATE_*` variable but `WAYBILL_
 - **Subprocess call logs:** these changed after T002, from T003's decisions. The change was predicted when T013 made it, before this regeneration.
   - The 13 Nix stub call logs (`command_passes/`, `nix_closure_cataloger/`, `pre_join_passes/`) gain `--no-write-lock-file` on the lines that evaluate the project's flake. Compared with the flag removed, no line differs.
   - The 5 Gradle argv logs (`catalog_facts/gradle_options/`) gain `--project-cache-dir <scratch>`, the path masked by the test. They were committed with T013; again no line differs with the flag removed.
+
+## Corpus goldens (T020)
+
+**Prediction:** no golden changes (research R7). The Go children's output is unchanged, and the corpus scans run with `--offline`, which never runs `cargo metadata`.
+
+**Result:** `public-corpus.yml` with `regen_goldens`, run 50203844052, scanned commit `801e01b50dcf03af6a93a73307244f60838a1c8f`, as its summary names it, apart from the workflow definition's `2b5f7874e`. It regenerated all 28 targets and reported every golden byte-identical. Checked independently: the artifact's 88 files equal the 88 committed files, 0 differing, 0 missing.
+
+The corpus job builds and tests with `--release`, so the debug-build check did not run on the corpus targets; this result covers the documents only.
