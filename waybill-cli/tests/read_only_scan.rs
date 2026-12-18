@@ -515,6 +515,38 @@ fn us1_a_timed_out_child_leaves_no_scratch() {
     assert!(run.stderr.contains("budget"), "the classifier timed out: {}", run.stderr.lines().filter(|l| l.contains("go-mod-why")).collect::<Vec<_>>().join("\n"));
 }
 
+/// FR-002, FR-004: when the scratch cannot be made (here, a temporary
+/// directory the scan cannot write), the `go` children are not run in the
+/// tree instead; the classifier records `scratch-unavailable`.
+#[test]
+fn us1_no_scratch_means_the_child_is_not_run() {
+    let tmp = tempfile::tempdir().unwrap();
+    let locked = tmp.path().join("waybill-fixture-read-only-tmp");
+    std::fs::create_dir(&locked).unwrap();
+    std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o555)).unwrap();
+    if std::fs::write(locked.join("probe"), "x").is_ok() {
+        println!("S1975-MODE-TESTS-SKIPPED: permissions do not bind (running as root)");
+        return;
+    }
+    let Some(run) = run_case_with("go-workspace-online", |_| {}, |cmd| {
+        cmd.env("TMPDIR", &locked);
+    }) else {
+        return;
+    };
+    std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    assert!(run.changes.is_empty(), "{:?}", run.changes);
+    let classifier = run.classifier.as_deref().unwrap_or("");
+    assert!(classifier.contains("skipped=scratch-unavailable"), "{classifier}");
+    let reason = run.cdx()["metadata"]["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == "waybill:go-mod-why-reason")
+        .and_then(|p| p["value"].as_str());
+    assert_eq!(reason, Some("scratch-unavailable"));
+}
+
 // ---------------------------------------------------------------------
 // User Story 2: a stale Cargo.lock is not rewritten
 // ---------------------------------------------------------------------

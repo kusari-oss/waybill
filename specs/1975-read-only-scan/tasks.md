@@ -91,7 +91,7 @@
   - **The check's exclusions:** an `--output` inside the scan root does not trip the check.
   - **Absence:** a scan with the variable removed (`env_remove`) and the same fake `go` exits 0, so the check is what fails the control.
   - **No gaps:** each test T002 listed as clearing its child's environment sets `WAYBILL_CHECK_SCAN_ROOT_UNCHANGED=1` on the child explicitly.
-- [ ] T012 [US3] Cost (SC-005, `specs/1975-read-only-scan/measurements/net_cost.md`):
+- [X] T012 [US3] Cost (SC-005, `specs/1975-read-only-scan/measurements/net_cost.md`):
   - run `cargo nextest run -p waybill --tests --no-fail-fast` 3 times with the variable and 3 times without, alternating;
   - record wall time min, median and max of each, and the ratio of medians;
   - record beside it that T011 left no test without the check (T002's list).
