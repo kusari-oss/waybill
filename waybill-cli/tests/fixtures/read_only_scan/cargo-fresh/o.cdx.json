@@ -2,8 +2,8 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:cargo/waybill-fixture-crate@0.1.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-crate:waybill-fixture-crate:0.1.0:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:cargo/waybill-fixture-app@0.1.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:0.1.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -24,7 +24,7 @@
           }
         ]
       },
-      "name": "waybill-fixture-crate",
+      "name": "waybill-fixture-app",
       "properties": [
         {
           "name": "waybill:source-files",
@@ -44,14 +44,58 @@
         },
         {
           "name": "waybill:produces-binaries",
-          "value": "[\"waybill-fixture-crate\"]"
+          "value": "[\"waybill-fixture-app\"]"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:cargo/waybill-fixture-crate@0.1.0",
+      "purl": "pkg:cargo/waybill-fixture-app@0.1.0",
+      "type": "library",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/waybill-fixture-opt2@0.1.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-opt2:waybill-fixture-opt2:0.1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-opt2",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt2\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "workspace"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt2\"]"
+        }
+      ],
+      "purl": "pkg:cargo/waybill-fixture-opt2@0.1.0",
       "type": "library",
       "version": "0.1.0"
     },
@@ -119,11 +163,13 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:cargo/waybill-fixture-crate@0.1.0",
+        "pkg:cargo/waybill-fixture-app@0.1.0",
+        "pkg:cargo/waybill-fixture-opt2@0.1.0",
         "pkg:cargo/waybill-fixture-opt@0.1.0"
       ],
       "dependencies": [
-        "pkg:cargo/waybill-fixture-crate@0.1.0",
+        "pkg:cargo/waybill-fixture-app@0.1.0",
+        "pkg:cargo/waybill-fixture-opt2@0.1.0",
         "pkg:cargo/waybill-fixture-opt@0.1.0"
       ]
     },
@@ -145,7 +191,11 @@
       "dependsOn": [
         "pkg:cargo/waybill-fixture-opt@0.1.0"
       ],
-      "ref": "pkg:cargo/waybill-fixture-crate@0.1.0"
+      "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:cargo/waybill-fixture-opt2@0.1.0"
     },
     {
       "dependsOn": [],
@@ -153,7 +203,8 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/waybill-fixture-crate@0.1.0",
+        "pkg:cargo/waybill-fixture-app@0.1.0",
+        "pkg:cargo/waybill-fixture-opt2@0.1.0",
         "pkg:cargo/waybill-fixture-opt@0.1.0"
       ],
       "ref": "tree@0.0.0"
@@ -195,7 +246,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":3}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -227,7 +278,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\".\"]"
+        "value": "[\".\",\"opt2\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

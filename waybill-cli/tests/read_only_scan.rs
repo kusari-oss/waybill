@@ -196,14 +196,21 @@ fn build(c: &Case, top: &Path, go: Option<&GoEnv>) {
             go_module(&tree, ".", "m", &go.unwrap().incomplete_go_sum());
         }
         "cargo-stale" | "cargo-fresh" => {
-            put(&tree, "Cargo.toml", b"[package]\nname = \"waybill-fixture-crate\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nwaybill-fixture-opt = { path = \"opt\", optional = true }\n");
-            put(&tree, "src/main.rs", b"fn main() {}\n");
-            put(&tree, "opt/Cargo.toml", b"[package]\nname = \"waybill-fixture-opt\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
-            put(&tree, "opt/src/lib.rs", b"");
+            // A workspace with one member, so the manifest alone does not
+            // decide feature activation (#1302 applies to a lone package).
+            put(&tree, "Cargo.toml", b"[workspace]\nmembers = [\"app\"]\nresolver = \"2\"\n");
+            let app = "[package]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nwaybill-fixture-opt = { path = \"../opt\", optional = true }\n";
+            put(&tree, "app/Cargo.toml", app.as_bytes());
+            put(&tree, "app/src/main.rs", b"fn main() {}\n");
+            for lib in ["opt", "opt2"] {
+                put(&tree, &format!("{lib}/Cargo.toml"), format!("[package]\nname = \"waybill-fixture-{lib}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").as_bytes());
+                put(&tree, &format!("{lib}/src/lib.rs"), b"");
+            }
             cargo(&tree, &["generate-lockfile", "--offline"]);
             if c.name == "cargo-stale" {
-                let manifest = std::fs::read_to_string(tree.join("Cargo.toml")).unwrap();
-                std::fs::write(tree.join("Cargo.toml"), manifest.replacen("version = \"0.1.0\"", "version = \"0.2.0\"", 1)).unwrap();
+                // A dependency added after locking: the usual stale lock.
+                let more = format!("{app}waybill-fixture-opt2 = {{ path = \"../opt2\", optional = true }}\n");
+                std::fs::write(tree.join("app/Cargo.toml"), more).unwrap();
             }
         }
         other => panic!("no case {other}"),
@@ -508,6 +515,17 @@ fn us1_a_timed_out_child_leaves_no_scratch() {
 // User Story 2: a stale Cargo.lock is not rewritten
 // ---------------------------------------------------------------------
 
+/// Every component, nested ones included.
+fn cdx_components(cdx: &Value) -> Vec<&Value> {
+    let mut out = Vec::new();
+    let mut stack: Vec<&Value> = cdx["components"].as_array().into_iter().flatten().collect();
+    while let Some(c) = stack.pop() {
+        out.push(c);
+        stack.extend(c["components"].as_array().into_iter().flatten());
+    }
+    out
+}
+
 fn props<'a>(c: &'a Value) -> BTreeMap<&'a str, &'a str> {
     c["properties"].as_array().into_iter().flatten().filter_map(|p| Some((p["name"].as_str()?, p["value"].as_str()?))).collect()
 }
@@ -517,6 +535,6 @@ fn us2_a_stale_cargo_lock_is_not_rewritten() {
     let Some(run) = run_case("cargo-stale") else { return };
     assert_eq!(run.status, 0, "{}", run.stderr);
     assert!(run.changes.is_empty(), "the scan changed {:?}", run.changes);
-    let opt = run.cdx()["components"].as_array().unwrap().iter().find(|c| c["name"] == "waybill-fixture-opt").unwrap_or_else(|| panic!("no optional component"));
+    let opt = cdx_components(run.cdx()).into_iter().find(|c| c["name"] == "waybill-fixture-opt").unwrap_or_else(|| panic!("no optional component: {:?}", cdx_components(run.cdx()).iter().map(|c| (c["purl"].as_str(), c["scope"].as_str())).collect::<Vec<_>>()));
     assert_eq!(props(opt).get("waybill:cargo-activation-evidence").copied(), Some("absent-lockfile-stale"));
 }
