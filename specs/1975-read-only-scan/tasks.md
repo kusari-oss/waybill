@@ -8,7 +8,7 @@
 
 ## Phase 1: Setup (before any source change)
 
-- [ ] T001 Write the suite `waybill-cli/tests/read_only_scan.rs`, modelled on `tests/go_module_losses.rs` (three formats, masks, `#![cfg(unix)]`).
+- [X] T001 Write the suite `waybill-cli/tests/read_only_scan.rs`, modelled on `tests/go_module_losses.rs` (three formats, masks, `#![cfg(unix)]`).
   - **Environment:** the suite uses the host's `go` and `cargo`. When either is missing, its cases print `S1975-TOOLCHAIN-ABSENT: <tool>` and return.
     - The scans keep the tools' homes (`RUSTUP_HOME`, `CARGO_HOME`) and get an empty `HOME` and a per-test `GOMODCACHE`.
     - **Hermetic Go modules:** synthetic `example.com/waybill-fixture-*` modules are served from a `GOPROXY=file://…` directory the test writes: `<module>/@v/list`, `.info`, `.mod`, `.zip`, the zip built with the workspace `zip` crate. If the crate cannot write zips as configured, use `go mod` on a local copy instead, and say which in the suite's header.

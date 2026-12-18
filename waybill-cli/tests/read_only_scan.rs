@@ -1,0 +1,445 @@
+//! Spec 1975 (#2035): a scan does not write into the tree it scans.
+//!
+//! The trees are tagged git repositories built in code, scanned with the
+//! host's `go` and `cargo`; a case whose tool is missing prints
+//! `S1975-TOOLCHAIN-ABSENT: <tool>` and returns. Go modules come from a
+//! `GOPROXY=file://…` directory the test writes (zips built with the `zip`
+//! crate, as `scan_maven_executable_jar.rs` does), and `go mod download`
+//! fills a per-test module cache so `--offline` scans find them.
+//!
+//! Each case's three documents and its classifier summary line were saved
+//! at the base commit (`WAYBILL_UPDATE_READ_ONLY_SCAN=1` rewrites them);
+//! what the base binary wrote into each tree is recorded in
+//! `specs/1975-read-only-scan/measurements/base_tree_changes.md`.
+#![cfg(unix)]
+#![allow(clippy::unwrap_used)]
+
+mod common;
+#[path = "corpus_harness_195/mod.rs"]
+mod corpus_harness_195;
+
+use std::collections::BTreeMap;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use common::archives::put;
+use corpus_harness_195::layer2_golden::mask_nondeterministic;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+// ---------------------------------------------------------------------
+// Tools
+// ---------------------------------------------------------------------
+
+fn tool(name: &str) -> bool {
+    let ok = Command::new(name).arg(if name == "cargo" { "--version" } else { "version" }).output().is_ok_and(|o| o.status.success());
+    if !ok {
+        println!("S1975-TOOLCHAIN-ABSENT: {name}");
+    }
+    ok
+}
+
+fn real_home() -> PathBuf {
+    PathBuf::from(std::env::var_os("HOME").unwrap())
+}
+
+// ---------------------------------------------------------------------
+// A Go module proxy and cache
+// ---------------------------------------------------------------------
+
+const DEP: &str = "example.com/waybill-fixture-dep";
+const LEAF: &str = "example.com/waybill-fixture-leaf";
+
+/// One module version in the file proxy: `go.mod` and one `.go` file.
+fn proxy_module(proxy: &Path, path: &str, version: &str, go_file: &str) {
+    let at = proxy.join(path).join("@v");
+    std::fs::create_dir_all(&at).unwrap();
+    let go_mod = format!("module {path}\n\ngo 1.22\n");
+    std::fs::write(at.join("list"), format!("{version}\n")).unwrap();
+    std::fs::write(at.join(format!("{version}.info")), format!("{{\"Version\":\"{version}\",\"Time\":\"2024-01-01T00:00:00Z\"}}")).unwrap();
+    std::fs::write(at.join(format!("{version}.mod")), &go_mod).unwrap();
+    let file = std::fs::File::create(at.join(format!("{version}.zip"))).unwrap();
+    let mut zip = zip::ZipWriter::new(file);
+    let options = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let prefix = format!("{path}@{version}");
+    for (name, body) in [("go.mod", go_mod.as_str()), ("x.go", go_file)] {
+        zip.start_file(format!("{prefix}/{name}"), options).unwrap();
+        zip.write_all(body.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+}
+
+/// The environment every Go-related scan and setup step shares.
+struct GoEnv {
+    _dir: tempfile::TempDir,
+    proxy: PathBuf,
+    cache: PathBuf,
+    gopath: PathBuf,
+    /// `go.sum` lines, by module, as `go mod download -json` reports them.
+    sums: BTreeMap<String, (String, String)>,
+}
+
+impl GoEnv {
+    fn new() -> GoEnv {
+        let dir = tempfile::tempdir().unwrap();
+        let proxy = dir.path().join("proxy");
+        let cache = dir.path().join("modcache");
+        let gopath = dir.path().join("gopath");
+        proxy_module(&proxy, LEAF, "v1.0.0", "package leaf\n");
+        proxy_module(&proxy, DEP, "v1.0.0", &format!("package dep\n\nimport _ \"{LEAF}\"\n"));
+        let mut env = GoEnv { _dir: dir, proxy, cache, gopath, sums: BTreeMap::new() };
+        let mut cmd = Command::new("go");
+        env.apply(&mut cmd);
+        cmd.args(["mod", "download", "-json", &format!("{DEP}@v1.0.0"), &format!("{LEAF}@v1.0.0")]).current_dir(env._dir.path());
+        let o = cmd.output().unwrap();
+        assert!(o.status.success(), "go mod download: {}", String::from_utf8_lossy(&o.stderr));
+        let text = String::from_utf8(o.stdout).unwrap();
+        for chunk in text.split("\n}\n").filter(|c| !c.trim().is_empty()) {
+            let v: Value = serde_json::from_str(&format!("{chunk}\n}}")).unwrap();
+            env.sums.insert(v["Path"].as_str().unwrap().to_string(), (v["Sum"].as_str().unwrap().to_string(), v["GoModSum"].as_str().unwrap().to_string()));
+        }
+        env
+    }
+
+    fn apply(&self, cmd: &mut Command) {
+        cmd.env("GOPROXY", format!("file://{}", self.proxy.display()))
+            .env("GOSUMDB", "off")
+            .env("GOMODCACHE", &self.cache)
+            .env("GOPATH", &self.gopath)
+            .env("GOFLAGS", "-modcacherw")
+            .env("GOTOOLCHAIN", "local")
+            .env_remove("GOWORK");
+    }
+
+    /// `go.sum` with `dep`'s two lines and `leaf`'s `/go.mod` line, but not
+    /// `leaf`'s `h1:` line, which `go list all` needs.
+    fn incomplete_go_sum(&self) -> String {
+        let (dep_h1, dep_mod) = &self.sums[DEP];
+        let (_, leaf_mod) = &self.sums[LEAF];
+        format!("{DEP} v1.0.0 {dep_h1}\n{DEP} v1.0.0/go.mod {dep_mod}\n{LEAF} v1.0.0/go.mod {leaf_mod}\n")
+    }
+}
+
+/// A module requiring `dep` (and `leaf`, indirect), importing `dep`.
+fn go_module(root: &Path, dir: &str, name: &str, go_sum: &str) {
+    put(root, &format!("{dir}/go.mod"), format!("module example.com/waybill-fixture-{name}\n\ngo 1.22\n\nrequire (\n\t{DEP} v1.0.0\n\t{LEAF} v1.0.0 // indirect\n)\n").as_bytes());
+    put(root, &format!("{dir}/main.go"), format!("package main\n\nimport _ \"{DEP}\"\n\nfunc main() {{}}\n").as_bytes());
+    put(root, &format!("{dir}/go.sum"), go_sum.as_bytes());
+}
+
+// ---------------------------------------------------------------------
+// Cases
+// ---------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq)]
+enum Net {
+    Online,
+    Offline,
+}
+
+struct Case {
+    name: &'static str,
+    /// The scan root, relative to the case's top directory.
+    root: &'static str,
+    net: Net,
+    tool: &'static str,
+    env: &'static [(&'static str, &'static str)],
+}
+
+const CASES: &[Case] = &[
+    Case { name: "go-workspace-online", root: "tree", net: Net::Online, tool: "go", env: &[] },
+    Case { name: "go-workspace-offline", root: "tree", net: Net::Offline, tool: "go", env: &[] },
+    Case { name: "go-module-offline", root: "tree", net: Net::Offline, tool: "go", env: &[] },
+    Case { name: "go-module-online", root: "tree", net: Net::Online, tool: "go", env: &[] },
+    Case { name: "go-above-root-offline", root: "tree/a", net: Net::Offline, tool: "go", env: &[] },
+    Case { name: "go-gowork-off-offline", root: "tree", net: Net::Offline, tool: "go", env: &[("GOWORK", "off")] },
+    Case { name: "cargo-stale", root: "tree", net: Net::Online, tool: "cargo", env: &[] },
+    Case { name: "cargo-fresh", root: "tree", net: Net::Online, tool: "cargo", env: &[] },
+];
+
+fn case(name: &str) -> &'static Case {
+    CASES.iter().find(|c| c.name == name).unwrap()
+}
+
+fn git(dir: &Path, args: &[&str]) {
+    let o = Command::new("git")
+        .args(["-c", "user.email=waybill-fixture@example.com", "-c", "user.name=waybill-fixture", "-c", "init.defaultBranch=main"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+}
+
+fn gitify(dir: &Path) {
+    git(dir, &["init", "-q"]);
+    git(dir, &["add", "-A"]);
+    git(dir, &["commit", "-qm", "init"]);
+    git(dir, &["tag", "v1.0.0"]);
+}
+
+fn cargo(dir: &Path, args: &[&str]) {
+    let o = Command::new("cargo").args(args).current_dir(dir).output().unwrap();
+    assert!(o.status.success(), "cargo {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+}
+
+/// Builds the case's tree under `top`. Go cases use `go`.
+fn build(c: &Case, top: &Path, go: Option<&GoEnv>) {
+    let tree = top.join("tree");
+    match c.name {
+        "go-workspace-online" | "go-workspace-offline" | "go-above-root-offline" | "go-gowork-off-offline" => {
+            put(&tree, "go.work", b"go 1.22\n\nuse ./a\n");
+            go_module(&tree, "a", "a", &go.unwrap().incomplete_go_sum());
+        }
+        "go-module-offline" | "go-module-online" => {
+            go_module(&tree, ".", "m", &go.unwrap().incomplete_go_sum());
+        }
+        "cargo-stale" | "cargo-fresh" => {
+            put(&tree, "Cargo.toml", b"[package]\nname = \"waybill-fixture-crate\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nwaybill-fixture-opt = { path = \"opt\", optional = true }\n");
+            put(&tree, "src/main.rs", b"fn main() {}\n");
+            put(&tree, "opt/Cargo.toml", b"[package]\nname = \"waybill-fixture-opt\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+            put(&tree, "opt/src/lib.rs", b"");
+            cargo(&tree, &["generate-lockfile", "--offline"]);
+            if c.name == "cargo-stale" {
+                let manifest = std::fs::read_to_string(tree.join("Cargo.toml")).unwrap();
+                std::fs::write(tree.join("Cargo.toml"), manifest.replacen("version = \"0.1.0\"", "version = \"0.2.0\"", 1)).unwrap();
+            }
+        }
+        other => panic!("no case {other}"),
+    }
+    gitify(&tree);
+}
+
+// ---------------------------------------------------------------------
+// The tree record
+// ---------------------------------------------------------------------
+
+/// Every file and directory under `dir`, `.git` included, with a content
+/// hash for files. Symlinks are listed, not followed.
+fn listing(dir: &Path) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            let rel = p.strip_prefix(dir).unwrap().to_string_lossy().into_owned();
+            let meta = std::fs::symlink_metadata(&p).unwrap();
+            if meta.is_dir() {
+                out.insert(rel, "dir".into());
+                stack.push(p);
+            } else if meta.file_type().is_symlink() {
+                out.insert(rel, format!("link {}", std::fs::read_link(&p).unwrap().display()));
+            } else {
+                out.insert(rel, format!("{:x}", Sha256::digest(std::fs::read(&p).unwrap())));
+            }
+        }
+    }
+    out
+}
+
+/// What changed between two listings: `<path> (created|changed|removed)`.
+fn changes(before: &BTreeMap<String, String>, after: &BTreeMap<String, String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (p, v) in after {
+        match before.get(p) {
+            None => out.push(format!("{p} (created)")),
+            Some(b) if b != v => out.push(format!("{p} (changed)")),
+            _ => {}
+        }
+    }
+    for p in before.keys().filter(|p| !after.contains_key(*p)) {
+        out.push(format!("{p} (removed)"));
+    }
+    out.sort();
+    out
+}
+
+// ---------------------------------------------------------------------
+// Scans
+// ---------------------------------------------------------------------
+
+struct Run {
+    docs: Vec<(String, Value)>,
+    /// Files created, changed or removed under the case's top directory.
+    changes: Vec<String>,
+    /// The classifier's summary line, its timing removed.
+    classifier: Option<String>,
+    status: i32,
+    stderr: String,
+    masks: Vec<(String, &'static str)>,
+}
+
+impl Run {
+    fn cdx(&self) -> &Value {
+        &self.docs.iter().find(|(n, _)| n == "o.cdx.json").unwrap().1
+    }
+}
+
+/// Builds the case and scans it. `None` when its tool is missing.
+fn run_case(name: &str) -> Option<Run> {
+    run_case_with(name, |_| {})
+}
+
+fn run_case_with(name: &str, extra: impl FnOnce(&mut Command)) -> Option<Run> {
+    let c = case(name);
+    if !tool(c.tool) || !tool("git") {
+        return None;
+    }
+    let go = (c.tool == "go").then(GoEnv::new);
+    let dir = tempfile::tempdir().unwrap();
+    let top = dir.path().join("waybill-fixture-case");
+    std::fs::create_dir_all(&top).unwrap();
+    build(c, &top, go.as_ref());
+    let root = top.join(c.root);
+    let home = tempfile::tempdir().unwrap();
+    let out = tempfile::tempdir().unwrap();
+
+    let before = listing(&top);
+    let mut cmd = Command::new(common::bin());
+    common::normalize::apply_placeholder_version(&mut cmd);
+    // The scan gets an empty HOME; the tools keep their own homes.
+    cmd.env("HOME", home.path())
+        .env("RUSTUP_HOME", std::env::var_os("RUSTUP_HOME").unwrap_or_else(|| real_home().join(".rustup").into()))
+        .env("CARGO_HOME", std::env::var_os("CARGO_HOME").unwrap_or_else(|| real_home().join(".cargo").into()))
+        .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
+        .env("NO_COLOR", "1")
+        .env("RUST_LOG", "info")
+        .env_remove("WAYBILL_CYCLONEDX_VERSION")
+        .env_remove("WAYBILL_OFFLINE");
+    if let Some(g) = &go {
+        g.apply(&mut cmd);
+    }
+    for (k, v) in c.env {
+        cmd.env(k, v);
+    }
+    if c.net == Net::Offline {
+        cmd.arg("--offline");
+    }
+    cmd.args(["sbom", "scan", "--no-deep-hash", "--no-deps-dev", "--no-clearly-defined", "--path"]).arg(&root);
+    cmd.args(["--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"]);
+    for (fmt, file) in [("cyclonedx-json", "o.cdx.json"), ("spdx-2.3-json", "o.spdx.json"), ("spdx-3-json", "o.spdx3.json")] {
+        cmd.arg("--output").arg(format!("{fmt}={}", out.path().join(file).display()));
+    }
+    extra(&mut cmd);
+    let o = cmd.output().unwrap();
+    let after = listing(&top);
+    let stderr = String::from_utf8_lossy(&o.stderr).into_owned();
+    let classifier = stderr.lines().find(|l| l.contains("go-mod-why classification:")).map(|l| {
+        let l = &l[l.find("go-mod-why classification:").unwrap()..];
+        l.split_whitespace().filter(|w| !w.starts_with("elapsed_ms=")).collect::<Vec<_>>().join(" ")
+    });
+    let mut docs: Vec<(String, Value)> = std::fs::read_dir(out.path())
+        .unwrap()
+        .map(|e| {
+            let p = e.unwrap().path();
+            (p.file_name().unwrap().to_string_lossy().into_owned(), serde_json::from_slice(&std::fs::read(&p).unwrap()).unwrap())
+        })
+        .collect();
+    docs.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut mask_paths: Vec<(&Path, &'static str)> = vec![(&top, "<top>"), (home.path(), "<home>")];
+    if let Some(g) = &go {
+        mask_paths.push((g._dir.path(), "<goenv>"));
+    }
+    let run = Run {
+        docs,
+        changes: changes(&before, &after),
+        classifier,
+        status: o.status.code().unwrap_or(-1),
+        stderr,
+        masks: masks(&mask_paths),
+    };
+    // Go leaves module-cache directories read-only; make the temp tree removable.
+    let _ = Command::new("chmod").args(["-R", "u+w"]).arg(dir.path()).status();
+    Some(run)
+}
+
+// ---------------------------------------------------------------------
+// Baselines
+// ---------------------------------------------------------------------
+
+fn baselines_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/read_only_scan")
+}
+
+fn updating() -> bool {
+    std::env::var_os("WAYBILL_UPDATE_READ_ONLY_SCAN").is_some()
+}
+
+/// The saved baseline is `want`, this run's text is `actual`
+/// (`assert_eq!`'s left and right).
+fn check(name: &str, actual: &str) {
+    let path = baselines_dir().join(name);
+    if updating() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, actual).unwrap();
+        return;
+    }
+    let want = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    assert_eq!(want, actual, "{name} differs from the saved baseline (left: baseline, right: this run)");
+}
+
+fn masks(paths: &[(&Path, &'static str)]) -> Vec<(String, &'static str)> {
+    let mut out = Vec::new();
+    for (p, n) in paths {
+        out.push((p.to_str().unwrap().to_string(), *n));
+        if let Ok(c) = std::fs::canonicalize(p) {
+            out.push((c.to_str().unwrap().to_string(), *n));
+        }
+    }
+    out.sort_by_key(|m| std::cmp::Reverse(m.0.len()));
+    out
+}
+
+fn masked(masks: &[(String, &'static str)], text: &str) -> String {
+    let mut s = text.to_string();
+    for (path, name) in masks {
+        s = s.replace(path.as_str(), name);
+    }
+    s
+}
+
+/// Each case's three documents and its classifier summary line.
+#[test]
+fn baselines() {
+    for c in CASES {
+        let Some(run) = run_case(c.name) else { continue };
+        assert_eq!(run.status, 0, "{}: {}", c.name, run.stderr);
+        for (file, doc) in &run.docs {
+            let v = mask_nondeterministic(doc);
+            check(&format!("{}/{file}", c.name), &masked(&run.masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n")));
+        }
+        check(&format!("{}/classifier.txt", c.name), &(run.classifier.clone().unwrap_or_else(|| "(none)".into()) + "\n"));
+        println!("{}: changes {:?}", c.name, run.changes);
+    }
+}
+
+// ---------------------------------------------------------------------
+// User Story 1: a Go scan leaves the tree unchanged
+// ---------------------------------------------------------------------
+
+#[test]
+fn us1_go_scans_leave_the_tree_unchanged() {
+    for name in ["go-workspace-online", "go-workspace-offline", "go-module-offline", "go-module-online", "go-above-root-offline", "go-gowork-off-offline"] {
+        let Some(run) = run_case(name) else { return };
+        assert_eq!(run.status, 0, "{name}: {}", run.stderr);
+        assert!(run.changes.is_empty(), "{name}: the scan changed {:?}", run.changes);
+    }
+}
+
+// ---------------------------------------------------------------------
+// User Story 2: a stale Cargo.lock is not rewritten
+// ---------------------------------------------------------------------
+
+fn props<'a>(c: &'a Value) -> BTreeMap<&'a str, &'a str> {
+    c["properties"].as_array().into_iter().flatten().filter_map(|p| Some((p["name"].as_str()?, p["value"].as_str()?))).collect()
+}
+
+#[test]
+fn us2_a_stale_cargo_lock_is_not_rewritten() {
+    let Some(run) = run_case("cargo-stale") else { return };
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    assert!(run.changes.is_empty(), "the scan changed {:?}", run.changes);
+    let opt = run.cdx()["components"].as_array().unwrap().iter().find(|c| c["name"] == "waybill-fixture-opt").unwrap_or_else(|| panic!("no optional component"));
+    assert_eq!(props(opt).get("waybill:cargo-activation-evidence").copied(), Some("absent-lockfile-stale"));
+}

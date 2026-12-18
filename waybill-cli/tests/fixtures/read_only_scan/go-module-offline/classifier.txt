@@ -1,0 +1,1 @@
+go-mod-why classification: analyzed=1 prod=1 test=0 not_needed=0 unresolved=0 unknown_marked=0 workspace_modules=0 skipped=none preflight_invocations=1
