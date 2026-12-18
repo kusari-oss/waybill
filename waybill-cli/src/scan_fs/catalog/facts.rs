@@ -61,6 +61,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "file-tier-walker-stats",
     "git-submodule-coverage",
     "git-submodule-dirs",
+    "git-submodule-tracked",
     "therock-submodule-paths",
     "go-binary-linked-crypto",
     "go-crypto-coverage",
@@ -71,6 +72,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "helm-extraction-mode",
     "installed-lib-records",
     "licence-files",
+    "licence-files-root",
     "maven-scan-target-coord",
     "nix-closure-read",
     "opkg-scan-ambiguity",
@@ -173,6 +175,9 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC,
     &crate::scan_fs::root_writes::SCAN_ROOT_WRITES_DOC,
     &crate::scan_fs::package_db::cargo::configured::CONFIGURATIONS_DOC,
+    &crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC,
+    &crate::scan_fs::package_db::licence_files::ROOT_LICENCES_DOC,
+    &crate::scan_fs::package_db::git_submodule::TRACKED_DOC,
     &crate::supplement::READER_ROOT_ANCHORS_DOC,
     &crate::scan_fs::package_db::cargo::DIVERGENCES_DOC,
     &crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC,
@@ -316,6 +321,12 @@ impl DocumentFacts {
 
     /// Removes the fact and returns its value. `None` when absent, and once
     /// the set has been cloned, as [`DocumentFacts::get_mut`].
+    /// Spec 1977: leaves a fact out of this set, whether or not its value
+    /// is shared with a clone (unlike [`DocumentFacts::remove`]).
+    pub(crate) fn drop_fact<T: Send + Sync + 'static>(&mut self, decl: &DocumentFact<T>) {
+        self.entries.remove(decl.id);
+    }
+
     pub(crate) fn remove<T: Send + Sync + 'static>(&mut self, decl: &DocumentFact<T>) -> Option<T> {
         Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?;
         let entry = self.entries.remove(decl.id)?;
@@ -747,6 +758,8 @@ mod tests {
             crate::scan_fs::package_db::nix::closure::READ.id,
             crate::scan_fs::package_db::therock::SUBMODULE_PATHS.id,
             crate::scan_fs::package_db::licence_files::FILES.id,
+            crate::scan_fs::package_db::licence_files::ROOT_FILES.id,
+            crate::scan_fs::package_db::git_submodule::TRACKED.id,
             crate::scan_fs::package_db::brew::LICENCE_COUNTS.id,
         ];
         for id in ids {

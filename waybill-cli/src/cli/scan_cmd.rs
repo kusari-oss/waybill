@@ -4495,6 +4495,8 @@ pub async fn execute(
         no_root_purl: args.no_root_purl,
         root_purl: args.root_purl.clone(),
         root_cpe: args.root_cpe.clone(),
+        repo: args.repo.clone(),
+        git_ref: args.git_ref.clone(),
     };
     let mut state = super::pre_join_passes::PreJoinState {
         components,
@@ -4670,6 +4672,8 @@ pub async fn execute(
             no_root_purl: args.no_root_purl,
             root_purl: args.root_purl.clone(),
             root_cpe: args.root_cpe.clone(),
+            repo: args.repo.clone(),
+            git_ref: args.git_ref.clone(),
         },
         target_name,
         scan_target_kind,
@@ -6597,6 +6601,9 @@ pub(super) fn apply_root_cpes(
         target_name,
         "0.0.0",
         scan_target_kind,
+        // Runs before `pass:repository-subject`: a repository subject is
+        // synthesized as the placeholder is, and takes no CPE either.
+        None,
     );
     match selection.subject {
         ResolvedRootSubject::OperatorOverride => Ok(cpes),
@@ -6776,6 +6783,7 @@ pub(super) fn warn_if_root_heuristic_outranked(
         target_name,
         "0.0.0",
         scan_target_kind,
+        None,
     );
     if let Some(h) = selection.heuristic {
         if !selection.losers.is_empty() {
@@ -6809,6 +6817,7 @@ pub(super) fn warn_if_root_heuristic_outranked(
                 crate::generate::root_selector::ResolvedRootSubject::OperatorOverride => {
                     String::new()
                 }
+                crate::generate::root_selector::ResolvedRootSubject::Repository(r) => r.purl.as_str().to_string(),
             };
             tracing::warn!(
                 selected = %selected_str,

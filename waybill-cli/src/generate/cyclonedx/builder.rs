@@ -779,6 +779,7 @@ impl CycloneDxBuilder {
                 target_name,
                 target_kind: self.config.scan_target_kind,
                 root_anchors: &root_anchors,
+                repository: crate::scan_fs::repository::subject_of(&self.document_facts),
             },
             &m1273_unread,
             self.project_discovery_dropped.as_ref(),
@@ -1881,20 +1882,7 @@ impl CycloneDxBuilder {
                 .get(crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY)
                 .and_then(|v| v.as_object())
             {
-                for l in &mut final_licenses {
-                    let Some(lic) = l.get_mut("license").and_then(|v| v.as_object_mut()) else { continue };
-                    if lic.get("acknowledgement").and_then(|v| v.as_str()) != Some("declared") {
-                        continue;
-                    }
-                    let key = lic.get("id").or_else(|| lic.get("name")).and_then(|v| v.as_str()).map(str::to_string);
-                    let Some(source) = key.and_then(|k| sources.get(&k)) else { continue };
-                    if let Some(text) = source.get("text").and_then(|v| v.as_str()) {
-                        lic.insert("text".into(), json!({ "content": text, "contentType": "text/plain" }));
-                    }
-                    if let Some(path) = source.get("path").and_then(|v| v.as_str()) {
-                        lic.insert("url".into(), json!(crate::generate::bsi::iri_path(path)));
-                    }
-                }
+                super::licenses::apply_licence_sources(&mut final_licenses, sources);
             }
             if !final_licenses.is_empty() {
                 entry["licenses"] = json!(final_licenses);

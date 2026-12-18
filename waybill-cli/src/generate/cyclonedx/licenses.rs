@@ -348,6 +348,31 @@ fn license_entry_for_token(token: &str, acknowledgement: &str, version: CycloneD
     }
 }
 
+/// Spec 1713 (FR-005, FR-007): a declared licence read from a licence file
+/// carries that file as its native `url`, and a text licence its text.
+/// `sources` maps each expression to `{path, text?}`. The `expression` form
+/// has no `url`. Shared by components and (spec 1977) the repository
+/// subject.
+pub(super) fn apply_licence_sources(
+    licenses: &mut [serde_json::Value],
+    sources: &serde_json::Map<String, serde_json::Value>,
+) {
+    for l in licenses {
+        let Some(lic) = l.get_mut("license").and_then(|v| v.as_object_mut()) else { continue };
+        if lic.get("acknowledgement").and_then(|v| v.as_str()) != Some("declared") {
+            continue;
+        }
+        let key = lic.get("id").or_else(|| lic.get("name")).and_then(|v| v.as_str()).map(str::to_string);
+        let Some(source) = key.and_then(|k| sources.get(&k)) else { continue };
+        if let Some(text) = source.get("text").and_then(|v| v.as_str()) {
+            lic.insert("text".into(), serde_json::json!({ "content": text, "contentType": "text/plain" }));
+        }
+        if let Some(path) = source.get("path").and_then(|v| v.as_str()) {
+            lic.insert("url".into(), serde_json::json!(crate::generate::bsi::iri_path(path)));
+        }
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
@@ -637,3 +662,4 @@ mod tests {
         }
     }
 }
+

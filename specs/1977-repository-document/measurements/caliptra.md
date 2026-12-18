@@ -33,7 +33,9 @@ The scan directory was named `src`, so the subject is `pkg:generic/src@0.0.0`. C
 
 ## #2015: files inside the submodules
 
-- **Binaries:** 38 `unowned-binary` components (40 files; two components hold a file found in both submodules). Every one of the 40 files is listed by its submodule's pinned tree (`git ls-tree -r --name-only HEAD` in each submodule, 5,158 paths in all).
+- **Binaries:** 38 `unowned-binary` orphans:
+  - 37 file components (38 files; the test bench `src/ecc/tb/ecdsa_secp384r1.exe` is in both submodules), every file listed by its submodule's pinned tree (`git ls-tree -r --name-only HEAD` in each submodule, 5,158 paths in all);
+  - `pkg:generic/libc.so.6`, the stand-in for a library the test bench links and the tree does not ship. No submodule lists it.
 - **Archive:** `Caliptra_TestPlan.xlsx`, one `unowned-archive` component holding both submodules' copies, also listed by the pinned trees.
 - **Scripts:** the document has 22 `file`-type components: 21 file-tier scripts plus the spreadsheet. 11 of the scripts are under the submodules (8 `uvm_tb/{vcs,ius}_run_{32,64}` and 3 under `test_suites/infinite_loop/`). No dependency edge points at any file-tier component, and none carries an orphan reason; graph completeness does not count them.
 - **The submodule components:** both are `pkg:github/chipsalliance/caliptra-rtl@<pin>`, with no children. SPDX 2.3 gives both `downloadLocation: NOASSERTION`.

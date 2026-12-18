@@ -1206,6 +1206,11 @@ fn emit_groups(
     manifest.shared_dep_count = aggregate_shared;
 
     // Per-group emission.
+    let split_facts = {
+        let mut f = base_artifacts.document_facts.clone();
+        f.drop_fact(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC);
+        f
+    };
     for group in groups.iter() {
         // Spec 1961: an asset goes with what provides it, into each document
         // holding one of its providers; one with no provider in the scan
@@ -1225,6 +1230,9 @@ fn emit_groups(
             &group.relationships,
         );
         sub_artifacts.crypto_assets = &group_crypto;
+        // Spec 1977: each split document has its own subject; the
+        // repository subject (and C339) is the whole document's.
+        sub_artifacts.document_facts = &split_facts;
 
         // Issue #914 (m912) T019-T021 — say which resolve this document is.
         //

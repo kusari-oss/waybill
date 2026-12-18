@@ -97,13 +97,13 @@
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "app@0.0.0"
+        "app@4e6cbc67a6096a97bf4572986bb52e643f6a8e19"
       ]
     },
     {
       "aggregate": "complete",
       "dependencies": [
-        "app@0.0.0"
+        "app@4e6cbc67a6096a97bf4572986bb52e643f6a8e19"
       ]
     }
   ],
@@ -113,7 +113,7 @@
         "pkg:github/waybill-fixture/vendored@v2.3.4",
         "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa"
       ],
-      "ref": "app@0.0.0"
+      "ref": "app@4e6cbc67a6096a97bf4572986bb52e643f6a8e19"
     },
     {
       "dependsOn": [],
@@ -131,11 +131,11 @@
       }
     ],
     "component": {
-      "bom-ref": "app@0.0.0",
+      "bom-ref": "app@4e6cbc67a6096a97bf4572986bb52e643f6a8e19",
       "name": "app",
-      "purl": "pkg:generic/app@0.0.0",
+      "purl": "pkg:generic/app@4e6cbc67a6096a97bf4572986bb52e643f6a8e19",
       "type": "application",
-      "version": "0.0.0"
+      "version": "4e6cbc67a6096a97bf4572986bb52e643f6a8e19"
     },
     "licenses": [
       {
@@ -201,6 +201,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"4e6cbc67a6096a97bf4572986bb52e643f6a8e19\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

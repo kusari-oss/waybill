@@ -41,6 +41,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
@@ -76,7 +82,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/tree@0.0.0",
+          "referenceLocator": "pkg:generic/tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7",
           "referenceType": "purl"
         }
       ],
@@ -84,8 +90,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "tree",
-      "supplier": "Organization: waybill contributors",
-      "versionInfo": "0.0.0"
+      "versionInfo": "a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7"
     }
   ],
   "relationships": [

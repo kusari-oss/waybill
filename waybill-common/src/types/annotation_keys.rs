@@ -133,6 +133,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:gradle-subproject-tier", Component),
     ("waybill:haskell-version-unresolved-reason", Component),
     ("waybill:helm-lock-authoritative", Component),
+    ("waybill:host-cache-facts", Component),
     ("waybill:identity-source", Component),
     ("waybill:image-name", Component),
     ("waybill:image-presence", Component),

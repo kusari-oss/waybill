@@ -17,6 +17,10 @@ pub fn git(home: &Path, dir: &Path, args: &[&str]) -> String {
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "waybill-fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        // Spec 1977: a fixed date makes a repository's commit, and so a
+        // repository subject's version, the same on every run.
+        .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z")
+        .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
         .args(["-c", "protocol.file.allow=always", "-c", "init.defaultBranch=main"])
         .args(args)
         .output()

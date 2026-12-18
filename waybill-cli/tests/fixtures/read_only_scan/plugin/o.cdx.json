@@ -5,14 +5,14 @@
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "tree@0.0.0"
+        "tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7"
       ]
     }
   ],
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "tree@0.0.0"
+      "ref": "tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7"
     }
   ],
   "metadata": {
@@ -22,11 +22,11 @@
       }
     ],
     "component": {
-      "bom-ref": "tree@0.0.0",
+      "bom-ref": "tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7",
       "name": "tree",
-      "purl": "pkg:generic/tree@0.0.0",
+      "purl": "pkg:generic/tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7",
       "type": "application",
-      "version": "0.0.0"
+      "version": "a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7"
     },
     "licenses": [
       {
@@ -75,6 +75,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

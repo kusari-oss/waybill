@@ -331,7 +331,11 @@ fn s1722_reader_and_supplement_anchors_both_reach_the_root() {
     fx.add_submodule("app", "dep", "third_party/waybill-fixture-dep");
     let app = fx.path("app");
     fx.git(&app, &["config", "-f", ".gitmodules", "submodule.third_party/waybill-fixture-dep.url", "https://github.com/waybill-org/waybill-fixture-dep.git"]);
-    fx.git(&app, &["commit", "-q", "-am", "url"]);
+    // Spec 1977: folded into the commit that added the submodule, so no
+    // commit in the history records the submodule's temporary path. The
+    // app's `HEAD` is then the same on every run, and so is the repository
+    // subject this scan names from it (`pkg:generic/app@<HEAD>`).
+    fx.git(&app, &["commit", "-q", "-a", "--amend", "--no-edit"]);
     let supplement = fx.home().join("waybill-fixture-supplement.cdx.json");
     std::fs::write(
         &supplement,

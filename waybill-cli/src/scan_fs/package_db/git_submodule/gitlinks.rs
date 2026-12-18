@@ -1,27 +1,19 @@
 //! Read gitlinks with a hardened `git ls-tree` (spec 1530, research R1,
 //! R2, R15).
 //!
-//! The repository is untrusted. `git ls-files`, `git status` and
-//! `git describe --dirty` load the index, and research R1 measured each
-//! running a program the repository names in `core.fsmonitor`. This module
-//! runs only `ls-tree`, `rev-parse` and `config --get`, all measured not
-//! to, and still disables `core.fsmonitor` and hooks on every invocation,
-//! so that a future change to the argument list cannot reopen the hole
-//! quietly.
+//! The repository is untrusted: every call goes through
+//! [`crate::scan_fs::repository::git`], which refuses any command that loads
+//! the index (spec 1530 research R1, spec 1977 research R1). This module
+//! runs only `ls-tree`, `rev-parse` and `config --get`.
 //!
 //! Nothing read from `.gitmodules` is ever passed to `git`: every argument
 //! is either a constant or the repository's own path.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use crate::scan_fs::package_db::nix::eval::invoke::run_bounded_program;
-use crate::scan_fs::package_db::nix::eval::reason::DegradationReason;
-
-/// Budget per `git` call. Research R4 measured `ls-tree -r` at a 0.314 s
-/// median on a 227,970-entry tree.
-pub(crate) const GIT_BUDGET: Duration = Duration::from_secs(30);
+pub(crate) use crate::scan_fs::repository::git::{GitError, GIT_BUDGET};
+use crate::scan_fs::repository::git::run_git;
 
 /// One tree entry of mode `160000`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,67 +21,6 @@ pub(crate) struct Gitlink {
     /// Relative to the repository's top level.
     pub(crate) path: PathBuf,
     pub(crate) commit: String,
-}
-
-/// Why `git` produced nothing usable for a repository.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum GitError {
-    /// `git` is absent, could not run, or ran past its budget.
-    Unavailable(String),
-    /// git refused the repository: "detected dubious ownership"
-    /// (`safe.directory`, research R2). Never overridden here.
-    Refused,
-    /// Any other failure, with git's first stderr line.
-    Failed(String),
-}
-
-#[cfg(unix)]
-const EMPTY_HOOKS: &str = "core.hooksPath=/dev/null";
-#[cfg(not(unix))]
-const EMPTY_HOOKS: &str = "core.hooksPath=NUL";
-
-/// The hardening every invocation carries (research R1).
-fn base_args(repo: &Path) -> Vec<OsString> {
-    vec![
-        OsString::from("-C"),
-        repo.as_os_str().to_os_string(),
-        OsString::from("-c"),
-        OsString::from("core.fsmonitor=false"),
-        OsString::from("-c"),
-        OsString::from(EMPTY_HOOKS),
-        OsString::from("--no-pager"),
-    ]
-}
-
-const ENVS: &[(&str, &str)] = &[("GIT_TERMINAL_PROMPT", "0"), ("GIT_OPTIONAL_LOCKS", "0")];
-
-/// Commands that load the index, and so run `core.fsmonitor` (research R1).
-/// Checked at the point of use, not only in a test.
-const INDEX_READING: &[&str] = &["ls-files", "status", "diff", "add", "commit", "checkout", "describe"];
-
-fn run_git(repo: &Path, args: &[&str], budget: Duration) -> Result<Vec<u8>, GitError> {
-    debug_assert!(
-        !args.iter().any(|a| INDEX_READING.contains(a)),
-        "git-submodule must not run an index-reading command (research R1): {args:?}"
-    );
-    if args.iter().any(|a| INDEX_READING.contains(a)) {
-        return Err(GitError::Failed("refused to run an index-reading git command".into()));
-    }
-    let mut argv = base_args(repo);
-    argv.extend(args.iter().map(OsString::from));
-    let out = run_bounded_program("git", &argv.iter().map(|a| a.as_os_str()).collect::<Vec<&OsStr>>(), ENVS, budget)
-        .map_err(|e| match e {
-            DegradationReason::ToolAbsent => GitError::Unavailable("git not found".into()),
-            other => GitError::Unavailable(format!("{other:?}")),
-        })?;
-    if out.status_success {
-        return Ok(out.stdout);
-    }
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    if stderr.contains("detected dubious ownership") {
-        return Err(GitError::Refused);
-    }
-    Err(GitError::Failed(stderr.lines().next().unwrap_or("").trim().to_string()))
 }
 
 /// Every gitlink in the repository's `HEAD` tree. An empty repository (no
@@ -148,6 +79,14 @@ pub(crate) fn toplevel(dir: &Path) -> Result<Option<PathBuf>, GitError> {
     }
 }
 
+/// Spec 1977 (#2015): every path the tree of `commit` lists, in the
+/// repository `repo` (a submodule's checkout), relative to it. `None` when
+/// git cannot list it (the pinned commit's objects are not there).
+pub(crate) fn list_tree(repo: &Path, commit: &str) -> Option<Vec<PathBuf>> {
+    let out = run_git(repo, &["ls-tree", "-r", "-z", "--name-only", "--full-tree", commit], GIT_BUDGET).ok()?;
+    Some(out.split(|b| *b == 0).filter(|p| !p.is_empty()).map(path_from_bytes).collect())
+}
+
 /// The commit a repository's working tree has checked out.
 pub(crate) fn head_commit(repo: &Path) -> Option<String> {
     run_git(repo, &["rev-parse", "HEAD"], GIT_BUDGET)
@@ -183,17 +122,5 @@ mod tests {
                 Gitlink { path: PathBuf::from("with space/x"), commit: "3333333333333333333333333333333333333333".into() },
             ]
         );
-    }
-
-    #[test]
-    fn s1530_index_reading_commands_are_refused_at_the_call_site() {
-        // Release builds return an error; debug builds also assert. Exercise
-        // the release path through the guard's own list.
-        for cmd in ["ls-files", "status", "describe"] {
-            assert!(INDEX_READING.contains(&cmd));
-        }
-        assert!(!INDEX_READING.contains(&"ls-tree"));
-        assert!(!INDEX_READING.contains(&"rev-parse"));
-        assert!(!INDEX_READING.contains(&"config"));
     }
 }

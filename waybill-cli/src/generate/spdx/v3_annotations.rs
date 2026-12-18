@@ -906,6 +906,7 @@ fn push_document_fields(
             scan.target_name,
             "0.0.0",
             scan.scan_target_kind,
+            crate::scan_fs::repository::subject_of(scan.document_facts),
         );
         if let Some(value) = selection.record() {
             push(out, "waybill:root-selection-heuristic", value);
@@ -1054,6 +1055,10 @@ fn push_document_fields(
     }
     // Spec 1976: C338, the operator's cargo build configurations.
     for row in scan.document_facts.rows(&crate::scan_fs::package_db::cargo::configured::CONFIGURATIONS_DOC) {
+        push(out, row.key, row.value);
+    }
+    // Spec 1977: C339, the repository checkout the subject was named from.
+    for row in scan.document_facts.rows(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC) {
         push(out, row.key, row.value);
     }
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).

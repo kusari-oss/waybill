@@ -29,7 +29,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:root-selection-heuristic\",\"value\":{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:root-selection-heuristic\",\"value\":{\"confidence\":0.9,\"heuristic\":\"repository-checkout\"}}"
     },
     {
       "annotationDate": "<masked>",
@@ -54,6 +54,12 @@
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"0\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"16b8dfa13265602e9a454f244afb55d52c572747\",\"state\":\"clean\"}}"
     },
     {
       "annotationDate": "<masked>",
@@ -100,7 +106,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/tree@0.0.0",
+          "referenceLocator": "pkg:generic/tree@16b8dfa13265602e9a454f244afb55d52c572747",
           "referenceType": "purl"
         }
       ],
@@ -108,8 +114,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "tree",
-      "supplier": "Organization: waybill contributors",
-      "versionInfo": "0.0.0"
+      "versionInfo": "16b8dfa13265602e9a454f244afb55d52c572747"
     },
     {
       "SPDXID": "SPDXRef-Package-LHYDYJRIIO7PAOS3",

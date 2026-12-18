@@ -35,6 +35,7 @@ use super::declared_license::{self, DeclaredLicense};
 mod source;
 pub(crate) mod sections;
 pub(crate) mod configured;
+pub(crate) mod git_checkout;
 pub(crate) use source::{from_crates_io, LockSource};
 
 // Milestone 664 US2 T037: shared-walker migration types.
@@ -519,6 +520,11 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
         use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
         match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set) {
             Ok(CargoReadOutput { mut entries, divergences }) => {
+                // Spec 1977 (#2023): a git crate's licence from the host's
+                // checkout cache, on directory scans only.
+                if ctx.scan_mode == crate::scan_fs::ScanMode::Path {
+                    git_checkout::apply(&mut entries);
+                }
                 // Spec 1976 (#2021): each operator configuration, applied
                 // with cargo's own resolution (research R1, R2).
                 let configurations = (!ctx.cargo.configurations.is_empty()).then(|| {

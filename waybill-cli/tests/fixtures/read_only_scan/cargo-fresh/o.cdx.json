@@ -176,13 +176,13 @@
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "tree@0.0.0"
+        "tree@88cc8dc9f0b46935ea8ed84bcba2032d625c4f64"
       ]
     },
     {
       "aggregate": "complete",
       "dependencies": [
-        "tree@0.0.0"
+        "tree@88cc8dc9f0b46935ea8ed84bcba2032d625c4f64"
       ]
     }
   ],
@@ -207,7 +207,7 @@
         "pkg:cargo/waybill-fixture-opt2@0.1.0",
         "pkg:cargo/waybill-fixture-opt@0.1.0"
       ],
-      "ref": "tree@0.0.0"
+      "ref": "tree@88cc8dc9f0b46935ea8ed84bcba2032d625c4f64"
     }
   ],
   "metadata": {
@@ -217,11 +217,11 @@
       }
     ],
     "component": {
-      "bom-ref": "tree@0.0.0",
+      "bom-ref": "tree@88cc8dc9f0b46935ea8ed84bcba2032d625c4f64",
       "name": "tree",
-      "purl": "pkg:generic/tree@0.0.0",
+      "purl": "pkg:generic/tree@88cc8dc9f0b46935ea8ed84bcba2032d625c4f64",
       "type": "application",
-      "version": "0.0.0"
+      "version": "88cc8dc9f0b46935ea8ed84bcba2032d625c4f64"
     },
     "licenses": [
       {
@@ -270,7 +270,7 @@
       },
       {
         "name": "waybill:root-selection-heuristic",
-        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}"
+        "value": "{\"confidence\":0.9,\"heuristic\":\"repository-checkout\"}"
       },
       {
         "name": "waybill:graph-completeness",
@@ -283,6 +283,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"88cc8dc9f0b46935ea8ed84bcba2032d625c4f64\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

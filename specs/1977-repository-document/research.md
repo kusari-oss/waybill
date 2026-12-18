@@ -7,10 +7,13 @@ Every number below comes from `measurements/`, with the script that produced it 
 **Measured** (`measurements/caliptra.md`, `caliptra_profile.py`):
 - **Size:** 810 components and 48 orphan reasons; graph completeness `partial`.
 - **Subject:** `pkg:generic/src@0.0.0` (heuristic `synthetic-placeholder`, 0.30). It has no licence, and SPDX 2.3's `downloadLocation` is `NOASSERTION`.
-- **#2015:** 38 `unowned-binary` components (40 files) and one `unowned-archive` (the spreadsheet). All 41 files are listed by the submodules' pinned trees. 11 file-tier scripts under the submodules are unreachable, with no reason.
+- **#2015:** 38 `unowned-binary` orphans, and one `unowned-archive` (the spreadsheet).
+  - **Binaries:** 37 are file components (38 files), every file listed by the submodules' pinned trees.
+  - **The 38th** is the stand-in `pkg:generic/libc.so.6` for a library the test bench links, which nothing in the tree is.
+  - **Scripts:** 11 file-tier scripts under the submodules are unreachable, with no reason.
 - **#2023:** 19 git crates, none licensed. Cargo's checkout cache on this host holds all 8 commits, and 10 of the crates declare a licence.
 
-The prompt's "37 components" was a miscount: the scan at `786364723` also has 38.
+The prompt's 37 binary components are the file components; the 38th orphan is the link stand-in (measured at implement, `measurements/after.md`).
 
 ## R1 — The clean check cannot load the index
 
@@ -150,9 +153,9 @@ A first version of the probe dropped every line beginning "copyright" and delete
   - Nested submodules: the innermost submodule's list wins.
 - **What is not contained:** package components (crates, Go modules) inside a submodule. They are projects with identities of their own, and spec 1973's owner index already treats the submodule as their owner for declared requirements.
 
-**Measured** (`caliptra.md`): the two pinned trees list 5,158 paths, including all 41 binary and archive files and the 11 scripts. Listing a 228k-entry tree took 0.31 s in spec 1530 (R4).
+**Measured** (`caliptra.md`): the two pinned trees list 5,158 paths, including all 38 binary files, the spreadsheet and the 11 scripts. Listing a 228k-entry tree took 0.31 s in spec 1530 (R4).
 
-**Effects:** the CycloneDX emitter nests by `parent_purl`, and SPDX writes `CONTAINS`/`contains`. Reachability follows containment (spec 1541, `add_containment_edges`), so the 38 binaries lose `unowned-binary`. Whether file-tier components nest is checked at implement on the CycloneDX builder and both SPDX writers.
+**Effects:** the CycloneDX emitter nests by `parent_purl`, and SPDX writes `CONTAINS`/`contains`. Reachability follows containment (spec 1541, `add_containment_edges`), so the 37 binary file components lose `unowned-binary`. Whether file-tier components nest is checked at implement on the CycloneDX builder and both SPDX writers.
 
 **Committed documents:** the corpus target with submodules (haskell-language-server) has none checked out, so its golden does not change. Test trees with checked-out submodules (`document_facts`, `cataloger_inputs`) change only if a binary, archive or file-tier component sits inside one (listed by the same task).
 

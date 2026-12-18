@@ -30,6 +30,9 @@ pub struct DocumentSubject<'a> {
     /// Spec 1722: what the root must depend on, the supplement's and the
     /// reader's (`supplement::root_anchors`).
     pub root_anchors: &'a [String],
+    /// Spec 1977: the repository subject, when `pass:repository-subject`
+    /// made one (`repository::subject_of`).
+    pub repository: Option<&'a crate::scan_fs::repository::RepositorySubject>,
 }
 
 /// The document's graph, prepared once.
@@ -93,6 +96,7 @@ pub fn for_document(
         subject.target_name,
         "0.0.0",
         subject.target_kind,
+        subject.repository,
     );
 
     let target_ref = target_ref_for(effective_components, &selection, subject);
@@ -193,6 +197,9 @@ fn target_ref_for(
             {
                 coord.purl()
             }
+            // Spec 1977: the repository subject's reference, as CycloneDX
+            // writes its `bom-ref` (`<name>@<version>`).
+            (ResolvedRootSubject::Repository(r), _) => format!("{}@{}", r.name, r.version),
             _ => format!("{name}@{version}"),
         },
     }

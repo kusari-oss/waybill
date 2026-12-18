@@ -59,6 +59,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"4e6cbc67a6096a97bf4572986bb52e643f6a8e19\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
@@ -100,7 +106,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/app@0.0.0",
+          "referenceLocator": "pkg:generic/app@4e6cbc67a6096a97bf4572986bb52e643f6a8e19",
           "referenceType": "purl"
         }
       ],
@@ -108,8 +114,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "app",
-      "supplier": "Organization: waybill contributors",
-      "versionInfo": "0.0.0"
+      "versionInfo": "4e6cbc67a6096a97bf4572986bb52e643f6a8e19"
     },
     {
       "SPDXID": "SPDXRef-Package-EUOHCCZN744RW5VF",

@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A repository scan's document names the repository, states its licence, and owns its submodules' files (#2053, #2050, #2015, #2016; #2023 in part; #2051 documented).** Measured on chipsalliance/caliptra-sw at `8a529ebc`:
+  - **Subject:** it was `pkg:generic/<directory>@0.0.0` with no licence. A clean checkout's subject is now `pkg:github/chipsalliance/caliptra-sw@8a529ebc…`, with SPDX `downloadLocation` `git+https://github.com/chipsalliance/caliptra-sw.git@8a529ebc…`, and its root `LICENSE` is its declared `Apache-2.0`.
+  - **Dirty trees:** a checkout that differs from its commit keeps the placeholder, and the new `waybill:source-checkout` (C339) says how it differs.
+  - **No index:** "clean" is read without loading git's index. `git status` would run a filter program the scanned repository's configuration names; measured, `-c` hardening does not stop it.
+  - **Licence identification:** a licence file whose whole text is Apache-2.0, MIT, BSD-2/3-Clause, ISC or MPL-2.0 is now identified (an exact match of the normalised body), for installed trees too.
+  - **Submodule files:** the 37 binaries and 11 scripts under the two submodules are contained in them, so they are no longer orphans; files a submodule's pinned commit does not list are not attributed.
+  - **Office files:** `.xlsx`, `.docx`, `.pptx` and OpenDocument files are no longer archives the scan "could not open", and the completeness they lowered is restored. NuGet packages and EPUB books are unchanged.
+  - **Git crates:** 10 of 19 git-sourced crates carry the licence their own manifest declares, read from cargo's checkout cache on the scanning host (only a checkout at the pinned commit) and marked `waybill:host-cache-facts` (C340).
+  - **Not done:** descriptions and repository links from #2023 (components have no description field, and the measured forks name their upstream). Non-dot CI directories (#2051) are documented with `--exclude-path` rather than guessed from their names.
+  - **Speed:** every bounded subprocess call (git, nix) now waits 1 ms, doubling up to 50 ms, between checks, so a short git call no longer costs a whole 50 ms.
+
 - **A crate's document holds what its artifact links (#2020, #2052, #2021).** Measured on chipsalliance/caliptra-sw, a RISC-V ROM's `--split` document listed 318 crates besides the ROM, all but 3 required; cargo links 28 of them into the image.
   - **Edges are typed by the manifest section that declares them.** A member's `[dev-dependencies]` and `[build-dependencies]` edges are dev and build edges in SPDX, even when another member uses the same crate normally. Build-only edges below members and proc-macro crates are read from `cargo metadata` where it runs, and from in-tree manifests.
   - **Each document derives cargo scopes from its own subject.** A crate's `--split` document scopes what only its dev edges reach as development, what only build edges or proc-macros reach as build (C62 `proc-macro`), and the rest runtime. The whole document derives them from every member. That also fixes two reader defects: dev dependencies leaking into the runtime set through a member's lockfile entry, and crates under-reported as development when the reader's closure could not follow a name.

@@ -69,10 +69,23 @@ pub(crate) fn run_bounded_program<S: AsRef<std::ffi::OsStr>>(
     envs: &[(&str, &str)],
     budget: Duration,
 ) -> Result<BoundedBytes, DegradationReason> {
+    run_bounded_program_with_stdin(program, args, envs, budget, Stdio::null())
+}
+
+/// [`run_bounded_program`] with a caller-chosen stdin, for a program that
+/// reads its input from it (spec 1977: `git hash-object --stdin-paths` and
+/// `git check-ignore --stdin`, given a file).
+pub(crate) fn run_bounded_program_with_stdin<S: AsRef<std::ffi::OsStr>>(
+    program: &str,
+    args: &[S],
+    envs: &[(&str, &str)],
+    budget: Duration,
+    stdin: Stdio,
+) -> Result<BoundedBytes, DegradationReason> {
     let mut command = Command::new(program);
     command
         .args(args)
-        .stdin(Stdio::null())
+        .stdin(stdin)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     for (k, v) in envs {
@@ -96,6 +109,10 @@ pub(crate) fn run_bounded_program<S: AsRef<std::ffi::OsStr>>(
     let err_thread = drain(child.stderr.take());
 
     let deadline = Instant::now() + budget;
+    // Spec 1977: the wait between checks grows from 1 ms to `POLL`, so a
+    // program that exits at once (most `git` calls) costs about its own
+    // run time, not a whole `POLL`; a long run is checked as before.
+    let mut wait = Duration::from_millis(1);
     let status = loop {
         match child.try_wait() {
             Ok(Some(s)) => break s,
@@ -107,7 +124,8 @@ pub(crate) fn run_bounded_program<S: AsRef<std::ffi::OsStr>>(
                         budget_secs: budget.as_secs(),
                     });
                 }
-                std::thread::sleep(POLL);
+                std::thread::sleep(wait);
+                wait = (wait * 2).min(POLL);
             }
             Err(e) => {
                 let _ = child.kill();

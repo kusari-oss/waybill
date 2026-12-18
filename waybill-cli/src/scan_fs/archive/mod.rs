@@ -7,6 +7,7 @@
 //! `waybill:archives-not-opened`. See `specs/1683-nested-archives/`.
 
 pub(crate) mod detect;
+pub(crate) mod documents;
 pub(crate) mod extract;
 pub(crate) mod merge;
 

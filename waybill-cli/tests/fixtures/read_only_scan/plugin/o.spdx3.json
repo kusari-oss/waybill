@@ -37,7 +37,7 @@
       "dataLicense": "https://spdx.org/licenses/CC0-1.0",
       "name": "Waybill source scan (identity unavailable)",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-5YJBT3WKVJ7A3U64"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-LE7OUGSLU67GT6AJ"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "SpdxDocument"
@@ -47,15 +47,23 @@
       "externalIdentifier": [
         {
           "externalIdentifierType": "packageUrl",
-          "identifier": "pkg:generic/tree@0.0.0",
+          "identifier": "pkg:generic/tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7",
           "type": "ExternalIdentifier"
         }
       ],
       "name": "tree",
-      "software_packageUrl": "pkg:generic/tree@0.0.0",
-      "software_packageVersion": "0.0.0",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-5YJBT3WKVJ7A3U64",
+      "software_packageUrl": "pkg:generic/tree@a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7",
+      "software_packageVersion": "a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-LE7OUGSLU67GT6AJ",
       "type": "software_Package"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"a1a721a0d8c74d7b24f50a1c37c6f58b140b00d7\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
     },
     {
       "annotationType": "other",

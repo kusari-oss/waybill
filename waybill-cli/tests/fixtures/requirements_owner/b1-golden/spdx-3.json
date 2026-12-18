@@ -37,7 +37,7 @@
       "dataLicense": "https://spdx.org/licenses/CC0-1.0",
       "name": "Waybill source scan (identity unavailable)",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-5YJBT3WKVJ7A3U64"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-PRZSDZWDHIFK3XRZ"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "SpdxDocument"
@@ -46,7 +46,7 @@
       "creationInfo": "<masked>",
       "name": "Waybill source scan (identity unavailable)",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-5YJBT3WKVJ7A3U64"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-PRZSDZWDHIFK3XRZ"
       ],
       "software_sbomType": [
         "design",
@@ -60,14 +60,14 @@
       "externalIdentifier": [
         {
           "externalIdentifierType": "packageUrl",
-          "identifier": "pkg:generic/tree@0.0.0",
+          "identifier": "pkg:generic/tree@16b8dfa13265602e9a454f244afb55d52c572747",
           "type": "ExternalIdentifier"
         }
       ],
       "name": "tree",
-      "software_packageUrl": "pkg:generic/tree@0.0.0",
-      "software_packageVersion": "0.0.0",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-5YJBT3WKVJ7A3U64",
+      "software_packageUrl": "pkg:generic/tree@16b8dfa13265602e9a454f244afb55d52c572747",
+      "software_packageVersion": "16b8dfa13265602e9a454f244afb55d52c572747",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-PRZSDZWDHIFK3XRZ",
       "type": "software_Package"
     },
     {
@@ -209,18 +209,6 @@
       "type": "Organization"
     },
     {
-      "completeness": "complete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-5YJBT3WKVJ7A3U64",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-DETHNG3QECUU7J3I",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LHYDYJRIIO7PAOS3",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Y7SEZTQW65KFXPKD"
-      ],
-      "type": "Relationship"
-    },
-    {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XVOBPCBR7MLZSZYH",
@@ -239,6 +227,18 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-QINDMWPJ2E4KR75I",
       "to": [
         "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "complete",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-PRZSDZWDHIFK3XRZ",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-RPTLEFHHAVHQTA43",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LHYDYJRIIO7PAOS3",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Y7SEZTQW65KFXPKD"
       ],
       "type": "Relationship"
     },
@@ -298,6 +298,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-37FS4SCMS2WXVH4S",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Y7SEZTQW65KFXPKD",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"16b8dfa13265602e9a454f244afb55d52c572747\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {
@@ -368,7 +376,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-CGDLV7BL6ALC57M7",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:root-selection-heuristic\",\"value\":{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:root-selection-heuristic\",\"value\":{\"confidence\":0.9,\"heuristic\":\"repository-checkout\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

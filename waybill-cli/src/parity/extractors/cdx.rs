@@ -1226,6 +1226,8 @@ cdx_anno!(c326_cdx, "waybill:imported-documents", document);
 // Spec 1975 (#2035): what a recorded writer changed under the scan root.
 cdx_anno!(c337_cdx, "waybill:scan-root-writes", document);
 cdx_anno!(c338_cdx, "waybill:cargo-build-configurations", document);
+cdx_anno!(c339_cdx, "waybill:source-checkout", document);
+cdx_anno!(c340_cdx, "waybill:host-cache-facts", component);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
 cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);

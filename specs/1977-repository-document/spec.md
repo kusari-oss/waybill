@@ -35,11 +35,10 @@ Decided by default, not asked:
 
 ### Session 2026-12-18 (plan)
 
-Measurement at plan changed four statements; each is marked where it now reads differently.
+Measurement at plan changed three statements; each is marked where it now reads differently.
 - **FR-001, FR-006, Assumptions (the clean check):** it cannot use `git status`. Hardened as spec 1530 hardens git, `git status` and `git diff-index` still run a filter program named in the scanned repository's configuration (research R1). The check is index-free.
 - **FR-002, Assumptions (forges):** the subject is named by the forge rule submodule components already use, not GitHub only.
 - **FR-011, SC-005 (#2023):** licence only, from 10 of the 19 crates. Descriptions have no field to go in, and the forks' manifests name their upstream repositories (research R6).
-- **SC-003:** the prompt's "37 components" was a miscount; the document has 38 (40 files), the same at `786364723` and `54bee123b`.
 
 ## Context
 
@@ -66,7 +65,7 @@ Measurement at plan changed four statements; each is marked where it now reads d
 - **Same-named forks:** `korran/ufmt` and upstream `ufmt` are both cached as `ufmt-<hash>`.
 
 **#2015, files inside git submodules.**
-- **Binaries:** 40 ELF files under `hw/1.0/rtl` and `hw/latest/rtl` are `unowned-binary` orphans: 38 components, two of which hold a file found in both submodules. They are test firmware under `src/integration/test_suites/` and a test bench under `src/ecc/tb/`.
+- **Binaries:** 38 ELF files under `hw/1.0/rtl` and `hw/latest/rtl` are `unowned-binary` orphans: 37 components, one of which holds the test bench found in both submodules. They are test firmware under `src/integration/test_suites/` and that test bench under `src/ecc/tb/`. A 38th `unowned-binary` orphan is `pkg:generic/libc.so.6`, the stand-in for a library the test bench links that the tree does not ship; no submodule lists it, so it is out of this batch's reach (checked at implement, `measurements/after.md`).
 - **Scripts:** 11 file-tier script components there are unreachable, with no reason.
 - **The submodules:** the two submodule components (`pkg:github/chipsalliance/caliptra-rtl@<pin>`) have no children.
 - **Existing rules:** the file-owner index already treats a submodule as owning its directory, for declared requirements and CMake projects (spec 1973). Spec 1714 contains binaries in the packages that list them.
@@ -223,7 +222,7 @@ A project depends on crates fetched from git repositories. When cargo's checkout
 
 - **SC-001**: A clean clone of caliptra-sw, scanned at its top, has the subject `pkg:github/chipsalliance/caliptra-sw@8a529ebc85635c440c617d2bdcf4b31d4f5c8eb7` in all three formats. With one tracked file modified, the version is `0.0.0` and the commit is recorded.
 - **SC-002**: That subject's declared licence is `Apache-2.0` in all three formats, sourced from the root `LICENSE`. 0 of its crates gain a licence they do not declare.
-- **SC-003**: The 38 binary components and 11 script components under caliptra-sw's submodules are contained in their submodules' components, and none of them carries an orphan reason.
+- **SC-003**: The 37 binary components and 11 script components under caliptra-sw's submodules are contained in their submodules' components, and none of them carries an orphan reason.
 - **SC-004**: `Caliptra_TestPlan.xlsx` gives no component and no "archive not opened" record. A synthetic complete tree with only an `.xlsx` added stays complete, while the `.nupkg` and EPUB controls are unchanged.
 - **SC-005**: With cargo's checkout cache present, the 10 of caliptra-sw's 19 git crates whose manifests declare a licence (cargo's own reading, research R6) carry it, marked as from the host's cache; the other 9 carry none. A crate whose cached checkout is of another repository or commit carries nothing from it. Without the cache, every git crate is as today.
 - **SC-006**: Every committed document and corpus golden changes only as predicted, verified by a masked diff with controls.
