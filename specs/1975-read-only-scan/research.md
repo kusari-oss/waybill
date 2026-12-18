@@ -76,12 +76,11 @@ The `go.work` is found as Go finds it: `GOWORK` if set (`off` means module mode,
 
 **Decision:**
 - **`go mod download`** (cache warming) is a Go child, so R1's scratch applies; it is prevented, not recorded. Its write is not needed for its job. Attributing the `go.work.sum` to `go mod download` rather than `go mod graph` is inference: `go mod graph` wrote nothing on this tree by hand.
-- **Nix:** measured only on a flake with no inputs. A flake with an input and no (or a stale) `flake.lock` is the case where Nix writes a lock. It is measured at implement with a local `path:` input, which needs no network.
-  - If Nix writes, the closure and eval calls on the project flake get `--no-write-lock-file`.
-  - Nix's own store and `~/.cache/nix` are outside the tree.
-- **Gradle** (`./gradlew dependencies`) is not measured: no Java on this host. It is measured at implement in a container, with and without `--project-cache-dir <scratch>`.
-  - If `--project-cache-dir` keeps the tree unchanged, it is prevented.
-  - Otherwise its writes are documented and recorded (R5).
+- **Nix** (T003, `measurements/optin.md`): a flake with an input and no lock, or a stale lock, makes the `--nix-closure` scan write `flake.lock`. Nix also `git add`s a lock it creates, changing `.git/index`. The calls on the project flake get `--no-write-lock-file`, so Nix locks in memory and writes nothing.
+- **Gradle** (T003, `measurements/gradle_probe.sh` in a `gradle:8.10.2-jdk17` container):
+  - **What it writes:** `projects` and `dependencies` create `.gradle/` in the tree. `--project-cache-dir <scratch>` keeps that out for Groovy and Kotlin DSL projects.
+  - **What it still writes:** a `buildSrc/` project still writes `buildSrc/build/`, its build output.
+  - **So:** both commands run with `--project-cache-dir`, and Gradle stays a recorded writer (R5) for what remains.
 - **A plugin** is arbitrary code run with the operator's permissions (spec 1959). It cannot be prevented, so it is documented and recorded (R5).
 
 ## R5. Recording what an opt-in writes

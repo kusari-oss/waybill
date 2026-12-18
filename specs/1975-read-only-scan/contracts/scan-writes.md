@@ -15,9 +15,9 @@ Caches outside the tree belong to the tools and are unaffected: `$GOMODCACHE`, `
 | `go mod download` | `--warm-go-cache=per-workspace` | scratch `GOWORK` or `-modfile` |
 | `cargo metadata --offline --locked` | default online, a `Cargo.lock` present | `--locked`; a stale lock is reported, not rewritten |
 | `git rev-parse`, `remote`, `describe`, `ls-tree` | default | read-only (measured) |
-| `nix` | `--nix-eval`, `--nix-closure` | measured at implement; `--no-write-lock-file` if it writes |
+| `nix` (project flake) | `--nix-eval`, `--nix-closure` | `--no-write-lock-file` (it wrote and `git add`ed `flake.lock`) |
 | `helm template` | `--helm-render` | read-only (measured) |
-| `./gradlew dependencies` | `--gradle-resolve` | measured at implement; `--project-cache-dir <scratch>` if that suffices, otherwise recorded |
+| `./gradlew projects`, `dependencies` | `--gradle-resolve` | `--project-cache-dir <scratch>` keeps `.gradle/` out; build outputs it still writes (`buildSrc/build/`) are recorded |
 | a plugin | `--plugin` | recorded (arbitrary code; spec 1959) |
 
 ## Document changes

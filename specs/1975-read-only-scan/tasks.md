@@ -31,7 +31,7 @@
     Predict each one's change; research R7 expects none.
   - **The check:** copy spec 1974's `measurements/check.py`, with its controls.
   - **Coverage of the debug check:** list the integration tests whose `waybill` child does not inherit the environment (`git grep -l 'env_clear()' -- waybill-cli/tests`: 2 files at plan). T011 makes each set the variable itself, so the check has no gaps (SC-005).
-- [ ] T003 The opt-ins not yet measured (`specs/1975-read-only-scan/measurements/optin.md`, extending `optin_probe.sh`):
+- [X] T003 The opt-ins not yet measured (`specs/1975-read-only-scan/measurements/optin.md`, extending `optin_probe.sh`):
   - **Nix:** a flake with a local `path:` input and no `flake.lock`, then a stale one, scanned with `--nix-closure` (and `--nix-eval` where it applies). Record whether `flake.lock` is written.
   - **Gradle:** in a container with a JDK and Gradle (`docker run --rm -v …`), a minimal Gradle project with a wrapper, scanned with `--gradle-resolve`. Record every file created under the tree. Repeat with the scan's Gradle invocation given `--project-cache-dir <scratch>` (by hand, `./gradlew dependencies --project-cache-dir …`) and record whether the tree is then unchanged.
   - **Decide R4's open rows:** Nix gets `--no-write-lock-file` if it writes. Gradle is prevented if `--project-cache-dir` suffices, else recorded. Update `research.md` R4 and the contract's table.

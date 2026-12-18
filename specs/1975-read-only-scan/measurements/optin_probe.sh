@@ -34,6 +34,32 @@ cat > "$W/flake/flake.nix" <<NIX
 }
 NIX
 gitify "$W/flake"; scan nix-closure "$W/flake" --nix-closure
+# A flake with an input (an absolute path: input outside the tree, no
+# network) and no flake.lock; then the same with a stale lock (a second
+# input added after locking).
+mkdir -p "$W/sub1" "$W/sub2"
+printf '{ outputs = { self }: { }; }\n' > "$W/sub1/flake.nix"
+printf '{ outputs = { self }: { }; }\n' > "$W/sub2/flake.nix"
+mkflake() { # <dir> <inputs block> <args>
+  mkdir -p "$1"
+  cat > "$1/flake.nix" <<NIX
+{
+  inputs = { $2 };
+  outputs = { self, ... }: {
+    packages.$SYS.default = derivation {
+      name = "waybill-fixture-flake"; system = "$SYS"; builder = "/bin/sh";
+      args = [ "-c" "echo hi > \$out" ];
+    };
+  };
+}
+NIX
+}
+mkflake "$W/flake-input" "sub1.url = \"path:$W/sub1\";"
+gitify "$W/flake-input"; scan nix-closure-input-nolock "$W/flake-input" --nix-closure
+mkflake "$W/flake-stale" "sub1.url = \"path:$W/sub1\";"
+(cd "$W/flake-stale" && git init -q && git add -A && nix flake lock > /dev/null 2>&1)
+mkflake "$W/flake-stale" "sub1.url = \"path:$W/sub1\"; sub2.url = \"path:$W/sub2\";"
+gitify "$W/flake-stale"; scan nix-closure-input-stale "$W/flake-stale" --nix-closure
 mkdir -p "$W/chart/templates"
 printf 'apiVersion: v2\nname: waybill-fixture-chart\nversion: 0.1.0\n' > "$W/chart/Chart.yaml"
 printf 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\ndata:\n  image: "busybox:1.36"\n' > "$W/chart/templates/cm.yaml"
