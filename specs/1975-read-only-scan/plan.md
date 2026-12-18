@@ -60,7 +60,10 @@ Re-checked after Phase 1: no change.
   - **Locate the workspace:** find the `go.work` Go would use (`GOWORK`: `off` means module mode, a path names the file; else the nearest `go.work` at or above `cwd`).
   - **Workspace mode:** write the scratch `go.work` with `use` paths and local `replace` targets made absolute, plus a copy of `go.work.sum` when present. The child gets `GOWORK=<scratch>/go.work`.
   - **Module mode:** copy `<module>/go.mod`, and `go.sum` when present. The child gets a `-modfile=<scratch>/go.mod` argument, inserted after the subcommand.
-  - **Lifetime:** the scratch is a `tempfile::TempDir`, removed on drop, so on a timeout too.
+  - **Lifetime:** every scratch lives under one per-scan directory, `<temp>/waybill-scratch-<pid>-<nonce>/`, created on first use.
+    - **Per child:** each child's subdirectory is removed when the child finishes.
+    - **Per scan:** `scan_cmd::execute` holds a guard that removes the whole per-scan directory when the scan ends.
+    - **Why both:** a child `run_bounded` stopped waiting for still runs in its thread. If the scratch were the thread's alone, the process could exit with it still in place (statics and detached threads run no destructors). The guard removes it, and a late write by such a child lands in a removed directory and fails harmlessly.
 - **The `go.work` rewrite is textual**, so `go`, `toolchain`, `godebug` and comments survive.
   - **Rewritten tokens:** in `use` directives (single-line or block) and on the right of `replace … =>`. A token is rewritten when it is a local path: `.`, `..`, `./…`, `../…`, as Go reads them; quoted paths are kept quoted.
   - **Unit tests:** blocks, quotes, comments, a module-path `replace` left alone.
@@ -102,7 +105,7 @@ Re-checked after Phase 1: no change.
 
 ### Documentation
 
-- `docs/reference/sbom-format-mapping.md`: C199's new value and the C337 row.
+- `docs/reference/sbom-format-mapping.md`: C199's new value, C196 `waybill:go-mod-why-reason`'s new `scratch-unavailable`, and the C337 row.
 - **A user-guide section, "What a scan writes":** a default scan writes nothing into the tree; how each subprocess is kept out; which opt-ins write and are recorded.
 - **Flag help** for `--plugin` (and `--gradle-resolve` if it writes).
 - **CHANGELOG, and CLAUDE.md "Recent Changes"** (by hand; `update-agent-context.sh` is not run, per the user's instructions).

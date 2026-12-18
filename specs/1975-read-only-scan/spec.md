@@ -126,7 +126,7 @@ An operator turns on `--gradle-resolve` (or another opt-in that runs a tool in t
 - **FR-003**: `cargo metadata` MUST NOT create or rewrite a `Cargo.lock`. When it cannot give metadata without writing (a stale lock), the scan MUST skip it, take the existing no-evidence feature-activation path, and record the reason in the document.
 - **FR-004**: Each subprocess skipped under FR-003 or FR-002 MUST be recorded with a reason that says the subprocess would have written into the tree, through that subprocess's existing skip or no-evidence record where one exists.
 - **FR-005**: The `git` commands a scan runs MUST be shown, by measurement, not to write into the tree. If one does, it falls under FR-002's rule.
-- **FR-006**: Each opt-in subprocess MUST be measured for what it writes into the tree. One that writes MUST be documented (its flag's help text and the user guide), and a scan that runs it MUST record in the document the files under the scan root it created or changed. One that does not write MUST be documented as not writing.
+- **FR-006**: Each opt-in subprocess MUST be measured for what it writes into the tree. One that writes MUST be prevented from doing so where its tool allows it without changing what the subprocess reports, as for the default subprocesses. One that cannot be prevented (it writes by its nature, as a plugin may) MUST be documented (its flag's help text and the user guide), and a scan that runs it MUST record in the document the files under the scan root it created, changed or removed. One that does not write MUST be documented as not writing.
 - **FR-007**: The integration tests that scan a fixture tree MUST check that the tree is unchanged after the scan, and fail naming the test and the file when it is not. A control MUST show the check fails on a deliberate write.
 - **FR-008**: Any scratch copy a scan makes for a subprocess MUST live outside the scanned tree and be removed when the scan ends, including when a subprocess times out or fails.
 - **FR-009**: Documents MUST be unchanged by this feature except for the records FR-003, FR-004 and FR-006 add, as predicted before regeneration.
@@ -146,7 +146,7 @@ An operator turns on `--gradle-resolve` (or another opt-in that runs a tool in t
 - **SC-002**: On that tree, the classifier's verdicts and the three documents are identical to main's, apart from records this feature adds.
 - **SC-003**: On a stale `Cargo.lock`, 0 files change, and the document records why feature activation has no evidence. On an up-to-date lock, the feature activation is identical to main's.
 - **SC-004**: Every committed document and corpus golden is unchanged except as predicted, verified by a masked diff with controls.
-- **SC-005**: The test-suite check covers every integration test that scans a fixture tree. Its cost is measured as a ratio of suite time against a baseline taken at plan, and a deliberate write in one scan makes exactly that test fail.
+- **SC-005**: The test-suite check covers every integration test that scans a fixture tree, including those that clear their child's environment, which set the check's switch themselves. Its cost is measured at implement as the ratio of suite time with and without the check (median of 3 runs each), and a deliberate write in one scan makes exactly that test fail.
 - **SC-006**: Each opt-in subprocess has a measured answer (writes, or does not), recorded beside the spec and in the user documentation.
 
 ## Assumptions

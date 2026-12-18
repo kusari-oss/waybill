@@ -30,7 +30,7 @@
 
     Predict each one's change; research R7 expects none.
   - **The check:** copy spec 1974's `measurements/check.py`, with its controls.
-  - **Coverage of the debug check:** count the integration tests whose `waybill` child does not inherit the environment (`env_clear`, or an explicit `env_remove("WAYBILL_CHECK_SCAN_ROOT_UNCHANGED")` would be the only one). Record the count; these are the check's known gaps.
+  - **Coverage of the debug check:** list the integration tests whose `waybill` child does not inherit the environment (`git grep -l 'env_clear()' -- waybill-cli/tests`: 2 files at plan). T011 makes each set the variable itself, so the check has no gaps (SC-005).
 - [ ] T003 The opt-ins not yet measured (`specs/1975-read-only-scan/measurements/optin.md`, extending `optin_probe.sh`):
   - **Nix:** a flake with a local `path:` input and no `flake.lock`, then a stale one, scanned with `--nix-closure` (and `--nix-eval` where it applies). Record whether `flake.lock` is written.
   - **Gradle:** in a container with a JDK and Gradle (`docker run --rm -v …`), a minimal Gradle project with a wrapper, scanned with `--gradle-resolve`. Record every file created under the tree. Repeat with the scan's Gradle invocation given `--project-cache-dir <scratch>` (by hand, `./gradlew dependencies --project-cache-dir …`) and record whether the tree is then unchanged.
@@ -51,7 +51,8 @@
   - **Locate the workspace:** `GOWORK=off` → module mode; `GOWORK=<path>` → that file; otherwise the nearest `go.work` at or above `cwd`.
   - **Rewrite `go.work` textually:** local paths (`.`, `..`, `./…`, `../…`, quoted or bare) in `use` directives, single-line or block, and on the right of `replace … =>`, are made absolute against the `go.work`'s directory. Everything else is kept byte for byte. Copy `go.work.sum` when present.
   - **Module mode:** copy `go.mod`, and `go.sum` when present. Expose `apply(&mut Command, subcommand_len)`: it sets `GOWORK`, or inserts `-modfile=<dir>/go.mod` after the subcommand words.
-  - **Unit tests:** block and single-line `use`; a quoted path; a comment; a module-path `replace` left alone; `GOWORK=off`; `GOWORK=<path>`; the upward search stopping at the first `go.work`; the directory removed on drop.
+  - **Where scratch lives:** every scratch is a subdirectory of one per-scan directory, `<temp>/waybill-scratch-<pid>-<nonce>/`, created on first use. Expose `ScratchRootGuard`, which removes that directory when dropped; `scan_cmd::execute` holds one for the whole scan (plan, "Lifetime").
+  - **Unit tests:** block and single-line `use`; a quoted path; a comment; a module-path `replace` left alone; `GOWORK=off`; `GOWORK=<path>`; the upward search stopping at the first `go.work`; a child's subdirectory removed on drop; the per-scan directory removed by the guard while a subdirectory is still held.
 - [ ] T006 [US1] Use it at every `go` call site:
   - `golang/mod_why.rs::build_go_command` (the preflight and `go mod why`), holding the scratch until the child exits. A failure to prepare is the new `SkipReason::ScratchUnavailable` (`scratch-unavailable`), with a unit test.
   - `golang/go_mod_graph.rs` (`go mod graph`): a failure to prepare falls through the resolver ladder, as a missing `go` does.
@@ -61,7 +62,9 @@
   - the tree record is empty;
   - the documents equal the base baselines;
   - the classifier summary line (analyzed, prod, test, not_needed, skipped) equals the base log's;
-  - `go-module-offline` online still skips with `unresolvable-packages`.
+  - `go-module-offline` online still skips with `unresolvable-packages`;
+  - **A read-only tree:** `go-workspace` copied and made read-only (`chmod -R a-w`, restored after) gives the same classifier summary line as the writable tree (spec edge case);
+  - **A timed-out child:** a fake `go` on `PATH` sleeps 2 s, with `WAYBILL_GO_MOD_WHY_BUDGET_MS=200` and `TMPDIR` pointing at a test-owned directory. After the scan exits and the fake child ends (the test waits on a marker file it writes, so no process outlives the test), no `waybill-scratch-*` directory remains in that `TMPDIR` (FR-008).
 
 ## Phase 4: User Story 2, a stale Cargo.lock is not rewritten (P1)
 
@@ -87,10 +90,11 @@
   - **Control:** a fake `go` on `PATH` that writes `marker` into its working directory, then fails. A default scan of `go-workspace` exits 4 and names `marker`.
   - **The check's exclusions:** an `--output` inside the scan root does not trip the check.
   - **Absence:** a scan with the variable removed (`env_remove`) and the same fake `go` exits 0, so the check is what fails the control.
+  - **No gaps:** each test T002 listed as clearing its child's environment sets `WAYBILL_CHECK_SCAN_ROOT_UNCHANGED=1` on the child explicitly.
 - [ ] T012 [US3] Cost (SC-005, `specs/1975-read-only-scan/measurements/net_cost.md`):
   - run `cargo nextest run -p waybill --tests --no-fail-fast` 3 times with the variable and 3 times without, alternating;
   - record wall time min, median and max of each, and the ratio of medians;
-  - record T002's coverage count beside it.
+  - record beside it that T011 left no test without the check (T002's list).
 
 ## Phase 6: User Story 4, an opt-in subprocess's writes are known (P3)
 
@@ -112,7 +116,7 @@
 ## Phase 7: Polish & cross-cutting
 
 - [ ] T016 Docs:
-  - `docs/reference/sbom-format-mapping.md`: C199's `absent-lockfile-stale`, and the C337 row;
+  - `docs/reference/sbom-format-mapping.md`: C199's `absent-lockfile-stale`, C196 `waybill:go-mod-why-reason`'s `scratch-unavailable`, and the C337 row;
   - a user-guide section "What a scan writes" (the contract's table, R4's measured opt-ins);
   - `--plugin` help (and `--gradle-resolve` if it writes);
   - `CHANGELOG.md` `[Unreleased]`;

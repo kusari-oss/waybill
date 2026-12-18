@@ -6,7 +6,7 @@ One scratch copy, for one `go` child.
 
 | Field | Meaning |
 |---|---|
-| `dir: TempDir` | outside the scanned tree; removed when dropped, including after a timeout |
+| `dir` | a subdirectory of the per-scan scratch directory (`<temp>/waybill-scratch-<pid>-<nonce>/`); removed when the child finishes. The whole per-scan directory is removed by a guard in `scan_cmd::execute` when the scan ends, so a child still running after its timeout leaves nothing behind |
 | `mode: Workspace { go_work } \| Module { mod_file }` | which file the child is pointed at |
 
 - **Workspace:** `<dir>/go.work`, the `go.work` Go would use, with its local `use` paths and `replace` targets made absolute, plus `<dir>/go.work.sum` when the original had one. The child gets `GOWORK=<dir>/go.work`.
