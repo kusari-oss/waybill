@@ -70,23 +70,13 @@
               }
             ]
           }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "Cargo.lock"
-          }
         ]
       },
       "name": "waybill-fixture-opt2",
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"Cargo.lock\"]"
-        },
-        {
-          "name": "waybill:lifecycle-scope",
-          "value": "development"
+          "value": "[\"opt2\"]"
         },
         {
           "name": "waybill:source-type",
@@ -102,11 +92,10 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\".\"]"
+          "value": "[\"opt2\"]"
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-opt2@0.1.0",
-      "scope": "excluded",
       "type": "library",
       "version": "0.1.0"
     },
@@ -140,10 +129,6 @@
           "value": "[\"Cargo.lock\"]"
         },
         {
-          "name": "waybill:lifecycle-scope",
-          "value": "optional"
-        },
-        {
           "name": "waybill:source-type",
           "value": "workspace"
         },
@@ -152,12 +137,12 @@
           "value": "source"
         },
         {
-          "name": "waybill:component-role",
-          "value": "main-module"
+          "name": "waybill:cargo-activation-evidence",
+          "value": "absent-lockfile-stale"
         },
         {
-          "name": "waybill:optional-derivation",
-          "value": "cargo-optional-true"
+          "name": "waybill:component-role",
+          "value": "main-module"
         },
         {
           "name": "waybill:workspace-member",
@@ -165,7 +150,6 @@
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-opt@0.1.0",
-      "scope": "excluded",
       "type": "library",
       "version": "0.1.0"
     }
@@ -200,7 +184,6 @@
   "dependencies": [
     {
       "dependsOn": [
-        "pkg:cargo/waybill-fixture-opt2@0.1.0",
         "pkg:cargo/waybill-fixture-opt@0.1.0"
       ],
       "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
@@ -290,7 +273,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\".\"]"
+        "value": "[\".\",\"opt2\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

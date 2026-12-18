@@ -70,11 +70,11 @@
 
 **Goal**: FR-003, FR-004. **Independent test**: `cargo-stale` is byte-identical after an online scan, with C199 `absent-lockfile-stale`.
 
-- [ ] T008 [P] [US2] `waybill-cli/src/scan_fs/package_db/cargo.rs`:
+- [X] T008 [P] [US2] `waybill-cli/src/scan_fs/package_db/cargo.rs`:
   - `resolve_activated_deps_via_cargo_metadata` passes `--locked`;
   - a refusal (exit 101, stderr naming `--locked`) is `NoEvidenceReason::LockfileStale` (`absent-lockfile-stale`), with one WARN naming the workspace and the lock;
   - **unit tests:** the refusal parser on cargo 1.98's two messages ("cannot update the lock file", "cannot create the lock file"); another failure stays `CargoMetadataFailed`.
-- [ ] T009 [US2] In `read_only_scan.rs`, assert:
+- [X] T009 [US2] In `read_only_scan.rs`, assert:
   - **`cargo-stale`:** the tree record is empty, and the optional dependency carries C199 `absent-lockfile-stale` in all three formats;
   - **`cargo-fresh`:** the tree record is empty, and the documents equal the base baselines.
 
