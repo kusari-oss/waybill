@@ -10,7 +10,7 @@
 ### Session 2026-12-18 (specify)
 
 - Q: How does an operator say what a cargo crate is built as? → A: Per crate. A repeatable option names a crate with its target and features: one `cargo build` invocation's worth. It describes that crate in every document the scan writes; other crates keep today's resolution. One configuration per crate per scan; another feature variant of the same crate is another scan.
-- Q: What happens when a configuration cannot be applied? → A: A configuration runs cargo's own resolution, offline, even under waybill's `--offline`: cargo's `--offline` never touches the network, and the operator asked for it (#771 skips it otherwise, for time). If it still cannot run (no `cargo`, a cold registry or git cache, a cargo error), the document records the configuration as not applied, with the reason. Scopes stay as they would be without it, and the scan does not fail.
+- Q: What happens when a configuration cannot be applied? → A: A configuration runs cargo's own resolution, offline, even under waybill's `--offline`, because the operator asked for it (#771 skips it otherwise). Cargo's `--offline` alone does not keep rustup off the network: a pinned toolchain or component not installed makes rustup download it. So the run also sets `RUSTUP_AUTO_INSTALL=0` (research R2, measured). If it still cannot run (no `cargo`, a cold registry or git cache, a cargo error), the document records the configuration as not applied, with the reason. Scopes stay as they would be without it, and the scan does not fail.
 - Q: What scope do proc-macro crates get? → A: Build. A proc-macro crate, and anything reached only through it, is a build-time dependency: kept in the document and scoped as build, like a `[build-dependencies]` entry. That applies only where evidence says the crate is a proc-macro.
 
 Decided from the issues, not asked:
@@ -147,6 +147,7 @@ A reader of the ROM's document can tell which configuration its scopes describe.
 - **Dev-dependencies of registry crates:** cargo resolves dev-dependencies only for workspace members, so a registry crate's own dev-dependencies are never in a lockfile and never in a document.
 - **CycloneDX:** a component's scope is per document. A whole-repository document cannot mark the edge `fw → hex` as dev while `hex` stays runtime; SPDX can.
 - **The whole-repository document:** its subject reaches every member, so a member's dev-only dependency that another member uses normally stays runtime there. Only its edge is typed.
+- **One pair declared with two kinds by members in two lockfiles** (normal in one, dev in the other) gives two edges for one pair. SPDX keeps `DEPENDS_ON`, which is right: one member ships it.
 - **Image scans and binaries:** cargo-auditable data in binaries records no sections. Image scans are unchanged.
 
 ## Requirements *(mandatory)*
@@ -162,8 +163,8 @@ A reader of the ROM's document can tell which configuration its scopes describe.
 
   This replaces the scan-wide union and milestone 200's shortcut for scope decisions within a document. The whole-repository document's subject keeps reaching every member.
 - **FR-004**: Crates reached only through dev or build edges, and crates outside a configuration, MUST stay in the document, scoped, not removed. Existing operator filters (`--tier`, the scope exclusions) keep working on those scopes.
-- **FR-005**: A project's `--split` document, its reachability, its orphan reasons and its scope propagation MUST follow only the edges the project's own lockfile records, for every lock reader. The whole-repository document MAY keep the union of a merged node's edges.
-- **FR-006**: An operator MUST be able to give, per crate and repeatably, a target triple, features, `--no-default-features` and `--all-features`. A configuration describes that crate in every document the scan writes.
+- **FR-005**: A project's `--split` document, its reachability and its scope propagation MUST follow only the edges the project's own lockfile records, for every lock reader. Orphan reasons need nothing new: they are computed once per scan, and a projected component is reached by construction. The whole-repository document MAY keep the union of a merged node's edges.
+- **FR-006**: An operator MUST be able to give, per crate and repeatably, a target triple, features, `--no-default-features` and `--all-features`. A configuration describes the crate's own build, so it applies wherever the crate is a document's starting point: its own `--split` document, and the whole document's walk from it. Where another crate depends on it, the dependent's build decides its features and target, and the crate's edges are followed unconfigured (research R5).
 - **FR-007**: A configuration MUST be applied through cargo's own resolution for that crate, target and features, run offline, even when waybill runs with `--offline`. No network access is added.
 - **FR-008**: Crates a configured crate's lockfile reaches, but its configured resolution excludes, MUST be scoped out, with a derivation naming the configuration.
 - **FR-009**: The document MUST record each configuration given:
@@ -171,7 +172,7 @@ A reader of the ROM's document can tell which configuration its scopes describe.
   - the target and features;
   - whether it was applied, and if not, why: cargo absent, cache incomplete, crate not found, or cargo's error.
 - **FR-010**: A configuration that cannot be applied MUST leave every other part of the document as it would be without the configuration. The scan MUST NOT fail because of it.
-- **FR-011**: A crate MUST be build-scoped as a proc-macro only where evidence says it is one: cargo's resolution, or the crate's manifest. Anything reached only through such crates MUST be build-scoped too.
+- **FR-011**: A crate MUST be build-scoped as a proc-macro only where evidence says it is one: cargo's metadata, or an in-tree manifest (a workspace member or a path crate). Manifests in the host's registry cache are not read (research R4). Anything reached only through such crates MUST be build-scoped too.
 - **FR-012**: Without a configuration, platform and feature selection MUST stay as today (everything the lockfile pins).
 - **FR-013**: Documents MUST change only as predicted before regeneration, verified by a masked diff with controls.
 

@@ -7,7 +7,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 ## Phase 1: Setup
 
-- [ ] T001 Reword spec FR-006 and clarification 2 in `specs/1976-artifact-contents/spec.md`:
+- [X] T001 Reword spec FR-006 and clarification 2 in `specs/1976-artifact-contents/spec.md`:
   - **FR-006:** a configuration describes the crate's own build, so it applies where the crate is a document's starting point (its own `--split` document, and the whole document's walk from it), not where another crate depends on it (research R5).
   - **Clarification 2:** cargo's `--offline` alone does not keep rustup off the network. The run sets `RUSTUP_AUTO_INSTALL=0` (R2).
 - [ ] T002 Write `specs/1976-artifact-contents/measurements/predict.py`. It lists, from the committed documents under `waybill-cli/tests/fixtures/` and `waybill-cli/tests/fixtures/public_corpus/`, which documents can change:
@@ -67,6 +67,8 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 **Independent test**: the two-lockfile trees (cargo, npm): each project's `--split` document holds only its own lockfile's `leaf`; the whole document keeps both edges.
 
 - [ ] T014 [US2] In `waybill-cli/src/generate/split.rs`, `project_for_root`'s BFS carries the lockfile context of R6 (from each edge's `provenance.source`, `lock_scope::is_lockfile`, `LockScopes::of` for main modules). It keeps only relationships the walk followed.
+
+  `project_for_root`'s other caller, project discovery (`waybill-cli/src/generate/project_discovery/filter.rs:183`), gets the same walk. Its tests run in this task's subset, and T002 lists its committed documents among those that can change.
 - [ ] T015 [US2] Integration tests in `waybill-cli/tests/artifact_contents.rs`: `leak-cargo` and `leak-npm`, split and whole.
 
 ## Phase 5: User Story 3: an operator says what a crate is built as (P2)
