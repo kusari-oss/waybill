@@ -1,0 +1,28 @@
+version = 3
+
+[[package]]
+name = "waybill-fixture-cfgif"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0000000000000000000000000000000000000000000000000000000000000001"
+
+[[package]]
+name = "waybill-fixture-derive"
+version = "0.1.0"
+dependencies = [
+ "waybill-fixture-syn",
+]
+
+[[package]]
+name = "waybill-fixture-fw"
+version = "0.1.0"
+dependencies = [
+ "waybill-fixture-cfgif",
+ "waybill-fixture-derive",
+]
+
+[[package]]
+name = "waybill-fixture-syn"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0000000000000000000000000000000000000000000000000000000000000002"

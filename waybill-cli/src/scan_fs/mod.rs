@@ -293,6 +293,9 @@ pub struct ScanRequest<'a> {
     /// Spec 1962: the identity catalog in use. An archive member's scan
     /// shares its parent's.
     pub identity: &'static binary::identity::IdentityCatalog,
+    /// Spec 1976: the operator's per-crate cargo build configurations. An
+    /// archive member's scan applies none.
+    pub cargo: &'a package_db::cargo::configured::CargoOptions,
 }
 
 /// The empty exclusion set of an archive member's scan.
@@ -315,6 +318,7 @@ impl<'a> ScanRequest<'a> {
             nix_closure: package_db::nix::closure::ClosureOptions::off(),
             dump: None,
             imports: &[],
+            cargo: &package_db::cargo::configured::CARGO_OPTIONS_OFF,
             ..*self
         }
     }
@@ -340,6 +344,7 @@ impl<'a> ScanRequest<'a> {
             self.dump,
             self.imports,
             self.identity,
+            self.cargo,
         )
     }
 }
@@ -412,13 +417,13 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
-    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded())
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
 /// [`ScanRequest`] sets.
 #[allow(clippy::too_many_arguments)]
-fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument], identity: &'static binary::identity::IdentityCatalog) -> Result<ScanResult, ScanError> {
+fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument], identity: &'static binary::identity::IdentityCatalog, cargo_options: &package_db::cargo::configured::CargoOptions) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -656,6 +661,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             rpm: &rpm_config,
             go: &go_options,
             helm: &helm_options,
+            cargo: cargo_options,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -1337,13 +1343,24 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // Spec 1676 — the lockfile this entry's dependency names resolve
             // within: its own, or a main module's governing lockfile.
             let dep_lock: Option<&str> = lock_scopes.of(dep_ecosystem, &entry.source_path);
+            // Spec 1976 (#2020): a cargo entry's dependency kinds, from its
+            // manifest sections or cargo's metadata (research R4).
+            let dep_kinds = entry
+                .extra_annotations
+                .get(package_db::cargo::sections::DEPENDENCY_KINDS_KEY)
+                .and_then(|v| v.as_object());
+            let edge_type = |dep: &str| match dep_kinds.and_then(|m| m.get(dep)).and_then(|v| v.as_str()) {
+                Some(package_db::cargo::sections::BUILD) => RelationshipType::BuildDependsOn,
+                Some(package_db::cargo::sections::DEV) => RelationshipType::DevDependsOn,
+                _ => RelationshipType::DependsOn,
+            };
             for dep_name in &entry.depends {
                 if let Some(exact) = resolve_exact_purl_dep(dep_name, &emitted_purls) {
                     if exact != purl_str {
                         relationships.push(Relationship {
                             from: purl_str.clone(),
                             to: exact.to_string(),
-                            relationship_type: RelationshipType::DependsOn,
+                            relationship_type: edge_type(dep_name),
                             provenance: EnrichmentProvenance {
                                 source: entry.source_path.clone(),
                                 data_type: "package-database-depends".to_string(),
@@ -1412,7 +1429,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                         relationships.push(Relationship {
                             from: purl_str.clone(),
                             to: to.clone(),
-                            relationship_type: RelationshipType::DependsOn,
+                            relationship_type: edge_type(dep_name),
                             provenance: EnrichmentProvenance {
                                 source: entry.source_path.clone(),
                                 data_type: "package-database-depends".to_string(),
@@ -2259,9 +2276,24 @@ pub(crate) fn apply_lifecycle_scope_to_edges(
     // m112 NotNeeded is a deliberate simplification (spec.md Assumption
     // 4) because m112 doesn't currently carry a "why NotNeeded" reason
     // code; a follow-up milestone MAY refine the dispatch once it does.
+    // Spec 1976 (research R7): a crate an operator's cargo configuration
+    // leaves out is not a test dependency; its edges keep their type.
+    let cargo_configured: std::collections::HashSet<&str> = components
+        .iter()
+        .filter(|c| {
+            c.extra_annotations
+                .get(crate::resolve::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY)
+                .and_then(|v| v.as_str())
+                == Some(crate::resolve::cargo_scope::DERIVATION_CARGO_CONFIGURATION)
+        })
+        .map(|c| c.purl.as_str())
+        .collect();
     let mut not_needed_rewrites = 0usize;
     for rel in relationships.iter_mut() {
         if !matches!(rel.relationship_type, RelationshipType::DependsOn) {
+            continue;
+        }
+        if cargo_configured.contains(rel.to.as_str()) {
             continue;
         }
         // Guard: skip if Pass 1 would have typed this (or already did).
@@ -3253,6 +3285,25 @@ mod m179_dispatch_tests {
             rels[0].relationship_type,
             RelationshipType::TestDependsOn
         ));
+    }
+
+    #[test]
+    fn s1976_a_crate_a_cargo_configuration_leaves_out_is_not_a_test_dependency() {
+        // Spec 1976 (research R7): `not-needed` from an operator's cargo
+        // configuration (C61 `cargo-configuration`) says the configured
+        // build does not include the crate, not that a test uses it. With
+        // no lifecycle scope (no `[dependencies]` anywhere in its
+        // workspace), the edge keeps its type.
+        let a = mk_component("pkg:cargo/waybill-fixture-rom@0.1.0", "waybill-fixture-rom", "0.1.0");
+        let mut b = mk_component("pkg:cargo/waybill-fixture-winonly@0.1.0", "waybill-fixture-winonly", "0.1.0");
+        b.build_inclusion = Some(BuildInclusion::NotNeeded);
+        b.extra_annotations.insert(
+            crate::resolve::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY.to_string(),
+            crate::resolve::cargo_scope::DERIVATION_CARGO_CONFIGURATION.into(),
+        );
+        let mut rels = vec![mk_rel(a.purl.as_str(), b.purl.as_str())];
+        apply_lifecycle_scope_to_edges(&[a, b], &mut rels);
+        assert!(matches!(rels[0].relationship_type, RelationshipType::DependsOn));
     }
 
     #[test]

@@ -1081,6 +1081,10 @@ pub fn annotate_document(
     for row in artifacts.document_facts.rows(&crate::scan_fs::root_writes::SCAN_ROOT_WRITES_DOC) {
         push(&mut out, row.key, row.value);
     }
+    // Spec 1976: C338, the operator's cargo build configurations.
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::cargo::configured::CONFIGURATIONS_DOC) {
+        push(&mut out, row.key, row.value);
+    }
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {
         push(&mut out, row.key, row.value);

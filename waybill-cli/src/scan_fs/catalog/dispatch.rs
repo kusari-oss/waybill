@@ -633,6 +633,7 @@ mod tests {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: PathClaims::none(),

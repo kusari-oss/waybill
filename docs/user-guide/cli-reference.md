@@ -557,6 +557,28 @@ single `go list all` from 192 MiB to 128 MiB, paid for in GC time. See
 `specs/1154-gomemlimit-preflight/measurements/` for the harness and
 figures.
 
+### `--cargo-build-args`
+
+Say what one cargo crate is built as, in cargo's own build arguments (spec 1976, #2021):
+
+```sh
+waybill sbom scan --path caliptra-sw --split --output-dir out \
+  --cargo-build-args '-p caliptra-rom --target riscv32imc-unknown-none-elf --no-default-features --features riscv,cfi'
+```
+
+- **Accepted:** `-p`/`--package` (exactly once), `--target` (at most once, not `all`), `-F`/`--features` (repeatable), `--no-default-features` and `--all-features`. Anything else is refused before the scan. The option is repeatable, one configuration per crate per scan; another feature variant of the same crate is another scan.
+- **How it is applied:** `cargo tree -p <crate> --locked --offline` in the crate's workspace, with `RUSTUP_AUTO_INSTALL=0`, so nothing is fetched, installed or written, even without `--offline`. It needs `cargo` on `PATH`, the toolchain the tree pins, and cargo's caches holding the crate's dependencies.
+- **What it changes:** the configuration describes the crate's own build. In the crate's `--split` document, and in the whole document's walk from it:
+  - what the build links is runtime;
+  - proc-macros and build-only crates are build;
+  - dev dependencies are development;
+  - everything else the lockfile pins is `waybill:build-inclusion: not-needed`, `waybill:build-inclusion-derivation: cargo-configuration`.
+
+  Where another crate depends on it, the dependent's build decides, so it is walked unconfigured there.
+- **The record:** `waybill:cargo-build-configurations` lists each configuration and, per crate, `applied` with counts, or `not-applied` with a reason: `cargo-not-found`, `toolchain-not-installed`, `cache-incomplete`, `package-not-found`, `timed-out` or `cargo-failed`. A configuration that is not applied changes nothing else in the document.
+
+Without the option, a crate's document follows the lockfile's graph. Dev and build edges are typed by the manifest section that declares them, but the lockfile records the whole workspace's resolution with every member's features unified, so some crates one build never links stay runtime.
+
 ### `--gradle-resolve`
 
 Opt in to the milestone-235 Gradle transitive dependency resolver.

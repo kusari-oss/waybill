@@ -1,0 +1,8 @@
+[package]
+name = "waybill-fixture-fw"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+waybill-fixture-derive = { path = "../derive" }
+waybill-fixture-cfgif = "1"

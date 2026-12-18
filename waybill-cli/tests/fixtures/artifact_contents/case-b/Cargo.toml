@@ -1,0 +1,3 @@
+[workspace]
+members = ["fw", "tool"]
+resolver = "2"

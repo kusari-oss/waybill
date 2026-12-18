@@ -1131,10 +1131,14 @@ mod tests {
         // Spec 1966 added `waybill:symbol-evidence` (CycloneDX's identity
         // method reads it; no emitter writes it). Spec 1972 added the Go
         // reader's `// indirect` marker and the flake reader's referenced-
-        // node marker, both read only by the orphan classifier.
+        // node marker, both read only by the orphan classifier. Spec 1976
+        // added the cargo reader's dependency kinds (read by the edge loop)
+        // and its proc-macro mark (read by the scope derivation).
         assert_eq!(
             added,
             vec![
+                "waybill:cargo-dependency-kinds",
+                "waybill:cargo-proc-macro",
                 "waybill:depends-pending",
                 "waybill:go-indirect-require",
                 "waybill:nested-licenses",

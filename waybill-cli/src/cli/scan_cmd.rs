@@ -1408,6 +1408,29 @@ pub struct ScanArgs {
     #[command(flatten)]
     pub gradle: GradleCliFlags,
 
+    /// Spec 1976 (#2021): what one cargo crate is built as, in cargo's own
+    /// build arguments: `-p <crate>` with `--target <triple>`,
+    /// `--features <list>`, `--no-default-features` or `--all-features`.
+    /// Repeatable, one crate each. The crate's own `--split` document, and
+    /// the whole document's walk from it, then scope what its build links as
+    /// runtime, what only its build or proc-macros need as build, its dev
+    /// dependencies as development, and everything else its lockfile pins
+    /// as `waybill:build-inclusion = not-needed`. Applied with `cargo tree
+    /// -p <crate> --locked --offline` (rustup never installs anything), so it
+    /// needs `cargo` and cargo's caches; when it cannot run, the document
+    /// records it as not applied (`waybill:cargo-build-configurations`) and
+    /// is otherwise unchanged. Example: `--cargo-build-args '-p caliptra-rom
+    /// --target riscv32imc-unknown-none-elf --no-default-features --features
+    /// riscv,cfi'`.
+    #[arg(
+        long = "cargo-build-args",
+        value_name = "ARGS",
+        value_parser = crate::scan_fs::package_db::cargo::configured::parse_cargo_build_args,
+        action = clap::ArgAction::Append,
+        allow_hyphen_values = true
+    )]
+    pub cargo_build_args: Vec<crate::scan_fs::package_db::cargo::configured::CargoBuildConfig>,
+
     /// Skip the deps.dev transitive dep-graph enrichment step ONLY.
     /// Keeps deps.dev license enrichment active.
     ///
@@ -3624,6 +3647,23 @@ pub async fn execute(
         .map_err(anyhow::Error::msg)?;
     args.gradle.export_env();
 
+    // Spec 1976 (clarification 1): one configuration per crate per scan.
+    {
+        let mut seen = std::collections::BTreeSet::new();
+        for c in &args.cargo_build_args {
+            if !seen.insert(c.package.as_str()) {
+                anyhow::bail!(
+                    "--cargo-build-args names `{}` twice: give one configuration per crate per scan \
+                     (another feature variant is another scan)",
+                    c.package
+                );
+            }
+        }
+    }
+    let cargo_options = crate::scan_fs::package_db::cargo::configured::CargoOptions {
+        configurations: args.cargo_build_args.clone(),
+    };
+
     // Milestone 188 (#455) — propagate `--helm-render` to the env var
     // that the helm reader consumes. Same zero-plumbing pattern as
     // WAYBILL_INCLUDE_VENDORED. Absent env var → HelmRenderMode::Off.
@@ -4280,6 +4320,7 @@ pub async fn execute(
         file_tier: &file_tier_options,
         nix_closure: &closure_options,
         deselected: &deselected,
+        cargo: &cargo_options,
     })
     .with_context(|| format!("scan failed for {}", root_path.display()))?;
     let scan_fs::ScanResult {
@@ -8301,6 +8342,7 @@ mod tests {
             // Milestone 235 — default Gradle ladder opt-out (subprocess off,
             // no daemon, no buildscript, 300s timeout, no extra configs).
             gradle: GradleCliFlags::default(),
+            cargo_build_args: Vec::new(),
             // Milestone 108 — default external fingerprint-corpus opt-in OFF.
             fingerprints_corpus: false,
             // Milestone 110 Phase 5-Slim — defaults for new multi-

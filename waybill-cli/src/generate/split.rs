@@ -13,7 +13,7 @@
 //! See `specs/215-sbom-auto-split/` for spec / plan / research.
 
 use crate::scan_fs::package_db::pants_resolve::LanguageNamespace;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
@@ -556,33 +556,15 @@ pub(crate) fn project_for_root(
     root: &SubprojectRoot,
     all_components: &[ResolvedComponent],
     all_relationships: &[Relationship],
+    configured: &[crate::resolve::cargo_scope::ConfiguredRoot],
 ) -> SplitProjection {
-    // Pre-build a `from → [to, ...]` adjacency map so BFS is O(V + E)
-    // instead of O(V × E) with linear scans per node.
-    let mut adjacency: HashMap<&str, Vec<&str>> = HashMap::new();
-    for rel in all_relationships {
-        if is_dep_edge(&rel.relationship_type) {
-            adjacency
-                .entry(rel.from.as_str())
-                .or_default()
-                .push(rel.to.as_str());
-        }
-    }
-
-    let mut reached: BTreeSet<String> = BTreeSet::new();
-    let mut queue: VecDeque<String> = VecDeque::new();
-    reached.insert(root.purl_string.clone());
-    queue.push_back(root.purl_string.clone());
-
-    while let Some(cur) = queue.pop_front() {
-        if let Some(next) = adjacency.get(cur.as_str()) {
-            for &to in next {
-                if reached.insert(to.to_string()) {
-                    queue.push_back(to.to_string());
-                }
-            }
-        }
-    }
+    // Spec 1976 (#2052, research R6): the walk carries the lockfile each
+    // edge was recorded in, so a package two lockfiles pin is left only
+    // through the subject's own lockfile's edges. Every relationship type
+    // is followed, as before.
+    let (reached_set, followed) =
+        crate::resolve::cargo_scope::project_reach(&root.purl_string, all_components, all_relationships, is_dep_edge);
+    let reached: BTreeSet<String> = reached_set.into_iter().collect();
 
     // Preserve `all_components` ordering; place root first if present.
     let root_component = all_components
@@ -632,11 +614,15 @@ pub(crate) fn project_for_root(
         }
     }
 
-    let relationships = all_relationships
+    let relationships: Vec<Relationship> = all_relationships
         .iter()
-        .filter(|r| reached.contains(&r.from) && reached.contains(&r.to))
-        .cloned()
+        .enumerate()
+        .filter(|(i, _)| followed.contains(i))
+        .map(|(_, r)| r.clone())
         .collect();
+    // Spec 1976 (#2020, research R5): cargo scopes as this document's
+    // subject reaches them, not the whole scan's.
+    crate::resolve::cargo_scope::apply_split_document(&root.purl_string, &mut components, &relationships, configured);
 
     SplitProjection {
         root: root.clone(),
@@ -967,6 +953,7 @@ pub(crate) fn merge_group_projection(
     group: &mut GroupedProjection,
     all_components: &[ResolvedComponent],
     all_relationships: &[Relationship],
+    configured: &[crate::resolve::cargo_scope::ConfiguredRoot],
 ) {
     // Component dedup by PURL (BTreeMap preserves lex order + gives
     // last-write-wins semantics via `insert`).
@@ -978,7 +965,7 @@ pub(crate) fn merge_group_projection(
     let mut relationships_ordered: Vec<Relationship> = Vec::new();
 
     for member in &group.members {
-        let projection = project_for_root(member, all_components, all_relationships);
+        let projection = project_for_root(member, all_components, all_relationships, configured);
         for c in projection.components {
             components_by_purl.insert(c.purl.as_str().to_string(), c);
         }
@@ -1094,11 +1081,18 @@ pub(crate) fn emit_split(
     // byte-identity). For --split=directory this collapses same-dir
     // multi-ecosystem main-modules into one group.
     let mut groups: Vec<GroupedProjection> = group_roots(&roots, mode);
+    // Spec 1976 (#2021): the applied `--cargo-build-args`, from C338.
+    let configured = base_artifacts
+        .document_facts
+        .get(&crate::scan_fs::package_db::cargo::configured::CONFIGURATIONS_DOC)
+        .map(|c| c.configured_roots())
+        .unwrap_or_default();
     for group in &mut groups {
         merge_group_projection(
             group,
             base_artifacts.components,
             base_artifacts.relationships,
+            &configured,
         );
     }
     emit_groups(
@@ -1567,7 +1561,7 @@ mod tests {
         ];
         let roots = enumerate_workspace_roots(&comps, std::path::Path::new("/"));
         assert_eq!(roots.len(), 1);
-        let proj = project_for_root(&roots[0], &comps, &rels);
+        let proj = project_for_root(&roots[0], &comps, &rels, &[]);
         assert_eq!(proj.components.len(), 3, "root + mid + leaf");
         assert_eq!(proj.relationships.len(), 2);
         assert_eq!(proj.components[0].purl.name(), "root", "root component first");
@@ -1586,7 +1580,7 @@ mod tests {
             mk_rel("pkg:cargo/b@1.0.0", "pkg:cargo/dep-b@1.0.0"),
         ];
         let roots = enumerate_workspace_roots(&comps, std::path::Path::new("/"));
-        let proj = project_for_root(&roots[0], &comps, &rels); // "a"
+        let proj = project_for_root(&roots[0], &comps, &rels, &[]); // "a"
         assert_eq!(proj.components.len(), 2, "a + dep-a only");
         assert!(proj.components.iter().any(|c| c.purl.name() == "a"));
         assert!(proj.components.iter().any(|c| c.purl.name() == "dep-a"));
@@ -1621,7 +1615,7 @@ mod tests {
             .iter()
             .find(|r| r.purl.name() == "a")
             .expect("a is a split root");
-        let proj = project_for_root(a_root, &comps, &rels);
+        let proj = project_for_root(a_root, &comps, &rels, &[]);
         assert_eq!(
             proj.components.len(),
             3,
@@ -1679,7 +1673,7 @@ mod tests {
         let roots = enumerate_workspace_roots(&comps, std::path::Path::new("/"));
         let mut projections: Vec<SplitProjection> = roots
             .iter()
-            .map(|r| project_for_root(r, &comps, &rels))
+            .map(|r| project_for_root(r, &comps, &rels, &[]))
             .collect();
         let (total, shared) = compute_shared_deps(&mut projections);
         assert_eq!(total, 5, "5 distinct PURLs across all projections");

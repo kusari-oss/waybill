@@ -12,6 +12,7 @@ pub mod pipeline;
 pub mod pipeline_legacy_reference;
 pub mod reconciler;
 pub mod scope_propagation;
+pub(crate) mod cargo_scope;
 pub mod resolver_chain;
 pub mod resolver_trait;
 pub mod resolvers;

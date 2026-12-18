@@ -80,6 +80,8 @@ pub struct CatalogContext<'a> {
     /// Spec 1697: the Helm reader's options (`--helm-render`, the render
     /// timeout).
     pub helm: &'a super::package_db::helm::HelmOptions,
+    /// Spec 1976: the operator's per-crate cargo build configurations.
+    pub cargo: &'a super::package_db::cargo::configured::CargoOptions,
     /// Spec 1694: the scanned tree's distribution version. Callers pass
     /// `None`; `read_all` reads it from the tree's `os-release` and runs
     /// the catalogers with a copy of the context that holds it.
@@ -158,6 +160,7 @@ impl<'a> CatalogContext<'a> {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: PathClaims::none(),
@@ -614,6 +617,7 @@ mod s1700_tests {
             deselected,
             dump,
             identity: _,
+            cargo: _,
         } = ctx;
         assert!(deselected.is_empty() && dump.is_none());
         assert_eq!(root, Path::new("/waybill-fixture-root"));

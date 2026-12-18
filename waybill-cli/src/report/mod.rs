@@ -93,6 +93,7 @@ pub(crate) fn build(
         rpm: &rpm_config,
         go: &go_options,
         helm: &helm_options,
+        cargo: &crate::scan_fs::package_db::cargo::configured::CARGO_OPTIONS_OFF,
         distro_version: None,
         os_id: None,
         claims: crate::scan_fs::catalog::PathClaims::none(),

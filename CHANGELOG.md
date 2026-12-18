@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A crate's document holds what its artifact links (#2020, #2052, #2021).** Measured on chipsalliance/caliptra-sw, a RISC-V ROM's `--split` document listed 318 crates besides the ROM, all but 3 required; cargo links 28 of them into the image.
+  - **Edges are typed by the manifest section that declares them.** A member's `[dev-dependencies]` and `[build-dependencies]` edges are dev and build edges in SPDX, even when another member uses the same crate normally. Build-only edges below members and proc-macro crates are read from `cargo metadata` where it runs, and from in-tree manifests.
+  - **Each document derives cargo scopes from its own subject.** A crate's `--split` document scopes what only its dev edges reach as development, what only build edges or proc-macros reach as build (C62 `proc-macro`), and the rest runtime. The whole document derives them from every member. That also fixes two reader defects: dev dependencies leaking into the runtime set through a member's lockfile entry, and crates under-reported as development when the reader's closure could not follow a name.
+  - **A project follows only its own lockfile.** A package two lockfiles pin no longer carries the other lockfile's dependency versions into a project's document (cargo and npm, and every lock reader).
+  - **`--cargo-build-args '-p <crate> --target … --features …'`** (repeatable, one crate each) applies cargo's own resolution for that crate's build (`cargo tree -p`, offline, with rustup's auto-install off). What the build leaves out is `waybill:build-inclusion: not-needed` with `waybill:build-inclusion-derivation: cargo-configuration`. The configuration and its outcome are recorded in the new `waybill:cargo-build-configurations`; one that cannot run is recorded as not applied and changes nothing else.
+  - **Result:** with the builder's arguments, caliptra-rom's, caliptra-fmc's and caliptra-runtime's documents match cargo exactly (runtime 29, 28 and 41 crates).
+
 - **A scan no longer writes into the tree it scans (#2035, and #1303's `go.sum` and `Cargo.lock`).** Measured on main, a default scan wrote:
   - `go.work.sum` in a Go workspace;
   - `go.sum` in a Go module under `--offline`;

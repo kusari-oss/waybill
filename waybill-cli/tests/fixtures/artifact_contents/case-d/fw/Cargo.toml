@@ -1,0 +1,6 @@
+[package]
+name = "waybill-fixture-fw"
+version = "0.1.0"
+edition = "2021"
+[dev-dependencies]
+waybill-fixture-hex = "1"
