@@ -9,7 +9,6 @@
 //! Nothing read from `.gitmodules` is ever passed to `git`: every argument
 //! is either a constant or the repository's own path.
 
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 pub(crate) use crate::scan_fs::repository::git::{GitError, GIT_BUDGET};
@@ -57,7 +56,7 @@ pub(crate) fn parse_ls_tree(stdout: &[u8]) -> Vec<Gitlink> {
 #[cfg(unix)]
 fn path_from_bytes(b: &[u8]) -> PathBuf {
     use std::os::unix::ffi::OsStrExt;
-    PathBuf::from(OsStr::from_bytes(b))
+    PathBuf::from(std::ffi::OsStr::from_bytes(b))
 }
 
 #[cfg(not(unix))]

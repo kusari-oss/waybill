@@ -150,6 +150,11 @@ pub(crate) fn compare(repo: &Path, out: &mut Differences, hashed: &mut usize) ->
         if e.mode == "120000" {
             if is_link {
                 links.push(e);
+            } else if meta.is_file() {
+                // `core.symlinks=false` (git for Windows' default) checks a
+                // symlink out as a file holding its target: unchanged when
+                // that file's content is the blob, as git reads it.
+                to_hash.push(e);
             } else {
                 add(Difference::TypeChanged, out);
             }
