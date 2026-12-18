@@ -1,0 +1,23 @@
+version = 3
+
+[[package]]
+name = "waybill-fixture-app"
+version = "0.1.0"
+dependencies = [
+ "waybill-fixture-shared",
+]
+
+[[package]]
+name = "waybill-fixture-leaf"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1111111111111111111111111111111111111111111111111111111111111111"
+
+[[package]]
+name = "waybill-fixture-shared"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2222222222222222222222222222222222222222222222222222222222222222"
+dependencies = [
+ "waybill-fixture-leaf",
+]

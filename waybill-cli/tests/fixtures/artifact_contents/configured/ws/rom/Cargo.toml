@@ -1,0 +1,18 @@
+[package]
+name = "waybill-fixture-rom"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+extra = ["dep:waybill-fixture-featopt"]
+
+[dependencies]
+waybill-fixture-drivers = { path = "../../deps/drivers" }
+waybill-fixture-macros = { path = "../../deps/macros" }
+waybill-fixture-featopt = { path = "../../deps/featopt", optional = true }
+
+[build-dependencies]
+waybill-fixture-buildhelp = { path = "../../deps/buildhelp" }
+
+[dev-dependencies]
+waybill-fixture-testkit = { path = "../../deps/testkit" }
