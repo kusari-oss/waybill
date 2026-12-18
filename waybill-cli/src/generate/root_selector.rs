@@ -90,6 +90,10 @@ pub enum RootSelectionHeuristic {
     MavenScanTargetCoord,
     /// Fallback to `pkg:generic/<target>@0.0.0`.
     SyntheticPlaceholder,
+    /// Spec 1977 (#2053): where the placeholder would be, on a `--path`
+    /// scan of a clean checkout's top (or with `--repo`/`--git-ref`): the
+    /// repository at its commit.
+    RepositoryCheckout,
 }
 
 impl RootSelectionHeuristic {
@@ -105,6 +109,7 @@ impl RootSelectionHeuristic {
             Self::TheRockRelease => "therock-release",
             Self::MavenScanTargetCoord => "maven-scan-target-coord",
             Self::SyntheticPlaceholder => "synthetic-placeholder",
+            Self::RepositoryCheckout => "repository-checkout",
         }
     }
 
@@ -121,6 +126,7 @@ impl RootSelectionHeuristic {
             Self::EcosystemPriority => 0.70,
             Self::MavenScanTargetCoord => 0.60,
             Self::SyntheticPlaceholder => 0.30,
+            Self::RepositoryCheckout => 0.90,
         }
     }
 }
@@ -143,6 +149,20 @@ pub enum ResolvedRootSubject {
     /// active; emitters then read `RootComponentOverride` for the
     /// full per-format expansion.
     OperatorOverride,
+    /// Spec 1977: the repository, where the placeholder would otherwise
+    /// be. Synthesized like the placeholder (not one of the components),
+    /// and treated as it is everywhere but its identity.
+    Repository(Box<crate::scan_fs::repository::RepositorySubject>),
+}
+
+impl ResolvedRootSubject {
+    /// The repository subject, if this is one.
+    pub fn repository(&self) -> Option<&crate::scan_fs::repository::RepositorySubject> {
+        match self {
+            Self::Repository(r) => Some(r),
+            _ => None,
+        }
+    }
 }
 
 /// #1170 — what the operator pointed waybill at. An explicitly named
@@ -254,6 +274,30 @@ impl RootSelectionResult {
 /// with every main-module the explicit target outranked. Empty for
 /// branches 1, 3, and 4.
 pub fn select_root(
+    components: &[ResolvedComponent],
+    root_override: &RootComponentOverride,
+    scan_target_coord: Option<&ScanTargetCoord>,
+    target_name: &str,
+    target_version: &str,
+    target_kind: ScanTargetKind,
+    repository: Option<&crate::scan_fs::repository::RepositorySubject>,
+) -> RootSelectionResult {
+    let mut result = select_root_without_repository(components, root_override, scan_target_coord, target_name, target_version, target_kind);
+    // Spec 1977 (#2053): the repository takes the placeholder's place, and
+    // only that place, on a `--path` scan.
+    if let (Some(repo), ResolvedRootSubject::SyntheticPlaceholder { .. }, ScanTargetKind::Path) =
+        (repository, &result.subject, target_kind)
+    {
+        result.subject = ResolvedRootSubject::Repository(Box::new(repo.clone()));
+        if result.heuristic == Some(RootSelectionHeuristic::SyntheticPlaceholder) {
+            result.heuristic = Some(RootSelectionHeuristic::RepositoryCheckout);
+        }
+    }
+    result
+}
+
+/// The ladder before spec 1977's repository rung.
+fn select_root_without_repository(
     components: &[ResolvedComponent],
     root_override: &RootComponentOverride,
     scan_target_coord: Option<&ScanTargetCoord>,
@@ -1230,7 +1274,7 @@ mod tests {
             "/p/go.mod",
             true,
         )];
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &no_override(),
             None,
@@ -1253,7 +1297,7 @@ mod tests {
             name: Some("overridden".to_string()),
             ..Default::default()
         };
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &over,
             None,
@@ -1281,7 +1325,7 @@ mod tests {
                 false,
             ),
         ];
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &no_override(),
             None,
@@ -1309,7 +1353,7 @@ mod tests {
                 true,
             ),
         ];
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &no_override(),
             None,
@@ -1341,7 +1385,7 @@ mod tests {
                 false,
             ),
         ];
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &no_override(),
             None,
@@ -1372,7 +1416,7 @@ mod tests {
                 false,
             ),
         ];
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &no_override(),
             None,
@@ -1401,7 +1445,7 @@ mod tests {
             artifact: "art".to_string(),
             version: "1.0".to_string(),
         };
-        let result = select_root(
+        let result = select_root_without_repository(
             &comps,
             &no_override(),
             Some(&coord),
@@ -1475,7 +1519,7 @@ mod tests {
     }
 
     fn select(components: &[ResolvedComponent], kind: ScanTargetKind) -> RootSelectionResult {
-        select_root(components, &no_override(), None, "flake", "0.0.0", kind)
+        select_root_without_repository(components, &no_override(), None, "flake", "0.0.0", kind)
     }
 
     /// T006 — the rung: the tagged component wins over every main-module,
@@ -1520,7 +1564,7 @@ mod tests {
     fn m1377_an_operator_override_still_wins() {
         let components = vec![make_evaluated("pkg:generic/waybill-fixture-app@2.1")];
         let over = active_override();
-        let r = select_root(&components, &over, None, "flake", "0.0.0", ScanTargetKind::NixClosure);
+        let r = select_root_without_repository(&components, &over, None, "flake", "0.0.0", ScanTargetKind::NixClosure);
         assert!(matches!(r.subject, ResolvedRootSubject::OperatorOverride));
         assert_eq!(r.heuristic, None);
         assert!(r.losers.is_empty());
@@ -2042,14 +2086,14 @@ mod tests {
     #[test]
     fn s1618_cmake_only_projects_compete() {
         let one = vec![make_cmake_project("pkg:generic/waybill-fixture-top@1", "/p/CMakeLists.txt", true, None)];
-        let r = select_root(&one, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&one, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert!(matches!(r.subject, ResolvedRootSubject::MainModule(0)), "{:?}", r.subject);
         assert_eq!(r.heuristic, None);
         let several = vec![
             make_cmake_project("pkg:generic/waybill-fixture-lib@1", "/p/lib/CMakeLists.txt", false, None),
             make_cmake_project("pkg:generic/waybill-fixture-top@1", "/p/CMakeLists.txt", true, None),
         ];
-        let r = select_root(&several, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&several, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert!(matches!(r.subject, ResolvedRootSubject::MainModule(1)), "{:?}", r.subject);
         assert_eq!(r.heuristic, Some(RootSelectionHeuristic::RepoRoot));
     }
@@ -2064,7 +2108,7 @@ mod tests {
             make_main_module("pkg:pypi/waybill-fixture-py@0.1.0", "/p/py/pyproject.toml", false),
             make_cmake_project("pkg:generic/waybill-fixture-lib@1", "/p/lib/CMakeLists.txt", false, None),
         ];
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert!(matches!(r.subject, ResolvedRootSubject::MainModule(1)), "{:?}", r.subject);
         assert_eq!(r.heuristic, None);
         assert!(r.losers.is_empty(), "{:?}", r.losers);
@@ -2076,7 +2120,7 @@ mod tests {
         let comps = vec![
             make_cmake_project("pkg:generic/waybill-fixture-t@1", "/p/tests/CMakeLists.txt", false, Some(LifecycleScope::Test)),
         ];
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert_eq!(r.heuristic, Some(RootSelectionHeuristic::SyntheticPlaceholder));
     }
 
@@ -2091,7 +2135,7 @@ mod tests {
     fn s1543_one_workspace_root_at_the_scan_root_is_the_subject() {
         let mut comps = members();
         comps.push(make_workspace_root("pkg:generic/waybill-fixture-ws", "pyproject.toml"));
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert!(matches!(r.subject, ResolvedRootSubject::MainModule(2)), "{:?}", r.subject);
         assert_eq!(r.heuristic, Some(RootSelectionHeuristic::WorkspaceRoot));
         assert_eq!(r.heuristic.map(|h| (h.name(), h.confidence())), Some(("workspace-root", 0.95)));
@@ -2112,17 +2156,17 @@ mod tests {
     fn s1713_the_therock_release_rung() {
         let mut comps = members();
         comps.push(make_therock_release("pkg:generic/rocm@9.9.0a20260101"));
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert!(matches!(r.subject, ResolvedRootSubject::MainModule(2)), "{:?}", r.subject);
         assert_eq!(r.heuristic.map(|h| (h.name(), h.confidence())), Some(("therock-release", 0.95)));
         assert_eq!(r.losers.len(), 2);
         assert_eq!(r.record().unwrap()["heuristic"], "therock-release");
 
         comps.push(make_therock_release("pkg:generic/rocm@9.9.1"));
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert_ne!(r.heuristic, Some(RootSelectionHeuristic::TheRockRelease), "two tags: the ladder decides");
 
-        let r = select_root(&members(), &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&members(), &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert_ne!(r.heuristic, Some(RootSelectionHeuristic::TheRockRelease));
         assert!(is_internal_emission_key(crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY));
         assert!(is_internal_emission_key(crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY));
@@ -2132,7 +2176,7 @@ mod tests {
     fn s1543_a_workspace_root_below_the_scan_root_is_not_promoted() {
         let mut comps = members();
         comps.push(make_workspace_root("pkg:generic/waybill-fixture-ws", "proj/pyproject.toml"));
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert_ne!(r.heuristic, Some(RootSelectionHeuristic::WorkspaceRoot));
         assert!(!matches!(r.subject, ResolvedRootSubject::MainModule(2)), "{:?}", r.subject);
     }
@@ -2142,14 +2186,14 @@ mod tests {
         let mut comps = members();
         comps.push(make_workspace_root("pkg:generic/waybill-fixture-ws", "pyproject.toml"));
         comps.push(make_workspace_root("pkg:generic/waybill-fixture-mono", "package.json"));
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert_ne!(r.heuristic, Some(RootSelectionHeuristic::WorkspaceRoot));
         assert!(!matches!(r.subject, ResolvedRootSubject::MainModule(2 | 3)), "{:?}", r.subject);
     }
 
     #[test]
     fn s1543_no_workspace_root_leaves_the_ladder_unchanged() {
-        let r = select_root(&members(), &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&members(), &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert_ne!(r.heuristic, Some(RootSelectionHeuristic::WorkspaceRoot));
     }
 
@@ -2157,9 +2201,9 @@ mod tests {
     fn s1543_an_operator_override_or_an_image_outranks_the_workspace_root() {
         let mut comps = members();
         comps.push(make_workspace_root("pkg:generic/waybill-fixture-ws", "pyproject.toml"));
-        let r = select_root(&comps, &active_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        let r = select_root_without_repository(&comps, &active_override(), None, "t", "0.0.0", ScanTargetKind::Path);
         assert!(matches!(r.subject, ResolvedRootSubject::OperatorOverride), "{:?}", r.subject);
-        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::ExplicitImage);
+        let r = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::ExplicitImage);
         assert_eq!(r.heuristic, Some(RootSelectionHeuristic::ExplicitScanTarget));
     }
 
@@ -2204,7 +2248,7 @@ mod tests {
         }
 
         fn select(comps: &[ResolvedComponent]) -> RootSelectionResult {
-            select_root(comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path)
+            select_root_without_repository(comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path)
         }
 
         fn dir_of(c: &ResolvedComponent) -> Option<String> {
@@ -2410,7 +2454,7 @@ mod tests {
         fn the_maven_coordinate_fallback_names_the_lost_catalogers() {
             let coord = ScanTargetCoord { group: "g".into(), artifact: "a".into(), version: "1".into() };
             let comps = marked(vec![module("app", "app/go.mod")], &[gap(Some("other/package-lock.json"))]);
-            let r = select_root(&comps, &no_override(), Some(&coord), "t", "0.0.0", ScanTargetKind::Path);
+            let r = select_root_without_repository(&comps, &no_override(), Some(&coord), "t", "0.0.0", ScanTargetKind::Path);
             assert!(matches!(r.subject, ResolvedRootSubject::MavenCoord));
             assert_eq!(r.lost_catalogers, ["npm"]);
         }
@@ -2419,11 +2463,11 @@ mod tests {
         #[test]
         fn told_subjects_ignore_marks() {
             let comps = marked(vec![module("app", "app/go.mod")], &[gap(Some("other/package-lock.json"))]);
-            let image = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::ExplicitImage);
+            let image = select_root_without_repository(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::ExplicitImage);
             assert_eq!(image.heuristic, Some(RootSelectionHeuristic::ExplicitScanTarget));
             assert!(image.lost_catalogers.is_empty());
             let over = RootComponentOverride { name: Some("named".into()), ..RootComponentOverride::default() };
-            let named = select_root(&comps, &over, None, "t", "0.0.0", ScanTargetKind::Path);
+            let named = select_root_without_repository(&comps, &over, None, "t", "0.0.0", ScanTargetKind::Path);
             assert!(matches!(named.subject, ResolvedRootSubject::OperatorOverride));
             assert!(named.lost_catalogers.is_empty());
         }

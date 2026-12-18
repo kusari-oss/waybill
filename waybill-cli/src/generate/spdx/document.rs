@@ -473,6 +473,19 @@ pub fn build_document(
                 extracted_text,
             })
             .collect();
+    // Spec 1977: the repository subject's licence text. Its package is
+    // synthesized after this sweep, so the sweep would not find it.
+    if let Some((license_id, extracted_text)) =
+        crate::scan_fs::repository::subject_of(artifacts.document_facts).and_then(|r| r.licence_text.clone())
+    {
+        if !seeded.iter().any(|e| e.license_id == license_id) {
+            seeded.push(SpdxExtractedLicensingInfo {
+                name: license_id.strip_prefix("LicenseRef-").unwrap_or(&license_id).to_string(),
+                license_id,
+                extracted_text,
+            });
+        }
+    }
     seeded.extend(has_extracted_licensing_infos);
     let has_extracted_licensing_infos = sweep_extracted_license_refs(&packages, seeded);
 
@@ -514,6 +527,7 @@ pub fn build_document(
         artifacts.target_name,
         "0.0.0",
         artifacts.scan_target_kind,
+        crate::scan_fs::repository::subject_of(artifacts.document_facts),
     );
     // Spec 1972 (#1980): the JAR subject's package, when the selector chose
     // one: an existing component with its package URL, else synthesized.
@@ -555,6 +569,21 @@ pub fn build_document(
                 Some((id, root)) => (vec![id], root),
                 None => (Vec::new(), None),
             }
+        }
+        // Spec 1977 (#2053): the repository at its commit, synthesized in
+        // the placeholder's place.
+        crate::generate::root_selector::ResolvedRootSubject::Repository(r) => {
+            let (id, mut root) = synthesize_repository_root(r, &namespace);
+            // C263: the licence file the declared licence came from.
+            if let Some(path) = &r.licence_file {
+                root.annotations.push(super::annotations::build_annotation(
+                    &annotator,
+                    &date,
+                    crate::scan_fs::package_db::licence_files::ANN_LICENCE_FILES,
+                    serde_json::json!([path]),
+                ));
+            }
+            (vec![id], Some(root))
         }
         _ => match top_level.len() {
             0 => {
@@ -652,6 +681,7 @@ pub fn build_document(
         crate::generate::root_selector::ResolvedRootSubject::OperatorOverride => {
             artifacts.target_name.to_string()
         }
+        crate::generate::root_selector::ResolvedRootSubject::Repository(r) => r.purl.as_str().to_string(),
     };
     // Milestone 194 US4 — apply the m192 pre-rewrite ONLY for the
     // classifier input (mirroring CDX's separation: emit uses
@@ -677,6 +707,7 @@ pub fn build_document(
             target_name: artifacts.target_name,
             target_kind: artifacts.scan_target_kind,
             root_anchors: &root_anchors,
+            repository: crate::scan_fs::repository::subject_of(artifacts.document_facts),
         },
         &m1273_unread,
         artifacts.project_discovery_dropped,
@@ -920,6 +951,32 @@ pub(super) fn build_scope_comment(scan: &ScanArtifacts<'_>) -> String {
         "Scope: {mode}. Observed lifecycle phases: {phases_text}. \
          Per-component scope detail in waybill:sbom-tier annotations."
     )
+}
+
+/// Spec 1977: the repository subject's package. Its SPDXID is the synthetic
+/// root's (`synthesize_root`), so every reference to the root is where it
+/// was; its identity, download location and declared licence are the
+/// repository's. No supplier: waybill did not supply the repository.
+fn synthesize_repository_root(
+    repo: &crate::scan_fs::repository::RepositorySubject,
+    namespace: &SpdxDocumentNamespace,
+) -> (SpdxId, SpdxPackage) {
+    use super::packages::{SpdxExternalRef, SpdxExternalRefCategory};
+    let (id, mut root) = synthesize_root(&repo.name, namespace);
+    root.version_info = repo.version.clone();
+    root.download_location = repo.download_location.clone().unwrap_or_else(|| "NOASSERTION".to_string());
+    root.supplier = None;
+    root.external_refs = vec![SpdxExternalRef {
+        category: SpdxExternalRefCategory::PackageManager,
+        ref_type: "purl".to_string(),
+        locator: repo.purl.as_str().to_string(),
+        comment: None,
+    }];
+    if !repo.licences.is_empty() {
+        let (declared, _) = super::packages::reduce_license_vec(&repo.licences);
+        root.license_declared = declared;
+    }
+    (id, root)
 }
 
 /// Deterministically derive a synthetic-root SPDXID and a

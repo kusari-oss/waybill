@@ -3,8 +3,11 @@
 //! In order: an `SPDX-License-Identifier` header in the first 4 KiB; a
 //! Debian machine-readable copyright file; otherwise the file's text,
 //! carried under a `LicenseRef-` named for its bytes. A licence is never
-//! named from its text: measured, that misidentifies real files
+//! named from an approximate match of its text: measured, that
+//! misidentifies real files
 //! (`specs/1713-installed-tree-licences/measurements/licence_probe.txt`).
+//! Spec 1977 adds one step before the text: a known licence's exact body
+//! (`known.rs`).
 
 use data_encoding::BASE32_NOPAD;
 use sha2::{Digest, Sha256};
@@ -78,6 +81,18 @@ pub(crate) enum FileLicence {
     Unread(Unread),
 }
 
+impl FileLicence {
+    /// Spec 1977: what the file gave, for C339's `licence-files`: its
+    /// expression(s), its `LicenseRef`, or `unread:<reason>`.
+    pub(crate) fn describe(&self) -> String {
+        match self {
+            Self::Stated(v) => v.iter().map(|e| e.as_str().to_string()).collect::<Vec<_>>().join(" AND "),
+            Self::Text { reference, .. } => reference.clone(),
+            Self::Unread(u) => format!("unread:{}", u.as_str()),
+        }
+    }
+}
+
 /// Research R3. `bytes` are the file's whole contents, already capped by
 /// the reader (a larger file never reaches here).
 pub(crate) fn classify(bytes: &[u8]) -> FileLicence {
@@ -98,6 +113,10 @@ pub(crate) fn classify(bytes: &[u8]) -> FileLicence {
         if !stated.is_empty() {
             return FileLicence::Stated(stated);
         }
+    }
+    // Spec 1977 (research R3): a known licence's exact body.
+    if let Some(expr) = super::known::identify(text) {
+        return FileLicence::Stated(vec![expr]);
     }
     FileLicence::Text { reference: licence_ref(bytes), text: text.to_string() }
 }

@@ -14,6 +14,7 @@
 pub(crate) mod gitlinks;
 pub(crate) mod gitmodules;
 pub(crate) mod identity;
+pub(crate) mod contain;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
@@ -173,6 +174,35 @@ pub(crate) static DIRS: crate::scan_fs::catalog::facts::FactDecl<SubmoduleDirs> 
         to_json: None,
     };
 
+/// Spec 1977 (#2015): the files one checked-out submodule's pinned commit
+/// lists, scan-root relative and `/`-separated.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TrackedSubmodule {
+    pub(crate) purl: String,
+    /// The submodule's directory, scan-root relative.
+    pub(crate) dir: String,
+    pub(crate) paths: std::collections::BTreeSet<String>,
+}
+
+/// Internal fact: [`TrackedSubmodule`]s, one per listed gitlink.
+pub(crate) static TRACKED: crate::scan_fs::catalog::facts::FactDecl<Vec<TrackedSubmodule>> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "git-submodule-tracked",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1977: [`TRACKED`] carried to `pass:submodule-files`. No rows; the
+/// scan's own only.
+pub(crate) static TRACKED_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<TrackedSubmodule>> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "git-submodule-tracked",
+        keys: &[],
+        rows: |_| Vec::new(),
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 /// Spec 1693: this reader as a cataloger. The one way a scan runs it.
 pub(crate) struct GitSubmoduleCataloger;
 
@@ -203,8 +233,11 @@ impl crate::scan_fs::catalog::Cataloger for GitSubmoduleCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let (entries, coverage, dirs) = finalize(extract_marker(registration), ctx.root);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&DIRS, dirs);
+        let (entries, coverage, dirs, tracked) = finalize(extract_marker(registration), ctx.root);
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&DIRS, dirs);
+        if !tracked.is_empty() {
+            output = output.with_fact(&TRACKED, tracked);
+        }
         Ok(match coverage {
             Some(coverage) => output.with_fact(&COVERAGE, coverage),
             None => output,
@@ -273,10 +306,11 @@ pub(crate) type SubmoduleDirs = BTreeMap<PathBuf, String>;
 fn finalize(
     marker: GitSubmoduleMarker,
     scan_root: &Path,
-) -> (Vec<PackageDbEntry>, Option<SubmoduleCoverage>, SubmoduleDirs) {
+) -> (Vec<PackageDbEntry>, Option<SubmoduleCoverage>, SubmoduleDirs, Vec<TrackedSubmodule>) {
     if marker.gitmodules.is_empty() {
-        return (Vec::new(), None, SubmoduleDirs::new());
+        return (Vec::new(), None, SubmoduleDirs::new(), Vec::new());
     }
+    let mut tracked: Vec<TrackedSubmodule> = Vec::new();
     let scan_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
     let mut coverage = SubmoduleCoverage::default();
     let mut warned_unavailable = false;
@@ -340,7 +374,18 @@ fn finalize(
                 );
                 coverage.skip(SkipReason::GitRefused, n);
             }
-            Err(GitError::Unavailable(why)) => {
+            Err(e @ (GitError::Unavailable(_) | GitError::TimedOut)) => {
+                // Spec 1977 split `TimedOut` out of `Unavailable`; the
+                // message keeps the reason text it had before.
+                let why = match e {
+                    GitError::Unavailable(why) => why,
+                    _ => format!(
+                        "{:?}",
+                        crate::scan_fs::package_db::nix::eval::reason::DegradationReason::BudgetExceeded {
+                            budget_secs: gitlinks::GIT_BUDGET.as_secs()
+                        }
+                    ),
+                };
                 if !std::mem::replace(&mut warned_unavailable, true) {
                     tracing::warn!(reader = "git-submodule", reason = %why, "git is unavailable; no submodule is pinned");
                 }
@@ -406,6 +451,19 @@ fn finalize(
             // Spec edge case: an initialised checkout at another commit.
             if let Ok(Some(sub_top)) = gitlinks::toplevel(&abs) {
                 if sub_top == abs {
+                    // Spec 1977 (#2015): the files the pinned commit lists.
+                    let rel = |p: &Path| p.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
+                    match (gitlinks::list_tree(&abs, commit), abs.strip_prefix(&scan_root)) {
+                        (Some(paths), Ok(dir)) => {
+                            let dir = rel(dir);
+                            tracked.push(TrackedSubmodule {
+                                purl: id.purl.as_str().to_string(),
+                                paths: paths.iter().map(|p| format!("{dir}/{}", rel(p))).collect(),
+                                dir,
+                            });
+                        }
+                        _ => tracing::debug!(reader = "git-submodule", path = %path.display(), "the pinned commit's tree could not be listed; its files are not attributed"),
+                    }
                     if let Some(head) = gitlinks::head_commit(&abs) {
                         if &head != commit {
                             tracing::warn!(
@@ -446,7 +504,7 @@ fn finalize(
     }
 
     tracing::info!(reader = "git-submodule", coverage = %coverage.wire(), "git submodules");
-    (emitted, Some(coverage), purl_of_dir)
+    (emitted, Some(coverage), purl_of_dir, tracked)
 }
 
 fn entry(id: &identity::Identity, commit: &str, source_path: &Path, build_reference: &'static str) -> PackageDbEntry {
@@ -538,7 +596,7 @@ mod tests {
     #[test]
     fn s1530_no_gitmodules_means_no_coverage_and_no_git() {
         let tmp = tempfile::tempdir().unwrap();
-        let (entries, coverage, dirs) = finalize(GitSubmoduleMarker::default(), tmp.path());
+        let (entries, coverage, dirs, _tracked) = finalize(GitSubmoduleMarker::default(), tmp.path());
         assert!(entries.is_empty());
         assert!(coverage.is_none());
         assert!(dirs.is_empty(), "spec 1537: no submodule, no owner directory");

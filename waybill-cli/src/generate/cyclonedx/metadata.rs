@@ -800,6 +800,7 @@ pub fn build_metadata(
         target_name,
         target_version,
         scan_target_kind,
+        crate::scan_fs::repository::subject_of(document_facts),
     );
     let override_active = root_override.is_active();
     let coord_subject = matches!(selection.subject, crate::generate::root_selector::ResolvedRootSubject::MavenCoord)
@@ -893,6 +894,10 @@ pub fn build_metadata(
                 encode_purl_segment(version),
             );
             (None, name.clone(), version.clone(), purl)
+        }
+        // Spec 1977 (#2053): the repository at its commit.
+        crate::generate::root_selector::ResolvedRootSubject::Repository(r) => {
+            (None, r.name.clone(), r.version.clone(), r.purl.as_str().to_string())
         }
     };
 
@@ -1108,6 +1113,8 @@ pub fn build_metadata(
         &mut properties,
         document_facts.rows(&crate::scan_fs::package_db::cargo::configured::CONFIGURATIONS_DOC),
     );
+    // Spec 1977: C339, the repository checkout the subject was named from.
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC));
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC));
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, crate::scan_fs::catalog::import::plugin_fact_rows(document_facts));
@@ -1750,6 +1757,29 @@ pub fn build_metadata(
         super::evidence::append_pkg_config_name(&mut ev, c);
         if !ev.is_null() {
             metadata["component"]["evidence"] = ev;
+        }
+    }
+
+    // Spec 1977 (#2050): the repository subject's declared licence, with its
+    // licence file as the native `url` (C263) and, for a `LicenseRef`, its text.
+    if let crate::generate::root_selector::ResolvedRootSubject::Repository(r) = &selection.subject {
+        let mut licences = super::licenses::render_licenses(&r.licences, &[], cyclonedx_version);
+        if let Some(path) = &r.licence_file {
+            let mut sources = serde_json::Map::new();
+            for expr in &r.licences {
+                let mut source = serde_json::Map::new();
+                source.insert("path".into(), json!(path));
+                if let Some((id, text)) = &r.licence_text {
+                    if id == expr.as_str() {
+                        source.insert("text".into(), json!(text));
+                    }
+                }
+                sources.insert(expr.as_str().to_string(), serde_json::Value::Object(source));
+            }
+            super::licenses::apply_licence_sources(&mut licences, &sources);
+        }
+        if !licences.is_empty() {
+            metadata["component"]["licenses"] = json!(licences);
         }
     }
 

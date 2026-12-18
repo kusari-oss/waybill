@@ -173,6 +173,7 @@ fn root_component_purl(artifacts: &ScanArtifacts<'_>) -> Option<String> {
         artifacts.target_name,
         "0.0.0",
         artifacts.scan_target_kind,
+        crate::scan_fs::repository::subject_of(artifacts.document_facts),
     );
     if let ResolvedRootSubject::MainModule(i) = selection.subject {
         return purl_at(i);

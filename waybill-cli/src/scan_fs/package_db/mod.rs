@@ -2119,10 +2119,18 @@ fn read_all_with(
         document_facts.insert(&git_submodule::COVERAGE_DOC, v);
     }
     diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
+    // Spec 1977: what each checked-out submodule's pinned commit lists.
+    if let Some(v) = shared_pilot.catalog.resolve(&git_submodule::TRACKED) {
+        document_facts.insert(&git_submodule::TRACKED_DOC, v);
+    }
     // Spec 1693: taken here, before the catalog's remainder is closed.
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
     // Spec 1713: licence files, attached in `scan_path` after installed-library resolution.
     let licence_files = shared_pilot.catalog.resolve(&licence_files::FILES).unwrap_or_default();
+    // Spec 1977: the scan root's licence files, for `pass:repository-subject`.
+    if let Some(v) = shared_pilot.catalog.resolve(&licence_files::ROOT_FILES) {
+        document_facts.insert(&licence_files::ROOT_LICENCES_DOC, v);
+    }
     let homebrew_licences = shared_pilot.catalog.resolve(&brew::LICENCE_COUNTS);
     let cmake_fetches = shared_pilot.catalog.resolve(&cmake::FETCHES).unwrap_or_default();
 

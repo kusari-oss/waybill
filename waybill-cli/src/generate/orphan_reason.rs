@@ -949,6 +949,9 @@ pub fn classify_orphans_pre_emit(
             target_name,
             target_kind,
             root_anchors,
+            // Spec 1977: a repository subject reaches what the placeholder
+            // would, so the reachable set, all this reads, is the same.
+            repository: None,
         },
         &[],
         // Spec 1652: a scope drop changes reason codes, never the reachable

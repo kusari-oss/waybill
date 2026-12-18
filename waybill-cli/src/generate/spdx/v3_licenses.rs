@@ -118,6 +118,29 @@ pub fn build_license_elements_and_relationships(
     (elements, relationships)
 }
 
+/// Spec 1977: the declared licence of one element that is not a component
+/// (the repository subject): its `LicenseExpression` element, unless one
+/// with that IRI is in `existing`, and its `hasDeclaredLicense` edge.
+pub(super) fn declared_for(
+    pkg_iri: &str,
+    licences: &[SpdxExpression],
+    existing: &[Value],
+    doc_iri: &str,
+    creation_info_id: &str,
+) -> Option<(Option<Value>, Value)> {
+    let expr = reduce_license_vec(licences)?;
+    let iri = element_iri_for(LicenseKind::Declared, &expr, doc_iri);
+    let element = (!existing.iter().any(|e| e["spdxId"] == iri.as_str())).then(|| {
+        json!({
+            "type": "simplelicensing_LicenseExpression",
+            "spdxId": iri,
+            "creationInfo": creation_info_id,
+            "simplelicensing_licenseExpression": expr,
+        })
+    });
+    Some((element, build_relationship(pkg_iri, "hasDeclaredLicense", &iri, doc_iri, creation_info_id)))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum LicenseKind {
     Declared,

@@ -281,13 +281,13 @@
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "tree@0.0.0"
+        "tree@16b8dfa13265602e9a454f244afb55d52c572747"
       ]
     },
     {
       "aggregate": "complete",
       "dependencies": [
-        "tree@0.0.0"
+        "tree@16b8dfa13265602e9a454f244afb55d52c572747"
       ]
     }
   ],
@@ -322,7 +322,7 @@
         "pkg:pypi/waybill-fixture-app@1.0.0",
         "pkg:pypi/waybill-fixture-svc@2.0.0"
       ],
-      "ref": "tree@0.0.0"
+      "ref": "tree@16b8dfa13265602e9a454f244afb55d52c572747"
     }
   ],
   "metadata": {
@@ -332,11 +332,11 @@
       }
     ],
     "component": {
-      "bom-ref": "tree@0.0.0",
+      "bom-ref": "tree@16b8dfa13265602e9a454f244afb55d52c572747",
       "name": "tree",
-      "purl": "pkg:generic/tree@0.0.0",
+      "purl": "pkg:generic/tree@16b8dfa13265602e9a454f244afb55d52c572747",
       "type": "application",
-      "version": "0.0.0"
+      "version": "16b8dfa13265602e9a454f244afb55d52c572747"
     },
     "licenses": [
       {
@@ -388,7 +388,7 @@
       },
       {
         "name": "waybill:root-selection-heuristic",
-        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}"
+        "value": "{\"confidence\":0.9,\"heuristic\":\"repository-checkout\"}"
       },
       {
         "name": "waybill:graph-completeness",
@@ -405,6 +405,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"16b8dfa13265602e9a454f244afb55d52c572747\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

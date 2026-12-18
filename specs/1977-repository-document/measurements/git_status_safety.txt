@@ -1,0 +1,10 @@
+YES  status --porcelain   (<probe>/evil.sh fsmonitor 2 1797588938106939000;<probe>/evil.sh clean;<probe>/evil.sh clean;)
+YES  hardened status --porcelain   (<probe>/evil.sh clean;<probe>/evil.sh clean;)
+YES  hardened --no-optional-locks status --porcelain   (<probe>/evil.sh clean;<probe>/evil.sh clean;)
+YES  hardened diff-index --quiet HEAD   (<probe>/evil.sh clean;)
+no   hardened ls-tree -r HEAD (control)
+no   hardened check-ignore --no-index
+no   hardened hash-object --no-filters --stdin-paths
+no   hardened cat-file --batch (control)
+no   hardened rev-parse HEAD (control)
+git version 2.56.1

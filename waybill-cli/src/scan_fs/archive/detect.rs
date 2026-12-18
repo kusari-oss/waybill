@@ -159,6 +159,9 @@ pub(crate) fn classify(path: &Path, head: &[u8]) -> Option<ArchiveKind> {
                 Err(_) => Some(ArchiveKind::BadStream(Compression::Zstd)),
             }
         }
+        // Spec 1977 (#2016): an Office or OpenDocument file is a document,
+        // not an archive candidate.
+        ArchiveKind::Zip if super::documents::is_document(path) => None,
         other => Some(other),
     }
 }

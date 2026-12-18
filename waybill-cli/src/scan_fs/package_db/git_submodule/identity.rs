@@ -89,7 +89,7 @@ fn resolve_relative(url: &str, origin: Option<&str>) -> String {
 /// `(host, owner, repo)` for a URL whose path is exactly `<owner>/<repo>`,
 /// in `scheme://[user@]host[:port]/owner/repo[.git]` or scp form
 /// `[user@]host:owner/repo[.git]`.
-fn host_owner_repo(url: &str) -> Option<(String, String, String)> {
+pub(crate) fn host_owner_repo(url: &str) -> Option<(String, String, String)> {
     let (host, path) = if let Some((_, rest)) = url.split_once("://") {
         let rest = rest.rsplit_once('@').map(|(_, h)| h).unwrap_or(rest);
         let (hostport, path) = rest.split_once('/')?;

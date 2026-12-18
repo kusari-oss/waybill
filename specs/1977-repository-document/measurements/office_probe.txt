@@ -1,0 +1,27 @@
+caliptra-testplan.xlsx: entries=46 content_types=True first='xl/comments1.xml' stored=False mimetype=None
+    tops=['[Content_Types].xml', '_rels/', 'docProps/', 'xl/']
+    in first 1KiB: content_types=False mimetype_text=False central_directory_offset=106893 size=110160
+newtonsoft.json.13.0.3.nupkg: entries=24 content_types=True first='LICENSE.md' stored=False mimetype=None
+    tops=['.signature.p7s', 'LICENSE.md', 'Newtonsoft.Json.nuspec', 'README.md', '[Content_Types].xml', '_rels/', 'lib/', 'package/', 'packageIcon.png']
+    in first 1KiB: content_types=False mimetype_text=False central_directory_offset=2440139 size=2441966
+pg84.epub: entries=41 content_types=False first='mimetype' stored=True mimetype='application/epub+zip'
+    tops=['META-INF/', 'OEBPS/', 'mimetype']
+    in first 1KiB: content_types=False mimetype_text=True central_directory_offset=436817 size=440216
+poi-sample.docx: entries=19 content_types=True first='[Content_Types].xml' stored=False mimetype=None
+    tops=['[Content_Types].xml', '_rels/', 'docProps/', 'word/']
+    in first 1KiB: content_types=True mimetype_text=False central_directory_offset=13634 size=14860
+poi-sample.pptx: entries=38 content_types=True first='[Content_Types].xml' stored=False mimetype=None
+    tops=['[Content_Types].xml', '_rels/', 'docProps/', 'ppt/']
+    in first 1KiB: content_types=True mimetype_text=False central_directory_offset=44270 size=47215
+poi-SampleSS.ods: entries=17 content_types=False first='mimetype' stored=True mimetype='application/vnd.oasis.opendocument.spreadsheet'
+    tops=['Configurations2/', 'META-INF/', 'Thumbnails/', 'content.xml', 'manifest.rdf', 'meta.xml', 'mimetype', 'settings.xml', 'styles.xml']
+    in first 1KiB: content_types=False mimetype_text=True central_directory_offset=19233 size=20391
+poi-SampleSS.xlsx: entries=13 content_types=True first='[Content_Types].xml' stored=False mimetype=None
+    tops=['[Content_Types].xml', '_rels/', 'docProps/', 'xl/']
+    in first 1KiB: content_types=True mimetype_text=False central_directory_offset=8248 size=9112
+textutil.docx: entries=8 content_types=True first='[Content_Types].xml' stored=False mimetype=None
+    tops=['[Content_Types].xml', '_rels/', 'docProps/', 'word/']
+    in first 1KiB: content_types=True mimetype_text=False central_directory_offset=2958 size=3494
+textutil.odt: entries=5 content_types=False first='mimetype' stored=True mimetype='application/vnd.oasis.opendocument.text'
+    tops=['META-INF/', 'content.xml', 'meta.xml', 'mimetype', 'styles.xml']
+    in first 1KiB: content_types=False mimetype_text=True central_directory_offset=2113 size=2423

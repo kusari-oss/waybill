@@ -7,6 +7,7 @@
 //! only from then on (research R2).
 
 pub(crate) mod attach;
+pub(crate) mod known;
 pub(crate) mod text;
 
 use std::collections::BTreeSet;
@@ -60,6 +61,67 @@ pub(crate) struct LicenceFile {
 /// Internal fact: every licence file found and not claimed by an OS
 /// package, sorted by path.
 pub(crate) static FILES: FactDecl<Vec<LicenceFile>> = FactDecl { id: "licence-files", rule: Rule::KeepFirst, to_json: None };
+
+/// Spec 1977 (#2050): one licence file directly under the scan root, as
+/// classified (`text::classify`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RootLicenceFile {
+    /// Its name: it is directly under the scan root.
+    pub(crate) path: String,
+    pub(crate) licence: text::FileLicence,
+}
+
+/// Internal fact: the scan root's licence files, sorted by name.
+pub(crate) static ROOT_FILES: FactDecl<Vec<RootLicenceFile>> =
+    FactDecl { id: "licence-files-root", rule: Rule::KeepFirst, to_json: None };
+
+/// Spec 1977: [`ROOT_FILES`] carried to the command passes, where
+/// `pass:repository-subject` reads it. No rows; the scan's own only.
+pub(crate) static ROOT_LICENCES_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<RootLicenceFile>> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "licence-files-root",
+        keys: &[],
+        rows: |_| Vec::new(),
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
+/// Spec 1977: a repository's own licence file names (spec 1713's, without
+/// `NOTICE` and `copyright`, which state no licence of the repository).
+fn is_root_licence_name(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    ["LICENSE", "LICENCE", "COPYING"].iter().any(|p| upper.starts_with(p))
+}
+
+/// The scan root's licence files: directly under `root`, not claimed by
+/// an OS package, read and classified.
+pub(crate) fn collect_root(paths: &BTreeSet<PathBuf>, root: &Path, os_claims: &crate::scan_fs::catalog::PathClaims) -> Vec<RootLicenceFile> {
+    let mut out = Vec::new();
+    for path in paths {
+        let Ok(rel) = path.strip_prefix(root) else { continue };
+        let mut parts = rel.components();
+        let (Some(only), None) = (parts.next(), parts.next()) else { continue };
+        let name = only.as_os_str().to_string_lossy().into_owned();
+        if !is_root_licence_name(&name) || !path.is_file() {
+            continue;
+        }
+        if crate::scan_fs::binary::is_path_claimed(
+            path,
+            &os_claims.paths,
+            #[cfg(unix)]
+            &os_claims.inodes,
+        ) {
+            continue;
+        }
+        let licence = match read_capped(path) {
+            Ok(bytes) => text::classify(&bytes),
+            Err(u) => text::FileLicence::Unread(u),
+        };
+        out.push(RootLicenceFile { path: name, licence });
+    }
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    out
+}
 
 /// A file name the TR and CMake installs use for licences.
 fn is_licence_name(name: &str) -> bool {
@@ -193,8 +255,15 @@ impl crate::scan_fs::catalog::Cataloger for LicenceFilesCataloger {
         let mut paths = paths;
         paths.retain(|p| !ctx.imported_claims.holds(p));
         let files = collect(&paths, ctx.root, ctx.os_claims);
-        let out = crate::scan_fs::catalog::CatalogOutput::from_entries(Vec::new());
-        Ok(if files.is_empty() { out } else { out.with_fact(&FILES, files) })
+        let root_files = collect_root(&paths, ctx.root, ctx.os_claims);
+        let mut out = crate::scan_fs::catalog::CatalogOutput::from_entries(Vec::new());
+        if !files.is_empty() {
+            out = out.with_fact(&FILES, files);
+        }
+        if !root_files.is_empty() {
+            out = out.with_fact(&ROOT_FILES, root_files);
+        }
+        Ok(out)
     }
 }
 

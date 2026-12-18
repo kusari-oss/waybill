@@ -553,13 +553,26 @@ pub fn build_document(
 
     // 6. simplelicensing_LicenseExpression elements + their
     //    Relationships.
-    let (license_elements, license_relationships) =
+    let (mut license_elements, mut license_relationships) =
         super::v3_licenses::build_license_elements_and_relationships(
             scan.components,
             &package_iri_by_purl,
             &doc_iri,
             CREATION_INFO_ID,
         );
+    // Spec 1977 (#2050): the repository subject's declared licence. It is
+    // synthesized, not a component, so the builder above never sees it.
+    let repository_subject = crate::scan_fs::repository::subject_of(scan.document_facts).filter(|_| synthetic_root_added);
+    if let (Some(repo), Some(root_iri)) = (repository_subject, root_iris.first()) {
+        if let Some((element, rel)) =
+            super::v3_licenses::declared_for(root_iri, &repo.licences, &license_elements, &doc_iri, CREATION_INFO_ID)
+        {
+            license_elements.extend(element);
+            license_relationships.push(rel);
+            license_elements.sort_by(|a, b| a["spdxId"].as_str().cmp(&b["spdxId"].as_str()));
+            license_relationships.sort_by(|a, b| a["spdxId"].as_str().cmp(&b["spdxId"].as_str()));
+        }
+    }
 
     // Milestone 154 (closes issue #487): sweep the emitted
     // simplelicensing_LicenseExpression elements for inline LicenseRef-*
@@ -572,8 +585,15 @@ pub fn build_document(
         &license_elements,
         &doc_iri,
         CREATION_INFO_ID,
-        // Spec 1713 (FR-005): the texts read from licence files.
-        &crate::scan_fs::package_db::licence_files::texts(scan.components),
+        // Spec 1713 (FR-005): the texts read from licence files; spec 1977
+        // adds the repository subject's.
+        &{
+            let mut texts = crate::scan_fs::package_db::licence_files::texts(scan.components);
+            if let Some((id, text)) = repository_subject.and_then(|r| r.licence_text.clone()) {
+                texts.entry(id).or_insert(text);
+            }
+            texts
+        },
     );
 
     for elem in license_elements {
@@ -594,6 +614,7 @@ pub fn build_document(
         scan.target_name,
         "0.0.0",
         scan.scan_target_kind,
+        crate::scan_fs::repository::subject_of(scan.document_facts),
     );
     // Milestone 194 US4 — compute target_ref eagerly so we can pre-
     // rewrite dropped-mainmod edges (via `anchor_retained_mainmod_edges`)
@@ -618,6 +639,7 @@ pub fn build_document(
         crate::generate::root_selector::ResolvedRootSubject::OperatorOverride => {
             scan.target_name.to_string()
         }
+        crate::generate::root_selector::ResolvedRootSubject::Repository(r) => r.purl.as_str().to_string(),
     };
     // Milestone 866 — map the root's own identity onto the synthesized
     // root IRI. `build_dependency_relationships` resolves endpoints
@@ -669,6 +691,7 @@ pub fn build_document(
             target_name: scan.target_name,
             target_kind: scan.scan_target_kind,
             root_anchors: &root_anchors,
+            repository: crate::scan_fs::repository::subject_of(scan.document_facts),
         },
         &m1273_unread,
         scan.project_discovery_dropped,
@@ -920,6 +943,16 @@ pub fn build_document(
         CREATION_INFO_ID,
     ));
     annotations.extend(crypto_annotations);
+    // Spec 1977: C263 on the repository subject, naming its licence file.
+    if let (Some(path), Some(root_iri)) = (repository_subject.and_then(|r| r.licence_file.as_ref()), root_iris.first()) {
+        annotations.push(super::v3_annotations::build_annotation(
+            root_iri,
+            &doc_iri,
+            CREATION_INFO_ID,
+            crate::scan_fs::package_db::licence_files::ANN_LICENCE_FILES,
+            json!([path]),
+        ));
+    }
     // Milestone 080 — user-supplied --metadata-comment + --annotator/
     // --annotation-comment pairs land as Annotation elements pointed
     // at the SpdxDocument. Each annotator references the corresponding
@@ -1092,6 +1125,7 @@ fn pick_root_iri(
         scan.target_name,
         "0.0.0",
         scan.scan_target_kind,
+        crate::scan_fs::repository::subject_of(scan.document_facts),
     );
     if let crate::generate::root_selector::ResolvedRootSubject::MainModule(idx) =
         &selection.subject
@@ -1131,6 +1165,34 @@ fn pick_root_iri(
             );
             return (vec![iri], true);
         }
+    }
+
+    // Spec 1977 (#2053): the repository at its commit, synthesized in the
+    // placeholder's place, before a component that happens to share the
+    // directory's name can be taken for the root.
+    if let Some(repo) = selection.subject.repository() {
+        let purl = repo.purl.as_str().to_string();
+        let iri = format!("{doc_iri}/pkg-root-{}", hash_prefix(purl.as_bytes(), 16));
+        let mut pkg = json!({
+            "type": "software_Package",
+            "spdxId": iri,
+            "creationInfo": CREATION_INFO_ID,
+            "name": repo.name,
+            "software_packageVersion": repo.version,
+            "software_packageUrl": purl,
+            "externalIdentifier": [
+                {
+                    "type": "ExternalIdentifier",
+                    "externalIdentifierType": "packageUrl",
+                    "identifier": purl,
+                },
+            ],
+        });
+        if let Some(location) = &repo.download_location {
+            pkg["software_downloadLocation"] = json!(location);
+        }
+        packages.insert(0, pkg);
+        return (vec![iri], true);
     }
 
     if let Some(c) = components.iter().find(|c| c.name == scan.target_name) {

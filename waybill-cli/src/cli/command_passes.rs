@@ -44,6 +44,9 @@ pub(crate) struct RootConfig {
     pub(crate) no_root_purl: bool,
     pub(crate) root_purl: Option<String>,
     pub(crate) root_cpe: Vec<String>,
+    /// Spec 1977: `--repo` and `--git-ref`, which name a repository subject.
+    pub(crate) repo: Option<String>,
+    pub(crate) git_ref: Option<String>,
 }
 
 /// The closure flags the passes read.
@@ -303,6 +306,7 @@ static SCOPE_SEEDS: Simple = Simple {
             &s.target_name,
             "0.0.0",
             s.scan_target_kind,
+            crate::scan_fs::repository::subject_of(&s.document_facts),
         );
         let (seeds, per_ecosystem_root) =
             crate::generate::graph_completeness::bfs::component_root_seeds(&s.components, &selection);
@@ -892,6 +896,68 @@ static EXCLUDE_SCOPE_FILTER: Simple = Simple {
     },
 };
 
+/// Spec 1977 (#2015): a binary, archive or file-tier component every one of
+/// whose paths a checked-out submodule's pinned commit lists is contained in
+/// that submodule. After the resolved phase, so the file tier's components
+/// are there; before the scope passes, as the binary tier's containment is.
+static SUBMODULE_FILES: Simple = Simple {
+    id: "pass:submodule-files",
+    reads: &[Components, Root, DocumentFactsRes],
+    writes: &[Components],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let Some(tracked) = s.document_facts.get(&crate::scan_fs::package_db::git_submodule::TRACKED_DOC) else {
+            return Ok(());
+        };
+        let cov = crate::scan_fs::package_db::git_submodule::contain::contain_tracked(&mut s.components, tracked, &s.root_path);
+        tracing::info!(contained = cov.contained, copies = cov.copies, submodules_listed = tracked.len(), "submodule files contained");
+        Ok(())
+    },
+};
+
+/// Spec 1977 (#2053, #2050): where the subject would be the placeholder on
+/// a `--path` scan, the repository at its commit, with the root licence
+/// file's licence; C339 says what was found (`contracts/repository-subject.md`).
+static REPOSITORY_SUBJECT: Simple = Simple {
+    id: "pass:repository-subject",
+    reads: &[Components, RootConfigRes, ScanTarget, Root, DocumentFactsRes],
+    writes: &[DocumentFactsRes],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let root_override = RootComponentOverride {
+            name: s.root_config.root_name.clone(),
+            version: s.root_config.root_version.clone(),
+            purl_type: s.root_config.root_purl_type.clone(),
+            omit_purl: s.root_config.no_root_purl,
+            full_purl: s.root_config.root_purl.clone(),
+            full_purl_name: None,
+            full_purl_version: None,
+            cpes: Vec::new(),
+        };
+        let record = crate::scan_fs::repository::decide(&crate::scan_fs::repository::Inputs {
+            components: &s.components,
+            root_override: &root_override,
+            scan_target_coord: s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
+            target_name: &s.target_name,
+            target_kind: s.scan_target_kind,
+            root: &s.root_path,
+            repo: s.root_config.repo.as_deref(),
+            git_ref: s.root_config.git_ref.as_deref(),
+            root_licences: s
+                .document_facts
+                .get(&crate::scan_fs::package_db::licence_files::ROOT_LICENCES_DOC)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]),
+        });
+        if let Some(record) = record {
+            s.document_facts.insert(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC, record);
+        }
+        Ok(())
+    },
+};
+
 /// Milestone 167: `waybill:orphan-reason` on what the emitted graph leaves
 /// unreachable, from the root the emitters use (spec 1541), which it builds
 /// and keeps for them. Last.
@@ -961,11 +1027,13 @@ pub(crate) static COMMAND_PASSES: &[Step<CommandState>] = &[
     Step::Pass(&NIXPKGS_DECLARATIONS),
     Step::Point(FixedPoint::ResolvedPhase),
     Step::Pass(&RESOLVED_PHASE),
+    Step::Pass(&SUBMODULE_FILES),
     Step::Pass(&CI_SCOPE),
     Step::Pass(&TEST_SCOPE),
     Step::Pass(&INHERIT_NESTED_SCOPE),
     Step::Pass(&TIER_FILTER),
     Step::Pass(&EXCLUDE_SCOPE_FILTER),
+    Step::Pass(&REPOSITORY_SUBJECT),
     Step::Pass(&ORPHAN_REASONS),
 ];
 
@@ -1083,15 +1151,17 @@ mod tests {
             "pass:nixpkgs-declarations",
             "ResolvedPhase",
             "pass:resolved-phase",
+            "pass:submodule-files",
             "pass:ci-scope",
             "pass:test-scope",
             "pass:inherit-nested-scope",
             "pass:tier-filter",
             "pass:exclude-scope-filter",
+            "pass:repository-subject",
             "pass:orphan-reasons",
         ];
         assert_eq!(ids(&admit(&list()).unwrap()), want);
-        assert_eq!(passes().len(), 24);
+        assert_eq!(passes().len(), 26);
     }
 
     /// T008 (research R5, R6): no pass may fail and continue, and none

@@ -233,7 +233,7 @@ pub struct SpdxPackage {
 /// `licenseDeclared` of the form `"MIT AND LicenseRef-<x>"` is NOT
 /// emitted; the consumer recovers canonical terms from
 /// `extractedText` if they need them.
-fn reduce_license_vec(
+pub(crate) fn reduce_license_vec(
     items: &[SpdxExpression],
 ) -> (
     SpdxLicenseField,

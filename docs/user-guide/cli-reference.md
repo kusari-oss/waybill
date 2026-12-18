@@ -276,6 +276,24 @@ skip set:
 
 You cannot use `--exclude-path` to re-enable scanning of a built-in skip.
 
+#### CI tooling outside a dot-directory (#2051)
+
+waybill gives development scope to projects under the CI directories it
+recognises (`.github`, `.gitlab`, `.circleci` and the other listed
+dot-directories, spec 1613). A directory of CI tools with an ordinary name
+is read like any other part of the tree. For example, caliptra-sw's
+`ci-tools/` holds two cargo workspaces and a Go module: 136 crates and 47 Go
+modules that only its lockfiles pin are runtime components of the
+repository's document (measured at `8a529ebc`). waybill does not guess from a
+directory's name what it is for. If such a directory is not part of what you
+ship, exclude it:
+
+```bash
+waybill sbom scan --path . --exclude-path ci-tools --output repo.cdx.json
+```
+
+On caliptra-sw that gives 608 components instead of 810.
+
 #### Troubleshooting
 
 | Symptom | Cause / fix |
@@ -1497,6 +1515,45 @@ Pair with `--repo <url>` to emit a `git:<repo>#<revision>` identifier
 (commit/branch/tag-anchored). Cannot be supplied without `--repo`. When set,
 supersedes the bare `repo:` identifier — only the `git:` identifier is
 emitted.
+
+#### The repository as the document's subject (spec 1977)
+
+When a `--path` scan finds no single project to be the document's subject
+(a repository with several crates, modules or packages and no workspace
+root), the subject used to be a placeholder, `pkg:generic/<directory>@0.0.0`.
+Now, where that placeholder would be:
+
+- **A clean git checkout at its top** is named from its remote, at its
+  `HEAD` commit: `pkg:github/<owner>/<repo>@<commit>` for GitHub, GitLab,
+  Bitbucket and Codeberg remotes (the same rule submodule components use),
+  `pkg:generic/<repo>@<commit>` with the remote as `vcs_url` otherwise,
+  `pkg:generic/<directory>@<commit>` with no remote. SPDX 2.3's
+  `downloadLocation` (and SPDX 3's) is `git+<url>@<commit>`.
+- **A checkout whose working tree differs from `HEAD`** keeps the
+  placeholder. `waybill:source-checkout` (C339) records the commit and
+  counts the differences by kind. Ignored files (`target/`, `node_modules/`)
+  do not count.
+- **`--repo <url> --git-ref <ref>`** names the subject from that URL at that
+  ref, whatever the tree's state, and with or without a `.git`.
+- **A root licence file** (`LICENSE*`, `LICENCE*`, `COPYING*`) is the
+  repository subject's declared licence. Its identifier comes from an
+  `SPDX-License-Identifier` header, else from the exact text of Apache-2.0,
+  MIT, BSD-2-Clause, BSD-3-Clause, ISC or MPL-2.0 (copyright lines and a
+  title allowed). Any other text is a `LicenseRef` carrying the text. With
+  several root licence files, none is declared: how they combine is not
+  stated. C339 lists each file and what it gave.
+
+A scan whose subject is a project, an operator override (`--root-name`,
+`--root-purl`), an image or a Maven coordinate is unchanged, and so is a scan
+rooted below its repository's top.
+
+Whether the working tree equals `HEAD` is read without loading git's index.
+`git status` would load it, and with it a filter program the scanned
+repository's configuration can name: the check lists `HEAD` with `git ls-tree`,
+hashes the working tree with `git hash-object --no-filters`, and asks
+`git check-ignore --no-index` about paths `HEAD` does not list. A file git
+stores through a filter (LFS, line-ending conversion) therefore reads as
+modified. The check took 0.5 s on a 110 MB checkout with two submodules.
 
 ### `--image-id <REF>`
 

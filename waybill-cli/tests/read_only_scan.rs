@@ -166,6 +166,10 @@ fn case(name: &str) -> &'static Case {
 fn git(dir: &Path, args: &[&str]) {
     let o = Command::new("git")
         .args(["-c", "user.email=waybill-fixture@example.com", "-c", "user.name=waybill-fixture", "-c", "init.defaultBranch=main"])
+        // Spec 1977: a fixed date makes the tree's commit, and so the
+        // repository subject's version, the same on every run.
+        .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z")
+        .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
         .args(args)
         .current_dir(dir)
         .output()

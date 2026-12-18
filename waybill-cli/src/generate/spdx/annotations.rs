@@ -900,6 +900,7 @@ pub fn annotate_document(
             artifacts.target_name,
             "0.0.0",
             artifacts.scan_target_kind,
+            crate::scan_fs::repository::subject_of(artifacts.document_facts),
         );
         if let Some(value) = selection.record() {
             push(&mut out, "waybill:root-selection-heuristic", value);
@@ -1083,6 +1084,10 @@ pub fn annotate_document(
     }
     // Spec 1976: C338, the operator's cargo build configurations.
     for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::cargo::configured::CONFIGURATIONS_DOC) {
+        push(&mut out, row.key, row.value);
+    }
+    // Spec 1977: C339, the repository checkout the subject was named from.
+    for row in artifacts.document_facts.rows(&crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC) {
         push(&mut out, row.key, row.value);
     }
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).

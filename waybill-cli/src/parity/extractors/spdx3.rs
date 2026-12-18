@@ -944,6 +944,8 @@ spdx3_anno!(c325_spdx3, "waybill:imported-by", component);
 spdx3_anno!(c326_spdx3, "waybill:imported-documents", document);
 spdx3_anno!(c337_spdx3, "waybill:scan-root-writes", document);
 spdx3_anno!(c338_spdx3, "waybill:cargo-build-configurations", document);
+spdx3_anno!(c339_spdx3, "waybill:source-checkout", document);
+spdx3_anno!(c340_spdx3, "waybill:host-cache-facts", component);
 spdx3_anno!(c327_spdx3, "waybill:imported-relationships", document);
 spdx3_anno!(c328_spdx3, "waybill:imported-relationships-dropped", document);
 spdx3_anno!(c331_spdx3, "waybill:crypto-coverage", document);
