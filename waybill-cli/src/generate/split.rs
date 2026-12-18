@@ -13,7 +13,7 @@
 //! See `specs/215-sbom-auto-split/` for spec / plan / research.
 
 use crate::scan_fs::package_db::pants_resolve::LanguageNamespace;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
@@ -557,32 +557,13 @@ pub(crate) fn project_for_root(
     all_components: &[ResolvedComponent],
     all_relationships: &[Relationship],
 ) -> SplitProjection {
-    // Pre-build a `from → [to, ...]` adjacency map so BFS is O(V + E)
-    // instead of O(V × E) with linear scans per node.
-    let mut adjacency: HashMap<&str, Vec<&str>> = HashMap::new();
-    for rel in all_relationships {
-        if is_dep_edge(&rel.relationship_type) {
-            adjacency
-                .entry(rel.from.as_str())
-                .or_default()
-                .push(rel.to.as_str());
-        }
-    }
-
-    let mut reached: BTreeSet<String> = BTreeSet::new();
-    let mut queue: VecDeque<String> = VecDeque::new();
-    reached.insert(root.purl_string.clone());
-    queue.push_back(root.purl_string.clone());
-
-    while let Some(cur) = queue.pop_front() {
-        if let Some(next) = adjacency.get(cur.as_str()) {
-            for &to in next {
-                if reached.insert(to.to_string()) {
-                    queue.push_back(to.to_string());
-                }
-            }
-        }
-    }
+    // Spec 1976 (#2052, research R6): the walk carries the lockfile each
+    // edge was recorded in, so a package two lockfiles pin is left only
+    // through the subject's own lockfile's edges. Every relationship type
+    // is followed, as before.
+    let (reached_set, followed) =
+        crate::resolve::cargo_scope::project_reach(&root.purl_string, all_components, all_relationships, is_dep_edge);
+    let reached: BTreeSet<String> = reached_set.into_iter().collect();
 
     // Preserve `all_components` ordering; place root first if present.
     let root_component = all_components
@@ -632,11 +613,15 @@ pub(crate) fn project_for_root(
         }
     }
 
-    let relationships = all_relationships
+    let relationships: Vec<Relationship> = all_relationships
         .iter()
-        .filter(|r| reached.contains(&r.from) && reached.contains(&r.to))
-        .cloned()
+        .enumerate()
+        .filter(|(i, _)| followed.contains(i))
+        .map(|(_, r)| r.clone())
         .collect();
+    // Spec 1976 (#2020, research R5): cargo scopes as this document's
+    // subject reaches them, not the whole scan's.
+    crate::resolve::cargo_scope::apply_split_document(&root.purl_string, &mut components, &relationships, &[]);
 
     SplitProjection {
         root: root.clone(),

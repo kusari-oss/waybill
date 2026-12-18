@@ -1337,13 +1337,24 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // Spec 1676 — the lockfile this entry's dependency names resolve
             // within: its own, or a main module's governing lockfile.
             let dep_lock: Option<&str> = lock_scopes.of(dep_ecosystem, &entry.source_path);
+            // Spec 1976 (#2020): a cargo entry's dependency kinds, from its
+            // manifest sections or cargo's metadata (research R4).
+            let dep_kinds = entry
+                .extra_annotations
+                .get(package_db::cargo::sections::DEPENDENCY_KINDS_KEY)
+                .and_then(|v| v.as_object());
+            let edge_type = |dep: &str| match dep_kinds.and_then(|m| m.get(dep)).and_then(|v| v.as_str()) {
+                Some(package_db::cargo::sections::BUILD) => RelationshipType::BuildDependsOn,
+                Some(package_db::cargo::sections::DEV) => RelationshipType::DevDependsOn,
+                _ => RelationshipType::DependsOn,
+            };
             for dep_name in &entry.depends {
                 if let Some(exact) = resolve_exact_purl_dep(dep_name, &emitted_purls) {
                     if exact != purl_str {
                         relationships.push(Relationship {
                             from: purl_str.clone(),
                             to: exact.to_string(),
-                            relationship_type: RelationshipType::DependsOn,
+                            relationship_type: edge_type(dep_name),
                             provenance: EnrichmentProvenance {
                                 source: entry.source_path.clone(),
                                 data_type: "package-database-depends".to_string(),
@@ -1412,7 +1423,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                         relationships.push(Relationship {
                             from: purl_str.clone(),
                             to: to.clone(),
-                            relationship_type: RelationshipType::DependsOn,
+                            relationship_type: edge_type(dep_name),
                             provenance: EnrichmentProvenance {
                                 source: entry.source_path.clone(),
                                 data_type: "package-database-depends".to_string(),

@@ -35,20 +35,20 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 **Independent test**: #2020's cases A–D and the proc-macro workspace give the scopes and edges of US1's scenarios, in the whole document and in `--split` documents.
 
-- [ ] T007 [US1] Add `waybill-cli/src/scan_fs/package_db/cargo/sections.rs`: each member's sections (normal, build, dev, including `[target.<cfg>.*]` tables and renames), keyed by the member's `(name, version)`. Call it from `cargo.rs` beside the existing `WorkspaceSections` union. Write `waybill:cargo-dependency-kinds` on each member's lockfile entry, mapping dependency strings that are build or dev only (normal > build > dev).
-- [ ] T008 [US1] In `cargo.rs`'s `cargo metadata` parser (`activated_packages_from_metadata`), also read:
+- [X] T007 [US1] Add `waybill-cli/src/scan_fs/package_db/cargo/sections.rs`: each member's sections (normal, build, dev, including `[target.<cfg>.*]` tables and renames), keyed by the member's `(name, version)`. Call it from `cargo.rs` beside the existing `WorkspaceSections` union. Write `waybill:cargo-dependency-kinds` on each member's lockfile entry, mapping dependency strings that are build or dev only (normal > build > dev).
+- [X] T008 [US1] In `cargo.rs`'s `cargo metadata` parser (`activated_packages_from_metadata`), also read:
   - `resolve.nodes[].deps[].dep_kinds`: a pair whose kinds are all `build` is listed as `build` in the below-member entry's `waybill:cargo-dependency-kinds`;
   - `packages[].targets[].kind` containing `proc-macro`, which marks the entry `waybill:cargo-proc-macro`.
 
   Also mark entries whose in-tree manifest (member or path crate) says `[lib] proc-macro = true`.
-- [ ] T009 [US1] In `waybill-cli/src/scan_fs/mod.rs`'s edge loop, emit `BuildDependsOn`/`DevDependsOn` for dependency strings the entry's `waybill:cargo-dependency-kinds` lists.
-- [ ] T010 [US1] Add `pass:cargo-scopes` in `waybill-cli/src/scan_fs/component_passes.rs`, immediately before `pass:lifecycle-scope-edges`. It runs `cargo_scope::derive` from every cargo workspace member and sets the derived scope on each reached `pkg:cargo` component:
+- [X] T009 [US1] In `waybill-cli/src/scan_fs/mod.rs`'s edge loop, emit `BuildDependsOn`/`DevDependsOn` for dependency strings the entry's `waybill:cargo-dependency-kinds` lists.
+- [X] T010 [US1] Add `pass:cargo-scopes` in `waybill-cli/src/scan_fs/component_passes.rs`, immediately before `pass:lifecycle-scope-edges`. It runs `cargo_scope::derive` from every cargo workspace member and sets the derived scope on each reached `pkg:cargo` component:
   - it keeps a reader's `Optional` where the derived scope is Runtime;
   - it writes C62 `proc-macro` on proc-macro-only Build components;
   - it leaves unreached components as the reader set them.
 
   Declare its reads and writes per spec 1704.
-- [ ] T011 [US1] In `waybill-cli/src/generate/split.rs`, `project_for_root` runs `cargo_scope::derive` with the subject as the only root and rewrites the projected `pkg:cargo` components' `lifecycle_scope` and C62 `proc-macro` (removing a C62 `proc-macro` the subject's walk does not give).
+- [X] T011 [US1] In `waybill-cli/src/generate/split.rs`, `project_for_root` runs `cargo_scope::derive` with the subject as the only root and rewrites the projected `pkg:cargo` components' `lifecycle_scope` and C62 `proc-macro` (removing a C62 `proc-macro` the subject's walk does not give).
 - [ ] T012 [US1] Integration tests in `waybill-cli/tests/artifact_contents.rs`:
   - cases A–D (whole and split; SPDX 2.3 edge types and CycloneDX scopes);
   - the proc-macro workspace;
@@ -61,7 +61,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 **Independent test**: the two-lockfile trees (cargo, npm): each project's `--split` document holds only its own lockfile's `leaf`; the whole document keeps both edges.
 
-- [ ] T014 [US2] In `waybill-cli/src/generate/split.rs`, `project_for_root`'s BFS carries the lockfile context of R6 (from each edge's `provenance.source`, `lock_scope::is_lockfile`, `LockScopes::of` for main modules). It keeps only relationships the walk followed.
+- [X] T014 [US2] In `waybill-cli/src/generate/split.rs`, `project_for_root`'s BFS carries the lockfile context of R6 (from each edge's `provenance.source`, `lock_scope::is_lockfile`, `LockScopes::of` for main modules). It keeps only relationships the walk followed.
 
   `project_for_root`'s other caller, project discovery (`waybill-cli/src/generate/project_discovery/filter.rs:183`), gets the same walk. Its tests run in this task's subset, and T002 lists its committed documents among those that can change.
 - [ ] T015 [US2] Integration tests in `waybill-cli/tests/artifact_contents.rs`: `leak-cargo` and `leak-npm`, split and whole.

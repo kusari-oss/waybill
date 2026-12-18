@@ -80,12 +80,37 @@ enum Kind {
 struct Edge<'a> {
     to: &'a str,
     kind: Kind,
-    lockfile: Option<&'a str>,
+    lockfile: Option<String>,
 }
 
 struct Graph<'a> {
     out: HashMap<&'a str, Vec<Edge<'a>>>,
     main_modules: HashSet<&'a str>,
+}
+
+/// The ecosystem part of a package URL string (`pkg:<type>/…`).
+fn ecosystem_of(purl: &str) -> &str {
+    purl.strip_prefix("pkg:").and_then(|rest| rest.split('/').next()).unwrap_or("")
+}
+
+/// Each relationship's lockfile (research R6): its `provenance.source` when
+/// that is a lockfile. When the source is a project directory
+/// (`path+file://<dir>`, how npm and pip record a main module), it is the
+/// one lockfile of the project's ecosystem in that directory, by spec
+/// 1676's rule (`LockScopes::of`), read from the lockfiles the other
+/// relationships record.
+fn edge_lockfiles(relationships: &[Relationship]) -> Vec<Option<String>> {
+    use crate::scan_fs::lock_scope::{is_lockfile, LockScopes};
+    let scopes = LockScopes::new(
+        relationships
+            .iter()
+            .filter(|r| is_lockfile(&r.provenance.source))
+            .map(|r| (ecosystem_of(&r.from), r.provenance.source.as_str())),
+    );
+    relationships
+        .iter()
+        .map(|r| scopes.of(ecosystem_of(&r.from), &r.provenance.source).map(str::to_string))
+        .collect()
 }
 
 fn kind_of(r: &Relationship, proc_macros: &HashSet<&str>) -> Option<Kind> {
@@ -115,11 +140,10 @@ fn graph<'a>(components: &'a [ResolvedComponent], relationships: &'a [Relationsh
         .filter(|c| c.extra_annotations.get(COMPONENT_ROLE_KEY).and_then(|v| v.as_str()) == Some(MAIN_MODULE_ROLE))
         .map(|c| c.purl.as_str())
         .collect();
-    let mut out: HashMap<&str, Vec<Edge<'a>>> = HashMap::new();
-    for r in relationships {
+    let lockfiles = edge_lockfiles(relationships);
+    let mut out: HashMap<&str, Vec<Edge>> = HashMap::new();
+    for (r, lockfile) in relationships.iter().zip(lockfiles) {
         let Some(kind) = kind_of(r, &proc_macros) else { continue };
-        let source = r.provenance.source.as_str();
-        let lockfile = crate::scan_fs::lock_scope::is_lockfile(source).then_some(source);
         out.entry(r.from.as_str()).or_default().push(Edge { to: r.to.as_str(), kind, lockfile });
     }
     Graph { out, main_modules }
@@ -142,12 +166,12 @@ fn reach<'a>(g: &Graph<'a>, seeds: &[&'a str], follow: impl Fn(Kind) -> bool) ->
             if !follow(e.kind) {
                 continue;
             }
-            if let (Some(ctx), Some(lock)) = (context, e.lockfile) {
+            if let (Some(ctx), Some(lock)) = (context, e.lockfile.as_deref()) {
                 if ctx != lock {
                     continue;
                 }
             }
-            let next_context = if g.main_modules.contains(e.to) { None } else { e.lockfile.or(context) };
+            let next_context = if g.main_modules.contains(e.to) { None } else { e.lockfile.as_deref().or(context) };
             if seen_states.insert((e.to, next_context)) {
                 reached.insert(e.to);
                 queue.push_back((e.to, next_context));
@@ -164,11 +188,13 @@ struct Sets<'a> {
     dev: HashSet<&'a str>,
 }
 
-fn walk<'a>(g: &Graph<'a>, seeds: &[&'a str], configured: &'a [ConfiguredRoot]) -> Sets<'a> {
+fn walk<'a>(g: &Graph<'a>, seeds: &[&'a str], build_seeds: &[&'a str], configured: &'a [ConfiguredRoot]) -> Sets<'a> {
+    let both: Vec<&str> = seeds.iter().chain(build_seeds).copied().collect();
     let mut runtime = reach(g, seeds, |k| k == Kind::Normal);
-    let normal_or_proc = reach(g, seeds, |k| matches!(k, Kind::Normal | Kind::ProcMacro));
-    let mut build_all = reach(g, seeds, |k| k != Kind::Dev);
-    let mut all = reach(g, seeds, |_| true);
+    let mut normal_or_proc = reach(g, seeds, |k| matches!(k, Kind::Normal | Kind::ProcMacro));
+    normal_or_proc.extend(reach(g, build_seeds, |k| matches!(k, Kind::Normal | Kind::ProcMacro)));
+    let mut build_all = reach(g, &both, |k| k != Kind::Dev);
+    let mut all = reach(g, &both, |_| true);
     let mut proc_macro: HashSet<&str> = normal_or_proc.difference(&runtime).copied().collect();
     for c in configured {
         runtime.insert(c.purl.as_str());
@@ -186,11 +212,16 @@ fn walk<'a>(g: &Graph<'a>, seeds: &[&'a str], configured: &'a [ConfiguredRoot]) 
 
 /// Derives the scopes of the `pkg:cargo` components reached from `roots`.
 ///
+/// `build_roots` are starting points that are themselves build-time: the
+/// whole document's proc-macro members. They and what only they reach are
+/// Build, as a proc-macro is wherever an edge reaches it.
+///
 /// `configured` lists the configurations applied to crates that are roots.
 /// A configured crate is not walked from as a root; its sets stand in for
 /// its walk. Another root that reaches it walks its edges unconfigured.
 pub(crate) fn derive(
     roots: &[String],
+    build_roots: &[String],
     components: &[ResolvedComponent],
     relationships: &[Relationship],
     configured: &[ConfiguredRoot],
@@ -203,7 +234,8 @@ pub(crate) fn derive(
     let applied: Vec<ConfiguredRoot> =
         configured.iter().filter(|c| all_seeds.contains(&c.purl.as_str())).cloned().collect();
 
-    let with = walk(&g, &unconfigured_seeds, &applied);
+    let build_seeds: Vec<&str> = build_roots.iter().map(String::as_str).collect();
+    let with = walk(&g, &unconfigured_seeds, &build_seeds, &applied);
     let cargo: HashSet<&str> =
         components.iter().map(|c| c.purl.as_str()).filter(|p| p.starts_with("pkg:cargo/")).collect();
     let mut out = DerivedScopes::default();
@@ -218,7 +250,7 @@ pub(crate) fn derive(
     }
     out.proc_macro = with.proc_macro.iter().filter(|p| cargo.contains(*p)).map(|p| (*p).to_string()).collect();
     if !applied.is_empty() {
-        let without = walk(&g, &all_seeds, &[]);
+        let without = walk(&g, &all_seeds, &build_seeds, &[]);
         let reached_with: HashSet<&str> =
             with.runtime.iter().chain(&with.build).chain(&with.dev).copied().collect();
         out.outside_configuration = without
@@ -231,6 +263,132 @@ pub(crate) fn derive(
             .collect();
     }
     out
+}
+
+/// Spec 1976 (#2052, research R6): what a `--split` projection reaches from
+/// its subject, over the relationships `follows` accepts,
+/// with the lockfile context of the module documentation. Returns the
+/// reached package URLs and the indices of the relationships the walk
+/// followed.
+pub(crate) fn project_reach(
+    root: &str,
+    components: &[ResolvedComponent],
+    relationships: &[Relationship],
+    follows: impl Fn(&RelationshipType) -> bool,
+) -> (HashSet<String>, BTreeSet<usize>) {
+    let main_modules: HashSet<&str> = components
+        .iter()
+        .filter(|c| c.extra_annotations.get(COMPONENT_ROLE_KEY).and_then(|v| v.as_str()) == Some(MAIN_MODULE_ROLE))
+        .map(|c| c.purl.as_str())
+        .collect();
+    let lockfiles = edge_lockfiles(relationships);
+    let mut out: HashMap<&str, Vec<(usize, &str, Option<&str>)>> = HashMap::new();
+    for (i, r) in relationships.iter().enumerate().filter(|(_, r)| follows(&r.relationship_type)) {
+        out.entry(r.from.as_str()).or_default().push((i, r.to.as_str(), lockfiles[i].as_deref()));
+    }
+    let mut reached: HashSet<String> = HashSet::from([root.to_string()]);
+    let mut followed: BTreeSet<usize> = BTreeSet::new();
+    let mut seen: HashSet<(&str, Option<&str>)> = HashSet::from([(root, None)]);
+    let mut queue: VecDeque<(&str, Option<&str>)> = VecDeque::from([(root, None)]);
+    while let Some((node, context)) = queue.pop_front() {
+        for &(i, to, lockfile) in out.get(node).into_iter().flatten() {
+            if let (Some(ctx), Some(lock)) = (context, lockfile) {
+                if ctx != lock {
+                    continue;
+                }
+            }
+            followed.insert(i);
+            let next = if main_modules.contains(to) { None } else { lockfile.or(context) };
+            reached.insert(to.to_string());
+            if seen.insert((to, next)) {
+                queue.push_back((to, next));
+            }
+        }
+    }
+    (reached, followed)
+}
+
+/// A `--split` document's cargo scopes (research R5): derived from its
+/// subject alone, and written onto the projected components.
+pub(crate) fn apply_split_document(
+    subject: &str,
+    components: &mut [ResolvedComponent],
+    relationships: &[Relationship],
+    configured: &[ConfiguredRoot],
+) {
+    if !subject.starts_with("pkg:cargo/") && !components.iter().any(|c| c.purl.as_str().starts_with("pkg:cargo/")) {
+        return;
+    }
+    let derived = derive(&[subject.to_string()], &[], components, relationships, configured);
+    write_scopes(components, &derived);
+}
+
+/// C62's value for a cargo component that is Build only because of a
+/// proc-macro (research R7).
+pub(crate) const DERIVATION_PROC_MACRO: &str = "proc-macro";
+
+/// Writes a derivation onto the `pkg:cargo` components it covers.
+///
+/// - **Runtime** replaces a scope the reader set (a reader's `Optional`
+///   stays, since optional means it may ship). Where the reader set none,
+///   none stays: the two read the same in every format.
+/// - **Build and Development** are written as derived.
+/// - **C62 `proc-macro`** is written on proc-macro-only Build components and
+///   removed from any other component that carried it.
+/// - Components the walk did not reach keep what they had.
+pub(crate) fn write_scopes(components: &mut [ResolvedComponent], derived: &DerivedScopes) {
+    use crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION;
+    for c in components.iter_mut() {
+        let purl = c.purl.as_str();
+        let Some(scope) = derived.scope.get(purl).copied() else { continue };
+        c.lifecycle_scope = match (scope, c.lifecycle_scope) {
+            (LifecycleScope::Runtime, None) => None,
+            (LifecycleScope::Runtime, Some(LifecycleScope::Optional)) => Some(LifecycleScope::Optional),
+            (s, _) => Some(s),
+        };
+        let is_proc_macro = scope == LifecycleScope::Build && derived.proc_macro.contains(purl);
+        let carries = c.extra_annotations.get(ANN_SCOPE_DERIVATION).and_then(|v| v.as_str()) == Some(DERIVATION_PROC_MACRO);
+        if is_proc_macro {
+            c.extra_annotations.insert(ANN_SCOPE_DERIVATION.to_string(), DERIVATION_PROC_MACRO.into());
+        } else if carries {
+            c.extra_annotations.remove(ANN_SCOPE_DERIVATION);
+        }
+    }
+}
+
+/// The cargo workspace members: every `pkg:cargo` main module.
+pub(crate) fn cargo_members(components: &[ResolvedComponent]) -> Vec<String> {
+    let mut out: Vec<String> = components
+        .iter()
+        .filter(|c| c.purl.as_str().starts_with("pkg:cargo/"))
+        .filter(|c| c.extra_annotations.get(COMPONENT_ROLE_KEY).and_then(|v| v.as_str()) == Some(MAIN_MODULE_ROLE))
+        .map(|c| c.purl.as_str().to_string())
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// `pass:cargo-scopes` (research R5): the whole document's cargo scopes,
+/// derived from every workspace member, since the document's subject
+/// reaches every member.
+pub(crate) fn apply_whole_document(
+    components: &mut [ResolvedComponent],
+    relationships: &[Relationship],
+    configured: &[ConfiguredRoot],
+) {
+    let members = cargo_members(components);
+    if members.is_empty() {
+        return;
+    }
+    let is_proc_macro = |purl: &str| {
+        components.iter().any(|c| {
+            c.purl.as_str() == purl && c.extra_annotations.get(PROC_MACRO_KEY).and_then(|v| v.as_bool()) == Some(true)
+        })
+    };
+    let (build_roots, roots): (Vec<String>, Vec<String>) = members.into_iter().partition(|m| is_proc_macro(m));
+    let derived = derive(&roots, &build_roots, components, relationships, configured);
+    write_scopes(components, &derived);
 }
 
 #[cfg(test)]
@@ -265,6 +423,20 @@ mod tests {
 
     use RelationshipType::{BuildDependsOn as B, DependsOn as N, DevDependsOn as D};
 
+    fn derive_t(roots: &[String], comps: &[ResolvedComponent], rels: &[Relationship], conf: &[ConfiguredRoot]) -> DerivedScopes {
+        derive(roots, &[], comps, rels, conf)
+    }
+
+    #[test]
+    fn a_proc_macro_member_is_a_build_root() {
+        let comps = vec![comp("fw", true, false), comp("derive", true, true), comp("syn", false, false)];
+        let rels = vec![rel("fw", "derive", N, "/w/Cargo.lock"), rel("derive", "syn", N, "/w/Cargo.lock")];
+        let d = derive(&[p("fw")], &[p("derive")], &comps, &rels, &[]);
+        assert_eq!(scope_of(&d, "derive"), Some(LifecycleScope::Build));
+        assert_eq!(scope_of(&d, "syn"), Some(LifecycleScope::Build));
+        assert!(d.proc_macro.contains(&p("derive")) && d.proc_macro.contains(&p("syn")));
+    }
+
     fn scope_of(d: &DerivedScopes, name: &str) -> Option<LifecycleScope> {
         d.scope.get(&p(name)).copied()
     }
@@ -275,7 +447,7 @@ mod tests {
                          comp("hex", false, false), comp("leaf", false, false)];
         let rels = vec![rel("fw", "cfgif", N, "/w/Cargo.lock"), rel("fw", "cc", B, "/w/Cargo.lock"),
                         rel("fw", "hex", D, "/w/Cargo.lock"), rel("hex", "leaf", N, "/w/Cargo.lock")];
-        let d = derive(&[p("fw")], &comps, &rels, &[]);
+        let d = derive_t(&[p("fw")], &comps, &rels, &[]);
         assert_eq!(scope_of(&d, "fw"), Some(LifecycleScope::Runtime));
         assert_eq!(scope_of(&d, "cfgif"), Some(LifecycleScope::Runtime));
         assert_eq!(scope_of(&d, "cc"), Some(LifecycleScope::Build));
@@ -288,15 +460,15 @@ mod tests {
         let comps = vec![comp("fw", true, false), comp("tool", true, false), comp("hex", false, false)];
         let rels = vec![rel("fw", "hex", D, "/w/Cargo.lock"), rel("tool", "hex", N, "/w/Cargo.lock")];
         // From both members (the whole document): `tool` ships `hex`.
-        let whole = derive(&[p("fw"), p("tool")], &comps, &rels, &[]);
+        let whole = derive_t(&[p("fw"), p("tool")], &comps, &rels, &[]);
         assert_eq!(scope_of(&whole, "hex"), Some(LifecycleScope::Runtime));
         // From `fw` alone (its `--split` document): a dev dependency.
-        let fw = derive(&[p("fw")], &comps, &rels, &[]);
+        let fw = derive_t(&[p("fw")], &comps, &rels, &[]);
         assert_eq!(scope_of(&fw, "hex"), Some(LifecycleScope::Development));
         assert_eq!(scope_of(&fw, "tool"), None, "not reached from fw");
         // Build beats development.
         let rels2 = vec![rel("fw", "hex", D, "/w/Cargo.lock"), rel("fw", "hex", B, "/w/Cargo.lock")];
-        assert_eq!(scope_of(&derive(&[p("fw")], &comps, &rels2, &[]), "hex"), Some(LifecycleScope::Build));
+        assert_eq!(scope_of(&derive_t(&[p("fw")], &comps, &rels2, &[]), "hex"), Some(LifecycleScope::Build));
     }
 
     #[test]
@@ -305,7 +477,7 @@ mod tests {
                          comp("lib", false, false)];
         let rels = vec![rel("fw", "derive", N, "/w/Cargo.lock"), rel("derive", "syn", N, "/w/Cargo.lock"),
                         rel("fw", "lib", N, "/w/Cargo.lock")];
-        let d = derive(&[p("fw")], &comps, &rels, &[]);
+        let d = derive_t(&[p("fw")], &comps, &rels, &[]);
         assert_eq!(scope_of(&d, "derive"), Some(LifecycleScope::Build));
         assert_eq!(scope_of(&d, "syn"), Some(LifecycleScope::Build));
         assert!(d.proc_macro.contains(&p("derive")) && d.proc_macro.contains(&p("syn")));
@@ -313,7 +485,7 @@ mod tests {
         // `syn` used normally by `lib` too: runtime, and not proc-macro.
         let mut rels2 = rels.clone();
         rels2.push(rel("lib", "syn", N, "/w/Cargo.lock"));
-        let d2 = derive(&[p("fw")], &comps, &rels2, &[]);
+        let d2 = derive_t(&[p("fw")], &comps, &rels2, &[]);
         assert_eq!(scope_of(&d2, "syn"), Some(LifecycleScope::Runtime));
         assert!(!d2.proc_macro.contains(&p("syn")));
     }
@@ -329,19 +501,19 @@ mod tests {
             rel("runner", "shared", N, "/r/runner/Cargo.lock"),
             rel("shared", "leaf2", N, "/r/runner/Cargo.lock"),
         ];
-        let app = derive(&[p("app")], &comps, &rels, &[]);
+        let app = derive_t(&[p("app")], &comps, &rels, &[]);
         assert_eq!(scope_of(&app, "leaf"), Some(LifecycleScope::Runtime));
         assert_eq!(scope_of(&app, "leaf2"), None, "the other lockfile's edge is not followed");
-        let both = derive(&[p("app"), p("runner")], &comps, &rels, &[]);
+        let both = derive_t(&[p("app"), p("runner")], &comps, &rels, &[]);
         assert_eq!(scope_of(&both, "leaf2"), Some(LifecycleScope::Runtime));
         // An edge with no lockfile is followed from any context.
         let mut rels2 = rels.clone();
         rels2.push(rel("shared", "leaf2", N, "binary-tier"));
-        assert_eq!(scope_of(&derive(&[p("app")], &comps, &rels2, &[]), "leaf2"), Some(LifecycleScope::Runtime));
+        assert_eq!(scope_of(&derive_t(&[p("app")], &comps, &rels2, &[]), "leaf2"), Some(LifecycleScope::Runtime));
         // A main module clears the context: `app` reaches `runner`, whose own edges are followed.
         let mut rels3 = rels.clone();
         rels3.push(rel("app", "runner", N, "/r/app/Cargo.lock"));
-        assert_eq!(scope_of(&derive(&[p("app")], &comps, &rels3, &[]), "leaf2"), Some(LifecycleScope::Runtime));
+        assert_eq!(scope_of(&derive_t(&[p("app")], &comps, &rels3, &[]), "leaf2"), Some(LifecycleScope::Runtime));
     }
 
     #[test]
@@ -364,7 +536,7 @@ mod tests {
             build: [p("cc")].into(),
             dev: [p("emu")].into(),
         };
-        let rom = derive(&[p("rom")], &comps, &rels, std::slice::from_ref(&conf));
+        let rom = derive_t(&[p("rom")], &comps, &rels, std::slice::from_ref(&conf));
         assert_eq!(scope_of(&rom, "drivers"), Some(LifecycleScope::Runtime));
         assert_eq!(scope_of(&rom, "derive"), Some(LifecycleScope::Build));
         assert!(rom.proc_macro.contains(&p("derive")));
@@ -373,11 +545,11 @@ mod tests {
         assert_eq!(scope_of(&rom, "windows"), None);
         assert_eq!(rom.outside_configuration, [p("windows")].into_iter().collect());
         // The whole document: `tool` reaches `drivers` and walks it unconfigured.
-        let whole = derive(&[p("rom"), p("tool")], &comps, &rels, std::slice::from_ref(&conf));
+        let whole = derive_t(&[p("rom"), p("tool")], &comps, &rels, std::slice::from_ref(&conf));
         assert_eq!(scope_of(&whole, "windows"), Some(LifecycleScope::Runtime));
         assert!(whole.outside_configuration.is_empty());
         // A configuration for a crate that is not a root is not applied.
-        let tool = derive(&[p("tool")], &comps, &rels, std::slice::from_ref(&conf));
+        let tool = derive_t(&[p("tool")], &comps, &rels, std::slice::from_ref(&conf));
         assert!(tool.outside_configuration.is_empty());
         assert_eq!(scope_of(&tool, "windows"), Some(LifecycleScope::Runtime));
     }
@@ -392,12 +564,12 @@ mod tests {
             rel("fw", "cc", B, "/w/Cargo.lock"), rel("cc", "syn", N, "/w/Cargo.lock"),
         ];
         let roots = vec![p("fw"), p("tool")];
-        let first = derive(&roots, &comps, &rels, &[]);
+        let first = derive_t(&roots, &comps, &rels, &[]);
         rels.reverse();
         let mut comps2 = comps.clone();
         comps2.reverse();
         let mut roots2 = roots.clone();
         roots2.reverse();
-        assert_eq!(derive(&roots2, &comps2, &rels, &[]), first);
+        assert_eq!(derive_t(&roots2, &comps2, &rels, &[]), first);
     }
 }

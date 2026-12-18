@@ -33,6 +33,7 @@ use super::PackageDbEntry;
 use super::declared_license::{self, DeclaredLicense};
 
 mod source;
+pub(crate) mod sections;
 pub(crate) use source::{from_crates_io, LockSource};
 
 // Milestone 664 US2 T037: shared-walker migration types.
@@ -295,7 +296,7 @@ fn cargo_metadata_cap_stderr_lines(bytes: &[u8], max_lines: usize) -> String {
 pub(super) fn resolve_activated_deps_via_cargo_metadata(
     workspace_root: &Path,
     timeout: Duration,
-) -> Result<HashSet<(String, String)>, CargoMetadataResolveFailure> {
+) -> Result<(HashSet<(String, String)>, sections::MetadataFacts), CargoMetadataResolveFailure> {
     use std::process::Command;
     use std::sync::mpsc;
     use std::thread;
@@ -342,7 +343,25 @@ pub(super) fn resolve_activated_deps_via_cargo_metadata(
 
     let parsed: serde_json::Value = serde_json::from_slice(&output.stdout)
         .map_err(|source| CargoMetadataResolveFailure::ParseError { source })?;
-    activated_packages_from_metadata(&parsed)
+    // Spec 1976: the same output also says which edges are build-only and
+    // which packages are proc-macros (research R4).
+    let facts = sections::MetadataFacts::from_metadata(&parsed);
+    activated_packages_from_metadata(&parsed).map(|activated| (activated, facts))
+}
+
+/// Spec 1976 (#2020): a member's dependency kinds from its own manifest
+/// sections (research R4), and its proc-macro mark when its manifest says
+/// `[lib] proc-macro = true`.
+fn mark_member_kinds(entry: &mut PackageDbEntry, member_sections: Option<&CargoTomlSections>, manifest_path: &Path) {
+    if let Some(member) = member_sections {
+        let kinds = sections::member_kinds(member, &entry.depends);
+        sections::set_kinds(entry, &kinds);
+    }
+    if sections::manifest_is_proc_macro(manifest_path) {
+        entry
+            .extra_annotations
+            .insert(sections::PROC_MACRO_KEY.to_string(), serde_json::Value::Bool(true));
+    }
 }
 
 /// #1429 — the `(name, version)` of every package that some
@@ -2280,6 +2299,7 @@ fn finalize(
         // fidelity regression the operator should investigate.
         let workspace_root = lock_path.parent().unwrap_or(&lock_path);
         let cargo_metadata_timeout = resolve_cargo_metadata_timeout();
+        let mut metadata_facts: Option<sections::MetadataFacts> = None;
         let offline = std::env::var("WAYBILL_OFFLINE").is_ok();
         let activation: FeatureActivation = if !workspace_root
             .join("Cargo.toml")
@@ -2318,7 +2338,10 @@ fn finalize(
                 workspace_root,
                 cargo_metadata_timeout,
             ) {
-                Ok(packages) => FeatureActivation::Known(ActivatedSet::Packages(packages)),
+                Ok((packages, facts)) => {
+                    metadata_facts = Some(facts);
+                    FeatureActivation::Known(ActivatedSet::Packages(packages))
+                }
                 Err(e) => {
                     let stale = matches!(e, CargoMetadataResolveFailure::LockfileStale { .. });
                     if stale {
@@ -2383,6 +2406,9 @@ fn finalize(
         // main modules in Phase A, so its own top members are marked here.
         if !workspace_root.join("Cargo.toml").exists() {
             mark_lockfile_roots(&mut entries);
+        }
+        if let Some(facts) = &metadata_facts {
+            facts.apply(&mut entries);
         }
         for entry in entries {
             // Spec 1676 (#1761): one entry per PURL per lockfile.
@@ -2481,8 +2507,10 @@ fn finalize(
         // Milestone 134 — accumulate this manifest's candidate before
         // dedup. `declared_deps` is the union of [dependencies] +
         // [dev-dependencies] + [build-dependencies] (FR-002).
+        let member_sections = parse_cargo_toml(manifest_path);
         let declared_deps: BTreeSet<String> =
-            parse_cargo_toml(manifest_path)
+            member_sections
+                .as_ref()
                 .map(|s| {
                     let mut all: BTreeSet<String> = BTreeSet::new();
                     all.extend(s.prod_deps.iter().cloned());
@@ -2538,6 +2566,9 @@ fn finalize(
             // Mark as top-level (main-modules are linker roots, never
             // children of another component).
             existing.parent_purl = None;
+            // Spec 1976 (#2020): each dependency's kind from this member's
+            // own manifest sections, and its proc-macro mark.
+            mark_member_kinds(existing, member_sections.as_ref(), manifest_path);
             // Issue #954 — carry the manifest-declared license across.
             //
             // This branch augments a lockfile-derived entry with the facts only
@@ -2555,6 +2586,7 @@ fn finalize(
             main_modules_emitted += 1;
         } else if seen_purls.insert(purl_key) {
             // (b) net-new main-module (no lockfile entry collided)
+            mark_member_kinds(&mut synthesized, member_sections.as_ref(), manifest_path);
             out.push(synthesized);
             main_modules_emitted += 1;
         }

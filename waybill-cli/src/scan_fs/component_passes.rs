@@ -222,6 +222,16 @@ fn owner_edges(s: &mut ComponentPassState) {
     cmake_search_pair::apply_scope(&mut s.components, &scopes);
 }
 
+/// Spec 1976 (#2020): cargo scopes derived from every workspace member over
+/// typed edges, with each walk kept on its own lockfile's edges (research
+/// R5, R6). Before edge typing, which reads these scopes.
+static CARGO_SCOPES: Simple = Simple {
+    id: "pass:cargo-scopes",
+    reads: &[Components, Relationships],
+    writes: &[Components],
+    run: |s| crate::resolve::cargo_scope::apply_whole_document(&mut s.components, &s.relationships, &[]),
+};
+
 /// Milestone 052: `DependsOn` edges typed by the target's scope.
 static LIFECYCLE_SCOPE_EDGES: Simple = Simple {
     id: "pass:lifecycle-scope-edges",
@@ -392,6 +402,7 @@ pub(crate) static COMPONENT_PASSES: &[Step<ComponentPassState>] = &[
     Step::Pass(&CMAKE_MARK_VENDORED),
     Step::Pass(&NIX_FLAKE_INPUTS),
     Step::Pass(&OWNER_EDGES),
+    Step::Pass(&CARGO_SCOPES),
     Step::Pass(&LIFECYCLE_SCOPE_EDGES),
     Step::Pass(&DEDUPLICATE),
     Step::Pass(&DESIGN_SOURCE_RECONCILE),
