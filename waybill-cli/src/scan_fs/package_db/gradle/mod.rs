@@ -28,6 +28,7 @@ pub(super) mod static_parser;
 pub(super) mod subprocess;
 pub mod tier;
 pub(super) mod version_catalog;
+pub(crate) mod variables;
 
 use std::path::{Path, PathBuf};
 
@@ -149,9 +150,12 @@ impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let (entries, summary) =
+        let (entries, summary, unnamed) =
             finalize(extract_paths(registration), ctx.root, ctx.exclude_set, ctx.gradle, ctx.offline);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        // Spec 1978: coordinates whose group or artifact is an unresolved
+        // variable, for C341.
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed);
         Ok(match summary {
             Some(summary) => output.with_fact(&SCAN_SUMMARY, summary),
             None => output,
@@ -238,7 +242,12 @@ fn finalize(
     _exclude_set: &super::exclude_path::ExclusionSet,
     options: &GradleOptions,
     offline: bool,
-) -> (Vec<PackageDbEntry>, Option<ladder::GradleScanSummary>) {
+) -> (
+    Vec<PackageDbEntry>,
+    Option<ladder::GradleScanSummary>,
+    Vec<super::identity_records::UnnamedDeclaration>,
+) {
+    let mut unnamed: Vec<super::identity_records::UnnamedDeclaration> = Vec::new();
     // Spec 1690: the summary is returned (and becomes a document fact),
     // not written into shared diagnostics.
     let mut scan_summary: Option<ladder::GradleScanSummary> = None;
@@ -253,6 +262,7 @@ fn finalize(
         gradle_timeout_secs: options.timeout_secs,
         gradle_extra_configurations: options.extra_configurations.clone(),
         offline,
+        scan_root: rootfs.to_path_buf(),
     };
 
     // Defensive sort — the shared walker's on_dir dispatch fires in
@@ -302,7 +312,8 @@ fn finalize(
         // stubs.
         let mut effective_tier: Option<tier::GradleResolutionTier> = None;
         if is_gradle_project {
-            let graph = ladder::resolve(project_dir, &ladder_config);
+            let mut graph = ladder::resolve(project_dir, &ladder_config);
+            unnamed.append(&mut graph.unnamed);
             if !graph.components.is_empty() {
                 effective_tier = Some(graph.tier);
             }
@@ -428,6 +439,6 @@ fn finalize(
         }
     }
 
-    (out, scan_summary)
+    (out, scan_summary, unnamed)
 }
 

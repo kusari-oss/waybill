@@ -179,6 +179,7 @@ fn matches_scope_filename(filename: &str, scope: &str) -> bool {
 /// C155, the scope of the requirements file a package was read from.
 pub(crate) const ANN_REQ_FILE_SCOPE: &str = "waybill:python-req-file-scope";
 
+#[cfg(test)]
 pub(super) fn read_requirements_files(rootfs: &Path, scan_root: &Path) -> Option<Vec<PackageDbEntry>> {
     read_requirements_files_with(rootfs, scan_root, &mut Vec::new(), &mut Vec::new())
 }

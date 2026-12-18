@@ -109,7 +109,12 @@ impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.include_dev, ctx.exclude_set)))
+        // Spec 1978: build files are resolved in the scan root's scope, and
+        // coordinates nothing names go to C341.
+        let mut unnamed = Vec::new();
+        let entries = finalize_with(extract_paths(registration), ctx.include_dev, ctx.exclude_set, ctx.root, &mut unnamed);
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed))
     }
 }
 
@@ -285,6 +290,18 @@ fn finalize(
     include_dev: bool,
     exclude_set: &super::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
+    finalize_with(paths, include_dev, exclude_set, Path::new(""), &mut Vec::new())
+}
+
+/// [`finalize`], resolving variables up to the root project within
+/// `rootfs` and recording coordinates nothing names (spec 1978).
+fn finalize_with(
+    paths: KotlinDslDiscoveredPaths,
+    include_dev: bool,
+    exclude_set: &super::exclude_path::ExclusionSet,
+    rootfs: &Path,
+    unnamed: &mut Vec<super::identity_records::UnnamedDeclaration>,
+) -> Vec<PackageDbEntry> {
     let _ = exclude_set;
     let KotlinDslDiscoveredPaths {
         mut settings_files,
@@ -345,7 +362,14 @@ fn finalize(
             );
             continue;
         };
-        let entries = build_script::extract_deps(&content);
+        // Spec 1978 (#2036): variable references resolved in the build
+        // file's scope, nearest first, never above the scan root.
+        let scope = crate::scan_fs::package_db::gradle::variables::Scope::for_build_file(build_path, rootfs);
+        let file_rel = crate::scan_fs::package_db::go_crypto::relative(
+            &build_path.canonicalize().unwrap_or_else(|_| build_path.to_path_buf()),
+            &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
+        );
+        let entries = build_script::resolve_variables(build_script::extract_deps(&content), &scope, &file_rel, unnamed);
         let catalog = nearest_catalog(build_path, &catalogs);
         let mut emitted_for_file =
             build_script::resolve_and_emit(entries, catalog, build_path, &mut tracker);

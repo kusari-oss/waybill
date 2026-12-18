@@ -4,7 +4,7 @@ use std::path::Path;
 
 
 use super::super::PackageDbEntry;
-use super::{build_npm_purl, NpmIntegrity};
+use super::NpmIntegrity;
 
 pub(super) fn read_package_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<PackageDbEntry>> {
     let path = rootfs.join("package-lock.json");

@@ -472,7 +472,123 @@ mod us2 {
     }
 }
 
-mod us3 {}
+mod us3 {
+    //! #2036: a Gradle version is a version, not a variable's name.
+    use super::*;
+
+    const G: &str = "org.waybillfixture";
+
+    /// A one-project Groovy build declaring `dep` as `implementation "<G>:<artifact>:<ref>"`.
+    fn groovy(root: &Path, head: &str, artifact: &str, reference: &str) {
+        write(root, "build.gradle", &format!("plugins {{ id 'java-library' }}\n{head}\ndependencies {{\n    implementation \"{G}:{artifact}:{reference}\"\n}}\n"));
+    }
+
+    fn version_of(d: &Docs, artifact: &str) -> String {
+        let c = component(&d.cdx, &format!("pkg:maven/{G}/{artifact}"));
+        let purl = c["purl"].as_str().unwrap();
+        assert!(!purl.contains('$') && !c["version"].as_str().unwrap_or_default().contains('$'), "{c}");
+        assert!(!c["cpe"].as_str().unwrap_or_default().contains('$'), "{c}");
+        c["version"].as_str().unwrap_or_default().to_string()
+    }
+
+    #[test]
+    fn us3_each_groovy_definition_form() {
+        for (head, reference) in [
+            ("def v = \"1.1\"", "$v"),
+            ("ext.v = \"1.1\"", "${v}"),
+            ("ext { v = '1.1' }", "$v"),
+            ("ext[\"v\"] = \"1.1\"", "$v"),
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            groovy(t.path(), head, "waybill-fixture-g", reference);
+            let d = scan(t.path());
+            assert_eq!(version_of(&d, "waybill-fixture-g"), "1.1", "{head}");
+            assert_in_all(&d, &format!("pkg:maven/{G}/waybill-fixture-g@1.1"));
+        }
+    }
+
+    #[test]
+    fn us3_a_root_buildscript_ext_reaches_a_subproject() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "settings.gradle", "include ':app'\n");
+        write(r, "build.gradle", "buildscript { ext.fixture_version = \"4.5.6\" }\nallprojects { repositories { mavenCentral() } }\n");
+        write(r, "app/build.gradle", &format!("plugins {{ id 'java-library' }}\ndependencies {{\n    implementation \"{G}:waybill-fixture-root:$fixture_version\"\n}}\n"));
+        let d = scan(r);
+        assert_eq!(version_of(&d, "waybill-fixture-root"), "4.5.6");
+    }
+
+    #[test]
+    fn us3_gradle_properties_nearest_first() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "settings.gradle", "include ':app'\n");
+        write(r, "gradle.properties", "fixtureVersion=1.0\n");
+        write(r, "app/gradle.properties", "fixtureVersion=2.0\n");
+        write(r, "app/build.gradle", &format!("plugins {{ id 'java-library' }}\ndependencies {{\n    implementation \"{G}:waybill-fixture-p:$fixtureVersion\"\n}}\n"));
+        let d = scan(r);
+        assert_eq!(version_of(&d, "waybill-fixture-p"), "2.0", "the project's own gradle.properties wins");
+    }
+
+    #[test]
+    fn us3_kotlin_dsl_forms() {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        write(r, "gradle.properties", "otherVersion=7.8.9\n");
+        write(
+            r,
+            "build.gradle.kts",
+            &format!("plugins {{ `java-library` }}\nval fixtureVersion = \"3.4.5\"\nextra[\"third\"] = \"6.6\"\ndependencies {{\n    implementation(\"{G}:waybill-fixture-k1:$fixtureVersion\")\n    implementation(\"{G}:waybill-fixture-k2:${{property(\"otherVersion\")}}\")\n    implementation(\"{G}:waybill-fixture-k3:${{extra[\"third\"]}}\")\n}}\n"),
+        );
+        let d = scan(r);
+        assert_eq!(version_of(&d, "waybill-fixture-k1"), "3.4.5");
+        assert_eq!(version_of(&d, "waybill-fixture-k2"), "7.8.9", "the property() form, which gave no component before");
+        assert_eq!(version_of(&d, "waybill-fixture-k3"), "6.6");
+    }
+
+    #[test]
+    fn us3_an_undefined_version_is_versionless_with_its_reason() {
+        let t = tempfile::tempdir().unwrap();
+        groovy(t.path(), "", "waybill-fixture-u", "$nowhere_version");
+        let d = scan(t.path());
+        let c = component(&d.cdx, &format!("pkg:maven/{G}/waybill-fixture-u"));
+        assert_eq!(c["purl"], format!("pkg:maven/{G}/waybill-fixture-u"));
+        assert!(c["version"].is_null() || c["version"] == "", "{c}");
+        assert_eq!(property(c, C151), Some("Gradle variable nowhere_version has no literal definition"));
+        assert!(c["cpe"].is_null(), "{c}");
+    }
+
+    #[test]
+    fn us3_an_unresolved_group_is_recorded_not_emitted() {
+        let t = tempfile::tempdir().unwrap();
+        write(t.path(), "build.gradle", "plugins { id 'java-library' }\ndependencies {\n    implementation \"$groupVar:waybill-fixture-x:1.0\"\n}\n");
+        let d = scan(t.path());
+        assert!(!purls(&d)[0].iter().any(|p| p.contains("waybill-fixture-x")), "{:?}", purls(&d)[0]);
+        let row = doc_row_all(&d, C341).expect("C341");
+        assert_eq!(row, serde_json::json!([{"declaration": "$groupVar:waybill-fixture-x:1.0", "file": "build.gradle", "reason": "gradle-variable-unresolved"}]));
+    }
+
+    #[test]
+    fn us3_a_one_line_dependencies_block_is_read() {
+        let t = tempfile::tempdir().unwrap();
+        write(t.path(), "build.gradle", &format!("plugins {{ id 'java-library' }}\ndependencies {{ implementation \"{G}:waybill-fixture-one:1.0\" }}\n"));
+        let d = scan(t.path());
+        assert_in_all(&d, &format!("pkg:maven/{G}/waybill-fixture-one@1.0"));
+    }
+
+    /// Control: the host's `~/.gradle/gradle.properties` is never read, so
+    /// a variable only it defines stays unresolved.
+    #[test]
+    fn us3_the_hosts_gradle_properties_is_not_read() {
+        let home = tempfile::tempdir().unwrap();
+        write(home.path(), ".gradle/gradle.properties", "hostVersion=9.9\n");
+        let t = tempfile::tempdir().unwrap();
+        groovy(t.path(), "", "waybill-fixture-h", "$hostVersion");
+        let d = scan_with(t.path(), &[], Some(home.path()));
+        let c = component(&d.cdx, &format!("pkg:maven/{G}/waybill-fixture-h"));
+        assert_eq!(c["purl"], format!("pkg:maven/{G}/waybill-fixture-h"), "{c}");
+    }
+}
 
 mod us4 {}
 

@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use super::super::PackageDbEntry;
-use super::{NpmIntegrity, build_npm_purl};
+use super::NpmIntegrity;
 
 /// Milestone 157: pnpm dep-section names walked by both the snapshots
 /// pre-scan (v9) AND the packages-inline path (v6/v7). Kept in one

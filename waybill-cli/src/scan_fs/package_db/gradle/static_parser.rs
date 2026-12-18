@@ -91,18 +91,56 @@ pub(super) fn extract_direct_coords(project_dir: &Path) -> Vec<DirectCoord> {
 pub(super) fn extract_direct_coords_with_scope(
     project_dir: &Path,
 ) -> Vec<(DirectCoord, EdgeScope)> {
-    let mut out: Vec<(DirectCoord, EdgeScope)> = Vec::new();
+    extract_in(project_dir, project_dir).coords.into_iter().map(|(c, s, _)| (c, s)).collect()
+}
+
+/// Spec 1978 (#2036): what one project's `build.gradle` declares, with
+/// variable references resolved (`gradle::variables`).
+#[derive(Debug, Default)]
+pub(super) struct Extracted {
+    /// Each coordinate, its scope, and the variable its version names when
+    /// no literal defines it (the version is then empty).
+    pub(super) coords: Vec<(DirectCoord, EdgeScope, Option<String>)>,
+    /// Coordinates whose group or artifact is an unresolved variable.
+    pub(super) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+}
+
+/// [`extract_direct_coords_with_scope`], resolving variables in the scope
+/// of `project_dir`'s build file under `scan_root`.
+pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
+    let mut out = Extracted::default();
     // Groovy DSL only — Kotlin DSL is m122's responsibility.
     let path = project_dir.join("build.gradle");
     let Ok(content) = std::fs::read_to_string(&path) else {
         return out;
     };
+    let scope = super::variables::Scope::for_build_file(&path, scan_root);
     for cap in groovy_string_coord_re().captures_iter(&content) {
         let config = &cap[1];
         let coord_str = &cap[2];
-        if let Some(coord) = parse_coord_str(coord_str) {
-            out.push((coord, config_to_scope(config)));
+        let mut parts = coord_str.splitn(3, ':');
+        let (Some(g), Some(a), Some(v)) = (parts.next(), parts.next(), parts.next()) else {
+            continue;
+        };
+        let (group, artifact) = match (scope.expand(g.trim()), scope.expand(a.trim())) {
+            (Ok(g), Ok(a)) => (g, a),
+            (Err(_), _) | (_, Err(_)) => {
+                out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    file: crate::scan_fs::package_db::go_crypto::relative(&path, &scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf())),
+                    declaration: coord_str.to_string(),
+                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleVariableUnresolved,
+                });
+                continue;
+            }
+        };
+        let (version, unresolved) = match scope.expand(v.trim()) {
+            Ok(v) => (v, None),
+            Err(var) => (String::new(), Some(var)),
+        };
+        if group.is_empty() || artifact.is_empty() || (version.is_empty() && unresolved.is_none()) {
+            continue;
         }
+        out.coords.push((DirectCoord { group, artifact, version }, config_to_scope(config), unresolved));
     }
     out
 }
@@ -136,7 +174,9 @@ fn parse_coord_str(s: &str) -> Option<DirectCoord> {
 fn groovy_string_coord_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"(?m)^\s*(implementation|api|runtimeOnly|compileOnly|testImplementation|testRuntimeOnly|testCompileOnly|annotationProcessor|kapt|ksp)\s+['"]([^'"]+)['"]"#).expect("valid regex")
+        // Spec 1978 (FR-010): also after `{` or `;` on the same line, so a
+        // one-line `dependencies { implementation "g:a:1.0" }` is read.
+        Regex::new(r#"(?m)(?:^|[{;])\s*(implementation|api|runtimeOnly|compileOnly|testImplementation|testRuntimeOnly|testCompileOnly|annotationProcessor|kapt|ksp)\s+['"]([^'"]+)['"]"#).expect("valid regex")
     })
 }
 
@@ -256,6 +296,15 @@ fn include_line_re() -> &'static Regex {
 pub fn resolve_via_static_parse(
     project_dir: &Path,
 ) -> Result<GradleResolvedGraph, GradleStaticError> {
+    resolve_via_static_parse_in(project_dir, project_dir)
+}
+
+/// [`resolve_via_static_parse`], resolving variables up to the root project
+/// within `scan_root` (spec 1978).
+pub(super) fn resolve_via_static_parse_in(
+    project_dir: &Path,
+    scan_root: &Path,
+) -> Result<GradleResolvedGraph, GradleStaticError> {
     // Groovy DSL only. Kotlin `.kts` files are delegated to the m122
     // `kotlin_dsl` reader (see `extract_direct_coords_with_scope`'s
     // docstring for the rationale).
@@ -264,7 +313,8 @@ pub fn resolve_via_static_parse(
         return Err(GradleStaticError::NoSourceFiles);
     }
 
-    let pairs = extract_direct_coords_with_scope(project_dir);
+    let extracted = extract_in(project_dir, scan_root);
+    let pairs = extracted.coords;
     let source_path = project_dir.to_string_lossy().to_string();
     // C150: sorted, comma-joined `g:a:v` list of BOM imports for this
     // project. Empty (→ None) when no platform imports.
@@ -276,7 +326,7 @@ pub fn resolve_via_static_parse(
     };
     let components: Vec<PackageDbEntry> = pairs
         .into_iter()
-        .filter_map(|(coord, scope)| build_entry(&coord, &source_path, scope))
+        .filter_map(|(coord, scope, unresolved)| build_entry_with(&coord, &source_path, scope, unresolved.as_deref()))
         .map(|mut entry| {
             if let Some(ref v) = platform_import_value {
                 entry.extra_annotations.insert(
@@ -296,6 +346,7 @@ pub fn resolve_via_static_parse(
         edges: Vec::new(),
         tier: GradleResolutionTier::Static,
         fallback_history: Vec::new(),
+        unnamed: extracted.unnamed,
     })
 }
 
@@ -310,13 +361,29 @@ fn build_entry(
     source_path: &str,
     scope: EdgeScope,
 ) -> Option<PackageDbEntry> {
+    build_entry_with(coord, source_path, scope, None)
+}
+
+/// [`build_entry`]; `unresolved` names the variable an empty version came
+/// from (spec 1978, FR-008): the component is versionless, and its C151
+/// says which variable has no literal definition.
+fn build_entry_with(
+    coord: &DirectCoord,
+    source_path: &str,
+    scope: EdgeScope,
+    unresolved: Option<&str>,
+) -> Option<PackageDbEntry> {
+    let version = if coord.version.is_empty() { String::new() } else { format!("@{}", encode_purl_segment(&coord.version)) };
     let purl = Purl::new(&format!(
-        "pkg:maven/{}/{}@{}",
+        "pkg:maven/{}/{}{version}",
         encode_purl_segment(&coord.group),
         encode_purl_segment(&coord.artifact),
-        encode_purl_segment(&coord.version),
     ))
     .ok()?;
+    let reason = match unresolved {
+        Some(var) => format!("Gradle variable {var} has no literal definition"),
+        None => "declared in build.gradle; US2 cache reader had no matching seed".to_string(),
+    };
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -360,12 +427,7 @@ fn build_entry(
         extra_annotations: {
             let mut m: std::collections::BTreeMap<String, serde_json::Value> =
                 Default::default();
-            m.insert(
-                "waybill:unresolved-reason".to_string(),
-                serde_json::Value::String(
-                    "declared in build.gradle; US2 cache reader had no matching seed".to_string(),
-                ),
-            );
+            m.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(reason));
             m
         },
         binary_role: None,

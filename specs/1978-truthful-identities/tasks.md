@@ -146,7 +146,7 @@
 
 ### Tests for User Story 3 (write first; they fail before T027–T029)
 
-- [ ] T025 [P] [US3] In `truthful_identities.rs` module `us3`, one test per definition form, each giving the defined version:
+- [X] T025 [P] [US3] In `truthful_identities.rs` module `us3`, one test per definition form, each giving the defined version:
   - Groovy `def`, `ext.x`, `ext { }`, `ext["x"]`;
   - root `buildscript { ext }` used in a subproject;
   - `gradle.properties` (project and root);
@@ -158,17 +158,17 @@
   - a `$group` that does not resolve gives no component and a C341 `gradle-variable-unresolved` item;
   - a one-line `dependencies { implementation "g:a:1.0" }` is read;
   - **control:** a `~/.gradle/gradle.properties` under the test's `HOME` that defines the variable does not resolve it.
-- [ ] T026 [P] [US3] Unit tests in the new `waybill-cli/src/scan_fs/package_db/gradle/variables.rs`: every definition and reference form, expressions left unresolved, last assignment wins, comments ignored.
+- [X] T026 [P] [US3] Unit tests in the new `waybill-cli/src/scan_fs/package_db/gradle/variables.rs`: every definition and reference form, expressions left unresolved, last assignment wins, comments ignored.
 
 ### Implementation for User Story 3
 
-- [ ] T027 [US3] Implement `gradle/variables.rs`: definition scanning (literal right-hand sides only), the four-step lookup within the scan root (root = the directory with `settings.gradle[.kts]` at or above the project), and `resolve(reference, &Scope) -> Result<String, Unresolved>`. Declare it in `gradle/mod.rs` as `pub(crate)` so `kotlin_dsl` can use it.
-- [ ] T028 [US3] In `gradle/static_parser.rs`:
+- [X] T027 [US3] Implement `gradle/variables.rs`: definition scanning (literal right-hand sides only), the four-step lookup within the scan root (root = the directory with `settings.gradle[.kts]` at or above the project), and `resolve(reference, &Scope) -> Result<String, Unresolved>`. Declare it in `gradle/mod.rs` as `pub(crate)` so `kotlin_dsl` can use it.
+- [X] T028 [US3] In `gradle/static_parser.rs`:
   - resolve every coordinate part through `variables`;
   - unresolved version: versionless entry + C151;
   - unresolved group or artifact: `UnnamedDeclaration`, returned with the gradle cataloger's facts;
   - widen the coordinate regexes so a declaration may follow `{` or `;` on its line (`(?m)(?:^|[{;])\s*(…)`).
-- [ ] T029 [US3] In `waybill-cli/src/scan_fs/package_db/kotlin_dsl/build_script.rs`, the same through `gradle::variables`, including the `property("x")`/`findProperty("x")` reference forms. The Kotlin DSL cataloger returns its unnamed declarations too.
+- [X] T029 [US3] In `waybill-cli/src/scan_fs/package_db/kotlin_dsl/build_script.rs`, the same through `gradle::variables`, including the `property("x")`/`findProperty("x")` reference forms. The Kotlin DSL cataloger returns its unnamed declarations too.
 
 **Checkpoint**: `us3` passes; the Android tree (`real_trees.sh`) has 0 `$` versions and its 13 components carry the literal versions.
 

@@ -29,7 +29,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::super::PackageDbEntry;
-use super::build_npm_purl;
 
 pub(super) fn read_yarn_lock(
     rootfs: &Path,

@@ -684,6 +684,7 @@ pub fn resolve_via_subprocess(
         edges: all_edges,
         tier: GradleResolutionTier::Subprocess,
         fallback_history: Vec::new(),
+        unnamed: Vec::new(),
     })
 }
 
