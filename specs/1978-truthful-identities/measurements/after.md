@@ -52,3 +52,17 @@ yarn-guac-visualizer.cdx.json components=901 pypi-unknown=0 pypi-direct-claims-p
 - **Git dependency:** all four managers name it `vcs_url=git+<url>@<commit>`. Its version is the lock's (`5.0.0`), except for bun, which records none. No registry URL or supplier.
 - **npm's `git+ssh` URL:** loses its bare `git@` user through spec 1640's credential stripping.
 - **`file:` dependency:** one component per tool, the project itself; pnpm and bun listed it twice before.
+
+## Nightly quality corpus on the branch (T041)
+
+Run 50360770165 (`quality-corpus.yml`, branch `1978-truthful-identities`, scanned commit `04f4e96a9`, as the log's "scanned commit" line says): "No violations. Every measured value is inside its authored range", 18 of 18 targets, no band re-authored. The later commit `c734b55be` changes no behaviour: three clippy rewrites, plus tests and baselines.
+
+```
+target                         wall  sbomqs   pkgs  files  edges  depth  flat  waybill-says
+gradle-apache-solr           1111ms    6.74   1127     79   1389      8    no  partial
+gradle-bitwarden-android      656ms    6.61    339      6    151      6    no  partial
+pnpm-vue-core                 170ms    7.31    637     20    940      8    no  partial
+yarn-guac-visualizer          105ms    5.89    901      0   1926      9    no  partial
+python-flask                   72ms    7.51    108      0    216      5    no  complete
+```
+(The five targets this spec's readers touch. The full table is in the run's log.)
