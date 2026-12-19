@@ -117,8 +117,10 @@ Measurements are in `measurements/before.md`, from `fetch_trees.sh`, `real_trees
 **Decisions:**
 - **`conclude_licenses.rs`'s `run_scan`** sets `WAYBILL_DEPS_DEV_NO_CACHE=1`. The variable exists (`deps_dev_disk_cache.rs`), and an `--offline` scan then sees no cached answer.
 - **This spec's new deps.dev tests** run in process against `wiremock` (as `depsdev_source.rs`'s tests already do), each with its own cache directory or none.
-- **`.cargo/config.toml` `[env]`** gains `WAYBILL_DEPS_DEV_CACHE_DIR=target/deps-dev-cache`, as spec 1962 did for `WAYBILL_IDENTITY_CACHE_DIR`. Nothing cargo runs then reads or writes the user's own cache.
+- **`.cargo/config.toml` `[env]`** gains `WAYBILL_DEPS_DEV_NO_CACHE=1`: nothing cargo runs reads or writes any deps.dev cache. A test that needs a known answer seeds its own directory and turns the cache back on for its scans.
+  - *Amended at implement time.* The plan said `WAYBILL_DEPS_DEV_CACHE_DIR=target/deps-dev-cache`, as spec 1962 did for `WAYBILL_IDENTITY_CACHE_DIR`. That shared one directory across the suite, and 9 Go document tests then read the licences an online test had cached (`measurements/deps_dev_writers.md`). Before, each had a private, empty cache through its temporary `HOME`.
 - **The suite writing 43 live entries** (#2019): which test does it is found during implementation, by running the suite with an empty cache directory and attributing entries by binary. A test that reaches deps.dev over the network is a separate defect: fixed here if trivial, filed otherwise.
+  - *Found:* six binaries, all scanning online for `cargo metadata` or Go module steps, none testing deps.dev; each now passes `--no-deps-dev` (`measurements/deps_dev_writers.md`).
 
 ## R9. Predictions (FR-016)
 

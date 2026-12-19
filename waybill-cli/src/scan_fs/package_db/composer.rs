@@ -48,6 +48,7 @@ use std::sync::{Arc, Mutex};
 
 use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::hash::{ContentHash, HashAlgorithm};
+use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::Purl;
 
 use super::exclude_path::ExclusionSet;
@@ -159,7 +160,6 @@ struct LockfileDist {
 
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(untagged)]
-#[allow(dead_code)]
 enum LockfileLicense {
     Single(String),
     List(Vec<String>),
@@ -725,6 +725,23 @@ fn emit_installed_json_components(
     out
 }
 
+/// Spec 1979 (FR-006, FR-007, #2043): a locked package's `license`, by the
+/// rules the project's own `composer.json` follows (#954, #1431): a string
+/// passes through `declared_license::resolve`, and an array is a disjunction
+/// of its elements, so a one-element array is that element. Used for
+/// `composer.lock` `packages` and `packages-dev`, and for
+/// `vendor/composer/installed.json`, which share this builder.
+fn lock_licences(pkg: &LockfilePackage, source_path: &str) -> Vec<SpdxExpression> {
+    let manifest = Path::new(source_path);
+    match pkg.license.as_ref() {
+        Some(LockfileLicense::Single(raw)) => declared_license::resolve(raw, manifest).into_licenses(),
+        Some(LockfileLicense::List(items)) => {
+            declared_license::resolve_many(items, LicenseJoin::Disjunction, manifest).into_licenses()
+        }
+        None => Vec::new(),
+    }
+}
+
 /// Shared per-entry builder. The `orphan_check_against` argument:
 /// - `None` → don't add the orphan annotation.
 /// - `Some(set)` → add `waybill:lockfile-orphan = "true"` ONLY when
@@ -788,7 +805,7 @@ fn build_entry_from_lockfile_package(
         source_path: source_path.to_string(),
         depends: Vec::new(),
         maintainer: None,
-        licenses: Vec::new(),
+        licenses: lock_licences(pkg, source_path),
         lifecycle_scope: Some(lifecycle),
         requirement_ranges: Vec::new(),
         source_type: Some(source_type_value.to_string()),

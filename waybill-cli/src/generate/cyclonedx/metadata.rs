@@ -1931,7 +1931,18 @@ fn build_metadata_component_licenses(
     c: &ResolvedComponent,
     version: super::CycloneDxVersion,
 ) -> Vec<serde_json::Value> {
-    super::licenses::render_licenses(&c.licenses, &c.concluded_licenses, version)
+    let mut licences = super::licenses::render_licenses(&c.licenses, &c.concluded_licenses, version);
+    // Spec 1979 (#2056): a subject's licence read from its licence file
+    // carries the file as `url`, as a `components[]` entry's does (spec 1713).
+    // A Go module that is the document's subject is the first such subject.
+    if let Some(sources) = c
+        .extra_annotations
+        .get(crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY)
+        .and_then(|v| v.as_object())
+    {
+        super::licenses::apply_licence_sources(&mut licences, sources);
+    }
+    licences
 }
 
 /// Per research §1, CDX 1.6 `bom.annotations[]` is the

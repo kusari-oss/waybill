@@ -9,6 +9,19 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A component's licence is what its own data says, read once and written once (#2044, #2043, #2056, #2046, #2019).**
+  - **Lookups (#2044):** a deps.dev licence no longer joins the package's own. An `OR` licence the lockfile and deps.dev spell differently (`(MPL-2.0 OR Apache-2.0)`, `Apache-2.0 OR MPL-2.0`) had been kept twice, and SPDX joined the copies with `AND`, turning a choice into an obligation to meet both.
+    - **The same licence:** two expressions that differ only in order or brackets are one licence, kept in the package's own spelling.
+    - **A different licence:** the package's own stays declared, and deps.dev's goes in the new `waybill:licence-disagreement` (C343).
+    - **An own licence that is not an SPDX expression** (Guice's `The Apache Software License, Version 2.0`): deps.dev's is declared, with `waybill:license-source` (C294) `deps-dev`, and the package's own text goes in C343.
+    - **ClearlyDefined:** its concluded licence is added once per meaning.
+  - **composer (#2043):** locked packages (`composer.lock` `packages` and `packages-dev`, and `vendor/composer/installed.json`) carry the licence their entry states, by the rules the project's own `composer.json` follows: an array is a choice, so `["MIT"]` is `MIT`.
+  - **Go (#2056):** a module's own licence file gives it a licence, read as installed packages' licence files are: an SPDX header, then a known licence's exact text, else a `LicenseRef` carrying the file's text. It needs exactly one plain-named file in the module's directory (`LICENSE`, `LICENCE` or `COPYING`, with at most one extension); the file is recorded in C263. Before, only an SPDX header counted.
+  - **vcpkg (#2046):** a dependency an overlay port provides (`overlay-ports`, inline or in `vcpkg-configuration.json`) takes the port's version and licence. A non-zero `port-version` goes in the new `waybill:vcpkg-port-version` (C344), never in the version.
+    - **The port's own dependencies** are the port's, not the project's, and `host` ones are build-time.
+    - **Port manifests** are no longer read as projects, including under a directory named `ports`.
+  - **Tests (#2019):** the suite's deps.dev cache is `target/deps-dev-cache`, never the user's, and tests that need no cache disable it.
+
 - **A component's identity names a real package, or the document says it could not name one (#2049, #2036, #2045, #2037, #2038).**
   - **pip (#2049):** a requirements line no longer becomes `pkg:pypi/unknown`, several of which merged into one (OctoPrint's bare `.` did).
     - **Archive URLs:** named and versioned from the wheel or sdist file name, with a `download_url` qualifier.

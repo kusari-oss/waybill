@@ -31,6 +31,14 @@ use std::time::Instant;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use super::source::EnrichmentSource;
 
+/// Spec 1979 (FR-003a): C343, the licence a source gave that was not
+/// declared because it differs in meaning from the declared one.
+pub(crate) const LICENCE_DISAGREEMENT_KEY: &str = "waybill:licence-disagreement";
+/// C294, where a component's licences were read; spec 1979 (FR-003b) adds
+/// `deps-dev` for a declared licence the lookup gave.
+pub(crate) const LICENSE_SOURCE_KEY: &str = "waybill:license-source";
+const DEPS_DEV_LICENCE_SOURCE: &str = "deps-dev";
+
 /// One batch chunk's outcome: the per-key results in request order, and
 /// the response's cache max-age. `None` when the chunk failed.
 ///
@@ -716,36 +724,89 @@ impl DepsDevSource {
         any && all_rejected
     }
 
+    /// Spec 1979 (FR-001, FR-003, FR-003a, FR-003b, #2044): the lookup's
+    /// licences against the package's own. Its own data is what it
+    /// declares; the lookup fills a gap, and otherwise never joins it:
+    /// - **none of its own:** the lookup's licences are declared (one per
+    ///   meaning), with C294 `deps-dev`;
+    /// - **the same meaning as one of its own:** dropped, keeping the
+    ///   package's spelling;
+    /// - **its own parses, the lookup's means something else:** its own
+    ///   stays, and the lookup's goes in C343 (`deps-dev`);
+    /// - **its own does not parse:** the lookup's is declared, with C294
+    ///   `deps-dev`, and the package's own text goes in C343 (`package`).
+    ///
+    /// Applying the same answer again changes nothing more.
+    fn apply_lookup_licences(component: &mut ResolvedComponent, lookup: Vec<SpdxExpression>) {
+        use waybill_common::types::license::{parses_as_spdx, same_meaning};
+        let one_per_meaning = |items: Vec<SpdxExpression>| {
+            let mut kept: Vec<SpdxExpression> = Vec::new();
+            for l in items {
+                if !kept.iter().any(|k| same_meaning(k.as_str(), l.as_str())) {
+                    kept.push(l);
+                }
+            }
+            kept
+        };
+        if lookup.is_empty() {
+            return;
+        }
+        if component.licenses.is_empty() {
+            component.licenses = one_per_meaning(lookup);
+            component.extra_annotations.insert(LICENSE_SOURCE_KEY.to_string(), serde_json::json!(DEPS_DEV_LICENCE_SOURCE));
+            return;
+        }
+        let mut record: std::collections::BTreeSet<(String, String)> = component
+            .extra_annotations
+            .get(LICENCE_DISAGREEMENT_KEY)
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|e| Some((e["source"].as_str()?.to_string(), e["value"].as_str()?.to_string())))
+            .collect();
+        if component.licenses.iter().any(|own| parses_as_spdx(own.as_str())) {
+            for l in &lookup {
+                if !component.licenses.iter().any(|own| same_meaning(own.as_str(), l.as_str())) {
+                    record.insert((DEPS_DEV_LICENCE_SOURCE.to_string(), l.as_str().to_string()));
+                }
+            }
+        } else {
+            for own in &component.licenses {
+                record.insert(("package".to_string(), own.as_str().to_string()));
+            }
+            component.licenses = one_per_meaning(lookup);
+            component.extra_annotations.insert(LICENSE_SOURCE_KEY.to_string(), serde_json::json!(DEPS_DEV_LICENCE_SOURCE));
+        }
+        if !record.is_empty() {
+            let value: Vec<serde_json::Value> =
+                record.into_iter().map(|(source, value)| serde_json::json!({"source": source, "value": value})).collect();
+            component.extra_annotations.insert(LICENCE_DISAGREEMENT_KEY.to_string(), serde_json::Value::Array(value));
+        }
+    }
+
     fn apply_version_info(
         component: &mut ResolvedComponent,
         system: &str,
         info: &VersionInfo,
     ) -> (usize, usize) {
+        let mut lookup: Vec<SpdxExpression> = Vec::new();
         for raw in &info.licenses {
             let trimmed = raw.trim();
             if trimmed.is_empty() {
                 continue;
             }
-            let expr = match SpdxExpression::try_canonical(trimmed) {
-                Ok(e) => e,
+            match SpdxExpression::try_canonical(trimmed) {
+                Ok(e) => lookup.push(e),
                 Err(e) => {
                     debug!(
                         raw = %trimmed,
                         error = %e,
                         "deps.dev returned a non-canonical SPDX expression"
                     );
-                    continue;
                 }
-            };
-            let canonical = expr.as_str().to_string();
-            if !component
-                .licenses
-                .iter()
-                .any(|existing| existing.as_str() == canonical)
-            {
-                component.licenses.push(expr);
             }
         }
+        Self::apply_lookup_licences(component, lookup);
         // Milestone 776 (FR-001..FR-004, FR-007): map the `links[]`
         // array that arrives in this SAME already-fetched payload.
         // Pre-m776 it was deserialized and discarded. No additional
@@ -1129,8 +1190,9 @@ pub(crate) mod tests {
 
     #[test]
     fn apply_version_info_deduplicates_licenses() {
-        // Pre-seed with MIT; deps.dev returns MIT + Apache-2.0 — only
-        // Apache-2.0 should be appended.
+        // Pre-seed with MIT; deps.dev returns MIT + Apache-2.0. Since spec
+        // 1979 (FR-003) the package's own MIT stays the only declared
+        // licence, and Apache-2.0 is recorded in C343, not appended.
         let mut c = make_component("pkg:cargo/foo@1.0.0");
         c.licenses.push(SpdxExpression::try_canonical("MIT").unwrap());
         let info = VersionInfo {
@@ -1138,10 +1200,117 @@ pub(crate) mod tests {
             links: vec![],
         };
         DepsDevSource::apply_version_info(&mut c, "cargo", &info);
-        assert_eq!(c.licenses.len(), 2);
-        assert!(c.licenses.iter().any(|l| l.as_str() == "MIT"));
-        assert!(c.licenses.iter().any(|l| l.as_str() == "Apache-2.0"));
+        assert_eq!(declared(&c), ["MIT"]);
+        assert_eq!(disagreement(&c), Some(serde_json::json!([{"source": "deps-dev", "value": "Apache-2.0"}])));
         assert!(c.evidence.deps_dev_match.is_some());
+    }
+
+    fn declared(c: &ResolvedComponent) -> Vec<&str> {
+        c.licenses.iter().map(|l| l.as_str()).collect()
+    }
+
+    fn disagreement(c: &ResolvedComponent) -> Option<serde_json::Value> {
+        c.extra_annotations.get(LICENCE_DISAGREEMENT_KEY).cloned()
+    }
+
+    fn licence_source(c: &ResolvedComponent) -> Option<&str> {
+        c.extra_annotations.get(LICENSE_SOURCE_KEY).and_then(|v| v.as_str())
+    }
+
+    fn info(licences: &[&str]) -> VersionInfo {
+        VersionInfo { licenses: licences.iter().map(|l| l.to_string()).collect(), links: vec![] }
+    }
+
+    /// Spec 1979: `contracts/licence-rules.md` "Own data and a lookup", one
+    /// row at a time, in every ecosystem deps.dev covers.
+    #[test]
+    fn s1979_own_data_and_a_lookup() {
+        for (system, purl) in [
+            ("npm", "pkg:npm/waybill-fixture-pkg@1.0.0"),
+            ("pypi", "pkg:pypi/waybill-fixture-pkg@1.0.0"),
+            ("cargo", "pkg:cargo/waybill-fixture-pkg@1.0.0"),
+            ("maven", "pkg:maven/dev.waybill.fixture/waybill-fixture-pkg@1.0.0"),
+        ] {
+            // The same licence, spelled differently: the package's spelling stays.
+            let mut c = make_component(purl);
+            c.licenses.push(SpdxExpression::try_canonical("(MPL-2.0 OR Apache-2.0)").unwrap());
+            DepsDevSource::apply_version_info(&mut c, system, &info(&["Apache-2.0 OR MPL-2.0"]));
+            assert_eq!(declared(&c), ["(MPL-2.0 OR Apache-2.0)"], "{system}");
+            assert_eq!(disagreement(&c), None, "{system}");
+            assert_eq!(licence_source(&c), None, "{system}");
+
+            // A different licence: the package's own stays declared, the
+            // lookup's is recorded.
+            let mut c = make_component(purl);
+            c.licenses.push(SpdxExpression::try_canonical("MIT").unwrap());
+            DepsDevSource::apply_version_info(&mut c, system, &info(&["Apache-2.0"]));
+            assert_eq!(declared(&c), ["MIT"], "{system}");
+            assert_eq!(disagreement(&c), Some(serde_json::json!([{"source": "deps-dev", "value": "Apache-2.0"}])), "{system}");
+            assert_eq!(licence_source(&c), None, "{system}");
+
+            // The package's own text does not parse: the lookup's is
+            // declared, with its provenance, and the text is recorded. A
+            // reader's own C294 (Maven's `pom-xml`) is replaced.
+            let mut c = make_component(purl);
+            c.licenses.push(SpdxExpression::new("The Apache Software License, Version 2.0").unwrap());
+            c.extra_annotations.insert(LICENSE_SOURCE_KEY.to_string(), serde_json::json!("pom-xml"));
+            DepsDevSource::apply_version_info(&mut c, system, &info(&["Apache-2.0"]));
+            assert_eq!(declared(&c), ["Apache-2.0"], "{system}");
+            assert_eq!(
+                disagreement(&c),
+                Some(serde_json::json!([{"source": "package", "value": "The Apache Software License, Version 2.0"}])),
+                "{system}"
+            );
+            assert_eq!(licence_source(&c), Some("deps-dev"), "{system}");
+
+            // The package states none: the lookup fills it, with provenance.
+            let mut c = make_component(purl);
+            DepsDevSource::apply_version_info(&mut c, system, &info(&["MIT"]));
+            assert_eq!(declared(&c), ["MIT"], "{system}");
+            assert_eq!(disagreement(&c), None, "{system}");
+            assert_eq!(licence_source(&c), Some("deps-dev"), "{system}");
+
+            // Neither parses and the lookup has nothing: unchanged.
+            let mut c = make_component(purl);
+            c.licenses.push(SpdxExpression::new("SEE LICENSE IN LICENSE.md").unwrap());
+            DepsDevSource::apply_version_info(&mut c, system, &info(&[]));
+            assert_eq!(declared(&c), ["SEE LICENSE IN LICENSE.md"], "{system}");
+            assert_eq!(disagreement(&c), None, "{system}");
+            assert_eq!(licence_source(&c), None, "{system}");
+        }
+    }
+
+    /// Spec 1979: the enrichment pass can apply the same answer twice (the
+    /// post-graph rerun); the second application changes nothing.
+    #[test]
+    fn s1979_applying_twice_changes_nothing_more() {
+        for own in ["MIT", "The Apache Software License, Version 2.0"] {
+            let mut c = make_component("pkg:npm/waybill-fixture-pkg@1.0.0");
+            c.licenses.push(SpdxExpression::new(own).unwrap());
+            DepsDevSource::apply_version_info(&mut c, "npm", &info(&["Apache-2.0"]));
+            let once = (c.licenses.clone(), c.extra_annotations.clone());
+            DepsDevSource::apply_version_info(&mut c, "npm", &info(&["Apache-2.0"]));
+            assert_eq!((c.licenses.clone(), c.extra_annotations.clone()), once, "{own}");
+        }
+    }
+
+    /// Spec 1979: a fill keeps one of the lookup's own same-meaning values,
+    /// and C343 is sorted.
+    #[test]
+    fn s1979_fill_dedupes_and_the_record_is_sorted() {
+        let mut c = make_component("pkg:npm/waybill-fixture-pkg@1.0.0");
+        DepsDevSource::apply_version_info(&mut c, "npm", &info(&["MIT OR Apache-2.0", "Apache-2.0 OR MIT"]));
+        assert_eq!(declared(&c), ["MIT OR Apache-2.0"]);
+        let mut c = make_component("pkg:npm/waybill-fixture-pkg@1.0.0");
+        c.licenses.push(SpdxExpression::try_canonical("MIT").unwrap());
+        DepsDevSource::apply_version_info(&mut c, "npm", &info(&["ISC", "Apache-2.0"]));
+        assert_eq!(
+            disagreement(&c),
+            Some(serde_json::json!([
+                {"source": "deps-dev", "value": "Apache-2.0"},
+                {"source": "deps-dev", "value": "ISC"},
+            ]))
+        );
     }
 
     #[test]

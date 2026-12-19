@@ -66,7 +66,10 @@ fn scan(path: &Path, warm_mode: Option<&str>, offline: bool) -> (serde_json::Val
         .arg(path)
         .arg("--output")
         .arg(&out_path)
-        .arg("--no-deep-hash");
+        .arg("--no-deep-hash")
+        // Spec 1979 (#2019): an online scan here is for cache warming;
+        // deps.dev's answers are not what it tests.
+        .arg("--no-deps-dev");
     if let Some(mode) = warm_mode {
         cmd.arg(format!("--warm-go-cache={mode}"));
     }
@@ -384,7 +387,10 @@ fn scan_with_empty_path(
         .arg(path)
         .arg("--output")
         .arg(&out_path)
-        .arg("--no-deep-hash");
+        .arg("--no-deep-hash")
+        // Spec 1979 (#2019): an online scan here is for cache warming;
+        // deps.dev's answers are not what it tests.
+        .arg("--no-deps-dev");
     if let Some(mode) = warm_mode {
         cmd.arg(format!("--warm-go-cache={mode}"));
     }

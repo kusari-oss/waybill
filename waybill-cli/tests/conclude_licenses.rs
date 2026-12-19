@@ -26,6 +26,10 @@ fn run_scan(path: &Path, extra_args: &[&str]) -> serde_json::Value {
     // home keeps the fixture's own declarations the only source.
     let home = tempfile::tempdir().expect("tempdir");
     cmd.env("HOME", home.path());
+    // Spec 1979 (#2019): `.cargo/config.toml` points every test at one
+    // shared cache directory, which takes precedence over `HOME`, and other
+    // tests write it. No cache at all keeps this test's answer its own.
+    cmd.env("WAYBILL_DEPS_DEV_NO_CACHE", "1");
     cmd.arg("--offline")
         .arg("sbom")
         .arg("scan")

@@ -126,6 +126,9 @@ fn scan(ws_root: &Path) -> (serde_json::Value, String) {
             "--output",
             out.to_str().unwrap(),
             "--no-deep-hash",
+            // Spec 1979 (#2019): this scan runs online for `cargo metadata`;
+            // deps.dev's answers are not what it tests.
+            "--no-deps-dev",
         ])
         .env_remove("WAYBILL_OFFLINE")
         .output()

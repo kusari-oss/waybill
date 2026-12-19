@@ -29,6 +29,8 @@ fn scan(dir: &Path) -> Value {
         .arg("--output")
         .arg(&out_file)
         .arg("--no-deep-hash")
+        // Spec 1979 (#2019): deps.dev's answers are not what this tests.
+        .arg("--no-deps-dev")
         .output()
         .expect("failed to invoke waybill");
     assert!(
