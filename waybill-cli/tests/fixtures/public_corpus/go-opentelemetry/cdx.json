@@ -22728,6 +22728,15 @@
           }
         ]
       },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0",
+            "url": "LICENSE"
+          }
+        }
+      ],
       "name": "go.opentelemetry.io/otel",
       "properties": [
         {

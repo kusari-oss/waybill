@@ -142,8 +142,8 @@
   - the spec's note at the top of "Recent Changes" in `docs/development/spec-notes.md` (not CLAUDE.md);
   - a draft follow-up issue for vcpkg's `version>=` floor emitted as a version (R7), for Mike to approve before filing.
 - [X] T025 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary regex>' prepr -- ./scripts/pre-pr.sh`. Every doctest suite `0 failed`.
-- [ ] T026 Dispatch `quality-corpus.yml` on the branch: 18 of 18 in band, or the re-authored bands from T020 hold.
-- [ ] T027 Corpus goldens:
+- [X] T026 Dispatch `quality-corpus.yml` on the branch: 18 of 18 in band, or the re-authored bands from T020 hold.
+- [X] T027 Corpus goldens:
   - push, and dispatch `public-corpus.yml` with `regen_goldens` on the branch head;
   - check the artifact holds all 87 goldens, and that exactly the three predicted targets differ (T023);
   - run `check.py --controls` and `check.py`;
