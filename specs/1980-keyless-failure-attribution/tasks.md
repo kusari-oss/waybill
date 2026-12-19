@@ -197,7 +197,7 @@ Script tasks also run `shellcheck`; workflow tasks also run `actionlint`.
   - the workflow's new steps;
   - the titles.
 - [X] T020 Run the SC-003 grep from `quickstart.md`: expect no output. Also run `git grep -n -E 'classify_failure|OUTAGE_MARKERS|"50[234]"|"timeout"|FAILURE CLASS' -- waybill-cli/tests/cisa_2026_signing.rs .github/workflows/keyless-conformance.yml scripts/` and expect no output (on main it matches 10 lines, all in `classify_failure`). Record both in `measurements/before.md` as "after".
-- [ ] T021 SC-002, each class once on a branch dispatch (quickstart table). Push the feature branch first.
+- [X] T021 SC-002, each class once on a branch dispatch (quickstart table). Push the feature branch first.
   - **`none`:** dispatch the feature branch.
   - **`could-not-run` (`control`):** dispatch the feature branch with `-f fulcio_url=http://127.0.0.1:9`.
   - **`could-not-run` (`trust-root`):** create `1980-dispatch-trust-root` from the feature branch, plus one commit that adds `.env("HTTPS_PROXY", "http://127.0.0.1:9")` to `verify_with`'s stage command only, and dispatch it.
@@ -209,8 +209,9 @@ Script tasks also run `shellcheck`; workflow tasks also run `actionlint`.
   - for the control runs, the `services:` line.
 
   Then delete both throwaway branches, remotely and locally.
-- [ ] T022 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Record `GATE_RESULT` and the `Summary` line.
-- [ ] T023 Commit (with `Assisted-by: Claude:claude-opus-5-5`), push, and open the PR "Spec 1980: a failed keyless run says why it failed by what it observed (#2080)".
+- [X] T022 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Record `GATE_RESULT` and the `Summary` line.
+  - 2026-12-19 on `80846e9d0`: `GATE_RESULT=pass`; `Summary [ 616.539s] 11720 tests run: 11720 passed (2 slow), 63 skipped`; 3 doctest suites `ok`, 0 failed. (A first run failed at `check-held-temp-paths.py` on a test that dropped its temp dir in the statement taking its path; fixed in `80846e9d0`.)
+- [X] T023 Commit (with `Assisted-by: Claude:claude-opus-5-5`), push, and open the PR "Spec 1980: a failed keyless run says why it failed by what it observed (#2080)".
   - Its body carries the dispatch table from T021 and the plan-time correction (all-skipped runs are no longer green).
   - It ends with the attribution line.
   - "Refs #2080" (already closed), never "Closes".
