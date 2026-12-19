@@ -135,13 +135,16 @@ jobs:
           SUITE: ${{ steps.run.outcome }}
           CONTROL: ${{ steps.control.outcome }}
           CONTROL_PART: ${{ steps.control.outputs.part }}
-        run: >-
-          scripts/keyless-attribution.sh
-          --setup "$SETUP" --build "$BUILD" --suite "$SUITE" --control "$CONTROL"
-          --control-part "$CONTROL_PART"
-          --verdicts "$RUNNER_TEMP/keyless-verdicts"
-          --summary "$GITHUB_STEP_SUMMARY"
-          >> "$GITHUB_OUTPUT"
+        # The three output lines also go to the log, so the class can be
+        # read from a branch dispatch without the summary page.
+        run: |
+          set -o pipefail
+          scripts/keyless-attribution.sh \
+            --setup "$SETUP" --build "$BUILD" --suite "$SUITE" --control "$CONTROL" \
+            --control-part "$CONTROL_PART" \
+            --verdicts "$RUNNER_TEMP/keyless-verdicts" \
+            --summary "$GITHUB_STEP_SUMMARY" \
+            | tee -a "$GITHUB_OUTPUT"
 
       - name: Upload log
         if: always()
