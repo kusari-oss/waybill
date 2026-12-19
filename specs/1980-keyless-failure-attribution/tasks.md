@@ -178,7 +178,8 @@ Script tasks also run `shellcheck`; workflow tasks also run `actionlint`.
   - **The script** closes any open issue under each of the three titles, with the green comment.
   - **Extend T012's wiring test:** the two live titles and the retired title appear, both issue jobs keep the default-branch guard, and `report-success` requires `class == 'none'`.
 - [X] T016 [US3] Remove the `failure_class` job output and any remaining reference to it. Run `actionlint`. Run `git grep -n failure_class -- .github` and expect no output.
-- [ ] T017 [US3] Story checkpoint: full `cargo nextest run --workspace`; record the `Summary` line.
+- [X] T017 [US3] Story checkpoint: full `cargo nextest run --workspace`; record the `Summary` line.
+  - 2026-12-19: `Summary [ 519.896s] 11720 tests run: 11720 passed (1 slow), 63 skipped` (exit 0).
 
 ---
 

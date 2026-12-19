@@ -162,7 +162,8 @@ fn rule3_a_passing_suite_with_no_records_is_could_not_run_at_suite() {
 
 #[test]
 fn rule3_a_missing_verdict_directory_is_no_record() {
-    let gone = tempfile::tempdir().unwrap().path().join("never-created");
+    let parent = tempfile::tempdir().unwrap();
+    let gone = parent.path().join("never-created");
     let run = classify("success", "success", "success", "skipped", &gone);
     assert_eq!((run.class(), run.stage()), ("could-not-run", "suite"));
 }
