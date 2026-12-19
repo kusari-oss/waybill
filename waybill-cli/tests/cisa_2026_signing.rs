@@ -184,10 +184,16 @@ fn m777_non_p256_key_is_refused_with_named_type() {
 /// transparency log would be permanent and public. The token must
 /// therefore come from the staging issuer —
 /// `sigstore --staging get-identity-token`.
-fn keyless_gate(test_name: &str) -> bool {
+///
+/// Spec 1980: an admitted test gets a [`KeylessVerdict`] guard, and a
+/// skipped one leaves a `skipped` verdict, so the lane's classifier can
+/// tell a run that checked nothing from a green one.
+fn keyless_gate(test_name: &'static str) -> Option<KeylessVerdict> {
+    let dir = std::env::var_os("WAYBILL_KEYLESS_VERDICT_DIR").map(PathBuf::from);
     if std::env::var("WAYBILL_TEST_KEYLESS").is_err() {
         eprintln!("INFO: {test_name} skipped (WAYBILL_TEST_KEYLESS unset)");
-        return false;
+        KeylessVerdict::skipped(test_name, dir.as_deref());
+        return None;
     }
     // m779 T030 — either credential satisfies the gate. On a runner with
     // `id-token: write` there is an ambient one and no token needs
@@ -201,9 +207,88 @@ fn keyless_gate(test_name: &str) -> bool {
              nor an ambient runner token). This reports as `ignored`, never `ok` \
              — a skipped keyless test must not read as coverage."
         );
-        return false;
+        KeylessVerdict::skipped(test_name, dir.as_deref());
+        return None;
     }
-    true
+    Some(KeylessVerdict::new(test_name, dir))
+}
+
+/// Spec 1980 — one keyless test's verdict, for the lane's classifier.
+///
+/// When `WAYBILL_KEYLESS_VERDICT_DIR` is set, the guard writes
+/// `<test>.verdict` there: `started` when the test is admitted, then the
+/// final verdict when the guard drops. A noted could-not-run wins; failing
+/// that, a drop during a panic is `failed` and a normal return `passed`.
+/// A test whose process dies mid-run leaves `started`, which the
+/// classifier reads as failed. Format and lifecycle:
+/// `specs/1980-keyless-failure-attribution/contracts/verdict-record.md`.
+///
+/// The verdict comes from what happened, never from the wording of an
+/// error: that is the point of spec 1980 (#2080).
+struct KeylessVerdict {
+    test: &'static str,
+    dir: Option<PathBuf>,
+    could_not_run: std::cell::Cell<Option<&'static str>>,
+}
+
+impl KeylessVerdict {
+    fn new(test: &'static str, dir: Option<PathBuf>) -> Self {
+        write_verdict(dir.as_deref(), test, "started", None);
+        Self {
+            test,
+            dir,
+            could_not_run: std::cell::Cell::new(None),
+        }
+    }
+
+    /// Record a skip without admitting the test.
+    fn skipped(test: &str, dir: Option<&std::path::Path>) {
+        write_verdict(dir, test, "skipped", None);
+        eprintln!("KEYLESS VERDICT {test}: skipped");
+    }
+
+    /// The named stage could not run, so this test judged nothing about
+    /// waybill. The caller panics next, so the test fails (spec FR-002).
+    fn note_could_not_run(&self, stage: &'static str) {
+        self.could_not_run.set(Some(stage));
+    }
+}
+
+impl Drop for KeylessVerdict {
+    fn drop(&mut self) {
+        let (verdict, stage) = match self.could_not_run.get() {
+            Some(stage) => ("could-not-run", Some(stage)),
+            None if std::thread::panicking() => ("failed", None),
+            None => ("passed", None),
+        };
+        write_verdict(self.dir.as_deref(), self.test, verdict, stage);
+        match stage {
+            Some(s) => eprintln!("KEYLESS VERDICT {}: {verdict} (stage: {s})", self.test),
+            None => eprintln!("KEYLESS VERDICT {}: {verdict}", self.test),
+        }
+    }
+}
+
+/// Replace `<dir>/<test>.verdict` atomically, so the classifier never
+/// reads half a file. A failure is reported, never raised: this runs
+/// inside `Drop`, where a second panic would abort the process.
+fn write_verdict(dir: Option<&std::path::Path>, test: &str, verdict: &str, stage: Option<&str>) {
+    let Some(dir) = dir else { return };
+    let mut body = format!("test={test}\nverdict={verdict}\n");
+    if let Some(s) = stage {
+        body.push_str(&format!("stage={s}\n"));
+    }
+    let written = (|| -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+        std::io::Write::write_all(&mut tmp, body.as_bytes())?;
+        tmp.persist(dir.join(format!("{test}.verdict")))
+            .map_err(|e| e.error)?;
+        Ok(())
+    })();
+    if let Err(e) = written {
+        eprintln!("WARN: could not write the keyless verdict for {test}: {e}");
+    }
 }
 
 /// m779 T029 (FR-012) — the identity and issuer to verify against,
@@ -242,41 +327,6 @@ fn expected_cert_identity() -> Option<(String, String)> {
         format!("https://github.com/{workflow_ref}"),
         "https://token.actions.githubusercontent.com".to_string(),
     ))
-}
-
-/// m779 T031 (FR-014 / SC-007) — say whether a failure looks like the
-/// external service being down or like waybill being wrong.
-///
-/// These call for opposite responses: an outage means wait, a defect
-/// means investigate. Without a verdict in the output someone has to
-/// read the log to tell them apart, and in a scheduled run that someone
-/// usually does not exist.
-fn classify_failure(stderr: &str) -> String {
-    const OUTAGE_MARKERS: &[&str] = &[
-        "connection refused",
-        "dns error",
-        "timed out",
-        "timeout",
-        "could not resolve",
-        "network is unreachable",
-        "503",
-        "502",
-        "504",
-        "connection reset",
-        "tls handshake",
-    ];
-    let lower = stderr.to_lowercase();
-    if let Some(marker) = OUTAGE_MARKERS.iter().find(|m| lower.contains(**m)) {
-        format!(
-            "FAILURE CLASS: external-outage (matched {marker:?}). Sigstore \
-             staging looks unreachable — this is very likely not a waybill \
-             defect. Re-run before investigating."
-        )
-    } else {
-        "FAILURE CLASS: waybill-defect. Nothing in the output looks like a \
-         network or service failure, so treat this as a real regression."
-            .to_string()
-    }
 }
 
 /// Run a keyless scan against sigstage, returning the process output.
@@ -371,25 +421,90 @@ fn sidecar_path_for(output: &std::path::Path) -> std::path::PathBuf {
 /// which looks like a broken signature and is not one. `WAYBILL_TEST_CERT_OIDC_ISSUER`
 /// must therefore carry the upstream issuer. Whoever runs these tests
 /// with a different provider must supply the matching value.
-fn sigstore_verify(doc: &std::path::Path, bundle: &std::path::Path) -> Option<bool> {
+///
+/// # A rejection is only reported after the trust root loaded (spec 1980)
+///
+/// `Some(false)` means the verifier loaded staging's trust root and then
+/// rejected the bundle. When the trust root cannot be loaded, the call
+/// records could-not-run on `verdict` and panics instead, so the test
+/// fails without judging waybill. See [`verify_with`].
+fn sigstore_verify(
+    verdict: &KeylessVerdict,
+    doc: &std::path::Path,
+    bundle: &std::path::Path,
+) -> Option<bool> {
     let verifier = std::env::var("WAYBILL_SIGSTORE_BIN").ok()?;
     let (identity, issuer) = expected_cert_identity()?;
-    // Each call gets its own trust-root cache. sigstore-python keeps one per
-    // user, and the tests run in parallel: processes filling one empty cache
-    // at once read each other's half-written files (#2080).
+    Some(verify_with(
+        std::path::Path::new(&verifier),
+        &identity,
+        &issuer,
+        verdict,
+        doc,
+        bundle,
+    ))
+}
+
+/// Spec 1980 — verify in two stages, and report each by its outcome.
+///
+/// 1. **Trust root.** `plumbing update-trust-root` loads staging's trust
+///    root into this call's own cache. It is the only stage that needs the
+///    network. If it fails, the verifier never looked at waybill's
+///    signature: record could-not-run and panic. On 2026-12-19 a verifier
+///    crashed here and the run was labelled a waybill defect (#2080).
+/// 2. **Verify.** `verify --offline` on that cache. `--offline` only skips
+///    the trust-root refresh; the checks are the same. It must not run
+///    after a failed stage: offline mode on an empty cache falls back to
+///    the trust root bundled with the verifier, which can be stale
+///    (research R2).
+///
+/// Panicking rather than returning `false` matters: t016's tampered
+/// document and t017's swapped bundle both expect `Some(false)`, so a
+/// crash reported as a rejection would pass them.
+///
+/// Each call gets its own cache. sigstore-python keeps one per user, and
+/// the tests run in parallel: processes filling one empty cache at once
+/// read each other's half-written files (#2080).
+fn verify_with(
+    verifier: &std::path::Path,
+    identity: &str,
+    issuer: &str,
+    verdict: &KeylessVerdict,
+    doc: &std::path::Path,
+    bundle: &std::path::Path,
+) -> bool {
     let cache = tempfile::tempdir().expect("verifier cache dir");
-    let out = Command::new(&verifier)
-        .env("XDG_CACHE_HOME", cache.path().join("cache"))
-        .env("XDG_DATA_HOME", cache.path().join("data"))
-        .arg("--staging")
-        .arg("verify")
-        .arg("identity")
-        .arg("--bundle")
+    let with_cache = |cmd: &mut Command| {
+        cmd.env("XDG_CACHE_HOME", cache.path().join("cache"))
+            .env("XDG_DATA_HOME", cache.path().join("data"));
+    };
+
+    let mut stage = Command::new(verifier);
+    with_cache(&mut stage);
+    let stage = stage
+        .args(["--staging", "plumbing", "update-trust-root"])
+        .output()
+        .expect("sigstore update-trust-root invocation");
+    if !stage.status.success() {
+        verdict.note_could_not_run("trust-root");
+        panic!(
+            "could not run: the verifier could not load staging's trust root, so \
+             waybill's signature was not checked (doc {}, bundle {}).\n  stderr: {}",
+            doc.display(),
+            bundle.display(),
+            String::from_utf8_lossy(&stage.stderr).trim(),
+        );
+    }
+
+    let mut verify = Command::new(verifier);
+    with_cache(&mut verify);
+    let out = verify
+        .args(["--staging", "verify", "identity", "--offline", "--bundle"])
         .arg(bundle)
         .arg("--cert-identity")
-        .arg(&identity)
+        .arg(identity)
         .arg("--cert-oidc-issuer")
-        .arg(&issuer)
+        .arg(issuer)
         .arg(doc)
         .output()
         .expect("sigstore verify invocation");
@@ -398,7 +513,6 @@ fn sigstore_verify(doc: &std::path::Path, bundle: &std::path::Path) -> Option<bo
         // is indistinguishable between "waybill produced a bad
         // signature" and "the harness invoked the verifier wrongly" —
         // and those call for opposite responses.
-        eprintln!("{}", classify_failure(&String::from_utf8_lossy(&out.stderr)));
         eprintln!(
             "sigstore verify FAILED\n  doc:    {}\n  bundle: {}\n  \
              identity: {identity}\n  issuer: {issuer}\n  stdout: {}\n  stderr: {}",
@@ -408,7 +522,7 @@ fn sigstore_verify(doc: &std::path::Path, bundle: &std::path::Path) -> Option<bo
             String::from_utf8_lossy(&out.stderr).trim(),
         );
     }
-    Some(out.status.success())
+    out.status.success()
 }
 
 /// m779 T014 (FR-001) — a workload identity, one with no `email` claim,
@@ -422,9 +536,9 @@ fn sigstore_verify(doc: &std::path::Path, bundle: &std::path::Path) -> Option<bo
 #[test]
 #[ignore = "identity-gated (m779): needs WAYBILL_TEST_KEYLESS=1 plus either an ambient runner credential or a staging SIGSTORE_ID_TOKEN. Run with `-- --ignored`. Reported as `ignored` rather than `ok` on purpose — a skipped keyless test must not read as coverage."]
 fn m779_us1_workload_identity_signs() {
-    if !keyless_gate("m779_us1") {
+    let Some(_verdict) = keyless_gate("m779_us1_workload_identity_signs") else {
         return;
-    }
+    };
     let tmp = tempfile::tempdir().expect("tempdir");
     let output = tmp.path().join("signed.cdx.json");
     let out = run_keyless_scan(&output, &["--format", "cyclonedx-json"]);
@@ -458,7 +572,9 @@ fn m779_us1_workload_identity_signs() {
 #[ignore = "identity-gated (m809): needs WAYBILL_TEST_KEYLESS=1 + a staging SIGSTORE_ID_TOKEN. Run with `-- --ignored`. Reported as `ignored` rather than `ok` on purpose — a skipped keyless test must not read as coverage."]
 fn m809_t015_keyless_writes_document_and_sidecar_and_validates() {
     // FR-002, FR-003, SC-001.
-    if !keyless_gate("m809_t015") { return; }
+    let Some(_verdict) = keyless_gate("m809_t015_keyless_writes_document_and_sidecar_and_validates") else {
+        return;
+    };
     let tmp = tempfile::tempdir().expect("tempdir");
     let output = tmp.path().join("signed.cdx.json");
     let out = run_keyless_scan(&output, &["--format", "cyclonedx-json"]);
@@ -501,7 +617,9 @@ fn m809_t015_keyless_writes_document_and_sidecar_and_validates() {
 fn m809_t024_signature_reference_is_inside_the_signed_document() {
     // FR-012/FR-013, SC-009. The reference must be present AND covered by
     // the signature — injected before signing, not after.
-    if !keyless_gate("m809_t024") { return; }
+    let Some(verdict) = keyless_gate("m809_t024_signature_reference_is_inside_the_signed_document") else {
+        return;
+    };
     let tmp = tempfile::tempdir().expect("tempdir");
     let output = tmp.path().join("signed.cdx.json");
     let out = run_keyless_scan(&output, &["--format", "cyclonedx-json"]);
@@ -530,7 +648,7 @@ fn m809_t024_signature_reference_is_inside_the_signed_document() {
         "reference does not resolve to an existing file (SC-009)"
     );
 
-    match sigstore_verify(&output, &sidecar_path_for(&output)) {
+    match sigstore_verify(&verdict, &output, &sidecar_path_for(&output)) {
         Some(true) => {}
         Some(false) => panic!(
             "signature did not verify on a document carrying the reference — \
@@ -547,14 +665,16 @@ fn m809_t024_signature_reference_is_inside_the_signed_document() {
 #[ignore = "identity-gated (m809): needs WAYBILL_TEST_KEYLESS=1 + a staging SIGSTORE_ID_TOKEN. Run with `-- --ignored`. Reported as `ignored` rather than `ok` on purpose — a skipped keyless test must not read as coverage."]
 fn m809_t016_signature_verifies_and_tamper_is_detected() {
     // FR-004, FR-005, SC-002, SC-003. The two claims m778 shipped unproven.
-    if !keyless_gate("m809_t016") { return; }
+    let Some(verdict) = keyless_gate("m809_t016_signature_verifies_and_tamper_is_detected") else {
+        return;
+    };
     let tmp = tempfile::tempdir().expect("tempdir");
     let output = tmp.path().join("signed.cdx.json");
     let out = run_keyless_scan(&output, &["--format", "cyclonedx-json"]);
     assert!(out.status.success(), "keyless sign failed");
     let sidecar = sidecar_path_for(&output);
 
-    match sigstore_verify(&output, &sidecar) {
+    match sigstore_verify(&verdict, &output, &sidecar) {
         None => {
             eprintln!(
                 "INFO: m809_t016 skipped — no verifier configured. FR-004/FR-005 \
@@ -578,7 +698,7 @@ fn m809_t016_signature_verifies_and_tamper_is_detected() {
     std::fs::write(&output, serde_json::to_vec_pretty(&doc).unwrap()).expect("write tampered");
 
     assert_eq!(
-        sigstore_verify(&output, &sidecar),
+        sigstore_verify(&verdict, &output, &sidecar),
         Some(false),
         "verification MUST fail after the document is altered (FR-005, SC-003)"
     );
@@ -589,7 +709,9 @@ fn m809_t016_signature_verifies_and_tamper_is_detected() {
 fn m809_t017_two_formats_produce_two_correctly_associated_artifacts() {
     // FR-007, SC-008 — the gap /speckit.analyze caught: no task covered
     // the multi-format case, and T013 only looked like it did.
-    if !keyless_gate("m809_t017") { return; }
+    let Some(verdict) = keyless_gate("m809_t017_two_formats_produce_two_correctly_associated_artifacts") else {
+        return;
+    };
     let tmp = tempfile::tempdir().expect("tempdir");
     let cdx = tmp.path().join("out.cdx.json");
     let spdx = tmp.path().join("out.spdx.json");
@@ -622,11 +744,11 @@ fn m809_t017_two_formats_produce_two_correctly_associated_artifacts() {
         "the two artifacts are byte-identical — they cannot both be correct"
     );
 
-    if let (Some(a), Some(b)) = (sigstore_verify(&cdx, &cdx_sig), sigstore_verify(&spdx, &spdx_sig)) {
+    if let (Some(a), Some(b)) = (sigstore_verify(&verdict, &cdx, &cdx_sig), sigstore_verify(&verdict, &spdx, &spdx_sig)) {
         assert!(a && b, "each artifact must verify against its own document");
         // Cross-check: an artifact must NOT verify the other's document.
         assert_eq!(
-            sigstore_verify(&cdx, &spdx_sig),
+            sigstore_verify(&verdict, &cdx, &spdx_sig),
             Some(false),
             "the SPDX artifact verified the CycloneDX document — mis-association (FR-007)"
         );
@@ -1237,7 +1359,9 @@ fn us2b_keyless_stdout_output_is_rejected_at_parse_m222() {
 #[test]
 #[ignore = "identity-gated (m809): needs WAYBILL_TEST_KEYLESS=1 + a staging SIGSTORE_ID_TOKEN. Run with `-- --ignored`. Reported as `ignored` rather than `ok` on purpose — a skipped keyless test must not read as coverage."]
 fn us2b_keyless_fr016_info_log_fields_m222() {
-    if !keyless_gate("us2b_keyless_fr016_info_log_fields_m222") { return; }
+    let Some(_verdict) = keyless_gate("us2b_keyless_fr016_info_log_fields_m222") else {
+        return;
+    };
     let tmp = tempfile::tempdir().expect("tempdir");
     let output = tmp.path().join("signed.cdx.json");
     let out = run_keyless_scan(&output, &["--format", "cyclonedx-json"]);
@@ -1272,5 +1396,196 @@ fn us2b_keyless_fr016_info_log_fields_m222() {
             .iter()
             .any(|s| stderr.contains(&format!("fulcio_cert_identity_shape={s}"))),
         "m779: identity shape is not one of the closed set:\n{stderr}"
+    );
+}
+
+// ---------------------------------------------------------------------
+// Spec 1980 — the keyless verdict guard, offline.
+//
+// Each keyless test's verdict file is what the lane's classifier reads
+// (`scripts/keyless-attribution.sh`). These pin the guard's precedence:
+// a noted could-not-run survives the panic that follows it, a panic
+// without one is `failed`, a normal return is `passed`.
+// ---------------------------------------------------------------------
+
+fn read_verdict(dir: &std::path::Path, test: &str) -> Vec<String> {
+    std::fs::read_to_string(dir.join(format!("{test}.verdict")))
+        .unwrap_or_else(|e| panic!("no verdict file for {test}: {e}"))
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn m1980_verdict_is_started_while_alive_and_passed_on_return() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path().to_path_buf();
+    std::thread::spawn(move || {
+        let _v = KeylessVerdict::new("case_return", Some(d.clone()));
+        assert_eq!(read_verdict(&d, "case_return"), ["test=case_return", "verdict=started"]);
+    })
+    .join()
+    .unwrap();
+    assert_eq!(read_verdict(dir.path(), "case_return"), ["test=case_return", "verdict=passed"]);
+}
+
+#[test]
+fn m1980_verdict_is_failed_on_a_panic() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path().to_path_buf();
+    let joined = std::thread::spawn(move || {
+        let _v = KeylessVerdict::new("case_panic", Some(d));
+        panic!("deliberate");
+    })
+    .join();
+    assert!(joined.is_err(), "the thread was meant to panic");
+    assert_eq!(read_verdict(dir.path(), "case_panic"), ["test=case_panic", "verdict=failed"]);
+}
+
+#[test]
+fn m1980_a_noted_could_not_run_survives_the_panic_that_follows() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path().to_path_buf();
+    let joined = std::thread::spawn(move || {
+        let v = KeylessVerdict::new("case_cnr", Some(d));
+        v.note_could_not_run("trust-root");
+        panic!("deliberate");
+    })
+    .join();
+    assert!(joined.is_err(), "the thread was meant to panic");
+    assert_eq!(
+        read_verdict(dir.path(), "case_cnr"),
+        ["test=case_cnr", "verdict=could-not-run", "stage=trust-root"]
+    );
+}
+
+#[test]
+fn m1980_a_skipped_test_records_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    KeylessVerdict::skipped("case_skip", Some(dir.path()));
+    assert_eq!(read_verdict(dir.path(), "case_skip"), ["test=case_skip", "verdict=skipped"]);
+}
+
+#[test]
+fn m1980_without_a_directory_nothing_is_written_and_nothing_panics() {
+    let joined = std::thread::spawn(|| {
+        let v = KeylessVerdict::new("case_none", None);
+        v.note_could_not_run("trust-root");
+        drop(v);
+        KeylessVerdict::skipped("case_none_skip", None);
+    })
+    .join();
+    assert!(joined.is_ok(), "a guard with no directory must not panic");
+}
+
+// ---------------------------------------------------------------------
+// Spec 1980 — a verify call's stages, against a fake verifier, offline.
+//
+// The trust-root load runs as its own command; the verify runs offline
+// on that command's cache. A failed load must record could-not-run and
+// fail the test, and must never come back as "rejected": two checks
+// expect a rejection, so a crash reported as one would pass them.
+// ---------------------------------------------------------------------
+
+/// A fake `sigstore` that logs each call's arguments and cache variables,
+/// and exits with `plumbing` for the trust-root stage and `verify` for
+/// the verify. Returns the fake's path and its log's path.
+#[cfg(unix)]
+fn fake_verifier(dir: &std::path::Path, plumbing: i32, verify: i32) -> (PathBuf, PathBuf) {
+    use std::os::unix::fs::PermissionsExt;
+    let log = dir.join("calls.log");
+    let fake = dir.join("sigstore");
+    std::fs::write(
+        &fake,
+        format!(
+            "#!/bin/sh\n\
+             echo \"$* XDG_CACHE_HOME=$XDG_CACHE_HOME XDG_DATA_HOME=$XDG_DATA_HOME\" >> '{}'\n\
+             case \"$2\" in plumbing) exit {plumbing} ;; verify) exit {verify} ;; esac\n\
+             exit 99\n",
+            log.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    (fake, log)
+}
+
+#[cfg(unix)]
+fn calls(log: &std::path::Path) -> Vec<String> {
+    std::fs::read_to_string(log)
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+/// The `XDG_CACHE_HOME=… XDG_DATA_HOME=…` tail of a logged call.
+#[cfg(unix)]
+fn cache_vars(call: &str) -> &str {
+    &call[call.find("XDG_CACHE_HOME=").expect("cache vars logged")..]
+}
+
+#[cfg(unix)]
+#[test]
+fn m1980_a_failed_trust_root_stage_records_could_not_run_and_never_verifies() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (fake, log) = fake_verifier(tmp.path(), 1, 0);
+    let dir = tmp.path().to_path_buf();
+    let doc = tmp.path().join("doc.json");
+    let joined = std::thread::spawn(move || {
+        let v = KeylessVerdict::new("case_stage", Some(dir));
+        verify_with(&fake, "id", "iss", &v, &doc, &doc);
+    })
+    .join();
+    assert!(joined.is_err(), "a failed trust-root stage must fail the test, not return");
+    assert_eq!(
+        read_verdict(tmp.path(), "case_stage"),
+        ["test=case_stage", "verdict=could-not-run", "stage=trust-root"]
+    );
+    let calls = calls(&log);
+    assert_eq!(calls.len(), 1, "only the stage may run: {calls:?}");
+    assert!(calls[0].starts_with("--staging plumbing update-trust-root"), "{calls:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn m1980_a_rejection_after_a_loaded_trust_root_returns_false() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (fake, log) = fake_verifier(tmp.path(), 0, 1);
+    let doc = tmp.path().join("doc.json");
+    let v = KeylessVerdict::new("case_rejected", Some(tmp.path().to_path_buf()));
+    assert!(!verify_with(&fake, "id", "iss", &v, &doc, &doc));
+    drop(v);
+    // The call itself does not fail the test: the caller decides whether
+    // a rejection was expected.
+    assert_eq!(
+        read_verdict(tmp.path(), "case_rejected"),
+        ["test=case_rejected", "verdict=passed"]
+    );
+    assert_eq!(calls(&log).len(), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn m1980_verify_runs_offline_on_the_stages_own_cache() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (fake, log) = fake_verifier(tmp.path(), 0, 0);
+    let doc = tmp.path().join("doc.json");
+    let v = KeylessVerdict::new("case_offline", None);
+    assert!(verify_with(&fake, "id", "iss", &v, &doc, &doc));
+    assert!(verify_with(&fake, "id", "iss", &v, &doc, &doc));
+    let calls = calls(&log);
+    assert_eq!(calls.len(), 4, "{calls:?}");
+    for pair in calls.chunks(2) {
+        let (stage, verify) = (&pair[0], &pair[1]);
+        assert!(stage.starts_with("--staging plumbing update-trust-root"), "{stage}");
+        assert!(verify.starts_with("--staging verify identity"), "{verify}");
+        assert!(verify.contains(" --offline "), "verify must not refresh the trust root: {verify}");
+        assert_eq!(cache_vars(stage), cache_vars(verify), "verify must read the stage's cache");
+    }
+    assert_ne!(
+        cache_vars(&calls[0]),
+        cache_vars(&calls[2]),
+        "each call gets its own cache (#2080)"
     );
 }

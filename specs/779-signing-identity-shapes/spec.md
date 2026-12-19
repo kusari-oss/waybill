@@ -144,7 +144,8 @@ pass, not a skip.
    as passed.
 3. **Given** the external Sigstore staging service is unavailable,
    **When** the suite executes, **Then** the failure is reported in a form
-   that distinguishes an outage from a waybill defect.
+   that distinguishes an outage from a waybill defect. (Spec 1980 states
+   how: by outcomes, as could-not-run or waybill-defect.)
 4. **Given** an automated run, **When** verification is performed,
    **Then** the expected identity and issuer are derived from the running
    environment rather than from a value hardcoded in the test.
@@ -300,7 +301,11 @@ record the outcome.
   skipped and MUST NOT report as passed.
 - **FR-014**: A failure caused by the external signing or transparency
   service being unavailable MUST be distinguishable in the run output from
-  a failure caused by waybill.
+  a failure caused by waybill. The distinction MUST be made from outcomes,
+  never from error text: a run is classified could-not-run (the check could
+  not run, so it judged nothing about waybill) or waybill-defect (a test
+  failed after its checks ran, and a control against the same services
+  passed). (Amended by spec 1980.)
 - **FR-015**: The unattended keyless suite MUST run on a recurring
   schedule rather than on every pull request, and MUST additionally be
   triggerable on demand. Pull requests MUST NOT be gated on the
@@ -309,7 +314,8 @@ record the outcome.
   record that states the FR-014 classification, so a reader can tell an
   outage from a defect without opening the run output. Consecutive
   failures of the same kind MUST NOT create additional records, and the
-  record MUST be closed automatically once a later run succeeds.
+  record MUST be closed automatically once a later run succeeds. There is
+  one record per class, under its own title. (Amended by spec 1980.)
 
 **Documentation and diagnostics**
 
@@ -361,7 +367,8 @@ record the outcome.
   recorded successful execution.
 - **SC-007**: When the external signing service is unavailable, the run
   output identifies it as an external outage without a human reading logs
-  to work that out.
+  to work that out: the class and the evidence it rests on are on the
+  run's summary page. (Amended by spec 1980.)
 - **SC-008**: No pull request can fail because an external signing or
   transparency service was unavailable.
 - **SC-009**: A failure of the scheduled run reaches a human as a tracked,

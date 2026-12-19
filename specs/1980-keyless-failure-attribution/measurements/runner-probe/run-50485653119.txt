@@ -1,0 +1,12 @@
+sigstore 4.2.0
+P1 preflight exit=0
+P2 config exit=0
+{"ca":["https://fulcio.sigstage.dev"],"rekor":[{"url":"https://rekor.sigstage.dev","majorApiVersion":1}],"tsa":[]}
+P3 ambient sign exit=0 secs=2
+{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","tlog":[{"kindVersion":{"kind":"hashedrekord","version":"0.0.1"},"logIndex":"57396903","proof":true,"promise":true}],"tsa":0}
+P4 preflight exit=0
+P4 offline verify exit=0
+P5 offline verify, network blocked, exit=0
+P6 tampered offline verify exit=1 (expect non-zero)
+P7 dead-Fulcio sign exit=1 secs=1
+P8 preflight, network blocked, exit=1 secs=0

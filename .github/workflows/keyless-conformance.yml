@@ -12,6 +12,7 @@ name: Keyless Conformance
 # block a PR.
 #
 # Spec:      specs/779-signing-identity-shapes/spec.md
+#            specs/1980-keyless-failure-attribution/spec.md (failure classes)
 # Contract:  specs/779-signing-identity-shapes/contracts/identity-resolution.md
 # Cadence:   daily 07:00 UTC (an hour after nightly.yml + ebpf-canary.yml
 #            so the three do not contend for runners)
@@ -58,9 +59,13 @@ jobs:
       # Without it there is no ambient credential and the suite skips.
       id-token: write
     outputs:
-      failure_class: ${{ steps.classify.outputs.failure_class }}
+      class: ${{ steps.classify.outputs.class }}
+      stage: ${{ steps.classify.outputs.stage }}
+      evidence: ${{ steps.classify.outputs.evidence }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
@@ -75,7 +80,15 @@ jobs:
       # Staging verification needs the sigstore CLI: cosign has no
       # built-in staging mode and would need a trusted-root file.
       - name: Install sigstore CLI
+        id: setup
         run: pipx install sigstore==4.2.0
+
+      # Spec 1980: the build is its own step, so a build failure has its
+      # own outcome (could-not-run, stage `build`) instead of looking like
+      # a suite that failed without running a test.
+      - name: Build keyless suite
+        id: build
+        run: cargo test --workspace --test cisa_2026_signing --no-run
 
       - name: Run keyless suite
         id: run
@@ -84,45 +97,77 @@ jobs:
           WAYBILL_FULCIO_URL: ${{ inputs.fulcio_url || 'https://fulcio.sigstage.dev' }}
           WAYBILL_REKOR_URL: ${{ inputs.rekor_url || 'https://rekor.sigstage.dev' }}
           WAYBILL_SIGSTORE_BIN: sigstore
+          # Spec 1980: each keyless test writes its verdict here, for the
+          # classifier below.
+          WAYBILL_KEYLESS_VERDICT_DIR: ${{ runner.temp }}/keyless-verdicts
         run: |
           set -o pipefail
           cargo test --workspace --test cisa_2026_signing -- --ignored \
             --nocapture 2>&1 | tee /tmp/keyless.log
 
-      # FR-014 / SC-007: an outage and a defect call for opposite
-      # responses, so the run output must say which it was without a
-      # human reading the log.
-      - name: Classify failure
+      # Spec 1980: after a failed suite, sign and verify a file with the
+      # runner's credential against the same services, without waybill. A
+      # failed control means the services did not work (could-not-run); a
+      # passing one leaves waybill as the explanation. Same endpoints as
+      # the suite, so a rehearsal against a dead host reads could-not-run.
+      - name: Control
+        id: control
+        if: always() && steps.run.outcome == 'failure'
+        env:
+          FULCIO_URL: ${{ inputs.fulcio_url || 'https://fulcio.sigstage.dev' }}
+          REKOR_URL: ${{ inputs.rekor_url || 'https://rekor.sigstage.dev' }}
+        run: >-
+          scripts/keyless-control.sh
+          "$FULCIO_URL" "$REKOR_URL" "$RUNNER_TEMP/keyless-control"
+          "https://github.com/$GITHUB_WORKFLOW_REF"
+          https://token.actions.githubusercontent.com
+          >> "$GITHUB_OUTPUT"
+
+      # Spec 1980 (amends m779 FR-014 / SC-007): the class comes from
+      # outcomes alone: the steps above and each test's verdict file. No
+      # step reads error text. Rules: scripts/keyless-attribution.sh.
+      - name: Classify
         id: classify
         if: always()
-        run: |
-          if [ "${{ steps.run.outcome }}" = "success" ]; then
-            echo "failure_class=none" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if grep -qiE 'connection refused|dns error|timed out|timeout|503|502|504|could not resolve|network is unreachable' /tmp/keyless.log; then
-            echo "failure_class=external-outage" >> "$GITHUB_OUTPUT"
-          else
-            echo "failure_class=waybill-defect" >> "$GITHUB_OUTPUT"
-          fi
+        env:
+          SETUP: ${{ steps.setup.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          SUITE: ${{ steps.run.outcome }}
+          CONTROL: ${{ steps.control.outcome }}
+          CONTROL_PART: ${{ steps.control.outputs.part }}
+        run: >-
+          scripts/keyless-attribution.sh
+          --setup "$SETUP" --build "$BUILD" --suite "$SUITE" --control "$CONTROL"
+          --control-part "$CONTROL_PART"
+          --verdicts "$RUNNER_TEMP/keyless-verdicts"
+          --summary "$GITHUB_STEP_SUMMARY"
+          >> "$GITHUB_OUTPUT"
 
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: keyless-log
-          path: /tmp/keyless.log
+          path: |
+            /tmp/keyless.log
+            ${{ runner.temp }}/keyless-verdicts/
           retention-days: 14
 
+  # Spec 1980: one issue per class, so the issue list shows which kind is
+  # open (contracts/records.md). Both jobs key on the classifier's output,
+  # not on the job's result: a run whose tests all skipped passes the suite
+  # step but is could-not-run, and must not close anything.
   report-failure:
-    name: Open or update conformance issue
+    name: Open or update the issue for this failure's class
     needs: keyless
     # The issue reports on the default branch. A dispatch from another ref,
     # such as a branch testing a fix, must not open or comment on it (the
     # same guard as ebpf-canary.yml, m896). Fails closed if
-    # `default_branch` is ever absent.
+    # `default_branch` is ever absent. An empty class (the classifier
+    # never reported) is reported as could-not-run.
     if: >-
-      failure()
+      !cancelled()
+      && needs.keyless.outputs.class != 'none'
       && !inputs.dry_run
       && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
@@ -132,44 +177,81 @@ jobs:
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          FAILURE_CLASS: ${{ needs.keyless.outputs.failure_class }}
+          CLASS: ${{ needs.keyless.outputs.class }}
+          STAGE: ${{ needs.keyless.outputs.stage }}
+          EVIDENCE: ${{ needs.keyless.outputs.evidence }}
         with:
           script: |
-            const title = '[keyless] Sigstore keyless conformance failing';
-            const cls = process.env.FAILURE_CLASS || 'unknown';
-            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const DEFECT = '[keyless] waybill keyless signing failed conformance';
+            const CANNOT = '[keyless] the keyless conformance check cannot run';
+            const RETIRED = '[keyless] Sigstore keyless conformance failing';
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
             const timestamp = new Date().toISOString();
 
-            const verdict = cls === 'external-outage'
-              ? 'EXTERNAL OUTAGE — Sigstore staging looks unreachable. Likely no action needed beyond watching for recovery.'
-              : cls === 'waybill-defect'
-              ? 'WAYBILL DEFECT — the failure does not look like an outage. This needs investigation.'
-              : 'UNCLASSIFIED — check the log.';
+            let cls = process.env.CLASS || '';
+            let stage = process.env.STAGE || '';
+            let evidence = process.env.EVIDENCE || '';
+            if (cls === '') {
+              cls = 'could-not-run';
+              stage = 'classification';
+              evidence = 'the classifier reported no class';
+            }
+            if (cls !== 'could-not-run' && cls !== 'waybill-defect') {
+              core.setFailed(`unexpected class: ${cls}`);
+              return;
+            }
+            const title = cls === 'waybill-defect' ? DEFECT : CANNOT;
 
-            const commentBody = [
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', labels: 'keyless,conformance', per_page: 100,
+            });
+            const byTitle = t => open.find(i => i.title === t);
+
+            // FR-011a: retire the single title this replaced.
+            const retired = byTitle(RETIRED);
+            if (retired) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: retired.number,
+                body: `Superseded by spec 1980: failures are now reported under "${DEFECT}" or "${CANNOT}".`,
+              });
+              await github.rest.issues.update({
+                owner, repo, issue_number: retired.number, state: 'closed', state_reason: 'not_planned',
+              });
+              core.info(`Closed retired issue #${retired.number}`);
+            }
+
+            const comment = [
               `## Run ${context.runId} — ${timestamp}`,
               ``,
-              `- Classification: **${cls}**`,
-              `- ${verdict}`,
-              `- Run URL: ${runUrl}`,
+              stage ? `- Class: **${cls}** (stage: ${stage})` : `- Class: **${cls}**`,
+              cls === 'could-not-run'
+                ? `- The failing tests did not judge waybill in this run.`
+                : `- A test failed after its checks ran, and the control signed and verified against the same services.`,
+              `- Evidence: ${evidence}`,
+              `- Run: ${runUrl}`,
             ].join('\n');
 
-            const issueBody = [
-              `The scheduled keyless conformance suite`,
-              `(\`.github/workflows/keyless-conformance.yml\`) is failing.`,
-              ``,
+            const covers = [
               `## What this covers`,
               ``,
-              `The five identity-gated keyless signing tests, run against Sigstore`,
-              `staging using the runner's ambient OIDC credential. They are the only`,
+              `The six identity-gated keyless signing tests, run against Sigstore`,
+              `staging with the runner's ambient OIDC credential`,
+              `(\`.github/workflows/keyless-conformance.yml\`). They are the only`,
               `routine evidence that keyless signing works end to end.`,
+            ];
+            const body = cls === 'waybill-defect' ? [
+              `The scheduled keyless conformance suite failed, and the failure is`,
+              `waybill's to explain.`,
               ``,
-              `## Triage`,
+              ...covers,
               ``,
-              `The classification above distinguishes an external outage from a`,
-              `waybill defect, so you should not need to open the log to know which`,
-              `this is. If it says outage, watch for recovery — the issue closes`,
-              `itself when a later run passes.`,
+              `## Why this is waybill`,
+              ``,
+              `A keyless test failed after its checks ran. A control then signed and`,
+              `verified a file with the same credential, against the same Fulcio and`,
+              `Rekor, without waybill, and it passed. The class comes from those`,
+              `outcomes, not from error text (spec 1980).`,
               ``,
               `Reproduce locally:`,
               ``,
@@ -178,48 +260,50 @@ jobs:
               `export SIGSTORE_ID_TOKEN=$(sigstore --staging get-identity-token)`,
               `cargo test --workspace --test cisa_2026_signing -- --ignored`,
               '```',
+            ] : [
+              `The scheduled keyless conformance suite could not run its checks, so`,
+              `these runs say nothing about waybill.`,
+              ``,
+              ...covers,
+              ``,
+              `## What could not run`,
+              ``,
+              `Each comment names the stage that failed: a setup step, the build, the`,
+              `suite, a test's gate (skipped), a test's trust-root load, the control,`,
+              `or the classifier. No cause beyond the stage is claimed (spec 1980).`,
+            ];
+            const issueBody = [
+              ...body,
               ``,
               `---`,
-              `_Auto-opened by the keyless conformance workflow. Later runs append`,
-              `comments rather than opening duplicates; a green run closes this._`,
+              `_Opened by the keyless conformance workflow. Later runs of the same`,
+              `kind comment here; a green run closes it._`,
               ``,
-              commentBody,
+              comment,
             ].join('\n');
 
-            const existing = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              labels: 'keyless,conformance',
-              per_page: 100,
-            });
-            const match = existing.data.find(i => i.title === title);
-            if (match) {
+            const mine = byTitle(title);
+            if (mine) {
               await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: match.number,
-                body: commentBody,
+                owner, repo, issue_number: mine.number, body: comment,
               });
-              core.info(`Appended comment to existing issue #${match.number}`);
+              core.info(`Commented on #${mine.number}`);
             } else {
               const created = await github.rest.issues.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                title,
-                body: issueBody,
-                labels: ['keyless', 'conformance'],
+                owner, repo, title, body: issueBody, labels: ['keyless', 'conformance'],
               });
-              core.info(`Created new issue #${created.data.number}`);
+              core.info(`Opened #${created.data.number}`);
             }
 
   report-success:
-    name: Close conformance issue on recovery
+    name: Close keyless issues on recovery
     needs: keyless
-    # Closing the issue says the default branch is fixed; a green run from
-    # an unmerged branch cannot say that (#2080).
+    # Closing an issue says the default branch is fixed; a green run from
+    # an unmerged branch cannot say that (#2080). Green means the
+    # classifier saw every test pass (spec 1980 FR-007 rule 2).
     if: >-
-      success()
+      needs.keyless.result == 'success'
+      && needs.keyless.outputs.class == 'none'
       && !inputs.dry_run
       && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
@@ -230,33 +314,30 @@ jobs:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const title = '[keyless] Sigstore keyless conformance failing';
-            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const TITLES = [
+              '[keyless] waybill keyless signing failed conformance',
+              '[keyless] the keyless conformance check cannot run',
+              '[keyless] Sigstore keyless conformance failing',
+            ];
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
             const timestamp = new Date().toISOString();
 
-            const existing = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              labels: 'keyless,conformance',
-              per_page: 100,
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', labels: 'keyless,conformance', per_page: 100,
             });
-            const match = existing.data.find(i => i.title === title);
-            if (!match) {
-              core.info('No open conformance issue to close — nothing to do.');
-              return;
+            let closed = 0;
+            for (const title of TITLES) {
+              const issue = open.find(i => i.title === title);
+              if (!issue) continue;
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: `Keyless conformance green as of ${timestamp} (run ${runUrl}). Closing.`,
+              });
+              await github.rest.issues.update({
+                owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed',
+              });
+              core.info(`Closed #${issue.number}`);
+              closed += 1;
             }
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: match.number,
-              body: `Keyless conformance green as of ${timestamp} (run ${runUrl}). Closing.`,
-            });
-            await github.rest.issues.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: match.number,
-              state: 'closed',
-              state_reason: 'completed',
-            });
-            core.info(`Closed issue #${match.number}`);
+            if (closed === 0) core.info('No open keyless issue to close.');

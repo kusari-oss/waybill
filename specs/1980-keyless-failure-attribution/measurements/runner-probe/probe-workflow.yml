@@ -1,0 +1,103 @@
+name: Keyless Conformance
+
+# Spec 1980 runner probe. Lives only on the throwaway branch
+# `1980-runner-probe`, which is deleted once read. No job here writes to
+# issues.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Runner probe (spec 1980)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Install sigstore CLI
+        run: pipx install sigstore==4.2.0
+
+      - name: Probe
+        env:
+          FULCIO: https://fulcio.sigstage.dev
+          REKOR: https://rekor.sigstage.dev
+        run: |
+          set +e -u
+          W="$RUNNER_TEMP/probe"
+          mkdir -p "$W"
+          rec() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          tuf() { echo "$1/c/sigstore-python/tuf/https%3A%2F%2Ftuf-repo-cdn.sigstage.dev"; }
+          ID="https://github.com/$GITHUB_WORKFLOW_REF"
+          ISS="https://token.actions.githubusercontent.com"
+          sigstore --version
+
+          # P1: the trust-root stage alone, in a private cache.
+          XDG_CACHE_HOME="$W/p1/c" XDG_DATA_HOME="$W/p1/d" \
+            sigstore --staging plumbing update-trust-root > "$W/p1.out" 2>&1
+          rec "P1 preflight exit=$?"
+          ls -la "$(tuf "$W/p1")"
+
+          # P2: the control's trust config, from the P1 cache: the suite's
+          # Fulcio, the suite's Rekor (v1), no TSA.
+          C="$(tuf "$W/p1")"
+          jq -n \
+            --argjson root "$(cat "$C/trusted_root.json")" \
+            --argjson sc "$(cat "$C/signing_config.v0.2.json")" \
+            --arg fulcio "$FULCIO" --arg rekor "$REKOR" '
+            { mediaType: "application/vnd.dev.sigstore.clienttrustconfig.v0.1+json",
+              trustedRoot: $root,
+              signingConfig: ($sc
+                | .caUrls = [.caUrls[0] | .url = $fulcio]
+                | .rekorTlogUrls = [.rekorTlogUrls[] | select(.majorApiVersion == 1) | .url = $rekor]
+                | .tsaUrls = []) }' > "$W/cfg.json"
+          rec "P2 config exit=$?"
+          jq -c '.signingConfig | {ca: [.caUrls[].url], rekor: [.rekorTlogUrls[] | {url, majorApiVersion}], tsa: .tsaUrls}' "$W/cfg.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          # P3: the control signs with the runner's ambient credential (no token passed).
+          echo "waybill-fixture control $GITHUB_RUN_ID" > "$W/ctl.txt"
+          s=$SECONDS
+          sigstore --trust-config "$W/cfg.json" sign --bundle "$W/ctl.sigstore.json" "$W/ctl.txt" > "$W/p3.out" 2>&1
+          rec "P3 ambient sign exit=$? secs=$((SECONDS - s))"
+          jq -c '{mediaType, tlog: [.verificationMaterial.tlogEntries[] | {kindVersion, logIndex, proof: (.inclusionProof != null), promise: (.inclusionPromise != null)}], tsa: (.verificationMaterial.timestampVerificationData.rfc3161Timestamps // [] | length)}' "$W/ctl.sigstore.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          # P4: preflight, then offline verify of the control's bundle, fresh cache.
+          XDG_CACHE_HOME="$W/p4/c" XDG_DATA_HOME="$W/p4/d" \
+            sigstore --staging plumbing update-trust-root > "$W/p4pre.out" 2>&1
+          rec "P4 preflight exit=$?"
+          XDG_CACHE_HOME="$W/p4/c" XDG_DATA_HOME="$W/p4/d" \
+            sigstore --staging verify identity --offline --bundle "$W/ctl.sigstore.json" \
+            --cert-identity "$ID" --cert-oidc-issuer "$ISS" "$W/ctl.txt" > "$W/p4.out" 2>&1
+          rec "P4 offline verify exit=$?"
+
+          # P5: the same offline verify with the network blocked: must not need it.
+          XDG_CACHE_HOME="$W/p4/c" XDG_DATA_HOME="$W/p4/d" HTTPS_PROXY=http://127.0.0.1:9 \
+            sigstore --staging verify identity --offline --bundle "$W/ctl.sigstore.json" \
+            --cert-identity "$ID" --cert-oidc-issuer "$ISS" "$W/ctl.txt" > "$W/p5.out" 2>&1
+          rec "P5 offline verify, network blocked, exit=$?"
+
+          # P6: negative control: a changed file must be rejected, offline.
+          echo tampered >> "$W/ctl.txt"
+          XDG_CACHE_HOME="$W/p4/c" XDG_DATA_HOME="$W/p4/d" \
+            sigstore --staging verify identity --offline --bundle "$W/ctl.sigstore.json" \
+            --cert-identity "$ID" --cert-oidc-issuer "$ISS" "$W/ctl.txt" > "$W/p6.out" 2>&1
+          rec "P6 tampered offline verify exit=$? (expect non-zero)"
+
+          # P7: the control against a dead Fulcio (a rehearsal's shape).
+          jq '.signingConfig.caUrls[0].url = "http://127.0.0.1:9"' "$W/cfg.json" > "$W/dead.json"
+          echo "waybill-fixture control dead $GITHUB_RUN_ID" > "$W/dead.txt"
+          s=$SECONDS
+          sigstore --trust-config "$W/dead.json" sign --bundle "$W/dead.sigstore.json" "$W/dead.txt" > "$W/p7.out" 2>&1
+          rec "P7 dead-Fulcio sign exit=$? secs=$((SECONDS - s))"
+
+          # P8: preflight with staging unreachable.
+          s=$SECONDS
+          XDG_CACHE_HOME="$W/p8/c" XDG_DATA_HOME="$W/p8/d" HTTPS_PROXY=http://127.0.0.1:9 \
+            sigstore --staging plumbing update-trust-root > "$W/p8.out" 2>&1
+          rec "P8 preflight, network blocked, exit=$? secs=$((SECONDS - s))"
+
+          for f in "$W"/*.out; do echo "=== $f"; tail -n 8 "$f"; done
+          exit 0
