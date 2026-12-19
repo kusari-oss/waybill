@@ -159,11 +159,12 @@ impl ClearlyDefinedSource {
                 return false;
             }
         };
-        let canonical = expr.as_str().to_string();
+        // Spec 1979 (FR-001): one licence per meaning, so the same choice
+        // spelled differently is not concluded twice.
         if component
             .concluded_licenses
             .iter()
-            .any(|existing| existing.as_str() == canonical)
+            .any(|existing| waybill_common::types::license::same_meaning(existing.as_str(), expr.as_str()))
         {
             return false;
         }
@@ -705,6 +706,18 @@ mod tests {
         // Second apply with same value should be a no-op.
         assert!(!ClearlyDefinedSource::apply_definition(&mut c, &def));
         assert_eq!(c.concluded_licenses.len(), 1);
+    }
+
+    /// Spec 1979 (FR-001): the same choice spelled differently is one
+    /// concluded licence; a different licence is still added.
+    #[test]
+    fn s1979_apply_definition_dedups_by_meaning() {
+        let mut c = make_component("pkg:npm/waybill-fixture-dual@1.0.0");
+        let def = |l: &str| CdDefinition { declared_license: Some(l.to_string()) };
+        assert!(ClearlyDefinedSource::apply_definition(&mut c, &def("(MPL-2.0 OR Apache-2.0)")));
+        assert!(!ClearlyDefinedSource::apply_definition(&mut c, &def("Apache-2.0 OR MPL-2.0")));
+        assert!(ClearlyDefinedSource::apply_definition(&mut c, &def("MIT")));
+        assert_eq!(c.concluded_licenses.len(), 2);
     }
 
     #[test]

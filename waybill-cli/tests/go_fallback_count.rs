@@ -57,7 +57,10 @@ fn scan(path: &Path, offline: bool) -> serde_json::Value {
         .arg(path)
         .arg("--output")
         .arg(&out_path)
-        .arg("--no-deep-hash");
+        .arg("--no-deep-hash")
+        // Spec 1979 (#2019): an online scan here is for the Go steps
+        // `--offline` skips; deps.dev's answers are not what it tests.
+        .arg("--no-deps-dev");
     let output = cmd.output().expect("waybill should run");
     assert!(
         output.status.success(),

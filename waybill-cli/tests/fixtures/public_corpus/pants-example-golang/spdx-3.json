@@ -247,6 +247,12 @@
       "type": "Organization"
     },
     {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "Apache-2.0",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-FL3RKWHEHDNQW45C",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DKAFQULQWHAUSS6J",
@@ -254,6 +260,16 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-2ETPRBOBUBYA2OFD",
       "to": [
         "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NKO3SR2JA2FXUXXS",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-6VIGUQRG7URCZYYU",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-FL3RKWHEHDNQW45C"
       ],
       "type": "Relationship"
     },
@@ -531,6 +547,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LAAZFEQWALYVDGCQ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-events-dropped\",\"value\":\"0\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MDNA5WL26V4W2CLP",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:licence-files\",\"value\":[\"LICENSE\"]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NKO3SR2JA2FXUXXS",
       "type": "Annotation"
     },
     {

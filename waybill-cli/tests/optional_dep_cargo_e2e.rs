@@ -105,6 +105,9 @@ fn run_scan_with_offline(
         .arg("--path")
         .arg(project_root)
         .arg("--no-deep-hash")
+        // Spec 1979 (#2019): an online scan here is for `cargo metadata`;
+        // deps.dev's answers are not what it tests.
+        .arg("--no-deps-dev")
         .arg("--format")
         .arg("cyclonedx-json")
         .arg("--format")

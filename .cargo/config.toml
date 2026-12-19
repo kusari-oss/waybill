@@ -32,6 +32,14 @@ rustflags = ["-C", "split-debuginfo=packed"]
 [env]
 WAYBILL_IDENTITY_CACHE_DIR = { value = "target/identity-cache", relative = true }
 WAYBILL_CORPUS_STALE_DAYS = "0"
+# Spec 1979 (#2019): no deps.dev disk cache for anything cargo runs. An
+# `--offline` scan reads deps.dev answers from that cache, so a shared one
+# (the user's own, or one directory for the whole suite) makes a test's
+# document depend on what other tests or earlier scans fetched: with one
+# directory for the suite, 9 Go document tests gained the licences an online
+# test had cached. A test that needs a known answer seeds a directory of its
+# own, sets WAYBILL_DEPS_DEV_CACHE_DIR to it and removes this variable.
+WAYBILL_DEPS_DEV_NO_CACHE = "1"
 # Spec 1975 (#2035): a scan must not write into the tree it scans. In a debug
 # build, this makes `sbom scan` fingerprint its scan root before any plugin or
 # reader runs and again before its outputs are written, and exit 4 naming

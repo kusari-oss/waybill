@@ -12,7 +12,7 @@
 //!
 //! No new Cargo deps — uses workspace `serde` + `serde_json`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use waybill_common::types::purl::{encode_purl_segment, Purl};
@@ -27,13 +27,54 @@ use crate::scan_fs::walk_registry::{
 
 const VCPKG_MANIFEST: &str = "vcpkg.json";
 
-/// vcpkg.json schema — just the fields milestone 102 consumes.
-#[derive(Debug, Deserialize)]
+/// vcpkg.json schema — the fields milestone 102 consumes, and since spec
+/// 1979 (#2046) a port's own fields and the overlay-port configuration.
+#[derive(Debug, Default, Deserialize)]
 struct VcpkgManifest {
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    version: Option<String>,
+    #[serde(default, rename = "version-semver")]
+    version_semver: Option<String>,
+    #[serde(default, rename = "version-date")]
+    version_date: Option<String>,
+    #[serde(default, rename = "version-string")]
+    version_string: Option<String>,
+    #[serde(default, rename = "port-version")]
+    port_version: Option<u64>,
+    #[serde(default)]
+    license: Option<String>,
+    #[serde(default, rename = "vcpkg-configuration")]
+    configuration: Option<VcpkgConfiguration>,
     #[serde(default)]
     dependencies: Vec<Dependency>,
     #[serde(default)]
     overrides: Vec<Override>,
+}
+
+/// `vcpkg-configuration`, inline in a manifest or as
+/// `vcpkg-configuration.json` beside it: only `overlay-ports` is read.
+#[derive(Debug, Default, Deserialize)]
+struct VcpkgConfiguration {
+    #[serde(default, rename = "overlay-ports")]
+    overlay_ports: Vec<String>,
+}
+
+/// Spec 1979 (FR-012a): C344, an overlay port's non-zero `port-version`.
+pub(crate) const PORT_VERSION_KEY: &str = "waybill:vcpkg-port-version";
+
+/// An overlay port, read from its own manifest (spec 1979, research R7).
+#[derive(Debug, Clone)]
+struct OverlayPort {
+    manifest: PathBuf,
+    /// The upstream version: the first present of `version`,
+    /// `version-semver`, `version-date`, `version-string`.
+    version: Option<String>,
+    port_version: u64,
+    license: Option<String>,
+    /// The port's own dependencies, and whether each is `host: true`.
+    dependencies: Vec<(String, bool)>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -49,6 +90,9 @@ enum Dependency {
         /// Unicode strings.
         #[serde(rename = "version>=")]
         version_ge: Option<String>,
+        /// A build-machine dependency (spec 1979: build scope on a port).
+        #[serde(default)]
+        host: bool,
         // Other vcpkg fields (features, host, default-features, etc.)
         // are accepted-but-ignored — milestone 102 only consumes
         // name + version-floor.
@@ -161,14 +205,97 @@ fn finalize(
         .into_iter()
         .map(|p| std::fs::canonicalize(&p).unwrap_or(p))
         .collect();
-    let (ports, manifests): (Vec<_>, Vec<_>) = unique.into_iter().partition(|p| is_registry_port(p));
+    // Spec 1979 (FR-011, FR-014): the overlay ports each project manifest
+    // names, read as ports. Their manifests are never read as projects,
+    // even under a directory named `ports`.
+    let root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
+    let candidates: Vec<PathBuf> = unique.iter().filter(|p| !is_registry_port(p)).cloned().collect();
+    let mut overlays: std::collections::BTreeMap<PathBuf, std::collections::BTreeMap<String, OverlayPort>> =
+        Default::default();
+    let mut port_manifests: std::collections::BTreeSet<PathBuf> = Default::default();
+    for manifest in &candidates {
+        let ports = overlay_ports(manifest, &root);
+        port_manifests.extend(ports.values().map(|p| p.manifest.clone()));
+        overlays.insert(manifest.clone(), ports);
+    }
+    let (ports, manifests): (Vec<_>, Vec<_>) =
+        unique.into_iter().filter(|p| !port_manifests.contains(p)).partition(|p| is_registry_port(p));
     if !ports.is_empty() {
         tracing::info!(
             skipped = ports.len(),
             "vcpkg: skipping port manifests (ports/<name>/vcpkg.json) in a vcpkg registry tree",
         );
     }
-    manifests.iter().flat_map(|p| read_manifest(p)).collect()
+    let no_ports = std::collections::BTreeMap::new();
+    manifests.iter().flat_map(|p| read_manifest_with(p, overlays.get(p).unwrap_or(&no_ports))).collect()
+}
+
+/// Spec 1979 (FR-011): the overlay ports `manifest` names, inline in
+/// `vcpkg-configuration.overlay-ports` or in a `vcpkg-configuration.json`
+/// beside it, keyed by each port manifest's `name`. An entry resolves from
+/// the manifest's directory, only within the scan root, and is one port (it
+/// holds a `vcpkg.json`) or a directory of ports.
+fn overlay_ports(manifest: &Path, root: &Path) -> std::collections::BTreeMap<String, OverlayPort> {
+    let mut out = std::collections::BTreeMap::new();
+    let Some(dir) = manifest.parent() else { return out };
+    let read_json = |p: &Path| std::fs::read_to_string(p).ok();
+    let mut entries: Vec<String> = Vec::new();
+    if let Some(text) = read_json(manifest) {
+        if let Ok(m) = serde_json::from_str::<VcpkgManifest>(&text) {
+            entries.extend(m.configuration.map(|c| c.overlay_ports).unwrap_or_default());
+        }
+    }
+    if let Some(text) = read_json(&dir.join("vcpkg-configuration.json")) {
+        if let Ok(c) = serde_json::from_str::<VcpkgConfiguration>(&text) {
+            entries.extend(c.overlay_ports);
+        }
+    }
+    for entry in entries {
+        let Ok(path) = std::fs::canonicalize(dir.join(&entry)) else { continue };
+        if !path.starts_with(root) || !path.is_dir() {
+            continue;
+        }
+        let port_dirs: Vec<PathBuf> = if path.join(VCPKG_MANIFEST).is_file() {
+            vec![path]
+        } else {
+            let mut dirs: Vec<PathBuf> = std::fs::read_dir(&path)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.join(VCPKG_MANIFEST).is_file())
+                .collect();
+            dirs.sort();
+            dirs
+        };
+        for port_dir in port_dirs {
+            let manifest_path = port_dir.join(VCPKG_MANIFEST);
+            let Some(text) = read_json(&manifest_path) else { continue };
+            let Ok(m) = serde_json::from_str::<VcpkgManifest>(&text) else {
+                tracing::warn!(path = %manifest_path.display(), "vcpkg: an overlay port's manifest does not parse; skipped");
+                continue;
+            };
+            let name = m.name.clone().or_else(|| port_dir.file_name().map(|n| n.to_string_lossy().into_owned()));
+            let Some(name) = name else { continue };
+            let version = m.version.or(m.version_semver).or(m.version_date).or(m.version_string);
+            let dependencies = m
+                .dependencies
+                .iter()
+                .map(|d| match d {
+                    Dependency::Simple(n) => (n.clone(), false),
+                    Dependency::Detailed { name, host, .. } => (name.clone(), *host),
+                })
+                .collect();
+            out.entry(name).or_insert(OverlayPort {
+                manifest: manifest_path,
+                version,
+                port_version: m.port_version.unwrap_or(0),
+                license: m.license,
+                dependencies,
+            });
+        }
+    }
+    out
 }
 
 /// `…/ports/<name>/vcpkg.json` is a port definition in a vcpkg registry
@@ -189,7 +316,15 @@ pub fn read(scan_root: &Path) -> Vec<PackageDbEntry> {
     read_manifest(&scan_root.join(VCPKG_MANIFEST))
 }
 
+#[cfg(test)]
 fn read_manifest(manifest_path: &Path) -> Vec<PackageDbEntry> {
+    read_manifest_with(manifest_path, &std::collections::BTreeMap::new())
+}
+
+fn read_manifest_with(
+    manifest_path: &Path,
+    ports: &std::collections::BTreeMap<String, OverlayPort>,
+) -> Vec<PackageDbEntry> {
     if !manifest_path.is_file() {
         return Vec::new();
     }
@@ -228,10 +363,17 @@ fn read_manifest(manifest_path: &Path) -> Vec<PackageDbEntry> {
     for dep in &manifest.dependencies {
         let (name, declared_version) = match dep {
             Dependency::Simple(n) => (n.clone(), None),
-            Dependency::Detailed { name, version_ge } => {
+            Dependency::Detailed { name, version_ge, .. } => {
                 (name.clone(), version_ge.clone())
             }
         };
+        // Spec 1979 (FR-012, FR-013): an overlay port provides this
+        // dependency, so its version and licence are the port's, and the
+        // port's own dependencies are its dependencies, not the project's.
+        if let Some(port) = ports.get(&name) {
+            entries.extend(port_entries(&name, port, ports));
+            continue;
+        }
         // Override wins per spec Edge Cases.
         let version = override_versions
             .get(&name)
@@ -243,6 +385,52 @@ fn read_manifest(manifest_path: &Path) -> Vec<PackageDbEntry> {
         }
     }
     entries
+}
+
+/// Spec 1979 (FR-012, FR-012a, FR-013): the dependency `name` an overlay
+/// port provides, at the port's upstream version, with its licence and a
+/// non-zero `port-version` (C344), and an entry for each of the port's own
+/// dependencies, sourced from the port's manifest: `host: true` ones at
+/// build scope. A port dependency that another overlay port provides takes
+/// that port's version and licence.
+fn port_entries(
+    name: &str,
+    port: &OverlayPort,
+    ports: &std::collections::BTreeMap<String, OverlayPort>,
+) -> Vec<PackageDbEntry> {
+    let port_source = port.manifest.to_string_lossy().to_string();
+    let mut out = Vec::new();
+    let Some(mut entry) = build_entry(name, port.version.as_deref().unwrap_or(""), &port_source) else {
+        return out;
+    };
+    entry.licenses = port_licence(port);
+    if port.port_version > 0 {
+        entry.extra_annotations.insert(PORT_VERSION_KEY.to_string(), serde_json::json!(port.port_version.to_string()));
+    }
+    entry.depends = port.dependencies.iter().map(|(n, _)| n.clone()).collect();
+    out.push(entry);
+    for (dep, host) in &port.dependencies {
+        let provider = ports.get(dep).filter(|p| p.manifest != port.manifest);
+        let version = provider.and_then(|p| p.version.as_deref()).unwrap_or("");
+        let Some(mut e) = build_entry(dep, version, &port_source) else { continue };
+        if let Some(p) = provider {
+            e.licenses = port_licence(p);
+        }
+        if *host {
+            e.lifecycle_scope = Some(waybill_common::resolution::LifecycleScope::Build);
+        }
+        out.push(e);
+    }
+    out
+}
+
+/// A port's `license`, declared, through the rule every manifest licence
+/// follows (`declared_license::resolve`).
+fn port_licence(port: &OverlayPort) -> Vec<waybill_common::types::license::SpdxExpression> {
+    port.license
+        .as_deref()
+        .map(|raw| crate::scan_fs::package_db::declared_license::resolve(raw, &port.manifest).into_licenses())
+        .unwrap_or_default()
 }
 
 fn build_vcpkg_purl(name: &str, version: &str) -> Option<Purl> {

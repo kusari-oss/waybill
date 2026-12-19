@@ -143,6 +143,9 @@ fn scan_workspace_with_offline(
         "--output",
         out.to_str().unwrap(),
         "--no-deep-hash",
+        // Spec 1979 (#2019): an online scan here is for `cargo metadata`;
+        // deps.dev's answers are not what it tests.
+        "--no-deps-dev",
     ]);
     if offline {
         cmd.arg("--offline");

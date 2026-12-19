@@ -969,23 +969,6 @@ fn cache_lookup_depends(cache: &GoModCache, module: &str, version: &str) -> Vec<
 // Milestone 057 — main-module LICENSE detection (Layer 1: SPDX header)
 // ---------------------------------------------------------------------------
 
-/// Candidate license-file basenames, in priority order. First file
-/// found whose first 4 KB contains a parseable
-/// `SPDX-License-Identifier:` header wins. Case-INsensitive match
-/// against directory entries.
-const LICENSE_FILE_CANDIDATES: &[&str] = &[
-    "LICENSE",
-    "LICENSE.md",
-    "LICENSE.txt",
-    "LICENCE",
-    "LICENCE.md",
-    "LICENCE.txt",
-    "COPYING",
-];
-
-// Cap on bytes read from each candidate license file, and the header
-// parser: shared with the installed-tree licence reader since spec 1713.
-use crate::scan_fs::package_db::licence_files::text::{extract_spdx_header, LICENSE_READ_LIMIT};
 
 /// Layer-1 license detection: scan candidate LICENSE-style files at
 /// `workspace_root` for an `SPDX-License-Identifier:` header and
@@ -1001,72 +984,95 @@ use crate::scan_fs::package_db::licence_files::text::{extract_spdx_header, LICEN
 ///
 /// Never panics; never fails the scan. See
 /// `specs/057-go-license-detection/spec.md` FR-001 / FR-002 / FR-003.
+#[cfg(test)]
 pub(crate) fn detect_main_module_license(workspace_root: &Path) -> Vec<SpdxExpression> {
-    let entries = match std::fs::read_dir(workspace_root) {
-        Ok(e) => e,
-        Err(_) => return Vec::new(),
+    module_licence(workspace_root, workspace_root).map(|m| m.licenses).unwrap_or_default()
+}
+
+/// Spec 1979 (FR-008 to FR-010, #2056): what a Go module's own licence file
+/// gives it.
+pub(crate) struct ModuleLicence {
+    pub(crate) licenses: Vec<SpdxExpression>,
+    /// The file, relative to the scan root, for C263.
+    pub(crate) file: String,
+    /// `{expression: {path, text?}}`, spec 1713's internal
+    /// `waybill:licence-sources`, which carries a `LicenseRef`'s text to the
+    /// emitters.
+    pub(crate) sources: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A plain-named licence file: its name without one extension, ignoring
+/// case, is `LICENSE`, `LICENCE` or `COPYING` (clarify Q4). `LICENSE.txt` is
+/// plain; `LICENSE-APACHE` and `LICENSE-3rdparty.csv` are not.
+fn is_plain_licence_name(name: &str) -> bool {
+    let stem = match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem,
+        _ => name,
     };
+    ["LICENSE", "LICENCE", "COPYING"].iter().any(|n| stem.eq_ignore_ascii_case(n))
+}
 
-    let mut found: HashMap<&'static str, PathBuf> = HashMap::new();
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        let Some(name_str) = name.to_str() else { continue };
-        for candidate in LICENSE_FILE_CANDIDATES {
-            if name_str.eq_ignore_ascii_case(candidate) {
-                found.entry(candidate).or_insert_with(|| entry.path());
-                break;
+/// The module's licence from its own directory's one plain-named licence
+/// file, classified as installed trees classify one (spec 1713): an SPDX
+/// header, a Debian copyright file, the exact text of a known licence
+/// (spec 1977), otherwise a `LicenseRef-<hash>` carrying the file's text.
+/// None, several, an unreadable or an oversized file give nothing; a
+/// suffixed file beside the plain one changes nothing.
+pub(crate) fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLicence> {
+    use crate::scan_fs::package_db::licence_files::text::{classify, FileLicence, MAX_LICENCE_TEXT_BYTES};
+    let mut plain: Vec<PathBuf> = std::fs::read_dir(module_dir)
+        .ok()?
+        .flatten()
+        .filter(|e| e.file_name().to_str().is_some_and(is_plain_licence_name))
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .collect();
+    if plain.len() != 1 {
+        if plain.len() > 1 {
+            tracing::debug!(module = %module_dir.display(), files = plain.len(), "Go module: several plain-named licence files, so none is its licence");
+        }
+        return None;
+    }
+    let path = plain.pop()?;
+    if std::fs::metadata(&path).ok()?.len() > MAX_LICENCE_TEXT_BYTES as u64 {
+        tracing::warn!(path = %path.display(), "Go module licence file over the size limit; not read");
+        return None;
+    }
+    let bytes = std::fs::read(&path).ok()?;
+    let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let file = crate::scan_fs::package_db::go_crypto::relative(&canonical(&path), &canonical(root));
+    let mut sources = serde_json::Map::new();
+    let licenses = match classify(&bytes) {
+        FileLicence::Stated(exprs) => {
+            for e in &exprs {
+                sources.insert(e.as_str().to_string(), serde_json::json!({"path": file}));
             }
+            exprs
         }
-    }
-
-    for candidate in LICENSE_FILE_CANDIDATES {
-        let Some(path) = found.get(candidate) else {
-            continue;
-        };
-        if !path.is_file() {
-            continue;
+        FileLicence::Text { reference, text } => {
+            let expr = SpdxExpression::try_canonical(&reference).ok()?;
+            sources.insert(reference, serde_json::json!({"path": file, "text": text}));
+            vec![expr]
         }
-        let text = match read_first_kb(path, LICENSE_READ_LIMIT) {
-            Some(t) => t,
-            None => continue,
-        };
-        let raw = match extract_spdx_header(&text) {
-            Some(r) => r,
-            None => continue,
-        };
-        match SpdxExpression::try_canonical(raw) {
-            Ok(expr) => return vec![expr],
-            Err(e) => {
-                tracing::warn!(
-                    license_path = %path.display(),
-                    raw_expression = raw,
-                    error = %e,
-                    "main-module LICENSE file's SPDX-License-Identifier header failed to canonicalize",
-                );
-                return Vec::new();
-            }
+        FileLicence::Unread(u) => {
+            tracing::debug!(path = %path.display(), reason = u.as_str(), "Go module licence file not read");
+            return None;
         }
-    }
-    Vec::new()
+    };
+    Some(ModuleLicence { licenses, file, sources })
 }
 
-fn read_first_kb(path: &Path, limit: usize) -> Option<String> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path).ok()?;
-    let mut buf = vec![0u8; limit];
-    let n = file.read(&mut buf).ok()?;
-    buf.truncate(n);
-    let text = String::from_utf8_lossy(&buf).into_owned();
-    Some(strip_bom(text))
+/// Spec 1979: give a main module its own licence file's licence, with C263
+/// and the internal licence sources, as spec 1713 attaches to installed
+/// packages.
+fn attach_module_licence(entry: &mut PackageDbEntry, module_dir: &Path, root: &Path) {
+    use crate::scan_fs::package_db::licence_files::{ANN_LICENCE_FILES, LICENCE_SOURCES_KEY};
+    let Some(m) = module_licence(module_dir, root) else { return };
+    entry.licenses = m.licenses;
+    entry.extra_annotations.insert(ANN_LICENCE_FILES.to_string(), serde_json::json!([m.file]));
+    entry.extra_annotations.insert(LICENCE_SOURCES_KEY.to_string(), serde_json::Value::Object(m.sources));
 }
 
-fn strip_bom(s: String) -> String {
-    if let Some(stripped) = s.strip_prefix('\u{feff}') {
-        stripped.to_string()
-    } else {
-        s
-    }
-}
 
 /// Build the synthetic Go main-module `PackageDbEntry` for a workspace
 /// root, per milestone 053 FR-001 + FR-001a + FR-002 + FR-004 + FR-005
@@ -1091,9 +1097,8 @@ fn strip_bom(s: String) -> String {
 ///   per FR-004 (catalog row C40 supplementary signal layered on top
 ///   of the native-field placement that `metadata.rs` /
 ///   `packages.rs` will read).
-/// - `licenses`: populated by `detect_main_module_license` (milestone
-///   057, closes #103). See that function's doc for the Layer-1
-///   detection contract.
+/// - `licenses`: empty. The caller attaches the module's own licence file
+///   (`attach_module_licence`, spec 1979), which needs the scan root.
 ///
 /// `project_root` is used for the `git describe` ladder; `source_path`
 /// is the project's `go.mod` location used for evidence/provenance.
@@ -1173,13 +1178,10 @@ pub(crate) fn build_main_module_entry(
         );
     }
 
-    // Milestone 057 Layer 1: detect the project's own license from a
-    // LICENSE-style file at the workspace root via SPDX header scan.
-    // Empty when no candidate file exists / no SPDX header found /
-    // header fails to canonicalize (in the last case, a tracing::warn
-    // line records the path + raw expression). Layer 2 (content-based
-    // matcher) is out of scope per spec FR-004.
-    let licenses = detect_main_module_license(project_root);
+    // Spec 1979 (#2056): the module's licence comes from its own licence
+    // file, attached by the caller, which knows the scan root its C263
+    // path is relative to (`attach_module_licence`).
+    let licenses: Vec<SpdxExpression> = Vec::new();
 
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -2312,6 +2314,7 @@ fn read_with_options(
         if let Some(mut main_entry) =
             build_main_module_entry(doc, project_root, &go_mod_source)
         {
+            attach_module_licence(&mut main_entry, project_root, rootfs);
             // Milestone 866 (#857 / #829) — the go.sum fallback augment
             // that used to live here has been removed.
             //
@@ -5014,11 +5017,9 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         assert!(entry.parent_purl.is_none());
         // FR-006: source-tier (go.mod is the authoritative source).
         assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
-        // Empty licenses — because this fixture's tempdir contains no LICENSE
-        // file, not as policy. Go DOES detect a main-module license:
-        // `detect_main_module_license` (milestone 057) scans the workspace root
-        // for LICENSE/COPYING files. `go.mod` itself has no license field, so
-        // that file-based path is the only source, and it predates #954.
+        // Empty licenses: `build_main_module_entry` never reads a licence
+        // file. Since spec 1979 its caller attaches the module's own one
+        // (`attach_module_licence`); `go.mod` itself has no license field.
         assert!(entry.licenses.is_empty());
         // FR-004: supplementary C40 annotation present with value
         // "main-module".
@@ -5091,10 +5092,10 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
     }
 
     #[test]
-    fn detect_license_priority_license_beats_license_md() {
-        // Multiple candidate files in same workspace — `LICENSE` wins
-        // over `LICENSE.md` per priority order in
-        // LICENSE_FILE_CANDIDATES.
+    fn detect_license_two_plain_named_files_give_none() {
+        // Spec 1979 (FR-009, by design): two plain-named licence files
+        // leave the module's licence undecided. Before, `LICENSE` won by
+        // a fixed priority over `LICENSE.md`.
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("LICENSE"),
@@ -5106,9 +5107,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
             "SPDX-License-Identifier: MIT\n",
         )
         .unwrap();
-        let licenses = detect_main_module_license(dir.path());
-        assert_eq!(licenses.len(), 1);
-        assert_eq!(licenses[0].as_str(), "Apache-2.0");
+        assert!(detect_main_module_license(dir.path()).is_empty());
     }
 
     #[test]
@@ -5126,32 +5125,44 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         assert_eq!(licenses[0].as_str(), "BSD-3-Clause");
     }
 
+    /// The reference a text with no header and no known body gets.
+    fn licence_ref_of(dir: &Path) -> String {
+        let licenses = detect_main_module_license(dir);
+        assert_eq!(licenses.len(), 1, "{licenses:?}");
+        let id = licenses[0].as_str().to_string();
+        assert!(id.starts_with("LicenseRef-"), "{id}");
+        id
+    }
+
     #[test]
-    fn detect_license_returns_empty_when_no_spdx_header() {
-        // AS#4: Layer-1 miss when LICENSE has no SPDX header. Layer 2
-        // territory; we deliberately don't guess.
+    fn detect_license_text_without_header_is_a_licence_ref() {
+        // Spec 1979 (FR-008, by design): a licence file with no SPDX header
+        // and no known body is the module's licence as a `LicenseRef`
+        // carrying its text (spec 1713's rule). Before, it gave none.
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("LICENSE"),
             "Apache License\nVersion 2.0, January 2004\n",
         )
         .unwrap();
-        assert!(detect_main_module_license(dir.path()).is_empty());
+        let id = licence_ref_of(dir.path());
+        let m = module_licence(dir.path(), dir.path()).unwrap();
+        assert_eq!(m.file, "LICENSE");
+        assert_eq!(m.sources[&id]["text"], "Apache License\nVersion 2.0, January 2004\n");
     }
 
     #[test]
-    fn detect_license_returns_empty_for_unparseable_header() {
-        // AS#5 / SC-003: malformed SPDX expression. Tracing-warn
-        // visibility is not asserted here (would require a captured
-        // tracing subscriber); the empty-return contract is sufficient
-        // to verify the FR-002 behavior.
+    fn detect_license_unparseable_header_is_a_licence_ref() {
+        // Spec 1979 (by design): a header that does not parse names no
+        // licence, so the file is read as text, a `LicenseRef`. Before, it
+        // gave none.
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("LICENSE"),
             "SPDX-License-Identifier: NotARealLicenseExpression!!!\n",
         )
         .unwrap();
-        assert!(detect_main_module_license(dir.path()).is_empty());
+        licence_ref_of(dir.path());
     }
 
     #[test]
@@ -5203,29 +5214,42 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
 
     #[test]
     fn detect_license_caps_read_at_4kb() {
-        // SPDX header buried >4 KB into the file → Layer 1 miss.
+        // An SPDX header buried >4 KB into the file is not read as a
+        // header, so (spec 1979, by design) the file is a `LicenseRef`.
+        use crate::scan_fs::package_db::licence_files::text::LICENSE_READ_LIMIT;
         let dir = tempfile::tempdir().unwrap();
         let mut content = "x".repeat(LICENSE_READ_LIMIT + 100);
         content.push_str("\nSPDX-License-Identifier: MIT\n");
         std::fs::write(dir.path().join("LICENSE"), content).unwrap();
-        assert!(detect_main_module_license(dir.path()).is_empty());
+        licence_ref_of(dir.path());
     }
 
     #[test]
-    fn build_main_module_entry_populates_license_when_license_file_has_spdx_header() {
-        // SC-001 end-to-end via build_main_module_entry: the entry's
-        // `licenses` field contains the canonical Apache-2.0 expression.
+    fn attach_module_licence_sets_licence_and_its_file() {
+        // SC-001 end-to-end: the entry gets the canonical Apache-2.0
+        // expression, and (spec 1979) its file in C263, relative to the
+        // scan root.
         let doc = make_doc("module example.com/with-license\n");
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(
-            dir.path().join("LICENSE"),
-            "SPDX-License-Identifier: Apache-2.0\n",
-        )
-        .unwrap();
-        let entry = build_main_module_entry(&doc, dir.path(), "/p/go.mod")
-            .expect("entry built");
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("sub");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("LICENSE"), "SPDX-License-Identifier: Apache-2.0\n").unwrap();
+        let mut entry = build_main_module_entry(&doc, &dir, "/p/go.mod").expect("entry built");
+        assert!(entry.licenses.is_empty(), "the caller attaches");
+        attach_module_licence(&mut entry, &dir, root.path());
         assert_eq!(entry.licenses.len(), 1);
         assert_eq!(entry.licenses[0].as_str(), "Apache-2.0");
+        assert_eq!(entry.extra_annotations["waybill:licence-files"], serde_json::json!(["sub/LICENSE"]));
+    }
+
+    #[test]
+    fn plain_licence_names() {
+        for yes in ["LICENSE", "license", "LICENSE.txt", "Licence.md", "COPYING", "copying.rst"] {
+            assert!(is_plain_licence_name(yes), "{yes}");
+        }
+        for no in ["LICENSE-APACHE", "LICENSE-3rdparty.csv", "LICENSE.txt.bak", "NOTICE", ".LICENSE", "UNLICENSE"] {
+            assert!(!is_plain_licence_name(no), "{no}");
+        }
     }
 
     #[test]

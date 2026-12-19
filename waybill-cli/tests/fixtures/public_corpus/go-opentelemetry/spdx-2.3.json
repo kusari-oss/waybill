@@ -27311,6 +27311,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:licence-files\",\"value\":[\"LICENSE\"]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"affectedmods\",\"semconvkit\",\"verifyreadmes\"]}"
         },
         {
@@ -27335,7 +27341,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0",
       "name": "go.opentelemetry.io/otel",
       "supplier": "Organization: go.opentelemetry.io",
       "versionInfo": "trace/v1.47.0-rc.1-139-g55899e389"

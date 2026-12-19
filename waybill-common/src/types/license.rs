@@ -348,9 +348,114 @@ pub fn sanitize_license_operand_to_ref(s: &str) -> Option<String> {
     }
 }
 
+/// Spec 1979 (FR-001, #2044): whether two licence expressions mean the same
+/// thing. Both must parse in strict mode, as `SpdxExpression::try_canonical`
+/// parses; their structures are then compared with the operands of one
+/// operator taken as a set, so brackets and operand order do not matter.
+/// `(MPL-2.0 OR Apache-2.0)` and `Apache-2.0 OR MPL-2.0` are the same;
+/// `MIT AND Apache-2.0` and `MIT OR Apache-2.0` are not.
+///
+/// Each operand is keyed on its text as written, never on the licence list,
+/// so a deprecated identifier and its successor (`GPL-2.0`, `GPL-2.0-only`)
+/// stay different: equating them would be an identification, not an
+/// equality. Text that does not parse equals only itself.
+pub fn same_meaning(a: &str, b: &str) -> bool {
+    match (meaning_key(a), meaning_key(b)) {
+        (Some(x), Some(y)) => x == y,
+        _ => a.trim() == b.trim(),
+    }
+}
+
+/// Whether `text` parses as an SPDX expression, by the parse
+/// `SpdxExpression::try_canonical` uses (spec 1979, FR-003).
+pub fn parses_as_spdx(text: &str) -> bool {
+    meaning_key(text).is_some()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum MeaningKey {
+    Operand(String),
+    And(std::collections::BTreeSet<MeaningKey>),
+    Or(std::collections::BTreeSet<MeaningKey>),
+}
+
+/// The structure of `text`: the parser's postfix nodes folded into a tree,
+/// operands of one operator flattened into one set.
+fn meaning_key(text: &str) -> Option<MeaningKey> {
+    use spdx::expression::{ExprNode, Operator};
+    let text = text.trim();
+    let expr = spdx::Expression::parse(text).ok()?;
+    let mut stack: Vec<MeaningKey> = Vec::new();
+    for node in expr.iter() {
+        match node {
+            ExprNode::Req(req) => {
+                // The licence as written, by its span in the input (the
+                // span covers the licence, not its exception), then the
+                // parsed `WITH` exception.
+                let (start, end) = (req.span.start as usize, req.span.end as usize);
+                let written = text.get(start..end).unwrap_or_default().trim().to_string();
+                let operand = match req.req.exception {
+                    Some(e) => format!("{written} WITH {}", e.name),
+                    None => written,
+                };
+                stack.push(MeaningKey::Operand(operand));
+            }
+            ExprNode::Op(op) => {
+                let right = stack.pop()?;
+                let left = stack.pop()?;
+                let mut set = std::collections::BTreeSet::new();
+                for k in [left, right] {
+                    match (op, k) {
+                        (Operator::And, MeaningKey::And(inner)) | (Operator::Or, MeaningKey::Or(inner)) => set.extend(inner),
+                        (_, other) => {
+                            set.insert(other);
+                        }
+                    }
+                }
+                stack.push(match op {
+                    Operator::And => MeaningKey::And(set),
+                    Operator::Or => MeaningKey::Or(set),
+                });
+            }
+        }
+    }
+    if stack.len() == 1 { stack.pop() } else { None }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spec 1979: `contracts/licence-rules.md` "Same meaning".
+    #[test]
+    fn s1979_same_meaning() {
+        let equal = [
+            ("(MPL-2.0 OR Apache-2.0)", "Apache-2.0 OR MPL-2.0"),
+            ("(MIT AND BSD-3-Clause) OR Apache-2.0", "Apache-2.0 OR (BSD-3-Clause AND MIT)"),
+            ("MIT", "MIT"),
+            ("MIT OR (Apache-2.0 OR BSD-3-Clause)", "(BSD-3-Clause OR MIT) OR Apache-2.0"),
+            ("GPL-2.0-only WITH Classpath-exception-2.0 OR MIT", "MIT OR GPL-2.0-only WITH Classpath-exception-2.0"),
+        ];
+        for (a, b) in equal {
+            assert!(same_meaning(a, b), "{a} = {b}");
+        }
+        let different = [
+            ("MIT AND Apache-2.0", "MIT OR Apache-2.0"),
+            ("GPL-2.0-only WITH Classpath-exception-2.0", "GPL-2.0-only"),
+            ("GPL-2.0", "GPL-2.0-only"),
+            ("(MIT AND BSD-3-Clause) OR Apache-2.0", "MIT AND (BSD-3-Clause OR Apache-2.0)"),
+            ("SEE LICENSE IN LICENSE.md", "MIT"),
+            ("MIT", "Apache-2.0"),
+        ];
+        for (a, b) in different {
+            assert!(!same_meaning(a, b), "{a} != {b}");
+        }
+        assert!(same_meaning("SEE LICENSE IN LICENSE.md", "SEE LICENSE IN LICENSE.md"), "unparsable text equals itself");
+        assert!(parses_as_spdx("(MPL-2.0 OR Apache-2.0)"));
+        assert!(parses_as_spdx("LicenseRef-waybill-fixture"));
+        assert!(!parses_as_spdx("The Apache Software License, Version 2.0"));
+        assert!(!parses_as_spdx("SEE LICENSE IN LICENSE.md"));
+    }
 
     #[test]
     fn simple_license() {
