@@ -223,8 +223,20 @@ Script tasks also run `shellcheck`; workflow tasks also run `actionlint`.
   - each classifier rule's condition, swapping rules 5 and 6, and swapping rules 2 and 3.
 
   Each must fail a named test. Record the results in `measurements/mutations.md`.
-- [ ] T025 Close-out: re-verify each ticked task's claim against the diff (a task can be unimplemented, not unticked), and check that the spec's SC-001 to SC-006 each have their evidence recorded.
+- [X] T025 Close-out: re-verify each ticked task's claim against the diff (a task can be unimplemented, not unticked), and check that the spec's SC-001 to SC-006 each have their evidence recorded.
 
+  - **2026-12-19, at `c1ce06f4c`.** Each ticked claim was checked against the diff. Where the code differs from the task text:
+    - **T006:** the classify step now writes its output through `tee -a "$GITHUB_OUTPUT"` under `pipefail`, not `>>`, so a dispatch's class is in the log (commit `97c557e25`, after the first green run).
+    - **T010:** the `jq` call reads the cache files with `--slurpfile` rather than `--argjson "$(cat …)"`; the filter is the same.
+    - **T021:** the defect commit made waybill sign its bytes plus one space, rather than change the document after signing; the effect, a signature that cannot verify the written document, is the same.
+    - **T022:** the gate ran on `80846e9d0`. The one later code change, a test in `c1ce06f4c`, was checked with clippy and its test file; the PR's CI runs the full suite.
+  - **Success criteria:**
+    - **SC-001:** run 50490159799 (`could-not-run`, `trust-root`, control passed).
+    - **SC-002:** `measurements/dispatches.md`, all four classes.
+    - **SC-003:** `measurements/before.md`, "After".
+    - **SC-004:** two distinct titles, by construction and `wiring_issue_titles_two_live_and_one_retired`. Observed on the issue list only after merge (T026).
+    - **SC-005:** `wiring_no_pull_request_trigger`.
+    - **SC-006:** the summary's content is tested offline (`a_could_not_run_summary_says_…`, `evidence_lists_…`), and the step writes it to `$GITHUB_STEP_SUMMARY`. The rendered summary page was not viewed: the API does not expose it, so the dispatch evidence is the same three lines in the log.
 ## Post-merge (needs Mike's approval; writes issues)
 
 - [ ] T026 On main:
