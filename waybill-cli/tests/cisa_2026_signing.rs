@@ -374,7 +374,13 @@ fn sidecar_path_for(output: &std::path::Path) -> std::path::PathBuf {
 fn sigstore_verify(doc: &std::path::Path, bundle: &std::path::Path) -> Option<bool> {
     let verifier = std::env::var("WAYBILL_SIGSTORE_BIN").ok()?;
     let (identity, issuer) = expected_cert_identity()?;
+    // Each call gets its own trust-root cache. sigstore-python keeps one per
+    // user, and the tests run in parallel: processes filling one empty cache
+    // at once read each other's half-written files (#2080).
+    let cache = tempfile::tempdir().expect("verifier cache dir");
     let out = Command::new(&verifier)
+        .env("XDG_CACHE_HOME", cache.path().join("cache"))
+        .env("XDG_DATA_HOME", cache.path().join("data"))
         .arg("--staging")
         .arg("verify")
         .arg("identity")

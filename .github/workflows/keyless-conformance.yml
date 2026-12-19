@@ -117,7 +117,14 @@ jobs:
   report-failure:
     name: Open or update conformance issue
     needs: keyless
-    if: failure() && !inputs.dry_run
+    # The issue reports on the default branch. A dispatch from another ref,
+    # such as a branch testing a fix, must not open or comment on it (the
+    # same guard as ebpf-canary.yml, m896). Fails closed if
+    # `default_branch` is ever absent.
+    if: >-
+      failure()
+      && !inputs.dry_run
+      && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -209,7 +216,12 @@ jobs:
   report-success:
     name: Close conformance issue on recovery
     needs: keyless
-    if: success()
+    # Closing the issue says the default branch is fixed; a green run from
+    # an unmerged branch cannot say that (#2080).
+    if: >-
+      success()
+      && !inputs.dry_run
+      && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
       contents: read
