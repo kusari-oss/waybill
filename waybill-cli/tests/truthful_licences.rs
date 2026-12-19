@@ -539,6 +539,31 @@ mod us4 {
         }
     }
 
+    /// FR-014: a port's manifest is read as the port, never also as a
+    /// project. Read as a project, its dependency's `version>=` floor would
+    /// add a second component for it, at the floor. (The overlay directory is
+    /// not named `ports`, which the registry rule would skip regardless.)
+    #[test]
+    fn us4_a_port_manifest_is_not_a_project() {
+        let t = tempfile::tempdir().unwrap();
+        write(
+            t.path(),
+            "vcpkg.json",
+            r#"{"dependencies":["waybill-fixture-codec"],"vcpkg-configuration":{"overlay-ports":["./res/vcpkg"]}}"#,
+        );
+        port(
+            t.path(),
+            "res/vcpkg/waybill-fixture-codec",
+            r#"{"name":"waybill-fixture-codec","version":"1.0.0","dependencies":[{"name":"waybill-fixture-zlib","version>=":"1.3"}]}"#,
+        );
+        let d = scan(t.path());
+        let zlib = component(&d.cdx, "pkg:vcpkg/waybill-fixture-zlib");
+        let codec = component(&d.cdx, "pkg:vcpkg/waybill-fixture-codec@1.0.0");
+        let deps = d.cdx["dependencies"].as_array().unwrap();
+        let from_codec = deps.iter().find(|e| e["ref"] == codec["bom-ref"]).unwrap();
+        assert!(from_codec["dependsOn"].as_array().unwrap().iter().any(|x| *x == zlib["bom-ref"]), "{from_codec}");
+    }
+
     #[test]
     fn us4_ports_that_cannot_be_read() {
         let outer = tempfile::tempdir().unwrap();

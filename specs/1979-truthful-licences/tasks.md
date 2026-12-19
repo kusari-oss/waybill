@@ -148,7 +148,7 @@
   - check the artifact holds all 87 goldens, and that exactly the three predicted targets differ (T023);
   - run `check.py --controls` and `check.py`;
   - commit the goldens.
-- [ ] T028 Open the PR ("Closes #2044, #2043, #2056, #2046, #2019"), and dispatch the final read-only `public-corpus.yml`. Then:
+- [X] T028 Open the PR ("Closes #2044, #2043, #2056, #2046, #2019"), and dispatch the final read-only `public-corpus.yml`. Then:
   - run mutations on the decision points (`measurements/mutations.py`, from spec 1978's): the meaning comparison, each row of the own-data rule, composer's array rule, Go's plain-name and single-file rules and its `LicenseRef` fallback, the overlay port's version, licence, `port-version` and host-dependency rules;
   - write `measurements/mutations.md`;
   - record the corpus result in the PR description, with no commit after the final corpus run.
