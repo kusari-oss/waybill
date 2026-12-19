@@ -215,7 +215,7 @@ Script tasks also run `shellcheck`; workflow tasks also run `actionlint`.
   - Its body carries the dispatch table from T021 and the plan-time correction (all-skipped runs are no longer green).
   - It ends with the attribution line.
   - "Refs #2080" (already closed), never "Closes".
-- [ ] T024 Mutations, after the PR opens, one at a time, reverting with `cp` (plan "Mutations"):
+- [X] T024 Mutations, after the PR opens, one at a time, reverting with `cp` (plan "Mutations"):
   - the guard's precedence (could-not-run over failed; failed on panic);
   - `verify_with` returning `false` instead of panicking on a failed stage;
   - dropping `--offline`;

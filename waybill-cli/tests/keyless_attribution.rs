@@ -186,6 +186,15 @@ fn rule4_a_cancelled_suite_is_could_not_run_even_with_a_started_record() {
     assert_eq!((run.class(), run.stage()), ("could-not-run", "suite"));
 }
 
+#[test]
+fn rule4_no_records_is_the_suite_even_when_the_control_failed() {
+    // No keyless test started, so the stage is the suite, not the control
+    // that ran afterwards (rule 4 before rule 5). T024 mutation C6.
+    let empty = verdicts(&[]);
+    let run = classify("success", "success", "failure", "failure", empty.path());
+    assert_eq!((run.class(), run.stage()), ("could-not-run", "suite"));
+}
+
 // Rule 5: a failed control means the services did not work.
 
 #[test]
