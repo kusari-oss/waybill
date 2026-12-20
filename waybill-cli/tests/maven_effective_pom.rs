@@ -377,11 +377,15 @@ fn us3_a_parents_active_by_default_profile_reaches_a_child() {
 /// `<optional>` restricts transitivity, not scope: module `a` needs `shared`
 /// at run time even though `b` declares it at test. The Maven merge ranks
 /// optional just below runtime (decided in implementation, research R3).
+/// In both read orders: `-swapped` puts the test declaration in module `a`,
+/// read first, so the optional one's C122 must come with the merge.
 #[test]
 fn us2_an_optional_declaration_outranks_a_test_one() {
-    let s = scan("optional-test-merge");
-    let shared = one(&s.cdx, "waybill-fixture-shared");
-    assert_eq!(shared["scope"], "excluded");
-    assert_eq!(prop(shared, "waybill:lifecycle-scope"), Some("optional"), "shared: {shared}");
-    assert_eq!(prop(shared, "waybill:optional-derivation"), Some("maven-optional-element"));
+    for name in ["optional-test-merge", "optional-test-merge-swapped"] {
+        let s = scan(name);
+        let shared = one(&s.cdx, "waybill-fixture-shared");
+        assert_eq!(shared["scope"], "excluded", "{name}");
+        assert_eq!(prop(shared, "waybill:lifecycle-scope"), Some("optional"), "{name}: {shared}");
+        assert_eq!(prop(shared, "waybill:optional-derivation"), Some("maven-optional-element"), "{name}");
+    }
 }

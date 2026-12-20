@@ -5403,6 +5403,33 @@ mod tests {
         assert!(entries.iter().all(|e| e.name != "missing"));
     }
 
+    /// Spec 1982 (#2088): a JAR's embedded pom declaring `baz` only in a
+    /// profile that is not active by default gives no edge to `baz`, though
+    /// its JAR is on disk; `bar`, a plain dependency, keeps its edge.
+    #[test]
+    fn spec1982_jar_edges_skip_a_profile_dependency() {
+        let dir = tempfile::tempdir().unwrap();
+        let pom: &[u8] = br#"<project><groupId>ex</groupId><artifactId>foo</artifactId><version>1.0</version>
+<dependencies><dependency><groupId>ex</groupId><artifactId>bar</artifactId><version>2.0</version></dependency></dependencies>
+<profiles><profile><id>extra</id>
+<dependencies><dependency><groupId>ex</groupId><artifactId>baz</artifactId><version>3.0</version></dependency></dependencies>
+</profile></profiles></project>"#;
+        write_jar(
+            &dir.path().join("foo-1.0.jar"),
+            &[("META-INF/maven/ex/foo/pom.properties", &pom_properties("ex", "foo", "1.0")[..]), ("META-INF/maven/ex/foo/pom.xml", pom)],
+        );
+        for (name, v) in [("bar", "2.0"), ("baz", "3.0")] {
+            write_jar(
+                &dir.path().join(format!("{name}-{v}.jar")),
+                &[(format!("META-INF/maven/ex/{name}/pom.properties").as_str(), &pom_properties("ex", name, v)[..])],
+            );
+        }
+        let entries = read(dir.path(), false, &Default::default());
+        assert!(entries.iter().any(|e| e.name == "baz"), "the premise: baz's JAR is on disk");
+        let foo = entries.iter().find(|e| e.name == "foo").unwrap();
+        assert_eq!(foo.depends, vec!["bar".to_string()]);
+    }
+
     #[test]
     fn jar_scan_uses_on_disk_version_even_when_pom_xml_declares_different() {
         // foo's pom.xml says "depends on bar@2.0", but the bar JAR
