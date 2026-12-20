@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Maven: every declaration of a coordinate keeps its file (#2086).**
+  - **A module cites its own directory** as well as each pom that depends on it. Since #2084 expanded `${project.groupId}`, a module and the dependencies on it share a package URL, and the module kept only one dependent's pom: 79 of powsybl-core's 96 modules lost their directory. A module named with a literal group had lost it before #2084 too.
+  - **A coordinate several modules declare** cites every declaring pom, not only the first one read.
+
 - **A component's identity is what its input resolves, and a declaration waybill could not read is recorded, not dropped (#2070, #2079, #2047, #2072, #2069).**
   - **Maven (#2070):** a dependency's `<groupId>` and `<artifactId>` are expanded as its version is, so `${project.groupId}` becomes the group the POM or its parent declares. One that cannot be expanded gives no component and is not looked up on deps.dev; it goes to `waybill:unnamed-declarations` (C341) as `maven-placeholder-unresolved`.
     - **Same artifact, different group:** two artifacts that differ only in group are no longer merged into one component.
