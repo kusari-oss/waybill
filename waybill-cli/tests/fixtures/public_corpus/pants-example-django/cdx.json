@@ -2705,10 +2705,13 @@
         "pkg:pypi/ansicolors@1.1.8",
         "pkg:pypi/django-debug-toolbar@3.8.1",
         "pkg:pypi/django-stubs@4.2.7",
+        "pkg:pypi/django@3.2.25",
         "pkg:pypi/gunicorn@23.0.0",
         "pkg:pypi/mypy@1.18.1",
         "pkg:pypi/protobuf@6.32.1",
         "pkg:pypi/pytest-django@4.11.1",
+        "pkg:pypi/pytest@8.4.2",
+        "pkg:pypi/requests@2.32.5",
         "pkg:pypi/setuptools@80.9.0",
         "pkg:pypi/translate@3.6.1",
         "pkg:pypi/types-requests@2.32.4.20250913"

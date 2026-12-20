@@ -186,9 +186,13 @@ def compare_subst(base_text, new_text, substs):
 
 
 def django_positive(new):
-    """12 unversioned requirement components gone; 13 locked twins cite requirements.txt."""
+    """12 unversioned requirement components gone; 13 locked twins cite
+    requirements.txt, and the root depends on each (close-out: a lock edge
+    between two requirements had taken 3 off the root)."""
     problems = []
     comps = {c.get("purl"): c for c in new.get("components") or []}
+    root = (new.get("metadata") or {}).get("component", {}).get("bom-ref")
+    root_deps = next((d.get("dependsOn") or [] for d in new.get("dependencies") or [] if d.get("ref") == root), [])
     for n in DJANGO_NAMES:
         if f"pkg:pypi/{n}" in comps:
             problems.append(f"{n} still emitted unversioned")
@@ -199,6 +203,8 @@ def django_positive(new):
         files = next((p["value"] for p in twins[0].get("properties") or [] if p["name"] == "waybill:source-files"), "")
         if "requirements.txt" not in files:
             problems.append(f"{n}: does not cite requirements.txt ({files})")
+        if twins[0].get("bom-ref") not in root_deps:
+            problems.append(f"{n}: the root does not depend on it")
     return problems
 
 

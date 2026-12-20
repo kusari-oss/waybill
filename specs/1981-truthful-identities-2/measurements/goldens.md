@@ -20,3 +20,16 @@ phases"). `check.py` now takes these out as consequences and prints them.
 **Sequence.** #2084 was landed at `b1f118403` (merge `be28cfd`) before these
 goldens and the tests from the mutation round (`mutations.md`) were pushed.
 They follow in their own PR, whose read-only corpus run is the final one.
+
+## Regenerated again, after the direct-requirements fix
+
+The first regen's `pants-example-django` root depended on 12 components, not
+15: `django`, `pytest` and `requests` were dropped (close-out.md, research R7).
+After the fix, `regen_goldens` on `812ec5fc7` (run 50568744016) produced the
+same 88 files; only `pants-example-django`'s three differ from the first regen,
+as the local diff against main predicted. Its root depends on 15: the 12
+reconciled requirements at their locked versions, `mypy`, the resolve anchor
+and `get-pants.sh`. `check.py`: 16 changed files, 0 with unpredicted
+differences, 0 predicted but unchanged. Its example-django positive check now
+also requires the root edge to each locked twin, and reports the first regen's
+three missing edges.
