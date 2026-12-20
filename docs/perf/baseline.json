@@ -374,73 +374,73 @@
     {
       "fixture_name": "gradle-multi-project-medium",
       "mode": "default",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 33992,
-      "output_bytes": 142285,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 34624,
+      "output_bytes": 134649,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
+        100,
+        100,
+        100,
         150,
-        150,
-        150,
-        150,
-        150
+        100
       ]
     },
     {
       "fixture_name": "gradle-multi-project-medium",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 33988,
-      "output_bytes": 142285,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 2472,
+      "output_bytes": 134649,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100,
+        100
       ]
     },
     {
       "fixture_name": "gradle-multi-project-medium",
       "mode": "triple-format",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 34184,
-      "output_bytes": 662241,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 36448,
+      "output_bytes": 614769,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        501,
+        100,
+        100,
+        100
       ]
     },
     {
       "fixture_name": "gradle-multi-project-medium",
       "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 34056,
-      "output_bytes": 662241,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 2440,
+      "output_bytes": 614769,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100,
+        100
       ]
     },
     {
