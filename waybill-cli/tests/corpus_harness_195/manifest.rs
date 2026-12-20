@@ -82,6 +82,7 @@ impl Prepare {
 pub enum EcosystemId {
     Apk,
     Cargo,
+    Conan,
     Deb,
     Gem,
     Golang,
@@ -98,6 +99,7 @@ pub enum EcosystemId {
     Kotlin,
     Rpm,
     Swift,
+    Vcpkg,
     Yocto,
 }
 
@@ -106,6 +108,7 @@ impl EcosystemId {
     pub const ALL: &'static [EcosystemId] = &[
         EcosystemId::Apk,
         EcosystemId::Cargo,
+        EcosystemId::Conan,
         EcosystemId::Deb,
         EcosystemId::Gem,
         EcosystemId::Golang,
@@ -122,6 +125,7 @@ impl EcosystemId {
         EcosystemId::Kotlin,
         EcosystemId::Rpm,
         EcosystemId::Swift,
+        EcosystemId::Vcpkg,
         EcosystemId::Yocto,
     ];
 
@@ -131,6 +135,7 @@ impl EcosystemId {
         match self {
             EcosystemId::Apk => "apk",
             EcosystemId::Cargo => "cargo",
+            EcosystemId::Conan => "conan",
             EcosystemId::Deb => "deb",
             EcosystemId::Gem => "gem",
             EcosystemId::Golang => "golang",
@@ -147,6 +152,7 @@ impl EcosystemId {
             EcosystemId::Kotlin => "kotlin",
             EcosystemId::Rpm => "rpm",
             EcosystemId::Swift => "swift",
+            EcosystemId::Vcpkg => "vcpkg",
             EcosystemId::Yocto => "yocto",
         }
     }

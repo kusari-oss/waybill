@@ -620,7 +620,14 @@ fn non_pypi_entries_emit_pkg_generic_with_source_annotations() {
         std::collections::BTreeMap::new();
     for c in &pants_comps {
         let purl = c.get("purl").and_then(|p| p.as_str()).unwrap_or("");
-        if purl.starts_with("pkg:pypi/") {
+        if purl.starts_with("pkg:pypi/") && purl.contains("vcs_url=") {
+            // Spec 1981 (clarify Q1): a named package from git is pypi with
+            // its git source in `vcs_url`, keeping both annotations.
+            pypi_count += 1;
+            let src_type = get_property(c, "waybill:source-type").expect("git entry keeps waybill:source-type");
+            let src_url = get_property(c, "waybill:source-url").expect("git entry keeps waybill:source-url");
+            generic_by_source_type.insert(src_type, src_url);
+        } else if purl.starts_with("pkg:pypi/") {
             pypi_count += 1;
             // #901 — source-url is now present exactly when the artifact came
             // from somewhere other than the canonical host. That presence IS
@@ -657,11 +664,12 @@ fn non_pypi_entries_emit_pkg_generic_with_source_annotations() {
         }
     }
 
-    // #901 — was 1. The canonically-hosted wheel plus the private-index one.
-    assert_eq!(pypi_count, 2, "expected exactly 2 pkg:pypi/ entries");
-    // #901 — was 3. The `url` entry is now pypi; only a VCS checkout and a
-    // local file remain things that are genuinely not PyPI distributions.
-    assert_eq!(generic_count, 2, "expected exactly 2 pkg:generic/ entries");
+    // #901 — was 1. The canonically-hosted wheel plus the private-index one;
+    // spec 1981 — plus the git entry, now pypi with `vcs_url`.
+    assert_eq!(pypi_count, 3, "expected exactly 3 pkg:pypi/ entries");
+    // #901 — was 3. The `url` entry is now pypi; spec 1981 — so is the git
+    // one, leaving the local file as the one entry that is not PyPI.
+    assert_eq!(generic_count, 1, "expected exactly 1 pkg:generic/ entry");
     assert!(
         !generic_by_source_type.contains_key("url"),
         "the `url` source-type no longer exists — an http(s) artifact is \

@@ -123,18 +123,20 @@ fn canonical_pypi_wheel_is_unchanged() {
 /// that genuinely are not PyPI distributions — a VCS checkout and a local
 /// file — or the fix would trade one wrong identity for another.
 #[test]
-fn git_and_local_sources_stay_generic() {
+fn a_local_source_stays_generic_and_a_git_source_is_pypi_with_vcs_url() {
+    // Spec 1981 (clarify Q1): a named package from git is that project:
+    // `pkg:pypi/<name>@<version>?vcs_url=…`. A local path stays generic.
     let doc = scan();
-    for (name, expected_type, url_prefix) in [
-        ("waybill-fixture-git", "git", "git+https://example.test/"),
-        ("waybill-fixture-local", "local", "file:///"),
+    for (name, expected_type, url_prefix, purl_prefix) in [
+        ("waybill-fixture-git", "git", "git+https://example.test/", "pkg:pypi/waybill-fixture-git@"),
+        ("waybill-fixture-local", "local", "file:///", "pkg:generic/"),
     ] {
         let c = component_named(&doc, name);
         let purl = c["purl"].as_str().unwrap_or_default();
-        assert!(
-            purl.starts_with("pkg:generic/"),
-            "{name} is not a PyPI distribution and must stay generic, got {purl}"
-        );
+        assert!(purl.starts_with(purl_prefix), "{name}: expected {purl_prefix}…, got {purl}");
+        if expected_type == "git" {
+            assert!(purl.contains("vcs_url="), "{name}: the git source is the purl's vcs_url, got {purl}");
+        }
         assert_eq!(prop(c, "waybill:source-type").as_deref(), Some(expected_type));
         assert!(prop(c, "waybill:source-url")
             .unwrap_or_default()

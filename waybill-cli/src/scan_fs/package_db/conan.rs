@@ -30,6 +30,10 @@ use crate::scan_fs::walk_registry::{
 
 const CONANFILE_TXT: &str = "conanfile.txt";
 const CONANFILE_PY: &str = "conanfile.py";
+/// Spec 1981 (#2047): the lock a `conan lock create` writes beside the recipe.
+const CONAN_LOCK: &str = "conan.lock";
+/// C151 reason for a recipe declaration no lock pins (design tier).
+const UNPINNED_REASON: &str = "declared in conanfile; no conan.lock pins it";
 
 /// Milestone 664 US2 T054: marker-detect state, recording every
 /// `conanfile.txt` / `conanfile.py` the shared walker dispatched. Until
@@ -44,7 +48,7 @@ fn on_conan_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
         return;
     };
-    if name != CONANFILE_TXT && name != CONANFILE_PY {
+    if name != CONANFILE_TXT && name != CONANFILE_PY && name != CONAN_LOCK {
         return;
     }
     let Some(state) = ctx.state::<Mutex<ConanMarkerState>>(ReaderId::CONAN) else {
@@ -64,7 +68,7 @@ pub(crate) struct ConanCataloger;
 impl crate::scan_fs::catalog::Cataloger for ConanCataloger {
     fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
         use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
-        &[Ecosystem("conan"), Tier("source"), Evidence("manifest")]
+        &[Ecosystem("conan"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
@@ -87,12 +91,18 @@ impl crate::scan_fs::catalog::Cataloger for ConanCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
+        let (entries, unread) = finalize(extract_marker(registration), ctx.root);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        Ok(if unread.is_empty() {
+            output
+        } else {
+            output.with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unread)
+        })
     }
 }
 
 fn registration() -> anyhow::Result<ReaderRegistration> {
-    let patterns = globset_from_patterns(&["**/conanfile.txt", "**/conanfile.py"])?;
+    let patterns = globset_from_patterns(&["**/conanfile.txt", "**/conanfile.py", "**/conan.lock"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::CONAN,
         state: Some(Arc::new(Mutex::new(ConanMarkerState::default()))),
@@ -124,18 +134,199 @@ fn extract_marker(registration: &ReaderRegistration) -> ConanMarkerState {
 fn finalize(
     marker: ConanMarkerState,
     scan_root: &Path,
-) -> Vec<PackageDbEntry> {
+) -> (Vec<PackageDbEntry>, Vec<super::identity_records::UnnamedDeclaration>) {
     let mut paths = marker.paths;
     paths.extend(root_conanfiles(scan_root));
-    read_conanfiles(paths)
+    read_project_dirs(paths, scan_root)
 }
 
 fn root_conanfiles(scan_root: &Path) -> Vec<PathBuf> {
-    [CONANFILE_TXT, CONANFILE_PY]
+    [CONANFILE_TXT, CONANFILE_PY, CONAN_LOCK]
         .iter()
         .map(|n| scan_root.join(n))
         .filter(|p| p.is_file())
         .collect()
+}
+
+/// Spec 1981 (#2047, FR-004–FR-008): read each directory's recipes and its
+/// `conan.lock` together.
+///
+/// - A lock (format `0.5`) gives each package it names: its locked version,
+///   its recipe revision as the purl's `rrev` qualifier (plus `user` and
+///   `channel`), source tier. A recipe entry for the same name merges into
+///   it, so the component cites both files.
+/// - A recipe entry no lock pins is design tier, versionless when its version
+///   is a range (`[>=1.2 <2]`), with the range recorded; its ecosystem's
+///   transitive packages are unknown, which graph completeness then says.
+/// - A lock in another format is not read: it becomes a C341 record and one
+///   unread conan declaration, and the recipe is read alone.
+fn read_project_dirs(
+    paths: impl IntoIterator<Item = PathBuf>,
+    scan_root: &Path,
+) -> (Vec<PackageDbEntry>, Vec<super::identity_records::UnnamedDeclaration>) {
+    let unique: BTreeSet<PathBuf> = paths
+        .into_iter()
+        .map(|p| std::fs::canonicalize(&p).unwrap_or(p))
+        .collect();
+    let mut dirs: std::collections::BTreeMap<PathBuf, (Vec<PathBuf>, Option<PathBuf>)> = Default::default();
+    for path in unique {
+        let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let slot = dirs.entry(dir).or_default();
+        if path.file_name().and_then(|s| s.to_str()) == Some(CONAN_LOCK) {
+            slot.1 = Some(path);
+        } else {
+            slot.0.push(path);
+        }
+    }
+    let root = scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf());
+    let mut entries = Vec::new();
+    let mut unread = Vec::new();
+    for (_dir, (recipes, lock)) in dirs {
+        let recipe_entries = read_conanfiles(recipes);
+        let locked = match lock.as_deref().map(|l| (l, read_lock(l))) {
+            Some((_, Lock::Read(refs))) => Some((lock.clone().unwrap_or_default(), refs)),
+            Some((path, Lock::Unread(what))) => {
+                tracing::warn!(path = %path.display(), %what, "conan: lock not read; reading the recipe alone");
+                unread.push(super::identity_records::UnnamedDeclaration {
+                    file: super::go_crypto::relative(path, &root),
+                    declaration: format!("conan.lock {what}"),
+                    reason: super::identity_records::UnnamedReason::ConanLockUnsupported,
+                });
+                None
+            }
+            None => None,
+        };
+        let Some((lock_path, refs)) = locked else {
+            entries.extend(recipe_entries.into_iter().map(unpinned));
+            continue;
+        };
+        let lock_source = lock_path.to_string_lossy().to_string();
+        let mut from_lock: Vec<PackageDbEntry> =
+            refs.into_iter().filter_map(|(r, scope)| lock_entry(&r, &lock_source, scope)).collect();
+        for recipe in recipe_entries {
+            match from_lock.iter_mut().find(|e| e.name == recipe.name) {
+                Some(e) => {
+                    if !e.extra_source_paths.contains(&recipe.source_path) {
+                        e.extra_source_paths.push(recipe.source_path.clone());
+                    }
+                    // The recipe's own scope (test, optional) is the finer one.
+                    if recipe.lifecycle_scope.is_some() {
+                        e.lifecycle_scope = recipe.lifecycle_scope;
+                    }
+                }
+                None => {
+                    tracing::warn!(
+                        name = %recipe.name,
+                        lock = %lock_source,
+                        "conan: a recipe requirement is absent from conan.lock (stale lock); kept as the recipe declares it"
+                    );
+                    entries.push(unpinned(recipe));
+                }
+            }
+        }
+        entries.extend(from_lock);
+    }
+    (entries, unread)
+}
+
+/// Spec 1981: a recipe declaration no lock pins — design tier; a range is
+/// a range (FR-006), never a version or part of the purl.
+fn unpinned(mut e: PackageDbEntry) -> PackageDbEntry {
+    if e.version.starts_with('[') {
+        e.requirement_ranges = vec![std::mem::take(&mut e.version)];
+        if let Ok(purl) = Purl::from_parts("conan", &e.name, None, &[]) {
+            e.purl = purl;
+        }
+    }
+    e.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
+    e.extra_annotations.insert(
+        "waybill:unresolved-reason".to_string(),
+        serde_json::Value::String(UNPINNED_REASON.to_string()),
+    );
+    e
+}
+
+/// One `conan.lock` reference: `name/version[@user/channel][#rrev[%time]]`.
+#[derive(Debug, PartialEq, Eq)]
+struct LockRef {
+    name: String,
+    version: String,
+    user: Option<String>,
+    channel: Option<String>,
+    rrev: Option<String>,
+}
+
+fn parse_lock_ref(s: &str) -> Option<LockRef> {
+    let (head, rrev) = match s.split_once('#') {
+        Some((h, r)) => (h, r.split('%').next().filter(|r| !r.is_empty()).map(str::to_string)),
+        None => (s, None),
+    };
+    let (name_version, user_channel) = match head.split_once('@') {
+        Some((a, b)) => (a, Some(b)),
+        None => (head, None),
+    };
+    let (name, version) = name_version.split_once('/')?;
+    if name.is_empty() || version.is_empty() {
+        return None;
+    }
+    let (user, channel) = match user_channel.and_then(|uc| uc.split_once('/')) {
+        Some((u, c)) => (Some(u.to_string()), Some(c.to_string())),
+        None => (None, None),
+    };
+    Some(LockRef { name: name.to_string(), version: version.to_string(), user, channel, rrev })
+}
+
+enum Lock {
+    /// Each reference, with the scope its section gives.
+    Read(Vec<(LockRef, Option<LifecycleScope>)>),
+    /// Not read, and why (`version 0.4`, `not JSON`).
+    Unread(String),
+}
+
+/// Read a Conan 2 lock (`"version": "0.5"`). Other formats are not read
+/// (FR-004a, clarify Q5).
+fn read_lock(path: &Path) -> Lock {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) => return Lock::Unread(format!("unreadable: {e}")),
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return Lock::Unread("not JSON".to_string());
+    };
+    match v["version"].as_str() {
+        Some("0.5") => {}
+        other => return Lock::Unread(format!("version {}", other.unwrap_or("absent"))),
+    }
+    let mut refs = Vec::new();
+    for (section, scope) in [
+        ("requires", None),
+        ("build_requires", Some(LifecycleScope::Build)),
+        ("python_requires", Some(LifecycleScope::Build)),
+    ] {
+        for s in v[section].as_array().into_iter().flatten().filter_map(|x| x.as_str()) {
+            if let Some(r) = parse_lock_ref(s) {
+                refs.push((r, scope));
+            }
+        }
+    }
+    Lock::Read(refs)
+}
+
+/// A locked package: its locked version, `rrev` (and `user`/`channel`) as
+/// purl qualifiers per purl-spec's conan type, source tier.
+fn lock_entry(r: &LockRef, source_path: &str, scope: Option<LifecycleScope>) -> Option<PackageDbEntry> {
+    let mut qualifiers: Vec<(&str, &str)> = Vec::new();
+    if let Some(rrev) = &r.rrev {
+        qualifiers.push(("rrev", rrev));
+    }
+    if let (Some(u), Some(c)) = (&r.user, &r.channel) {
+        qualifiers.push(("user", u));
+        qualifiers.push(("channel", c));
+    }
+    let purl = Purl::from_parts("conan", &r.name, Some(&r.version), &qualifiers).ok()?;
+    let mut e = parse_dep_token(&format!("{}/{}", r.name, r.version), source_path, scope)?;
+    e.purl = purl;
+    Some(e)
 }
 
 /// Read each conanfile once, in path order. Paths are canonicalized so a
@@ -546,7 +737,7 @@ mod tests {
         std::fs::create_dir_all(nested.parent().unwrap()).unwrap();
         std::fs::write(&root, "requires = [\"waybill-fixture-root/1.0.0\"]\n").unwrap();
         std::fs::write(&nested, "requires = [\"waybill-fixture-nested-literal/2.0.0\"]\n").unwrap();
-        let out = finalize(s1521_marker(&[&root, &nested]), tmp.path());
+        let (out, _unread) = finalize(s1521_marker(&[&root, &nested]), tmp.path());
         assert_eq!(
             s1521_purls(&out),
             ["pkg:conan/waybill-fixture-nested-literal@2.0.0", "pkg:conan/waybill-fixture-root@1.0.0"]

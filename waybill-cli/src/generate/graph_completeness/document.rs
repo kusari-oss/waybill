@@ -65,11 +65,16 @@ impl DocumentGraph {
     }
 }
 
+// Spec 1981 added the eighth: each argument is a separate document fact or
+// scan outcome, and bundling them would only rename the list.
+#[allow(clippy::too_many_arguments)]
 pub fn for_document(
     components: &[ResolvedComponent],
     relationships: &[Relationship],
     subject: &DocumentSubject<'_>,
     unread_manifests: UnreadManifests<'_>,
+    // Spec 1981 (FR-014): declarations readers saw and could not read.
+    unread_declarations: UnreadManifests<'_>,
     scope_drop: Option<&crate::generate::project_discovery::ProjectDiscoveryDrop>,
     // Spec 1656 (#1720): a partial closure read, appended after the scope
     // drop. `None` from a caller that needs only the reachable set.
@@ -129,14 +134,17 @@ pub fn for_document(
 
     let completeness = super::apply_cataloger_failures(super::apply_closure_read(
         super::apply_scope_drop(
-            compute_graph_completeness(
-                effective_components,
-                &relationships,
-                &selection,
-                &target_ref,
-                unread_manifests,
-                subject.root_anchors,
-                attaches_graph_tops,
+            super::apply_unread_declarations(
+                compute_graph_completeness(
+                    effective_components,
+                    &relationships,
+                    &selection,
+                    &target_ref,
+                    unread_manifests,
+                    subject.root_anchors,
+                    attaches_graph_tops,
+                ),
+                unread_declarations,
             ),
             scope_drop,
         ),

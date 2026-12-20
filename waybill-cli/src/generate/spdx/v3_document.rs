@@ -674,6 +674,10 @@ pub fn build_document(
     // then opened the issue-#236 fallback below and let it attach every
     // component nothing depends on — including components the same
     // document reports as unreachable orphans.
+    // Spec 1981 (FR-014): declarations readers saw and could not read.
+    let unread_declarations = crate::scan_fs::package_db::identity_records::unread_declaration_counts(
+        scan.document_facts.get(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC),
+    );
     let m1273_unread: Vec<(&str, usize)> = scan
         .document_facts
         .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
@@ -694,6 +698,7 @@ pub fn build_document(
             repository: crate::scan_fs::repository::subject_of(scan.document_facts),
         },
         &m1273_unread,
+        &unread_declarations,
         scan.project_discovery_dropped,
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&scan.closure_read_gaps()),

@@ -10,6 +10,7 @@ diving into the [architecture docs](architecture/overview.md).
 |---|---|---|---|---|---|
 | [apk](#apk) | `/lib/apk/db/installed` | DB (direct `D:` only) | — | — / — | Implemented |
 | [cargo](#cargo) | `Cargo.lock` v1-v4 | Lockfile (full tree) | Lockfile `checksum` / legacy `[metadata]` | ✓ / ✓ | Implemented |
+| conan | `conanfile.txt` / `conanfile.py` + `conan.lock` (Conan 2, version `0.5`) | None (flat): the lock lists packages without edges | — (the recipe revision is the purl's `rrev` qualifier) | — / — | Implemented |
 | [deb](#deb) | `/var/lib/dpkg/status` + `.list` files | DB (`Depends:`) | Per-file SHA-256 (deep hash) or `.md5sums` fallback | — / Planned | Implemented |
 | [gem](#gem) | `Gemfile.lock` + `specifications/*.gemspec` | Lockfile indent-6 | — | — / ✓ | Implemented |
 | [golang](#golang) | `go.mod` / `go.sum` + module cache; `runtime/debug.BuildInfo` for binaries | Cache walker (source); **none** (binaries) | `go.sum` H1 (Merkle trie, not CDX) | ✓ / ✓ | Implemented |
@@ -26,6 +27,7 @@ diving into the [architecture docs](architecture/overview.md).
 | [kotlin](#kotlin) | `build.gradle.kts` (regex) + `gradle/libs.versions.toml` (catalog) + `settings.gradle.kts` (workspace topology) | Manifest (declarations only) | — | ✓ (via `pkg:maven/`) / ✓ | Implemented (milestone 122 US2; design-tier — gated by `--include-declared-deps`) |
 | [rpm](#rpm) | `/var/lib/rpm/rpmdb.sqlite` (pure-Rust reader) | DB (`REQUIRES`) | — (rpmdb has none) | — / — | Implemented (BDB format detected, not parsed) |
 | [swift](#swift) | `Package.resolved` (SwiftPM v1/v2/v3 schema) | Lockfile (full pin set) | — | — / — | Implemented (milestone 122 US1; `Package.swift` not parsed in v0.1) |
+| vcpkg | `vcpkg.json` (+ `vcpkg-configuration.json` overlay ports) | None (flat) | — | — / — | Implemented |
 | [yocto](#yocto) | opkg `/var/lib/opkg/status` + `build/tmp/deploy/images/*/*.manifest` + `meta-*/recipes-*/<name>/<name>_<version>.bb` | Flat (per-stanza / per-line / per-recipe) | — | — / — | Implemented |
 
 "Enrichment" columns mark whether deps.dev version info and ClearlyDefined
@@ -454,7 +456,7 @@ design-tier is enough and when it isn't.
 
 ### 2. Per-ecosystem design-tier fallback matrix
 
-This matrix covers the 17 ecosystems documented in the coverage matrix above.
+This matrix covers the ecosystems documented in the coverage matrix above.
 For every ecosystem, it answers: does waybill emit design-tier components
 when the operator's project lacks a lockfile? What triggers the fallback?
 What PURL shape results? Is the `waybill:unresolved-reason` annotation
@@ -464,11 +466,12 @@ attached?
 |---|---|---|---|---|
 | [apk](#apk) | No — always source | Installed-DB scan: version is always known. | `pkg:apk/<distro>/<name>@<version>` | N/A |
 | [cargo](#cargo) | Yes — automatic | `Cargo.toml` declares a dep with no matching `Cargo.lock` entry, OR version field is empty. | `pkg:cargo/<name>` (versionless) or `pkg:cargo/<name>@<version>` | No (not yet — universal adoption is [follow-up](#follow-up)) |
+| conan | Yes — automatic | A recipe requirement no `conan.lock` in its directory pins, or a lock in a format other than Conan 2's `0.5` (spec 1981, #2047). A pinned requirement is source tier, at the lock's version, with the recipe revision as `rrev` (and `user`/`channel`); the lock's other packages are emitted too, citing `conan.lock`. An unsupported lock is counted in C341 (`conan-lock-unsupported`) and C105 `declarations-unread`. | `pkg:conan/<name>` (versionless; a range goes in `waybill:requirement-ranges`) or `pkg:conan/<name>@<version>` | Yes |
 | [deb](#deb) | No — always source | Installed-DB scan: version is always known. | `pkg:deb/<distro>/<name>@<version>` | N/A |
 | [gem](#gem) | Yes — automatic | Gemfile declaration with no matching `Gemfile.lock` entry (design-tier), OR synthetic Ruby built-in gems (allowlist). | `pkg:gem/<name>` (versionless) | No |
 | [golang](#golang) | Rare | `go.mod` present but no `go.sum` (absent, not empty): each `go.mod` requirement, after `replace`, is a design-tier component with no hash (spec 1974). Ordinarily go.sum is authoritative. | `pkg:golang/<module>@<version>`, the version `go.mod` states | No |
 | [haskell](#haskell) | Yes — automatic | No `cabal.project.freeze` / `stack.yaml.lock` covering a `*.cabal` `build-depends:` entry; the declared constraint emits at design-tier with `waybill:requirement-range`. | `pkg:hackage/<name>` (versionless) or `pkg:hackage/<name>@<version>` | No |
-| [maven](#maven) | Yes — automatic | `pom.xml` declares a dep with no `<version>` element (typically inherited-scope declarations that would resolve via `mvn` subprocess — waybill doesn't shell to mvn), OR version contains `${…}` property syntax and the property isn't in the parsed POM chain. | `pkg:maven/<group>/<name>` (versionless) or `@<literal-${…}>` legacy | No |
+| [maven](#maven) | Yes — automatic | `pom.xml` declares a dep with no `<version>` element (typically inherited-scope declarations that would resolve via `mvn` subprocess — waybill doesn't shell to mvn), OR version contains `${…}` property syntax and the property isn't in the parsed POM chain. A `${…}` in the group or artifact is expanded through the same chain (`${project.groupId}` from `<parent>` when the POM declares none); one still unexpanded gives no component, and is counted in C341 (`maven-placeholder-unresolved`) and C105 `declarations-unread` (spec 1981, #2070). | `pkg:maven/<group>/<name>` (versionless) or `@<literal-${…}>` legacy | No |
 | [nix](#nix) | No — always source | Flake inputs and closure members are store-resolved, so a component only exists once nix has it; `sbom_tier` is set to `source` at emission. | `pkg:generic/<name>@<version>`, plus `pkg:github/` / `pkg:gitlab/` for flake inputs. Since m1275 a closure member whose `(name, version)` is an exact pair in the pinned Haskell package set (under the default attribute or, since #1282, its versioned alias `<name>_<version>`) **and** whose derivation was built by a GHC carries `pkg:hackage/<name>@<version>` instead | No |
 | [npm](#npm) | Yes — automatic | `package.json` declares a dep but no lockfile (`package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` / `bun.lock`) covers it. | `pkg:npm/<name>@<declared-range>` or versionless | No |
 | [nuget](#nuget) | Yes — automatic (post [#653](https://github.com/kusari-oss/waybill/pull/656)) | 4-step resolution ladder exhausted: no `packages.lock.json`, no CPM entry in `Directory.Packages.props`, no inline `Version=`, no matching `<PackageVersion>` in `Directory.Build.props`/`targets`. | `pkg:nuget/<name>` (versionless) | **Yes** — the only reader today emitting `waybill:unresolved-reason` |
@@ -480,6 +483,7 @@ attached?
 | [rpm](#rpm) | No — always source | Installed-DB scan: version + release always known. | `pkg:rpm/<distro>/<name>@<version>-<release>` | N/A |
 | [swift](#swift) | No — always source | `Package.resolved` is authoritative. Note: `Package.swift` NOT parsed in v0.1, so projects with only `Package.swift` (no `Package.resolved`) emit no components at all — see [swift limitations](#known-limitations-swift-v01). | `pkg:swift/<host>/<name>@<version>` | N/A |
 | [kotlin](#kotlin) | Yes — **opt-in only** | `--include-declared-deps` flag enables Kotlin DSL declaration emission at design-tier. Default: no emission. Rationale: Gradle KTS DSL cannot be fully resolved without a Gradle daemon. | `pkg:maven/<group>/<name>@<constraint>` | No |
+| vcpkg | Yes — automatic | A dependency no `overrides` entry pins: its version is not known, since vcpkg resolves it from a baseline waybill does not fetch. A `version>=` is a floor, not the version built: it goes in `waybill:requirement-ranges` as `>=<floor>`, and the component stays versionless (spec 1981, #2079). An override's version is the version. | `pkg:vcpkg/<name>` (versionless) or `pkg:vcpkg/<name>@<override>` | Yes |
 | [yocto](#yocto) | Yes — recipe scope always design-tier | `.bb` recipes have no "resolved" state — every recipe-derived component is inherently design-tier. Yocto installed-DB (opkg) is source-tier separately. | `pkg:generic/<recipe>@<pv>` | No |
 
 **Cross-reader consistency gap** (see §4): only NuGet emits the
@@ -1790,6 +1794,20 @@ JVM in the operator's process list after a scan (see clarify Q2).
 **Constitution:** Principle I preserved. JDK is a runtime prerequisite
 of the invoked wrapper, not a compile-time waybill dep — same posture
 as m173's `go` shell-out and m053's `git describe` ladder.
+
+**Static read (without `--gradle-resolve`):** every argument after a
+configuration name in a Groovy `build.gradle` is read or recorded. A
+quoted coordinate, map notation (`group: 'g', name: 'a', version: 'v'`)
+and an entry of an `ext` map literal (`implementation boot.starterWeb`,
+with `boot = [starterWeb: "g:a:$v"]` in the project's or root's `ext`)
+are read, their `$variables` resolved as spec 1978 resolves them. A
+`g:a` coordinate without a version (a platform or plugin manages it) is
+versionless, design tier.
+`project(…)`, `files(…)` and `platform(…)` name no external coordinate.
+Anything else, such as a concatenation, gives no component and is
+counted: C341 `gradle-notation-unread`, C105 `declarations-unread`,
+a `warn` naming its file and line, and one line naming
+`--gradle-resolve` (spec 1981, #2072).
 
 ---
 

@@ -1,0 +1,10 @@
+[GLOBAL]
+pants_version = "2.30.0"
+backend_packages = ["pants.backend.python"]
+
+[python]
+enable_resolves = true
+
+[python.resolves]
+alpha = "3rdparty/alpha.lock"
+beta = "3rdparty/beta.lock"

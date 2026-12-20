@@ -954,6 +954,8 @@ pub fn classify_orphans_pre_emit(
             repository: None,
         },
         &[],
+        // Spec 1981: nor do unread declarations.
+        &[],
         // Spec 1652: a scope drop changes reason codes, never the reachable
         // set, so per-component orphan status does not depend on it.
         None,

@@ -1,0 +1,6 @@
+plugins { id 'java' }
+dependencies {
+    implementation boot.starterWeb
+    testImplementation boot.starterTest, testing_deps.assertJ
+    implementation 'org.waybill.fixture:waybill-fixture-literal:5.16.0'
+}

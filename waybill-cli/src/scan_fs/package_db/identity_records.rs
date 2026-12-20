@@ -30,6 +30,15 @@ pub(crate) enum UnnamedReason {
     /// A Gradle coordinate whose group or artifact is a variable with no
     /// literal definition.
     GradleVariableUnresolved,
+    /// Spec 1981: a Gradle dependency argument that is not a quoted
+    /// coordinate, a map entry or a project/file/platform call (e.g. string
+    /// concatenation), so it was not read.
+    GradleNotationUnread,
+    /// Spec 1981: a Maven dependency whose group or artifact keeps a `${…}`
+    /// placeholder after expansion.
+    MavenPlaceholderUnresolved,
+    /// Spec 1981: a `conan.lock` in a format other than `0.5`.
+    ConanLockUnsupported,
 }
 
 impl UnnamedReason {
@@ -39,8 +48,35 @@ impl UnnamedReason {
             Self::PathOutsideScanRoot => "path-outside-scan-root",
             Self::UrlNotADistribution => "url-not-a-distribution",
             Self::GradleVariableUnresolved => "gradle-variable-unresolved",
+            Self::GradleNotationUnread => "gradle-notation-unread",
+            Self::MavenPlaceholderUnresolved => "maven-placeholder-unresolved",
+            Self::ConanLockUnsupported => "conan-lock-unsupported",
         }
     }
+
+    /// Spec 1981 (FR-014): the reader whose `declarations-unread` count this
+    /// reason adds to, or `None` for a reason that does not lower graph
+    /// completeness (pip's, research R6).
+    pub(crate) fn unread_reader(self) -> Option<&'static str> {
+        match self {
+            Self::GradleVariableUnresolved | Self::GradleNotationUnread => Some("gradle"),
+            Self::MavenPlaceholderUnresolved => Some("maven"),
+            Self::ConanLockUnsupported => Some("conan"),
+            Self::PathNotAProject | Self::PathOutsideScanRoot | Self::UrlNotADistribution => None,
+        }
+    }
+}
+
+/// Spec 1981 (FR-014): the C341 records that count as declarations not read,
+/// as `(reader, count)` for graph completeness's `declarations-unread`.
+pub(crate) fn unread_declaration_counts(records: Option<&Vec<UnnamedDeclaration>>) -> Vec<(&'static str, usize)> {
+    let mut counts: std::collections::BTreeMap<&'static str, usize> = std::collections::BTreeMap::new();
+    for r in records.into_iter().flatten() {
+        if let Some(reader) = r.reason.unread_reader() {
+            *counts.entry(reader).or_default() += 1;
+        }
+    }
+    counts.into_iter().collect()
 }
 
 /// One declaration no rule could name.

@@ -759,6 +759,10 @@ impl CycloneDxBuilder {
         // Milestone 1273 FR-005 — manifests a reader found and could not
         // read. Carried from the reader because the completeness pass cannot
         // infer why a component set is thin.
+        // Spec 1981 (FR-014): declarations readers saw and could not read.
+        let unread_declarations = crate::scan_fs::package_db::identity_records::unread_declaration_counts(
+            self.document_facts.get(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC),
+        );
         let m1273_unread: Vec<(&str, usize)> = self
             .document_facts
             .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
@@ -782,6 +786,7 @@ impl CycloneDxBuilder {
                 repository: crate::scan_fs::repository::subject_of(&self.document_facts),
             },
             &m1273_unread,
+            &unread_declarations,
             self.project_discovery_dropped.as_ref(),
             // Spec 1656 (#1720): the predicate the root claim below uses.
             Some(&crate::generate::graph_completeness::closure_read_gaps(

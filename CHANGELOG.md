@@ -9,6 +9,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A component's identity is what its input resolves, and a declaration waybill could not read is recorded, not dropped (#2070, #2079, #2047, #2072, #2069).**
+  - **Maven (#2070):** a dependency's `<groupId>` and `<artifactId>` are expanded as its version is, so `${project.groupId}` becomes the group the POM or its parent declares. One that cannot be expanded gives no component and is not looked up on deps.dev; it goes to `waybill:unnamed-declarations` (C341) as `maven-placeholder-unresolved`.
+    - **Same artifact, different group:** two artifacts that differ only in group are no longer merged into one component.
+  - **vcpkg (#2079):** a `version>=` is a floor, not the version built. The component is versionless, with `>=<floor>` in `waybill:requirement-ranges`, unless an `overrides` entry pins it.
+  - **conan (#2047):** `conan.lock` (Conan 2, version `0.5`) is read. Every package it locks is a component at its locked version, with its recipe revision as the purl's `rrev` qualifier (and `user`, `channel`), citing `conan.lock`. A recipe requirement no lock pins is versionless, and a range goes in `waybill:requirement-ranges`, never in the purl. Other lock versions are recorded as `conan-lock-unsupported`.
+  - **Gradle (#2072):** a dependency declared through an `ext` map (`implementation boot.starterWeb`), map notation, or parentheses is read. Every argument is now read: `testImplementation a, b` gave only its first. A `g:a` coordinate whose version a platform or plugin manages is versionless; it had been dropped. A declaration still not read, such as a concatenation, is recorded as `gradle-notation-unread`, logged with its file and line, and the log names `--gradle-resolve`.
+  - **Python (#2069):** a resolve's `requirements.txt` entry and its lock entry are one component, at the locked version, citing both files. A named package from git is `pkg:pypi/<name>@<version>?vcs_url=…` from every reader (Pants lockfiles and `uv.lock` had typed it `pkg:generic`).
+  - **New graph-completeness reason `declarations-unread`:** `declarations-unread: <n> <ecosystem>, …` counts the Gradle, Maven and conan declarations recorded in C341. The document is `partial`, and CycloneDX `compositions[]` claims none of those ecosystems complete. This is an addition to the closed vocabulary.
+
 - **A component's licence is what its own data says, read once and written once (#2044, #2043, #2056, #2046, #2019).**
   - **Lookups (#2044):** a deps.dev licence no longer joins the package's own. An `OR` licence the lockfile and deps.dev spell differently (`(MPL-2.0 OR Apache-2.0)`, `Apache-2.0 OR MPL-2.0`) had been kept twice, and SPDX joined the copies with `AND`, turning a choice into an obligation to meet both.
     - **The same licence:** two expressions that differ only in order or brackets are one licence, kept in the package's own spelling.

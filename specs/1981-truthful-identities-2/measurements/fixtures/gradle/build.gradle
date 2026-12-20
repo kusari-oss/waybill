@@ -1,0 +1,9 @@
+ext {
+    boot = [
+            starterWeb : "org.waybill.fixture:waybill-fixture-web:$fixtureWeb",
+            starterTest: "org.waybill.fixture:waybill-fixture-test:$fixtureWeb",
+    ]
+    testing_deps = [
+            assertJ: "org.waybill.fixture:waybill-fixture-assert:3.24.2",
+    ]
+}

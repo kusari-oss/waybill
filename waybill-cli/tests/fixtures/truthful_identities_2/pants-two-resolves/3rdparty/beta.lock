@@ -1,0 +1,11 @@
+{
+  "pex_version": "2.33.0",
+  "requirements": ["waybill-fixture-ranged>=1.0"],
+  "locked_resolves": [
+    {"locked_requirements": [
+      {"project_name": "waybill-fixture-ranged", "version": "1.3.0", "requires_dists": [],
+       "artifacts": [{"algorithm": "sha256", "hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                      "url": "https://files.pythonhosted.org/packages/xx/waybill_fixture_ranged-1.3.0-py3-none-any.whl"}]}
+    ]}
+  ]
+}

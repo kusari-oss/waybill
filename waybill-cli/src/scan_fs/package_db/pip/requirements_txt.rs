@@ -750,7 +750,7 @@ impl RequirementsTxtEntry {
             } else if self.direct_url.is_some() && named.version.is_empty() {
                 "PEP 508 direct-URL entry; no rev extractable from URL"
             } else {
-                "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+                "no version specifier in requirements.txt, and no lockfile in the scan pins it"
             };
             extra_annotations.insert(
                 "waybill:unresolved-reason".to_string(),
@@ -1410,7 +1410,7 @@ urllib3>=2 \\
             .expect("C151 annotation present on design-tier pip component");
         assert_eq!(
             reason.as_str().unwrap(),
-            "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback",
+            "no version specifier in requirements.txt, and no lockfile in the scan pins it",
         );
     }
 

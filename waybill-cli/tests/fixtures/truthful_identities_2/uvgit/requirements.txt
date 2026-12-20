@@ -1,0 +1,2 @@
+waybill-fixture-ranged>=1.0
+waybill-fixture-gitpkg @ git+https://github.com/example/waybill-fixture-gitpkg.git@master

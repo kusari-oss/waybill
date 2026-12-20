@@ -337,11 +337,33 @@ pub(crate) fn parse_uv_lock_bytes(
 /// dynamic (milestone 068, spec Q1).
 const DYNAMIC_VERSION_PLACEHOLDER: &str = "0.0.0-unknown";
 
-/// A lock entry's PURL: `pkg:generic` for a git, path or URL source,
-/// `pkg:pypi` otherwise (milestone 674).
-fn entry_purl_str(name: &str, version: &str, source_tbl: Option<&toml::value::Table>) -> String {
+/// Spec 1981: a uv git source as a purl `vcs_url`: `git+<url>@<rev>`, the
+/// URL without its `?branch=`/`?rev=` query or `#<sha>` fragment, and the
+/// rev from `rev = …`, else the fragment. Credentials are removed.
+fn git_vcs_url(url: &str, rev: &str, source_path: &str) -> String {
+    let (base, fragment) = url.split_once('#').unwrap_or((url, ""));
+    let base = base.split('?').next().unwrap_or(base);
+    let base = waybill::identifiers::sanitize::sanitize_declared_url(base, source_path).into_owned();
+    let rev = if rev.is_empty() { fragment } else { rev };
+    let base = if base.starts_with("git+") { base } else { format!("git+{base}") };
+    if rev.is_empty() { base } else { format!("{base}@{rev}") }
+}
+
+/// A lock entry's PURL: `pkg:generic` for a path or URL source, `pkg:pypi`
+/// otherwise (milestone 674). Spec 1981 (clarify Q1): a git source is
+/// `pkg:pypi/<name>@<version>?vcs_url=git+<url>@<rev>`, the identity every
+/// Python reader gives a named package from git.
+fn entry_purl_str(name: &str, version: &str, source_tbl: Option<&toml::value::Table>, source_path: &str) -> String {
     match UvSourceShape::from_table(source_tbl) {
-        UvSourceShape::Git { .. } | UvSourceShape::Path { .. } | UvSourceShape::Url { .. } => format!(
+        UvSourceShape::Git { url, rev } => Purl::from_parts(
+            "pypi",
+            &normalize_pypi_name_for_purl(name),
+            Some(version),
+            &[("vcs_url", &git_vcs_url(url, rev, source_path))],
+        )
+        .map(|p| p.as_str().to_string())
+        .unwrap_or_else(|_| format!("pkg:generic/{}@{}", encode_purl_segment(name), encode_purl_segment(version))),
+        UvSourceShape::Path { .. } | UvSourceShape::Url { .. } => format!(
             "pkg:generic/{}@{}",
             encode_purl_segment(name),
             encode_purl_segment(version),
@@ -583,7 +605,7 @@ pub(crate) fn parse_uv_lock_with_flags(
             (!name.is_empty() && !version.is_empty()).then(|| {
                 (
                     (normalize_pypi_name_for_purl(name), version.to_string()),
-                    entry_purl_str(name, version, t.get("source").and_then(|v| v.as_table())),
+                    entry_purl_str(name, version, t.get("source").and_then(|v| v.as_table()), source_path),
                 )
             })
         })
@@ -731,7 +753,7 @@ pub(crate) fn parse_uv_lock_with_flags(
         // The pyproject reader's identity for a dynamic version (milestone
         // 068), so the two entries for one project merge.
         let version = if project_without_version { DYNAMIC_VERSION_PLACEHOLDER } else { version };
-        let purl_str = entry_purl_str(name, version, source_tbl);
+        let purl_str = entry_purl_str(name, version, source_tbl, source_path);
         let Ok(purl) = Purl::new(&purl_str) else {
             tracing::warn!(
                 package = %name,

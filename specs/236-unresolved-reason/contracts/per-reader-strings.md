@@ -10,10 +10,12 @@ Locked reason strings per reader. Byte-stable within a waybill build. Display-on
 |---|---|
 | **cargo** | `no matching entry in Cargo.lock` |
 | **gem** | `no matching entry in Gemfile.lock` |
+| **conan** (spec 1981) | `declared in conanfile; no conan.lock pins it` |
 | **maven** | `no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback` |
+| **vcpkg** (spec 1981) | `a version>= floor only; no override pins a version` |
 | **npm/mod** | `no matching entry in package-lock.json / pnpm-lock.yaml / yarn.lock / bun.lock` |
 | **npm/walk** | `workspace member; no lockfile-resolved version` |
-| **pip** | `no version specifier in requirements.txt; no uv.lock / poetry.lock fallback` |
+| **pip** | `no version specifier in requirements.txt, and no lockfile in the scan pins it` |
 
 ## US2 — JVM + tool ecosystems (P2)
 
@@ -79,7 +81,7 @@ Reason strings reserved for milestone 670 (`670-pip-under-detection-fix`). Docum
 
 Notes:
 
-- The existing pip row above (`no version specifier in requirements.txt; no uv.lock / poetry.lock fallback`) remains authoritative for the unpinned-requirements-line case. The m670 additions cover distinct wire paths: manifest-declared, setup.py-declared, and PEP 508 direct-URL respectively.
+- The existing pip row above (`no version specifier in requirements.txt, and no lockfile in the scan pins it`) remains authoritative for the unpinned-requirements-line case. The m670 additions cover distinct wire paths: manifest-declared, setup.py-declared, and PEP 508 direct-URL respectively.
 - The m236 spec-Q2 lock at `unresolved_reason_universal.rs::m236_scope_matches_q2_clarification` (asserts `entries.len() == 17`) remains at 17 for the m236 milestone shipment. m670's source-side landings will introduce a separate assertion (or bump the count with a matching Q2 amendment) when PR-1/PR-2/PR-3 wire the strings in.
 
 ## Constraints
