@@ -1,0 +1,10 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-parent</artifactId><version>1.0.0</version><packaging>pom</packaging>
+  <modules><module>waybill-fixture-child</module></modules>
+  <profiles><profile><id>default-on</id>
+    <activation><activeByDefault>true</activeByDefault></activation>
+    <dependencyManagement><dependencies>
+      <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-ext</artifactId><version>5.0.0</version></dependency>
+    </dependencies></dependencyManagement>
+  </profile></profiles>
+</project>

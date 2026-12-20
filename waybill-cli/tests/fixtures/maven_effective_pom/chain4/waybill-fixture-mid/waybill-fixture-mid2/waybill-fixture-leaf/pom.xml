@@ -1,0 +1,5 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-mid2</artifactId><version>7.6.0-SNAPSHOT</version></parent>
+  <artifactId>waybill-fixture-leaf</artifactId>
+  <dependencies><dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-core</artifactId></dependency></dependencies>
+</project>
