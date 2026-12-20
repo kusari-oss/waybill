@@ -1,0 +1,6 @@
+plugins { id 'java' }
+dependencies {
+    implementation 'org.waybill.fixture:waybill-fixture-impl:1.0.0'
+    testImplementation 'org.waybill.fixture:waybill-fixture-testdep:2.0.0'
+    compileOnly 'org.waybill.fixture:waybill-fixture-compileonly:3.0.0'
+}

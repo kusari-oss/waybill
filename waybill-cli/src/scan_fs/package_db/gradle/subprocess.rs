@@ -667,11 +667,11 @@ pub fn resolve_via_subprocess(
             } else {
                 EdgeScope::Runtime
             };
-            let source_path = if sub.is_empty() {
-                project_dir.to_string_lossy().to_string()
-            } else {
-                format!("{}{}", project_dir.display(), sub)
-            };
+            // Spec 1983 (#1843): the subproject's build file, inside the tree.
+            // It was the project directory (absolute in documents when it is
+            // the scan root), or `<dir>:sub`, which names no file.
+            let sub_dir = project_dir.join(sub.trim_start_matches(':').replace(':', "/"));
+            let source_path = super::declaring_build_file(&sub_dir).to_string_lossy().to_string();
             let (mut sub_components, mut sub_edges) =
                 assemble_graph(parsed, &source_path, scope);
             all_components.append(&mut sub_components);

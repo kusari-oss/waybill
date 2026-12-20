@@ -4559,21 +4559,14 @@ fn resolve_pom_property_value(
 }
 
 /// Spec 1982 (#2095): `into` takes the merge of both declarations' scopes, by
-/// the deduplicator's rule except for one Maven difference. `<optional>`
-/// restricts transitivity, not scope: the declaring module needs the
-/// dependency at run time, so optional ranks just below runtime, above build,
-/// development and test (pip's optional, a CI or docs file, ranks below them).
-/// C122 says why a component is optional: it follows the declaration that
-/// made the merge optional, and goes when the merge is not.
+/// the deduplicator's rule for a Maven coordinate (spec 1983 moved the Maven
+/// rank there, `merge_scope_for`, so it lives once): optional ranks just
+/// below runtime. C122 says why a component is optional: it follows the
+/// declaration that made the merge optional, and goes when the merge is not.
 fn merge_declared_scope(into: &mut PackageDbEntry, from: &PackageDbEntry) {
-    use waybill_common::resolution::LifecycleScope::{Build, Development, Optional, Test};
+    use waybill_common::resolution::LifecycleScope::Optional;
     const DERIVATION: &str = "waybill:optional-derivation";
-    let merged = match (into.lifecycle_scope, from.lifecycle_scope) {
-        (Some(Optional), Some(Build | Development | Test)) | (Some(Build | Development | Test), Some(Optional)) => {
-            Some(Optional)
-        }
-        (a, b) => crate::resolve::deduplicator::merge_lifecycle_scope(a, b),
-    };
+    let merged = crate::resolve::deduplicator::merge_scope_for("maven", into.lifecycle_scope, from.lifecycle_scope);
     if merged == Some(Optional) && into.lifecycle_scope != Some(Optional) {
         if let Some(d) = from.extra_annotations.get(DERIVATION) {
             into.extra_annotations.insert(DERIVATION.to_string(), d.clone());

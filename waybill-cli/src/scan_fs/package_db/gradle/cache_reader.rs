@@ -437,7 +437,8 @@ pub fn resolve_via_cache(
         return Err(GradleCacheError::NoSeedsHit);
     }
 
-    let source_path = project_dir.to_string_lossy().to_string();
+    // Spec 1983 (#1843): the build file, inside the tree.
+    let source_path = super::declaring_build_file(project_dir).to_string_lossy().to_string();
 
     // C149 per-project cache-freshness signal: is the newest cache
     // entry across the resolved coords older or newer than the

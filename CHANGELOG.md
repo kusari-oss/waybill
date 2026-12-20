@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Gradle: a declaration is a dependency of the project that declares it, scoped by its configuration and cited by a path inside the tree (#2089, #1843, #2092).**
+  - **Projects (#2089):** each Gradle project and subproject with a `build.gradle` is a component, `pkg:maven/<group>/<name>@<version>` when its build files give a group and version, otherwise `pkg:generic/<name>`. Its declarations, each `project(':x')` it declares, and the subprojects `settings.gradle` includes below it are its dependencies. A declaration had hung off nothing, so under another build system's subject it was an orphan. A project component is never the document's subject; under another build system's subject it is an orphan with `foreign-build-system`.
+  - **Paths (#1843):** a declaration cites the build file that declares it, and its occurrence is that file, hashed, in the static, cache and `--gradle-resolve` tiers alike. A root project's declarations had cited the scan root's absolute path.
+  - **`compileOnly`** is optional, with `waybill:optional-derivation` (C122) `gradle-compile-only`, in `build.gradle` and `build.gradle.kts`, as the lockfile reader already classified a compile-only entry. It had been runtime.
+  - **Kotlin DSL (#2092):** with `--include-declared-deps`, a declaration the reader cannot read, such as a concatenation or `kotlin("stdlib")`, is recorded in `waybill:unnamed-declarations` (C341) as `gradle-notation-unread`, counted in `declarations-unread`, and the log names `--gradle-resolve`, as for `build.gradle`. It had been dropped with no record. Neither reader records `testFixtures(project(…))`, which names no external coordinate (the Groovy reader had).
+
+- **A merged component's annotations agree with what was merged (#2064, #2098).**
+  - **`waybill:unresolved-reason` (C151)** goes when the merge is no longer at the tier of the record that carried it: a `build.gradle` declaration pinned by a `gradle.lockfile` is source tier, and no longer says it is unresolved.
+  - **`waybill:optional-derivation` (C122)** goes when the merged scope is not optional: a coordinate a `pom.xml` declares `<optional>` and a `build.gradle` declares plainly is runtime, and no longer says why it is optional.
+  - **For a Maven coordinate, optional outranks build, development and test** when two records merge, as the Maven reader ranks its own declarations since spec 1982. Other ecosystems are unchanged.
+
 - **Maven: a dependency's version and scope are what the effective POM gives it, and only the project's own `<dependencies>` are its dependencies (#2087, #2095, #2088).**
   - **Versions managed further up (#2087):** a module that inherits its `<groupId>` is found as a parent, so a version managed two or more parents up reaches the dependency. It had come out as a second, `@unknown` component beside the module's own. Where the chain stops at a parent outside the tree and the local repository, the unresolved reason names that parent.
   - **Scope (#2095):** a dependency without `<scope>` takes the scope `<dependencyManagement>` gives it, from any parent or imported BOM, as Maven does. A coordinate several modules declare takes the merged scope (runtime wins), not the first declaration's, so the order files are read in no longer decides it.

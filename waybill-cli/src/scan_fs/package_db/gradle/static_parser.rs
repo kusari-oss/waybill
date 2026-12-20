@@ -76,7 +76,8 @@ pub(super) fn extract_direct_coords(project_dir: &Path) -> Vec<DirectCoord> {
 ///
 /// | Configuration | Scope |
 /// |---|---|
-/// | `implementation`, `api`, `runtimeOnly`, `compileOnly` | `Runtime` |
+/// | `implementation`, `api`, `runtimeOnly` | `Runtime` |
+/// | `compileOnly` | `Optional`, C122 `gradle-compile-only` (spec 1983: not on the runtime classpath, as the lockfile reader classifies it) |
 /// | `testImplementation`, `testRuntimeOnly`, `testCompileOnly` | `Test` |
 /// | `annotationProcessor`, `kapt`, `ksp` | `Buildscript` |
 ///
@@ -125,7 +126,7 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
         for arg in declaration_args(&cap["rest"]) {
             let coord_str = if let Some(s) = quoted(&arg) {
                 s.to_string()
-            } else if NOT_EXTERNAL.iter().any(|c| arg.starts_with(c)) {
+            } else if names_no_external(&arg) {
                 continue;
             } else if let Some(s) = map_notation(&arg).or_else(|| scope.map_entry(&arg).map(str::to_string)) {
                 s
@@ -187,9 +188,23 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
 
 /// Spec 1981: arguments that name no external coordinate. A project or
 /// file dependency, and a BOM import (read separately, C150), are not
-/// declarations this reader turns into Maven components.
-const NOT_EXTERNAL: &[&str] =
+/// declarations this reader turns into Maven components. Spec 1983: the
+/// Kotlin DSL reader ignores the same calls (`kotlin_dsl::build_script`).
+pub(crate) const NOT_EXTERNAL: &[&str] =
     &["project(", "files(", "fileTree(", "platform(", "enforcedPlatform(", "gradleApi(", "localGroovy(", "gradleTestKit("];
+
+/// Spec 1983: whether a dependency argument names no external coordinate:
+/// one of [`NOT_EXTERNAL`], also inside `testFixtures(…)`. A project's test
+/// fixtures, `testFixtures(project(':core'))`, were recorded as unread
+/// (bitwarden: 12 of 12 Kotlin DSL records); `testFixtures('g:a:v')` names
+/// an external module, and is still recorded.
+pub(crate) fn names_no_external(arg: &str) -> bool {
+    let mut a = arg.trim();
+    while let Some(inner) = a.strip_prefix("testFixtures(").and_then(|r| r.strip_suffix(')')) {
+        a = inner.trim();
+    }
+    NOT_EXTERNAL.iter().any(|c| a.starts_with(c))
+}
 
 /// Spec 1981 (#2072): one dependency declaration — a configuration name at
 /// the start of a line (or after `{`/`;`) and the rest of that line.
@@ -303,6 +318,8 @@ fn map_notation(arg: &str) -> Option<String> {
 /// test-like).
 fn config_to_scope(config: &str) -> EdgeScope {
     match config {
+        // Spec 1983 (R4): compiled against, not on the runtime classpath.
+        "compileOnly" => EdgeScope::Optional,
         "testImplementation" | "testRuntimeOnly" | "testCompileOnly" => EdgeScope::Test,
         "annotationProcessor" | "kapt" | "ksp" => EdgeScope::Buildscript,
         _ => EdgeScope::Runtime,
@@ -377,6 +394,16 @@ fn kotlin_string_coord_re() -> &'static Regex {
 /// `settings.gradle(.kts)` present or `include(...)` has no
 /// recognized args.
 pub(super) fn enumerate_subprojects_static(project_dir: &Path) -> Vec<PathBuf> {
+    included_project_paths(project_dir)
+        .into_iter()
+        .map(|n| project_dir.join(n.replace(':', "/")))
+        .filter(|p| p.is_dir())
+        .collect()
+}
+
+/// Spec 1983 (#2089): the project paths `settings.gradle(.kts)` in
+/// `project_dir` includes, `a` and `a:b`, without a leading `:`.
+pub(super) fn included_project_paths(project_dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for name in ["settings.gradle", "settings.gradle.kts"] {
         let path = project_dir.join(name);
@@ -402,10 +429,204 @@ pub(super) fn enumerate_subprojects_static(project_dir: &Path) -> Vec<PathBuf> {
         }
     }
     names
-        .into_iter()
-        .map(|n| project_dir.join(n.replace(':', "/")))
-        .filter(|p| p.is_dir())
+}
+
+/// Spec 1983 (A1): what a project's build gives it for its package URL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ProjectCoords {
+    pub(super) name: String,
+    pub(super) group: Option<String>,
+    pub(super) version: Option<String>,
+}
+
+fn root_project_name_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"rootProject\.name\s*=\s*(?:"(?P<dq>[^"]+)"|'(?P<sq>[^']+)')"#).expect("valid regex")
+    })
+}
+
+fn group_version_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?m)(?:^|[\s;{])(?:project\.)?(?P<key>group|version)\s*=\s*(?:"(?P<dq>[^"]*)"|'(?P<sq>[^']*)')"#)
+            .expect("valid regex")
+    })
+}
+
+fn block_open_re(block: &str) -> Regex {
+    Regex::new(&format!(r"(?:^|[^\w.]){block}\s*\{{")).expect("valid regex")
+}
+
+/// The bodies of every `block { … }` in `content`.
+fn block_bodies<'a>(content: &'a str, block: &str) -> Vec<&'a str> {
+    block_open_re(block)
+        .find_iter(content)
+        .map(|m| super::variables::balanced_body(&content[m.end()..]))
         .collect()
+}
+
+/// `content` without the bodies of its `allprojects` and `subprojects`
+/// blocks: what the file sets on its own project.
+fn outside_project_blocks(content: &str) -> String {
+    let mut out = content.to_string();
+    for block in ["allprojects", "subprojects"] {
+        for body in block_bodies(content, block) {
+            out = out.replacen(body, "", 1);
+        }
+    }
+    out
+}
+
+/// The last `group` or `version` assignment in `text`, a single-quoted value
+/// as written and a double-quoted one expanded through `scope`. `None` when
+/// absent, unexpandable, empty or Gradle's `unspecified`.
+fn assigned(text: &str, key: &str, scope: &super::variables::Scope) -> Option<String> {
+    let c = group_version_re().captures_iter(text).filter(|c| &c["key"] == key).last()?;
+    let value = match (c.name("dq"), c.name("sq")) {
+        (Some(dq), _) => scope.expand(dq.as_str()).ok()?,
+        (_, Some(sq)) => sq.as_str().to_string(),
+        _ => return None,
+    };
+    Some(value).filter(|v| !v.is_empty() && v != "unspecified")
+}
+
+fn same_dir(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    }
+}
+
+/// Spec 1983 (A1): a project's name, group and version, as its build gives
+/// them, nearest first: the project's own `build.gradle` (outside
+/// `allprojects`/`subprojects` blocks), the root's `allprojects` block (and
+/// `subprojects`, for a subproject), then the project's and the root's
+/// `gradle.properties`. The root's name is `rootProject.name`, else its
+/// directory's; a subproject's is its directory's.
+pub(super) fn project_coords(project_dir: &Path, scan_root: &Path) -> ProjectCoords {
+    let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
+    let root = super::variables::root_project(project_dir, scan_root).unwrap_or_else(|| project_dir.to_path_buf());
+    let is_root = same_dir(&root, project_dir);
+    let dir_name = project_dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = if is_root {
+        ["settings.gradle", "settings.gradle.kts"]
+            .iter()
+            .find_map(|s| {
+                let content = read(&project_dir.join(s));
+                root_project_name_re()
+                    .captures(&content)
+                    .and_then(|c| c.name("dq").or_else(|| c.name("sq")).map(|m| m.as_str().to_string()))
+            })
+            .unwrap_or(dir_name)
+    } else {
+        dir_name
+    };
+    let build = project_dir.join("build.gradle");
+    let scope = super::variables::Scope::for_build_file(&build, scan_root);
+    let own = outside_project_blocks(&read(&build));
+    let root_build = read(&root.join("build.gradle"));
+    let mut blocks = block_bodies(&root_build, "allprojects");
+    if !is_root {
+        blocks.extend(block_bodies(&root_build, "subprojects"));
+    }
+    let properties: Vec<std::collections::HashMap<String, String>> =
+        [project_dir.join("gradle.properties"), root.join("gradle.properties")]
+            .iter()
+            .map(|p| super::variables::properties(&read(p)))
+            .collect();
+    let find = |key: &str| {
+        assigned(&own, key, &scope)
+            .or_else(|| blocks.iter().rev().find_map(|b| assigned(b, key, &scope)))
+            .or_else(|| properties.iter().find_map(|p| p.get(key).cloned()))
+            .filter(|v| !v.is_empty() && v != "unspecified")
+    };
+    ProjectCoords { name, group: find("group"), version: find("version") }
+}
+
+fn project_reference_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?m)^\s*[A-Za-z]\w*\s*\(?\s*project\s*\(\s*(?:path\s*:\s*)?(?:"(?P<dq>[^"]+)"|'(?P<sq>[^']+)')\s*\)"#)
+            .expect("valid regex")
+    })
+}
+
+/// Spec 1983 (FR-002): the project paths a `build.gradle` declares a
+/// dependency on, `implementation project(':core')`, without the leading `:`.
+pub(super) fn project_references(project_dir: &Path) -> Vec<String> {
+    let content = std::fs::read_to_string(project_dir.join("build.gradle")).unwrap_or_default();
+    project_reference_re()
+        .captures_iter(&content)
+        .filter_map(|c| c.name("dq").or_else(|| c.name("sq")).map(|m| m.as_str().trim_start_matches(':').to_string()))
+        .filter(|p| !p.is_empty())
+        .collect()
+}
+
+/// Spec 1983 (#2089, A1): the component that stands for a Gradle project:
+/// `pkg:maven/<group>/<name>@<version>` when both resolve, else a versionless
+/// `pkg:generic/<name>`. It cites its directory (through the `path+file://`
+/// marker, `.` for the root in documents) and its build file, which is what
+/// names its build system to the orphan classifier. `depends` names its
+/// declarations and the projects it depends on by package URL, which
+/// resolves exactly whatever the two components' types (spec 1530).
+///
+/// It carries no `waybill:component-role`, so it is no candidate for the
+/// document's subject (spec 1983, decided at implement time). As `main-module`
+/// the root project became the subject and lost what the placeholder subject
+/// reached: on solr, whose `build.gradle` files declare through the version
+/// catalog, 1,195 of 1,241 components (`measurements/subject.md`).
+pub(super) fn project_component(
+    project_dir: &Path,
+    coords: &ProjectCoords,
+    depends: Vec<String>,
+) -> Option<PackageDbEntry> {
+    let (purl, version) = match (&coords.group, &coords.version) {
+        (Some(g), Some(v)) => (
+            Purl::new(&format!(
+                "pkg:maven/{}/{}@{}",
+                encode_purl_segment(g),
+                encode_purl_segment(&coords.name),
+                encode_purl_segment(v)
+            ))
+            .ok()?,
+            v.clone(),
+        ),
+        _ => (Purl::new(&format!("pkg:generic/{}", encode_purl_segment(&coords.name))).ok()?, String::new()),
+    };
+    Some(PackageDbEntry {
+        extra_source_paths: vec![project_dir.join("build.gradle").to_string_lossy().into_owned()],
+        depends_ecosystem: None,
+        build_inclusion: None,
+        purl,
+        name: coords.name.clone(),
+        version,
+        arch: None,
+        source_path: format!("path+file://{}", project_dir.display()),
+        depends,
+        maintainer: None,
+        licenses: Vec::new(),
+        lifecycle_scope: None,
+        requirement_ranges: Vec::new(),
+        source_type: None,
+        buildinfo_status: None,
+        evidence_kind: None,
+        binary_class: None,
+        binary_stripped: None,
+        linkage_kind: None,
+        detected_go: None,
+        confidence: None,
+        binary_packed: None,
+        raw_version: None,
+        parent_purl: None,
+        npm_role: None,
+        co_owned_by: None,
+        hashes: Vec::new(),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
+        shade_relocation: None,
+        extra_annotations: Default::default(),
+        binary_role: None,
+    })
 }
 
 // Matches `include(...)` or `include ...` — captures the arg tuple/list.
@@ -455,7 +676,8 @@ pub(super) fn resolve_via_static_parse_in(
 
     let extracted = extract_in(project_dir, scan_root);
     let pairs = extracted.coords;
-    let source_path = project_dir.to_string_lossy().to_string();
+    // Spec 1983 (#1843): the build file that declares it.
+    let source_path = super::declaring_build_file(project_dir).to_string_lossy().to_string();
     // C150: sorted, comma-joined `g:a:v` list of BOM imports for this
     // project. Empty (→ None) when no platform imports.
     let platform_imports = extract_platform_imports(project_dir);
@@ -568,6 +790,14 @@ fn build_entry_with(
             let mut m: std::collections::BTreeMap<String, serde_json::Value> =
                 Default::default();
             m.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(reason));
+            // Spec 1983 (R4): why it is optional, as `gradle/lockfile.rs`
+            // says for a compile-only lock entry.
+            if scope == EdgeScope::Optional {
+                m.insert(
+                    "waybill:optional-derivation".to_string(),
+                    serde_json::Value::String("gradle-compile-only".to_string()),
+                );
+            }
             m
         },
         binary_role: None,
@@ -580,6 +810,59 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tempfile::TempDir;
+
+    /// Spec 1983: a project's test fixtures name no external coordinate, in
+    /// either reader; an external module's test fixtures do.
+    #[test]
+    fn spec1983_test_fixtures_of_a_project_name_no_external() {
+        assert!(names_no_external("testFixtures(project(':core'))"));
+        assert!(names_no_external("project(':core')"));
+        assert!(!names_no_external("testFixtures('org.x:y:1.0')"));
+        assert!(!names_no_external("kotlin(\"stdlib\")"));
+    }
+
+    /// Spec 1983 (A1): a project's group and version, from its own build
+    /// file, the root's `allprojects`/`subprojects` blocks, or
+    /// `gradle.properties`, nearest first; and its name.
+    #[test]
+    fn spec1983_project_coords_from_each_place() {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path();
+        let w = |rel: &str, s: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, s).unwrap();
+        };
+        w("settings.gradle", "rootProject.name = 'waybill-fixture-root'\ninclude 'svc', 'bare'\n");
+        w("build.gradle", "allprojects {\n    group = 'org.waybill.fixture'\n}\nsubprojects {\n    version = '3.0.0'\n}\n");
+        w("gradle.properties", "version=1.0.0\n");
+        w("svc/build.gradle", "version = '2.0.0'\n");
+        w("bare/build.gradle", "plugins { id 'java' }\n");
+        let c = |rel: &str| project_coords(&root.join(rel), root);
+        let some = |s: &str| Some(s.to_string());
+        assert_eq!(c("."), ProjectCoords { name: "waybill-fixture-root".into(), group: some("org.waybill.fixture"), version: some("1.0.0") });
+        assert_eq!(c("svc"), ProjectCoords { name: "svc".into(), group: some("org.waybill.fixture"), version: some("2.0.0") }, "its own assignment wins");
+        assert_eq!(c("bare"), ProjectCoords { name: "bare".into(), group: some("org.waybill.fixture"), version: some("3.0.0") }, "the root's subprojects block");
+
+        let lone = TempDir::new().unwrap();
+        std::fs::write(lone.path().join("build.gradle"), "version = 'unspecified'\n").unwrap();
+        let coords = project_coords(lone.path(), lone.path());
+        assert_eq!((coords.group, coords.version), (None, None), "nothing given, and `unspecified` is nothing");
+    }
+
+    /// Spec 1983 (A1): with a group and version, a `pkg:maven` project; with
+    /// neither, a versionless `pkg:generic` one.
+    #[test]
+    fn spec1983_project_component_identity() {
+        let dir = TempDir::new().unwrap();
+        let some = |s: &str| Some(s.to_string());
+        let maven = project_component(dir.path(), &ProjectCoords { name: "app".into(), group: some("org.x"), version: some("1.0") }, vec![]).unwrap();
+        assert_eq!(maven.purl.as_str(), "pkg:maven/org.x/app@1.0");
+        let generic = project_component(dir.path(), &ProjectCoords { name: "app".into(), group: None, version: some("1.0") }, vec![]).unwrap();
+        assert_eq!(generic.purl.as_str(), "pkg:generic/app");
+        assert_eq!(generic.extra_annotations.get("waybill:component-role"), None, "no subject candidate");
+        assert!(generic.source_path.starts_with("path+file://"));
+    }
 
     /// Spec 1968 (#2007): a Maven component is named by its artifact, as the
     /// package URL and the pom reader name it.
@@ -665,11 +948,15 @@ dependencies {
     implementation 'com.example:runtime-dep:1.0.0'
     testImplementation 'com.example:test-dep:2.0.0'
     annotationProcessor 'com.example:proc-dep:3.0.0'
+    compileOnly 'com.example:compile-dep:4.0.0'
 }
 "#,
         );
         let pairs = extract_direct_coords_with_scope(td.path());
-        assert_eq!(pairs.len(), 3);
+        assert_eq!(pairs.len(), 4);
+        // Spec 1983 (R4): compile-only is optional.
+        let compile = pairs.iter().find(|(c, _)| c.artifact == "compile-dep").expect("compile-only dep");
+        assert_eq!(compile.1, EdgeScope::Optional);
         let runtime = pairs
             .iter()
             .find(|(c, _)| c.artifact == "runtime-dep")

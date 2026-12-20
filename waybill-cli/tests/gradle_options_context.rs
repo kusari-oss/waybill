@@ -115,12 +115,12 @@ fn scan(flags: &[&str], vars: &[(&str, &str)]) -> Outcome {
         meta.remove("tools");
     }
     let argv = mask_project_cache_dir(&std::fs::read_to_string(dir.path().join("argv.log")).unwrap_or_default());
-    // The gradle static tier records the project directory as an absolute
-    // host path (found while writing this test; #1843). The
-    // scan directory is random per run, so it is replaced before comparing.
+    // Spec 1983 (#1843): the static tier cites the build file inside the
+    // tree, so the document names no part of the random scan directory.
     let real = std::fs::canonicalize(dir.path()).unwrap();
     let real = real.to_str().unwrap().trim_start_matches('/').to_string();
-    let document = (serde_json::to_string_pretty(&v).unwrap() + "\n").replace(&real, "<scan-dir>");
+    let document = serde_json::to_string_pretty(&v).unwrap() + "\n";
+    assert!(!document.contains(&real), "the scan directory is in the document");
     assert!(!document.contains("/T/") && !document.contains("tmp"), "a host path is left in the document");
     Outcome { document, argv }
 }

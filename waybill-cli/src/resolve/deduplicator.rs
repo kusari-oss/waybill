@@ -195,6 +195,68 @@ pub(crate) fn merge_lifecycle_scope(
     }
 }
 
+/// Spec 1983 (A8, #2098): [`merge_lifecycle_scope`] for a component of
+/// `ecosystem`, with one Maven difference. `<optional>` restricts
+/// transitivity, not scope: the declaring module needs the dependency at run
+/// time, so for a Maven coordinate optional ranks just below runtime, above
+/// build, development and test. Elsewhere optional ranks below them (pip's
+/// optional is a CI or docs requirements file, spec 1613). The Maven reader
+/// merges its own declarations with this too, so the rank lives once.
+pub(crate) fn merge_scope_for(
+    ecosystem: &str,
+    a: Option<waybill_common::resolution::LifecycleScope>,
+    b: Option<waybill_common::resolution::LifecycleScope>,
+) -> Option<waybill_common::resolution::LifecycleScope> {
+    use waybill_common::resolution::LifecycleScope::{Build, Development, Optional, Test};
+    match (a, b) {
+        (Some(Optional), Some(Build | Development | Test)) | (Some(Build | Development | Test), Some(Optional))
+            if ecosystem == "maven" =>
+        {
+            Some(Optional)
+        }
+        _ => merge_lifecycle_scope(a, b),
+    }
+}
+
+const UNRESOLVED_REASON: &str = "waybill:unresolved-reason";
+const OPTIONAL_DERIVATION: &str = "waybill:optional-derivation";
+
+/// Spec 1983 (#2064, #2098): the tiers of the records carrying C151
+/// (`waybill:unresolved-reason`) and the scopes of those carrying C122
+/// (`waybill:optional-derivation`), taken before a merge.
+#[derive(Default)]
+struct CarriedBy {
+    c151_tiers: Vec<Option<waybill_common::types::vocab::SbomTier>>,
+    c122_scopes: Vec<Option<waybill_common::resolution::LifecycleScope>>,
+}
+
+impl CarriedBy {
+    fn note(&mut self, c: &ResolvedComponent) {
+        if c.extra_annotations.contains_key(UNRESOLVED_REASON) {
+            self.c151_tiers.push(c.sbom_tier);
+        }
+        if c.extra_annotations.contains_key(OPTIONAL_DERIVATION) {
+            self.c122_scopes.push(c.lifecycle_scope);
+        }
+    }
+
+    /// A merge adds no contradiction: C151 says a design-tier record is
+    /// unresolved, C122 says why an optional one is optional, and the fold
+    /// kept either from any record. So a source-tier lockfile pin kept a
+    /// `build.gradle` record's C151, and a runtime merge kept a `pom.xml`
+    /// record's C122. Each stays only if a record carrying it had the merged
+    /// tier (or scope). A record already carrying C151 at the merged tier (the
+    /// pip reader's unnamed VCS line, spec 1978) keeps it, as one record does.
+    fn drop_contradicted(&self, c: &mut ResolvedComponent) {
+        if !self.c151_tiers.contains(&c.sbom_tier) {
+            c.extra_annotations.remove(UNRESOLVED_REASON);
+        }
+        if !self.c122_scopes.contains(&c.lifecycle_scope) {
+            c.extra_annotations.remove(OPTIONAL_DERIVATION);
+        }
+    }
+}
+
 /// Deduplicate resolved components by
 /// `(ecosystem, name, version, parent_purl, pants-namespace qualifier,
 /// file-sha256 qualifier)`.
@@ -277,6 +339,9 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
         });
 
         let mut best = group.remove(0);
+        let mut carried = CarriedBy::default();
+        carried.note(&best);
+        group.iter().for_each(|c| carried.note(c));
 
         // Merge evidence from remaining entries.
         for other in group {
@@ -340,7 +405,7 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // merger is between `Runtime` and `Development` (since
             // legacy `is_dev: Some(true)` mapped to `Development` in
             // the rename).
-            best.lifecycle_scope = merge_lifecycle_scope(best.lifecycle_scope, other.lifecycle_scope);
+            best.lifecycle_scope = merge_scope_for(best.purl.ecosystem(), best.lifecycle_scope, other.lifecycle_scope);
             // Union `requirement_ranges` across the group (#936).
             //
             // This was first-wins, on the m199 reasoning that multi-declaration
@@ -574,6 +639,7 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // with no C55 this loser's (research R4).
             also_detected::record("S1", best.purl.as_str(), &mut best.extra_annotations, &absorbed);
         }
+        carried.drop_contradicted(&mut best);
 
         // Spec 1542 (#1600): the merged path list, sorted like the merged
         // occurrences and requirement ranges, so it does not depend on which
@@ -2577,5 +2643,115 @@ mod tests {
         assert!(other[0].licenses.is_empty(), "only a package archive fills licences");
         let crate_kind = deduplicate(vec![installed(&[]), archive(Some(EvidenceKind::CrateFile))]);
         assert_eq!(licences(&crate_kind[0]), ["MIT"]);
+    }
+
+    /// Spec 1983 (#2064, #2098): a record of `purl` with a tier, a scope and
+    /// the annotations given.
+    fn spec1983_record(
+        purl: &str,
+        confidence: f64,
+        tier: waybill_common::types::vocab::SbomTier,
+        scope: Option<waybill_common::resolution::LifecycleScope>,
+        annotations: &[(&str, &str)],
+    ) -> ResolvedComponent {
+        let mut c = make_component(purl, ResolutionTechnique::FilePathPattern, confidence, vec![], vec![]);
+        c.sbom_tier = Some(tier);
+        c.lifecycle_scope = scope;
+        for (k, v) in annotations {
+            c.extra_annotations.insert((*k).to_string(), serde_json::json!(v));
+        }
+        c
+    }
+
+    const SPEC1983_C151: &str = "waybill:unresolved-reason";
+    const SPEC1983_C122: &str = "waybill:optional-derivation";
+
+    /// Spec 1983 (#2064): C151 says a component is unresolved; it stays
+    /// only while the merged component is design tier.
+    #[test]
+    fn spec1983_c151_stays_only_on_a_design_merge() {
+        use waybill_common::types::vocab::SbomTier::{Design, Source};
+        let p = "pkg:maven/org.x/lib@1.0";
+        let both_design = deduplicate(vec![
+            spec1983_record(p, 0.9, Design, None, &[(SPEC1983_C151, "declared in build.gradle")]),
+            spec1983_record(p, 0.8, Design, None, &[]),
+        ]);
+        assert!(both_design[0].extra_annotations.contains_key(SPEC1983_C151), "two design records keep it");
+        let with_source = deduplicate(vec![
+            spec1983_record(p, 0.9, Design, None, &[(SPEC1983_C151, "declared in build.gradle")]),
+            spec1983_record(p, 0.8, Source, None, &[]),
+        ]);
+        assert_eq!(with_source[0].sbom_tier, Some(Source), "precondition: the tier is raised");
+        assert!(!with_source[0].extra_annotations.contains_key(SPEC1983_C151), "a source merge drops it");
+        let source_first = deduplicate(vec![
+            spec1983_record(p, 0.9, Source, None, &[]),
+            spec1983_record(p, 0.8, Design, None, &[(SPEC1983_C151, "declared in build.gradle")]),
+        ]);
+        assert!(!source_first[0].extra_annotations.contains_key(SPEC1983_C151), "whichever record survives");
+        // A record can carry C151 at the merged tier already: the pip
+        // reader's unnamed VCS line is source tier with C151 (spec 1978). A
+        // merge of two such lines adds no contradiction, and keeps it, as
+        // one line does.
+        let vcs = "pkg:github/example/repo@v1.0";
+        let reason = "distribution name not in the requirement";
+        let two_files = deduplicate(vec![
+            spec1983_record(vcs, 0.9, Source, None, &[(SPEC1983_C151, reason)]),
+            spec1983_record(vcs, 0.8, Source, None, &[(SPEC1983_C151, reason)]),
+        ]);
+        assert_eq!(two_files[0].extra_annotations.get(SPEC1983_C151), Some(&serde_json::json!(reason)));
+    }
+
+    /// Spec 1983 (#2098): C122 says why a component is optional; it stays
+    /// only while the merged scope is optional.
+    #[test]
+    fn spec1983_c122_stays_only_on_an_optional_merge() {
+        use waybill_common::resolution::LifecycleScope::{Optional, Runtime};
+        use waybill_common::types::vocab::SbomTier::Source;
+        let p = "pkg:maven/org.x/shared@2.0";
+        let runtime = deduplicate(vec![
+            spec1983_record(p, 0.9, Source, Some(Optional), &[(SPEC1983_C122, "maven-optional-element")]),
+            spec1983_record(p, 0.8, Source, None, &[]),
+        ]);
+        assert_eq!(runtime[0].lifecycle_scope, None, "precondition: a plain declaration is runtime");
+        assert!(!runtime[0].extra_annotations.contains_key(SPEC1983_C122));
+        let explicit = deduplicate(vec![
+            spec1983_record(p, 0.9, Source, Some(Runtime), &[]),
+            spec1983_record(p, 0.8, Source, Some(Optional), &[(SPEC1983_C122, "maven-optional-element")]),
+        ]);
+        assert!(!explicit[0].extra_annotations.contains_key(SPEC1983_C122), "from the losing record too");
+        let optional = deduplicate(vec![
+            spec1983_record(p, 0.9, Source, Some(Optional), &[(SPEC1983_C122, "maven-optional-element")]),
+            spec1983_record(p, 0.8, Source, Some(Optional), &[]),
+        ]);
+        assert_eq!(optional[0].lifecycle_scope, Some(Optional));
+        assert_eq!(optional[0].extra_annotations.get(SPEC1983_C122), Some(&serde_json::json!("maven-optional-element")));
+    }
+
+    /// Spec 1983 (A8): for a Maven coordinate optional beats build,
+    /// development and test, as the Maven reader ranks it (spec 1982); for
+    /// any other ecosystem the rank is unchanged (pip's optional is a CI or
+    /// docs file, spec 1613).
+    #[test]
+    fn spec1983_maven_optional_outranks_test_and_pypi_does_not() {
+        use waybill_common::resolution::LifecycleScope::{Build, Development, Optional, Test};
+        for other in [Build, Development, Test] {
+            assert_eq!(merge_scope_for("maven", Some(Optional), Some(other)), Some(Optional), "maven {other:?}");
+            assert_eq!(merge_scope_for("maven", Some(other), Some(Optional)), Some(Optional), "maven {other:?}");
+            assert_eq!(merge_scope_for("pypi", Some(Optional), Some(other)), Some(other), "pypi {other:?}");
+        }
+        assert_eq!(merge_scope_for("maven", Some(Optional), None), None, "an unscoped declaration is runtime");
+        use waybill_common::types::vocab::SbomTier::Source;
+        let maven = deduplicate(vec![
+            spec1983_record("pkg:maven/org.x/shared@2.0", 0.9, Source, Some(Test), &[]),
+            spec1983_record("pkg:maven/org.x/shared@2.0", 0.8, Source, Some(Optional), &[(SPEC1983_C122, "maven-optional-element")]),
+        ]);
+        assert_eq!(maven[0].lifecycle_scope, Some(Optional));
+        assert_eq!(maven[0].extra_annotations.get(SPEC1983_C122), Some(&serde_json::json!("maven-optional-element")));
+        let pypi = deduplicate(vec![
+            spec1983_record("pkg:pypi/shared@2.0", 0.9, Source, Some(Test), &[]),
+            spec1983_record("pkg:pypi/shared@2.0", 0.8, Source, Some(Optional), &[(SPEC1983_C122, "pip-ci-requirements")]),
+        ]);
+        assert_eq!(pypi[0].lifecycle_scope, Some(Test));
+        assert!(!pypi[0].extra_annotations.contains_key(SPEC1983_C122));
     }
 }

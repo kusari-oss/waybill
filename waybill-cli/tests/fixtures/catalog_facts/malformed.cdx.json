@@ -1,7 +1,58 @@
 {
   "bomFormat": "CycloneDX",
-  "components": [],
+  "components": [
+    {
+      "bom-ref": "pkg:generic/jvmapp",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "jvmapp/build.gradle"
+          }
+        ]
+      },
+      "name": "jvmapp",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"jvmapp/build.gradle\",\"jvmapp\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"jvmapp\"]"
+        }
+      ],
+      "purl": "pkg:generic/jvmapp",
+      "type": "library"
+    }
+  ],
   "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/jvmapp"
+      ]
+    },
     {
       "aggregate": "complete",
       "assemblies": [
@@ -9,6 +60,12 @@
       ],
       "dependencies": [
         "pkg:hackage/waybill-fixture-hs"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/jvmapp"
       ]
     },
     {
@@ -25,6 +82,10 @@
     }
   ],
   "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/jvmapp"
+    },
     {
       "dependsOn": [],
       "ref": "pkg:hackage/waybill-fixture-hs"
@@ -112,7 +173,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":1,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":1,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -140,11 +201,11 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "manifest-unread: 1 haskell manifest(s) found but not read"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; manifest-unread: 1 haskell manifest(s) found but not read"
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"hs\"]"
+        "value": "[\"hs\",\"jvmapp\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

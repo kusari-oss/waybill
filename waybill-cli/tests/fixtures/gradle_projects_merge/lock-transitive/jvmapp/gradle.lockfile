@@ -1,0 +1,6 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+org.waybill.fixture:waybill-fixture-lib:1.2.3=compileClasspath,runtimeClasspath
+org.waybill.fixture:waybill-fixture-trans:4.0.0=runtimeClasspath
+empty=
