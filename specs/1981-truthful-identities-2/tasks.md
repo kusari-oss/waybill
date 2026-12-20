@@ -172,7 +172,7 @@ Revert any experiment with `cp`, never `git checkout`.
 - [X] T031 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, and open the PR "Spec 1981: truthful identities II". Its body: the predictions and their verification, the folded-in dedup fix, the follow-ups, and "Closes #2070, #2079, #2047, #2072, #2069". Dispatch `public-corpus.yml` with `regen_goldens`, verify the regenerated goldens with `check.py`, then the final read-only corpus run. No commits after it.
   - **Done as:** #2084 opened at `b1f118403` and was landed there (merge `be28cfd`); the regen run (50563797802) and the mutation round finished after, so the 9 goldens, the 5 tests and the records follow in a second PR (`measurements/goldens.md`).
 - [X] T032 Mutations after the PR opens (plan list), each reverted with `cp`. Record them in `measurements/mutations.md`.
-- [ ] T033 Close-out: re-verify each ticked task's claim against the diff, and each SC's evidence. Draft the follow-up issues (the Maven `@unknown` sibling, plugin and profile dependencies, composer/dart ranges in purls, `conanfile.py` list ranges, Kotlin DSL unread declarations, pip C341 reasons and completeness) for Mike to approve before filing.
+- [X] T033 Close-out: re-verify each ticked task's claim against the diff, and each SC's evidence. Draft the follow-up issues (the Maven `@unknown` sibling, plugin and profile dependencies, composer/dart ranges in purls, `conanfile.py` list ranges, Kotlin DSL unread declarations, pip C341 reasons and completeness) for Mike to approve before filing.
 
 ---
 

@@ -16,6 +16,8 @@ target. Touching the files rebuilt them, and the harness now reverts with
 `shutil.copy`, which gives the file a new mtime, as `cp` does. Harness: `mutations/mutations.py` (the
 table below) and `mutations/run.py OUT_DIR [ID …]`, run 2026-12-19.
 
+M30 was added at close-out (T033), with the test T012(d) had promised and nobody wrote; it was run by hand and reverted with `cp`.
+
 First run: 21 of 28 killed, 6 survived, 1 did not build (M08's first form). Each
 survivor got a test, or is equivalent, and was run again:
 
@@ -58,3 +60,4 @@ survivor got a test, or is equivalent, and was run again:
 | M27 | the requirement's file not cited (`reconciler.rs`) | KILLED | us4_a_pants_requirement_and_its_lock_entry_are_one_component |
 | M28 | pants anchor name keeps '@' (`lockfile.rs`) | KILLED | us4_a_pants_requirement_and_its_lock_entry_are_one_component |
 | M29 | a name direct in two resolves taken as direct (`reconciler.rs`) | — → KILLED | us4_a_name_direct_in_two_resolves_is_not_reconciled |
+| M30 | conan user and channel not qualifiers (`conan.rs`) | — → KILLED | scan_fs::package_db::conan::tests::spec1981_a_lock_reference_gives_its_qualifiers |

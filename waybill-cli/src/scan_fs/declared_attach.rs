@@ -383,11 +383,28 @@ fn members_by_file(
 /// sibling points at, plus any pin left over in a sibling-only cycle, so the
 /// rule can never strand a pin. A hand-written file has no such edges, and
 /// every pin stays direct.
-fn direct_members(members: &BTreeSet<String>, relationships: &[Relationship]) -> BTreeSet<String> {
+///
+/// Spec 1981: only edges the file itself records count (`provenance.source`
+/// is the file). A requirement reconciled with its lock entry cites the
+/// file too, and the lock's own edges between two such requirements
+/// (django-debug-toolbar → django) are the packages' dependencies, not the
+/// file's `# via`: counting them took django off example-django's direct
+/// requirements.
+fn direct_members(
+    file: &Path,
+    members: &BTreeSet<String>,
+    relationships: &[Relationship],
+    scan_root: &Path,
+    canonical_root: &Path,
+) -> BTreeSet<String> {
     let mut inner: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     let mut has_parent: BTreeSet<&str> = BTreeSet::new();
     for r in relationships {
-        if r.from != r.to && members.contains(&r.from) && members.contains(&r.to) {
+        if r.from != r.to
+            && members.contains(&r.from)
+            && members.contains(&r.to)
+            && relative(&r.provenance.source, scan_root, canonical_root).as_deref() == Some(file)
+        {
             inner.entry(r.from.as_str()).or_default().push(r.to.as_str());
             has_parent.insert(r.to.as_str());
         }
@@ -423,7 +440,7 @@ pub(crate) fn attach(
     let direct: BTreeMap<PathBuf, BTreeSet<String>> = members_by_file(components, scan_root, &canonical_root)
         .into_iter()
         .map(|(file, members)| {
-            let d = direct_members(&members, relationships);
+            let d = direct_members(&file, &members, relationships, scan_root, &canonical_root);
             (file, d)
         })
         .collect();

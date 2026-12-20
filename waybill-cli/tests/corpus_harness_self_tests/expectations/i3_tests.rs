@@ -48,10 +48,16 @@ fn counters_agree_on_maven_and_haskell() {
 /// `requirements.txt` belongs to the subject, and the root also depends
 /// directly on what that file pins and the resolve locks: django `mypy`
 /// (14 -> 15), python `ansicolors` and `pytest` (2 -> 4).
+///
+/// Spec 1981: a requirement reconciled with its lock entry is that entry,
+/// so django's 12 now point at locked versions (still 15), and python's two
+/// range requirements, `setuptools` and `types-setuptools`, are direct too
+/// (4 -> 6). django's 15 also guards `direct_members`: counting the lock's
+/// edges between requirements as the file's `# via` dropped it to 12.
 #[test]
 fn pants_targets_agree_across_formats() {
     assert_eq!(counts("pants-example-django"), (15, 15, 15));
-    assert_eq!(counts("pants-example-python"), (4, 4, 4));
+    assert_eq!(counts("pants-example-python"), (6, 6, 6));
     assert_eq!(counts("pants-example-jvm"), (2, 2, 2));
     assert_eq!(counts("pants-clojure-polyglot"), (4, 4, 4));
 }

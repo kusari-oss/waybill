@@ -68,4 +68,6 @@ M = [
   "| ';' | ',' | '@'))", "| ';' | ','))", TI2),
  ("M29 a name direct in two resolves taken as direct", "waybill-cli/src/resolve/reconciler.rs",
   "        if from.len() == 1 {", "        if !from.is_empty() {", TI2),
+ ("M30 conan user and channel not qualifiers", "waybill-cli/src/scan_fs/package_db/conan.rs",
+  "        qualifiers.push((\"user\", u));\n        qualifiers.push((\"channel\", c));", "        let _ = (u, c);", ["--bins", "spec1981"]),
 ]

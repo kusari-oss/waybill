@@ -822,4 +822,22 @@ mod tests {
         assert_eq!(scope("waybill-fixture-direct"), Some(None));
     }
 
+
+    /// Spec 1981 (FR-008, contracts/identities.md): a lock reference's user,
+    /// channel and recipe revision are purl qualifiers; the `%timestamp` is
+    /// dropped.
+    #[test]
+    fn spec1981_a_lock_reference_gives_its_qualifiers() {
+        let r = parse_lock_ref("x/1.0@acme/stable#abcd%1700000000.0").unwrap();
+        assert_eq!((r.user.as_deref(), r.channel.as_deref(), r.rrev.as_deref()), (Some("acme"), Some("stable"), Some("abcd")));
+        let e = lock_entry(&r, "conan.lock", None).unwrap();
+        assert_eq!(e.purl.as_str(), "pkg:conan/x@1.0?channel=stable&rrev=abcd&user=acme");
+        assert_eq!(e.version, "1.0");
+        let plain = lock_entry(&parse_lock_ref("y/2.0#ef%1.5").unwrap(), "conan.lock", None).unwrap();
+        assert_eq!(plain.purl.as_str(), "pkg:conan/y@2.0?rrev=ef");
+        let bare = lock_entry(&parse_lock_ref("z/3.0").unwrap(), "conan.lock", None).unwrap();
+        assert_eq!(bare.purl.as_str(), "pkg:conan/z@3.0");
+        assert!(parse_lock_ref("/1.0").is_none() && parse_lock_ref("w/").is_none());
+    }
+
 }
