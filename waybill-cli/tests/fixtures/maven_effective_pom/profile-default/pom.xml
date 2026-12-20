@@ -1,0 +1,18 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-app</artifactId><version>1.0.0</version>
+  <properties><waybill.fixture.propdep.version>1.0.0</waybill.fixture.propdep.version></properties>
+  <dependencies>
+    <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-managed</artifactId></dependency>
+    <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-propdep</artifactId><version>${waybill.fixture.propdep.version}</version></dependency>
+  </dependencies>
+  <profiles><profile><id>default-on</id>
+    <activation><activeByDefault>true</activeByDefault></activation>
+    <properties><waybill.fixture.propdep.version>2.0.0</waybill.fixture.propdep.version></properties>
+    <dependencyManagement><dependencies>
+      <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-managed</artifactId><version>3.0.0</version></dependency>
+    </dependencies></dependencyManagement>
+    <dependencies>
+      <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-profile-default-dep</artifactId><version>4.0.0</version></dependency>
+    </dependencies>
+  </profile></profiles>
+</project>

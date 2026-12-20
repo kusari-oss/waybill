@@ -1,0 +1,5 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-mid</artifactId><version>7.6.0-SNAPSHOT</version></parent>
+  <artifactId>waybill-fixture-mid2</artifactId><packaging>pom</packaging>
+  <modules><module>waybill-fixture-leaf</module></modules>
+</project>

@@ -1636,7 +1636,12 @@ for the full six-layer strategy.
 3. `~/.m2/repository/` cache walker (BFS over cached `.pom` files).
 4. Parent-POM chain (`build_effective_pom`) with
    `<properties>` + `<dependencyManagement>` inheritance + BOM-import
-   flattening.
+   flattening. An in-tree parent is found by its effective coordinates,
+   so a module that inherits its `<groupId>` from its own parent is a
+   parent too (spec 1982, #2087). Where the chain stops at a parent that
+   is neither in the tree nor in the local repository, a versionless
+   dependency stays `@unknown`, and its `waybill:unresolved-reason` names
+   that parent.
 5. deps.dev `:dependencies` endpoint (online fallback for shaded-transitive
    and cold-cache gaps).
 6. Empty edges (graceful degradation).
@@ -1657,6 +1662,28 @@ is deferred.
 - deps.dev: license + VCS + `:dependencies` graph. Package name is
   `groupId:artifactId` (raw artifactId alone isn't unique).
 - ClearlyDefined: concluded licenses via CD's `mavencentral` provider.
+
+**Scope (spec 1982, #2095):** a dependency's scope is its own `<scope>`,
+or else the scope its `<dependencyManagement>` entry gives it, from the
+effective POM (parents and imported BOMs), as Maven's model builder
+applies it. A coordinate several modules declare takes the merged scope
+(runtime, then optional, then build, development, test), whatever order
+the files are read in, and cites every declaring pom. `<optional>` ranks
+just below runtime: it restricts transitivity, not scope.
+
+**Which `<dependency>` elements count (spec 1982, #2088):**
+- `<dependencies>`, and a profile with
+  `<activation><activeByDefault>true</activeByDefault></activation>`: the
+  project's own. Such a profile's `<dependencyManagement>` and
+  `<properties>` apply too, and its properties win over the project's.
+- Any other profile's `<dependencies>`: emitted with optional scope
+  (`waybill:lifecycle-scope` `optional`, CycloneDX `excluded`) and
+  `waybill:optional-derivation` (C122) `maven-profile`. Its
+  `<dependencyManagement>` and `<properties>` do not apply. Activation by
+  property, OS, JDK or file is not evaluated.
+- A plugin's `<dependencies>` (`<build><plugins>`,
+  `<build><pluginManagement>`, in the project or a profile): not
+  emitted. They are the build's classpath, not the product's.
 
 **Source-type markers:**
 - `workspace` — scanned project's pom.xml.
@@ -1698,8 +1725,12 @@ FR-002b.
 - `<exclusions>` not parsed. If a project excludes a transitive via
   `<exclusions>`, Waybill still emits the excluded coord.
 - Version ranges (`[1.0,2.0)`) not resolved.
-- `<profiles>` ignored — profile-conditional deps never emit.
-- Plugin-section deps (`<build><plugins>`) ignored — not runtime deps.
+- Profile activation other than `activeByDefault` is not evaluated
+  (above). Before spec 1982 every profile's and plugin's dependencies were
+  emitted as runtime dependencies of the project (#2088), though this
+  page said they were ignored.
+- A managed scope is not applied to transitive dependencies read from the
+  local repository.
 - POM-less JARs (older Gradle outputs, OSGi bundles) can't be inspected
   via `META-INF/maven/` — coord + deps invisible.
 

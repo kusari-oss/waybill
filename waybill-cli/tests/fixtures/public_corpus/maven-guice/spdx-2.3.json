@@ -839,12 +839,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"optional\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"core/pom.xml\",\"extensions/assistedinject/pom.xml\",\"extensions/throwingproviders/pom.xml\"]}"
         },
         {
@@ -864,12 +858,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"core/pom.xml\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"extensions/assistedinject/pom.xml\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"extensions/throwingproviders/pom.xml\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:optional-derivation\",\"value\":\"maven-optional-element\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -2262,12 +2250,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -3917,32 +3899,17 @@
       "spdxElementId": "SPDXRef-Package-5HRWP6CUB6NYPSVU"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-6H5UMSIWRQDJYQVW",
-      "relationshipType": "TEST_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-5TW2VDAA3S5LCWK5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-BH3LNK7D2QYEPO4R",
-      "relationshipType": "TEST_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-5TW2VDAA3S5LCWK5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-KHRKBEH66UBIZKWS",
-      "relationshipType": "TEST_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-5TW2VDAA3S5LCWK5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-V2ONHKBEAL7BVAG7",
-      "relationshipType": "TEST_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-5TW2VDAA3S5LCWK5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-YQFYBDY6EYSTD2G4",
-      "relationshipType": "TEST_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-5TW2VDAA3S5LCWK5"
+      "relatedSpdxElement": "SPDXRef-Package-5TW2VDAA3S5LCWK5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-6H5UMSIWRQDJYQVW"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-S3BEHTA77EXZN5F7",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-6H5UMSIWRQDJYQVW"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-WRBANFHZM5OSNV7F",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-6H5UMSIWRQDJYQVW"
     },
@@ -3970,6 +3937,11 @@
       "relatedSpdxElement": "SPDXRef-Package-UICUX3U3NGXO4D7T",
       "relationshipType": "TEST_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-B7B65U5T2YH5ZD5T"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-5TW2VDAA3S5LCWK5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BH3LNK7D2QYEPO4R"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-2J4QXPGW446WCZDJ",
@@ -4017,6 +3989,11 @@
       "spdxElementId": "SPDXRef-Package-KDQR4Q237Q6FDL6T"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-5TW2VDAA3S5LCWK5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-KHRKBEH66UBIZKWS"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-6H5UMSIWRQDJYQVW",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-KHRKBEH66UBIZKWS"
@@ -4057,24 +4034,19 @@
       "spdxElementId": "SPDXRef-Package-U3OQOPHC5Q36X56F"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-5TW2VDAA3S5LCWK5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-V2ONHKBEAL7BVAG7"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-WRBANFHZM5OSNV7F",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-V2ONHKBEAL7BVAG7"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-UZ54D32TGK6FSFUG",
       "relationshipType": "TEST_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-VMWWDPKQSQZ55WVW"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6H5UMSIWRQDJYQVW",
-      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-WRBANFHZM5OSNV7F"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-V2ONHKBEAL7BVAG7",
-      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-WRBANFHZM5OSNV7F"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-YQFYBDY6EYSTD2G4",
-      "relationshipType": "OPTIONAL_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-WRBANFHZM5OSNV7F"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-KI6J5WBYA4LNTBDE",
@@ -4097,6 +4069,11 @@
       "spdxElementId": "SPDXRef-Package-WW6PY5U2QVWHQ26J"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-5TW2VDAA3S5LCWK5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-YQFYBDY6EYSTD2G4"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-CZWDGGRKJBALGMSV",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQFYBDY6EYSTD2G4"
@@ -4108,6 +4085,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-O6CVO6KZYDAAPJB6",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-YQFYBDY6EYSTD2G4"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-WRBANFHZM5OSNV7F",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQFYBDY6EYSTD2G4"
     },

@@ -1,0 +1,5 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-parent</artifactId><version>1.0.0</version></parent>
+  <artifactId>waybill-fixture-b</artifactId>
+  <dependencies><dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-shared</artifactId><version>2.0.0</version><optional>true</optional></dependency></dependencies>
+</project>

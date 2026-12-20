@@ -1,0 +1,4 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-parent</artifactId><version>7.6.0-SNAPSHOT</version></parent>
+  <artifactId>waybill-fixture-core</artifactId>
+</project>

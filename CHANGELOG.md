@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Maven: a dependency's version and scope are what the effective POM gives it, and only the project's own `<dependencies>` are its dependencies (#2087, #2095, #2088).**
+  - **Versions managed further up (#2087):** a module that inherits its `<groupId>` is found as a parent, so a version managed two or more parents up reaches the dependency. It had come out as a second, `@unknown` component beside the module's own. Where the chain stops at a parent outside the tree and the local repository, the unresolved reason names that parent.
+  - **Scope (#2095):** a dependency without `<scope>` takes the scope `<dependencyManagement>` gives it, from any parent or imported BOM, as Maven does. A coordinate several modules declare takes the merged scope (runtime wins), not the first declaration's, so the order files are read in no longer decides it.
+  - **Plugins and profiles (#2088):** a plugin's dependencies are not emitted; they had been runtime dependencies of the project. A profile active by default counts as the project's own. Any other profile's dependencies are optional, with the new `waybill:optional-derivation` (C122) value `maven-profile`, and its managed versions no longer apply.
+
 - **Maven: every declaration of a coordinate keeps its file (#2086).**
   - **A module cites its own directory** as well as each pom that depends on it. Since #2084 expanded `${project.groupId}`, a module and the dependencies on it share a package URL, and the module kept only one dependent's pom: 79 of powsybl-core's 96 modules lost their directory. A module named with a literal group had lost it before #2084 too.
   - **A coordinate several modules declare** cites every declaring pom, not only the first one read.

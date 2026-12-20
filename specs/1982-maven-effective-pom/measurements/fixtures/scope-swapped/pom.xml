@@ -1,0 +1,10 @@
+<project><modelVersion>4.0.0</modelVersion>
+  <groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-parent</artifactId><version>1.0.0</version><packaging>pom</packaging>
+  <modules><module>waybill-fixture-a</module><module>waybill-fixture-b</module></modules>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-testlib</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+  </dependencies></dependencyManagement>
+  <dependencies>
+    <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-testlib</artifactId></dependency>
+  </dependencies>
+</project>

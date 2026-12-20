@@ -610,10 +610,6 @@
           "value": "[\"core/pom.xml\",\"extensions/assistedinject/pom.xml\",\"extensions/throwingproviders/pom.xml\"]"
         },
         {
-          "name": "waybill:lifecycle-scope",
-          "value": "optional"
-        },
-        {
           "name": "waybill:source-type",
           "value": "workspace"
         },
@@ -622,16 +618,11 @@
           "value": "source"
         },
         {
-          "name": "waybill:optional-derivation",
-          "value": "maven-optional-element"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"core\",\"extensions/assistedinject\",\"extensions/throwingproviders\"]"
         }
       ],
       "purl": "pkg:maven/com.google.errorprone/error_prone_annotations@2.18.0",
-      "scope": "excluded",
       "supplier": {
         "name": "com.google.errorprone"
       },
@@ -1784,10 +1775,6 @@
           "value": "[\"core/pom.xml\",\"extensions/assistedinject/pom.xml\",\"extensions/dagger-adapter/pom.xml\",\"extensions/testlib/pom.xml\",\"extensions/throwingproviders/pom.xml\"]"
         },
         {
-          "name": "waybill:lifecycle-scope",
-          "value": "test"
-        },
-        {
           "name": "waybill:source-type",
           "value": "workspace"
         },
@@ -1801,7 +1788,6 @@
         }
       ],
       "purl": "pkg:maven/com.google.truth/truth@1.1.3",
-      "scope": "excluded",
       "supplier": {
         "name": "com.google.truth"
       },

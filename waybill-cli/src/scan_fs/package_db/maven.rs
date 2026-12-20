@@ -827,6 +827,23 @@ pub(crate) struct PomDependency {
     /// Decision 2. Defaults to `false` when `<optional>` is absent
     /// or its text is not `"true"` (case-insensitive parse).
     pub optional: bool,
+    /// Spec 1982 (#2088): the id of the profile that declares this
+    /// dependency, when that profile is not active by default. Such a
+    /// dependency applies only when the profile is activated, so it is scoped
+    /// as `<optional>` is, with C122 `maven-profile`. `None` for the project's
+    /// own dependencies and an active-by-default profile's.
+    pub profile: Option<String>,
+}
+
+/// Spec 1982 (#2088): a `<profile>` as `parse_pom_xml` reads it, held until it
+/// closes and is folded in (active by default) or tagged (any other).
+#[derive(Default)]
+struct PomProfile {
+    id: String,
+    active_by_default: bool,
+    dependencies: Vec<PomDependency>,
+    dependency_management: Vec<PomDependency>,
+    properties: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -957,6 +974,11 @@ pub(crate) fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
     let mut dep_optional: Option<String> = None;
     // Milestone 131 US2b — `<project>/<licenses>/<license>/<name>`.
     let mut license_name: Option<String> = None;
+    // Spec 1982 (#2088): the profile being read, and the active-by-default
+    // ones, folded in after the loop so they win over the project's own
+    // properties and managed entries wherever those appear in the file.
+    let mut profile: Option<PomProfile> = None;
+    let mut active_profiles: Vec<PomProfile> = Vec::new();
 
     let mut buf = Vec::new();
     loop {
@@ -992,6 +1014,33 @@ pub(crate) fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
                 if parent == "properties" && grand == "project" {
                     doc.properties
                         .insert(popped.clone(), current_text.clone());
+                }
+                // Spec 1982 (#2088): project/profiles/profile/{id,
+                // activation/activeByDefault, properties/<key>}.
+                if parent == "profile" && popped == "id" {
+                    profile.get_or_insert_with(PomProfile::default).id = current_text.trim().to_string();
+                }
+                if popped == "activeByDefault" && parent == "activation" && grand == "profile" {
+                    profile.get_or_insert_with(PomProfile::default).active_by_default =
+                        current_text.trim().eq_ignore_ascii_case("true");
+                }
+                if parent == "properties" && grand == "profile" {
+                    profile
+                        .get_or_insert_with(PomProfile::default)
+                        .properties
+                        .push((popped.clone(), current_text.clone()));
+                }
+                if popped == "profile" && parent == "profiles" {
+                    if let Some(p) = profile.take() {
+                        if p.active_by_default {
+                            active_profiles.push(p);
+                        } else {
+                            for mut d in p.dependencies {
+                                d.profile = Some(p.id.clone());
+                                doc.dependencies.push(d);
+                            }
+                        }
+                    }
                 }
                 // project/modules/module — relative path to a child
                 // POM in a multi-module reactor. Milestone 070 FR-002.
@@ -1060,8 +1109,21 @@ pub(crate) fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
                             scope: dep_scope.take(),
                             dep_type: dep_type.take(),
                             optional,
+                            profile: None,
                         };
-                        if inside_dep_mgmt {
+                        // Spec 1982 (#2088): a plugin's dependencies are the
+                        // build's classpath, not the project's, so `entry` is
+                        // dropped; a profile's wait for `</profile>`.
+                        if stack.iter().any(|s| s == "plugin") {
+                            drop(entry);
+                        } else if stack.iter().any(|s| s == "profile") {
+                            let p = profile.get_or_insert_with(PomProfile::default);
+                            if inside_dep_mgmt {
+                                p.dependency_management.push(entry);
+                            } else {
+                                p.dependencies.push(entry);
+                            }
+                        } else if inside_dep_mgmt {
                             doc.dependency_management.push(entry);
                         } else {
                             doc.dependencies.push(entry);
@@ -1091,6 +1153,15 @@ pub(crate) fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
             Err(_) => break,
         }
         buf.clear();
+    }
+
+    // Spec 1982 (#2088): an active-by-default profile is the project's own,
+    // and wins over the project's properties and managed entries, as Maven's
+    // profile injection does (managed entries are inserted last-wins).
+    for p in active_profiles {
+        doc.dependencies.extend(p.dependencies);
+        doc.dependency_management.extend(p.dependency_management);
+        doc.properties.extend(p.properties);
     }
 
     if let (Some(g), Some(a)) = (self_g.clone(), self_a.clone()) {
@@ -1245,6 +1316,13 @@ pub(crate) struct EffectivePom {
     /// in their original POMs already had those properties resolved
     /// before insertion here.
     pub dependency_management: HashMap<(String, String), String>,
+    /// Spec 1982 (#2095): `(group, artifact) → scope` from the same entries,
+    /// by the same precedence. A scope-only entry counts; `import` never does.
+    pub managed_scopes: HashMap<(String, String), String>,
+    /// Spec 1982 (FR-003): the first parent in the chain that is neither in
+    /// the POM store nor in a local repository; `None` when the chain
+    /// completes. Managed versions above it are unknown.
+    pub missing_parent: Option<(String, String, String)>,
 }
 
 /// In-memory store of raw POM bytes keyed by `"group:artifact:version"`.
@@ -1261,6 +1339,13 @@ pub(crate) type EffectivePomMemo = HashMap<String, EffectivePom>;
 
 fn coord_key(g: &str, a: &str, v: &str) -> String {
     format!("{g}:{a}:{v}")
+}
+
+/// Spec 1982 (#2087): the key an in-tree POM is stored under for parent
+/// lookup, its effective coordinates. `None` when a part is empty.
+fn in_tree_store_key(doc: &PomXmlDocument) -> Option<String> {
+    let (g, a, v) = effective_self_coord(doc)?;
+    (!g.is_empty() && !a.is_empty() && !v.is_empty()).then(|| coord_key(&g, &a, &v))
 }
 
 /// Fetch POM bytes: prefer the in-memory store (JAR-embedded /
@@ -1356,23 +1441,29 @@ pub(crate) fn build_effective_pom(
     // Seed with the POM's own contributions.
     let mut properties = doc.properties.clone();
     let mut dependency_management: HashMap<(String, String), String> = HashMap::new();
+    let mut managed_scopes: HashMap<(String, String), String> = HashMap::new();
     for entry in &doc.dependency_management {
         // Skip BOM-import entries at this pass — they're handled in
         // a dedicated pass below after property substitution.
         if is_bom_import(entry) {
             continue;
         }
+        // Spec 1981: keyed on the expanded coordinate, the key
+        // `resolve_dep_version` looks up with; a managed entry written
+        // `${project.groupId}:x` never matched before.
+        let key = resolved_dep_coord(entry, &doc)
+            .unwrap_or_else(|| (entry.group_id.clone(), entry.artifact_id.clone()));
+        // Spec 1982 (#2095): the managed scope too, with or without a version.
+        if let Some(scope) = entry.scope.as_deref().map(str::trim).filter(|s| !s.is_empty() && *s != "import") {
+            managed_scopes.insert(key.clone(), scope.to_string());
+        }
         if let Some(ref v) = entry.version {
-            // Spec 1981: keyed on the expanded coordinate, the key
-            // `resolve_dep_version` looks up with; a managed entry written
-            // `${project.groupId}:x` never matched before.
-            let key = resolved_dep_coord(entry, &doc)
-                .unwrap_or_else(|| (entry.group_id.clone(), entry.artifact_id.clone()));
             dependency_management.insert(key, v.clone());
         }
     }
 
     // Merge the parent chain (child wins on collision).
+    let mut missing_parent = None;
     if let Some((pg, pa, pv)) = doc.parent_coord.clone() {
         let parent_key = coord_key(&pg, &pa, &pv);
         if seen.insert(parent_key.clone()) {
@@ -1391,6 +1482,10 @@ pub(crate) fn build_effective_pom(
                 for (k, v) in parent_eff.dependency_management {
                     dependency_management.entry(k).or_insert(v);
                 }
+                for (k, v) in parent_eff.managed_scopes {
+                    managed_scopes.entry(k).or_insert(v);
+                }
+                missing_parent = parent_eff.missing_parent;
             } else {
                 tracing::debug!(
                     group = %pg,
@@ -1398,6 +1493,7 @@ pub(crate) fn build_effective_pom(
                     version = %pv,
                     "parent POM not in cache — effective POM will lack inherited properties",
                 );
+                missing_parent = Some((pg.clone(), pa.clone(), pv.clone()));
             }
             seen.remove(&parent_key);
         }
@@ -1447,6 +1543,9 @@ pub(crate) fn build_effective_pom(
                 // declared <dependencyManagement> beats imported.
                 dependency_management.entry(k).or_insert(v);
             }
+            for (k, v) in bom_eff.managed_scopes {
+                managed_scopes.entry(k).or_insert(v);
+            }
         } else {
             tracing::debug!(
                 group = %bom_g,
@@ -1478,12 +1577,27 @@ pub(crate) fn build_effective_pom(
         doc,
         properties,
         dependency_management: resolved_dep_mgmt,
+        managed_scopes,
+        missing_parent,
     };
     if let Some(ref coord) = result.doc.self_coord {
         let key = coord_key(&coord.0, &coord.1, &coord.2);
         memo.insert(key, result.clone());
     }
     result
+}
+
+/// Spec 1982 (#2095): a declaration's scope as Maven's model builder gives it,
+/// its own `<scope>`, else the scope managed for its coordinate. The managed
+/// entry is merged in before the default `compile` is injected
+/// (`ModelMerger.mergeDependency_Scope`, `DefaultModelNormalizer`).
+fn effective_scope<'a>(dep: &'a PomDependency, effective: Option<&'a EffectivePom>) -> Option<&'a str> {
+    if let Some(own) = dep.scope.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        return Some(own);
+    }
+    let eff = effective?;
+    let key = (resolve_dep_group(dep, eff)?, resolve_dep_artifact(dep, eff)?);
+    eff.managed_scopes.get(&key).map(String::as_str)
 }
 
 /// A `<dependency>` entry is a BOM import when it has
@@ -2652,7 +2766,7 @@ fn pom_dep_to_entry(
     effective: Option<&EffectivePom>,
 ) -> Option<PackageDbEntry> {
     // Filter out test-scope when include_dev is false.
-    if !include_dev && matches!(dep.scope.as_deref(), Some("test")) {
+    if !include_dev && matches!(effective_scope(dep, effective), Some("test")) {
         return None;
     }
     let raw_version = dep.version.clone().unwrap_or_default();
@@ -2705,8 +2819,12 @@ fn pom_dep_to_entry(
     // Optional per Decision 2 (scope-wins-over-optional); default-
     // Runtime + `<optional>true</optional>` upgrades to Optional.
     use waybill_common::resolution::LifecycleScope;
-    let base_scope = lifecycle_scope_from_maven(dep.scope.as_deref());
-    let (lifecycle_scope, is_m184_optional) = match (base_scope, dep.optional) {
+    let base_scope = lifecycle_scope_from_maven(effective_scope(dep, effective));
+    // Spec 1982 (#2088): a dependency of a profile that is not active by
+    // default applies only when that profile is, so it is scoped as
+    // `<optional>` is.
+    let conditional = dep.optional || dep.profile.is_some();
+    let (lifecycle_scope, is_m184_optional) = match (base_scope, conditional) {
         // Test / Build wins over Optional — no annotation.
         (Some(LifecycleScope::Test), _) => (Some(LifecycleScope::Test), false),
         (Some(LifecycleScope::Build), _) => (Some(LifecycleScope::Build), false),
@@ -2726,9 +2844,12 @@ fn pom_dep_to_entry(
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
     if is_m184_optional {
+        // C122 says which mechanism made it optional; a profile is the
+        // condition that outranks an `<optional>` element inside it.
+        let derivation = if dep.profile.is_some() { "maven-profile" } else { "maven-optional-element" };
         extra_annotations.insert(
             "waybill:optional-derivation".to_string(),
-            serde_json::Value::String("maven-optional-element".to_string()),
+            serde_json::Value::String(derivation.to_string()),
         );
     }
     // Milestone 236 (C151): universalize `waybill:unresolved-reason`
@@ -2737,12 +2858,19 @@ fn pom_dep_to_entry(
     // unresolved `${property}` placeholder — see the tier decision
     // above at `resolve_maven_property`.
     if tier == waybill_common::types::vocab::SbomTier::Design {
-        extra_annotations.insert(
-            "waybill:unresolved-reason".to_string(),
-            serde_json::Value::String(
-                "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback".to_string(),
+        // Spec 1982 (FR-003): a versionless declaration whose parent chain
+        // stopped at a POM the scan could not find says where it stopped.
+        let missing = effective
+            .and_then(|e| e.missing_parent.as_ref())
+            .filter(|_| dep.version.as_deref().is_none_or(str::is_empty));
+        let reason = match missing {
+            Some((g, a, v)) => format!(
+                "no <version> in pom.xml; managed versions beyond {g}:{a}:{v} are unknown \
+                 (the parent POM is neither in the scan root nor in the local repository)"
             ),
-        );
+            None => "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback".to_string(),
+        };
+        extra_annotations.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(reason));
     }
 
     Some(PackageDbEntry {
@@ -2906,6 +3034,9 @@ fn bfs_transitive_poms(
             .dependencies
             .iter()
             .filter(|d| include_dev || !matches!(d.scope.as_deref(), Some("test")))
+            // Spec 1982 (#2088): a non-default profile's dependency is not
+            // this POM's, for its consumers.
+            .filter(|d| d.profile.is_none())
             // Only emit an edge when the dep's version can be resolved
             // (either inline, via properties, or via dep-management).
             // This matches Maven's behavior: an unresolvable version
@@ -2985,6 +3116,10 @@ fn bfs_transitive_poms(
         // `${jackson.version.core}`) both resolve to concrete coords.
         for dep in &effective.doc.dependencies {
             if !include_dev && matches!(dep.scope.as_deref(), Some("test")) {
+                continue;
+            }
+            // Spec 1982 (#2088): not walked into a non-default profile.
+            if dep.profile.is_some() {
                 continue;
             }
             let Some(g) = resolve_dep_group(dep, &effective) else {
@@ -3551,20 +3686,16 @@ pub(crate) fn finalize_with_unread(
     // corpus target that is `aopalliance` from `core/pom.xml` emitting
     // `@unknown` while `bnd` from the same file resolves.
     //
-    // Only POMs that declare their own full coordinates are inserted; a
-    // child that inherits `<groupId>`/`<version>` has no key to register
-    // under, and does not need one — it is parents that get looked up.
+    // Each POM is stored under its effective coordinates (spec 1982, #2087):
+    // a module that inherits its `<groupId>` from `<parent>` is a parent too,
+    // and its children's chains stopped at it when only POMs declaring their
+    // own group were stored. The first POM stored under a coordinate wins.
     for pom_path in &pom_files {
         let Ok(bytes) = std::fs::read(pom_path) else {
             continue;
         };
-        let doc = parse_pom_xml(&bytes);
-        if let Some((g, a, v)) = doc.self_coord.as_ref() {
-            if !g.is_empty() && !a.is_empty() && !v.is_empty() {
-                pom_store
-                    .entry(coord_key(g, a, v))
-                    .or_insert_with(|| bytes.clone());
-            }
+        if let Some(key) = in_tree_store_key(&parse_pom_xml(&bytes)) {
+            pom_store.entry(key).or_insert_with(|| bytes.clone());
         }
     }
 
@@ -3613,7 +3744,7 @@ pub(crate) fn finalize_with_unread(
             // artifact keeps a `${…}` placeholder is recorded (C341) and
             // counted, never emitted with a placeholder purl or looked up.
             if include_declared_deps
-                && (include_dev || !matches!(dep.scope.as_deref(), Some("test")))
+                && (include_dev || !matches!(effective_scope(dep, Some(&project_eff)), Some("test")))
                 && resolved_dep_coord(dep, &doc).is_none()
             {
                 let declaration = format!("{}:{}", dep.group_id, dep.artifact_id);
@@ -3703,10 +3834,12 @@ pub(crate) fn finalize_with_unread(
                 out.push(entry);
             } else if let Some(existing) = out.iter_mut().find(|e| e.purl.as_str() == key) {
                 // #2086: another module declares the same coordinate; its pom
-                // is cited. (Its scope is not merged: a dependency that omits
-                // `<scope>` is read as compile even where `dependencyManagement`
-                // gives it one, so a merge would widen guice's junit to runtime.)
+                // is cited. Spec 1982 (#2095): the scopes merge as any component
+                // declared twice does, so the order files are read in does not
+                // decide. (Safe now that a declaration without `<scope>` takes
+                // its managed one: before, a merge widened guice's junit.)
                 cite_source_paths(existing, &entry);
+                merge_declared_scope(existing, &entry);
             }
         }
         // Append the transitive entries (deduped against direct coords
@@ -3814,6 +3947,9 @@ pub(crate) fn finalize_with_unread(
                 .declared_deps
                 .iter()
                 .filter(|d| include_dev || !matches!(d.scope.as_deref(), Some("test")))
+                // Spec 1982 (#2088): a non-default profile's dependency is
+                // not the artifact's.
+                .filter(|d| d.profile.is_none())
                 .filter_map(|d| {
                     let key = (d.group_id.clone(), d.artifact_id.clone());
                     coord_index.get(&key).map(|_v| d.artifact_id.clone())
@@ -4419,6 +4555,33 @@ fn resolve_pom_property_value(
         PropertyResolution::Resolved(result)
     } else {
         PropertyResolution::Unresolved(result)
+    }
+}
+
+/// Spec 1982 (#2095): `into` takes the merge of both declarations' scopes, by
+/// the deduplicator's rule except for one Maven difference. `<optional>`
+/// restricts transitivity, not scope: the declaring module needs the
+/// dependency at run time, so optional ranks just below runtime, above build,
+/// development and test (pip's optional, a CI or docs file, ranks below them).
+/// C122 says why a component is optional: it follows the declaration that
+/// made the merge optional, and goes when the merge is not.
+fn merge_declared_scope(into: &mut PackageDbEntry, from: &PackageDbEntry) {
+    use waybill_common::resolution::LifecycleScope::{Build, Development, Optional, Test};
+    const DERIVATION: &str = "waybill:optional-derivation";
+    let merged = match (into.lifecycle_scope, from.lifecycle_scope) {
+        (Some(Optional), Some(Build | Development | Test)) | (Some(Build | Development | Test), Some(Optional)) => {
+            Some(Optional)
+        }
+        (a, b) => crate::resolve::deduplicator::merge_lifecycle_scope(a, b),
+    };
+    if merged == Some(Optional) && into.lifecycle_scope != Some(Optional) {
+        if let Some(d) = from.extra_annotations.get(DERIVATION) {
+            into.extra_annotations.insert(DERIVATION.to_string(), d.clone());
+        }
+    }
+    into.lifecycle_scope = merged;
+    if merged != Some(Optional) {
+        into.extra_annotations.remove(DERIVATION);
     }
 }
 
@@ -5238,6 +5401,33 @@ mod tests {
         // missing wasn't observed on disk — edge dropped.
         assert!(foo.depends.is_empty());
         assert!(entries.iter().all(|e| e.name != "missing"));
+    }
+
+    /// Spec 1982 (#2088): a JAR's embedded pom declaring `baz` only in a
+    /// profile that is not active by default gives no edge to `baz`, though
+    /// its JAR is on disk; `bar`, a plain dependency, keeps its edge.
+    #[test]
+    fn spec1982_jar_edges_skip_a_profile_dependency() {
+        let dir = tempfile::tempdir().unwrap();
+        let pom: &[u8] = br#"<project><groupId>ex</groupId><artifactId>foo</artifactId><version>1.0</version>
+<dependencies><dependency><groupId>ex</groupId><artifactId>bar</artifactId><version>2.0</version></dependency></dependencies>
+<profiles><profile><id>extra</id>
+<dependencies><dependency><groupId>ex</groupId><artifactId>baz</artifactId><version>3.0</version></dependency></dependencies>
+</profile></profiles></project>"#;
+        write_jar(
+            &dir.path().join("foo-1.0.jar"),
+            &[("META-INF/maven/ex/foo/pom.properties", &pom_properties("ex", "foo", "1.0")[..]), ("META-INF/maven/ex/foo/pom.xml", pom)],
+        );
+        for (name, v) in [("bar", "2.0"), ("baz", "3.0")] {
+            write_jar(
+                &dir.path().join(format!("{name}-{v}.jar")),
+                &[(format!("META-INF/maven/ex/{name}/pom.properties").as_str(), &pom_properties("ex", name, v)[..])],
+            );
+        }
+        let entries = read(dir.path(), false, &Default::default());
+        assert!(entries.iter().any(|e| e.name == "baz"), "the premise: baz's JAR is on disk");
+        let foo = entries.iter().find(|e| e.name == "foo").unwrap();
+        assert_eq!(foo.depends, vec!["bar".to_string()]);
     }
 
     #[test]
@@ -6133,6 +6323,172 @@ mod tests {
         let mut memo = HashMap::new();
         let eff = build_effective_pom(child, &cache, &HashMap::new(), &mut seen, &mut memo);
         assert_eq!(eff.properties.get("foo").map(String::as_str), Some("grand"));
+    }
+
+    /// Spec 1982 (#2087, R1): a parent that omits its `<groupId>` is stored
+    /// under the coordinates it inherits, so its children reach the managed
+    /// versions above it. Where the chain stops, `missing_parent` says where.
+    #[test]
+    fn spec1982_a_parent_that_omits_its_group_is_found_by_its_effective_coordinates() {
+        let root: &[u8] = br#"<project><groupId>ex</groupId><artifactId>root</artifactId><version>1</version>
+<dependencyManagement><dependencies>
+  <dependency><groupId>ex</groupId><artifactId>x</artifactId><version>1.0</version></dependency>
+</dependencies></dependencyManagement></project>"#;
+        let mid: &[u8] = br#"<project><parent><groupId>ex</groupId><artifactId>root</artifactId><version>1</version></parent>
+<artifactId>mid</artifactId><packaging>pom</packaging></project>"#;
+        let leaf = parse_pom_xml(
+            br#"<project><parent><groupId>ex</groupId><artifactId>mid</artifactId><version>1</version></parent>
+<artifactId>leaf</artifactId>
+<dependencies><dependency><groupId>ex</groupId><artifactId>x</artifactId></dependency></dependencies></project>"#,
+        );
+        assert_eq!(parse_pom_xml(mid).self_coord, None, "the premise: mid has no own coordinates");
+        assert_eq!(in_tree_store_key(&parse_pom_xml(mid)).as_deref(), Some("ex:mid:1"));
+
+        let cache = MavenRepoCache::for_tests(vec![]);
+        let mut store: PomStore = HashMap::new();
+        for bytes in [root, mid] {
+            store.insert(in_tree_store_key(&parse_pom_xml(bytes)).unwrap(), bytes.to_vec());
+        }
+        let eff = build_effective_pom(leaf.clone(), &cache, &store, &mut HashSet::new(), &mut HashMap::new());
+        assert_eq!(resolve_dep_version(&eff.doc.dependencies[0], &eff), Some("1.0".to_string()));
+        assert_eq!(eff.missing_parent, None);
+
+        store.remove("ex:root:1");
+        let eff = build_effective_pom(leaf, &cache, &store, &mut HashSet::new(), &mut HashMap::new());
+        assert_eq!(resolve_dep_version(&eff.doc.dependencies[0], &eff), None);
+        assert_eq!(eff.missing_parent, Some(("ex".to_string(), "root".to_string(), "1".to_string())));
+    }
+
+    /// Spec 1982 (#2088, R4): only the project's own `<dependencies>`, and an
+    /// active-by-default profile's, are its dependencies. Plugin dependencies
+    /// are dropped; another profile's are kept with its id, and its managed
+    /// entries and properties do not apply.
+    #[test]
+    fn spec1982_parse_pom_keeps_only_the_projects_dependencies() {
+        let doc = parse_pom_xml(
+            br#"<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
+<properties><v>1.0</v><w>1.0</w></properties>
+<dependencies><dependency><groupId>ex</groupId><artifactId>runtime</artifactId><version>1</version></dependency></dependencies>
+<build>
+  <pluginManagement><plugins><plugin><groupId>ex</groupId><artifactId>pm</artifactId>
+    <dependencies><dependency><groupId>ex</groupId><artifactId>pm-dep</artifactId><version>1</version></dependency></dependencies>
+  </plugin></plugins></pluginManagement>
+  <plugins><plugin><groupId>ex</groupId><artifactId>p</artifactId>
+    <dependencies><dependency><groupId>ex</groupId><artifactId>p-dep</artifactId><version>1</version></dependency></dependencies>
+  </plugin></plugins>
+</build>
+<profiles>
+  <profile><id>on</id><activation><activeByDefault>true</activeByDefault></activation>
+    <properties><v>2.0</v></properties>
+    <dependencyManagement><dependencies>
+      <dependency><groupId>ex</groupId><artifactId>m-on</artifactId><version>2</version></dependency>
+    </dependencies></dependencyManagement>
+    <dependencies><dependency><groupId>ex</groupId><artifactId>on-dep</artifactId><version>1</version></dependency></dependencies>
+  </profile>
+  <profile><id>off</id>
+    <properties><w>9.0</w></properties>
+    <dependencyManagement><dependencies>
+      <dependency><groupId>ex</groupId><artifactId>m-off</artifactId><version>9</version></dependency>
+    </dependencies></dependencyManagement>
+    <dependencies><dependency><groupId>ex</groupId><artifactId>off-dep</artifactId><version>1</version></dependency></dependencies>
+    <build><plugins><plugin><groupId>ex</groupId><artifactId>pp</artifactId>
+      <dependencies><dependency><groupId>ex</groupId><artifactId>pp-dep</artifactId><version>1</version></dependency></dependencies>
+    </plugin></plugins></build>
+  </profile>
+</profiles></project>"#,
+        );
+        let mut deps: Vec<(&str, Option<&str>)> =
+            doc.dependencies.iter().map(|d| (d.artifact_id.as_str(), d.profile.as_deref())).collect();
+        deps.sort_unstable();
+        assert_eq!(deps, [("off-dep", Some("off")), ("on-dep", None), ("runtime", None)]);
+        let managed: Vec<&str> = doc.dependency_management.iter().map(|d| d.artifact_id.as_str()).collect();
+        assert_eq!(managed, ["m-on"]);
+        assert_eq!(doc.properties.get("v").map(String::as_str), Some("2.0"), "an active profile's property wins");
+        assert_eq!(doc.properties.get("w").map(String::as_str), Some("1.0"), "an inactive profile's does not apply");
+    }
+
+    /// Spec 1982 (#2088, R4): the transitive walk does not follow an upstream
+    /// POM's dependency on a profile that is not active by default.
+    #[test]
+    fn spec1982_bfs_skips_an_upstream_profile_dependency() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo_root = dir.path().join(".m2/repository");
+        write_cached_pom(
+            &repo_root,
+            "ex",
+            "a",
+            "1",
+            r#"<project><groupId>ex</groupId><artifactId>a</artifactId><version>1</version>
+<dependencies><dependency><groupId>ex</groupId><artifactId>b</artifactId><version>1</version></dependency></dependencies>
+<profiles><profile><id>extra</id>
+<dependencies><dependency><groupId>ex</groupId><artifactId>c</artifactId><version>1</version></dependency></dependencies>
+</profile></profiles>
+</project>"#,
+        );
+        for name in ["b", "c"] {
+            write_cached_pom(
+                &repo_root,
+                "ex",
+                name,
+                "1",
+                &format!("<project><groupId>ex</groupId><artifactId>{name}</artifactId><version>1</version></project>"),
+            );
+        }
+        let cache = MavenRepoCache::for_tests(vec![repo_root.clone()]);
+        let entries = bfs_transitive_poms(
+            &cache,
+            &HashMap::new(),
+            &[("ex".into(), "a".into(), "1".into())],
+            true,
+            true,
+            "/p/pom.xml",
+            None,
+        );
+        let mut names: Vec<_> = entries.iter().map(|e| e.name.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names, ["a", "b"]);
+        let a = entries.iter().find(|e| e.name == "a").unwrap();
+        assert!(!a.depends.is_empty(), "the premise: a's edge to b is kept");
+        assert!(a.depends.iter().all(|d| !d.split(['/', ':', '@']).any(|part| part == "c")), "a's edges: {:?}", a.depends);
+    }
+
+    /// Spec 1982 (#2095, R2): the effective POM keeps each managed entry's
+    /// scope, by the rules it already follows for versions.
+    #[test]
+    fn spec1982_managed_scopes_follow_the_chain_and_boms() {
+        let parent: &[u8] = br#"<project><groupId>ex</groupId><artifactId>parent</artifactId><version>1</version>
+<dependencyManagement><dependencies>
+  <dependency><groupId>ex</groupId><artifactId>a</artifactId><version>1</version><scope>test</scope></dependency>
+  <dependency><groupId>ex</groupId><artifactId>b</artifactId><version>1</version><scope>test</scope></dependency>
+  <dependency><groupId>ex</groupId><artifactId>bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency>
+</dependencies></dependencyManagement></project>"#;
+        let bom: &[u8] = br#"<project><groupId>ex</groupId><artifactId>bom</artifactId><version>1</version><packaging>pom</packaging>
+<dependencyManagement><dependencies>
+  <dependency><groupId>ex</groupId><artifactId>c</artifactId><version>1</version><scope>provided</scope></dependency>
+</dependencies></dependencyManagement></project>"#;
+        let child = parse_pom_xml(
+            br#"<project><parent><groupId>ex</groupId><artifactId>parent</artifactId><version>1</version></parent>
+<artifactId>child</artifactId>
+<dependencyManagement><dependencies>
+  <dependency><groupId>ex</groupId><artifactId>a</artifactId><scope>runtime</scope></dependency>
+  <dependency><groupId>ex</groupId><artifactId>d</artifactId><scope>test</scope></dependency>
+</dependencies></dependencyManagement></project>"#,
+        );
+        let cache = MavenRepoCache::for_tests(vec![]);
+        let store: PomStore =
+            [("ex:parent:1", parent), ("ex:bom:1", bom)].into_iter().map(|(k, v)| (k.to_string(), v.to_vec())).collect();
+        let eff = build_effective_pom(child, &cache, &store, &mut HashSet::new(), &mut HashMap::new());
+        let scope = |a: &str| eff.managed_scopes.get(&("ex".to_string(), a.to_string())).map(String::as_str);
+        assert_eq!(scope("a"), Some("runtime"), "the child's managed scope beats its parent's");
+        assert_eq!(scope("b"), Some("test"), "inherited from the parent");
+        assert_eq!(scope("c"), Some("provided"), "from a BOM the parent imports");
+        assert_eq!(scope("d"), Some("test"), "a managed entry with no version keeps its scope");
+        assert_eq!(scope("bom"), None, "an import is not a dependency's scope");
+        assert_eq!(
+            eff.dependency_management.get(&("ex".to_string(), "a".to_string())).map(String::as_str),
+            Some("1"),
+            "a scope-only managed entry leaves the inherited version alone"
+        );
     }
 
     #[test]
@@ -7870,6 +8226,7 @@ mod tests {
             scope: scope.map(|s| s.to_string()),
             dep_type: None,
             optional,
+            profile: None,
         }
     }
 
@@ -8073,6 +8430,7 @@ mod m856_managed_version_tests {
             scope: None,
             dep_type: None,
             optional: false,
+            profile: None,
         };
         let entry = pom_dep_to_entry(&dep, &doc, "/pom.xml", true, None, Some(&eff)).unwrap();
         assert!(
@@ -8094,6 +8452,7 @@ mod m856_managed_version_tests {
             scope: None,
             dep_type: None,
             optional: false,
+            profile: None,
         };
         let entry = pom_dep_to_entry(&dep, &doc, "/pom.xml", true, None, None).unwrap();
         assert!(

@@ -80,3 +80,18 @@ fn a_coordinate_declared_twice_cites_both_poms() {
         assert!(f.iter().any(|x| x == want), "ext cites {f:?}, not {want}");
     }
 }
+
+/// Spec 1982 (#2095): `app` declares `ext` at test scope and `app2` at compile
+/// scope. The merged scope is runtime, whichever pom is read first.
+#[test]
+fn a_coordinate_declared_twice_takes_the_merged_scope() {
+    let cdx = scan();
+    let ext = component(&cdx, "pkg:maven/org.waybill.fixture.ext/waybill-fixture-ext@1.0.0");
+    assert!(ext["scope"].is_null(), "ext: {ext}");
+    let lifecycle = ext["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == "waybill:lifecycle-scope");
+    assert!(lifecycle.is_none(), "ext: {ext}");
+}
