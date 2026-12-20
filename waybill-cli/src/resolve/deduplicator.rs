@@ -103,7 +103,7 @@ fn census_binary_merge(site: &str, best: &ResolvedComponent, other: &ResolvedCom
 }
 
 /// `(ecosystem, name, version, parent_purl, pants-namespace qualifier)`.
-type DedupKey = (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>);
+type DedupKey = (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
 
 /// Spec 1542: PURL, then container, then content hash, then first source
 /// path. Spec 1968 (#2007): those four do not tell every pair apart. Two
@@ -247,6 +247,10 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
                 .map(str::to_string),
             content_hash(&component.purl),
             cargo_source_qualifiers(&component.purl),
+            // Spec 1981 (FR-003a): the purl namespace. A Maven component's
+            // name is its artifactId, so without the group two packages that
+            // share an artifactId and version merged and one disappeared.
+            component.purl.namespace().map(str::to_string),
         );
         groups.entry(key).or_default().push(component);
     }
@@ -1039,6 +1043,25 @@ mod tests {
         );
         assert_eq!(total_order(&annotated, &plain), total_order(&plain, &annotated).reverse());
         assert_ne!(total_order(&annotated, &plain), std::cmp::Ordering::Equal);
+    }
+
+    /// Spec 1981 (FR-003a): two Maven artifacts that differ only in their
+    /// group are two packages. The key used to omit the namespace, so
+    /// `alpha:common:2.0.0` and `beta:common:2.0.0` merged and beta vanished.
+    #[test]
+    fn spec1981_components_differing_only_in_namespace_never_merge() {
+        let alpha = make_component(
+            "pkg:maven/org.waybill.fixture.alpha/waybill-fixture-common@2.0.0",
+            ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["pom.xml"]);
+        let beta = make_component(
+            "pkg:maven/org.waybill.fixture.beta/waybill-fixture-common@2.0.0",
+            ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["pom.xml"]);
+        let out = deduplicate(vec![alpha.clone(), beta]);
+        assert_eq!(out.len(), 2, "different groups must stay two components: {:?}",
+            out.iter().map(|c| c.purl.as_str()).collect::<Vec<_>>());
+        // Equal purls still merge.
+        let again = deduplicate(vec![alpha.clone(), alpha]);
+        assert_eq!(again.len(), 1);
     }
 
     fn make_component(

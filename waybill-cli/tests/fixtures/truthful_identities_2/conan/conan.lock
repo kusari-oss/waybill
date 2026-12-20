@@ -1,0 +1,13 @@
+{
+  "version": "0.5",
+  "requires": [
+    "waybill-fixture-direct/1.0.0#0000000000000000000000000000000000000000",
+    "waybill-fixture-ranged/1.3.1#1111111111111111111111111111111111111111",
+    "waybill-fixture-transitive/0.2.0#2222222222222222222222222222222222222222"
+  ],
+  "build_requires": [
+    "waybill-fixture-tool/0.4.0#3333333333333333333333333333333333333333"
+  ],
+  "python_requires": [],
+  "config_requires": []
+}

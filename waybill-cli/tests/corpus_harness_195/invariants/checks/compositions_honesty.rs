@@ -81,6 +81,16 @@ fn inventory_reasons(reason: &str) -> (BTreeMap<String, String>, bool) {
                     }
                 }
             }
+            "declarations-unread" => {
+                // Spec 1981: `<n> <reader>[, <n> <reader>]`; Gradle declares
+                // Maven coordinates, so a Gradle gap is a `maven` gap.
+                for item in list(detail) {
+                    if let Some((_, reader)) = item.split_once(' ') {
+                        let eco = if reader == "gradle" { "maven" } else { reader };
+                        named.insert(eco.to_string(), code.to_string());
+                    }
+                }
+            }
             "closure-declarations-unconsulted" | "closure-contents-unread" => every = true,
             _ => {}
         }
@@ -163,6 +173,7 @@ pub fn check(sboms: &super::EmittedSboms) -> CellOutcome {
             Some("transitive-edges-unresolvable") if design_cause.contains(eco) => Some("an unresolved declaration"),
             Some("manifest-unread") => Some("manifest-unread"),
             Some("project-discovery-scope") => Some("project-discovery-scope"),
+            Some("declarations-unread") => Some("declarations-unread"),
             _ if every => Some("a closure read gap"),
             _ => None,
         };

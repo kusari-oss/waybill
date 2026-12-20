@@ -115,34 +115,185 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
         return out;
     };
     let scope = super::variables::Scope::for_build_file(&path, scan_root);
-    for cap in groovy_string_coord_re().captures_iter(&content) {
+    let root = scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf());
+    let file = crate::scan_fs::package_db::go_crypto::relative(&path, &root);
+    // Spec 1981 (#2072): every argument after a configuration name is read,
+    // or recorded as not read; none is silently dropped.
+    for cap in groovy_declaration_re().captures_iter(&content) {
         let config = &cap[1];
-        let coord_str = &cap[2];
-        let mut parts = coord_str.splitn(3, ':');
-        let (Some(g), Some(a), Some(v)) = (parts.next(), parts.next(), parts.next()) else {
-            continue;
-        };
-        let (group, artifact) = match (scope.expand(g.trim()), scope.expand(a.trim())) {
-            (Ok(g), Ok(a)) => (g, a),
-            (Err(_), _) | (_, Err(_)) => {
+        let line = content[..cap.get(0).map(|m| m.start()).unwrap_or(0)].matches('\n').count() + 1;
+        for arg in declaration_args(&cap["rest"]) {
+            let coord_str = if let Some(s) = quoted(&arg) {
+                s.to_string()
+            } else if NOT_EXTERNAL.iter().any(|c| arg.starts_with(c)) {
+                continue;
+            } else if let Some(s) = map_notation(&arg).or_else(|| scope.map_entry(&arg).map(str::to_string)) {
+                s
+            } else {
+                tracing::warn!(
+                    file = %file,
+                    line,
+                    declaration = %arg,
+                    "gradle: dependency declaration not read (not a quoted coordinate or a map entry)"
+                );
                 out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
-                    file: crate::scan_fs::package_db::go_crypto::relative(&path, &scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf())),
-                    declaration: coord_str.to_string(),
-                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleVariableUnresolved,
+                    file: file.clone(),
+                    declaration: arg.clone(),
+                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleNotationUnread,
                 });
                 continue;
+            };
+            let coord_str = coord_str.as_str();
+            let unread = |out: &mut Extracted| {
+                tracing::warn!(file = %file, line, declaration = %coord_str, "gradle: dependency coordinate not read");
+                out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    file: file.clone(),
+                    declaration: coord_str.to_string(),
+                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleNotationUnread,
+                });
+            };
+            // Spec 1981: `g:a` without a version (a platform or plugin
+            // manages it) names a package; it is versionless, not dropped.
+            let mut parts = coord_str.splitn(3, ':');
+            let (Some(g), Some(a)) = (parts.next(), parts.next()) else {
+                unread(&mut out);
+                continue;
+            };
+            let v = parts.next().unwrap_or("");
+            let (group, artifact) = match (scope.expand(g.trim()), scope.expand(a.trim())) {
+                (Ok(g), Ok(a)) => (g, a),
+                (Err(_), _) | (_, Err(_)) => {
+                    out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                        file: file.clone(),
+                        declaration: coord_str.to_string(),
+                        reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleVariableUnresolved,
+                    });
+                    continue;
+                }
+            };
+            let (version, unresolved) = match scope.expand(v.trim()) {
+                Ok(v) => (v, None),
+                Err(var) => (String::new(), Some(var)),
+            };
+            if group.is_empty() || artifact.is_empty() {
+                unread(&mut out);
+                continue;
             }
-        };
-        let (version, unresolved) = match scope.expand(v.trim()) {
-            Ok(v) => (v, None),
-            Err(var) => (String::new(), Some(var)),
-        };
-        if group.is_empty() || artifact.is_empty() || (version.is_empty() && unresolved.is_none()) {
-            continue;
+            out.coords.push((DirectCoord { group, artifact, version }, config_to_scope(config), unresolved));
         }
-        out.coords.push((DirectCoord { group, artifact, version }, config_to_scope(config), unresolved));
     }
     out
+}
+
+/// Spec 1981: arguments that name no external coordinate. A project or
+/// file dependency, and a BOM import (read separately, C150), are not
+/// declarations this reader turns into Maven components.
+const NOT_EXTERNAL: &[&str] =
+    &["project(", "files(", "fileTree(", "platform(", "enforcedPlatform(", "gradleApi(", "localGroovy(", "gradleTestKit("];
+
+/// Spec 1981 (#2072): one dependency declaration — a configuration name at
+/// the start of a line (or after `{`/`;`) and the rest of that line.
+fn groovy_declaration_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?m)(?:^|[{;])[ \t]*(implementation|api|runtimeOnly|compileOnly|testImplementation|testRuntimeOnly|testCompileOnly|annotationProcessor|kapt|ksp)\b(?P<rest>[^\n]*)"#).expect("valid regex")
+    })
+}
+
+/// The arguments of one declaration: `config 'a', b.c`, `config('a')`, and
+/// `config('a') { exclude … }`, split at top-level commas, without a trailing
+/// `// comment`. Empty for a configuration block (`implementation { … }`)
+/// or anything that is not a call.
+fn declaration_args(rest: &str) -> Vec<String> {
+    let rest = cut_unquoted(rest, &["//"]).trim();
+    if rest.is_empty() || rest.starts_with(['{', '=', '.']) {
+        return Vec::new();
+    }
+    let inner = match rest.strip_prefix('(') {
+        Some(after) => matched(after, '(', ')'),
+        None => cut_unquoted(rest, &["{", "}", ";"]),
+    };
+    let mut args = Vec::new();
+    let (mut depth, mut quote, mut start) = (0usize, None::<char>, 0usize);
+    for (i, ch) in inner.char_indices() {
+        match (quote, ch) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(ch),
+            (None, '(' | '[') => depth += 1,
+            (None, ')' | ']') => depth = depth.saturating_sub(1),
+            (None, ',') if depth == 0 => {
+                args.push(inner[start..i].trim().to_string());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    args.push(inner[start..].trim().to_string());
+    // `group: 'g', name: 'a', version: 'v'` is one coordinate, not three.
+    if args.iter().any(|a| a.starts_with("group:")) && args.iter().any(|a| a.starts_with("name:")) {
+        return vec![args.join(", ")];
+    }
+    args.retain(|a| !a.is_empty());
+    args
+}
+
+/// `s` up to the first unquoted occurrence of any of `stops`.
+fn cut_unquoted<'a>(s: &'a str, stops: &[&str]) -> &'a str {
+    let mut quote: Option<char> = None;
+    for (i, ch) in s.char_indices() {
+        match quote {
+            Some(q) if ch == q => quote = None,
+            Some(_) => {}
+            None if ch == '"' || ch == '\'' => quote = Some(ch),
+            None if stops.iter().any(|stop| s[i..].starts_with(stop)) => return &s[..i],
+            None => {}
+        }
+    }
+    s
+}
+
+/// The text before the `close` matching an `open` just read, quotes respected.
+fn matched(after: &str, open: char, close: char) -> &str {
+    let (mut depth, mut quote) = (1usize, None::<char>);
+    for (i, ch) in after.char_indices() {
+        match quote {
+            Some(q) if ch == q => quote = None,
+            Some(_) => {}
+            None if ch == '"' || ch == '\'' => quote = Some(ch),
+            None if ch == open => depth += 1,
+            None if ch == close => {
+                depth -= 1;
+                if depth == 0 {
+                    return &after[..i];
+                }
+            }
+            None => {}
+        }
+    }
+    after
+}
+
+/// The content of a whole quoted string argument, `'x'` or `"x"`.
+fn quoted(arg: &str) -> Option<&str> {
+    let q = arg.chars().next().filter(|c| *c == '\'' || *c == '"')?;
+    let inner = arg.strip_prefix(q)?.strip_suffix(q)?;
+    (!inner.contains(q)).then_some(inner)
+}
+
+/// Spec 1981: Gradle's map notation, `group: 'g', name: 'a', version: 'v'`,
+/// as the coordinate string `g:a:v` (version empty when absent).
+fn map_notation(arg: &str) -> Option<String> {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| Regex::new(r#"\b(group|name|version)\s*:\s*['"]([^'"]*)['"]"#).expect("valid regex"));
+    let mut parts: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
+    for c in re.captures_iter(arg) {
+        if let (Some(k), Some(v)) = (c.get(1), c.get(2)) {
+            parts.insert(k.as_str(), v.as_str());
+        }
+    }
+    let (g, a) = (parts.get("group")?, parts.get("name")?);
+    Some(format!("{g}:{a}:{}", parts.get("version").copied().unwrap_or("")))
 }
 
 /// Map a Gradle configuration name to the corresponding EdgeScope.
@@ -167,17 +318,6 @@ fn parse_coord_str(s: &str) -> Option<DirectCoord> {
         return None;
     }
     Some(DirectCoord { group, artifact, version })
-}
-
-// Groovy: `implementation 'g:a:v'` or `implementation "g:a:v"`.
-// Captures: [1] = config name, [2] = coord string.
-fn groovy_string_coord_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        // Spec 1978 (FR-010): also after `{` or `;` on the same line, so a
-        // one-line `dependencies { implementation "g:a:1.0" }` is read.
-        Regex::new(r#"(?m)(?:^|[{;])\s*(implementation|api|runtimeOnly|compileOnly|testImplementation|testRuntimeOnly|testCompileOnly|annotationProcessor|kapt|ksp)\s+['"]([^'"]+)['"]"#).expect("valid regex")
-    })
 }
 
 // C150: `implementation platform('g:a:v')` / `api(platform("g:a:v"))` etc.

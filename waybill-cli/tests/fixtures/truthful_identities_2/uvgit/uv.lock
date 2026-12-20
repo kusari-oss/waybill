@@ -1,0 +1,21 @@
+version = 1
+requires-python = ">=3.10"
+
+[[package]]
+name = "waybill-fixture-uvapp"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "waybill-fixture-gitpkg" },
+    { name = "waybill-fixture-ranged" },
+]
+
+[[package]]
+name = "waybill-fixture-gitpkg"
+version = "0.4.0"
+source = { git = "https://github.com/example/waybill-fixture-gitpkg.git?branch=master#0123456789abcdef0123456789abcdef01234567" }
+
+[[package]]
+name = "waybill-fixture-ranged"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }

@@ -153,7 +153,17 @@ impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
         let (entries, summary, unnamed) =
             finalize(extract_paths(registration), ctx.root, ctx.exclude_set, ctx.gradle, ctx.offline);
         // Spec 1978: coordinates whose group or artifact is an unresolved
-        // variable, for C341.
+        // variable, for C341. Spec 1981: and declarations not read at all.
+        let unread = unnamed
+            .iter()
+            .filter(|d| d.reason == super::identity_records::UnnamedReason::GradleNotationUnread)
+            .count();
+        if unread > 0 {
+            tracing::info!(
+                target: "waybill::gradle",
+                "gradle: {unread} dependency declaration(s) not read statically; --gradle-resolve runs Gradle to resolve them"
+            );
+        }
         let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
             .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed);
         Ok(match summary {

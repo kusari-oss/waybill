@@ -114,6 +114,15 @@ pub enum ReasonCode {
         ecosystem: String,
         count: usize,
     },
+    /// Spec 1981 (FR-014) — dependency declarations a reader saw and could
+    /// not turn into a coordinate: a Gradle notation it cannot evaluate, a
+    /// Maven coordinate whose group or artifact keeps a `${…}` placeholder,
+    /// a `conan.lock` in a format it does not read. Each is also a C341
+    /// `waybill:unnamed-declarations` record. `counts` holds `(reader, n)`
+    /// pairs, readers sorted; the reader is `gradle`, `maven` or `conan`.
+    DeclarationsUnread {
+        counts: Vec<(String, usize)>,
+    },
     /// Spec 1652 (FR-005) — `--project-discovery=root-only` or `strict`
     /// dropped main modules whose manifests were read. The graph that remains
     /// may be internally complete; the project is not, and saying `complete`
@@ -221,6 +230,10 @@ impl ReasonCode {
             ),
             Self::ManifestUnread { ecosystem, count } => format!(
                 "manifest-unread: {count} {ecosystem} manifest(s) found but not read"
+            ),
+            Self::DeclarationsUnread { counts } => format!(
+                "declarations-unread: {}",
+                counts.iter().map(|(reader, n)| format!("{n} {reader}")).collect::<Vec<_>>().join(", ")
             ),
             Self::ClosureDeclarationsUnconsulted { declarations, derivations, carrier_disagreements } => {
                 let mut s = format!(
@@ -364,6 +377,12 @@ mod tests {
             c.to_reason_string(),
             "multi-ecosystem-partial-root: npm, gem"
         );
+    }
+
+    #[test]
+    fn spec1981_declarations_unread_renders_counts_by_reader() {
+        let code = ReasonCode::DeclarationsUnread { counts: vec![("gradle".into(), 3), ("maven".into(), 1)] };
+        assert_eq!(code.to_reason_string(), "declarations-unread: 3 gradle, 1 maven");
     }
 
     #[test]

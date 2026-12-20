@@ -135,7 +135,7 @@ pub(crate) struct VcpkgCataloger;
 impl crate::scan_fs::catalog::Cataloger for VcpkgCataloger {
     fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
         use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
-        &[Ecosystem("vcpkg"), Tier("source"), Evidence("manifest")]
+        &[Ecosystem("vcpkg"), Tier("design"), Tier("source"), Evidence("manifest")]
     }
 
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
@@ -374,15 +374,29 @@ fn read_manifest_with(
             entries.extend(port_entries(&name, port, ports));
             continue;
         }
-        // Override wins per spec Edge Cases.
-        let version = override_versions
-            .get(&name)
-            .cloned()
-            .or(declared_version)
-            .unwrap_or_default();
-        if let Some(entry) = build_entry(&name, &version, &source_path) {
-            entries.push(entry);
+        // Override wins per spec Edge Cases: it pins a version.
+        if let Some(pinned) = override_versions.get(&name) {
+            if let Some(entry) = build_entry(&name, pinned, &source_path) {
+                entries.push(entry);
+            }
+            continue;
         }
+        let Some(mut entry) = build_entry(&name, "", &source_path) else {
+            continue;
+        };
+        // Spec 1981 (#2079, FR-009): `version>=` is a floor. What is built
+        // comes from the baseline and every other constraint, so the floor
+        // is a requirement range on a versionless, design-tier component,
+        // never its version.
+        if let Some(floor) = declared_version {
+            entry.requirement_ranges = vec![format!(">={floor}")];
+            entry.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
+            entry.extra_annotations.insert(
+                "waybill:unresolved-reason".to_string(),
+                serde_json::Value::String(FLOOR_REASON.to_string()),
+            );
+        }
+        entries.push(entry);
     }
     entries
 }
@@ -445,6 +459,9 @@ fn build_vcpkg_purl(name: &str, version: &str) -> Option<Purl> {
     };
     Purl::new(&purl_str).ok()
 }
+
+/// C151 reason for a `version>=` floor no override pins (spec 1981).
+const FLOOR_REASON: &str = "a version>= floor only; no override pins a version";
 
 fn build_entry(name: &str, version: &str, source_path: &str) -> Option<PackageDbEntry> {
     let purl = build_vcpkg_purl(name, version)?;
@@ -516,7 +533,8 @@ mod tests {
     }
 
     #[test]
-    fn detailed_dependency_with_version_ge_emits_version() {
+    /// Spec 1981 (#2079): a floor is a requirement, not the version built.
+    fn detailed_dependency_with_version_ge_is_versionless_with_floor_range() {
         let tmp = tempfile::tempdir().unwrap();
         std::fs::write(
             tmp.path().join("vcpkg.json"),
@@ -525,7 +543,11 @@ mod tests {
         .unwrap();
         let entries = read(tmp.path());
         assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].purl.as_str(), "pkg:vcpkg/openssl@3.0.0");
+        assert_eq!(entries[0].purl.as_str(), "pkg:vcpkg/openssl");
+        assert_eq!(entries[0].version, "");
+        assert_eq!(entries[0].requirement_ranges, vec![">=3.0.0".to_string()]);
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
+        assert!(entries[0].extra_annotations.contains_key("waybill:unresolved-reason"));
     }
 
     #[test]

@@ -63,6 +63,11 @@ impl EnrichmentKey {
         if name.is_empty() || is_placeholder_version(version) {
             return None;
         }
+        // Spec 1981 (#2070): nor a name or namespace still holding a
+        // `${…}` placeholder, which no registry can answer.
+        if name.contains("${") || namespace.is_some_and(|n| n.contains("${")) {
+            return None;
+        }
         let system = deps_dev_system_for(ecosystem)?;
         Some(Self {
             system,
@@ -116,6 +121,13 @@ mod tests {
     fn npm_scope_is_restored() {
         let k = EnrichmentKey::from_purl_parts("npm", Some("babel"), "core", "7.0.0").unwrap();
         assert_eq!(k.name, "@babel/core");
+    }
+
+    #[test]
+    fn spec1981_a_placeholder_name_or_namespace_yields_no_key() {
+        assert!(EnrichmentKey::from_purl_parts("maven", Some("${project.groupId}"), "x", "1.0").is_none());
+        assert!(EnrichmentKey::from_purl_parts("maven", Some("org.example"), "${artifact}", "1.0").is_none());
+        assert!(EnrichmentKey::from_purl_parts("maven", Some("org.example"), "x", "1.0").is_some());
     }
 
     #[test]

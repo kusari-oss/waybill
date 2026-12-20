@@ -144,8 +144,9 @@ pub(crate) enum ArtifactSourceType {
     /// the artifact URL is retained on such components so the question
     /// stays answerable from the emitted document.
     Pypi,
-    /// URL starts with "git+" (any transport). A VCS checkout is not a
-    /// distribution of the named project, so it stays `pkg:generic`.
+    /// URL starts with "git+" (any transport). Spec 1981 (clarify Q1): a
+    /// named package from git is `pkg:pypi/<name>@<version>?vcs_url=…`, the
+    /// identity every Python reader now gives it; it was `pkg:generic` (#901).
     Git,
     /// URL starts with "file://" or is an absolute local filesystem path.
     Local,
@@ -400,13 +401,16 @@ pub(crate) fn resolve_component_entry(
     let classification = classify_resolve_with_source(resolve_name, declared_by_tool);
 
     // PEP 508 strings -> distribution names. `Jinja2~=3.1.6` -> `jinja2`,
-    // `SQLAlchemy[postgresql_asyncpg]~=1.4.54` -> `sqlalchemy`.
+    // `SQLAlchemy[postgresql_asyncpg]~=1.4.54` -> `sqlalchemy`. Spec 1981:
+    // a direct reference, `name@ git+https://…` as Pex writes it, ends the
+    // name at `@`; it used to keep the `@`, so a locked git package had no
+    // edge from its resolve.
     let mut depends: Vec<String> = Vec::new();
     for raw in &lock.requirements {
         let name: String = raw
             .trim()
             .chars()
-            .take_while(|c| !matches!(c, ' ' | '\t' | '[' | '(' | '<' | '>' | '=' | '!' | '~' | ';' | ','))
+            .take_while(|c| !matches!(c, ' ' | '\t' | '[' | '(' | '<' | '>' | '=' | '!' | '~' | ';' | ',' | '@'))
             .collect();
         if name.is_empty() {
             continue;
@@ -546,6 +550,20 @@ pub(crate) fn locked_req_to_entry(
             encode_purl_segment(&normalized_name),
             encode_purl_segment(&req.version),
         ),
+        // Spec 1981 (#2069, FR-011, clarify Q1): a named package built from
+        // git is still that project, so `pkg:pypi` with its locked version,
+        // and the git source in `vcs_url` says it was not a release, as the
+        // requirements reader (spec 1978) and uv.lock give it.
+        ArtifactSourceType::Git => match first_url.as_deref().and_then(|u| {
+            Purl::from_parts("pypi", &normalized_name, Some(&req.version), &[("vcs_url", u)]).ok()
+        }) {
+            Some(p) => p.as_str().to_string(),
+            None => format!(
+                "pkg:generic/{}@{}",
+                encode_purl_segment(&normalized_name),
+                encode_purl_segment(&req.version),
+            ),
+        },
         _ => format!(
             "pkg:generic/{}@{}",
             encode_purl_segment(&normalized_name),

@@ -23,8 +23,8 @@ dart	pub	design,source	lockfile,manifest	read
 nix	github,gitlab,sourcehut,generic	source	lockfile	measured
 elixir	hex	design,source	lockfile,manifest	measured+read
 swift	swift	source	lockfile	measured
-vcpkg	vcpkg	source	manifest	measured
-conan	conan	source	manifest	measured
+vcpkg	vcpkg	design,source	manifest	measured
+conan	conan	design,source	lockfile,manifest	measured
 bazel	bazel	source	manifest	measured
 pip	pypi	deployed,design,source	installed-db,lockfile,manifest	measured+read
 git-submodule	bitbucket,codeberg,generic,github,gitlab	source	manifest	read

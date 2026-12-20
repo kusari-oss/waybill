@@ -1,0 +1,6 @@
+[requires]
+waybill-fixture-direct/1.0.0
+waybill-fixture-ranged/[>=1.2 <2]
+
+[tool_requires]
+waybill-fixture-tool/0.4.0

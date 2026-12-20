@@ -607,6 +607,33 @@ pub fn apply_cataloger_failures(
 /// `manifest-unread`, and the value follows the classifier's own rule —
 /// reason codes present means `partial` — with one exception: an empty set
 /// that is already `unknown` because a manifest went unread stays `unknown`.
+/// Spec 1981 (FR-014) — declarations readers saw and could not read, as
+/// `(reader, count)`. Appended after the classifier's own codes and before a
+/// project-discovery drop. Any count makes a non-empty document `partial`; an
+/// empty one `unknown`, as `manifest-unread` does: an empty set is not a
+/// complete graph when declarations went unread.
+pub fn apply_unread_declarations(
+    mut result: GraphCompletenessResult,
+    unread: UnreadManifests<'_>,
+) -> GraphCompletenessResult {
+    let mut counts: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for (reader, n) in unread.iter().copied().filter(|(_, n)| *n > 0) {
+        *counts.entry(reader).or_default() += n;
+    }
+    if counts.is_empty() {
+        return result;
+    }
+    result.reason_codes.push(ReasonCode::DeclarationsUnread {
+        counts: counts.into_iter().map(|(r, n)| (r.to_string(), n)).collect(),
+    });
+    result.value = if result.total_count == 0 || result.value == GraphCompletenessValue::Unknown {
+        GraphCompletenessValue::Unknown
+    } else {
+        GraphCompletenessValue::Partial
+    };
+    result
+}
+
 pub fn apply_scope_drop(
     mut result: GraphCompletenessResult,
     scope_drop: Option<&crate::generate::project_discovery::ProjectDiscoveryDrop>,
@@ -1531,6 +1558,23 @@ mod s1652_scope_drop_tests {
             join_reason_codes(&r.reason_codes),
             "project-discovery-scope: 2 project(s) dropped from hackage"
         );
+    }
+
+    /// Spec 1981 (FR-014): unread declarations make a complete document
+    /// `partial`, an empty one `unknown`; zero counts change nothing.
+    #[test]
+    fn spec1981_unread_declarations_lower_completeness() {
+        let r = apply_unread_declarations(GraphCompletenessResult::trivially_complete(), &[("gradle", 2), ("maven", 0)]);
+        assert_eq!(r.value, GraphCompletenessValue::Unknown, "empty set: unknown");
+        assert_eq!(join_reason_codes(&r.reason_codes), "declarations-unread: 2 gradle");
+        let mut nonempty = GraphCompletenessResult::trivially_complete();
+        nonempty.total_count = 3;
+        let r = apply_unread_declarations(nonempty.clone(), &[("maven", 1), ("gradle", 2), ("gradle", 1)]);
+        assert_eq!(r.value, GraphCompletenessValue::Partial);
+        assert_eq!(join_reason_codes(&r.reason_codes), "declarations-unread: 3 gradle, 1 maven");
+        let r = apply_unread_declarations(nonempty.clone(), &[("gradle", 0)]);
+        assert_eq!(r.value, nonempty.value, "zero counts change nothing");
+        assert!(r.reason_codes.is_empty());
     }
 
     /// contracts/wire.md: an empty set already `unknown` because a manifest

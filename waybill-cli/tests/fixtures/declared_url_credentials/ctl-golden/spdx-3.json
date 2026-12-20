@@ -176,21 +176,6 @@
       "externalIdentifier": [
         {
           "externalIdentifierType": "packageUrl",
-          "identifier": "pkg:generic/waybill-fixture-git@0.5.0",
-          "type": "ExternalIdentifier"
-        }
-      ],
-      "name": "waybill-fixture-git",
-      "software_packageUrl": "pkg:generic/waybill-fixture-git@0.5.0",
-      "software_packageVersion": "0.5.0",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
-      "type": "software_Package"
-    },
-    {
-      "creationInfo": "<masked>",
-      "externalIdentifier": [
-        {
-          "externalIdentifierType": "packageUrl",
           "identifier": "pkg:composer/waybill-fixture/lib@2.0.0?repository_url=https://repo.example.com",
           "type": "ExternalIdentifier"
         }
@@ -408,6 +393,31 @@
       "creationInfo": "<masked>",
       "externalIdentifier": [
         {
+          "externalIdentifierType": "cpe23",
+          "identifier": "cpe:2.3:a:python-waybill-fixture-git:waybill-fixture-git:0.5.0:*:*:*:*:*:*:*",
+          "type": "ExternalIdentifier"
+        },
+        {
+          "externalIdentifierType": "cpe23",
+          "identifier": "cpe:2.3:a:waybill-fixture-git:waybill-fixture-git:0.5.0:*:*:*:*:*:*:*",
+          "type": "ExternalIdentifier"
+        },
+        {
+          "externalIdentifierType": "packageUrl",
+          "identifier": "pkg:pypi/waybill-fixture-git@0.5.0?vcs_url=git+https://git.example/org/waybill-fixture-git.git%40abc123def456",
+          "type": "ExternalIdentifier"
+        }
+      ],
+      "name": "waybill-fixture-git",
+      "software_packageUrl": "pkg:pypi/waybill-fixture-git@0.5.0?vcs_url=git+https://git.example/org/waybill-fixture-git.git%40abc123def456",
+      "software_packageVersion": "0.5.0",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
+      "type": "software_Package"
+    },
+    {
+      "creationInfo": "<masked>",
+      "externalIdentifier": [
+        {
           "externalIdentifierType": "packageUrl",
           "identifier": "pkg:cocoapods/WaybillFixtureFork@1.5.0?vcs_url=git+https://git.example/org/waybill-fixture-fork.git",
           "type": "ExternalIdentifier"
@@ -529,6 +539,17 @@
     {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-6HS7FTTC35NYG5ZK",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FIHONBEPVX4UEAWQ",
       "relationshipType": "dependsOn",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-6K35K7445EJKCNAR",
@@ -588,17 +609,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-EEGHANJY2ZICCYPT",
       "to": [
         "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-4XOP72BWW3WIUWHE"
-      ],
-      "type": "Relationship"
-    },
-    {
-      "completeness": "noAssertion",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-ETYWRY7NC3PPEAD3",
-      "to": [
-        "NoAssertionElement"
       ],
       "type": "Relationship"
     },
@@ -877,7 +887,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5P4RIHJ63RQNJ3BZ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":18,\\\"with_candidates\\\":4}\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":17,\\\"with_candidates\\\":5}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -999,14 +1009,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-AF6QXEVJMRB76DE7",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:download-url\",\"value\":\"https://git.example/org/waybill-fixture-cred.git\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AC4RCEEOTOM5Q3TK",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-AK676NQBGPYA22C4",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-url\",\"value\":\"https://git.example/org/waybill-fixture-git.git@abc123def456\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
       "type": "Annotation"
     },
     {
@@ -1164,14 +1166,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-CWDNW3DPWTFPT53Y",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-CWJQX5K5F52KNROB",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MNEJBSYPX2UUFBYV",
@@ -1231,14 +1225,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EEDTIQUSJJX7UNKX",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"py-index/uv.lock\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MNEJBSYPX2UUFBYV",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EETXGEZIU6ILHDH2",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:python-lockfile-format\",\"value\":\"uv\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
       "type": "Annotation"
     },
     {
@@ -1404,17 +1390,17 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-GONR6N4HODTCKTB3",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-GW4D6IDG367GDZDU",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-43VAYGXBYK2QU2S6",
       "type": "Annotation"
     },
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-GW4D6IDG367GDZDU",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-43VAYGXBYK2QU2S6",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-GWAL52MYHU3OJWLW",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-url\",\"value\":\"https://git.example/org/waybill-fixture-git.git@abc123def456\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {
@@ -1471,6 +1457,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-HBQTSO73ZI2JBT4L",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:pypi-source-url\",\"value\":\"https://internal.pypi.example/simple\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MNEJBSYPX2UUFBYV",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-HKQWUCZDVSB7F3L6",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:python-lockfile-format\",\"value\":\"uv\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {
@@ -1591,6 +1585,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-IZTH4HDNFL7MHA2X",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"3rdparty/jvm\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6CP7UPKDWTDH77LU",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-J24TAEJWUCZXQLJU",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"git\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {
@@ -1732,14 +1734,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-L63LQDDG4GNRQ4P5",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"py-git\\\"]\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LAAZFEQWALYVDGCQ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-events-dropped\",\"value\":\"0\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
@@ -1756,9 +1750,25 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LPSRL2N5NQXU25CY",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"py-git/uv.lock\",\"sha256\":\"<masked-sha256>\"}]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LWLHFP4CXDQY3W4F",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BFIY54RG225RQ2C5",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-M6DCSMHHGBUWFZQM",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"py-git/uv.lock\"]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {
@@ -2004,17 +2014,17 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-QD7ITZ2HADKFYLHQ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"git\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-QEXESP4OZCGWS2ET",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"WORKSPACE.bazel\"]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VEL5RD7XAAQT4XBJ",
       "type": "Annotation"
     },
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-QEXESP4OZCGWS2ET",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"WORKSPACE.bazel\"]}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VEL5RD7XAAQT4XBJ",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-QKVPTQGDDPYEOFLI",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {
@@ -2047,6 +2057,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-RESVBJXUGHJ5JWD5",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"3rdparty/python/default.lock\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7MUKVJAIQFFZYGA6",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-RJJJROSZHS7ANKE4",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:waybill-fixture-git:waybill-fixture-git:0.5.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-git:waybill-fixture-git:0.5.0:*:*:*:*:*:*:*\"]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {
@@ -2087,14 +2105,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-SVDGMOFBFXRMVSRI",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G52YFM2CP32EDRFR",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-TBZ4CUIGBVUCYL5O",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"py-git/uv.lock\"]}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
       "type": "Annotation"
     },
     {
@@ -2164,6 +2174,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UGWJBMG3GZJSPR2S",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"py-git\\\"]\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UI4KFB4Y7U2PT3MF",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"php-dist/composer.json\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-43VAYGXBYK2QU2S6",
@@ -2196,14 +2214,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VCDJVH5BA4KM7R4P",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"py-git/uv.lock\",\"sha256\":\"<masked-sha256>\"}]}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AFCBYNTRVTNMWDDV",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VHI32G5JCOEOSHCW",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"3rdparty/python/default.lock\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7MUKVJAIQFFZYGA6",
@@ -2215,6 +2225,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VSJE724EGEVCECEJ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cmake-fetch-coverage\",\"value\":\"{\\\"components\\\":1,\\\"conditional\\\":0,\\\"emitted\\\":1,\\\"merged\\\":{\\\"existing-component\\\":0,\\\"first-declaration-wins\\\":0},\\\"read\\\":1,\\\"test\\\":0,\\\"unparseable-files\\\":0,\\\"unresolved\\\":{\\\"identity\\\":0}}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-W3I3E7NG7CIZQU5X",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WIGVRVCJ6YPVSCY4",
       "type": "Annotation"
     },
     {

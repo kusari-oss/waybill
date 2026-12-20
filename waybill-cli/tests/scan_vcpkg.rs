@@ -73,15 +73,20 @@ fn vcpkg_simple_dependency_emits_no_version() {
 }
 
 #[test]
-fn vcpkg_detailed_dependency_emits_version_from_version_ge() {
+fn vcpkg_detailed_dependency_with_version_ge_is_versionless() {
+    // Spec 1981 (#2079): `version>=` is a floor, not the version built; it
+    // is the component's requirement range, and the component is versionless.
     let sbom = scan_fixture();
     let openssl = components_by_prefix(&sbom, "pkg:vcpkg/openssl");
     assert_eq!(openssl.len(), 1, "expected one pkg:vcpkg/openssl");
     let purl = openssl[0]["purl"].as_str().unwrap_or("");
-    assert_eq!(
-        purl, "pkg:vcpkg/openssl@3.0.0",
-        "object-form dependency should use version>= as the version"
-    );
+    assert_eq!(purl, "pkg:vcpkg/openssl", "a floor is not the version");
+    let ranges = openssl[0]["properties"]
+        .as_array()
+        .and_then(|ps| ps.iter().find(|p| p["name"] == "waybill:requirement-ranges"))
+        .and_then(|p| p["value"].as_str())
+        .unwrap_or("");
+    assert!(ranges.contains(">=3.0.0"), "the floor is the requirement range: {ranges}");
 }
 
 #[test]

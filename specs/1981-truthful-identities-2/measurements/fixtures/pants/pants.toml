@@ -1,0 +1,9 @@
+[GLOBAL]
+pants_version = "2.30.0"
+backend_packages = ["pants.backend.python"]
+
+[python]
+enable_resolves = true
+
+[python.resolves]
+python-default = "3rdparty/python-default.lock"

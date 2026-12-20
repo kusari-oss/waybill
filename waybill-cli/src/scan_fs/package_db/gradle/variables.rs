@@ -37,6 +37,16 @@ static EXT_BLOCK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[^\w.])ex
 static BLOCK_ASSIGN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(r#"(?m)^\s*(?:set\s*\(\s*["'])?(?P<name>[A-Za-z_]\w*)["']?\s*[=,]\s*{VALUE}"#)).expect("block assign regex")
 });
+/// Spec 1981 (#2072): `name = [` opening a Groovy map literal in an `ext`
+/// block.
+static MAP_OPEN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?m)^\s*(?P<name>[A-Za-z_]\w*)\s*=\s*\[").expect("map open regex"));
+/// One map entry, `key: "value"` or `'key': 'value'`; the value may hold
+/// `$name` references, expanded where the entry is used.
+static MAP_ENTRY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?:^|[\s,\[])(?:(?P<key>[A-Za-z_]\w*)|["'](?P<qkey>[A-Za-z_][\w.-]*)["'])\s*:\s*(?:"(?P<dq>[^"\n]*)"|'(?P<sq>[^'\n]*)')"#)
+        .expect("map entry regex")
+});
 /// `$name`, `$a.b.c`, `${…}` inside a coordinate string.
 static REFERENCE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\$\{(?P<braced>[^}]*)\}|\$(?P<bare>[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)*)").expect("reference regex"));
@@ -68,6 +78,23 @@ pub(crate) fn definitions(content: &str) -> HashMap<String, String> {
         for c in BLOCK_ASSIGN.captures_iter(body) {
             if let (Some(name), Some(v)) = (c.name("name"), value_of(&c)) {
                 found.push((m.end() + name.start(), name.as_str().to_string(), v));
+            }
+        }
+        // Spec 1981 (#2072): a map literal, `boot = [starterWeb: "g:a:$v"]`,
+        // gives one definition per entry, `boot.starterWeb`.
+        for open in MAP_OPEN.captures_iter(body) {
+            let (Some(name), Some(whole)) = (open.name("name"), open.get(0)) else { continue };
+            let entries = balanced_brackets(&body[whole.end()..]);
+            for e in MAP_ENTRY.captures_iter(entries) {
+                let key = e.name("key").or_else(|| e.name("qkey"));
+                let value = e.name("dq").or_else(|| e.name("sq"));
+                if let (Some(key), Some(value)) = (key, value) {
+                    found.push((
+                        m.end() + whole.end() + key.start(),
+                        format!("{}.{}", name.as_str(), key.as_str()),
+                        value.as_str().to_string(),
+                    ));
+                }
             }
         }
     }
@@ -123,6 +150,29 @@ fn strip_comments(content: &str) -> String {
         }
     }
     out
+}
+
+/// Spec 1981: the text up to the `]` closing a map literal whose `[` was
+/// just read, quotes respected.
+fn balanced_brackets(after: &str) -> &str {
+    let mut depth = 1usize;
+    let mut quote: Option<char> = None;
+    for (i, ch) in after.char_indices() {
+        match (quote, ch) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(ch),
+            (None, '[') => depth += 1,
+            (None, ']') => {
+                depth -= 1;
+                if depth == 0 {
+                    return &after[..i];
+                }
+            }
+            _ => {}
+        }
+    }
+    after
 }
 
 /// The text up to the `}` closing a block whose `{` was just read.
@@ -202,6 +252,33 @@ impl Scope {
 
     fn lookup(&self, name: &str) -> Option<&str> {
         self.layers.iter().find_map(|l| l.get(name)).map(String::as_str)
+    }
+
+    /// Spec 1981 (#2072): the string a map reference names, `boot.web`,
+    /// `boot['web']`, `boot["web"]` or `rootProject.ext.boot.web`, through
+    /// the same layers as a variable. `None` when `r` is no map reference or
+    /// no map defines that entry.
+    pub(crate) fn map_entry(&self, r: &str) -> Option<&str> {
+        let r = ["rootProject.ext.", "project.ext.", "rootProject.", "project.", "ext."]
+            .iter()
+            .find_map(|p| r.strip_prefix(p))
+            .unwrap_or(r);
+        let (map, key) = match r.split_once('[') {
+            Some((map, rest)) => {
+                let key = rest.strip_suffix(']')?.trim();
+                let key = key.strip_prefix(['"', '\'']).and_then(|k| k.strip_suffix(['"', '\''])).unwrap_or(key);
+                (map, key)
+            }
+            None => r.split_once('.')?,
+        };
+        let ident = |s: &str| {
+            s.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+        };
+        if !ident(map) || !ident(key) || map.contains('.') {
+            return None;
+        }
+        self.lookup(&format!("{map}.{key}"))
     }
 
     /// `s` with every reference replaced, or the first variable no literal
@@ -325,4 +402,32 @@ mod tests {
         let p = properties("# c\na=1\nb: 2\nc 3\n! d=4\n");
         assert_eq!(p, m(&[("a", "1"), ("b", "2"), ("c", "3")]));
     }
+
+    /// Spec 1981 (#2072): a map literal in `ext` defines one entry per key;
+    /// references read it with a dot or an index, through the layers.
+    #[test]
+    fn spec1981_map_literals_define_entries() {
+        let defs = definitions(
+            "ext {\n  boot = [\n    starterWeb : \"g:web:$v\",\n    'starterTest': 'g:test:1.0',\n  ]\n  v2 = '9'\n}\n",
+        );
+        assert_eq!(defs.get("boot.starterWeb").map(String::as_str), Some("g:web:$v"));
+        assert_eq!(defs.get("boot.starterTest").map(String::as_str), Some("g:test:1.0"));
+        assert_eq!(defs.get("v2").map(String::as_str), Some("9"));
+        let scope = Scope::of(vec![defs]);
+        assert_eq!(scope.map_entry("boot.starterWeb"), Some("g:web:$v"));
+        assert_eq!(scope.map_entry("boot['starterTest']"), Some("g:test:1.0"));
+        assert_eq!(scope.map_entry("rootProject.ext.boot.starterWeb"), Some("g:web:$v"));
+        assert_eq!(scope.map_entry("boot.missing"), None);
+        assert_eq!(scope.map_entry("'g:a:1'"), None);
+    }
+
+    #[test]
+    fn spec1981_a_nearer_map_entry_shadows_the_roots() {
+        let own = definitions("ext { boot = [web: 'g:web:2.0'] }\n");
+        let root = definitions("ext { boot = [web: 'g:web:1.0', test: 'g:test:1.0'] }\n");
+        let scope = Scope::of(vec![own, root]);
+        assert_eq!(scope.map_entry("boot.web"), Some("g:web:2.0"));
+        assert_eq!(scope.map_entry("boot.test"), Some("g:test:1.0"));
+    }
+
 }

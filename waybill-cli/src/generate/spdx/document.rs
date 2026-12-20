@@ -690,6 +690,10 @@ pub fn build_document(
     // machinery double-rewrites via the existing dropped-mainmod
     // alias in `spdx/relationships.rs` and produces empty
     // `.dependsOn` on the synthesized root.
+    // Spec 1981 (FR-014): declarations readers saw and could not read.
+    let unread_declarations = crate::scan_fs::package_db::identity_records::unread_declaration_counts(
+        artifacts.document_facts.get(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC),
+    );
     let m1273_unread: Vec<(&str, usize)> = artifacts
         .document_facts
         .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
@@ -710,6 +714,7 @@ pub fn build_document(
             repository: crate::scan_fs::repository::subject_of(artifacts.document_facts),
         },
         &m1273_unread,
+        &unread_declarations,
         artifacts.project_discovery_dropped,
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&artifacts.closure_read_gaps()),

@@ -76,6 +76,15 @@ multiple:
    present in one document and absent from the other — which is worth
    investigating in either direction.
 
+**A named package installed from git keeps its ecosystem (spec 1981).**
+A Python package a lockfile or requirement takes from a git repository is
+`pkg:pypi/<name>@<version>?vcs_url=git+<url>@<ref>`, with the version
+the lockfile pins (none without one) and the repository in `vcs_url`.
+Every Python reader gives it this one identity (`requirements.txt`, Pants
+lockfiles and `uv.lock`), so a resolve's requirement and its lock entry
+are one component. The same package from the index has no `vcs_url`, and
+is a different component.
+
 **One deliberate exclusion to know about.** waybill does not descend
 into directories whose names begin with `_` or `.`, matching the Go
 toolchain's own rule that such directories are excluded from builds.
@@ -715,6 +724,8 @@ jq '.metadata.properties[]?
 > **Milestone 177 — reachability-consumer contract**: post-m177 waybill fires the reason code `transitive-edges-unresolvable: <ecosystem-list>` whenever the scan emits ≥1 design-tier or analyzed-tier component that lacks a same-package source-tier-or-higher counterpart (per the m005 traceability ladder: `design` → `source` → `analyzed` → `deployed` → `build`; `source`/`deployed`/`build` are the "safe" tiers). This makes `graph-completeness = "partial"` on scans where the transitive-edge closure is unreliable — e.g., a Python project with only `requirements.txt` (no lockfile), or a scan where all components resolved via hash-match (analyzed-tier) without a matching source-tier peer.
 >
 > **Reachability consumers** (downstream tools that answer "does this CVE actually reach my application code via the dep graph?") SHOULD machine-check this signal BEFORE running: if the value is `"partial"` AND the reason contains `transitive-edges-unresolvable:`, the affected-ecosystem transitive-edge closure is unwalkable, and reachability analysis in those ecosystems WILL produce silent false negatives (nothing reaches anything because nothing is connected). Reachability tools have three options: (a) **refuse** to run and instruct the operator to remediate the scan input, (b) **run** with results flagged as low-confidence, (c) **filter** to reachability-analyze only the ecosystems NOT named in the reason detail (the partial-reachability pattern for polyglot scans).
+>
+> **Declarations seen and not read (spec 1981)**: `declarations-unread: <N> <ecosystem>[, …]` says a Gradle, Maven or conan reader saw dependency declarations it could not turn into components: a Gradle notation it does not read (`'g:a:' + rootProject.v`), a POM dependency whose group or artifact is a `${…}` no POM defines, or a `conan.lock` in an unsupported format. Each one is listed in `waybill:unnamed-declarations` (C341) with its file and text. The document is `partial`, and those ecosystems are not claimed complete in CycloneDX `compositions`. A Gradle scan that has any logs one line naming `--gradle-resolve`, which runs Gradle to resolve them.
 >
 > **Composes orthogonally with milestone 175** (design-tier component visibility): m175 emits an INFO-level advisory log at scan time (`"design-tier components detected: "`) for the OPERATOR; m177 emits this machine-readable signal in the SBOM for downstream reachability CONSUMERS. Both fire on the same underlying scan-input state but serve different audiences.
 >

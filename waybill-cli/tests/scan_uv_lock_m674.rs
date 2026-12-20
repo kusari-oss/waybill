@@ -212,34 +212,42 @@ fn multi_source_variants_emit_correctly() {
     // enhance m106's reader. Registry (custom URL) + Editable +
     // Virtual emit as pkg:pypi (m106 backward-compat — workspace
     // members + solo-project's own package are typically editable/
-    // virtual and get main-module role via m127). Git + Path + Url
-    // emit as pkg:generic with source-type/source-url annotations
-    // per m674 FR-005 through FR-007.
+    // virtual and get main-module role via m127). Path + Url emit as
+    // pkg:generic with source-type/source-url annotations per m674
+    // FR-005 through FR-007. Spec 1981 (clarify Q1): Git is
+    // `pkg:pypi/<name>@<version>?vcs_url=git+<url>@<rev>`, keeping both
+    // annotations.
     let (doc, _stderr) = run_scan(&fixture_root("multi_source"), &[]);
 
     let purls = component_purls(&doc);
 
-    // Registry + Editable + Virtual = 3 pypi components.
+    // Registry + Editable + Virtual + Git = 4 pypi components.
     let pypi = pypi_purls(&purls);
     assert_eq!(
         pypi.len(),
-        3,
-        "expected 3 pypi components (registry + editable + virtual); got {pypi:#?}",
+        4,
+        "expected 4 pypi components (registry + editable + virtual + git); got {pypi:#?}",
+    );
+    assert!(
+        pypi.iter().any(|p| p.as_str()
+            == "pkg:pypi/waybill-fixture-git@0.5.0?vcs_url=git%2Bhttps://github.com/kusari-sandbox/waybill-fixture-git.git%40abc123def456"
+            || p.starts_with("pkg:pypi/waybill-fixture-git@0.5.0?vcs_url=")),
+        "git variant should emit pkg:pypi with vcs_url; got {pypi:#?}",
     );
     assert!(
         pypi.iter().any(|p| p.as_str() == "pkg:pypi/waybill-fixture-reg@1.0.0"),
         "registry variant should emit pkg:pypi; got {pypi:#?}",
     );
 
-    // Git + Path + Url = 3 pkg:generic components.
+    // Path + Url = 2 pkg:generic components.
     let generic: Vec<&String> = purls
         .iter()
         .filter(|p| p.starts_with("pkg:generic/waybill-fixture-"))
         .collect();
     assert_eq!(
         generic.len(),
-        3,
-        "expected 3 pkg:generic components (git+path+url); got {generic:#?}",
+        2,
+        "expected 2 pkg:generic components (path+url); got {generic:#?}",
     );
 
     // Verify the source annotations landed correctly.

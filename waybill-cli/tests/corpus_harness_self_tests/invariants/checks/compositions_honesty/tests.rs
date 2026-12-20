@@ -103,6 +103,17 @@ fn i15_unread_and_dropped_manifests_fail() {
     }
 }
 
+/// Spec 1981: a `complete` composition over an ecosystem whose declarations
+/// went unread overclaims; Gradle's gap is the `maven` ecosystem's.
+#[test]
+fn i15_unread_declarations_fail() {
+    let m = "pkg:maven/org.waybill.fixture/a@1";
+    for reason in ["declarations-unread: 2 gradle", "declarations-unread: 1 conan, 1 maven"] {
+        let s = sboms(vec![comp(m, "source")], json!([complete(&[m])]), Some(reason));
+        assert_eq!(kinds(&check(&s)), vec![KIND_OVERCLAIM], "{reason}");
+    }
+}
+
 /// T006: a closure read gap names every ecosystem.
 #[test]
 fn i15_a_closure_read_gap_names_every_ecosystem() {

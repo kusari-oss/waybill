@@ -1,0 +1,7 @@
+[project]
+name = "waybill-fixture-uvapp"
+version = "0.1.0"
+dependencies = ["waybill-fixture-gitpkg", "waybill-fixture-ranged>=1.0"]
+
+[tool.uv.sources]
+waybill-fixture-gitpkg = { git = "https://github.com/example/waybill-fixture-gitpkg.git", branch = "master" }

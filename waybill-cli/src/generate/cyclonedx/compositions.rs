@@ -169,6 +169,11 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             // whole inventory (a binary's BuildInfo).
             ReasonCode::TransitiveEdgesUnresolvable { inventory, .. } => s.named.extend(inventory.iter().cloned()),
             ReasonCode::ManifestUnread { ecosystem, .. } => s.named.extend(ecosystem.split(", ").map(str::to_string)),
+            // Spec 1981: a declaration not read is a component missing from
+            // that reader's ecosystem (Gradle's components are `pkg:maven`).
+            ReasonCode::DeclarationsUnread { counts } => {
+                s.named.extend(counts.iter().map(|(reader, _)| unread_reader_ecosystem(reader).to_string()))
+            }
             ReasonCode::ProjectDiscoveryScope { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
             ReasonCode::ClosureDeclarationsUnconsulted { .. } | ReasonCode::ClosureContentsUnread { .. } => {
                 s.every = true;
@@ -321,6 +326,15 @@ pub(crate) fn coverage(
 /// Milestone 866 (#871) — ecosystems whose resolution did not actually
 /// complete, derived from the completeness reason codes so the native fields
 /// and `waybill:graph-completeness` cannot disagree.
+/// Spec 1981: the purl ecosystem of a reader named in `declarations-unread`.
+/// Gradle declares Maven coordinates.
+fn unread_reader_ecosystem(reader: &str) -> &str {
+    match reader {
+        "gradle" => "maven",
+        other => other,
+    }
+}
+
 pub(crate) fn degraded_ecosystems(
     gc: &crate::generate::graph_completeness::GraphCompletenessResult,
 ) -> std::collections::HashSet<String> {
@@ -354,6 +368,11 @@ pub(crate) fn degraded_ecosystems(
             // arm above: the `_` arm would drop it silently (#892).
             ReasonCode::ProjectDiscoveryScope { ecosystems, .. } => {
                 degraded.extend(ecosystems.iter().cloned());
+            }
+            // Spec 1981 — declarations went unread, so the ecosystem's
+            // components are not all here. Explicit for the reason above.
+            ReasonCode::DeclarationsUnread { counts } => {
+                degraded.extend(counts.iter().map(|(reader, _)| unread_reader_ecosystem(reader).to_string()));
             }
             // Spec 1653 (FR-005) — boot libraries are Hackage packages; their
             // edges are incomplete, so the ecosystem's graph is not complete.

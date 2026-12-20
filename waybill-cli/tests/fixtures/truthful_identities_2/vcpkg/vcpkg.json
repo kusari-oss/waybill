@@ -1,0 +1,5 @@
+{"name": "waybill-fixture-app",
+ "dependencies": [{"name": "waybill-fixture-zlib", "version>=": "1.3"},
+                  {"name": "waybill-fixture-png", "version>=": "1.6"}],
+ "overrides": [{"name": "waybill-fixture-png", "version": "1.6.43"}],
+ "builtin-baseline": "0000000000000000000000000000000000000000"}

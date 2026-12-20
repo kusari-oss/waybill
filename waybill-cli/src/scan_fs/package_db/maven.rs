@@ -136,7 +136,7 @@ impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
         let mut paths = extract_paths(registration);
         paths.pom_files.retain(|p| !ctx.imported_claims.holds(p));
         paths.jar_files.retain(|p| !ctx.imported_claims.holds(p));
-        let (entries, scan_target_coord) = finalize(
+        let (entries, scan_target_coord, unread) = finalize_with_unread(
             paths,
             ctx.root,
             ctx.include_dev,
@@ -148,7 +148,10 @@ impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
             ctx.scan_mode,
             ctx.exclude_set,
         );
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        if !unread.is_empty() {
+            output = output.with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unread);
+        }
         Ok(match scan_target_coord {
             Some(coord) => output.with_fact(&SCAN_TARGET_COORD, coord),
             None => output,
@@ -1169,7 +1172,13 @@ pub(crate) fn resolve_maven_property(
                 // Same inheritance rule: an omitted `<groupId>` comes
                 // from the parent.
                 .or_else(|| doc.parent_coord.as_ref().map(|(g, _, _)| g.clone())),
-            "project.artifactId" => doc.self_coord.as_ref().map(|(_, a, _)| a.clone()),
+            // Spec 1981: as above, `self_coord` is absent when the group is
+            // inherited; the POM's own `<artifactId>` still names it.
+            "project.artifactId" => doc
+                .self_coord
+                .as_ref()
+                .map(|(_, a, _)| a.clone())
+                .or_else(|| doc.self_artifact_id.clone()),
             other => doc.properties.get(other).cloned(),
         };
         let Some(value) = replacement else {
@@ -1180,6 +1189,37 @@ pub(crate) fn resolve_maven_property(
         result.replace_range(open..=close_abs, &value);
     }
     MavenVersion::Resolved(result)
+}
+
+/// Spec 1981 (#2070): the POM's own coordinate with Maven's inheritance
+/// applied. `self_coord` needs all three project-level elements, so a module
+/// that inherits its `<groupId>` (or `<version>`) from `<parent>` has none,
+/// and `${project.groupId}` resolved to nothing in the effective-POM paths
+/// while [`resolve_maven_property`] already fell back to the parent.
+pub(crate) fn effective_self_coord(doc: &PomXmlDocument) -> Option<(String, String, String)> {
+    if let Some(c) = &doc.self_coord {
+        return Some(c.clone());
+    }
+    let parent = doc.parent_coord.as_ref()?;
+    let artifact = doc.self_artifact_id.clone()?;
+    let version = doc
+        .self_version
+        .clone()
+        .filter(|v| !v.contains("${"))
+        .unwrap_or_else(|| parent.2.clone());
+    Some((parent.0.clone(), artifact, version))
+}
+
+/// Spec 1981 (FR-001): a dependency's group and artifact, expanded by the
+/// rules its version already follows. `None` when either is empty or still
+/// holds a `${…}` placeholder: such a coordinate is recorded as unread
+/// (C341), never emitted or looked up (FR-002).
+pub(crate) fn resolved_dep_coord(dep: &PomDependency, doc: &PomXmlDocument) -> Option<(String, String)> {
+    let expand = |raw: &str| match resolve_maven_property(raw, doc) {
+        MavenVersion::Resolved(v) if !v.is_empty() && !v.contains("${") => Some(v),
+        _ => None,
+    };
+    Some((expand(&dep.group_id)?, expand(&dep.artifact_id)?))
 }
 
 // ---------------------------------------------------------------------------
@@ -1323,10 +1363,12 @@ pub(crate) fn build_effective_pom(
             continue;
         }
         if let Some(ref v) = entry.version {
-            dependency_management.insert(
-                (entry.group_id.clone(), entry.artifact_id.clone()),
-                v.clone(),
-            );
+            // Spec 1981: keyed on the expanded coordinate, the key
+            // `resolve_dep_version` looks up with; a managed entry written
+            // `${project.groupId}:x` never matched before.
+            let key = resolved_dep_coord(entry, &doc)
+                .unwrap_or_else(|| (entry.group_id.clone(), entry.artifact_id.clone()));
+            dependency_management.insert(key, v.clone());
         }
     }
 
@@ -1375,14 +1417,14 @@ pub(crate) fn build_effective_pom(
         let Some(bom_g) = resolve_with_properties(
             &entry.group_id,
             &properties,
-            doc.self_coord.as_ref(),
+            effective_self_coord(&doc).as_ref(),
         ) else {
             continue;
         };
         let Some(bom_v) = resolve_with_properties(
             raw_v,
             &properties,
-            doc.self_coord.as_ref(),
+            effective_self_coord(&doc).as_ref(),
         ) else {
             continue;
         };
@@ -1421,7 +1463,7 @@ pub(crate) fn build_effective_pom(
     // defined in the parent chain.
     let mut resolved_dep_mgmt: HashMap<(String, String), String> = HashMap::new();
     for (key, raw_v) in dependency_management {
-        match resolve_with_properties(&raw_v, &properties, doc.self_coord.as_ref()) {
+        match resolve_with_properties(&raw_v, &properties, effective_self_coord(&doc).as_ref()) {
             Some(v) => {
                 resolved_dep_mgmt.insert(key, v);
             }
@@ -1454,11 +1496,19 @@ fn is_bom_import(dep: &PomDependency) -> bool {
 /// Resolve a dep's concrete group using the effective POM's merged
 /// properties. Returns `None` when the groupId contains an unresolvable
 /// placeholder.
+/// Spec 1981: a dependency's artifactId through the effective POM, as
+/// [`resolve_dep_group`] resolves its group. `None` while a placeholder
+/// remains, so no cache walk, managed lookup or edge uses the raw text.
+pub(crate) fn resolve_dep_artifact(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
+    resolve_with_properties(&dep.artifact_id, &eff.properties, effective_self_coord(&eff.doc).as_ref())
+        .filter(|s| !s.is_empty())
+}
+
 pub(crate) fn resolve_dep_group(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
     resolve_with_properties(
         &dep.group_id,
         &eff.properties,
-        eff.doc.self_coord.as_ref(),
+        effective_self_coord(&eff.doc).as_ref(),
     )
     .filter(|s| !s.is_empty())
 }
@@ -1471,7 +1521,7 @@ pub(crate) fn resolve_dep_group(dep: &PomDependency, eff: &EffectivePom) -> Opti
 /// Returns `None` when both paths fail — caller drops the edge.
 pub(crate) fn resolve_dep_version(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
     if let Some(ref raw) = dep.version {
-        if let Some(v) = resolve_with_properties(raw, &eff.properties, eff.doc.self_coord.as_ref())
+        if let Some(v) = resolve_with_properties(raw, &eff.properties, effective_self_coord(&eff.doc).as_ref())
         {
             if !v.is_empty() {
                 return Some(v);
@@ -1480,9 +1530,8 @@ pub(crate) fn resolve_dep_version(dep: &PomDependency, eff: &EffectivePom) -> Op
     }
     // Need the resolved group to key into dep_management.
     let group = resolve_dep_group(dep, eff)?;
-    eff.dependency_management
-        .get(&(group, dep.artifact_id.clone()))
-        .cloned()
+    let artifact = resolve_dep_artifact(dep, eff)?;
+    eff.dependency_management.get(&(group, artifact)).cloned()
 }
 
 // ---------------------------------------------------------------------------
@@ -1532,11 +1581,13 @@ pub(crate) fn parse_pom_properties(text: &str) -> Option<PomProperties> {
         );
         return None;
     }
-    Some(PomProperties {
-        group_id: g?,
-        artifact_id: a?,
-        version,
-    })
+    // Spec 1981 (FR-015): nor a placeholder group or artifact.
+    let (group_id, artifact_id) = (g?, a?);
+    if group_id.contains("${") || artifact_id.contains("${") {
+        tracing::debug!(%group_id, %artifact_id, "pom.properties has an unresolved placeholder coordinate, skipping");
+        return None;
+    }
+    Some(PomProperties { group_id, artifact_id, version })
 }
 
 /// Every Maven-metadata artefact waybill can extract from one entry
@@ -2637,12 +2688,16 @@ fn pom_dep_to_entry(
             }
         }
     };
-    let purl = build_maven_purl(&dep.group_id, &dep.artifact_id, &resolved_version)?;
+    // Spec 1981 (FR-001, FR-002): the group and artifact expand as the
+    // version does; one still holding `${…}` is never emitted (the caller
+    // records it as unread).
+    let (group_id, artifact_id) = resolved_dep_coord(dep, doc)?;
+    let purl = build_maven_purl(&group_id, &artifact_id, &resolved_version)?;
     // Probe the M2 cache for a sidecar SHA hash for this coord. Empty
     // when no cache root has the artifact (common for design-tier
     // entries with placeholder versions).
     let hashes = cache
-        .map(|c| c.read_artifact_hash(&dep.group_id, &dep.artifact_id, &resolved_version))
+        .map(|c| c.read_artifact_hash(&group_id, &artifact_id, &resolved_version))
         .unwrap_or_default();
 
     // Milestone 184 US1 — apply the scope-vs-optional decision matrix
@@ -2695,7 +2750,7 @@ fn pom_dep_to_entry(
         depends_ecosystem: None,
         build_inclusion: None,
         purl,
-        name: dep.artifact_id.clone(),
+        name: artifact_id,
         version: resolved_version,
         arch: None,
         source_path: source_path.to_string(),
@@ -2935,13 +2990,16 @@ fn bfs_transitive_poms(
             let Some(g) = resolve_dep_group(dep, &effective) else {
                 continue;
             };
+            let Some(a) = resolve_dep_artifact(dep, &effective) else {
+                continue;
+            };
             let Some(v) = resolve_dep_version(dep, &effective) else {
                 continue;
             };
             if v.is_empty() {
                 continue;
             }
-            queue.push_back((g, dep.artifact_id.clone(), v));
+            queue.push_back((g, a, v));
         }
     }
 
@@ -3185,11 +3243,40 @@ pub fn read_with_claims(
     )
 }
 
+/// [`finalize_with_unread`] without the unread records, for callers that
+/// need only the entries.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn finalize(
+    paths: MavenDiscoveredPaths,
+    rootfs: &Path,
+    include_dev: bool,
+    include_declared_deps: bool,
+    claimed: &std::collections::HashSet<std::path::PathBuf>,
+    #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
+    scan_target_name: Option<&str>,
+    scan_mode: crate::scan_fs::ScanMode,
+    exclude_set: &super::exclude_path::ExclusionSet,
+) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>) {
+    let (out, coord, _unread) = finalize_with_unread(
+        paths,
+        rootfs,
+        include_dev,
+        include_declared_deps,
+        claimed,
+        #[cfg(unix)]
+        claimed_inodes,
+        scan_target_name,
+        scan_mode,
+        exclude_set,
+    );
+    (out, coord)
+}
+
 /// Post-walker entry — takes precomputed pom + jar paths. Called from
 /// `read_with_claims` (legacy path) and from `run_shared_walker_pilot`
 /// (shared-walker path).
 #[allow(clippy::too_many_arguments)] // Legacy signature inherited from read_with_claims.
-pub(crate) fn finalize(
+pub(crate) fn finalize_with_unread(
     paths: MavenDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
@@ -3205,8 +3292,11 @@ pub(crate) fn finalize(
     // calling `find_top_level_poms(rootfs, exclude_set)`. Kept in
     // the signature for callers passing it (backward compat).
     _exclude_set: &super::exclude_path::ExclusionSet,
-) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>) {
+) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>, Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>) {
     let mut out: Vec<PackageDbEntry> = Vec::new();
+    // Spec 1981 (FR-014): declared dependencies whose coordinate kept a
+    // `${…}` placeholder, for C341 and the `declarations-unread` count.
+    let mut unread: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
     let mut seen_purls: HashSet<String> = HashSet::new();
     // Populated when the JAR walker identifies a scan-subject
     // primary coord (target-name match or fat-jar heuristic). The
@@ -3519,6 +3609,29 @@ pub(crate) fn finalize(
         let mut direct_entries: Vec<(PomDependency, PackageDbEntry)> = Vec::new();
         let mut bfs_seeds: Vec<(String, String, String)> = Vec::new();
         for dep in &doc.dependencies {
+            // Spec 1981 (FR-002, FR-014): a declared dependency whose group or
+            // artifact keeps a `${…}` placeholder is recorded (C341) and
+            // counted, never emitted with a placeholder purl or looked up.
+            if include_declared_deps
+                && (include_dev || !matches!(dep.scope.as_deref(), Some("test")))
+                && resolved_dep_coord(dep, &doc).is_none()
+            {
+                let declaration = format!("{}:{}", dep.group_id, dep.artifact_id);
+                tracing::warn!(
+                    file = %source_path,
+                    declaration = %declaration,
+                    "maven: dependency coordinate keeps a ${{...}} placeholder after expansion; not emitted"
+                );
+                unread.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    file: crate::scan_fs::package_db::go_crypto::relative(
+                        pom_path,
+                        &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
+                    ),
+                    declaration,
+                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::MavenPlaceholderUnresolved,
+                });
+                continue;
+            }
             let Some(entry) =
                 pom_dep_to_entry(dep, &doc, &source_path, include_dev, Some(&repo_cache), Some(&project_eff))
             else {
@@ -3529,6 +3642,8 @@ pub(crate) fn finalize(
             // seed and the on-disk gate below.
             let resolved_group = resolve_dep_group(dep, &project_eff);
             let resolved_version = resolve_dep_version(dep, &project_eff);
+            // Spec 1981: the expanded artifactId (`entry` exists, so it does).
+            let resolved_artifact = entry.name.clone();
 
             // Dual-SBOM gate: in artifact scope (image scan, default),
             // skip pom.xml-declared deps whose coord has no bytes on
@@ -3540,7 +3655,7 @@ pub(crate) fn finalize(
             // bool flag.
             let on_disk = resolved_group
                 .as_ref()
-                .map(|g| on_disk_coords.contains(&(g.clone(), dep.artifact_id.clone())))
+                .map(|g| on_disk_coords.contains(&(g.clone(), resolved_artifact.clone())))
                 .unwrap_or(false);
             let emit = include_declared_deps || on_disk;
 
@@ -3550,7 +3665,7 @@ pub(crate) fn finalize(
             // be resolved (no concrete coord, no cache lookup possible).
             if let (Some(group), Some(version)) = (resolved_group, resolved_version) {
                 if !version.is_empty() {
-                    bfs_seeds.push((group, dep.artifact_id.clone(), version));
+                    bfs_seeds.push((group, resolved_artifact.clone(), version));
                 }
             }
             if emit {
@@ -4049,7 +4164,7 @@ pub(crate) fn finalize(
             "maven shade-relocation scan: emitted N ancestor coords across M JARs"
         );
     }
-    (out, scan_target_coord)
+    (out, scan_target_coord, unread)
 }
 
 /// Milestone 114: delegates to `scan_fs::walk::safe_walk`.
@@ -4414,10 +4529,12 @@ fn build_maven_main_module_entry(
     // Direct deps from <dependencies> block per FR-007. The dep's
     // groupId:artifactId becomes the depend name; the existing
     // edge-emission machinery resolves them via name_to_purl.
+    // Spec 1981: the expanded coordinate, as the dependency's own entry
+    // carries; an unexpandable one has no entry to edge to.
     let depends: Vec<String> = doc
         .dependencies
         .iter()
-        .map(|d| format!("{}:{}", d.group_id, d.artifact_id))
+        .filter_map(|d| resolved_dep_coord(d, doc).map(|(g, a)| format!("{g}:{a}")))
         .collect();
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),

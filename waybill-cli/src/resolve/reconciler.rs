@@ -111,6 +111,12 @@ pub fn reconcile_design_source_tiers(
     // annotation (typically `package.json` or `packages/foo/package.json`
     // — we take the parent directory).
     let source_index: HashMap<MatchKey, Vec<usize>> = build_source_index(&components);
+    // Spec 1981 (#2069): a Pants resolve's lockfile does not sit beside the
+    // `requirements.txt` that feeds it, so a requirement also matches the
+    // locked package a resolve depends on directly, when exactly one does.
+    let pants = pants_direct_requirements(&components, relationships);
+    // Spec 1981 (FR-010): a reconciled pypi component cites both files.
+    let mut pypi_files: Vec<(usize, Vec<String>)> = Vec::new();
 
     let mut design_indices_to_remove: Vec<usize> = Vec::new();
     let mut purl_rewrite: HashMap<String, String> = HashMap::new();
@@ -130,8 +136,22 @@ pub fn reconcile_design_source_tiers(
         let Some(key) = match_key_for(design) else {
             continue;
         };
-        let Some(matches) = source_index.get(&key) else {
-            continue; // standalone design-tier — no source match; leave as-is.
+        let matches: Vec<usize> = match source_index.get(&key) {
+            Some(m) => m.clone(),
+            None if key.ecosystem == "pypi" => {
+                if pants.ambiguous.contains(&key.name) {
+                    tracing::info!(
+                        name = %key.name,
+                        "reconcile: a requirement direct in more than one Pants resolve is not reconciled (spec 1981)"
+                    );
+                    continue;
+                }
+                match pants.direct.get(&key.name) {
+                    Some(m) => m.clone(),
+                    None => continue,
+                }
+            }
+            None => continue, // standalone design-tier — no source match; leave as-is.
         };
         // Extract the design-tier's manifest path once — used for accumulator entries.
         // Milestone 199: scalar OR array values are treated equivalently.
@@ -161,7 +181,10 @@ pub fn reconcile_design_source_tiers(
             })
             .unwrap_or_default();
         // Reconcile: accumulate onto every matching source + record PURL rewrite.
-        for &src_idx in matches {
+        for &src_idx in &matches {
+            if design.purl.ecosystem() == "pypi" {
+                pypi_files.push((src_idx, design.evidence.source_file_paths.clone()));
+            }
             let src = &components[src_idx];
             purl_rewrite.insert(
                 design.purl.as_str().to_string(),
@@ -195,6 +218,14 @@ pub fn reconcile_design_source_tiers(
     // reconciler survivors MUST NOT carry `waybill:requirement-range` or
     // `waybill:source-manifest` (FR-001).
     let mut components = components;
+    for (src_idx, files) in pypi_files {
+        let paths = &mut components[src_idx].evidence.source_file_paths;
+        for f in files {
+            if !paths.contains(&f) {
+                paths.push(f);
+            }
+        }
+    }
     for (src_idx, acc) in accumulators {
         let acc = finalize_accumulator(acc);
         // Ranges and manifests are guaranteed non-empty (a survivor gets
@@ -300,6 +331,9 @@ fn is_versionless_github_fetch(c: &ResolvedComponent) -> bool {
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 struct MatchKey {
     ecosystem: String,
+    // Spec 1981 (FR-003a): a Maven name is the artifactId; the group is the
+    // purl namespace, and two groups' artifacts are different packages.
+    namespace: Option<String>,
     name: String,
     manifest_dir: PathBuf,
 }
@@ -323,9 +357,61 @@ fn build_source_index(components: &[ResolvedComponent]) -> HashMap<MatchKey, Vec
     idx
 }
 
+/// Spec 1981: source-tier pypi components that some Pants resolve anchor
+/// depends on directly, by normalised name. `direct` holds the names exactly
+/// one resolve depends on; `ambiguous` those two or more do, which are never
+/// reconciled: which resolve a `requirements.txt` feeds is not read.
+struct PantsDirect {
+    direct: HashMap<String, Vec<usize>>,
+    ambiguous: std::collections::HashSet<String>,
+}
+
+fn pants_direct_requirements(components: &[ResolvedComponent], relationships: &[Relationship]) -> PantsDirect {
+    let anchors: std::collections::HashSet<&str> = components
+        .iter()
+        .filter(|c| crate::scan_fs::package_db::pants_resolve::anchor_namespace(&c.purl).is_some())
+        .map(|c| c.purl.as_str())
+        .collect();
+    let mut by_name: HashMap<String, (std::collections::BTreeSet<&str>, Vec<usize>)> = HashMap::new();
+    if !anchors.is_empty() {
+        let pypi_source: HashMap<&str, usize> = components
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| {
+                c.purl.ecosystem() == "pypi" && c.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Design)
+            })
+            .map(|(i, c)| (c.purl.as_str(), i))
+            .collect();
+        for r in relationships.iter().filter(|r| anchors.contains(r.from.as_str())) {
+            if let Some(&i) = pypi_source.get(r.to.as_str()) {
+                let name = crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(&components[i].name);
+                let slot = by_name.entry(name).or_default();
+                slot.0.insert(r.from.as_str());
+                if !slot.1.contains(&i) {
+                    slot.1.push(i);
+                }
+            }
+        }
+    }
+    let mut out = PantsDirect { direct: HashMap::new(), ambiguous: Default::default() };
+    for (name, (from, idx)) in by_name {
+        if from.len() == 1 {
+            out.direct.insert(name, idx);
+        } else {
+            out.ambiguous.insert(name);
+        }
+    }
+    out
+}
+
 fn match_key_for(c: &ResolvedComponent) -> Option<MatchKey> {
     let ecosystem = c.purl.ecosystem().to_string();
-    let name = c.name.clone();
+    // Spec 1981: a PyPI name is matched normalised, as its purl is built.
+    let name = if ecosystem == "pypi" {
+        crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(&c.name)
+    } else {
+        c.name.clone()
+    };
     // Extract manifest directory from `waybill:source-manifest`
     // annotation. Value may be a scalar string (single-manifest case)
     // or an array (post-reconciliation case — take the first entry for
@@ -334,6 +420,7 @@ fn match_key_for(c: &ResolvedComponent) -> Option<MatchKey> {
     let manifest_dir = source_manifest_dir(c)?;
     Some(MatchKey {
         ecosystem,
+        namespace: c.purl.namespace().map(str::to_string),
         name,
         manifest_dir,
     })
@@ -481,6 +568,20 @@ mod tests {
         let out = reconcile_design_source_tiers(components.clone(), &mut rels);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].purl.as_str(), "pkg:npm/foo@1.0.0");
+    }
+
+    #[test]
+    /// Spec 1981 (FR-003a): a design-tier declaration is never absorbed into
+    /// a source-tier package of another namespace with the same name.
+    fn spec1981_reconcile_respects_namespace() {
+        let components = vec![
+            mk_component("x", "", "pkg:maven/org.waybill.fixture.a/x", Some("design"), Some("pom.xml"), Some("1.x")),
+            mk_component("x", "1.0", "pkg:maven/org.waybill.fixture.b/x@1.0", Some("source"), Some("pom.xml"), None),
+        ];
+        let mut rels = Vec::new();
+        let out = reconcile_design_source_tiers(components, &mut rels);
+        assert_eq!(out.len(), 2, "different namespaces must not reconcile: {:?}",
+            out.iter().map(|c| c.purl.as_str()).collect::<Vec<_>>());
     }
 
     #[test]

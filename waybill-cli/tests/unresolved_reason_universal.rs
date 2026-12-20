@@ -30,6 +30,15 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "no Version= on <PackageReference>, no CPM entry in Directory.Packages.props, no packages.lock.json entry",
         ),
         // US1 (PR #703).
+        // Spec 1981.
+        (
+            "waybill-cli/src/scan_fs/package_db/conan.rs",
+            "declared in conanfile; no conan.lock pins it",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/vcpkg.rs",
+            "a version>= floor only; no override pins a version",
+        ),
         (
             "waybill-cli/src/scan_fs/package_db/maven.rs",
             "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback",
@@ -40,7 +49,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         ),
         (
             "waybill-cli/src/scan_fs/package_db/pip/requirements_txt.rs",
-            "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback",
+            "no version specifier in requirements.txt, and no lockfile in the scan pins it",
         ),
         // US2 (PR #704).
         (
@@ -225,11 +234,13 @@ fn m236_scope_matches_q2_clarification() {
     // than one string must not read as extra coverage.
     let entries: std::collections::BTreeSet<&str> =
         locked_reason_strings().into_iter().map(|(p, _)| p).collect();
-    // 17 from milestone 236, plus cmake (#1517, the 2026-11-15 amendment).
+    // 17 from milestone 236, plus cmake (#1517, the 2026-11-15 amendment),
+    // plus conan and vcpkg (spec 1981: a recipe no lock pins, a floor).
     assert_eq!(
         entries.len(),
-        18,
+        20,
         "m236 covers 17 reader source files (NuGet regression guard + 3 US1 + 5 US2 + 8 US3), \
-         plus cmake (#1517). If this count changes, update contracts/per-reader-strings.md.",
+         plus cmake (#1517), conan and vcpkg (spec 1981). If this count changes, update \
+         contracts/per-reader-strings.md.",
     );
 }

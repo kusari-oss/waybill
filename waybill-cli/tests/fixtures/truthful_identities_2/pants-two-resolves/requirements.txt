@@ -1,0 +1,1 @@
+waybill-fixture-ranged>=1.0

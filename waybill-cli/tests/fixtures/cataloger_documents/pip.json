@@ -15,7 +15,7 @@
       "sbom_tier": "design",
       "annotations": {
         "waybill:source-mechanism": "pip-requirements-txt",
-        "waybill:unresolved-reason": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+        "waybill:unresolved-reason": "no version specifier in requirements.txt, and no lockfile in the scan pins it"
       }
     },
     {
