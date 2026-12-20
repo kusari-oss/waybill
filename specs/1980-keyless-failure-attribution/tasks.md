@@ -239,7 +239,7 @@ Script tasks also run `shellcheck`; workflow tasks also run `actionlint`.
     - **SC-006:** the summary's content is tested offline (`a_could_not_run_summary_says_…`, `evidence_lists_…`), and the step writes it to `$GITHUB_STEP_SUMMARY`. The rendered summary page was not viewed: the API does not expose it, so the dispatch evidence is the same three lines in the log.
 ## Post-merge (needs Mike's approval; writes issues)
 
-- [ ] T026 On main:
+- [X] T026 On main:
   - a rehearsal dispatch, `-f fulcio_url=http://127.0.0.1:9`, opens `[keyless] the keyless conformance check cannot run`, whose comment names stage `control`;
   - a plain dispatch then closes it.
 
