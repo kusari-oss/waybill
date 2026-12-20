@@ -28,6 +28,7 @@ to be reported.
 """
 import copy
 import json
+import re
 import subprocess
 import sys
 
@@ -106,9 +107,25 @@ def strip(node, ids):
     return node
 
 
+LIFECYCLE_NOTE = re.compile(r"Observed lifecycle phases: [^.]*\.")
+
+
 def consequences(doc):
-    """Pull the consequence rows out of a document; return them separately."""
+    """Pull the consequence rows out of a document; return them separately.
+
+    The document's lifecycle phases follow the tiers of the components left:
+    when the masked components were its only design-tier ones (example-django),
+    `design` leaves CycloneDX `metadata.lifecycles`, SPDX 3 `software_sbomType`
+    and the SPDX 3 document comment. Found on the regenerated goldens."""
     taken = {}
+    if isinstance(doc.get("metadata"), dict) and "lifecycles" in doc["metadata"]:
+        taken["lifecycles"] = [lc.get("phase") for lc in doc["metadata"].pop("lifecycles")]
+    for e in doc.get("@graph") or []:
+        if "software_sbomType" in e:
+            taken["software_sbomType"] = e.pop("software_sbomType")
+        if isinstance(e.get("comment"), str) and LIFECYCLE_NOTE.search(e["comment"]):
+            taken["lifecycle note"] = LIFECYCLE_NOTE.search(e["comment"]).group(0)
+            e["comment"] = LIFECYCLE_NOTE.sub("", e["comment"])
     if isinstance(doc.get("metadata"), dict):
         props = doc["metadata"].get("properties") or []
         taken.update({p["name"]: p["value"] for p in props if p.get("name") in CONSEQUENCE_FIELDS})

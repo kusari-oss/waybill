@@ -10137,7 +10137,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+          "value": "no version specifier in requirements.txt, and no lockfile in the scan pins it"
         },
         {
           "name": "waybill:workspace-member",
@@ -10201,7 +10201,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+          "value": "no version specifier in requirements.txt, and no lockfile in the scan pins it"
         },
         {
           "name": "waybill:workspace-member",
@@ -10265,7 +10265,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+          "value": "no version specifier in requirements.txt, and no lockfile in the scan pins it"
         },
         {
           "name": "waybill:workspace-member",
@@ -10329,7 +10329,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+          "value": "no version specifier in requirements.txt, and no lockfile in the scan pins it"
         },
         {
           "name": "waybill:workspace-member",

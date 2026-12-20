@@ -791,4 +791,35 @@ mod tests {
             ]
         );
     }
+
+    /// Spec 1981: a locked package keeps the scope its recipe gives it. A
+    /// lock lists a `test_requires` among `requires`, so only the recipe
+    /// says it is a test dependency.
+    #[test]
+    fn spec1981_a_locked_package_keeps_its_recipe_scope() {
+        let tmp = tempfile::tempdir().unwrap();
+        let recipe = tmp.path().join("conanfile.py");
+        let lock = tmp.path().join("conan.lock");
+        std::fs::write(
+            &recipe,
+            "from conan import ConanFile\n\n\
+             class Recipe(ConanFile):\n    \
+                 def requirements(self):\n        \
+                     self.requires(\"waybill-fixture-direct/1.0.0\")\n\n    \
+                 def build_requirements(self):\n        \
+                     self.test_requires(\"waybill-fixture-check/2.0.0\")\n",
+        )
+        .unwrap();
+        std::fs::write(
+            &lock,
+            r#"{"version": "0.5", "requires": ["waybill-fixture-direct/1.0.0#aa", "waybill-fixture-check/2.0.0#bb"], "build_requires": [], "python_requires": []}"#,
+        )
+        .unwrap();
+        let (out, unread) = finalize(s1521_marker(&[&recipe, &lock]), tmp.path());
+        assert!(unread.is_empty());
+        let scope = |name: &str| out.iter().find(|e| e.name == name).map(|e| e.lifecycle_scope);
+        assert_eq!(scope("waybill-fixture-check"), Some(Some(LifecycleScope::Test)));
+        assert_eq!(scope("waybill-fixture-direct"), Some(None));
+    }
+
 }

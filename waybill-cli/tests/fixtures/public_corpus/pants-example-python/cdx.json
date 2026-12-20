@@ -623,7 +623,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"python-default.lock\"]"
+          "value": "[\"python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -797,7 +797,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"python-default.lock\"]"
+          "value": "[\"python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -936,7 +936,9 @@
         "pkg:generic/file-tier?content-sha256=9357a2fd2981defaed29192bf839515586fbeafa0205e2e7818a8068f7f2e359",
         "pkg:generic/python-default?pants-namespace=python",
         "pkg:pypi/ansicolors@1.1.8",
-        "pkg:pypi/pytest@7.1.3"
+        "pkg:pypi/pytest@7.1.3",
+        "pkg:pypi/setuptools@56.2.0",
+        "pkg:pypi/types-setuptools@57.4.18"
       ],
       "ref": "pants-example-python@e8cfd79"
     },

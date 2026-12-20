@@ -1095,4 +1095,18 @@ mod tests {
         assert_eq!(arr[2]["aggregate"], "complete");
         assert_eq!(arr[2]["assemblies"], serde_json::json!(["pkg:deb/debian/jq@1.6-2.1?distro=bookworm"]));
     }
+
+    /// Spec 1981: unread declarations leave their ecosystems' inventory and
+    /// graph incomplete; Gradle's components are `pkg:maven`.
+    #[test]
+    fn spec1981_unread_declarations_degrade_their_ecosystems() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let gc = gc_with(
+            vec![ReasonCode::DeclarationsUnread { counts: vec![("conan".into(), 1), ("gradle".into(), 2)] }],
+            &[],
+        );
+        assert_eq!(degraded_ecosystems(&gc), set(&["conan", "maven"]));
+        assert_eq!(inventory_signal(&gc).named, set(&["conan", "maven"]));
+    }
+
 }

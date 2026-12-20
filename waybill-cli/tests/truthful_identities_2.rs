@@ -109,7 +109,10 @@ fn us1_two_groups_with_one_artifact_are_two_components() {
 fn us1_an_unresolvable_group_is_recorded_not_emitted() {
     let s = scan(&fixture("maven-unresolvable"));
     let all = purls(&s.cdx);
-    assert!(all.iter().all(|p| !p.contains("${") && !p.contains("waybill-fixture-x")), "{all:?}");
+    assert!(
+        all.iter().all(|p| !p.contains("${") && !p.contains("%24%7B") && !p.contains("waybill-fixture-x") && !p.contains("waybill-fixture-y")),
+        "{all:?}"
+    );
     // The same file's resolvable placeholders expand: a property group and
     // `${project.artifactId}`.
     component(&s.cdx, "pkg:maven/org.waybill.fixture.props/waybill-fixture-app-api@2.0.0");
@@ -119,10 +122,27 @@ fn us1_an_unresolvable_group_is_recorded_not_emitted() {
             && r["declaration"].as_str().is_some_and(|d| d.contains("waybill-fixture-x"))),
         "C341: {records:?}"
     );
+    // An unclosed `${` is left as written by expansion, and is no name either.
+    assert!(
+        records.iter().any(|r| r["reason"] == "maven-placeholder-unresolved"
+            && r["declaration"].as_str().is_some_and(|d| d.contains("waybill-fixture-y-${unclosed"))),
+        "C341: {records:?}"
+    );
     assert_eq!(doc_prop(&s.cdx, "waybill:graph-completeness"), Some("partial"));
     let reason = doc_prop(&s.cdx, "waybill:graph-completeness-reason").unwrap_or_default();
-    assert!(reason.contains("declarations-unread: 1 maven"), "C105: {reason}");
+    assert!(reason.contains("declarations-unread: 2 maven"), "C105: {reason}");
     assert!(s.log.contains("waybill-fixture-x"), "the log names the unread declaration");
+}
+
+/// A module that inherits its group takes a managed version written with
+/// `${project.groupId}` and `${project.version}`: the effective self
+/// coordinate (the parent's group and version) resolves both. Main gave
+/// `pkg:maven/${project.groupId}/waybill-fixture-managed@unknown`.
+#[test]
+fn us1_an_inherited_group_resolves_a_managed_version() {
+    let s = scan(&fixture("maven-managed"));
+    component(&s.cdx, "pkg:maven/org.waybill.fixture/waybill-fixture-managed@3.1.0");
+    assert!(unnamed(&s.cdx).is_empty(), "{:?}", unnamed(&s.cdx));
 }
 
 // ---------------------------------------------------------------------

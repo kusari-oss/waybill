@@ -62,61 +62,6 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:pypi/ansicolors",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "ansicolors",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"ansicolors>=1.0.2\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/ansicolors",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/ansicolors@1.1.8",
       "cpe": "cpe:2.3:a:ansicolors:ansicolors:1.1.8:*:*:*:*:*:*:*",
       "evidence": {
@@ -157,7 +102,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -173,7 +118,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/ansicolors@1.1.8",
@@ -508,116 +453,6 @@
       "version": "8.3.0"
     },
     {
-      "bom-ref": "pkg:pypi/django",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "django",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"django>=3.2.13,<4\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/django",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
-      "bom-ref": "pkg:pypi/django-debug-toolbar",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "django-debug-toolbar",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"django-debug-toolbar>=3.8.0,<4\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/django-debug-toolbar",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/django-debug-toolbar@3.8.1",
       "cpe": "cpe:2.3:a:django-debug-toolbar:django-debug-toolbar:3.8.1:*:*:*:*:*:*:*",
       "evidence": {
@@ -658,7 +493,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -678,7 +513,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/django-debug-toolbar@3.8.1",
@@ -687,61 +522,6 @@
       },
       "type": "library",
       "version": "3.8.1"
-    },
-    {
-      "bom-ref": "pkg:pypi/django-stubs",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "django-stubs",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"django-stubs~=4.2.7\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/django-stubs",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
     },
     {
       "bom-ref": "pkg:pypi/django-stubs-ext@5.2.5",
@@ -855,7 +635,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -879,7 +659,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/django-stubs@4.2.7",
@@ -930,7 +710,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -950,7 +730,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/django@3.2.25",
@@ -959,61 +739,6 @@
       },
       "type": "library",
       "version": "3.2.25"
-    },
-    {
-      "bom-ref": "pkg:pypi/gunicorn",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "gunicorn",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"gunicorn>=20.1.0\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/gunicorn",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
     },
     {
       "bom-ref": "pkg:pypi/gunicorn@23.0.0",
@@ -1056,7 +781,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -1080,7 +805,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/gunicorn@23.0.0",
@@ -1818,61 +1543,6 @@
       "version": "1.6.0"
     },
     {
-      "bom-ref": "pkg:pypi/protobuf",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "protobuf",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"protobuf>=3.11.3\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/protobuf",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/protobuf@6.32.1",
       "cpe": "cpe:2.3:a:protobuf:protobuf:6.32.1:*:*:*:*:*:*:*",
       "evidence": {
@@ -1925,7 +1595,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -1945,7 +1615,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/protobuf@6.32.1",
@@ -2027,116 +1697,6 @@
       "version": "2.19.2"
     },
     {
-      "bom-ref": "pkg:pypi/pytest",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "pytest",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"pytest>=6.0.1\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/pytest",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
-      "bom-ref": "pkg:pypi/pytest-django",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "pytest-django",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"pytest-django>=4,<5\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/pytest-django",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/pytest-django@4.11.1",
       "cpe": "cpe:2.3:a:pytest-django:pytest-django:4.11.1:*:*:*:*:*:*:*",
       "evidence": {
@@ -2177,7 +1737,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -2197,7 +1757,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/pytest-django@4.11.1",
@@ -2248,7 +1808,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -2272,7 +1832,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/pytest@8.4.2",
@@ -2350,61 +1910,6 @@
       "version": "2025.2"
     },
     {
-      "bom-ref": "pkg:pypi/requests",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "requests",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"requests>=2.25.1\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/requests",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/requests@2.32.5",
       "cpe": "cpe:2.3:a:requests:requests:2.32.5:*:*:*:*:*:*:*",
       "evidence": {
@@ -2445,7 +1950,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -2465,7 +1970,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/requests@2.32.5",
@@ -2474,61 +1979,6 @@
       },
       "type": "library",
       "version": "2.32.5"
-    },
-    {
-      "bom-ref": "pkg:pypi/setuptools",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "setuptools",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"setuptools>=42.0.0\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/setuptools",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
     },
     {
       "bom-ref": "pkg:pypi/setuptools@80.9.0",
@@ -2571,7 +2021,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -2591,7 +2041,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/setuptools@80.9.0",
@@ -2673,61 +2123,6 @@
       "version": "0.5.3"
     },
     {
-      "bom-ref": "pkg:pypi/translate",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "translate",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"translate>=3.2.1\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/translate",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/translate@3.6.1",
       "cpe": "cpe:2.3:a:translate:translate:3.6.1:*:*:*:*:*:*:*",
       "evidence": {
@@ -2768,7 +2163,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -2784,7 +2179,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/translate@3.6.1",
@@ -2937,61 +2332,6 @@
       "version": "6.0.12.20250915"
     },
     {
-      "bom-ref": "pkg:pypi/types-requests",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "requirements.txt"
-          }
-        ]
-      },
-      "name": "types-requests",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"requirements.txt\"]"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\"types-requests>=2.25.1\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "design"
-        },
-        {
-          "name": "waybill:source-mechanism",
-          "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/types-requests",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:pypi/types-requests@2.32.4.20250913",
       "cpe": "cpe:2.3:a:types-requests:types-requests:2.32.4.20250913:*:*:*:*:*:*:*",
       "evidence": {
@@ -3032,7 +2372,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"lockfiles/python-default.lock\"]"
+          "value": "[\"lockfiles/python-default.lock\",\"requirements.txt\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -3052,7 +2392,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"lockfiles\"]"
+          "value": "[\".\",\"lockfiles\"]"
         }
       ],
       "purl": "pkg:pypi/types-requests@2.32.4.20250913",
@@ -3268,20 +2608,15 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:pypi/ansicolors",
         "pkg:pypi/ansicolors@1.1.8",
         "pkg:pypi/asgiref@3.10.0",
         "pkg:pypi/certifi@2025.10.5",
         "pkg:pypi/charset-normalizer@3.4.3",
         "pkg:pypi/click@8.3.0",
-        "pkg:pypi/django",
-        "pkg:pypi/django-debug-toolbar",
         "pkg:pypi/django-debug-toolbar@3.8.1",
-        "pkg:pypi/django-stubs",
         "pkg:pypi/django-stubs-ext@5.2.5",
         "pkg:pypi/django-stubs@4.2.7",
         "pkg:pypi/django@3.2.25",
-        "pkg:pypi/gunicorn",
         "pkg:pypi/gunicorn@23.0.0",
         "pkg:pypi/idna@3.10",
         "pkg:pypi/iniconfig@2.1.0",
@@ -3292,43 +2627,31 @@
         "pkg:pypi/packaging@25.0",
         "pkg:pypi/pathspec@0.12.1",
         "pkg:pypi/pluggy@1.6.0",
-        "pkg:pypi/protobuf",
         "pkg:pypi/protobuf@6.32.1",
         "pkg:pypi/pygments@2.19.2",
-        "pkg:pypi/pytest",
-        "pkg:pypi/pytest-django",
         "pkg:pypi/pytest-django@4.11.1",
         "pkg:pypi/pytest@8.4.2",
         "pkg:pypi/pytz@2025.2",
-        "pkg:pypi/requests",
         "pkg:pypi/requests@2.32.5",
-        "pkg:pypi/setuptools",
         "pkg:pypi/setuptools@80.9.0",
         "pkg:pypi/sqlparse@0.5.3",
-        "pkg:pypi/translate",
         "pkg:pypi/translate@3.6.1",
         "pkg:pypi/types-pytz@2025.2.0.20250809",
         "pkg:pypi/types-pyyaml@6.0.12.20250915",
-        "pkg:pypi/types-requests",
         "pkg:pypi/types-requests@2.32.4.20250913",
         "pkg:pypi/typing-extensions@4.15.0",
         "pkg:pypi/urllib3@2.5.0"
       ],
       "dependencies": [
-        "pkg:pypi/ansicolors",
         "pkg:pypi/ansicolors@1.1.8",
         "pkg:pypi/asgiref@3.10.0",
         "pkg:pypi/certifi@2025.10.5",
         "pkg:pypi/charset-normalizer@3.4.3",
         "pkg:pypi/click@8.3.0",
-        "pkg:pypi/django",
-        "pkg:pypi/django-debug-toolbar",
         "pkg:pypi/django-debug-toolbar@3.8.1",
-        "pkg:pypi/django-stubs",
         "pkg:pypi/django-stubs-ext@5.2.5",
         "pkg:pypi/django-stubs@4.2.7",
         "pkg:pypi/django@3.2.25",
-        "pkg:pypi/gunicorn",
         "pkg:pypi/gunicorn@23.0.0",
         "pkg:pypi/idna@3.10",
         "pkg:pypi/iniconfig@2.1.0",
@@ -3339,24 +2662,17 @@
         "pkg:pypi/packaging@25.0",
         "pkg:pypi/pathspec@0.12.1",
         "pkg:pypi/pluggy@1.6.0",
-        "pkg:pypi/protobuf",
         "pkg:pypi/protobuf@6.32.1",
         "pkg:pypi/pygments@2.19.2",
-        "pkg:pypi/pytest",
-        "pkg:pypi/pytest-django",
         "pkg:pypi/pytest-django@4.11.1",
         "pkg:pypi/pytest@8.4.2",
         "pkg:pypi/pytz@2025.2",
-        "pkg:pypi/requests",
         "pkg:pypi/requests@2.32.5",
-        "pkg:pypi/setuptools",
         "pkg:pypi/setuptools@80.9.0",
         "pkg:pypi/sqlparse@0.5.3",
-        "pkg:pypi/translate",
         "pkg:pypi/translate@3.6.1",
         "pkg:pypi/types-pytz@2025.2.0.20250809",
         "pkg:pypi/types-pyyaml@6.0.12.20250915",
-        "pkg:pypi/types-requests",
         "pkg:pypi/types-requests@2.32.4.20250913",
         "pkg:pypi/typing-extensions@4.15.0",
         "pkg:pypi/urllib3@2.5.0"
@@ -3386,19 +2702,16 @@
       "dependsOn": [
         "pkg:generic/file-tier?content-sha256=2ecc548aa7a68dc6e83f75003316648417520fb3a59f85dae7e24337414db378",
         "pkg:generic/python-default?pants-namespace=python",
-        "pkg:pypi/ansicolors",
-        "pkg:pypi/django",
-        "pkg:pypi/django-debug-toolbar",
-        "pkg:pypi/django-stubs",
-        "pkg:pypi/gunicorn",
+        "pkg:pypi/ansicolors@1.1.8",
+        "pkg:pypi/django-debug-toolbar@3.8.1",
+        "pkg:pypi/django-stubs@4.2.7",
+        "pkg:pypi/gunicorn@23.0.0",
         "pkg:pypi/mypy@1.18.1",
-        "pkg:pypi/protobuf",
-        "pkg:pypi/pytest",
-        "pkg:pypi/pytest-django",
-        "pkg:pypi/requests",
-        "pkg:pypi/setuptools",
-        "pkg:pypi/translate",
-        "pkg:pypi/types-requests"
+        "pkg:pypi/protobuf@6.32.1",
+        "pkg:pypi/pytest-django@4.11.1",
+        "pkg:pypi/setuptools@80.9.0",
+        "pkg:pypi/translate@3.6.1",
+        "pkg:pypi/types-requests@2.32.4.20250913"
       ],
       "ref": "pants-example-django@7da716f"
     },
@@ -3426,10 +2739,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:pypi/ansicolors"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:pypi/ansicolors@1.1.8"
     },
     {
@@ -3451,23 +2760,11 @@
       "ref": "pkg:pypi/click@8.3.0"
     },
     {
-      "dependsOn": [],
-      "ref": "pkg:pypi/django"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/django-debug-toolbar"
-    },
-    {
       "dependsOn": [
         "pkg:pypi/django@3.2.25",
         "pkg:pypi/sqlparse@0.5.3"
       ],
       "ref": "pkg:pypi/django-debug-toolbar@3.8.1"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/django-stubs"
     },
     {
       "dependsOn": [
@@ -3493,10 +2790,6 @@
         "pkg:pypi/sqlparse@0.5.3"
       ],
       "ref": "pkg:pypi/django@3.2.25"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/gunicorn"
     },
     {
       "dependsOn": [
@@ -3546,23 +2839,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:pypi/protobuf"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:pypi/protobuf@6.32.1"
     },
     {
       "dependsOn": [],
       "ref": "pkg:pypi/pygments@2.19.2"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/pytest"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/pytest-django"
     },
     {
       "dependsOn": [
@@ -3584,10 +2865,6 @@
       "ref": "pkg:pypi/pytz@2025.2"
     },
     {
-      "dependsOn": [],
-      "ref": "pkg:pypi/requests"
-    },
-    {
       "dependsOn": [
         "pkg:pypi/certifi@2025.10.5",
         "pkg:pypi/charset-normalizer@3.4.3",
@@ -3598,19 +2875,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:pypi/setuptools"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:pypi/setuptools@80.9.0"
     },
     {
       "dependsOn": [],
       "ref": "pkg:pypi/sqlparse@0.5.3"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/translate"
     },
     {
       "dependsOn": [
@@ -3628,10 +2897,6 @@
     {
       "dependsOn": [],
       "ref": "pkg:pypi/types-pyyaml@6.0.12.20250915"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:pypi/types-requests"
     },
     {
       "dependsOn": [
@@ -3677,9 +2942,6 @@
     ],
     "lifecycles": [
       {
-        "phase": "design"
-      },
-      {
         "phase": "pre-build"
       }
     ],
@@ -3694,7 +2956,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":12,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":33}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":33}"
       },
       {
         "name": "waybill:file-inventory-skipped-build-dirs",
