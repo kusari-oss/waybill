@@ -1,0 +1,12 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.waybill.fixture</groupId>
+  <artifactId>waybill-fixture-parent</artifactId>
+  <version>2.0.0</version>
+  <packaging>pom</packaging>
+  <modules>
+    <module>waybill-fixture-core</module>
+    <module>waybill-fixture-app</module>
+    <module>waybill-fixture-app2</module>
+  </modules>
+</project>

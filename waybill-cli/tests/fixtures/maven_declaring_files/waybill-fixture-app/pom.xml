@@ -1,0 +1,10 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-parent</artifactId><version>2.0.0</version></parent>
+  <artifactId>waybill-fixture-app</artifactId>
+  <dependencies>
+    <!-- #2086: the shape #2084 made common, a sibling named through ${project.groupId}. -->
+    <dependency><groupId>${project.groupId}</groupId><artifactId>waybill-fixture-core</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-ext</artifactId><version>1.0.0</version><scope>test</scope></dependency>
+  </dependencies>
+</project>

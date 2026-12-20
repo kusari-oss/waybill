@@ -3699,8 +3699,14 @@ pub(crate) fn finalize_with_unread(
             if let Some(computed_deps) = bfs_index.get(&key) {
                 entry.depends = computed_deps.clone();
             }
-            if seen_purls.insert(key) {
+            if seen_purls.insert(key.clone()) {
                 out.push(entry);
+            } else if let Some(existing) = out.iter_mut().find(|e| e.purl.as_str() == key) {
+                // #2086: another module declares the same coordinate; its pom
+                // is cited. (Its scope is not merged: a dependency that omits
+                // `<scope>` is read as compile even where `dependencyManagement`
+                // gives it one, so a merge would widen guice's junit to runtime.)
+                cite_source_paths(existing, &entry);
             }
         }
         // Append the transitive entries (deduped against direct coords
@@ -4083,6 +4089,9 @@ pub(crate) fn finalize_with_unread(
         };
         let purl_key = synthesized.purl.as_str().to_string();
         if let Some(existing) = out.iter_mut().find(|e| e.purl.as_str() == purl_key) {
+            // #2086: the module's own directory, beside the poms that depend
+            // on it. Without it the module cited only a dependent's pom.
+            cite_source_paths(existing, &synthesized);
             for (k, v) in synthesized.extra_annotations.iter() {
                 existing
                     .extra_annotations
@@ -4410,6 +4419,15 @@ fn resolve_pom_property_value(
         PropertyResolution::Resolved(result)
     } else {
         PropertyResolution::Unresolved(result)
+    }
+}
+
+/// #2086: add `from`'s source paths to `into`'s, once each.
+fn cite_source_paths(into: &mut PackageDbEntry, from: &PackageDbEntry) {
+    for p in std::iter::once(&from.source_path).chain(&from.extra_source_paths) {
+        if !p.is_empty() && *p != into.source_path && !into.extra_source_paths.contains(p) {
+            into.extra_source_paths.push(p.clone());
+        }
     }
 }
 
