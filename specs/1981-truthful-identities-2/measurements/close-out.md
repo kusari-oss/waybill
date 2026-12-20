@@ -44,27 +44,33 @@ edges, and `corpus-local.md` said "12 edges retarget" without counting them:
 | SC-005 | `real-trees.md` | yes; each residual recorded |
 | SC-006 | `corpus-local.md`, `goldens.md` | **partly.** `pants-example-python`, and the `design` phase leaving `pants-example-django`'s lifecycle phases, were not predicted before the change. Both were found by the local diff and the regenerated goldens, explained, and verified with `check.py` before commit. |
 
-## Follow-ups, drafted for approval (not filed)
+## Follow-ups, filed 2026-12-20
+
+Each was filed after this spec landed; the issue number follows its item.
 
 1. **Maven: the version-only placeholder copy.** A dependency whose version
    alone is unresolved is a second, `@unknown` design-tier component beside the
-   module's own (research M2); 89 on powsybl-core.
+   module's own (research M2); 89 on powsybl-core. #2087.
 2. **Maven: `<plugin>` and `<profile>` dependencies** are read as ordinary
    dependencies (`parse_pom_xml` takes any `<dependency>` outside
-   `dependencyManagement`).
+   `dependencyManagement`). #2088.
 3. **A main module that is also a dependency loses its own directory** from
    `waybill:source-files` when the two merge: on main's `maven-unknown`
    fixture and this branch's `maven` fixture, `waybill-fixture-core` cites only
    `waybill-fixture-app/pom.xml`. This spec makes such merges more common.
+   #2086, a regression; fixed by #2094 (`743cc95`). Fixing it found #2095: a
+   managed `<scope>` is not applied, and a coordinate several modules declare
+   takes the first declaration's scope.
 4. **Static-tier Gradle components have no edge** from their project ("US3
    emits COMPONENTS ONLY"): operatorfabric-core's 41 new components are
-   orphans.
+   orphans. #2089.
 5. **conan:** `conanfile.txt` `[test_requires]` is skipped without a record
    (probe: a recipe with `[requires]` and `[test_requires]` gives only the
    former), and `conanfile.py` list syntax drops a range containing a space
-   (research R4).
+   (research R4). #2090.
 6. **composer and dart ranges inside purls** (FR-015's recorded exception).
+   #2091.
 7. **Kotlin DSL declarations** are not counted as unread; only the Groovy
-   reader records them.
+   reader records them. #2092.
 8. **pip's C341 reasons** do not lower graph completeness (research R6): a
-   decision to revisit, not a defect.
+   decision to revisit, not a defect. #2093.

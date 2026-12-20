@@ -25,3 +25,14 @@ Branch dispatches write no issues (#2081): every run below skipped both issue jo
 
 - **50489491823:** green, on `65fbd81cd`, before the classifier's output went to the log. Its steps were as above, but its class was readable only from the summary page.
 - **50489503837:** the first rehearsal. Cancelled while pending, so it could be rerun with the class in the log.
+
+# SC-004: the issue path on main (T026)
+
+2026-12-19, main `37f369eb0` (#2082), `ubuntu-latest`. Unlike the branch dispatches above, runs on main may write issues.
+
+| Run | How | Result |
+|---|---|---|
+| 50496625953 | rehearsal: `-f fulcio_url=http://127.0.0.1:9` | `class=could-not-run`, `stage=control`; control `services: ca=http://127.0.0.1:9 …`, `control: part sign failed`. Opened #2083, `[keyless] the keyless conformance check cannot run`, at 14:07:54Z; its run entry reads "Class: **could-not-run** (stage: control)". |
+| 50496989543 | plain dispatch | green. Commented on #2083 ("Keyless conformance green as of 2026-12-19T14:11:50.315Z", with this run's link) and closed it at 14:11:51Z. |
+
+The rehearsal's first entry is in the issue body, not a comment: the workflow opens a new issue with its run, and comments only when one is already open (see the issue's own footer). That is the path T026 exercised; a second could-not-run run would have commented instead.
