@@ -146,6 +146,8 @@ Main at `37f369e`, 2026-12-19, `--offline`. Code findings come from three read-o
 
 **To test**: merging an annotation-carried `waybill:source-type` (Pants) with a field-carried one (requirements, uv) could emit the property twice. The survey inferred this from the code; a test pins it.
 
+**Found after #2084 landed** (the regenerated goldens, through the corpus harness's self-test `pants_targets_agree_across_formats`): a reconciled lock entry cites `requirements.txt`, so spec 1537's `direct_members` (`scan_fs/declared_attach.rs`) took the lock's edges between two of the file's requirements for the file's own `# via` lines, and dropped the reached one from the subject's direct dependencies. example-django's root lost `django`, `pytest` and `requests` (each also depended on by `django-debug-toolbar`, `pytest-django`, `translate`). Main had the same flaw, unseen, for `==` pins merged into a lock entry by dedup. `direct_members` now counts only edges whose `provenance.source` is the file itself, which is where the pip reader records `# via`. Test: `us4_a_lock_edge_between_requirements_keeps_both_direct` (fixture `pants-lock-edges`), failing without the fix; spec 1537's compiled-file test still passes.
+
 ## R8. Predicted document changes (from inputs, M4–M8)
 
 | Document | Predicted change |

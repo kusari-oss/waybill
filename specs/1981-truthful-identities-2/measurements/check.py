@@ -28,6 +28,7 @@ to be reported.
 """
 import copy
 import json
+import re
 import subprocess
 import sys
 
@@ -106,9 +107,25 @@ def strip(node, ids):
     return node
 
 
+LIFECYCLE_NOTE = re.compile(r"Observed lifecycle phases: [^.]*\.")
+
+
 def consequences(doc):
-    """Pull the consequence rows out of a document; return them separately."""
+    """Pull the consequence rows out of a document; return them separately.
+
+    The document's lifecycle phases follow the tiers of the components left:
+    when the masked components were its only design-tier ones (example-django),
+    `design` leaves CycloneDX `metadata.lifecycles`, SPDX 3 `software_sbomType`
+    and the SPDX 3 document comment. Found on the regenerated goldens."""
     taken = {}
+    if isinstance(doc.get("metadata"), dict) and "lifecycles" in doc["metadata"]:
+        taken["lifecycles"] = [lc.get("phase") for lc in doc["metadata"].pop("lifecycles")]
+    for e in doc.get("@graph") or []:
+        if "software_sbomType" in e:
+            taken["software_sbomType"] = e.pop("software_sbomType")
+        if isinstance(e.get("comment"), str) and LIFECYCLE_NOTE.search(e["comment"]):
+            taken["lifecycle note"] = LIFECYCLE_NOTE.search(e["comment"]).group(0)
+            e["comment"] = LIFECYCLE_NOTE.sub("", e["comment"])
     if isinstance(doc.get("metadata"), dict):
         props = doc["metadata"].get("properties") or []
         taken.update({p["name"]: p["value"] for p in props if p.get("name") in CONSEQUENCE_FIELDS})
@@ -169,9 +186,13 @@ def compare_subst(base_text, new_text, substs):
 
 
 def django_positive(new):
-    """12 unversioned requirement components gone; 13 locked twins cite requirements.txt."""
+    """12 unversioned requirement components gone; 13 locked twins cite
+    requirements.txt, and the root depends on each (close-out: a lock edge
+    between two requirements had taken 3 off the root)."""
     problems = []
     comps = {c.get("purl"): c for c in new.get("components") or []}
+    root = (new.get("metadata") or {}).get("component", {}).get("bom-ref")
+    root_deps = next((d.get("dependsOn") or [] for d in new.get("dependencies") or [] if d.get("ref") == root), [])
     for n in DJANGO_NAMES:
         if f"pkg:pypi/{n}" in comps:
             problems.append(f"{n} still emitted unversioned")
@@ -182,6 +203,8 @@ def django_positive(new):
         files = next((p["value"] for p in twins[0].get("properties") or [] if p["name"] == "waybill:source-files"), "")
         if "requirements.txt" not in files:
             problems.append(f"{n}: does not cite requirements.txt ({files})")
+        if twins[0].get("bom-ref") not in root_deps:
+            problems.append(f"{n}: the root does not depend on it")
     return problems
 
 

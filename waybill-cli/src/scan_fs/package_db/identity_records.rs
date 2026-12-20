@@ -234,4 +234,25 @@ mod tests {
         let u = union_sorted(&a, &b);
         assert_eq!(u.iter().map(|x| x.file.as_str()).collect::<Vec<_>>(), ["a", "b"]);
     }
+
+    /// Spec 1981 (research R6): only Gradle, Maven and conan records are
+    /// counted as unread declarations; pip's reasons lower nothing.
+    #[test]
+    fn spec1981_only_gradle_maven_and_conan_records_are_counted() {
+        let pip = vec![
+            d("requirements.txt", "./x", UnnamedReason::PathNotAProject),
+            d("requirements.txt", "../y", UnnamedReason::PathOutsideScanRoot),
+            d("requirements.txt", "https://example.test/z", UnnamedReason::UrlNotADistribution),
+        ];
+        assert!(unread_declaration_counts(Some(&pip)).is_empty());
+        let mut all = pip;
+        all.push(d("svc/build.gradle", "'g:a:' + v", UnnamedReason::GradleNotationUnread));
+        all.push(d("svc/build.gradle", "$g:a:1", UnnamedReason::GradleVariableUnresolved));
+        all.push(d("pom.xml", "${x}:a", UnnamedReason::MavenPlaceholderUnresolved));
+        all.push(d("conan.lock", "conan.lock version 0.4", UnnamedReason::ConanLockUnsupported));
+        let mut counts = unread_declaration_counts(Some(&all));
+        counts.sort();
+        assert_eq!(counts, vec![("conan", 1), ("gradle", 2), ("maven", 1)]);
+    }
+
 }

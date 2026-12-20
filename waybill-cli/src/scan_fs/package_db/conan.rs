@@ -791,4 +791,53 @@ mod tests {
             ]
         );
     }
+
+    /// Spec 1981: a locked package keeps the scope its recipe gives it. A
+    /// lock lists a `test_requires` among `requires`, so only the recipe
+    /// says it is a test dependency.
+    #[test]
+    fn spec1981_a_locked_package_keeps_its_recipe_scope() {
+        let tmp = tempfile::tempdir().unwrap();
+        let recipe = tmp.path().join("conanfile.py");
+        let lock = tmp.path().join("conan.lock");
+        std::fs::write(
+            &recipe,
+            "from conan import ConanFile\n\n\
+             class Recipe(ConanFile):\n    \
+                 def requirements(self):\n        \
+                     self.requires(\"waybill-fixture-direct/1.0.0\")\n\n    \
+                 def build_requirements(self):\n        \
+                     self.test_requires(\"waybill-fixture-check/2.0.0\")\n",
+        )
+        .unwrap();
+        std::fs::write(
+            &lock,
+            r#"{"version": "0.5", "requires": ["waybill-fixture-direct/1.0.0#aa", "waybill-fixture-check/2.0.0#bb"], "build_requires": [], "python_requires": []}"#,
+        )
+        .unwrap();
+        let (out, unread) = finalize(s1521_marker(&[&recipe, &lock]), tmp.path());
+        assert!(unread.is_empty());
+        let scope = |name: &str| out.iter().find(|e| e.name == name).map(|e| e.lifecycle_scope);
+        assert_eq!(scope("waybill-fixture-check"), Some(Some(LifecycleScope::Test)));
+        assert_eq!(scope("waybill-fixture-direct"), Some(None));
+    }
+
+
+    /// Spec 1981 (FR-008, contracts/identities.md): a lock reference's user,
+    /// channel and recipe revision are purl qualifiers; the `%timestamp` is
+    /// dropped.
+    #[test]
+    fn spec1981_a_lock_reference_gives_its_qualifiers() {
+        let r = parse_lock_ref("x/1.0@acme/stable#abcd%1700000000.0").unwrap();
+        assert_eq!((r.user.as_deref(), r.channel.as_deref(), r.rrev.as_deref()), (Some("acme"), Some("stable"), Some("abcd")));
+        let e = lock_entry(&r, "conan.lock", None).unwrap();
+        assert_eq!(e.purl.as_str(), "pkg:conan/x@1.0?channel=stable&rrev=abcd&user=acme");
+        assert_eq!(e.version, "1.0");
+        let plain = lock_entry(&parse_lock_ref("y/2.0#ef%1.5").unwrap(), "conan.lock", None).unwrap();
+        assert_eq!(plain.purl.as_str(), "pkg:conan/y@2.0?rrev=ef");
+        let bare = lock_entry(&parse_lock_ref("z/3.0").unwrap(), "conan.lock", None).unwrap();
+        assert_eq!(bare.purl.as_str(), "pkg:conan/z@3.0");
+        assert!(parse_lock_ref("/1.0").is_none() && parse_lock_ref("w/").is_none());
+    }
+
 }

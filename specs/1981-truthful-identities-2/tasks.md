@@ -160,7 +160,7 @@ Revert any experiment with `cp`, never `git checkout`.
   - `docs/ecosystems.md`: conan reads `conan.lock` (0.5), and the vcpkg floor rule;
   - spec 1981's note at the top of `docs/development/spec-notes.md`.
 - [X] T027 Run `scripts/corpus-diff-local.sh`. Every difference must match R8. Explain any `image-postgres16` (dedup key) difference individually, in `measurements/corpus-local.md`.
-- [ ] T028 Dispatch `quality-corpus.yml` on the branch. Record the `python-pytorch` `declarations-unread` count and the `pants-backend-ai` merges. Re-author any band in `xtask/corpus/quality-corpus.toml` that moves, with the measurement.
+- [X] T028 Dispatch `quality-corpus.yml` on the branch. Record the `python-pytorch` `declarations-unread` count and the `pants-backend-ai` merges. Re-author any band in `xtask/corpus/quality-corpus.toml` that moves, with the measurement.
 - [X] T029 Real trees (quickstart), with the base and head binaries, recorded in `measurements/real-trees.md` (SC-005). Each "after" target:
   - **powsybl-core:** 0 purls containing `${`, and, in an online run, 0 deps.dev lookups naming `${`;
   - **operatorfabric-core:** read Maven declarations plus `declarations-unread` gradle equal the dependency declarations counted in its `build.gradle` files by hand;
@@ -169,9 +169,10 @@ Revert any experiment with `cp`, never `git checkout`.
 
   Any tree that misses its target is a finding recorded before the PR, not a silent pass.
 - [X] T030 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T031 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, and open the PR "Spec 1981: truthful identities II". Its body: the predictions and their verification, the folded-in dedup fix, the follow-ups, and "Closes #2070, #2079, #2047, #2072, #2069". Dispatch `public-corpus.yml` with `regen_goldens`, verify the regenerated goldens with `check.py`, then the final read-only corpus run. No commits after it.
-- [ ] T032 Mutations after the PR opens (plan list), each reverted with `cp`. Record them in `measurements/mutations.md`.
-- [ ] T033 Close-out: re-verify each ticked task's claim against the diff, and each SC's evidence. Draft the follow-up issues (the Maven `@unknown` sibling, plugin and profile dependencies, composer/dart ranges in purls, `conanfile.py` list ranges, Kotlin DSL unread declarations, pip C341 reasons and completeness) for Mike to approve before filing.
+- [X] T031 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, and open the PR "Spec 1981: truthful identities II". Its body: the predictions and their verification, the folded-in dedup fix, the follow-ups, and "Closes #2070, #2079, #2047, #2072, #2069". Dispatch `public-corpus.yml` with `regen_goldens`, verify the regenerated goldens with `check.py`, then the final read-only corpus run. No commits after it.
+  - **Done as:** #2084 opened at `b1f118403` and was landed there (merge `be28cfd`); the regen run (50563797802) and the mutation round finished after, so the 9 goldens, the 5 tests and the records follow in a second PR (`measurements/goldens.md`).
+- [X] T032 Mutations after the PR opens (plan list), each reverted with `cp`. Record them in `measurements/mutations.md`.
+- [X] T033 Close-out: re-verify each ticked task's claim against the diff, and each SC's evidence. Draft the follow-up issues (the Maven `@unknown` sibling, plugin and profile dependencies, composer/dart ranges in purls, `conanfile.py` list ranges, Kotlin DSL unread declarations, pip C341 reasons and completeness) for Mike to approve before filing.
 
 ---
 

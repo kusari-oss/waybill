@@ -383,11 +383,28 @@ fn members_by_file(
 /// sibling points at, plus any pin left over in a sibling-only cycle, so the
 /// rule can never strand a pin. A hand-written file has no such edges, and
 /// every pin stays direct.
-fn direct_members(members: &BTreeSet<String>, relationships: &[Relationship]) -> BTreeSet<String> {
+///
+/// Spec 1981: only edges the file itself records count (`provenance.source`
+/// is the file). A requirement reconciled with its lock entry cites the
+/// file too, and the lock's own edges between two such requirements
+/// (django-debug-toolbar → django) are the packages' dependencies, not the
+/// file's `# via`: counting them took django off example-django's direct
+/// requirements.
+fn direct_members(
+    file: &Path,
+    members: &BTreeSet<String>,
+    relationships: &[Relationship],
+    scan_root: &Path,
+    canonical_root: &Path,
+) -> BTreeSet<String> {
     let mut inner: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     let mut has_parent: BTreeSet<&str> = BTreeSet::new();
     for r in relationships {
-        if r.from != r.to && members.contains(&r.from) && members.contains(&r.to) {
+        if r.from != r.to
+            && members.contains(&r.from)
+            && members.contains(&r.to)
+            && relative(&r.provenance.source, scan_root, canonical_root).as_deref() == Some(file)
+        {
             inner.entry(r.from.as_str()).or_default().push(r.to.as_str());
             has_parent.insert(r.to.as_str());
         }
@@ -423,7 +440,7 @@ pub(crate) fn attach(
     let direct: BTreeMap<PathBuf, BTreeSet<String>> = members_by_file(components, scan_root, &canonical_root)
         .into_iter()
         .map(|(file, members)| {
-            let d = direct_members(&members, relationships);
+            let d = direct_members(&file, &members, relationships, scan_root, &canonical_root);
             (file, d)
         })
         .collect();
@@ -703,6 +720,13 @@ mod tests {
     const C: &str = "pkg:pypi/waybill-fixture-c@3.0.0";
     const APP: &str = "pkg:pypi/waybill-fixture-app@1.0.0";
 
+    /// An edge the pip reader records from `file`'s own `# via` lines.
+    fn via(from: &str, to: &str, file: &str) -> Relationship {
+        let mut r = crate::generate::graph_completeness::test_support::mk_rel(from, to);
+        r.provenance.source = file.to_string();
+        r
+    }
+
     fn run_with(comps: &[ResolvedComponent], rels: &[Relationship]) -> DeclaredAttachment {
         let index = OwnerIndex::build(comps, &BTreeMap::new(), Path::new(ROOT), crate::scan_fs::ScanMode::Path);
         attach(comps, rels, &index, Path::new(ROOT))
@@ -712,15 +736,29 @@ mod tests {
     /// The project gets A only; B and C are reached through it.
     #[test]
     fn a_compiled_file_gives_its_project_only_the_pins_no_sibling_reaches() {
-        use crate::generate::graph_completeness::test_support::mk_rel;
         let comps = [
             main_module(APP, "pyproject.toml"),
             declared(A, &["requirements.txt"]),
             declared(B, &["requirements.txt"]),
             declared(C, &["requirements.txt"]),
         ];
-        let d = run_with(&comps, &[mk_rel(A, B), mk_rel(B, C)]);
+        let d = run_with(&comps, &[via(A, B, "requirements.txt"), via(B, C, "requirements.txt")]);
         assert_eq!(edges(&d), vec![(APP.to_string(), A.to_string())]);
+    }
+
+    /// Spec 1981: an edge between two pins that the file does not record (a
+    /// lock's, after reconciliation made the lock entries cite the file) is
+    /// the packages' dependency, and demotes neither.
+    #[test]
+    fn spec1981_an_edge_the_file_does_not_record_demotes_nothing() {
+        let comps = [
+            main_module(APP, "pyproject.toml"),
+            declared(A, &["requirements.txt", "3rdparty/python-default.lock"]),
+            declared(B, &["requirements.txt", "3rdparty/python-default.lock"]),
+        ];
+        let mut got = edges(&run_with(&comps, &[via(A, B, "3rdparty/python-default.lock")]));
+        got.sort();
+        assert_eq!(got, vec![(APP.to_string(), A.to_string()), (APP.to_string(), B.to_string())]);
     }
 
     #[test]
@@ -756,7 +794,6 @@ mod tests {
     /// not reach it, and transitive in the other.
     #[test]
     fn directness_is_decided_per_file() {
-        use crate::generate::graph_completeness::test_support::mk_rel;
         let tools = "pkg:npm/waybill-fixture-tools@1.0.0";
         let comps = [
             main_module(APP, "pyproject.toml"),
@@ -764,7 +801,7 @@ mod tests {
             declared(A, &["requirements.txt"]),
             declared(B, &["requirements.txt", "tools/requirements.txt"]),
         ];
-        let mut got = edges(&run_with(&comps, &[mk_rel(A, B)]));
+        let mut got = edges(&run_with(&comps, &[via(A, B, "requirements.txt")]));
         got.sort();
         assert_eq!(
             got,

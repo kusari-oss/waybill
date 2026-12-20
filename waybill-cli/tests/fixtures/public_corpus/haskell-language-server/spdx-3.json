@@ -21816,7 +21816,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-A7AATWHZGWMXELL2",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt, and no lockfile in the scan pins it\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BVCXLA5LQ3EXDLJ2",
       "type": "Annotation"
     },
@@ -26320,7 +26320,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-GUPHEPWLNHBP7KHP",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt, and no lockfile in the scan pins it\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-I2DYH3P7MD4G3IAE",
       "type": "Annotation"
     },
@@ -26744,7 +26744,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-HLJQKD2TDJESKMJJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt, and no lockfile in the scan pins it\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QW72TD6DOX54HI7L",
       "type": "Annotation"
     },
@@ -33040,7 +33040,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-RAQQSGVVZ2H4ND54",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt, and no lockfile in the scan pins it\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ANCS6R2BZDW7IOIL",
       "type": "Annotation"
     },
