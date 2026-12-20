@@ -147,7 +147,7 @@ None. Each story's types are its own (data-model): `missing_parent` is US1's, `m
   - **Tell Mike the PR is not ready to land** until T022's final run. #2084 landed before its regen and mutations finished, and needed a second PR.
 - [X] T021 Mutations, on the plan's decision points, while the regen runs (never building during a suite). Revert each with `cp`, then `touch`. Record them in `measurements/mutations.md`.
 - [X] T022 Verify the regenerated goldens with `check.py`, then commit them with the mutation and measurement records (`measurements/goldens.md`). Dispatch the final read-only corpus run, and check its log's checkout SHA against the branch head. No commits after it.
-- [ ] T023 Close-out:
+- [X] T023 Close-out:
   - re-verify each ticked task's claim against the diff, not the tick, and each SC's evidence;
   - draft follow-ups for Mike to approve before filing:
     - the deduplicator keeps C122 when a merge makes a component runtime (`deduplicator.rs:479`);
