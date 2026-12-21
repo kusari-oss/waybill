@@ -549,25 +549,50 @@ fn m1218_build_toolchain_can_be_made_to_fail() {
 /// attached that package to the Go module whose `requirements.txt` declares
 /// it: no longer an orphan, so no marker to strip.
 ///
-/// Count-based rather than `mutate`, because maven-guice's I7 cell is a
-/// declared failure (#1235's three duplicate-identity components). The
-/// control is the residual count: withholding the two markers takes it from
-/// 3 to 5.
+/// It was count-based while maven-guice's I7 cell was a declared failure
+/// (#1235's three, from 3 to 5). Spec 1985 reached those three, so the cell
+/// passes and this is a plain `mutate`: withholding the two markers fails I7
+/// with exactly two.
 #[test]
 fn m1218_foreign_build_system_can_be_made_to_fail() {
-    let inv = registry_entry("I7");
-    let mut sboms = goldens::load("maven-guice").expect("golden triple");
-    let before = match (inv.checker)(&sboms) {
-        CellOutcome::Fail(vs) => vs[0].count,
-        other => panic!("maven-guice I7 should fail with #1235's three, got {other:?}"),
-    };
-    assert_eq!(before, 3, "the residual must be issue #1235's three before the mutation");
-    let stripped = strip_orphan_reason(&mut sboms.cdx, "pkg:bazel/");
-    assert_eq!(stripped, 2, "both WORKSPACE rules must carry the marker");
-    match (inv.checker)(&sboms) {
-        CellOutcome::Fail(vs) => assert_eq!(vs[0].count, 5, "withholding the two must add exactly two"),
+    let out = mutate("I7", "maven-guice", |cdx| {
+        let stripped = strip_orphan_reason(cdx, "pkg:bazel/");
+        assert_eq!(stripped, 2, "both WORKSPACE rules must carry the marker");
+    });
+    match out {
+        CellOutcome::Fail(vs) => {
+            assert_eq!(vs[0].kind, checks::orphan_explained::KIND_UNREACHABLE_AND_UNEXPLAINED);
+            assert_eq!(vs[0].count, 2, "withholding the two must fail with exactly two");
+        }
         other => panic!("expected Fail, got {other:?}"),
     }
+}
+
+/// Spec 1985: maven-guice's golden with the three edges that spec added
+/// taken out again, which is main's document before it: `guice@5.1.0`,
+/// `guice-testlib@5.1.0` and `guice-servlet@7.0.1-SNAPSHOT` reached by
+/// nothing, and explained by nothing (#1235).
+fn without_the_1235_edges(cdx: &mut serde_json::Value) {
+    let unreached = [
+        "pkg:maven/com.google.inject/guice@5.1.0",
+        "pkg:maven/com.google.inject.extensions/guice-testlib@5.1.0",
+        "pkg:maven/com.google.inject.extensions/guice-servlet@7.0.1-SNAPSHOT",
+    ];
+    let refs: Vec<String> = checks::orphan_explained::cdx_components_with_containers(cdx)
+        .into_iter()
+        .filter(|(c, _)| c["purl"].as_str().is_some_and(|p| unreached.contains(&p.split('?').next().unwrap_or(p))))
+        .filter_map(|(c, _)| c["bom-ref"].as_str().map(str::to_string))
+        .collect();
+    assert_eq!(refs.len(), 3, "the three components #1235 left unreached: {refs:?}");
+    let mut removed = 0usize;
+    for d in cdx["dependencies"].as_array_mut().expect("dependencies") {
+        if let Some(on) = d["dependsOn"].as_array_mut() {
+            let before = on.len();
+            on.retain(|t| !t.as_str().is_some_and(|t| refs.iter().any(|r| r == t)));
+            removed += before - on.len();
+        }
+    }
+    assert_eq!(removed, 3, "spec 1985's three edges, one into each");
 }
 
 /// `dead-lockfile-entry`: python-flask's ten `uv.lock` resolution forks.
@@ -612,17 +637,22 @@ fn m1218_python_flask_lock_forks_are_reached() {
 /// components has none either — which is how a feature that never fires
 /// passes its own suite.
 ///
-/// Both halves are real corpus targets rather than a synthetic fixture:
-/// `maven-guice` carries three `pkg:maven/*` components that are a declared
-/// waybill defect (issue #1235), and `go-cobra` carries no unexplained
-/// orphan at all. Until spec 1541 the population half was
+/// Both halves are real corpus targets rather than a synthetic fixture.
+/// `go-cobra` carries no unexplained orphan at all. The population half is
+/// `maven-guice` as main emitted it before spec 1985, which reached its three
+/// `pkg:maven/*` components (#1235): the golden with those three edges taken
+/// out ([`without_the_1235_edges`]). No golden carries an unexplained
+/// population any more. Until spec 1541 the population half was
 /// `haskell-security-advisories`' three flake inputs (#1237), which one
 /// reachability answer now explains.
 #[test]
 fn m1218_a_non_go_npm_orphan_population_is_distinguishable_from_none() {
     let inv = registry_entry("I7");
 
-    let with_population = (inv.checker)(&goldens::load("maven-guice").expect("golden"));
+    let mut guice = goldens::load("maven-guice").expect("golden");
+    assert_eq!((inv.checker)(&guice), CellOutcome::Pass, "spec 1985 left maven-guice no unexplained orphan");
+    without_the_1235_edges(&mut guice.cdx);
+    let with_population = (inv.checker)(&guice);
     let without = (inv.checker)(&goldens::load("go-cobra").expect("golden"));
 
     match &with_population {

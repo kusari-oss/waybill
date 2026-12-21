@@ -184,13 +184,13 @@ Revert any experiment with `cp` (new mtime), never `git checkout` or `cp -p`. Ne
   - Re-author any band that moves, with the measurement; replace only bench rows whose output changed.
   - Record in `measurements/nightly.md`.
 - [X] T028 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T029 Commit (`Assisted-by: Claude:claude-opus-5-5`) and open the PR "Spec 1985: Maven resolution rules (#2099, #2100, #1776, #1235, #2028, #1777)". Its body gives the predictions and their verification, and "Closes" for each issue fixed. Dispatch `public-corpus.yml` with `regen_goldens`.
+- [X] T029 Commit (`Assisted-by: Claude:claude-opus-5-5`) and open the PR "Spec 1985: Maven resolution rules (#2099, #2100, #1776, #1235, #2028, #1777)". Its body gives the predictions and their verification, and "Closes" for each issue fixed. Dispatch `public-corpus.yml` with `regen_goldens`.
   - **Tell Mike the PR is not ready to land** until T032's final run.
-- [ ] T030 Mutations, on the plan's decision points, while the regeneration runs (`specs/1985-maven-resolution-rules/measurements/mutations/`, spec 1984's runner).
+- [X] T030 Mutations, on the plan's decision points, while the regeneration runs (`specs/1985-maven-resolution-rules/measurements/mutations/`, spec 1984's runner).
   - Select tests with an `-E` filterset: `test(/spec1985/) | binary_id(waybill::maven_resolution_rules)`, plus each baseline suite T025 touched.
   - First run the filter alone, as a positive control. Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
-- [ ] T031 Close-out (before the final run):
+- [X] T031 Close-out (before the final run):
   - verify the regenerated goldens (predicted: maven-guice only) with a masked diff, and commit them;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - draft follow-ups for Mike: research R10 (an absent BOM offline leaves no record; the host JAR hash under the opt-in), and anything T020 found;

@@ -363,6 +363,17 @@ fn us2_a_merged_project_keeps_every_declarations_edge() {
     }
 }
 
+/// Two Maven projects with one coordinate merge in the Maven reader itself,
+/// and the merged component keeps both declarations' edges (mutation E02).
+#[test]
+fn us2_two_poms_with_one_coordinate_keep_both_their_edges() {
+    let s = scan("two-poms");
+    let edges = edges_from(&s.cdx, &fix("waybill-fixture-tmpl", "1.0.0"));
+    for dep in ["waybill-fixture-dep-a", "waybill-fixture-dep-b"] {
+        assert!(edges.contains(&format!("pkg:maven/org.waybill.fixture.ext/{dep}@1.0.0")), "{dep}: {edges:?}");
+    }
+}
+
 /// Unchanged: one artifactId in two groups keeps both edges.
 #[test]
 fn us2_one_artifactid_in_two_groups_keeps_both_edges() {
@@ -456,6 +467,21 @@ fn us3_with_the_flag_a_host_parent_decides_and_is_recorded() {
             }
         }
     }
+}
+
+/// With the flag, a parent in neither the tree nor the host's repository:
+/// C151 says both were looked in (FR-013; mutation H04).
+#[test]
+fn us3_with_the_flag_c151_names_the_hosts_repository_too() {
+    let s = scan_with("parent-in-host", Opts { args: &["--maven-host-repository"], ..Opts::default() });
+    assert_eq!(
+        prop(by_purl(&s.cdx, MANAGED), "waybill:unresolved-reason"),
+        Some(
+            "no <version> in pom.xml; managed versions beyond org.waybill.fixture:waybill-fixture-corp-parent:3.0.0 \
+             are unknown (the parent POM is not in the scan root, nor in the host's local repository; \
+             deps.dev was not asked)"
+        )
+    );
 }
 
 /// The tree's own copy of a parent decides, with or without the flag, and

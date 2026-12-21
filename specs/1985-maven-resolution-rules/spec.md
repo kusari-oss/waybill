@@ -75,6 +75,11 @@ The input's questions have informed defaults, recorded under Assumptions (A1 to 
   - `maven` moves ahead of `go_binary` in the catalogue order, since no claimer may follow a reader of claims.
 - **A repository walk's component cited the scan root's absolute path (T022, on main too):** a coordinate only the walk over a repository inside the tree emitted had the scan root itself as its source path, which reached the document as the root's absolute path minus its leading slash. It now cites its JAR there. Found when US1 left the test-scoped `library` to that walk alone.
 
+### Session 2026-12-21 (close-out)
+
+- **Q: maven-guice's Maven dependencies are now claimed `complete`, falsely for externals whose POM was never read (guava). How does this spec handle it? → A: ship, with a follow-up (#2115).** With no Maven component left unreached, milestone 866's rule claims the ecosystem's dependencies complete: 46 Maven components move from `unknown` to `complete` in CycloneDX `compositions[]`, and SPDX 3 drops 33 `NoAssertionElement` leaves. Main already makes this claim for every orphan-free Maven tree (`collide`) and for pinned pip requirements; #2115 is its fix. SC-009 is not met in this respect: the corpus diff read chosen fields and missed it (`measurements/corpus-local.md`).
+- **maven-guice's I7 declaration (#1235) is removed:** its three unreferenced coordinates are reached, so the cell holds, and the corpus harness reports a declaration that holds as stale. The local corpus run showed it (`corpus_maven_guice` failed on the branch only) and was not read.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A dependency's dependencies follow Maven's scope rules (Priority: P1)
