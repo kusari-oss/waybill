@@ -1135,11 +1135,11 @@ A component's dependencies are claimed `complete` (CycloneDX `compositions[]`, S
 
 | Reader | Read | Not read |
 |---|---|---|
-| maven | an in-tree module; a POM in a repository inside the tree whose JAR is there; a JAR's embedded POM when every dependency it follows has an edge; deps.dev's graph online | a `pom.xml` dependency whose POM is not in the tree, or only in the host's repository; a JAR identified by `pom.properties` or a distribution sidecar |
+| maven | an in-tree module; a POM in a repository inside the tree, with or without its JAR (spec 1987, #2122); a POM in the host's repository with `--maven-host-repository` (#2121); a JAR's embedded POM; in each case only when every dependency it lists reaches a component; deps.dev's graph online | a `pom.xml` dependency whose POM is not in the tree, or only in the host's repository without the flag; a JAR identified by `pom.properties` or a distribution sidecar |
 | pip | `uv.lock`, `poetry.lock`, Pants locks, a requirements file with any `# via` line, an installed `dist-info` | a requirements file with no `# via` line, a `pyproject.toml` pin, `Pipfile.lock` |
 | nuget | `packages.lock.json` | a `PackageReference` the lock does not list, a `.deps.json` package, a DLL |
 | bazel | — | every `bazel_dep` and `WORKSPACE` archive |
-| gradle | `--gradle-resolve`, a cached POM | `gradle.lockfile`, a cache coordinate whose POM is not cached |
+| gradle | `--gradle-resolve`, a cached POM (with `--gradle-host-cache`) | `gradle.lockfile`, a cache coordinate whose POM is not cached |
 | dart, conan, haskell, swift | the project's own manifest | `pubspec.lock`, `conan.lock`, `cabal.project.freeze`, `stack.yaml.lock`, `Package.resolved` |
 
 A component merged from several sources counts as read if any of them read its list; a design-tier source abstains. A `Cargo.toml` or `Gemfile` (or gemspec) with no lockfile, or a `Package.swift` with no `Package.resolved`, lists its dependencies in `waybill:unnamed-declarations` instead (`cargo-lock-absent`, `gem-lock-absent`, `swift-resolved-absent`).
@@ -1661,6 +1661,12 @@ for the full six-layer strategy.
    `$MAVEN_HOME/repository`, `$HOME/.m2/repository`) is read only with
    `--maven-host-repository` (spec 1985, #2100): without it a scan reads
    nothing outside its tree, so one commit gives one document on every host.
+   A declared dependency takes its edges from any POM the walk read: in the
+   tree whether or not its JAR is there (spec 1987, #2122), or on the host
+   with the flag (#2121). Which coordinates become components is unchanged,
+   except that with the flag, in manifest scope, a coordinate a host POM
+   names is emitted, recorded in `waybill:management-source` with
+   `decided: ["dependencies"]`.
 4. Parent-POM chain (`build_effective_pom`) with
    `<properties>` + `<dependencyManagement>` inheritance + BOM-import
    flattening. An in-tree parent is found by its effective coordinates,
@@ -1840,7 +1846,7 @@ non-regression).
 | Tier | Mechanism | State |
 |---|---|---|
 | US1 subprocess | `./gradlew :<sub>:dependencies --no-daemon` → ASCII-tree parse | ✅ Live on `main` |
-| US2 cache | Walks `~/.gradle/caches/modules-2/` cached POMs | 🟡 Stub; follow-on |
+| US2 cache | Walks the host's `~/.gradle/caches/modules-2/` cached POMs from the static tier's declarations, adding edges and coordinates to its graph. Only with `--gradle-host-cache` (spec 1987, #2120); recorded in `waybill:management-source` (`gradle-cache`) | ✅ Live, opt-in |
 | US3 static | Regex-scoped extract from `build.gradle(.kts)` | 🟡 Partial (direct-dep helper only) |
 | US4 annotations | `waybill:gradle-resolution-tier` transparency | 🟡 Follow-on |
 

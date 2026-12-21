@@ -1,0 +1,4 @@
+plugins { id 'java' }
+dependencies {
+    implementation 'org.waybill.fixture.ext:waybill-fixture-dep:1.0.0'
+}

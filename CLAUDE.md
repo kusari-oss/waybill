@@ -42,9 +42,9 @@ Companion flags: `--gradle-daemon` (opts out of `--no-daemon` default),
 `--gradle-timeout-secs <N>` (default 300), `--gradle-extra-configurations
 <c>` (repeatable). All 4 require `--gradle-resolve`.
 
-Ladder tiers not yet wired: US2 cache reader (stubs at
-`gradle/cache_reader.rs`), US3 full static parser (stubs at
-`gradle/static_parser.rs`), US4 tier annotations. Spec:
+The US2 cache reader (`gradle/cache_reader.rs`) reads the host's Gradle
+cache only with `--gradle-host-cache`, and then only adds to the static
+tier's graph (spec 1987, #2120). Spec:
 `specs/235-gradle-transitive-ladder/spec.md`.
 
 ### eBPF toolchain pin (m234)

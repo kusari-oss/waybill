@@ -28,6 +28,7 @@ use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 use super::PackageDbEntry;
+use super::{add_management_records, ManagementRecord};
 use super::declared_license::{self, LicenseJoin};
 
 // Milestone 664 US2 T039: shared-walker migration types.
@@ -1488,42 +1489,6 @@ impl ArtifactHashes {
     }
 }
 
-/// Spec 1986 (research R7): one C345 element's `(source, from)` and one
-/// value it decided (`version`, `scope` or `hashes`).
-type ManagementRecord = (String, String, &'static str);
-
-/// Spec 1986 (research R7): add elements to a component's C345 array, one
-/// per distinct `(source, from)`, sorted by them, each `decided` in the
-/// order `version`, `scope`, `hashes`.
-fn add_management_records(
-    annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
-    records: impl IntoIterator<Item = ManagementRecord>,
-) {
-    const KEY: &str = "waybill:management-source";
-    let rank = |d: &str| ["version", "scope", "hashes"].iter().position(|x| *x == d).unwrap_or(usize::MAX);
-    let mut by: std::collections::BTreeMap<(String, String), Vec<String>> = std::collections::BTreeMap::new();
-    for e in annotations.get(KEY).and_then(|v| v.as_array()).into_iter().flatten() {
-        if let (Some(source), Some(from)) = (e["source"].as_str(), e["from"].as_str()) {
-            let decided = e["decided"].as_array().into_iter().flatten().filter_map(|d| d.as_str().map(str::to_string));
-            by.entry((source.to_string(), from.to_string())).or_default().extend(decided);
-        }
-    }
-    for (source, from, decided) in records {
-        by.entry((source, from)).or_default().push(decided.to_string());
-    }
-    if by.is_empty() {
-        return;
-    }
-    let elements: Vec<serde_json::Value> = by
-        .into_iter()
-        .map(|((source, from), mut decided)| {
-            decided.sort_by_key(|d| rank(d));
-            decided.dedup();
-            serde_json::json!({"source": source, "from": from, "decided": decided})
-        })
-        .collect();
-    annotations.insert(KEY.to_string(), serde_json::Value::Array(elements));
-}
 
 /// Spec 1985 (FR-013): what became of a parent absent from the tree.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -3427,6 +3392,7 @@ fn is_transitive(dep: &PomDependency, eff: Option<&EffectivePom>) -> bool {
 /// BFS resolves `maven-artifact@3.2.5` through a cached parent POM
 /// — pre-M6, 3.2.5 emitted as a FP. Post-M6 the gate checks for
 /// the exact `3.2.5` and correctly drops.
+#[cfg(test)]
 fn bfs_transitive_poms(
     cache: &MavenRepoCache,
     store: &PomStore,
@@ -3436,8 +3402,53 @@ fn bfs_transitive_poms(
     source_path: &str,
     on_disk_jar_coords: Option<&HashSet<(String, String, String)>>,
 ) -> Vec<PackageDbEntry> {
+    bfs_transitive_poms_walked(cache, store, seeds, project_management, include_declared_deps, source_path, on_disk_jar_coords).0
+}
+
+/// Spec 1987 (research R4): where a POM the walk read came from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum PomFrom {
+    /// The scanned tree: a repository inside it, or a JAR's embedded POM.
+    Tree,
+    /// The host's repository (`--maven-host-repository`), by the POM's path
+    /// relative to the repository root.
+    Host { pom: String },
+}
+
+/// Spec 1987 (research R4): a coordinate whose POM the walk read, whether or
+/// not the walk emitted it.
+#[derive(Clone, Debug)]
+pub(crate) struct Walked {
+    /// Its POM's dependencies, by package URL at the walked version.
+    pub edges: Vec<String>,
+    pub from: PomFrom,
+}
+
+impl Walked {
+    /// The C345 element of a list a host POM gave.
+    fn host_record(&self) -> Option<ManagementRecord> {
+        match &self.from {
+            PomFrom::Host { pom } => Some(("host-repository".to_string(), pom.clone(), "dependencies")),
+            PomFrom::Tree => None,
+        }
+    }
+}
+
+/// [`bfs_transitive_poms`], also returning every POM the walk read, by
+/// package URL (spec 1987, research R4): a declared dependency takes its
+/// edges from it whatever the walk decided to emit.
+fn bfs_transitive_poms_walked(
+    cache: &MavenRepoCache,
+    store: &PomStore,
+    seeds: &[(String, String, String)],
+    project_management: Option<&EffectivePom>,
+    include_declared_deps: bool,
+    source_path: &str,
+    on_disk_jar_coords: Option<&HashSet<(String, String, String)>>,
+) -> (Vec<PackageDbEntry>, HashMap<String, Walked>) {
     use std::collections::VecDeque;
 
+    let mut walked: HashMap<String, Walked> = HashMap::new();
     let mut out: Vec<PackageDbEntry> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     let mut queue: VecDeque<(String, String, String)> = VecDeque::new();
@@ -3589,7 +3600,23 @@ fn bfs_transitive_poms(
             }
             None => true,
         };
-        if matches!(source, PomSource::Rootfs) && jar_on_disk {
+        // Spec 1987 (research R4): every POM read is indexed, emitted or not.
+        let walk = Walked {
+            edges: edges.clone(),
+            from: match source {
+                PomSource::Rootfs => PomFrom::Tree,
+                PomSource::Host => PomFrom::Host { pom: repository_pom_path(&group, &artifact, &version) },
+            },
+        };
+        if let Some(purl) = build_maven_purl(&group, &artifact, &version) {
+            walked.insert(purl.as_str().to_string(), walk.clone());
+        }
+        // Spec 1987 (#2121, research R5): a host POM is read only with
+        // `--maven-host-repository`; in manifest scope the coordinate it
+        // describes is emitted, recorded as the host's. In artifact scope it
+        // is not, as a coordinate with no bytes in the image is not.
+        let host_emit = matches!(source, PomSource::Host) && include_declared_deps;
+        if (matches!(source, PomSource::Rootfs) && jar_on_disk) || host_emit {
             if let Some(mut entry) = build_transitive_entry(
                 &group,
                 &artifact,
@@ -3602,6 +3629,7 @@ fn bfs_transitive_poms(
                     entry.lifecycle_scope = Some(scope);
                 }
                 add_management_records(&mut entry.extra_annotations, managed_record(&group, &artifact));
+                add_management_records(&mut entry.extra_annotations, walk.host_record());
                 out.push(entry);
             }
         } else {
@@ -3642,7 +3670,7 @@ fn bfs_transitive_poms(
         }
     }
 
-    out
+    (out, walked)
 }
 
 /// Build a `PackageDbEntry` for a BFS-discovered coord. `depends`
@@ -3939,6 +3967,8 @@ pub(crate) fn finalize_with_unread(
     // `${…}` placeholder, for C341 and the `declarations-unread` count.
     let mut unread: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
     let mut seen_purls: HashSet<String> = HashSet::new();
+    // Spec 1987 (research R6): every coordinate whose POM a walk read.
+    let mut walked_lists: HashSet<String> = HashSet::new();
     // Populated when the JAR walker identifies a scan-subject
     // primary coord (target-name match or fat-jar heuristic). The
     // caller promotes this to `metadata.component` instead of the
@@ -4320,7 +4350,7 @@ pub(crate) fn finalize_with_unread(
         // BFS the M2 cache from every direct-dep seed. Uses the unified
         // POM store for parent-chain lookups so BOM imports and
         // JAR-embedded parents resolve alongside on-disk cached poms.
-        let bfs_entries = bfs_transitive_poms(
+        let (bfs_entries, walked) = bfs_transitive_poms_walked(
             &repo_cache,
             &pom_store,
             &bfs_seeds,
@@ -4334,23 +4364,18 @@ pub(crate) fn finalize_with_unread(
         // `depends` onto it (the BFS walked this coord too) so direct
         // and transitive nodes share a consistent edge shape. Keep
         // the `source_type = "workspace"` marker.
-        let bfs_index: HashMap<String, (Vec<String>, bool)> = bfs_entries
-            .iter()
-            .map(|e| (e.purl.as_str().to_string(), (e.depends.clone(), crate::scan_fs::package_db::DependenciesUnread::of(&e.extra_annotations).is_some())))
-            .collect();
+        // Spec 1987 (research R4): a declared dependency takes its edges from
+        // any POM the walk read, emitted or not (#2122), the host's under
+        // `--maven-host-repository` included (#2121).
+        walked_lists.extend(walked.keys().cloned());
         for (_dep, mut entry) in direct_entries {
             let key = entry.purl.as_str().to_string();
-            let walked = bfs_index.get(&key);
-            if let Some((computed_deps, _)) = walked {
-                entry.depends = computed_deps.clone();
-            }
-            // Spec 1986 (research R2): a declared dependency's own list was
-            // read only when the walk read its POM in the tree and emitted it.
-            // Not when its POM is absent, or came from the host's repository,
-            // or has no JAR in the tree (the walk does not emit those).
-            if entry.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)
-                && !matches!(walked, Some((_, false)))
-            {
+            if let Some(walk) = walked.get(&key) {
+                entry.depends = walk.edges.clone();
+                add_management_records(&mut entry.extra_annotations, walk.host_record());
+            } else if entry.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source) {
+                // Spec 1986 (research R2): no POM read, so no dependency list.
+                // A walked list is decided after emission (`mark_unread_lists`).
                 crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
             }
             if seen_purls.insert(key.clone()) {
@@ -4411,7 +4436,7 @@ pub(crate) fn finalize_with_unread(
             "seeding Maven BFS from unconditional .m2 cache walk",
         );
         let cache_source_path = rootfs.to_string_lossy().into_owned();
-        let cache_entries = bfs_transitive_poms(
+        let (cache_entries, cache_walked) = bfs_transitive_poms_walked(
             &repo_cache,
             &pom_store,
             &cache_seeds,
@@ -4420,6 +4445,7 @@ pub(crate) fn finalize_with_unread(
             &cache_source_path,
             Some(&on_disk_jar_coords),
         );
+        walked_lists.extend(cache_walked.into_keys());
         for entry in cache_entries {
             let key = entry.purl.as_str().to_string();
             if seen_purls.insert(key) {
@@ -4886,6 +4912,7 @@ pub(crate) fn finalize_with_unread(
             }
         }
     }
+    mark_unread_lists(&mut out, &walked_lists);
     name_unemitted_depends(&mut out);
     // Spec 1985 (FR-009): each affected dependency's C151 says the lookup
     // failed; the scan says how many POMs it left unresolved, once.
@@ -4894,6 +4921,21 @@ pub(crate) fn finalize_with_unread(
         tracing::warn!(failures, "maven: {failures} parent or BOM POM(s) left unresolved: the deps.dev lookup failed");
     }
     (out, scan_target_coord, unread)
+}
+
+/// Spec 1987 (FR-008, research R6): a list the walk read counts as read only
+/// when every edge reaches a component this reader emitted. Decided once,
+/// after emission, for each entry whose edges came from a POM the walk read.
+fn mark_unread_lists(out: &mut [PackageDbEntry], walked_lists: &HashSet<String>) {
+    let emitted: HashSet<String> = out.iter().map(|e| e.purl.as_str().to_string()).collect();
+    for entry in out.iter_mut() {
+        if !walked_lists.contains(entry.purl.as_str()) {
+            continue;
+        }
+        if entry.depends.iter().any(|d| !emitted.contains(d.as_str())) {
+            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+        }
+    }
 }
 
 /// Spec 1985 (R3): a Maven `depends` entry names a package URL, which the
@@ -6327,12 +6369,13 @@ mod tests {
         );
 
         let cache = MavenRepoCache::for_tests_with_host(vec![rootfs_repo], vec![host_repo]);
+        // Artifact scope (an image scan): only bytes in the rootfs surface.
         let entries = bfs_transitive_poms(
             &cache,
             &HashMap::new(),
             &[("ex.a".into(), "alpha".into(), "1.0".into())],
             None,
-            true,
+            false,
             "/p/pom.xml",
             None,
         );
@@ -6343,8 +6386,44 @@ mod tests {
         );
         assert!(
             !names.contains(&"beta"),
-            "host-only beta must NOT emit: {names:?}",
+            "host-only beta must NOT emit in artifact scope: {names:?}",
         );
+        // Spec 1987 (#2121, research R5): in manifest scope, under
+        // `--maven-host-repository` (the only way host roots exist), beta is
+        // emitted and recorded as the host's; the walked index names both.
+        let (entries, walked) = bfs_transitive_poms_walked(
+            &cache,
+            &HashMap::new(),
+            &[("ex.a".into(), "alpha".into(), "1.0".into())],
+            None,
+            true,
+            "/p/pom.xml",
+            None,
+        );
+        let beta = entries.iter().find(|e| e.name == "beta").expect("host beta emits in manifest scope");
+        assert_eq!(
+            beta.extra_annotations["waybill:management-source"],
+            serde_json::json!([{"source": "host-repository", "from": "ex/b/beta/1.0/beta-1.0.pom", "decided": ["dependencies"]}])
+        );
+        assert_eq!(walked["pkg:maven/ex.a/alpha@1.0"].from, PomFrom::Tree);
+        assert_eq!(walked["pkg:maven/ex.a/alpha@1.0"].edges, ["pkg:maven/ex.b/beta@1.0"]);
+        assert_eq!(walked["pkg:maven/ex.b/beta@1.0"].from, PomFrom::Host { pom: "ex/b/beta/1.0/beta-1.0.pom".into() });
+    }
+
+    /// Spec 1987 (FR-008, research R6): a walked list is read only when every
+    /// edge reaches an emitted component.
+    #[test]
+    fn s1987_a_walked_list_with_a_dropped_target_is_unread() {
+        let mut a = build_transitive_entry("ex.a", "alpha", "1.0", vec!["pkg:maven/ex.b/beta@1.0".into()], "/p/pom.xml", None).unwrap();
+        let b = build_transitive_entry("ex.b", "beta", "1.0", Vec::new(), "/p/pom.xml", None).unwrap();
+        let walked: HashSet<String> = ["pkg:maven/ex.a/alpha@1.0".to_string()].into();
+        // beta emitted: alpha's list is read.
+        let mut out = vec![a.clone(), b];
+        mark_unread_lists(&mut out, &walked);
+        assert!(crate::scan_fs::package_db::DependenciesUnread::of(&out[0].extra_annotations).is_none());
+        // beta not emitted: alpha's list is not.
+        mark_unread_lists(std::slice::from_mut(&mut a), &walked);
+        assert!(crate::scan_fs::package_db::DependenciesUnread::of(&a.extra_annotations).is_some());
     }
 
     #[test]
@@ -6431,18 +6510,22 @@ mod tests {
         );
 
         let cache = MavenRepoCache::for_tests_with_host(Vec::new(), vec![host_repo]);
+        // Artifact scope (an image scan). Spec 1987 (#2121, research R5): in
+        // manifest scope, under `--maven-host-repository`, a host POM's
+        // coordinate is emitted and recorded as the host's
+        // (`bfs_emits_only_rootfs_sourced_transitives`).
         let entries = bfs_transitive_poms(
             &cache,
             &HashMap::new(),
             &[("ex.only".into(), "hosted".into(), "1.0".into())],
             None,
-            true,
+            false,
             "/p/pom.xml",
             None,
         );
         assert!(
             entries.is_empty(),
-            "host-only coords must never emit even when BFS-seeded: {entries:?}",
+            "host-only coords must never emit in artifact scope, even when BFS-seeded: {entries:?}",
         );
     }
 
