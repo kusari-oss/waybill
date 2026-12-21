@@ -184,18 +184,18 @@ Research line numbers come from read-only surveys at `21bf784`; re-read each sit
 - [X] T031 Run `scripts/corpus-diff-local.sh 21bf784`, and record the result in `measurements/corpus-local.md`.
   - **Predicted:** maven-guice's 30 leaves and go-opentelemetry's `codespell` move to `unknown`, with `transitive-edges-unresolvable` naming `maven` and `pypi`; nothing else.
   - **Compare** whole documents, plus the `FAILED` test lists of head.log and base.log. A stale invariant declaration is a failure to explain.
-- [ ] T032 Run the local quality-corpus harness and the bench fixtures, base against head. Predicted:
+- [X] T032 Run the local quality-corpus harness and the bench fixtures, base against head. Predicted:
   - maven-guice's sbomqs falls inside 6.06–7.06;
   - output-byte deltas stay under the bench threshold.
   
   Then push the branch, dispatch `quality-corpus.yml` (full) and `bench.yml`, re-author any band that moves, replace only bench rows whose output changed, and record it all in `measurements/nightly.md`.
 - [X] T033 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T034 Commit (`Assisted-by: Claude:claude-opus-5-5`) and open the PR "Spec 1986: dependency claims (#2115, #2116, #2117)". Its body gives the predictions and their verification, and "Closes" for each issue fixed. Dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1986-dependency-claims`. **Tell Mike the PR is not ready to land** until T037.
-- [ ] T035 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1986-dependency-claims/measurements/mutations/` with spec 1985's runner.
+- [X] T034 Commit (`Assisted-by: Claude:claude-opus-5-5`) and open the PR "Spec 1986: dependency claims (#2115, #2116, #2117)". Its body gives the predictions and their verification, and "Closes" for each issue fixed. Dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1986-dependency-claims`. **Tell Mike the PR is not ready to land** until T037.
+- [X] T035 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1986-dependency-claims/measurements/mutations/` with spec 1985's runner.
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
-- [ ] T036 Close-out, before the final run:
+- [X] T036 Close-out, before the final run:
   - verify the regenerated goldens (predicted: maven-guice and go-opentelemetry) with a masked whole-document diff, and commit them;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - draft research R10's follow-ups for Mike;

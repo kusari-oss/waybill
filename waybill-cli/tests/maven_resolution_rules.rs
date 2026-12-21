@@ -725,6 +725,17 @@ fn spec1986_hashes_from_the_hosts_repository_are_recorded() {
     let on = scan_with("host-hash", Opts { args: &["--maven-host-repository"], home: Some(home.path()), ..Opts::default() });
     let c = by_purl(&on.cdx, HASHED);
     assert_eq!(hash_algs(c), BTreeSet::from(["SHA-1".to_string(), "SHA-256".to_string()]));
+    // Spec 1986 (research R2; mutation R02): the walk read the host's POM
+    // but emits no edge from it, so its list is not read.
+    let r = c["bom-ref"].as_str().unwrap();
+    let claims: Vec<&str> = on.cdx["compositions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|rec| rec["dependencies"].as_array().is_some_and(|d| d.iter().any(|x| x == r)))
+        .filter_map(|rec| rec["aggregate"].as_str())
+        .collect();
+    assert_eq!(claims, ["unknown"]);
     assert_eq!(
         management_source(c),
         Some(serde_json::json!([{"source": "host-repository", "from": HASHED_JAR, "decided": ["hashes"]}]))

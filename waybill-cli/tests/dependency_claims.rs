@@ -402,10 +402,71 @@ fn us2_a_locked_manifest_records_nothing() {
     // `gemspec-in-bundle`: a gem a root `Gemfile.lock` lists under `PATH`,
     // as Rails' framework gems are (found on the quality corpus's
     // ruby-rails); the lock recorded its dependencies.
-    for name in ["cargo-locked", "gem-locked", "cargo-workspace", "flat-package-resolved", "gemspec-in-bundle"] {
+    // `cargo-lock-stale`: a sibling `Cargo.lock` governs the manifest though
+    // it lists only the dependency, not the crate (mutation D02).
+    for name in ["cargo-locked", "gem-locked", "cargo-workspace", "flat-package-resolved", "gemspec-in-bundle", "cargo-lock-stale"] {
         let s = scan(name);
         assert!(unnamed(&s.cdx).is_empty(), "{name}: {:?}", unnamed(&s.cdx));
         let (_, why) = completeness(&s.cdx);
         assert!(!why.is_some_and(|r| r.contains("declarations-unread")), "{name}: {why:?}");
     }
+}
+
+/// A JAR of `waybill-fixture-dep` 2.0.0 whose embedded POM declares `deps`
+/// (artifactIds, version 1.0.0), beside a `gradle.lockfile` entry for 1.0.0:
+/// the same package at another version, a source-tier twin that keeps the
+/// older analyzed-tier rule from degrading the whole ecosystem.
+fn gradle_lock_with_jar(deps: &[&str]) -> Scan {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("t");
+    copy_tree(&fixture("gradle-lock-jar"), &root);
+    let g = "org.waybill.fixture.ext";
+    let pom = format!(
+        "<project><modelVersion>4.0.0</modelVersion><groupId>{g}</groupId><artifactId>waybill-fixture-dep</artifactId>\
+         <version>2.0.0</version><dependencies>{}</dependencies></project>",
+        deps.iter()
+            .map(|a| format!("<dependency><groupId>{g}</groupId><artifactId>{a}</artifactId><version>1.0.0</version></dependency>"))
+            .collect::<String>()
+    );
+    let props = format!("groupId={g}\nartifactId=waybill-fixture-dep\nversion=2.0.0\n");
+    let jar = root.join("libs/waybill-fixture-dep-2.0.0.jar");
+    std::fs::create_dir_all(jar.parent().unwrap()).unwrap();
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(&jar).unwrap());
+    let opts = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, body) in [
+        ("META-INF/MANIFEST.MF".to_string(), "Manifest-Version: 1.0\n".to_string()),
+        (format!("META-INF/maven/{g}/waybill-fixture-dep/pom.xml"), pom),
+        (format!("META-INF/maven/{g}/waybill-fixture-dep/pom.properties"), props),
+    ] {
+        zip.start_file(name, opts).unwrap();
+        zip.write_all(body.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+    let path = root.to_str().unwrap().to_string();
+    let out = dir.path().join("o.cdx.json");
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let o = Command::new(common::bin())
+        .env("HOME", &home)
+        .env_remove("GRADLE_USER_HOME")
+        .args(["--offline", "sbom", "scan", "--path", &path, "--no-deep-hash", "--format", "cyclonedx-json", "--output"])
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let cdx: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    Scan { cdx: cdx.clone(), spdx2: Value::Null, spdx3: Value::Null, stderr: String::new(), _dir: dir }
+}
+
+/// Research R2 (mutation R04): a JAR's embedded POM is a read list only when
+/// every dependency it follows has an edge. A JAR whose POM names a
+/// dependency with no JAR claims `unknown`; one whose POM names none claims
+/// `complete`.
+#[test]
+fn a_jars_embedded_pom_is_read_only_when_every_dependency_has_an_edge() {
+    let dropped = gradle_lock_with_jar(&["waybill-fixture-missing"]);
+    let jar = "pkg:maven/org.waybill.fixture.ext/waybill-fixture-dep@2.0.0";
+    assert_eq!(deps_claims(&dropped.cdx, jar), ["unknown"]);
+    let whole = gradle_lock_with_jar(&[]);
+    assert_eq!(deps_claims(&whole.cdx, jar), ["complete"]);
 }

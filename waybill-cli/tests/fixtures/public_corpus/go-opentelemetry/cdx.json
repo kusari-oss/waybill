@@ -26281,9 +26281,6 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:pypi/codespell@2.4.3"
-      ],
-      "dependencies": [
-        "pkg:pypi/codespell@2.4.3"
       ]
     },
     {
@@ -26621,7 +26618,8 @@
         "pkg:golang/honnef.co/go/tools@v0.8.1",
         "pkg:golang/mvdan.cc/gofumpt@v0.12.0",
         "pkg:golang/mvdan.cc/unparam@v0.0.0-20260823230713-2fa3d841b0c8",
-        "pkg:golang/stdlib@v1.26.0"
+        "pkg:golang/stdlib@v1.26.0",
+        "pkg:pypi/codespell@2.4.3"
       ]
     },
     {
@@ -28373,7 +28371,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 264 component(s) not reachable from root; go-transitive-coverage-degraded: 302 transitive edge(s) not populated"
+        "value": "orphaned-components-detected: 264 component(s) not reachable from root; transitive-edges-unresolvable: pypi; go-transitive-coverage-degraded: 302 transitive edge(s) not populated"
       },
       {
         "name": "waybill:workspaces-detected",
