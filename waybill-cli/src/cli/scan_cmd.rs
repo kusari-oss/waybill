@@ -2377,6 +2377,16 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// source with it; this is the narrow version.
     #[arg(long)]
     pub no_go_proxy_fetch: bool,
+
+    /// Read the host's local Maven repository (`$M2_REPO`,
+    /// `$MAVEN_HOME/repository`, `$HOME/.m2/repository`) for parent POMs,
+    /// BOMs and the transitive walk. Off by default: a scan reads only its
+    /// own tree, so one commit gives one document on every host (spec 1985,
+    /// #2100). A version or scope a host POM decided is recorded on the
+    /// component (`waybill:management-source`). The env-var equivalent is
+    /// `WAYBILL_MAVEN_HOST_REPOSITORY=1`.
+    #[arg(long)]
+    pub maven_host_repository: bool,
 }
 
 /// Milestone 173: CLI-side cache-warming mode. Two variants;
@@ -3726,6 +3736,25 @@ pub async fn execute(
                 "WAYBILL_PROJECT_DISCOVERY",
                 args.project_discovery.to_string(),
             );
+        }
+    }
+
+    // Spec 1985 (FR-006): bridge --maven-host-repository to the env var the
+    // Maven reader reads, set-only as above.
+    if args.maven_host_repository {
+        // SAFETY: see comment above.
+        unsafe {
+            std::env::set_var(crate::scan_fs::package_db::maven::HOST_REPOSITORY_ENV, "1");
+        }
+    }
+    // Spec 1985 (FR-008): the Maven reader asks deps.dev about a parent or
+    // BOM absent from the tree only in an online scan that has not turned
+    // deps.dev off. `--no-deps-dev-graph` and `--no-deps-dev-license` do not
+    // stop it. Nothing that runs the reader outside `sbom scan` sets this.
+    if !offline && !args.no_deps_dev {
+        // SAFETY: see comment above.
+        unsafe {
+            std::env::set_var(crate::scan_fs::package_db::maven_requirements::LOOKUP_ENV, "1");
         }
     }
 
@@ -8390,6 +8419,7 @@ mod tests {
             plugin_timeout_secs: crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS,
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,
+            maven_host_repository: false,
         }
     }
 

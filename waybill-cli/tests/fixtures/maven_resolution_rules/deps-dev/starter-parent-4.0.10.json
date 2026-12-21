@@ -1,0 +1,92 @@
+{
+ "maven": {
+  "parent": {
+   "system": "MAVEN",
+   "name": "org.springframework.boot:spring-boot-dependencies",
+   "version": "4.0.10"
+  },
+  "dependencies": [],
+  "dependencyManagement": [
+   {
+    "name": "",
+    "version": "",
+    "classifier": "",
+    "type": "",
+    "scope": "",
+    "optional": "",
+    "exclusions": [],
+    "resolvedVersion": "4.0.10",
+    "resolvedName": "org.springframework.boot:spring-boot-starter-webmvc",
+    "origin": "management",
+    "resolvedScope": "",
+    "resolvedType": "",
+    "resolvedClassifier": "",
+    "resolvedOptional": "false"
+   },
+   {
+    "name": "",
+    "version": "",
+    "classifier": "",
+    "type": "",
+    "scope": "",
+    "optional": "",
+    "exclusions": [],
+    "resolvedVersion": "4.0.10",
+    "resolvedName": "org.springframework.boot:spring-boot-starter-webmvc-test",
+    "origin": "management",
+    "resolvedScope": "",
+    "resolvedType": "",
+    "resolvedClassifier": "",
+    "resolvedOptional": "false"
+   },
+   {
+    "name": "",
+    "version": "",
+    "classifier": "",
+    "type": "",
+    "scope": "",
+    "optional": "",
+    "exclusions": [],
+    "resolvedVersion": "6.1.8",
+    "resolvedName": "org.apache.activemq:activemq-bom",
+    "origin": "import",
+    "resolvedScope": "import",
+    "resolvedType": "pom",
+    "resolvedClassifier": "",
+    "resolvedOptional": "false"
+   },
+   {
+    "name": "",
+    "version": "",
+    "classifier": "",
+    "type": "",
+    "scope": "",
+    "optional": "",
+    "exclusions": [],
+    "resolvedVersion": "15.2.6.Final",
+    "resolvedName": "org.infinispan:infinispan-component-annotations",
+    "origin": "management",
+    "resolvedScope": "provided",
+    "resolvedType": "",
+    "resolvedClassifier": "",
+    "resolvedOptional": "false"
+   }
+  ],
+  "properties": [
+   {
+    "name": "java.version",
+    "value": "17"
+   },
+   {
+    "name": "resource.delimiter",
+    "value": "@"
+   },
+   {
+    "name": "maven.compiler.release",
+    "value": "${java.version}"
+   }
+  ],
+  "repositories": [],
+  "profiles": []
+ }
+}

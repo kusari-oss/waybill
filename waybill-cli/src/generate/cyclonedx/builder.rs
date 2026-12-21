@@ -1769,6 +1769,7 @@ impl CycloneDxBuilder {
                 super::evidence::append_identity_source(ev, component);
                 super::evidence::append_symbol_evidence(ev, component);
                 super::evidence::append_pkg_config_name(ev, component);
+                super::evidence::append_management_source(ev, component);
             }
 
             // Milestone 052/part-2: native CDX `scope` field. Per

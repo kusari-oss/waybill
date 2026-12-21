@@ -9,6 +9,20 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A Maven dependency graph follows Maven's resolution rules (#2099, #1235, #2028).**
+  - **A dependency's dependencies:** the transitive walk follows only those at `compile` or `runtime` scope that are not optional. A dependency's `test`, `provided` and `system` dependencies were listed as runtime: junit 4.13.2's `hamcrest-library`, for one.
+  - **Managed values:** a version or scope the project manages now reaches its transitive dependencies (#2099). Neither did before. An edge that seemed to follow a managed version was the walk's name-only key picking another version's JAR.
+  - **Edges by coordinate:** every Maven edge names the package URL it declares, version included. A project outside a reactor that declared another version of a module reached the module (maven-guice's `guice-demo` → `guice@7.0.0`, leaving `guice@5.1.0` unreached, #1235), and of two projects with one coordinate only one's edges survived (#2028). maven-guice's 3 unreached Maven components are now reached.
+
+- **A path scan reads only its tree (#2100).** The host's local Maven repository (`$HOME/.m2`, `$M2_REPO`, `$MAVEN_HOME`) is read only with the new `--maven-host-repository`, so one commit gives one document on every host. A version or scope a host POM decided is recorded on the component as `waybill:management-source` (C345), with the POM's repository-relative path, never the host's path.
+
+- **An absent parent is resolved online (#1776).** Unless `--offline` or `--no-deps-dev`, a parent POM or imported BOM absent from the tree is resolved through deps.dev's `:requirements`, one request per parent per scan. The component records `waybill:management-source` `deps.dev` with the parent's coordinate, and CycloneDX names the version's source in `evidence.identity[]`. A Spring Boot project with no local repository gets its starters' versions. A parent deps.dev does not know, or a failed request, leaves the dependency versionless, and its `waybill:unresolved-reason` now says which: `deps.dev was not asked`, `deps.dev does not know it` or `the deps.dev lookup failed`. It replaces "neither in the scan root nor in the local repository". After one failure no other parent is asked.
+
+- **`--project-discovery=root-only` keeps a Maven reactor's modules (#1777),** every module the root `pom.xml`'s `<modules>` reaches, as the documentation said.
+
+- **A JAR is one component.** The Maven reader claims every JAR it identifies, so the binary tier no longer lists it again as an unreached `pkg:generic` file; a component found through a repository inside the tree cites its JAR there. One only that repository walk emitted cited the scan root's own absolute path; it cites its JAR.
+  - When an OS package database Maven reads is lost or deselected, `binary`, `go_binary` and `licence_files` now also record in `waybill:cataloger-failures` that Maven ran degraded.
+
 - **A declared version requirement is never a package URL's version (#2091).** With no lockfile that pins a dependency, composer, cocoapods, hex (`mix.exs`, `rebar.config`), Maven, Gradle (both DSLs), sbt, helm, NuGet and pub had put the requirement in the version: `@^1.2`, `@~>_1.2`, `@[1.0,2.0)`, `@1.%2B`, `@latest.release`, `@1.*`, `@any`.
   - **A range, dynamic version or branch** now gives a versionless package URL, design tier, with the requirement as written in `waybill:requirement-ranges` and an unresolved reason, as npm, pip and haskell already did. Maven and NuGet ranges were source tier with no reason; they say `version range in pom.xml; no version resolved` and `version range in <project file>; no packages.lock.json pins it`.
   - **An exact form loses its operator:** `[1.4.0]`, `=1.4.0`, `== 1.4.0` and `1.4.0!!` give `@1.4.0`; they had kept the operator. A plain version is unchanged, `r09` included.

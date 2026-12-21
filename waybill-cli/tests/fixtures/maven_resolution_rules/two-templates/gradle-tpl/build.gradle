@@ -1,0 +1,4 @@
+plugins { id 'java' }
+group = 'helloworld'
+version = '1.0'
+dependencies { testImplementation 'junit:junit:4.12' }

@@ -874,6 +874,7 @@ spdx23_anno!(c341_spdx23, "waybill:unnamed-declarations", document);
 spdx23_anno!(c342_spdx23, "waybill:template-manifests", document);
 spdx23_anno!(c343_spdx23, "waybill:licence-disagreement", component);
 spdx23_anno!(c344_spdx23, "waybill:vcpkg-port-version", component);
+spdx23_anno!(c345_spdx23, "waybill:management-source", component);
 spdx23_anno!(c327_spdx23, "waybill:imported-relationships", document);
 spdx23_anno!(c328_spdx23, "waybill:imported-relationships-dropped", document);
 spdx23_anno!(c331_spdx23, "waybill:crypto-coverage", document);

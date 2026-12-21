@@ -212,6 +212,44 @@ pub fn append_cpe_identity(
     }
 }
 
+/// Spec 1985 (C345, research R6): a version that a parent or BOM outside the
+/// scanned tree decided (the host's repository, or deps.dev) is named in
+/// CycloneDX's own `evidence.identity[]`: field `version`, method
+/// `manifest-analysis`, the source as the method's value. The
+/// `waybill:management-source` property carries the same record, and a
+/// scope's source, in every format; CycloneDX has no native carrier for that.
+pub fn append_management_source(
+    evidence: &mut serde_json::Value,
+    component: &waybill_common::resolution::ResolvedComponent,
+) {
+    let Some(raw) = component.extra_annotations.get("waybill:management-source") else {
+        return;
+    };
+    let record: serde_json::Value = match raw {
+        serde_json::Value::String(s) => serde_json::from_str(s).unwrap_or(serde_json::Value::Null),
+        other => other.clone(),
+    };
+    let decided_version = record["decided"].as_array().is_some_and(|d| d.iter().any(|x| x == "version"));
+    let (Some(source), Some(from)) = (record["source"].as_str(), record["from"].as_str()) else {
+        return;
+    };
+    if !decided_version || component.version.is_empty() {
+        return;
+    }
+    if !evidence.is_object() {
+        *evidence = json!({});
+    }
+    let entry = json!({
+        "field": "version",
+        "concludedValue": component.version,
+        "methods": [{"technique": "manifest-analysis", "confidence": 1.0, "value": format!("{source} {from}")}],
+    });
+    match evidence.get_mut("identity").and_then(|v| v.as_array_mut()) {
+        Some(arr) => arr.push(entry),
+        None => evidence["identity"] = json!([entry]),
+    }
+}
+
 /// Spec 1962 (C333, research R10): a component a local source's entry
 /// identified lists that source's `data` tool component in its identity
 /// evidence. CycloneDX 1.6's `evidence.identity[].tools` holds bom-refs of

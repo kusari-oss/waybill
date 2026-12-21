@@ -56,60 +56,6 @@
       "type": "file"
     },
     {
-      "bom-ref": "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 1.0,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 1.0,
-                "technique": "hash-comparison"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "other/waybill-fixture-root-2.0.jar"
-          }
-        ]
-      },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024"
-        },
-        {
-          "alg": "SHA-512",
-          "content": "64705ef69cdb6360f5f04841bc68d3b28159127926a09603cc1b1c539c5d93d7ac3628febd0cc5f830cb66b63a328ea935aaef4e1af496e91c8e9a8fb01a1cee"
-        }
-      ],
-      "name": "waybill-fixture-root-2.0.jar",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"other/waybill-fixture-root-2.0.jar\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:binary-class",
-          "value": "archive"
-        },
-        {
-          "name": "waybill:version-absence",
-          "value": "by-construction"
-        }
-      ],
-      "purl": "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024",
-      "type": "file"
-    },
-    {
       "bom-ref": "pkg:maven/dev.waybill.other/waybill-fixture-root@2.0",
       "cpe": "cpe:2.3:a:dev.waybill.other:waybill-fixture-root:2.0:*:*:*:*:*:*:*",
       "evidence": {
@@ -165,8 +111,7 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:generic/waybill-fixture-root-1.0.jar?file-sha256=788367bbf3c9b1e2195a17afa78130495379cac28a43a27f5a29e5fe6f6d4a96",
-        "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024"
+        "pkg:generic/waybill-fixture-root-1.0.jar?file-sha256=788367bbf3c9b1e2195a17afa78130495379cac28a43a27f5a29e5fe6f6d4a96"
       ]
     },
     {
@@ -179,7 +124,6 @@
       "aggregate": "unknown",
       "dependencies": [
         "pkg:generic/waybill-fixture-root-1.0.jar?file-sha256=788367bbf3c9b1e2195a17afa78130495379cac28a43a27f5a29e5fe6f6d4a96",
-        "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024",
         "pkg:maven/dev.waybill.other/waybill-fixture-root@2.0"
       ]
     },
@@ -202,13 +146,8 @@
       "ref": "pkg:generic/waybill-fixture-root-1.0.jar?file-sha256=788367bbf3c9b1e2195a17afa78130495379cac28a43a27f5a29e5fe6f6d4a96"
     },
     {
-      "dependsOn": [],
-      "ref": "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024"
-    },
-    {
       "dependsOn": [
         "pkg:generic/waybill-fixture-root-1.0.jar?file-sha256=788367bbf3c9b1e2195a17afa78130495379cac28a43a27f5a29e5fe6f6d4a96",
-        "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024",
         "pkg:maven/dev.waybill.other/waybill-fixture-root@2.0"
       ],
       "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-root@1.0"
@@ -254,11 +193,11 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":1}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":1}"
       },
       {
         "name": "waybill:archives-not-opened",
-        "value": "[{\"format\":\"zip\",\"path\":\"lib/waybill-fixture-root-1.0.jar\",\"reason\":\"not-supported-format\"},{\"format\":\"zip\",\"path\":\"other/waybill-fixture-root-2.0.jar\",\"reason\":\"not-supported-format\"}]"
+        "value": "[{\"format\":\"zip\",\"path\":\"lib/waybill-fixture-root-1.0.jar\",\"reason\":\"not-supported-format\"}]"
       },
       {
         "name": "waybill:os-release-missing-fields",

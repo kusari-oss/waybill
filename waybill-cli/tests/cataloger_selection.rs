@@ -572,6 +572,8 @@ fn s1703_deselecting_a_producer_records_its_consumers_without_alarm() {
         ("opkg", &["binary", "go_binary", "licence_files", "maven"][..]),
         ("rpm", &["binary", "go_binary", "licence_files", "maven"][..]),
         ("ipk_file", &["binary", "go_binary", "licence_files", "maven"][..]),
+        // Spec 1985: Maven claims the JARs it identifies.
+        ("maven", &["binary", "go_binary", "licence_files"][..]),
     ] {
         let run = selected(&format!("-{producer}"), &[]);
         let mut want: Vec<(String, String, String)> = consumers
@@ -579,6 +581,13 @@ fn s1703_deselecting_a_producer_records_its_consumers_without_alarm() {
             .map(|c| ((*c).to_string(), "input-deselected".to_string(), producer.to_string()))
             .collect();
         want.push((producer.to_string(), "deselected".to_string(), String::new()));
+        // Spec 1985: a producer Maven reads leaves Maven degraded, and the
+        // readers of Maven's claims say so.
+        if consumers.contains(&"maven") {
+            for c in ["binary", "go_binary", "licence_files"] {
+                want.push((c.to_string(), "input-deselected".to_string(), "maven".to_string()));
+            }
+        }
         // Spec 1718: the entries-stage pass where each affected cataloger's
         // output joins records it once (`binary`, `licence_files`), as does
         // the one reading a deselected `installed-lib` itself.

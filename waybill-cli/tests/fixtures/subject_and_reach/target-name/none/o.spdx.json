@@ -17,13 +17,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":2,\\\"with_candidates\\\":1}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":1,\\\"with_candidates\\\":1}\"}"
     },
     {
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:archives-not-opened\",\"value\":\"[{\\\"format\\\":\\\"zip\\\",\\\"path\\\":\\\"lib/waybill-fixture-root-1.0.jar\\\",\\\"reason\\\":\\\"not-supported-format\\\"},{\\\"format\\\":\\\"zip\\\",\\\"path\\\":\\\"other/waybill-fixture-root-2.0.jar\\\",\\\"reason\\\":\\\"not-supported-format\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:archives-not-opened\",\"value\":\"[{\\\"format\\\":\\\"zip\\\",\\\"path\\\":\\\"lib/waybill-fixture-root-1.0.jar\\\",\\\"reason\\\":\\\"not-supported-format\\\"}]\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -170,71 +170,6 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-ER5ZMZZUOCK5LE62",
-      "annotations": [
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"archive\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"other/waybill-fixture-root-2.0.jar\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"other/waybill-fixture-root-2.0.jar\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-absence\",\"value\":\"by-construction\"}"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024"
-        },
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "64705ef69cdb6360f5f04841bc68d3b28159127926a09603cc1b1c539c5d93d7ac3628febd0cc5f830cb66b63a328ea935aaef4e1af496e91c8e9a8fb01a1cee"
-        }
-      ],
-      "downloadLocation": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/waybill-fixture-root-2.0.jar?file-sha256=3dcefa7cea417918ecd3594ee4e4860592016a3caac0ee2c9eefbf29364bc024",
-          "referenceType": "purl"
-        }
-      ],
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
-      "name": "waybill-fixture-root-2.0.jar",
-      "primaryPackagePurpose": "ARCHIVE",
-      "versionInfo": "NOASSERTION"
-    },
-    {
       "SPDXID": "SPDXRef-Package-UNJIVS2EPEK4SAKD",
       "annotations": [
         {
@@ -303,11 +238,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-3QD7Q2OK3LNXIAR6",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-HFNIMQHEVUAUSMYW"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-ER5ZMZZUOCK5LE62",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-HFNIMQHEVUAUSMYW"
     },

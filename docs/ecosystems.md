@@ -15,7 +15,7 @@ diving into the [architecture docs](architecture/overview.md).
 | [gem](#gem) | `Gemfile.lock` + `specifications/*.gemspec` | Lockfile indent-6 | — | — / ✓ | Implemented |
 | [golang](#golang) | `go.mod` / `go.sum` + module cache; `runtime/debug.BuildInfo` for binaries | Cache walker (source); **none** (binaries) | `go.sum` H1 (Merkle trie, not CDX) | ✓ / ✓ | Implemented |
 | [haskell](#haskell) | `cabal.project.freeze`, `cabal.project`, `stack.yaml.lock`, `stack.yaml`, `package.yaml`, `*.cabal` | Lockfile pin set (freeze / stack lock); `build-depends:` unioned across all stanzas for the main module; hpack `package.yaml` parsed and preferred over a generated `*.cabal` | — | — / — | Implemented (milestones 143, 895, 1273) |
-| [maven](#maven) | Project `pom.xml` + JAR `META-INF/maven` + `~/.m2` + deps.dev fallback + Gradle `gradle.lockfile` / `buildscript-gradle.lockfile` | Layered: local → JAR → `~/.m2` BFS → parent POM chain → deps.dev. Gradle lockfile = flat | JAR sidecar `.sha512` > `.sha256` > `.sha1` | ✓ / ✓ | Implemented |
+| [maven](#maven) | Project `pom.xml` + JAR `META-INF/maven` + local repositories in the tree (the host's `~/.m2` with `--maven-host-repository`) + deps.dev fallback + Gradle `gradle.lockfile` / `buildscript-gradle.lockfile` | Layered: local → JAR → `~/.m2` BFS → parent POM chain → deps.dev. Gradle lockfile = flat | JAR sidecar `.sha512` > `.sha256` > `.sha1` | ✓ / ✓ | Implemented |
 | [nix](#nix) | `flake.lock` + `flake.nix`; runtime-closure and `nix eval` tiers behind `--nix-closure` | `flake.lock` node graph (flake inputs). Closure references drive component *roles*, not `dependsOn` edges; a closure member the pinned package set identifies also carries the **declared** Haskell dependencies as `dependsOn` (m1275) | nixpkgs `hackage-packages.nix` SHA-256 **and declared license** (Haskell members, including closure members since m1275) | — / — | Implemented (milestones 925, 926, 1034, 1035, 1050, 1066, 1273, 1275) |
 | [npm](#npm) | `package-lock.json` v2/v3, `pnpm-lock.yaml`, `bun.lock`, `yarn.lock` (v1 + Berry), `node_modules/` | Lockfile (full tree) | Lockfile `integrity` (package-lock / pnpm-lock only) | ✓ / ✓ | Implemented |
 | [nuget](#nuget) | `*.csproj` / `*.vbproj` / `*.fsproj` + `packages.lock.json` + `Directory.Packages.props` | Lockfile (full tree) when present; otherwise direct-deps only | — | ✓ / — | Implemented |
@@ -1640,15 +1640,27 @@ for the full six-layer strategy.
 2. JAR-embedded `META-INF/maven/<g>/<a>/{pom.xml, pom.properties}`
    (identity + edges for deployed containers; fat/shaded JARs yield one
    `EmbeddedMavenMeta` per vendored artifact).
-3. `~/.m2/repository/` cache walker (BFS over cached `.pom` files).
+3. Local repository walker (BFS over cached `.pom` files): a repository
+   inside the scanned tree (`root/.m2/repository`, `home/*/.m2/repository`,
+   `usr/share/maven-repo`). The host's own (`$M2_REPO`,
+   `$MAVEN_HOME/repository`, `$HOME/.m2/repository`) is read only with
+   `--maven-host-repository` (spec 1985, #2100): without it a scan reads
+   nothing outside its tree, so one commit gives one document on every host.
 4. Parent-POM chain (`build_effective_pom`) with
    `<properties>` + `<dependencyManagement>` inheritance + BOM-import
    flattening. An in-tree parent is found by its effective coordinates,
    so a module that inherits its `<groupId>` from its own parent is a
-   parent too (spec 1982, #2087). Where the chain stops at a parent that
-   is neither in the tree nor in the local repository, a versionless
-   dependency stays `@unknown`, and its `waybill:unresolved-reason` names
-   that parent.
+   parent too (spec 1982, #2087). Online (not `--offline` or
+   `--no-deps-dev`), a parent or imported BOM absent from the tree, and from
+   the host's repository when it is read, is resolved through deps.dev's
+   `:requirements`, which answers with its effective `dependencyManagement`
+   in one request (spec 1985, #1776). Where the chain still stops, a
+   versionless dependency's `waybill:unresolved-reason` names the parent and
+   says why: not in the scan root (nor the host's repository, when read), and
+   deps.dev not asked, not knowing it, or failing. After one failed lookup no
+   other parent is asked in that scan. A version given as a `${…}` property
+   defined further up the chain than deps.dev's answer covers stays
+   versionless.
 5. deps.dev `:dependencies` endpoint (online fallback for shaded-transitive
    and cold-cache gaps).
 6. Empty edges (graceful degradation).
@@ -1677,6 +1689,33 @@ applies it. A coordinate several modules declare takes the merged scope
 (runtime, then optional, then build, development, test), whatever order
 the files are read in, and cites every declaring pom. `<optional>` ranks
 just below runtime: it restricts transitivity, not scope.
+
+**Resolution rules (spec 1985):**
+- **A dependency's dependencies:** the walk follows only those at
+  `compile` or `runtime` scope (or none) that are not `<optional>`, as
+  Maven's scope table does. A dependency's `test`, `provided` and `system`
+  dependencies are not in its consumer's graph. The project's own
+  dependencies keep their scopes.
+- **Managed values reach transitive dependencies:** a version or scope the
+  project's `<dependencyManagement>` (with its parents and imported BOMs)
+  sets applies to its transitive dependencies too (#2099).
+- **Edges by coordinate:** every Maven edge names a package URL, version
+  included, so it reaches the version declared or managed. A reactor module
+  is reached only at its own version (#1235), and two projects with one
+  coordinate keep both their edges after they merge (#2028). An edge to a
+  coordinate nothing emitted falls back to `group:artifact`, as before.
+- **Where a managed value came from:** a component whose managed version or
+  scope came from outside the tree carries `waybill:management-source`
+  (C345): `host-repository` with the POM's path relative to the repository
+  root, or `deps.dev` with the parent's or BOM's coordinate, and which of
+  the two values it decided. CycloneDX also names the version's source in
+  `evidence.identity[]`.
+- **One component per JAR:** the reader claims every JAR it identifies, so
+  the binary tier does not also list it as a `pkg:generic` file. A component
+  found through a repository inside the tree cites its JAR there.
+- **`--project-discovery=root-only`** keeps every module the scan root's
+  `pom.xml` reaches through `<modules>`, modules of modules included
+  (#1777).
 
 **Which `<dependency>` elements count (spec 1982, #2088):**
 - `<dependencies>`, and a profile with
@@ -3389,8 +3428,11 @@ scanner layers sources in this order:
    pom.properties; edges from the embedded pom.xml. Works for
    deployed containers. Fat/shaded JARs yield one
    `EmbeddedMavenMeta` per vendored artifact.
-3. **`~/.m2/repository/` cache walker** (BFS) — for each observed
-   coord, fetch its cached `.pom`, extract `<dependencies>`, recurse.
+3. **Local repository walker** (BFS) — for each observed coord, fetch
+   its cached `.pom`, extract its `<dependencies>` at `compile` or
+   `runtime` scope that are not optional, recurse (spec 1985). The
+   repositories are the tree's own; the host's `~/.m2` only with
+   `--maven-host-repository`.
 4. **Parent-POM chain** (`build_effective_pom` in `maven.rs`) —
    merges `<properties>` and `<dependencyManagement>` up the
    `<parent>` chain. Required for guava (parent POM declares

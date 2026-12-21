@@ -46,6 +46,7 @@ noun on every subcommand (clap's flag-position-tolerant parser).
 | `--offline` | bool | off | Disable all outbound network calls (deps.dev, ClearlyDefined). |
 | `--exclude-scope <SCOPE>` | enum (repeatable, comma-separated) | (none) | Drop components whose lifecycle scope matches any listed value. Valid: `dev`, `build`, `test`, `optional`. Runtime scope is always retained. |
 | `--include-declared-deps` | bool | off (`--image`) / on (`--path`) | Include declared-but-not-on-disk dependencies (manifest SBOM mode). |
+| `--maven-host-repository` | bool | off | Read the host's local Maven repository (`$M2_REPO`, `$MAVEN_HOME/repository`, `$HOME/.m2/repository`) for parent POMs, BOMs and the transitive walk. Off, a scan reads only its own tree. A version or scope a host POM decided is recorded on the component (`waybill:management-source`). Also via `WAYBILL_MAVEN_HOST_REPOSITORY=1`. |
 | `--include-legacy-rpmdb` | bool | off | Currently has no effect: a legacy Berkeley DB rpm database is not read. Accepted for compatibility; a scan given it (or `WAYBILL_INCLUDE_LEGACY_RPMDB=1`) logs one warning. |
 | `--timeout <SECONDS>` | u64 | disabled | Wall-clock time limit for the entire waybill invocation. Exits with status 124 (POSIX `timeout(1)` convention) when exceeded. Set to `0` (or omit) to disable. |
 | `--no-go-mod-why` | bool | off | Disable Go build-graph classification via `go mod why`. Also via `WAYBILL_NO_GO_MOD_WHY=1`. |

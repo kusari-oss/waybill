@@ -2,60 +2,6 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 1.0,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 1.0,
-                "technique": "hash-comparison"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "opt/waybill-fixture-app/waybill-fixture-free.jar"
-          }
-        ]
-      },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
-        },
-        {
-          "alg": "SHA-512",
-          "content": "aae6f9499066896b3230a42df8196a0182e9529b9087059093170434244efdae66cd57abce6f789fbcaf6415c14f8809ed7dc4d9306763f3b14167c219fd6ae0"
-        }
-      ],
-      "name": "waybill-fixture-free.jar",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture-app/waybill-fixture-free.jar\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:binary-class",
-          "value": "archive"
-        },
-        {
-          "name": "waybill:version-absence",
-          "value": "by-construction"
-        }
-      ],
-      "purl": "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660",
-      "type": "file"
-    },
-    {
       "bom-ref": "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0",
       "cpe": "cpe:2.3:a:invalid.example.waybill:waybill-fixture-free:1.0.0:*:*:*:*:*:*:*",
       "evidence": {
@@ -224,12 +170,6 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
-      ]
-    },
-    {
-      "aggregate": "incomplete",
-      "assemblies": [
         "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0",
         "pkg:maven/invalid.example.waybill/waybill-fixture-ipk-owned@1.0.0"
       ]
@@ -243,7 +183,6 @@
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660",
         "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0",
         "pkg:maven/invalid.example.waybill/waybill-fixture-ipk-owned@1.0.0",
         "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all"
@@ -265,10 +204,6 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0"
     },
     {
@@ -281,7 +216,6 @@
     },
     {
       "dependsOn": [
-        "pkg:generic/waybill-fixture-free.jar?file-sha256=730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660",
         "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0",
         "pkg:maven/invalid.example.waybill/waybill-fixture-ipk-owned@1.0.0",
         "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all"
@@ -325,11 +259,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":2}"
-      },
-      {
-        "name": "waybill:archives-not-opened",
-        "value": "[{\"format\":\"zip\",\"path\":\"opt/waybill-fixture-app/waybill-fixture-free.jar\",\"reason\":\"not-supported-format\"}]"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":2}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -357,7 +287,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic, maven, opkg"
+        "value": "transitive-edges-unresolvable: maven, opkg"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
