@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:generic/kernel@unspecified",
+      "bom-ref": "pkg:generic/kernel",
       "evidence": {
         "identity": [
           {
@@ -54,12 +54,11 @@
           "value": "[\"apps/one/src\"]"
         }
       ],
-      "purl": "pkg:generic/kernel@unspecified",
-      "type": "library",
-      "version": "unspecified"
+      "purl": "pkg:generic/kernel",
+      "type": "library"
     },
     {
-      "bom-ref": "pkg:generic/stdlib@unspecified",
+      "bom-ref": "pkg:generic/stdlib",
       "evidence": {
         "identity": [
           {
@@ -111,9 +110,8 @@
           "value": "[\"apps/one/src\"]"
         }
       ],
-      "purl": "pkg:generic/stdlib@unspecified",
-      "type": "library",
-      "version": "unspecified"
+      "purl": "pkg:generic/stdlib",
+      "type": "library"
     },
     {
       "bom-ref": "pkg:hex/waybill_fixture_one@1.0.0",
@@ -234,12 +232,12 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:generic/kernel@unspecified",
-        "pkg:generic/stdlib@unspecified"
+        "pkg:generic/kernel",
+        "pkg:generic/stdlib"
       ],
       "dependencies": [
-        "pkg:generic/kernel@unspecified",
-        "pkg:generic/stdlib@unspecified"
+        "pkg:generic/kernel",
+        "pkg:generic/stdlib"
       ]
     },
     {
@@ -272,23 +270,23 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:generic/kernel@unspecified"
+      "ref": "pkg:generic/kernel"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:generic/stdlib@unspecified"
+      "ref": "pkg:generic/stdlib"
     },
     {
       "dependsOn": [
-        "pkg:generic/kernel@unspecified",
-        "pkg:generic/stdlib@unspecified"
+        "pkg:generic/kernel",
+        "pkg:generic/stdlib"
       ],
       "ref": "pkg:hex/waybill_fixture_one@1.0.0"
     },
     {
       "dependsOn": [
-        "pkg:generic/kernel@unspecified",
-        "pkg:generic/stdlib@unspecified"
+        "pkg:generic/kernel",
+        "pkg:generic/stdlib"
       ],
       "ref": "pkg:hex/waybill_fixture_two@1.0.0"
     },

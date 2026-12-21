@@ -1,0 +1,13 @@
+{
+  "packages": [
+    {
+      "name": "waybill-fixture/lib",
+      "version": "1.4.2"
+    },
+    {
+      "name": "waybill-fixture/exact",
+      "version": "1.4.0"
+    }
+  ],
+  "packages-dev": []
+}

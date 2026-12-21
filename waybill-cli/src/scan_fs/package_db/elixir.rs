@@ -422,10 +422,12 @@ fn finalize(
         let design_entries = emit_design_tier_components(&mix_exs_path, &info);
         emitted_design += design_entries.len();
         for entry in design_entries {
-            let purl_key = entry.purl.as_str().to_string();
-            if seen_purls.insert(purl_key) {
-                out.push(entry);
-            }
+            // Spec 1984: a declaration is never dropped for a package URL already seen,
+            // and claims none. Versionless, two declarations with different ranges
+            // share a package URL, and so can a path dependency and the sibling
+            // project it names; the deduplicator merges them, keeping every
+            // requirement and every declaring file, and the project is still emitted.
+            out.push(entry);
         }
     }
 
@@ -1005,8 +1007,9 @@ fn build_purl_for_lock_entry(entry: &LockEntry, manifest: &str) -> Result<Purl, 
                 url = minimal_qualifier_encode(&url),
             )
         }
+        // Spec 1984 (FR-012): a path dependency has no version.
         LockEntry::Path { name, .. } => {
-            format!("pkg:generic/{name}@unspecified")
+            format!("pkg:generic/{name}")
         }
     };
     Purl::new(&purl_str).map_err(|e| format!("PURL construction failed for {purl_str}: {e:?}"))
@@ -1219,7 +1222,7 @@ fn emit_lockfile_components(
             LockEntry::Git {
                 name, resolved_sha, ..
             } => (name.clone(), resolved_sha.clone()),
-            LockEntry::Path { name, .. } => (name.clone(), "unspecified".to_string()),
+            LockEntry::Path { name, .. } => (name.clone(), String::new()),
         };
 
         out.push(PackageDbEntry {
@@ -1271,25 +1274,32 @@ fn emit_design_tier_components(
         if decl.name == main_module_name {
             continue;
         }
-        let constraint = decl
+        // Spec 1984 (#2091, FR-012): only an exact requirement is a version.
+        // A range gives a versionless package URL, the requirement kept in
+        // `requirement_ranges`; a git or path dependency has no version (it
+        // was `@unspecified`).
+        let version = decl
             .constraint
-            .clone()
-            .unwrap_or_else(|| "unspecified".to_string());
-        let sanitized = sanitize_purl_version(&constraint);
+            .as_deref()
+            .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Hex, c))
+            .map(|v| sanitize_purl_version(&v));
 
         // Per C2 remediation: dispatch on source_kind to construct
         // correct PURL shape per FR-003.
         let (purl_str, source_type_value, source_specific_anns) = match &decl.source_kind {
             DeclaredDepSource::Hex => {
                 let lc_name = decl.name.to_lowercase();
-                let purl = format!("pkg:hex/{lc_name}@{sanitized}");
+                let purl = match &version {
+                    Some(v) => format!("pkg:hex/{lc_name}@{v}"),
+                    None => format!("pkg:hex/{lc_name}"),
+                };
                 (purl, "hex-hex", BTreeMap::<String, serde_json::Value>::new())
             }
             DeclaredDepSource::Git { url, declared_ref } => {
                 // Spec 1640 (#1647, D15).
                 let url = waybill::identifiers::sanitize::sanitize_declared_url(url, &source_path);
                 let purl = format!(
-                    "pkg:generic/{}@unspecified?vcs_url=git+{}",
+                    "pkg:generic/{}?vcs_url=git+{}",
                     decl.name,
                     minimal_qualifier_encode(&url),
                 );
@@ -1303,7 +1313,7 @@ fn emit_design_tier_components(
                 (purl, "hex-git", anns)
             }
             DeclaredDepSource::Path { path, in_umbrella } => {
-                let purl = format!("pkg:generic/{}@unspecified", decl.name);
+                let purl = format!("pkg:generic/{}", decl.name);
                 let mut anns: BTreeMap<String, serde_json::Value> = BTreeMap::new();
                 if !path.is_empty() {
                     anns.insert(
@@ -1355,10 +1365,10 @@ fn emit_design_tier_components(
 
         let (version_field, requirement_ranges) = match &decl.source_kind {
             DeclaredDepSource::Hex => (
-                sanitized.clone(),
-                vec![decl.constraint.clone().unwrap_or_default()],
+                version.clone().unwrap_or_default(),
+                decl.constraint.clone().filter(|c| !c.is_empty()).into_iter().collect(),
             ),
-            _ => ("unspecified".to_string(), Vec::new()),
+            _ => (String::new(), Vec::new()),
         };
 
         let lifecycle_scope = if decl.dev_scope {
@@ -1612,7 +1622,8 @@ mod tests {
             in_umbrella: false,
         };
         let p = build_purl_for_lock_entry(&e, "mix.lock").unwrap();
-        assert_eq!(p.as_str(), "pkg:generic/shared_lib@unspecified");
+        // Spec 1984 (FR-012): a path dependency has no version.
+        assert_eq!(p.as_str(), "pkg:generic/shared_lib");
     }
 
     #[test]

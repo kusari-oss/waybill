@@ -1,0 +1,14 @@
+{
+  "name": "waybill-fixture/app",
+  "require": {
+    "waybill-fixture/lib": "^1.2",
+    "waybill-fixture/other": ">=2.0 <3.0",
+    "waybill-fixture/star": "1.*",
+    "waybill-fixture/branch": "dev-main",
+    "waybill-fixture/alt": "^1.0 || ^2.0",
+    "waybill-fixture/exact": "1.4.0",
+    "waybill-fixture/eq": "=1.4.0",
+    "waybill-fixture/eqeq": "==1.4.0",
+    "waybill-fixture/flag": "1.0.0@dev"
+  }
+}

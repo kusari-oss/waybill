@@ -1,0 +1,13 @@
+apiVersion: v2
+name: waybill-fixture-chart
+version: 1.0.0
+dependencies:
+  - name: waybill-fixture-lib
+    version: ^1.2.0
+    repository: https://example.invalid/charts
+  - name: waybill-fixture-partial
+    version: "1.2"
+    repository: https://example.invalid/charts
+  - name: waybill-fixture-exact
+    version: 1.4.0
+    repository: https://example.invalid/charts

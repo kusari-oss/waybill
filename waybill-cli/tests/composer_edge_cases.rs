@@ -139,7 +139,7 @@ fn malformed_lockfile_falls_back_to_design_tier() {
         component_with_purl(&doc, "pkg:composer/acme/bad@0.2.0").is_some(),
         "bad project's main-module must still emit",
     );
-    let monolog = component_with_purl(&doc, "pkg:composer/monolog/monolog@^3.5")
+    let monolog = component_with_purl(&doc, "pkg:composer/monolog/monolog")
         .expect("bad project's design-tier monolog must emit from composer.json fallback");
     assert_eq!(
         property_value(monolog, "waybill:sbom-tier"),
@@ -445,7 +445,8 @@ fn platform_requirements_dont_emit_as_components() {
         );
     }
     assert!(
-        purls.iter().any(|p| p.starts_with("pkg:composer/symfony/console@")),
+        // Spec 1984: a ranged declaration is versionless.
+        purls.iter().any(|p| p == "pkg:composer/symfony/console" || p.starts_with("pkg:composer/symfony/console@")),
         "real Packagist dep must still emit",
     );
 }

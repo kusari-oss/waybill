@@ -550,8 +550,10 @@ fn finalize(
         let depends_union: Vec<String> = compute_main_module_depends(manifest, nearby_config)
             .into_iter()
             .map(|d| {
+                // Spec 1984 (FR-012): an OTP application is declared with no
+                // version; its package URL has none (it was `@unspecified`).
                 if app_atoms.contains(&d) && !lockfile_names.contains(&d) {
-                    format!("pkg:generic/{d}@unspecified")
+                    format!("pkg:generic/{d}")
                 } else {
                     d
                 }
@@ -586,7 +588,7 @@ fn finalize(
             if atom == &manifest.app_name {
                 continue;
             }
-            let placeholder_purl = format!("pkg:generic/{atom}@unspecified");
+            let placeholder_purl = format!("pkg:generic/{atom}");
             if !seen_purls.insert(placeholder_purl.clone()) {
                 continue;
             }
@@ -615,10 +617,12 @@ fn finalize(
                 Some(c) => c,
                 None => continue,
             };
-            let purl_key = component.purl.as_str().to_string();
-            if seen_purls.insert(purl_key) {
-                out.push(component);
-            }
+            // Spec 1984: a declaration is never dropped for a package URL already seen,
+            // and claims none. Versionless, two declarations with different ranges
+            // share a package URL, and so can a path dependency and the sibling
+            // project it names; the deduplicator merges them, keeping every
+            // requirement and every declaring file, and the project is still emitted.
+            out.push(component);
         }
     }
 
@@ -1774,7 +1778,7 @@ fn build_otp_runtime_placeholder(
         depends_ecosystem: None,
         purl,
         name: atom.to_string(),
-        version: "unspecified".to_string(),
+        version: String::new(),
         arch: None,
         source_path: app_src_path.to_string_lossy().into_owned(),
         depends: Vec::new(),
@@ -1809,17 +1813,24 @@ fn build_otp_runtime_placeholder(
 // -----------------------------------------------------------------------
 
 fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<PackageDbEntry> {
-    let constraint = decl
+    // Spec 1984 (#2091, FR-012): only an exact requirement is a version. A
+    // range gives a versionless package URL, the requirement kept in
+    // `requirement_ranges`; a git or path dependency has no version (it was
+    // `@unspecified`).
+    let version = decl
         .constraint
-        .clone()
-        .unwrap_or_else(|| "unspecified".to_string());
-    let sanitized = sanitize_purl_version(&constraint);
+        .as_deref()
+        .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Hex, c))
+        .map(|v| sanitize_purl_version(&v));
 
     let (purl_str, source_type, source_anns) = match &decl.source_kind {
         DeclaredDepSource::Hex => {
             let lc_name = decl.name.to_lowercase();
             (
-                format!("pkg:hex/{lc_name}@{sanitized}"),
+                match &version {
+                    Some(v) => format!("pkg:hex/{lc_name}@{v}"),
+                    None => format!("pkg:hex/{lc_name}"),
+                },
                 "erlang-hex",
                 BTreeMap::<String, serde_json::Value>::new(),
             )
@@ -1829,7 +1840,7 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
             let manifest = config_dir.join("rebar.config").to_string_lossy().into_owned();
             let url = waybill::identifiers::sanitize::sanitize_declared_url(url, &manifest);
             let purl_s = format!(
-                "pkg:generic/{}@unspecified?vcs_url=git+{}",
+                "pkg:generic/{}?vcs_url=git+{}",
                 decl.name,
                 minimal_qualifier_encode(&url),
             );
@@ -1843,7 +1854,7 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
             (purl_s, "erlang-git", anns)
         }
         DeclaredDepSource::Path { path } => {
-            let purl_s = format!("pkg:generic/{}@unspecified", decl.name);
+            let purl_s = format!("pkg:generic/{}", decl.name);
             let mut anns: BTreeMap<String, serde_json::Value> = BTreeMap::new();
             if !path.is_empty() {
                 anns.insert(
@@ -1890,10 +1901,10 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
         _ => LifecycleScope::Runtime,
     };
 
-    let requirement_ranges: Vec<String> = decl.constraint.clone().into_iter().collect();
+    let requirement_ranges: Vec<String> = decl.constraint.clone().filter(|c| !c.is_empty()).into_iter().collect();
     let version_field = match &decl.source_kind {
-        DeclaredDepSource::Hex => sanitized,
-        _ => "unspecified".to_string(),
+        DeclaredDepSource::Hex => version.unwrap_or_default(),
+        _ => String::new(),
     };
 
     Some(PackageDbEntry {
@@ -1991,7 +2002,8 @@ mod tests {
         depends.sort();
         assert_eq!(
             depends,
-            vec!["cowboy", "pkg:generic/kernel@unspecified", "pkg:generic/stdlib@unspecified"]
+            // Spec 1984 (FR-012): an OTP application has no version.
+            vec!["cowboy", "pkg:generic/kernel", "pkg:generic/stdlib"]
         );
     }
 

@@ -1,0 +1,9 @@
+name: waybill_fixture_app
+dependencies:
+  flutter:
+    sdk: flutter
+  waybill_fixture_path:
+    path: ../waybill_fixture_path
+  waybill_fixture_git:
+    git: https://github.com/example/waybill_fixture_git.git
+  waybill_fixture_bare:

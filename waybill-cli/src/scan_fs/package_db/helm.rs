@@ -625,6 +625,8 @@ fn resolve_chart_dep(dep: &ChartDep, lock: Option<&ChartLock>) -> (String, Chart
 /// with a WARN log per contracts §Phase A. The alias case (`@`-prefixed)
 /// preserves the alias verbatim; URL case uses the host portion.
 fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Option<Purl> {
+    // Spec 1984: an empty version is no version (no `@`).
+    let at_version = if version.is_empty() { String::new() } else { format!("@{version}") };
     let namespace = match repo_or_alias {
         Some(s) if s.starts_with('@') => s.to_string(),
         Some(url) => match url::Url::parse(url) {
@@ -636,7 +638,7 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
                         %name,
                         "chart dep repository URL has no host; falling back to pkg:generic/"
                     );
-                    return Purl::new(&format!("pkg:generic/{name}@{version}")).ok();
+                    return Purl::new(&format!("pkg:generic/{name}{at_version}")).ok();
                 }
             },
             Err(_) => {
@@ -651,10 +653,10 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
                 %version,
                 "chart dep has no repository or alias; falling back to pkg:generic/"
             );
-            return Purl::new(&format!("pkg:generic/{name}@{version}")).ok();
+            return Purl::new(&format!("pkg:generic/{name}{at_version}")).ok();
         }
     };
-    Purl::new(&format!("pkg:helm/{namespace}/{name}@{version}")).ok()
+    Purl::new(&format!("pkg:helm/{namespace}/{name}{at_version}")).ok()
 }
 
 /// Enumerate + emit HelmComponents for a chart directory at
@@ -1019,6 +1021,18 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                 condition: _,
             } => {
                 let repo_opt = if repo.is_empty() { None } else { Some(repo.as_str()) };
+                // Spec 1984 (#2091): a `Chart.yaml` version is a constraint;
+                // only an exact one is the package URL's version. A range
+                // (`^1.2.0`, `1.2`) gives a versionless package URL, kept as
+                // written in `requirement_ranges`. A lock's or tarball's
+                // version is pinned.
+                let (version, ranges) = match source_kind {
+                    ChartDepSource::ChartYaml => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Helm, &version) {
+                        Some(v) => (v, Vec::new()),
+                        None => (String::new(), vec![version.clone()]),
+                    },
+                    _ => (version, Vec::new()),
+                };
                 if let Some(purl) = build_helm_purl(&name, &version, repo_opt) {
                     let mut extra: BTreeMap<String, serde_json::Value> = Default::default();
                     let (evidence_kind, mechanism) = match source_kind {
@@ -1033,14 +1047,9 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                             serde_json::Value::String("true".to_string()),
                         );
                     }
-                    out.push(build_helm_entry(
-                        purl,
-                        name,
-                        version,
-                        String::new(),
-                        evidence_kind,
-                        extra,
-                    ));
+                    let mut entry = build_helm_entry(purl, name, version, String::new(), evidence_kind, extra);
+                    entry.requirement_ranges = ranges;
+                    out.push(entry);
                 }
             }
             HelmComponent::Image { image_ref } => {

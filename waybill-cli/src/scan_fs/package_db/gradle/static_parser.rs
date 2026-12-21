@@ -735,7 +735,12 @@ fn build_entry_with(
     scope: EdgeScope,
     unresolved: Option<&str>,
 ) -> Option<PackageDbEntry> {
-    let version = if coord.version.is_empty() { String::new() } else { format!("@{}", encode_purl_segment(&coord.version)) };
+    // Spec 1984 (#2091): only an exact version is the package URL's version
+    // (`1.4.0!!` gives `1.4.0`); a range, `1.+` or `latest.release` gives a
+    // versionless package URL, kept as written in `requirement_ranges`.
+    let exact = if coord.version.is_empty() { None } else { crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &coord.version) };
+    let ranges: Vec<String> = if exact.is_none() && !coord.version.is_empty() { vec![coord.version.clone()] } else { Vec::new() };
+    let version = exact.as_deref().map(|v| format!("@{}", encode_purl_segment(v))).unwrap_or_default();
     let purl = Purl::new(&format!(
         "pkg:maven/{}/{}{version}",
         encode_purl_segment(&coord.group),
@@ -757,14 +762,14 @@ fn build_entry_with(
         // names stay `group:artifact`; they resolve through the edge
         // index's `<namespace>:<name>` key.
         name: coord.artifact.clone(),
-        version: coord.version.clone(),
+        version: exact.unwrap_or_default(),
         arch: None,
         source_path: source_path.to_string(),
         depends: Vec::new(),
         maintainer: None,
         licenses: Vec::new(),
         lifecycle_scope: Some(scope.into()),
-        requirement_ranges: Vec::new(),
+        requirement_ranges: ranges,
         source_type: None,
         buildinfo_status: None,
         evidence_kind: None,

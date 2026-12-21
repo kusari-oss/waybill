@@ -194,7 +194,7 @@ fn sc009_umbrella_three_subapps_emit_main_modules() {
     // Same-PURL OTP runtime deps (kernel, stdlib) collapse via dedup.
     let kernel_count = all_components(&doc)
         .into_iter()
-        .filter(|c| c.get("purl").and_then(|v| v.as_str()) == Some("pkg:generic/kernel@unspecified"))
+        .filter(|c| c.get("purl").and_then(|v| v.as_str()) == Some("pkg:generic/kernel"))
         .count();
     assert_eq!(
         kernel_count, 1,

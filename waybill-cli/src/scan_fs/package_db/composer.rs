@@ -378,10 +378,12 @@ fn finalize(
             None => {
                 let entries = emit_design_tier_components(&composer_json_path, &manifest);
                 for entry in entries {
-                    let purl_key = entry.purl.as_str().to_string();
-                    if seen_purls.insert(purl_key) {
-                        out.push(entry);
-                    }
+                    // Spec 1984: a declaration is never dropped for a package URL already seen,
+                    // and claims none. Versionless, two declarations with different ranges
+                    // share a package URL, and so can a path dependency and the sibling
+                    // project it names; the deduplicator merges them, keeping every
+                    // requirement and every declaring file, and the project is still emitted.
+                    out.push(entry);
                 }
             }
         }
@@ -852,8 +854,15 @@ fn emit_design_tier_components(
             continue;
         }
         let lc_name = name.to_lowercase();
-        let sanitized = sanitize_purl_version(constraint);
-        let purl_str = format!("pkg:composer/{lc_name}@{sanitized}");
+        // Spec 1984 (#2091): only an exact constraint is a version; a range,
+        // `*`, or a branch (`dev-main`) gives a versionless package URL, the
+        // constraint kept in `requirement_ranges`.
+        let version = crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Composer, constraint)
+            .map(|v| sanitize_purl_version(&v));
+        let purl_str = match &version {
+            Some(v) => format!("pkg:composer/{lc_name}@{v}"),
+            None => format!("pkg:composer/{lc_name}"),
+        };
         let Ok(purl) = Purl::new(&purl_str) else {
             tracing::warn!(
                 name = %name,
@@ -887,7 +896,7 @@ fn emit_design_tier_components(
             depends_ecosystem: None,
             purl,
             name: name.clone(),
-            version: sanitized.clone(),
+            version: version.clone().unwrap_or_default(),
             arch: None,
             source_path: source_path.clone(),
             depends: Vec::new(),

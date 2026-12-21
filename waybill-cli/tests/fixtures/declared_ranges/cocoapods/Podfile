@@ -1,0 +1,7 @@
+platform :ios, '15.0'
+target 'WaybillFixtureApp' do
+  pod 'WaybillFixtureLib', '~> 1.2'
+  pod 'WaybillFixtureOther', '>= 2.0'
+  pod 'WaybillFixtureExact', '1.4.0'
+  pod 'WaybillFixtureEq', '= 1.4.0'
+end

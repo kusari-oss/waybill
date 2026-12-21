@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A declared version requirement is never a package URL's version (#2091).** With no lockfile that pins a dependency, composer, cocoapods, hex (`mix.exs`, `rebar.config`), Maven, Gradle (both DSLs), sbt, helm, NuGet and pub had put the requirement in the version: `@^1.2`, `@~>_1.2`, `@[1.0,2.0)`, `@1.%2B`, `@latest.release`, `@1.*`, `@any`.
+  - **A range, dynamic version or branch** now gives a versionless package URL, design tier, with the requirement as written in `waybill:requirement-ranges` and an unresolved reason, as npm, pip and haskell already did. Maven and NuGet ranges were source tier with no reason; they say `version range in pom.xml; no version resolved` and `version range in <project file>; no packages.lock.json pins it`.
+  - **An exact form loses its operator:** `[1.4.0]`, `=1.4.0`, `== 1.4.0` and `1.4.0!!` give `@1.4.0`; they had kept the operator. A plain version is unchanged, `r09` included.
+  - **No placeholder version:** an SDK, path or git dependency, or one declared with no version (pub, cocoapods, hex, an OTP application, a Maven dependency nothing manages), is versionless. It was `@unspecified` or `@unknown`.
+  - **Maven's transitive walk** no longer starts from a range: unwalked, such a seed had been emitted as a source-tier `@[1.0,2.0)`.
+  - **dart-lang/http,** scanned without a lockfile: 75 of its 89 versioned pub components carried a range or `unspecified`.
+
+- **conan reads the requirements it skipped (#2090).** `[test_requires]` in `conanfile.txt` and `test_requires = [...]` in `conanfile.py` give test-scope components. A `conanfile.py` list is read to its real closing bracket, so `"r/[>=1.0 <2]"` is a range, where it was dropped.
+
+- **pip's unread requirements lower graph completeness (#2093).** A local path that is no project, a path outside the scan root and a URL that is no distribution are counted in `declarations-unread` under `pip`, as Gradle's, Maven's and conan's are. A document listing them is `partial`, and `compositions[]` no longer claims pypi complete.
+
 - **Gradle: a declaration is a dependency of the project that declares it, scoped by its configuration and cited by a path inside the tree (#2089, #1843, #2092).**
   - **Projects (#2089):** each Gradle project and subproject with a `build.gradle` is a component, `pkg:maven/<group>/<name>@<version>` when its build files give a group and version, otherwise `pkg:generic/<name>`. Its declarations, each `project(':x')` it declares, and the subprojects `settings.gradle` includes below it are its dependencies. A declaration had hung off nothing, so under another build system's subject it was an orphan. A project component is never the document's subject; under another build system's subject it is an orphan with `foreign-build-system`.
   - **Paths (#1843):** a declaration cites the build file that declares it, and its occurrence is that file, hashed, in the static, cache and `--gradle-resolve` tiers alike. A root project's declarations had cited the scan root's absolute path.

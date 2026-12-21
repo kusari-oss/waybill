@@ -326,10 +326,12 @@ fn finalize(
                 let entries =
                     emit_design_tier_components(&pubspec_path, &pubspec_yaml, include_dev);
                 for entry in entries {
-                    let purl_key = entry.purl.as_str().to_string();
-                    if seen_purls.insert(purl_key) {
-                        out.push(entry);
-                    }
+                    // Spec 1984: a declaration is never dropped for a package URL already seen,
+                    // and claims none. Versionless, two declarations with different ranges
+                    // share a package URL, and so can a path dependency and the sibling
+                    // project it names; the deduplicator merges them, keeping every
+                    // requirement and every declaring file, and the project is still emitted.
+                    out.push(entry);
                 }
             }
         }
@@ -609,8 +611,21 @@ fn emit_design_tier_components(
             continue;
         }
 
-        let constraint = constraint_from_yaml_value(value);
-        let purl_str = format!("pkg:pub/{name}@{constraint}");
+        // Spec 1984 (#2091, FR-012): only an exact constraint is a version.
+        // A range or `any` gives a versionless package URL, the constraint as
+        // written in `requirement_ranges`; an `sdk:`, `path:` or `git:`
+        // dependency, or a bare one, has no constraint and no version (it was
+        // `@unspecified`).
+        let raw = raw_constraint(value);
+        let constraint = raw.clone().unwrap_or_default();
+        let version = raw
+            .as_deref()
+            .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Pub, c))
+            .map(|v| sanitize_purl_version(&v));
+        let purl_str = match &version {
+            Some(v) => format!("pkg:pub/{name}@{v}"),
+            None => format!("pkg:pub/{name}"),
+        };
         let Ok(purl) = Purl::new(&purl_str) else {
             tracing::warn!(
                 name = %name,
@@ -644,14 +659,14 @@ fn emit_design_tier_components(
             depends_ecosystem: None,
             purl,
             name: name.clone(),
-            version: constraint.clone(),
+            version: version.clone().unwrap_or_default(),
             arch: None,
             source_path: source_path.clone(),
             depends: Vec::new(),
             maintainer: None,
             licenses: Vec::new(),
             lifecycle_scope,
-            requirement_ranges: vec![constraint],
+            requirement_ranges: raw.into_iter().collect(),
             source_type: Some("pub-hosted".to_string()),
             buildinfo_status: None,
             sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
@@ -682,12 +697,14 @@ fn emit_design_tier_components(
 /// design-tier-best-effort and map to the literal `"unspecified"`
 /// placeholder — design-tier emission cannot resolve non-hosted
 /// sources without a lockfile.
-fn constraint_from_yaml_value(value: &serde_yaml::Value) -> String {
+/// Spec 1984: the version constraint a dependency's value writes, as
+/// written, or `None` for an `sdk:`, `path:` or `git:` map or a bare
+/// dependency, which write none.
+fn raw_constraint(value: &serde_yaml::Value) -> Option<String> {
     match value {
-        serde_yaml::Value::String(s) => sanitize_purl_version(s),
-        serde_yaml::Value::Number(n) => n.to_string(),
-        serde_yaml::Value::Null => "unspecified".to_string(),
-        _ => "unspecified".to_string(),
+        serde_yaml::Value::String(s) => Some(s.clone()),
+        serde_yaml::Value::Number(n) => Some(n.to_string()),
+        _ => None,
     }
 }
 

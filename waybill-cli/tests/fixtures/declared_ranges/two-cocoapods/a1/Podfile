@@ -1,0 +1,3 @@
+target 'A1' do
+  pod 'WaybillFixtureShared', '~> 1.1'
+end

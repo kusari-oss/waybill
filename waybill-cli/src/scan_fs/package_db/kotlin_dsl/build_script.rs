@@ -383,7 +383,13 @@ pub(super) fn resolve_and_emit(
             );
             continue;
         };
-        let Some(purl) = build_maven_purl(&dep.group, &dep.name, &dep.version) else {
+        // Spec 1984 (#2091): only an exact version is the package URL's
+        // version; a range or a dynamic one (`1.+`) gives a versionless
+        // package URL, kept as written in `requirement_ranges`. A catalog's
+        // version passes the same test.
+        let exact = if dep.version.is_empty() { None } else { crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &dep.version) };
+        let ranges: Vec<String> = if exact.is_none() && !dep.version.is_empty() { vec![dep.version.clone()] } else { Vec::new() };
+        let Some(purl) = build_maven_purl(&dep.group, &dep.name, exact.as_deref().unwrap_or("")) else {
             tracing::warn!(
                 source = %source_path_str,
                 group = %dep.group,
@@ -427,14 +433,14 @@ pub(super) fn resolve_and_emit(
             build_inclusion: None,
             purl,
             name: dep.name,
-            version: dep.version,
+            version: exact.unwrap_or_default(),
             arch: None,
             source_path: source_path_str.clone(),
             depends: Vec::new(),
             maintainer: None,
             licenses: Vec::new(),
             lifecycle_scope,
-            requirement_ranges: Vec::new(),
+            requirement_ranges: ranges,
             source_type: None,
             buildinfo_status: None,
             evidence_kind: None,

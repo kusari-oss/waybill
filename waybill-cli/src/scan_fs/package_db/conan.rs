@@ -388,6 +388,7 @@ fn parse_conanfile_txt(path: &Path) -> Vec<PackageDbEntry> {
             current_section = match header.trim() {
                 "requires" => Section::Requires,
                 "tool_requires" | "build_requires" => Section::ToolRequires,
+                "test_requires" => Section::TestRequires,
                 _ => Section::Other,
             };
             continue;
@@ -395,6 +396,7 @@ fn parse_conanfile_txt(path: &Path) -> Vec<PackageDbEntry> {
         let scope = match current_section {
             Section::Requires => None,
             Section::ToolRequires => Some(LifecycleScope::Build),
+            Section::TestRequires => Some(LifecycleScope::Test),
             Section::Other => continue,
         };
         // Strip inline `# comment` if present.
@@ -410,7 +412,32 @@ fn parse_conanfile_txt(path: &Path) -> Vec<PackageDbEntry> {
 enum Section {
     Requires,
     ToolRequires,
+    /// Spec 1984 (#2090): `[test_requires]`, test scope.
+    TestRequires,
     Other,
+}
+
+/// Spec 1984 (#2090): the quoted elements of a Python list literal whose
+/// opening `[` came just before `rest`, read to the `]` that closes it
+/// outside quotes. Each element is returned whole, spaces and brackets
+/// included.
+fn list_elements(rest: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut current = String::new();
+    for ch in rest.chars() {
+        match quote {
+            Some(q) if ch == q => {
+                out.push(std::mem::take(&mut current));
+                quote = None;
+            }
+            Some(_) => current.push(ch),
+            None if ch == '"' || ch == '\'' => quote = Some(ch),
+            None if ch == ']' => break,
+            None => {}
+        }
+    }
+    out
 }
 
 /// Parse a conanfile.py — best-effort regex over LITERAL list
@@ -431,12 +458,14 @@ fn parse_conanfile_py(path: &Path) -> Vec<PackageDbEntry> {
     let source_path = path.to_string_lossy().to_string();
     let mut entries = Vec::new();
 
-    // `(?ms)` for multiline / dotall.
-    // Match `requires = [...]` and `tool_requires = [...]` literal-list
-    // assignments. The inner `([^\]]+)` is non-greedy by virtue of the
-    // negated character class — first `]` ends the list.
+    // A `requires`, `tool_requires`, `build_requires` or `test_requires`
+    // literal-list assignment. Spec 1984 (#2090): the list is read to the
+    // `]` that closes it outside quotes, so a range's own `]`
+    // (`"r/[>=1.0 <2]"`) no longer ends it, and each quoted element is one
+    // requirement, spaces included (`list_elements`). `test_requires` is test
+    // scope; it was not read at all.
     let assign_re = match Regex::new(
-        r"(?m)^\s*(requires|tool_requires|build_requires)\s*=\s*\[([^\]]*)\]",
+        r"(?m)^\s*(requires|tool_requires|build_requires|test_requires)\s*=\s*\[",
     ) {
         Ok(r) => r,
         Err(e) => {
@@ -444,23 +473,18 @@ fn parse_conanfile_py(path: &Path) -> Vec<PackageDbEntry> {
             return Vec::new();
         }
     };
-    // Match each `"<name>/<version>"` (or single-quoted) string literal
-    // inside the list body.
-    let token_re = match Regex::new(r#"["']([^"'/]+/[^"',\s]+)["']"#) {
-        Ok(r) => r,
-        Err(_) => return Vec::new(),
-    };
 
     for cap in assign_re.captures_iter(&content) {
         let kind = cap.get(1).map(|m| m.as_str()).unwrap_or_default();
-        let body = cap.get(2).map(|m| m.as_str()).unwrap_or_default();
+        let rest = cap.get(0).map(|m| &content[m.end()..]).unwrap_or_default();
         let scope = match kind {
             "tool_requires" | "build_requires" => Some(LifecycleScope::Build),
+            "test_requires" => Some(LifecycleScope::Test),
             _ => None,
         };
-        for tok in token_re.captures_iter(body) {
-            if let Some(t) = tok.get(1) {
-                if let Some(entry) = parse_dep_token(t.as_str(), &source_path, scope) {
+        for element in list_elements(rest) {
+            if element.contains('/') {
+                if let Some(entry) = parse_dep_token(element.trim(), &source_path, scope) {
                     entries.push(entry);
                 }
             }
@@ -599,6 +623,20 @@ fn parse_dep_token(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1984 (#2090, A8): a list's quoted elements, whole.
+    #[test]
+    fn spec1984_list_elements() {
+        assert_eq!(
+            list_elements(r#""a/1.0.0", "r/[>=1.0 <2]"]\nother = ["x/1"]"#),
+            ["a/1.0.0", "r/[>=1.0 <2]"]
+        );
+        assert_eq!(list_elements("'a/1.0', 'b/[~2]' ]"), ["a/1.0", "b/[~2]"]);
+        assert_eq!(list_elements(r#"
+            "a/1.0.0",
+            "t/[>1 <3]",
+        ]"#), ["a/1.0.0", "t/[>1 <3]"]);
+    }
 
     #[test]
     fn empty_when_no_files() {

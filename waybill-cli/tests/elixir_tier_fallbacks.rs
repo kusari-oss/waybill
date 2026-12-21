@@ -333,7 +333,7 @@ end
     )
     .unwrap();
     let doc = run_scan(tmp.path());
-    let expected = "pkg:generic/my_fork@unspecified?vcs_url=git+https://github.com/foo/my-fork.git";
+    let expected = "pkg:generic/my_fork?vcs_url=git+https://github.com/foo/my-fork.git";
     let c = component_with_purl(&doc, expected).unwrap_or_else(|| {
         panic!(
             "design-tier git dep must emit pkg:generic/ form per C2; got purls: {:?}",
@@ -365,7 +365,7 @@ end
     )
     .unwrap();
     let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:generic/shared@unspecified")
+    let c = component_with_purl(&doc, "pkg:generic/shared")
         .expect("design-tier path dep must emit pkg:generic/ form per C2");
     assert_eq!(property_value(c, "waybill:source-type"), Some("hex-path"));
     assert_eq!(property_value(c, "waybill:path"), Some("../shared"));
@@ -386,7 +386,7 @@ end
     )
     .unwrap();
     let doc = run_scan(tmp.path());
-    let expected = "pkg:generic/foo@unspecified?vcs_url=git+https://github.com/owner/repo.git";
+    let expected = "pkg:generic/foo?vcs_url=git+https://github.com/owner/repo.git";
     assert!(
         component_with_purl(&doc, expected).is_some(),
         ":github shortcut must expand to git URL per R3",

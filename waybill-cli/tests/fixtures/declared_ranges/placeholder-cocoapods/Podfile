@@ -1,0 +1,5 @@
+target 'App' do
+  pod 'WaybillFixtureBare'
+  pod 'WaybillFixturePath', :path => '../WaybillFixturePath'
+  pod 'WaybillFixtureGit', :git => 'https://github.com/example/WaybillFixtureGit.git'
+end
