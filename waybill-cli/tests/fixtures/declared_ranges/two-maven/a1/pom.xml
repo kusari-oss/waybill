@@ -1,0 +1,1 @@
+<project><modelVersion>4.0.0</modelVersion><groupId>org.waybill.fixture</groupId><artifactId>a1</artifactId><version>1.0.0</version><dependencies><dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-shared</artifactId><version>[1.1,2.0)</version></dependency></dependencies></project>

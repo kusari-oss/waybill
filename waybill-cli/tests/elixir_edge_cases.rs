@@ -106,7 +106,7 @@ end
     let (doc, _stderr) = run_scan(tmp.path());
     // Design-tier phoenix emits.
     assert!(
-        component_with_purl(&doc, "pkg:hex/phoenix@~>_1.7").is_some(),
+        component_with_purl(&doc, "pkg:hex/phoenix").is_some(),
         "design-tier phoenix must emit when mix.lock is malformed; got purls: {:?}",
         hex_purls(&doc)
     );

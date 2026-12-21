@@ -123,7 +123,7 @@ fn sc002_hex_git_otp_runtime_discrimination() {
     );
 
     // OTP-runtime placeholders for kernel + stdlib (NOT in lockfile).
-    let kernel = component_with_purl(&doc, "pkg:generic/kernel@unspecified")
+    let kernel = component_with_purl(&doc, "pkg:generic/kernel")
         .expect("kernel OTP runtime placeholder");
     assert_eq!(
         property_value(kernel, "waybill:source-type"),
@@ -135,7 +135,7 @@ fn sc002_hex_git_otp_runtime_discrimination() {
         "kernel is in OTP_STDLIB_ALLOWLIST per Q1",
     );
 
-    let stdlib = component_with_purl(&doc, "pkg:generic/stdlib@unspecified")
+    let stdlib = component_with_purl(&doc, "pkg:generic/stdlib")
         .expect("stdlib OTP runtime placeholder");
     assert_eq!(
         property_value(stdlib, "waybill:otp-stdlib"),

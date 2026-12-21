@@ -122,7 +122,7 @@ fn design_tier_podfile_only_emits_constraints() {
 }
 
 #[test]
-fn design_tier_no_constraint_uses_unspecified_placeholder() {
+fn design_tier_no_constraint_is_versionless() {
     let tmp = tempfile::tempdir().unwrap();
     std::fs::write(
         tmp.path().join("Podfile"),
@@ -131,8 +131,8 @@ fn design_tier_no_constraint_uses_unspecified_placeholder() {
     .unwrap();
     let doc = run_scan(tmp.path());
     assert!(
-        component_with_purl(&doc, "pkg:cocoapods/AFNetworking@unspecified").is_some(),
-        "no-constraint pod must emit with @unspecified placeholder",
+        component_with_purl(&doc, "pkg:cocoapods/AFNetworking").is_some(),
+        "no-constraint pod must emit versionless (spec 1984: no placeholder version)",
     );
 }
 

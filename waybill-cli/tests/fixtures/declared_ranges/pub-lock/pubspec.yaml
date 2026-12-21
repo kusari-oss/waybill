@@ -1,0 +1,5 @@
+name: waybill_fixture_app
+version: 1.0.0
+dependencies:
+  waybill_fixture_lib: ^1.2.0
+  waybill_fixture_any: any

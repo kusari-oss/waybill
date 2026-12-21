@@ -1,0 +1,10 @@
+packages:
+  waybill_fixture_x:
+    dependency: "direct main"
+    description:
+      name: waybill_fixture_x
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.3"
+sdks:
+  dart: ">=3.0.0 <4.0.0"

@@ -89,7 +89,7 @@
   "name": "waybill_fixture_app 1.0.0",
   "packages": [
     {
-      "SPDXID": "SPDXRef-Package-4P3MEJM7ZYTJGNSN",
+      "SPDXID": "SPDXRef-Package-UKTGXC2D2QL6NPB7",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -150,7 +150,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/kernel@unspecified",
+          "referenceLocator": "pkg:generic/kernel",
           "referenceType": "purl"
         }
       ],
@@ -158,10 +158,10 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "kernel",
-      "versionInfo": "unspecified"
+      "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-DDXWS57BHB63BNY5",
+      "SPDXID": "SPDXRef-Package-U6UZOHF6UTDQQ2IB",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -222,7 +222,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/stdlib@unspecified",
+          "referenceLocator": "pkg:generic/stdlib",
           "referenceType": "purl"
         }
       ],
@@ -230,7 +230,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "stdlib",
-      "versionInfo": "unspecified"
+      "versionInfo": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-45ACGQQULF5AKMN3",
@@ -313,12 +313,12 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4P3MEJM7ZYTJGNSN",
+      "relatedSpdxElement": "SPDXRef-Package-U6UZOHF6UTDQQ2IB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-45ACGQQULF5AKMN3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-DDXWS57BHB63BNY5",
+      "relatedSpdxElement": "SPDXRef-Package-UKTGXC2D2QL6NPB7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-45ACGQQULF5AKMN3"
     }

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Waybill.Fixture.Range" Version="[1.0,2.0)" />
+    <PackageReference Include="Waybill.Fixture.Float" Version="1.*" />
+    <PackageReference Include="Waybill.Fixture.Exact" Version="1.4.0" />
+    <PackageReference Include="Waybill.Fixture.Hard" Version="[1.4.0]" />
+  </ItemGroup>
+</Project>

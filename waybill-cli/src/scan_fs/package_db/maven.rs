@@ -2771,8 +2771,18 @@ fn pom_dep_to_entry(
     }
     let raw_version = dep.version.clone().unwrap_or_default();
     let interpolated = resolve_maven_property(&raw_version, doc);
+    // Spec 1984 (#2091): a resolved value that names no single version (a
+    // range, `RELEASE`, `LATEST`) is no version: design tier, versionless,
+    // the range kept in `requirement_ranges`. `[1.4.0]` is exact, `1.4.0`.
+    let mut is_range = false;
     let (resolved_version, tier, requirement_ranges): (String, waybill_common::types::vocab::SbomTier, Vec<String>) = match interpolated {
-        MavenVersion::Resolved(v) if !v.is_empty() => (v, waybill_common::types::vocab::SbomTier::Source, Vec::new()),
+        MavenVersion::Resolved(v) if !v.is_empty() => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &v) {
+            Some(exact) => (exact, waybill_common::types::vocab::SbomTier::Source, Vec::new()),
+            None => {
+                is_range = true;
+                (String::new(), waybill_common::types::vocab::SbomTier::Design, vec![v])
+            }
+        },
         other => {
             // Issue #856. An inline `<version>` is the minority case in
             // real POMs: the standard Maven idiom declares the version
@@ -2797,7 +2807,9 @@ fn pom_dep_to_entry(
                         MavenVersion::Placeholder(raw) => raw,
                         _ => raw_version.clone(),
                     };
-                    (String::from("unknown"), waybill_common::types::vocab::SbomTier::Design, vec![raw])
+                    // Spec 1984 (FR-012): no version is no version, not
+                    // `@unknown`, and no empty requirement is recorded.
+                    (String::new(), waybill_common::types::vocab::SbomTier::Design, Some(raw).filter(|r| !r.is_empty()).into_iter().collect())
                 }
             }
         }
@@ -2864,6 +2876,7 @@ fn pom_dep_to_entry(
             .and_then(|e| e.missing_parent.as_ref())
             .filter(|_| dep.version.as_deref().is_none_or(str::is_empty));
         let reason = match missing {
+            _ if is_range => "version range in pom.xml; no version resolved".to_string(),
             Some((g, a, v)) => format!(
                 "no <version> in pom.xml; managed versions beyond {g}:{a}:{v} are unknown \
                  (the parent POM is neither in the scan root nor in the local repository)"
@@ -3795,7 +3808,10 @@ pub(crate) fn finalize_with_unread(
             // inherited properties. Drop the seed when either can't
             // be resolved (no concrete coord, no cache lookup possible).
             if let (Some(group), Some(version)) = (resolved_group, resolved_version) {
-                if !version.is_empty() {
+                // Spec 1984 (#2091): only an exact version is a coordinate
+                // to walk (`[1.4.0]` walks `1.4.0`). A range seeds nothing:
+                // unwalked, it was emitted as a source-tier `@[1.0,2.0)`.
+                if let Some(version) = crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &version) {
                     bfs_seeds.push((group, resolved_artifact.clone(), version));
                 }
             }
@@ -3840,6 +3856,13 @@ pub(crate) fn finalize_with_unread(
                 // its managed one: before, a merge widened guice's junit.)
                 cite_source_paths(existing, &entry);
                 merge_declared_scope(existing, &entry);
+                // Spec 1984: every declaration's requirement is kept; two
+                // ranges of one coordinate share its versionless package URL.
+                for range in &entry.requirement_ranges {
+                    if !existing.requirement_ranges.contains(range) {
+                        existing.requirement_ranges.push(range.clone());
+                    }
+                }
             }
         }
         // Append the transitive entries (deduped against direct coords
@@ -8453,7 +8476,10 @@ mod m856_managed_version_tests {
             "got {}",
             entry.purl.as_str(),
         );
-        assert_eq!(entry.version, "unknown");
+        // Spec 1984 (FR-012): no version is no version: it was `unknown`,
+        // written into the package URL as `@unknown`.
+        assert_eq!(entry.version, "");
+        assert!(!entry.purl.as_str().contains('@'), "got {}", entry.purl.as_str());
     }
 
     #[test]

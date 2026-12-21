@@ -444,10 +444,21 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
             .get(&r.include)
             .cloned()
             .filter(|v| !v.contains("$("));
-        let resolved_version: Option<String> = lock_resolved
-            .or(inline_version)
-            .or(cpm_resolved);
-        if resolved_version.is_none() {
+        // Spec 1984 (#2091): a declared version (inline or CPM) is a
+        // requirement; only an exact one (`1.4.0`, `[1.4.0]`) is the
+        // version. A range or float (`[1.0,2.0)`, `1.*`) gives a versionless
+        // design-tier component, the range kept in `requirement_ranges`. A
+        // lockfile's version is pinned.
+        let declared = inline_version.or(cpm_resolved);
+        let (declared_exact, declared_range) = match declared {
+            Some(v) => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Nuget, &v) {
+                Some(exact) => (Some(exact), None),
+                None => (None, Some(v)),
+            },
+            None => (None, None),
+        };
+        let resolved_version: Option<String> = lock_resolved.or(declared_exact);
+        if resolved_version.is_none() && declared_range.is_none() {
             tracing::warn!(
                 project = %project_path.display(),
                 package = %r.include,
@@ -458,6 +469,17 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         let key = (r.include.clone(), resolved_version.clone());
         let entry = acc.entry(key).or_default();
         entry.lifecycle_scope = entry.lifecycle_scope.or(lifecycle_scope);
+        if resolved_version.is_none() {
+            if let Some(range) = declared_range {
+                if !entry.ranges.contains(&range) {
+                    entry.ranges.push(range);
+                }
+                let file = r.source_file.as_deref().unwrap_or(project_path);
+                entry.range_file.get_or_insert_with(|| {
+                    file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                });
+            }
+        }
         // #655: use the reference's own source_file (populated by
         // csproj::parse_project_file with the file each element was
         // extracted from). This correctly attributes inherited
@@ -542,12 +564,14 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         let sbom_tier = if version_opt.is_some() {
             waybill_common::types::vocab::SbomTier::Source
         } else {
-            extra_annotations.insert(
-                "waybill:unresolved-reason".to_string(),
-                serde_json::Value::String(
-                    "no Version= on <PackageReference>, no CPM entry in Directory.Packages.props, no packages.lock.json entry".to_string(),
-                ),
-            );
+            let reason = match &acc_entry.range_file {
+                // Spec 1984 (A4): a declared range, named as such.
+                Some(file) if !acc_entry.ranges.is_empty() => {
+                    format!("version range in {file}; no packages.lock.json pins it")
+                }
+                _ => "no Version= on <PackageReference>, no CPM entry in Directory.Packages.props, no packages.lock.json entry".to_string(),
+            };
+            extra_annotations.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(reason));
             waybill_common::types::vocab::SbomTier::Design
         };
 
@@ -571,7 +595,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
             maintainer: None,
             licenses: Vec::new(),
             lifecycle_scope: acc_entry.lifecycle_scope,
-            requirement_ranges: Vec::new(),
+            requirement_ranges: acc_entry.ranges,
             source_type: acc_entry.source_type,
             buildinfo_status: None,
             evidence_kind: None,
@@ -642,6 +666,10 @@ struct AccEntry {
     /// Source files contributing to this coord. `BTreeSet` for
     /// deterministic comma-join ordering.
     sources: BTreeSet<PathBuf>,
+    /// Spec 1984: declared ranges, as written, when no version resolved.
+    ranges: Vec<String>,
+    /// Spec 1984: the file name the first range came from, for C151.
+    range_file: Option<String>,
 }
 
 pub(super) fn build_nuget_purl(name: &str, version: &str) -> Option<Purl> {

@@ -1,0 +1,2 @@
+waybill-fixture-exact==1.4.0
+../outside-the-root

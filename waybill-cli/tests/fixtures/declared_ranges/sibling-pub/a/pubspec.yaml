@@ -1,0 +1,4 @@
+name: waybill_fixture_a
+dependencies:
+  waybill_fixture_b:
+    path: ../b

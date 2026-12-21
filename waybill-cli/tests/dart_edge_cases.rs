@@ -154,7 +154,7 @@ fn malformed_lockfile_falls_back_to_design_tier() {
         component_with_purl(&doc, "pkg:pub/bad_app@0.2.0").is_some(),
         "bad project's main-module MUST emit even with malformed lockfile",
     );
-    let provider = component_with_purl(&doc, "pkg:pub/provider@^6.1.0")
+    let provider = component_with_purl(&doc, "pkg:pub/provider")
         .expect("bad project's design-tier provider MUST emit from pubspec.yaml fallback");
     assert_eq!(
         property_value(provider, "waybill:sbom-tier"),

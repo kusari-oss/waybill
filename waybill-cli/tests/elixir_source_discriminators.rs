@@ -164,7 +164,7 @@ fn path_source_emits_pkg_generic_placeholder() {
     let tmp = tempfile::tempdir().unwrap();
     write_mixed_fixture(tmp.path());
     let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:generic/shared_lib@unspecified")
+    let c = component_with_purl(&doc, "pkg:generic/shared_lib")
         .expect("path source must use pkg:generic/ placeholder");
     assert_eq!(property_value(c, "waybill:source-type"), Some("hex-path"));
     assert_eq!(property_value(c, "waybill:path"), Some("apps/shared_lib"));
@@ -195,7 +195,7 @@ end
     )
     .unwrap();
     let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:generic/core@unspecified").unwrap();
+    let c = component_with_purl(&doc, "pkg:generic/core").unwrap();
     assert_eq!(property_value(c, "waybill:in-umbrella"), Some("true"));
 }
 

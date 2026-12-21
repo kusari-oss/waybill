@@ -472,10 +472,12 @@ fn finalize(
         let entries = emit_design_tier_components(&podfile_path, &podfile_info);
         emitted_design += entries.len();
         for entry in entries {
-            let purl_key = entry.purl.as_str().to_string();
-            if seen_purls.insert(purl_key) {
-                out.push(entry);
-            }
+            // Spec 1984: a declaration is never dropped for a package URL already seen,
+            // and claims none. Versionless, two declarations with different ranges
+            // share a package URL, and so can a path dependency and the sibling
+            // project it names; the deduplicator merges them, keeping every
+            // requirement and every declaring file, and the project is still emitted.
+            out.push(entry);
         }
     }
 
@@ -855,9 +857,19 @@ fn emit_design_tier_components(
         if decl.name == main_module_name {
             continue;
         }
-        let constraint = decl.constraint.clone().unwrap_or_else(|| "unspecified".to_string());
-        let sanitized = sanitize_purl_version(&constraint);
-        let purl_str = format!("pkg:cocoapods/{}@{}", decl.name, sanitized);
+        // Spec 1984 (#2091, FR-012): only an exact constraint is a version.
+        // A range gives a versionless package URL; a pod declared with no
+        // version (`pod 'X'`, `:path`, `:git`) too, never `@unspecified`.
+        let constraint = decl.constraint.clone().unwrap_or_default();
+        let version = decl
+            .constraint
+            .as_deref()
+            .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::CocoaPods, c))
+            .map(|v| sanitize_purl_version(&v));
+        let purl_str = match &version {
+            Some(v) => format!("pkg:cocoapods/{}@{v}", decl.name),
+            None => format!("pkg:cocoapods/{}", decl.name),
+        };
         let Ok(purl) = Purl::new(&purl_str) else {
             tracing::warn!(
                 name = %decl.name,
@@ -886,14 +898,14 @@ fn emit_design_tier_components(
             depends_ecosystem: None,
             purl,
             name: decl.name.clone(),
-            version: sanitized.clone(),
+            version: version.clone().unwrap_or_default(),
             arch: None,
             source_path: source_path.clone(),
             depends: Vec::new(),
             maintainer: None,
             licenses: Vec::new(),
             lifecycle_scope: Some(LifecycleScope::Runtime),
-            requirement_ranges: vec![decl.constraint.clone().unwrap_or_default()],
+            requirement_ranges: decl.constraint.clone().filter(|c| !c.is_empty()).into_iter().collect(),
             source_type: Some("cocoapods-trunk".to_string()),
             buildinfo_status: None,
             sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),

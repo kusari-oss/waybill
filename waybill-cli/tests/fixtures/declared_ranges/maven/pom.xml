@@ -1,0 +1,8 @@
+<project><modelVersion>4.0.0</modelVersion><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-app</artifactId><version>1.0.0</version>
+<dependencies>
+<dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-range</artifactId><version>[1.0,2.0)</version></dependency>
+<dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-exact</artifactId><version>1.4.0</version></dependency>
+<dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-hard</artifactId><version>[1.4.0]</version></dependency>
+<dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-r09</artifactId><version>r09</version></dependency>
+<dependency><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-release</artifactId><version>RELEASE</version></dependency>
+</dependencies></project>

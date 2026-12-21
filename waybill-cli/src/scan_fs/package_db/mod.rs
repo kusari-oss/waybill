@@ -92,6 +92,8 @@ pub mod rpmdb_sqlite;
 pub mod scala;
 pub mod swift;
 pub mod vcpkg;
+/// Spec 1984: whether a declared version requirement names one version.
+pub(crate) mod version_requirement;
 mod workspace;
 pub mod yocto;
 

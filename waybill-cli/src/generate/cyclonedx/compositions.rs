@@ -327,10 +327,11 @@ pub(crate) fn coverage(
 /// complete, derived from the completeness reason codes so the native fields
 /// and `waybill:graph-completeness` cannot disagree.
 /// Spec 1981: the purl ecosystem of a reader named in `declarations-unread`.
-/// Gradle declares Maven coordinates.
+/// Gradle declares Maven coordinates; spec 1984: pip declares pypi ones.
 fn unread_reader_ecosystem(reader: &str) -> &str {
     match reader {
         "gradle" => "maven",
+        "pip" => "pypi",
         other => other,
     }
 }

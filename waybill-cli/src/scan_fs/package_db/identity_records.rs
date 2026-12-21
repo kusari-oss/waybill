@@ -55,14 +55,16 @@ impl UnnamedReason {
     }
 
     /// Spec 1981 (FR-014): the reader whose `declarations-unread` count this
-    /// reason adds to, or `None` for a reason that does not lower graph
-    /// completeness (pip's, research R6).
+    /// reason adds to. Spec 1984 (#2093): every reason has one, pip's
+    /// included, so C104/C105 and C341 agree for every reader. pip's were
+    /// left out (spec 1981, research R6), and a document said `complete`
+    /// while listing requirements it could not name.
     pub(crate) fn unread_reader(self) -> Option<&'static str> {
         match self {
             Self::GradleVariableUnresolved | Self::GradleNotationUnread => Some("gradle"),
             Self::MavenPlaceholderUnresolved => Some("maven"),
             Self::ConanLockUnsupported => Some("conan"),
-            Self::PathNotAProject | Self::PathOutsideScanRoot | Self::UrlNotADistribution => None,
+            Self::PathNotAProject | Self::PathOutsideScanRoot | Self::UrlNotADistribution => Some("pip"),
         }
     }
 }
@@ -235,16 +237,16 @@ mod tests {
         assert_eq!(u.iter().map(|x| x.file.as_str()).collect::<Vec<_>>(), ["a", "b"]);
     }
 
-    /// Spec 1981 (research R6): only Gradle, Maven and conan records are
-    /// counted as unread declarations; pip's reasons lower nothing.
+    /// Spec 1984 (#2093, A5, A6): every C341 record counts under its reader,
+    /// pip's three reasons included (spec 1981 left them out).
     #[test]
-    fn spec1981_only_gradle_maven_and_conan_records_are_counted() {
+    fn spec1984_every_reason_is_counted() {
         let pip = vec![
             d("requirements.txt", "./x", UnnamedReason::PathNotAProject),
             d("requirements.txt", "../y", UnnamedReason::PathOutsideScanRoot),
             d("requirements.txt", "https://example.test/z", UnnamedReason::UrlNotADistribution),
         ];
-        assert!(unread_declaration_counts(Some(&pip)).is_empty());
+        assert_eq!(unread_declaration_counts(Some(&pip)), vec![("pip", 3)]);
         let mut all = pip;
         all.push(d("svc/build.gradle", "'g:a:' + v", UnnamedReason::GradleNotationUnread));
         all.push(d("svc/build.gradle", "$g:a:1", UnnamedReason::GradleVariableUnresolved));
@@ -252,7 +254,7 @@ mod tests {
         all.push(d("conan.lock", "conan.lock version 0.4", UnnamedReason::ConanLockUnsupported));
         let mut counts = unread_declaration_counts(Some(&all));
         counts.sort();
-        assert_eq!(counts, vec![("conan", 1), ("gradle", 2), ("maven", 1)]);
+        assert_eq!(counts, vec![("conan", 1), ("gradle", 2), ("maven", 1), ("pip", 3)]);
     }
 
 }

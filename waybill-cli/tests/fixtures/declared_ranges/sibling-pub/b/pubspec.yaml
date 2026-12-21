@@ -1,0 +1,3 @@
+name: waybill_fixture_b
+dependencies:
+  waybill_fixture_lib: ^1.2.0

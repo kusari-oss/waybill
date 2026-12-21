@@ -1,0 +1,3 @@
+name: waybill_fixture_a2
+dependencies:
+  waybill_fixture_shared: ^1.2.0

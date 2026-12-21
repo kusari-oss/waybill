@@ -553,10 +553,12 @@ fn finalize(
                     source,
                     subproj.build_sbt_path.as_deref().unwrap_or(&subproj.project_dir),
                 ) {
-                    let purl_key = component.purl.as_str().to_string();
-                    if seen_purls.insert(purl_key) {
-                        out.push(component);
-                    }
+                    // Spec 1984: a declaration is never dropped for a package URL already seen,
+                    // and claims none. Versionless, two declarations with different ranges
+                    // share a package URL, and so can a path dependency and the sibling
+                    // project it names; the deduplicator merges them, keeping every
+                    // requirement and every declaring file, and the project is still emitted.
+                    out.push(component);
                 }
             }
         }
@@ -1446,13 +1448,14 @@ fn build_design_tier_component(
         &dep.artifact,
         subproject_scala_version,
     );
-    let sanitized_version = sanitize_purl_version(&dep.version);
-    let purl_str = format!(
-        "pkg:maven/{group}/{artifact}@{version}",
-        group = dep.group,
-        artifact = artifactid,
-        version = sanitized_version,
-    );
+    // Spec 1984 (#2091): only an exact version is the package URL's version;
+    // a range (`[1.0,2.0)`) or a dynamic one (`1.+`) gives a versionless
+    // package URL, kept as written in `requirement_ranges`.
+    let version = crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &dep.version).map(|v| sanitize_purl_version(&v));
+    let purl_str = match &version {
+        Some(v) => format!("pkg:maven/{group}/{artifact}@{v}", group = dep.group, artifact = artifactid),
+        None => format!("pkg:maven/{group}/{artifact}", group = dep.group, artifact = artifactid),
+    };
     let purl = match Purl::new(&purl_str) {
         Ok(p) => p,
         Err(err) => {
@@ -1497,7 +1500,7 @@ fn build_design_tier_component(
         depends_ecosystem: None,
         purl,
         name: dep.artifact.clone(),
-        version: sanitized_version,
+        version: version.unwrap_or_default(),
         arch: None,
         source_path: source_path_hint.to_string_lossy().into_owned(),
         depends: Vec::new(),

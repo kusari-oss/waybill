@@ -1,0 +1,3 @@
+waybill-fixture-exact==1.4.0
+./notaproject
+https://example.invalid/downloads/waybill-fixture-thing.html

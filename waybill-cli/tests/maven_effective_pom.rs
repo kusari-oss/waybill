@@ -201,7 +201,8 @@ fn us1_a_chain_that_leaves_the_tree_names_the_missing_parent() {
     let s = scan("chain-external");
     assert_eq!(one(&s.cdx, "waybill-fixture-core")["purl"], CORE, "the in-tree part of the chain still resolves");
     let unmanaged = one(&s.cdx, "waybill-fixture-unmanaged");
-    assert_eq!(unmanaged["purl"], "pkg:maven/org.waybill.fixture.ext/waybill-fixture-unmanaged@unknown");
+    // Spec 1984 (FR-012): no version is no version (it was `@unknown`).
+    assert_eq!(unmanaged["purl"], "pkg:maven/org.waybill.fixture.ext/waybill-fixture-unmanaged");
     assert_eq!(prop(unmanaged, "waybill:sbom-tier"), Some("design"));
     assert_eq!(
         prop(unmanaged, "waybill:unresolved-reason"),
@@ -339,7 +340,8 @@ fn us3_plugin_dependencies_are_not_the_projects() {
 fn us3_a_version_managed_only_by_an_inactive_profile_is_not_applied() {
     let s = scan("profile-mgmt");
     let managed = one(&s.cdx, "waybill-fixture-managed");
-    assert_eq!(managed["purl"], "pkg:maven/org.waybill.fixture.ext/waybill-fixture-managed@unknown");
+    // Spec 1984 (FR-012): no version is no version (it was `@unknown`).
+    assert_eq!(managed["purl"], "pkg:maven/org.waybill.fixture.ext/waybill-fixture-managed");
     assert_eq!(prop(managed, "waybill:sbom-tier"), Some("design"));
 }
 

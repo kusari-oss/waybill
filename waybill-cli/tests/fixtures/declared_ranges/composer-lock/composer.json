@@ -1,0 +1,7 @@
+{
+  "name": "waybill-fixture/app",
+  "require": {
+    "waybill-fixture/lib": "^1.2",
+    "waybill-fixture/exact": "1.4.0"
+  }
+}
