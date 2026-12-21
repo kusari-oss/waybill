@@ -138,11 +138,11 @@ Revert any experiment with `cp` (new mtime), never `git checkout` or `cp -p`. Ne
   - **Check:** `git status` lists only predicted files.
   - **Verify:** `check.py` and `--controls`. Rerun T003's census: no range, dynamic or `unspecified` version remains in a committed document.
 - [X] T025 Run `scripts/corpus-diff-local.sh 383eecb`. Predicted: no golden differs. Record the result in `measurements/corpus-local.md`.
-- [ ] T026 Push the branch.
+- [X] T026 Push the branch.
   - Dispatch `quality-corpus.yml` (full) and `bench.yml` on it. Predicted: `cpp-mongo`'s one package URL changes, and no band moves; the bench is unchanged.
   - Re-author any band that moves, with the measurement. Replace only the bench rows whose output changed.
   - Record both in `measurements/nightly.md`.
-- [ ] T027 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
+- [X] T027 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T028 Commit (`Assisted-by: Claude:claude-opus-5-5`) and open the PR "Spec 1984: declared ranges, placeholders and unread declarations (#2091, #2090, #2093)". Its body gives the predictions and their verification, and "Closes #2091, #2090, #2093". Dispatch `public-corpus.yml` with `regen_goldens`.
   - **Tell Mike the PR is not ready to land** until T031's final run.
 - [ ] T029 Mutations, on the plan's decision points, while the regeneration runs (`specs/1984-ranges-and-unread/measurements/mutations/`, spec 1983's runner).

@@ -22,7 +22,7 @@ Measurements are in `measurements/before.md` (M1–M5), from `measurements/range
   | maven | pom, Gradle (both DSLs), sbt | `[v]`; Gradle `v!!` | `latest.*`, `RELEASE`, `LATEST` (A2) |
   | nuget | `.csproj` | `[v]`; a bare version is exact (A1) | |
   | pub | pub | | `any`, an empty constraint |
-  | helm | helm | `=v` | a version with fewer than three numeric parts (`1.2`), which Helm's constraint library reads as `1.2.x` |
+  | helm | helm | `=v` | a version with fewer than three numeric parts (`1.2`), which names no chart version as written (below) |
 
 - **Helm's partial version, checked at implement time (T005):** Masterminds/semver's README (read 2026-12-21) settles a full version: "`=`: equal (aliased to no operator)", so `1.2.3` is exact. It does not say how a partial constraint such as `1.2` reads: its wildcard section covers only an explicit `x`, `X` or `*`, and its tilde section only `~1.2`.
   - A probe running the library itself was not run: the session's permission rules declined fetching and running the module.

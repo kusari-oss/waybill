@@ -84,7 +84,7 @@ The input's questions have informed defaults, recorded under Assumptions (A1 to 
 - **Operators are not part of a version (I1, measured):** an explicitly exact form gives the version without its operator (`[1.4.0]`, `=1.4.0`, `== 1.4.0`, `1.4.0!!` → `1.4.0`). Today each carries the operator (FR-004).
 - **"Not exact" is decided by range syntax, not by the version's shape (I2, measured):** a version that does not start with a digit, such as Maven's `r09`, stays exact. Maven's `RELEASE` and `LATEST` meta-versions are dynamic (A2).
 - **Edge cases settled (I5):**
-  - a helm partial version (`1.2`) is a range, which T005 verifies against Masterminds/semver;
+  - a helm partial version (`1.2`) is a range, which T005 verifies against Masterminds/semver (at T005 the README did not settle it; decided on other grounds, research R1);
   - a composer stability flag on an exact version (`1.0.0@dev`) is exact, `1.0.0`;
   - a composer `||` alternative is a range.
 
@@ -150,7 +150,7 @@ A consumer reads C104 (`waybill:graph-completeness`) to decide whether to trust 
 - **NuGet's bare version** is documented as a minimum (`>= 1.4.0`) that NuGet resolves to the lowest available; Maven's bare version is a soft requirement. Both stay exact (A1).
 - **`+` inside a version** (semver build metadata, Debian revisions) is part of the version; only a `+` in place of a version segment (`1.+`, `+`) is dynamic.
 - **A version that does not start with a digit** (Maven `r09`) is exact: "not exact" is decided by range syntax, wildcards, dynamic keywords and branches, never by the version's shape.
-- **Helm's partial version** (`1.2`) is a range, as Helm's constraint library reads it as `1.2.x` (verified in T005).
+- **Helm's partial version** (`1.2`) is not exact. A chart's version is a full SemVer 2 version, so `@1.2` names no chart version as written; versionless, with `1.2` kept as the requirement, is true however Helm's constraint library reads it. That library's reading was not checked: its README does not settle a partial constraint, and running it was declined (research R1, T005).
 - **Composer:** `1.0.0@dev` (a stability flag on an exact version) is exact, `1.0.0`; `^1.0 || ^2.0` is a range.
 - **A composer branch constraint** (`dev-main`, `1.x-dev`) names a moving branch, not a version: the same shape as a range (A2). With `composer.lock`, the lock's value is unchanged.
 - **Maven and NuGet exact versions** stay source tier with no C151, as today; only their range components become design tier (A4).
