@@ -169,6 +169,9 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
             None
         };
 
+        // Spec 1986 (research R2): `gradle.lockfile` lists coordinates, not
+        // what each depends on.
+        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
         out.push(PackageDbEntry {
             extra_source_paths: Vec::new(),
             depends_ecosystem: None,

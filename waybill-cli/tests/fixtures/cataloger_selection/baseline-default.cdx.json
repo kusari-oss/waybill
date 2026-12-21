@@ -473,16 +473,14 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:pypi/waybill-fixture-py@2.0.0"
-      ],
-      "dependencies": [
-        "pkg:pypi/waybill-fixture-py@2.0.0"
       ]
     },
     {
       "aggregate": "unknown",
       "dependencies": [
         "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
-        "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a"
+        "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
+        "pkg:pypi/waybill-fixture-py@2.0.0"
       ]
     },
     {
@@ -615,7 +613,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi"
       },
       {
         "name": "waybill:workspaces-detected",

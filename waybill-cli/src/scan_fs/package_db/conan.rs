@@ -203,6 +203,11 @@ fn read_project_dirs(
         let lock_source = lock_path.to_string_lossy().to_string();
         let mut from_lock: Vec<PackageDbEntry> =
             refs.into_iter().filter_map(|(r, scope)| lock_entry(&r, &lock_source, scope)).collect();
+        // Spec 1986 (research R2): Conan 2's `conan.lock` lists references,
+        // not what each depends on.
+        for e in &mut from_lock {
+            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut e.extra_annotations);
+        }
         for recipe in recipe_entries {
             match from_lock.iter_mut().find(|e| e.name == recipe.name) {
                 Some(e) => {

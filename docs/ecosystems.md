@@ -1129,6 +1129,21 @@ following the pattern in
 
 ---
 
+## Dependency claims (spec 1986)
+
+A component's dependencies are claimed `complete` (CycloneDX `compositions[]`, SPDX 3 `completeness`) only when the scan read that component's own dependency list: a source records it and the reader turns it into edges. Otherwise the component claims `unknown` on its own, and `waybill:graph-completeness-reason` names its ecosystem under `transitive-edges-unresolvable`.
+
+| Reader | Read | Not read |
+|---|---|---|
+| maven | an in-tree module; a POM in a repository inside the tree whose JAR is there; a JAR's embedded POM when every dependency it follows has an edge; deps.dev's graph online | a `pom.xml` dependency whose POM is not in the tree, or only in the host's repository; a JAR identified by `pom.properties` or a distribution sidecar |
+| pip | `uv.lock`, `poetry.lock`, Pants locks, a requirements file with any `# via` line, an installed `dist-info` | a requirements file with no `# via` line, a `pyproject.toml` pin, `Pipfile.lock` |
+| nuget | `packages.lock.json` | a `PackageReference` the lock does not list, a `.deps.json` package, a DLL |
+| bazel | — | every `bazel_dep` and `WORKSPACE` archive |
+| gradle | `--gradle-resolve`, a cached POM | `gradle.lockfile`, a cache coordinate whose POM is not cached |
+| dart, conan, haskell, swift | the project's own manifest | `pubspec.lock`, `conan.lock`, `cabal.project.freeze`, `stack.yaml.lock`, `Package.resolved` |
+
+A component merged from several sources counts as read if any of them read its list; a design-tier source abstains. A `Cargo.toml` or `Gemfile` (or gemspec) with no lockfile, or a `Package.swift` with no `Package.resolved`, lists its dependencies in `waybill:unnamed-declarations` instead (`cargo-lock-absent`, `gem-lock-absent`, `swift-resolved-absent`).
+
 ## Directory exclusion (--exclude-path)
 
 Every ecosystem reader below honors operator-supplied directory exclusion via

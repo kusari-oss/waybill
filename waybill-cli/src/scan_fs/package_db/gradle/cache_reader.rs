@@ -466,6 +466,11 @@ pub fn resolve_via_cache(
                 "waybill:cache-freshness".to_string(),
                 serde_json::Value::String(freshness.as_annotation_str().to_string()),
             );
+            // Spec 1986 (research R2): a coordinate whose POM is not cached
+            // has no dependency list here.
+            if resolve_pom_path(&cache_root, coord).is_none() {
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+            }
             components.push(entry);
         }
     }

@@ -353,6 +353,12 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // Spec 1639 S1: what `record` needs from the loser, taken before
             // the fold below moves its annotations.
             let absorbed = also_detected::marks(&other.extra_annotations);
+            // Spec 1986 (research R1): read if either side read its list, so
+            // the m109 first-wins fold must not carry the loser's mark over.
+            let unread = (
+                crate::scan_fs::package_db::DependenciesUnread::vote(best.sbom_tier, &best.extra_annotations),
+                crate::scan_fs::package_db::DependenciesUnread::vote(other.sbom_tier, &other.extra_annotations),
+            );
             // Spec 1970 (research R7): a cached `.gem` or `.crate` declares
             // its package's licences; the installed or locked copy that wins
             // usually declares none (the installed-gem reader reads none, a
@@ -635,6 +641,7 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
                 }
                 best.extra_annotations.entry(key).or_insert(value);
             }
+            crate::scan_fs::package_db::DependenciesUnread::apply_votes(&mut best.extra_annotations, unread.0, unread.1);
             // Spec 1639 S1: after the fold, which may have given a survivor
             // with no C55 this loser's (research R4).
             also_detected::record("S1", best.purl.as_str(), &mut best.extra_annotations, &absorbed);
@@ -844,6 +851,13 @@ fn fold_declared_not_cached(components: &mut Vec<ResolvedComponent>) {
             apply_absorbed(dst, methods);
             let subject = dst.purl.as_str().to_string();
             also_detected::record("S2", &subject, &mut dst.extra_annotations, &sec.extra_annotations);
+            // Spec 1986 (research R1): the folded entry's read list counts.
+            let unread = crate::scan_fs::package_db::DependenciesUnread::vote(dst.sbom_tier, &dst.extra_annotations);
+            crate::scan_fs::package_db::DependenciesUnread::apply_votes(
+                &mut dst.extra_annotations,
+                unread,
+                crate::scan_fs::package_db::DependenciesUnread::vote(sec.sbom_tier, &sec.extra_annotations),
+            );
             // Evidence-trail marker: declared-not-cached → "deps.dev",
             // transitive → "maven-cache-bfs". Avoids adding the same
             // marker twice.
@@ -1128,6 +1142,32 @@ mod tests {
         // Equal purls still merge.
         let again = deduplicate(vec![alpha.clone(), alpha]);
         assert_eq!(again.len(), 1);
+    }
+
+    /// Spec 1986 (research R1): a merged component is unread only if every
+    /// source of it was, whichever wins the merge.
+    #[test]
+    fn spec1986_a_merged_component_is_unread_only_if_every_source_is() {
+        use crate::scan_fs::package_db::DependenciesUnread as U;
+        let c = |confidence: f64, mark: Option<U>| {
+            let mut c = make_component("pkg:pypi/waybill-fixture-dep@1.0.0", ResolutionTechnique::PackageDatabase, confidence, vec![], vec![]);
+            if let Some(m) = mark {
+                m.mark(&mut c.extra_annotations);
+            }
+            c
+        };
+        let merged = |a, b| U::of(&deduplicate(vec![a, b])[0].extra_annotations);
+        for (winner, loser) in [(0.9, 0.5), (0.5, 0.9)] {
+            assert_eq!(merged(c(winner, Some(U::List)), c(loser, None)), None, "{winner} {loser}");
+            assert_eq!(merged(c(winner, None), c(loser, Some(U::List))), None, "{winner} {loser}");
+            assert_eq!(merged(c(winner, Some(U::List)), c(loser, Some(U::List))), Some(U::List));
+            assert_eq!(merged(c(winner, Some(U::Declarations)), c(loser, Some(U::List))), Some(U::List));
+            assert_eq!(merged(c(winner, Some(U::Declarations)), c(loser, Some(U::Declarations))), Some(U::Declarations));
+            // A design-tier declaration abstains: it read nothing either.
+            let mut design = c(loser, None);
+            design.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
+            assert_eq!(merged(c(winner, Some(U::List)), design), Some(U::List), "{winner} {loser}");
+        }
     }
 
     fn make_component(

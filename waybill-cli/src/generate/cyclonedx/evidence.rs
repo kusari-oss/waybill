@@ -225,11 +225,17 @@ pub fn append_management_source(
     let Some(raw) = component.extra_annotations.get("waybill:management-source") else {
         return;
     };
-    let record: serde_json::Value = match raw {
+    let records: serde_json::Value = match raw {
         serde_json::Value::String(s) => serde_json::from_str(s).unwrap_or(serde_json::Value::Null),
         other => other.clone(),
     };
-    let decided_version = record["decided"].as_array().is_some_and(|d| d.iter().any(|x| x == "version"));
+    // Spec 1986 (research R7): C345 is an array of records, one per source;
+    // the version's is the one whose `decided` holds `version`.
+    let decides_version = |r: &serde_json::Value| r["decided"].as_array().is_some_and(|d| d.iter().any(|x| x == "version"));
+    let Some(record) = records.as_array().and_then(|a| a.iter().find(|r| decides_version(r))) else {
+        return;
+    };
+    let decided_version = decides_version(record);
     let (Some(source), Some(from)) = (record["source"].as_str(), record["from"].as_str()) else {
         return;
     };

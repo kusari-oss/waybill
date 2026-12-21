@@ -1,0 +1,7 @@
+apiVersion: v2
+name: waybill-fixture-app
+version: 1.0.0
+dependencies:
+  - name: waybill-fixture-dep
+    version: 1.0.0
+    repository: https://example.invalid/charts

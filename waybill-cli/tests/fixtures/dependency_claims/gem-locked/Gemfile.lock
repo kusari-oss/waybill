@@ -1,0 +1,10 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    waybill-fixture-dep (1.0.0)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  waybill-fixture-dep (= 1.0.0)

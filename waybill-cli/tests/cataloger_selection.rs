@@ -748,6 +748,9 @@ fn complete_tree(root: &Path) {
     multi_tree(root);
     std::fs::remove_dir_all(root.join("lib")).unwrap();
     std::fs::remove_dir_all(root.join("bin")).unwrap();
+    // Spec 1986 (#2115): a compiled requirements file, so the pin's own
+    // (empty) dependency list is recorded and the tree is truly complete.
+    put(root, "py/requirements.txt", b"waybill-fixture-py==2.0.0\n    # via -r requirements.in\n");
 }
 
 /// The aggregate of the composition listing the root's dependencies.

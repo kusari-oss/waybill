@@ -1177,12 +1177,15 @@ mod tests {
         // reader's `// indirect` marker and the flake reader's referenced-
         // node marker, both read only by the orphan classifier. Spec 1976
         // added the cargo reader's dependency kinds (read by the edge loop)
-        // and its proc-macro mark (read by the scope derivation).
+        // and its proc-macro mark (read by the scope derivation). Spec 1986
+        // added the mark of a component whose dependency list was not read
+        // (read by `compositions` and the completeness classifier).
         assert_eq!(
             added,
             vec![
                 "waybill:cargo-dependency-kinds",
                 "waybill:cargo-proc-macro",
+                "waybill:dependencies-unread",
                 "waybill:depends-pending",
                 "waybill:go-indirect-require",
                 "waybill:nested-licenses",

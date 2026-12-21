@@ -95,6 +95,12 @@ pub enum ReasonCode {
         /// `compositions` reads this to decide `assemblies`; it is not part of
         /// the reason string.
         inventory: Vec<String>,
+        /// Spec 1986 (research R4) — the subset of `ecosystems` named only
+        /// through a component whose own dependency list was not read (the
+        /// dependencies-unread mark). Such a component is `unknown` on its
+        /// own in CycloneDX `compositions`, so these ecosystems are not
+        /// degraded as a whole. Not part of the reason string.
+        unread_only: Vec<String>,
     },
     /// Milestone 1273 (FR-005) — a manifest was dispatched to a reader and
     /// not read, so the component set's emptiness (or thinness) is a reader
@@ -423,6 +429,7 @@ mod tests {
         let c = ReasonCode::TransitiveEdgesUnresolvable {
             ecosystems: vec!["pypi".to_string()],
             inventory: vec!["pypi".to_string()],
+            unread_only: vec![],
         };
         assert_eq!(
             c.to_reason_string(),
@@ -436,6 +443,7 @@ mod tests {
         let c = ReasonCode::TransitiveEdgesUnresolvable {
             ecosystems: vec!["composer".to_string(), "pypi".to_string()],
             inventory: vec![],
+            unread_only: vec![],
         };
         assert_eq!(
             c.to_reason_string(),
@@ -455,6 +463,7 @@ mod tests {
             ReasonCode::TransitiveEdgesUnresolvable {
                 ecosystems: vec!["pypi".to_string()],
                 inventory: vec!["pypi".to_string()],
+                unread_only: vec![],
             },
         ];
         assert_eq!(
@@ -471,6 +480,7 @@ mod tests {
             ReasonCode::TransitiveEdgesUnresolvable {
                 ecosystems: vec!["generic".to_string(), "golang".to_string()],
                 inventory,
+                unread_only: vec![],
             }
             .to_reason_string()
         };

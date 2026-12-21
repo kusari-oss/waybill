@@ -177,6 +177,9 @@ pub async fn enrich_dep_graph(
     let mut ok_count = 0usize;
     let mut err_count = 0usize;
     let mut added_components = 0usize;
+    // Spec 1986 (research R1): every coordinate an answered graph covers has
+    // its dependency list in that graph, so its dependencies-unread mark goes.
+    let mut answered: HashSet<String> = HashSet::new();
 
     for (eco, _system, name, version, graph_result) in fetches {
         let graph = match graph_result {
@@ -194,6 +197,7 @@ pub async fn enrich_dep_graph(
             }
         };
         ok_count += 1;
+        answered.extend(build_purl_for_coord(&eco, &name, &version));
 
         // Build a per-response node→effective-coord table. For each
         // deps.dev-reported coord, prefer the local version when
@@ -221,6 +225,7 @@ pub async fn enrich_dep_graph(
             let Some(purl_str) = purl_str else {
                 continue;
             };
+            answered.insert(purl_str.clone());
             if components_by_purl.insert(purl_str.clone()) {
                 if let Ok(purl) = Purl::new(&purl_str) {
                     // Honor the "if it's in the image, it's in the
@@ -333,6 +338,12 @@ pub async fn enrich_dep_graph(
         }
     }
 
+    for c in components.iter_mut() {
+        if answered.contains(c.purl.as_str().split('?').next().unwrap_or_default()) {
+            c.extra_annotations.remove(crate::scan_fs::package_db::DEPENDENCIES_UNREAD_KEY);
+        }
+    }
+
     info!(
         queries_ok = ok_count,
         queries_err = err_count,
@@ -437,6 +448,53 @@ mod tests {
             short_name_for_purl("maven", "com.google.guava:failureaccess"),
             "failureaccess",
         );
+    }
+
+    /// Spec 1986 (research R1): an answered graph clears the
+    /// dependencies-unread mark of every coordinate it covers; a coordinate
+    /// deps.dev does not answer keeps it.
+    #[tokio::test]
+    async fn spec1986_an_answered_graph_clears_the_unread_mark() {
+        use crate::generate::graph_completeness::test_support::mk_component;
+        use crate::scan_fs::package_db::DependenciesUnread;
+        let server = wiremock::MockServer::start().await;
+        wiremock::Mock::given(wiremock::matchers::method("GET"))
+            .and(wiremock::matchers::path_regex("waybill-fixture-dep/versions/1\\.0\\.0:dependencies$"))
+            .respond_with(wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "nodes": [
+                    {"versionKey": {"system": "MAVEN", "name": "org.waybill.fixture.ext:waybill-fixture-dep", "version": "1.0.0"}, "relation": "SELF"},
+                    {"versionKey": {"system": "MAVEN", "name": "org.waybill.fixture.ext:waybill-fixture-leaf", "version": "2.0.0"}, "relation": "DIRECT"}
+                ],
+                "edges": [{"fromNode": 0, "toNode": 1, "requirement": "2.0.0"}]
+            })))
+            .mount(&server)
+            .await;
+        wiremock::Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(wiremock::ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+        let marked = |purl: &str| {
+            let mut c = mk_component(purl);
+            DependenciesUnread::List.mark(&mut c.extra_annotations);
+            c
+        };
+        let mut components = vec![
+            marked("pkg:maven/org.waybill.fixture.ext/waybill-fixture-dep@1.0.0"),
+            marked("pkg:maven/org.waybill.fixture.ext/waybill-fixture-unknown@1.0.0"),
+        ];
+        let client = DepsDevClient::new(std::time::Duration::from_secs(5)).with_base_url(server.uri());
+        let edges = enrich_dep_graph(&client, &mut components, false, true).await;
+        assert_eq!(edges.len(), 1);
+        let mark = |purl: &str| {
+            components
+                .iter()
+                .find(|c| c.purl.as_str() == purl)
+                .map(|c| DependenciesUnread::of(&c.extra_annotations))
+                .unwrap_or_else(|| panic!("{purl} missing"))
+        };
+        assert_eq!(mark("pkg:maven/org.waybill.fixture.ext/waybill-fixture-dep@1.0.0"), None);
+        assert_eq!(mark("pkg:maven/org.waybill.fixture.ext/waybill-fixture-leaf@2.0.0"), None);
+        assert_eq!(mark("pkg:maven/org.waybill.fixture.ext/waybill-fixture-unknown@1.0.0"), Some(DependenciesUnread::List));
     }
 
     #[test]

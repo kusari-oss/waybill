@@ -1,0 +1,6 @@
+dependencies:
+- name: waybill-fixture-dep
+  repository: https://example.invalid/charts
+  version: 1.0.0
+digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+generated: "2024-01-01T00:00:00Z"

@@ -286,9 +286,6 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:pypi/waybill-fixture-pylib@1.2.3"
-      ],
-      "dependencies": [
-        "pkg:pypi/waybill-fixture-pylib@1.2.3"
       ]
     },
     {
@@ -297,7 +294,8 @@
         "pkg:generic/file-tier?content-sha256=2d436a7c133c59a0068884f1411315c252823f666ae9c7b7f18c3d76cdd48c29",
         "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
         "pkg:generic/waybill-fixture-bundle.tar.gz?file-sha256=442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773",
-        "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+        "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+        "pkg:pypi/waybill-fixture-pylib@1.2.3"
       ]
     },
     {
@@ -416,7 +414,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic"
+        "value": "transitive-edges-unresolvable: generic, pypi"
       },
       {
         "name": "waybill:workspaces-detected",

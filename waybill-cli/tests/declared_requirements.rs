@@ -233,6 +233,11 @@ fn assert_declared_reachable(docs: &Docs) {
 
 /// I-2 (FR-007): the verdict is the contract's expected value, in every
 /// format. The classifier's seed set is never recomputed here (contract I-2).
+///
+/// Spec 1986 (#2115): a hand-written requirements file records no pin's own
+/// dependencies, so a tree whose pins come only from one is `partial`
+/// (`transitive-edges-unresolvable: pypi`); a compiled file (c15) and OS
+/// packages (c9) stay `complete`.
 fn assert_verdict(docs: &Docs, want: &str) {
     for (fmt, v) in [
         ("CycloneDX", verdict_cdx(&docs.cdx)),
@@ -318,7 +323,7 @@ fn c1_requirements_only() {
     let docs = scan(&fx, &fx.path("app"), &[]);
     assert_eq!(root_targets(&docs), set(&[A, B]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 #[test]
@@ -331,7 +336,7 @@ fn c4_nested_requirements_without_a_project() {
     let docs = scan(&fx, &fx.path("app"), &[]);
     assert_eq!(root_targets(&docs), set(&[A, B, "pkg:pypi/waybill-fixture-t@9.0.0"]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 #[test]
@@ -370,7 +375,7 @@ fn c2_requirements_and_a_submodule() {
     let dep = the_purl(&docs, "pkg:generic/dep@");
     assert_eq!(root_targets(&docs), set(&[A, B, dep.as_str()]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-3: the same defect with no submodule. The root is the main module,
@@ -392,7 +397,7 @@ fn c3_requirements_next_to_a_pyproject() {
     assert_eq!(root_targets(&docs), set(&[A, B, "pkg:pypi/waybill-fixture-c@3.0.0"]));
     // Every declaration is now pinned, so the verdict is C-1's and C-2's.
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 const TOOLS_PKG: &str = "pkg:npm/waybill-fixture-tools@1.0.0";
@@ -414,7 +419,7 @@ fn c5_nested_requirements_owned_by_another_ecosystems_project() {
     assert_eq!(package_targets(&docs), set(&[A, B, TOOLS_PKG]));
     assert_eq!(depends_of(&docs.cdx, TOOLS_PKG), set(&["pkg:pypi/waybill-fixture-t@9.0.0"]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-6: a submodule with its own Python project. Its requirements file
@@ -442,7 +447,7 @@ fn c6_requirements_inside_a_submodules_python_project() {
     assert!(!targets.contains("pkg:pypi/waybill-fixture-r@6.0.0"), "r is the submodule project's, not the root's: {targets:?}");
     assert_eq!(depends_of(&docs.cdx, "pkg:pypi/waybill-fixture-xpy@"), set(&["pkg:pypi/waybill-fixture-r@6.0.0"]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-7: one package declared by two projects gets an edge from each, and
@@ -464,7 +469,7 @@ fn c7_one_package_declared_by_two_projects() {
     let files: Vec<String> = serde_json::from_str(prop(a, "waybill:source-files").unwrap()).unwrap();
     assert_eq!(files, vec!["requirements.txt".to_string(), "tools/requirements.txt".to_string()]);
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-8: a `requirements-dev.txt` keeps the scope the reader already gives
@@ -499,7 +504,7 @@ fn c8_dev_requirements_keep_their_optional_scope() {
     let d_cdx = cdx_components(&docs.cdx).into_iter().find(|c| c["purl"] == d).unwrap();
     assert_eq!(d_cdx["scope"], "excluded", "CycloneDX keeps the optional scope as `excluded`");
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-10: a supplement anchor does not switch the fallback off either.
@@ -523,7 +528,7 @@ fn c10_requirements_and_a_supplement_anchor() {
     let docs = scan(&fx, &fx.path("app"), &["--supplement-cdx", supp.to_str().unwrap()]);
     assert_eq!(root_targets(&docs), set(&[A, B, "pkg:generic/waybill-fixture-s@1.0.0"]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-11: a requirements file under `vendor/` is not read, as today.
@@ -538,7 +543,7 @@ fn c11_vendored_requirements_are_not_read() {
     assert_eq!(root_targets(&docs), set(&[A, B]));
     assert!(cdx_components(&docs.cdx).iter().all(|c| c["purl"] != "pkg:pypi/waybill-fixture-v@4.0.0"));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-12: a file named like a constraints file is read as a declaration and
@@ -553,7 +558,7 @@ fn c12_constraints_named_file_is_a_declaration() {
     let docs = scan(&fx, &fx.path("app"), &[]);
     assert_eq!(root_targets(&docs), set(&[A, B, "pkg:pypi/waybill-fixture-k@5.0.0"]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-13: a submodule that CMake also declares merges into one component
@@ -592,7 +597,7 @@ fn c13_submodule_also_declared_by_fetchcontent() {
         .collect();
     assert_eq!(edges.len(), 1, "one root edge to the merged component");
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// T017 negative control: I-3 can fire. Remove the root's edge to a
@@ -655,7 +660,7 @@ fn c8b_nested_dev_requirements_keep_their_scope_on_the_owner_edge() {
         "the owner edge is typed optional, not a plain DEPENDS_ON"
     );
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// C-14: a scan-root project owns the scan-root requirements file, and the
@@ -680,7 +685,7 @@ fn c14_scan_root_requirements_belong_to_the_scan_root_project_under_a_named_root
     );
     assert_eq!(depends_of(&docs.cdx, APP), set(&[A, B, "pkg:pypi/waybill-fixture-d@7.0.0"]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }
 
 /// pip-compile output: `a` is the project's, `b` and `c` come through it.
@@ -726,5 +731,5 @@ fn c16_a_root_anchor_attaches_what_no_project_encloses() {
     let docs = scan(&fx, &fx.path("app"), &["--root-name", "waybill-fixture-root", "--root-version", "1"]);
     assert_eq!(package_targets(&docs), set(&[TOOLS_PKG, A, B]));
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "complete");
+    assert_verdict(&docs, "partial");
 }

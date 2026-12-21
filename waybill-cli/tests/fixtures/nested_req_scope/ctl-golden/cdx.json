@@ -265,7 +265,10 @@
         "pkg:pypi/waybill-fixture-ctl-dev@1.0",
         "pkg:pypi/waybill-fixture-ctl-docs@1.0",
         "pkg:pypi/waybill-fixture-ctl-runtime@1.0"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
         "pkg:pypi/waybill-fixture-ctl-ci@1.0",
         "pkg:pypi/waybill-fixture-ctl-dev@1.0",
@@ -377,7 +380,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: pypi"
       },
       {
         "name": "waybill:workspaces-detected",

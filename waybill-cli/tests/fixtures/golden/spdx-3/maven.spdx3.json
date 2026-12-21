@@ -201,6 +201,39 @@
       "type": "Relationship"
     },
     {
+      "completeness": "noAssertion",
+      "creationInfo": "_:creation-info",
+      "from": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/pkg-BE4OZRGHG4BEYMYQ",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/rel-DCGI7F7TG5YXYZEW",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "_:creation-info",
+      "from": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/pkg-B7B65U5T2YH5ZD5T",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/rel-F44YF5MJXP7AOE6H",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "_:creation-info",
+      "from": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/pkg-MVONQLC7NTCYCDSJ",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/rel-FC6S5IEISKCQX46M",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
       "creationInfo": "_:creation-info",
       "from": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S",
       "relationshipType": "describes",
@@ -338,7 +371,7 @@
       "annotationType": "other",
       "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/anno-EFHKOK3QW4IMEQS4",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"complete\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"partial\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S",
       "type": "Annotation"
     },
@@ -475,6 +508,14 @@
       "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/anno-MPVYNDEK6GNLRLCD",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cisa-2026-lifecycle\",\"value\":\"after-build\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "_:creation-info",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S/anno-MVSJNKJPCFZTHVYE",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: maven\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-W3H6VT26PRKPMTF2HW2LBN3S",
       "type": "Annotation"
     },

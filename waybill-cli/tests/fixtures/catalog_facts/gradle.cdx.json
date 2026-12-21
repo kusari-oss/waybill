@@ -117,7 +117,10 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
         "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
       ]
@@ -213,7 +216,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: maven"
       },
       {
         "name": "waybill:workspaces-detected",

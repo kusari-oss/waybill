@@ -1,0 +1,1 @@
+{"packages":[{"name":"waybill-fixture/dep","version":"1.0.0","source":{"type":"git","url":"https://example.invalid/dep.git","reference":"0000000000000000000000000000000000000000"},"type":"library"}],"packages-dev":[],"content-hash":"0"}

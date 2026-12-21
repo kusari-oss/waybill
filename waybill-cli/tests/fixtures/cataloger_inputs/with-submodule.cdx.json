@@ -465,9 +465,6 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:pypi/waybill-fixture-pylib@1.2.3"
-      ],
-      "dependencies": [
-        "pkg:pypi/waybill-fixture-pylib@1.2.3"
       ]
     },
     {
@@ -478,7 +475,8 @@
         "pkg:generic/waybill-fixture-a@1.2.3",
         "pkg:generic/waybill-fixture-fetched@1.0",
         "pkg:generic/waybill-fixture-m3?checksum=md5:cccccccccccccccccccccccccccccccc&download_url=https://example.invalid/MM/waybill-fixture-m3.tar.gz",
-        "pkg:generic/waybill_fixture_app"
+        "pkg:generic/waybill_fixture_app",
+        "pkg:pypi/waybill-fixture-pylib@1.2.3"
       ]
     },
     {
@@ -622,7 +620,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 3 component(s) not reachable from root"
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: pypi"
       },
       {
         "name": "waybill:workspaces-detected",

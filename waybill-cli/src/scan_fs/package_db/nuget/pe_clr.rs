@@ -1174,6 +1174,9 @@ impl AssemblyAccumulator {
                 continue;
             };
             let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
+            // Spec 1986 (research R2): an assembly records no package-level
+            // dependency list.
+            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
             waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetAssemblyMetadata);
             // Always-emit the 4-tuple AssemblyVersion per FR-010.
             extra_annotations.insert(

@@ -356,6 +356,9 @@ fn build_bazel_entry(
     // (closed-enum value `bazel-http-archive`). See cmake.rs for
     // the full rationale + enum docs.
     waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::BazelHttpArchive);
+    // Spec 1986 (research R2): the reader reads neither `MODULE.bazel.lock`
+    // nor a dependency's own `MODULE.bazel`, so no entry's list is read.
+    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
 
     let hashes = sha256_hex
         .and_then(|hex| ContentHash::sha256(hex).ok())

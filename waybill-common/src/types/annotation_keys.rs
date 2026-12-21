@@ -93,6 +93,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:declared-version-expression", Component),
     ("waybill:demoted-from-main-module", Component),
     ("waybill:dep-alternative-alternates", Component),
+    ("waybill:dependencies-unread", Internal),
     ("waybill:depends-pending", Internal),
     ("waybill:depends-unresolved", Component),
     ("waybill:deployable-artifact", Internal),

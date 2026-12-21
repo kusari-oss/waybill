@@ -206,6 +206,9 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             continue;
         };
         let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
+        // Spec 1986 (research R2): the reader keeps `.deps.json`'s `libraries`, not the `targets` that
+        // record each package's own dependencies.
+        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
         waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetDepsJson);
         if let Some(rt_name) = runtime_target_name.as_ref() {
             extra_annotations.insert(

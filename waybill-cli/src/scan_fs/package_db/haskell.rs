@@ -2715,6 +2715,9 @@ fn build_freeze_component(entry: &CabalFreezeEntry) -> PackageDbEntry {
                 .unwrap_or_else(|_| fallback_purl());
             let mut extra_annotations = base_annotations("hackage-freeze");
             apply_ghc_stdlib_annotation(&mut extra_annotations, name);
+            // Spec 1986 (research R2): `cabal.project.freeze` pins versions,
+            // not what each package depends on.
+            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
             PackageDbEntry {
                 extra_source_paths: Vec::new(),
                 depends_ecosystem: None,
@@ -2820,6 +2823,9 @@ fn build_stack_lock_component(entry: &StackLockEntry) -> PackageDbEntry {
     let purl = Purl::new(&purl_str).unwrap_or_else(|_| fallback_purl());
     let mut extra_annotations = base_annotations("hackage-stack-lock");
     apply_ghc_stdlib_annotation(&mut extra_annotations, &entry.name);
+    // Spec 1986 (research R2): `stack.yaml.lock` pins packages, not what
+    // each depends on.
+    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
     PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
