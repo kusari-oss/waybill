@@ -399,7 +399,10 @@ fn us2_a_lockless_manifest_records_its_declarations() {
 /// the root's `Cargo.lock` governs records nothing either.
 #[test]
 fn us2_a_locked_manifest_records_nothing() {
-    for name in ["cargo-locked", "gem-locked", "cargo-workspace", "flat-package-resolved"] {
+    // `gemspec-in-bundle`: a gem a root `Gemfile.lock` lists under `PATH`,
+    // as Rails' framework gems are (found on the quality corpus's
+    // ruby-rails); the lock recorded its dependencies.
+    for name in ["cargo-locked", "gem-locked", "cargo-workspace", "flat-package-resolved", "gemspec-in-bundle"] {
         let s = scan(name);
         assert!(unnamed(&s.cdx).is_empty(), "{name}: {:?}", unnamed(&s.cdx));
         let (_, why) = completeness(&s.cdx);

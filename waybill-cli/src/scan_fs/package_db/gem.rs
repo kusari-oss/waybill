@@ -1354,9 +1354,16 @@ fn finalize_with_unread(
         let Some(mut synthesized) = build_gem_main_module_entry(gemspec_path) else {
             continue;
         };
-        // Spec 1986 (US2): no `Gemfile.lock` beside the gemspec, so its
-        // dependencies gave no component.
-        if gemspec_path.parent().is_some_and(|d| !d.join("Gemfile.lock").is_file()) {
+        let purl_key = synthesized.purl.as_str().to_string();
+        // Spec 1986 (US2): a gemspec no `Gemfile.lock` in the scan resolves
+        // declared dependencies that gave no component. A lock that lists
+        // the gem by name (a monorepo's `PATH` specs, as Rails' root lock
+        // lists `actioncable (8.1.3)` while its gemspec's version is a
+        // constant, `0.0.0-unknown` here) recorded its dependencies, as one
+        // beside the gemspec does.
+        let locked = out.iter().any(|e| e.purl.ecosystem() == "gem" && e.name == synthesized.name)
+            || gemspec_path.parent().is_some_and(|d| d.join("Gemfile.lock").is_file());
+        if !locked {
             let calls = std::fs::read_to_string(gemspec_path).map(|t| gemspec_calls(&t)).unwrap_or_default();
             let records = lockless_declarations(gemspec_path, calls, rootfs, include_dev);
             if !records.is_empty() {
@@ -1364,7 +1371,6 @@ fn finalize_with_unread(
                 unnamed.extend(records);
             }
         }
-        let purl_key = synthesized.purl.as_str().to_string();
         if let Some(existing) = out.iter_mut().find(|e| e.purl.as_str() == purl_key) {
             for (k, v) in synthesized.extra_annotations.iter() {
                 existing

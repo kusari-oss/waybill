@@ -23,7 +23,7 @@ Everything here is observable by a second component: a document consumer, a reac
 | `reason` | Written when | `file` | `declaration` |
 |---|---|---|---|
 | `cargo-lock-absent` | a `Cargo.toml` no `Cargo.lock` in the scan root governs declares a dependency | the `Cargo.toml` | `<name> = <value as written>`, one line, e.g. `serde = "1.0"` or `foo = { path = "../foo" }` |
-| `gem-lock-absent` | a `Gemfile` with no sibling `Gemfile.lock` declares a `gem`; or a `*.gemspec` with no sibling `Gemfile.lock` declares a runtime dependency | the `Gemfile` or `*.gemspec` | the call as written, one line, e.g. `gem 'rails', '~> 7.1'` |
+| `gem-lock-absent` | a `Gemfile` with no sibling `Gemfile.lock` declares a `gem`; or a `*.gemspec` declares a runtime dependency and no `Gemfile.lock` resolves it: none beside it, and none in the scan that lists the gem by name (a monorepo's `PATH` specs) | the `Gemfile` or `*.gemspec` | the call as written, one line, e.g. `gem 'rails', '~> 7.1'` |
 | `swift-resolved-absent` | a `Package.swift` with no sibling `Package.resolved` declares a `.package(...)` | the `Package.swift` | the string literal after `url:`, `path:` or `id:` (the package's URL, path or registry id), or the call's text when that argument is not a literal |
 
 Rows are sorted and deduplicated, as today. `file` is scan-root-relative.
