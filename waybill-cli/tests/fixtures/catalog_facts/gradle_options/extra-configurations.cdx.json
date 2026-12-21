@@ -19,8 +19,8 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "<scan-dir>/waybill-fixture-gradle"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build.gradle"
           }
         ]
       },
@@ -32,7 +32,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+          "value": "[\"build.gradle\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -44,7 +44,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"<scan-dir>\"]"
+          "value": "[\".\"]"
         }
       ],
       "purl": "pkg:maven/com.example.waybillfixture/direct@1.0.0",
@@ -72,8 +72,8 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "<scan-dir>/waybill-fixture-gradle"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build.gradle"
           }
         ]
       },
@@ -85,7 +85,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+          "value": "[\"build.gradle\"]"
         },
         {
           "name": "waybill:lifecycle-scope",
@@ -101,7 +101,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"<scan-dir>\"]"
+          "value": "[\".\"]"
         }
       ],
       "purl": "pkg:maven/com.example.waybillfixture/test-only@2.0.0",
@@ -130,8 +130,8 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "<scan-dir>/waybill-fixture-gradle"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build.gradle"
           }
         ]
       },
@@ -143,7 +143,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+          "value": "[\"build.gradle\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -155,7 +155,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"<scan-dir>\"]"
+          "value": "[\".\"]"
         }
       ],
       "purl": "pkg:maven/com.example.waybillfixture/transitive@0.5.0",
@@ -392,7 +392,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"<scan-dir>\"]"
+        "value": "[\".\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

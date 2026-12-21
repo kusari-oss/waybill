@@ -113,6 +113,17 @@ impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
         // coordinates nothing names go to C341.
         let mut unnamed = Vec::new();
         let entries = finalize_with(extract_paths(registration), ctx.include_dev, ctx.exclude_set, ctx.root, &mut unnamed);
+        // Spec 1983 (#2092): as the Groovy reader says it (`gradle/mod.rs`).
+        let unread = unnamed
+            .iter()
+            .filter(|d| d.reason == super::identity_records::UnnamedReason::GradleNotationUnread)
+            .count();
+        if unread > 0 {
+            tracing::info!(
+                target: "waybill::kotlin_dsl",
+                "kotlin_dsl: {unread} dependency declaration(s) not read statically; --gradle-resolve runs Gradle to resolve them"
+            );
+        }
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
             .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed))
     }
@@ -370,6 +381,16 @@ fn finalize_with(
             &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
         );
         let entries = build_script::resolve_variables(build_script::extract_deps(&content), &scope, &file_rel, unnamed);
+        // Spec 1983 (#2092): a declaration the extractor cannot read is
+        // recorded, as the Groovy reader records one (spec 1981).
+        for declaration in build_script::unread_declarations(&content) {
+            tracing::warn!(file = %file_rel, declaration = %declaration, "kotlin_dsl: dependency declaration not read");
+            unnamed.push(super::identity_records::UnnamedDeclaration {
+                file: file_rel.clone(),
+                declaration,
+                reason: super::identity_records::UnnamedReason::GradleNotationUnread,
+            });
+        }
         let catalog = nearest_catalog(build_path, &catalogs);
         let mut emitted_for_file =
             build_script::resolve_and_emit(entries, catalog, build_path, &mut tracker);

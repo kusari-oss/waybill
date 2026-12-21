@@ -1,0 +1,7 @@
+plugins { id 'java' }
+allprojects {
+    group = 'org.waybill.fixture'
+}
+dependencies {
+    implementation 'org.waybill.fixture:waybill-fixture-rootdep:1.0.0'
+}

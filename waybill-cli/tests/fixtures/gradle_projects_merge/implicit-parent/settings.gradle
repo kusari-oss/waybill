@@ -1,0 +1,4 @@
+rootProject.name = 'waybill-fixture-root'
+// Only a:b and m:c are named; Gradle includes a and m implicitly. m has no
+// build file, so c hangs off the root.
+include 'a:b', 'm:c'

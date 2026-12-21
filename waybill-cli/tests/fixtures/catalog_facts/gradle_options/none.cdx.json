@@ -2,6 +2,46 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
+      "bom-ref": "pkg:generic/waybill-fixture-app",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build.gradle"
+          }
+        ]
+      },
+      "name": "waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"build.gradle\",\".\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-app",
+      "type": "library"
+    },
+    {
       "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0",
       "cpe": "cpe:2.3:a:com.example.waybillfixture:direct:1.0.0:*:*:*:*:*:*:*",
       "evidence": {
@@ -19,8 +59,8 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "<scan-dir>/waybill-fixture-gradle"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build.gradle"
           }
         ]
       },
@@ -32,7 +72,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+          "value": "[\"build.gradle\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -48,7 +88,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"<scan-dir>\"]"
+          "value": "[\".\"]"
         }
       ],
       "purl": "pkg:maven/com.example.waybillfixture/direct@1.0.0",
@@ -76,8 +116,8 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "<scan-dir>/waybill-fixture-gradle"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build.gradle"
           }
         ]
       },
@@ -89,7 +129,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+          "value": "[\"build.gradle\"]"
         },
         {
           "name": "waybill:lifecycle-scope",
@@ -109,7 +149,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"<scan-dir>\"]"
+          "value": "[\".\"]"
         }
       ],
       "purl": "pkg:maven/com.example.waybillfixture/test-only@2.0.0",
@@ -218,6 +258,15 @@
       ]
     },
     {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-app"
+      ],
+      "dependencies": [
+        "pkg:generic/waybill-fixture-app"
+      ]
+    },
+    {
       "aggregate": "unknown",
       "assemblies": [
         "pkg:maven/com.example.waybillfixture/direct@1.0.0",
@@ -256,6 +305,13 @@
       "ref": "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0"
     },
     {
+      "dependsOn": [
+        "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+        "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      ],
+      "ref": "pkg:generic/waybill-fixture-app"
+    },
+    {
       "dependsOn": [],
       "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
     },
@@ -267,8 +323,7 @@
       "dependsOn": [
         "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
         "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
-        "pkg:maven/com.example.waybillfixture/direct@1.0.0",
-        "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        "pkg:generic/waybill-fixture-app"
       ],
       "ref": "waybill-fixture-gradle@0.0.0"
     }
@@ -296,6 +351,9 @@
     "lifecycles": [
       {
         "phase": "design"
+      },
+      {
+        "phase": "pre-build"
       }
     ],
     "properties": [
@@ -309,7 +367,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":2,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":2,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":2}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -341,7 +399,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"<scan-dir>\"]"
+        "value": "[\".\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

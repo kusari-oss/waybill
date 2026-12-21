@@ -1,0 +1,5 @@
+plugins { id 'java' }
+dependencies {
+    implementation project(':core')
+    implementation 'org.waybill.fixture:waybill-fixture-svclib:1.0.0'
+}

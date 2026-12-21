@@ -68,6 +68,78 @@ static NAMED_ARGS_RE: LazyLock<Regex> = LazyLock::new(|| {
     .expect("named-args regex compiles")
 });
 
+/// Spec 1983 (#2092): a configuration call, whatever its argument.
+static CALL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"^\s*(?:implementation|api|testImplementation|androidTestImplementation|debugImplementation|releaseImplementation|kapt|annotationProcessor|ksp|runtimeOnly|compileOnly|testRuntimeOnly|testCompileOnly)\s*\("#,
+    )
+    .expect("call regex compiles")
+});
+
+/// Spec 1983 (#2092, A6): the arguments of the configuration calls
+/// [`extract_deps`] cannot read, as written, whitespace collapsed: a
+/// concatenation, a call such as `kotlin("stdlib")`, a reference, a string
+/// that is no coordinate, or a call spread over several lines. A project,
+/// file or platform argument names no external coordinate and is not one
+/// (`gradle::static_parser::NOT_EXTERNAL`, Groovy's list). Before, each was
+/// dropped with no record, where the Groovy reader records it (spec 1981).
+pub(super) fn unread_declarations(content: &str) -> Vec<String> {
+    let lines: Vec<&str> = content.lines().collect();
+    let mut out = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let Some(call) = CALL_RE.find(line) else { continue };
+        if let Some(c) = GAV_RE.captures(line) {
+            if let Some(gav) = c.name("gav").filter(|g| parse_gav_string(g.as_str()).is_none()) {
+                out.push(gav.as_str().to_string());
+            }
+            continue;
+        }
+        if CATALOG_RE.is_match(line) || NAMED_ARGS_RE.is_match(line) {
+            continue;
+        }
+        // The argument: to the parenthesis that closes the call, across lines.
+        let mut text = line[call.end()..].to_string();
+        let mut next = i + 1;
+        let arg = loop {
+            if let Some(end) = closing_paren(&text) {
+                break Some(text[..end].to_string());
+            }
+            match lines.get(next) {
+                Some(l) if next < i + 50 => {
+                    text.push(' ');
+                    text.push_str(l);
+                    next += 1;
+                }
+                _ => break None,
+            }
+        };
+        let arg = arg.unwrap_or(text).split_whitespace().collect::<Vec<_>>().join(" ");
+        if arg.is_empty() || crate::scan_fs::package_db::gradle::static_parser::names_no_external(&arg) {
+            continue;
+        }
+        out.push(arg);
+    }
+    out
+}
+
+/// The byte offset of the `)` closing a call whose `(` came just before
+/// `text`, quotes respected; `None` if `text` does not close it.
+fn closing_paren(text: &str) -> Option<usize> {
+    let (mut depth, mut quote) = (0usize, None::<char>);
+    for (i, ch) in text.char_indices() {
+        match (quote, ch) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(ch),
+            (None, '(') => depth += 1,
+            (None, ')') if depth == 0 => return Some(i),
+            (None, ')') => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
 /// Source-set name as it appears immediately before `{ dependencies {` —
 /// e.g., `commonMain`, `jvmMain`, `iosX64Main`. The regex captures the
 /// identifier preceding a `{` brace; the brace-depth walker then notes
@@ -253,6 +325,9 @@ fn config_to_lifecycle_scope(config: &str) -> Option<LifecycleScope> {
         | "testCompileOnly" => Some(LifecycleScope::Test),
         "debugImplementation" | "releaseImplementation" => Some(LifecycleScope::Development),
         "kapt" | "annotationProcessor" | "ksp" => Some(LifecycleScope::Build),
+        // Spec 1983 (FR-005): compiled against, not on the runtime classpath,
+        // as the Groovy and lockfile readers classify it.
+        "compileOnly" => Some(LifecycleScope::Optional),
         _ => None,
     }
 }
@@ -332,6 +407,13 @@ pub(super) fn resolve_and_emit(
             None => "Kotlin DSL buildscript declaration; --include-declared-deps enables emission".to_string(),
         };
         extra_annotations.insert("waybill:unresolved-reason".to_string(), JsonValue::String(reason));
+        // Spec 1983 (FR-005): why it is optional (C122).
+        if config_to_lifecycle_scope(&entry.config) == Some(LifecycleScope::Optional) {
+            extra_annotations.insert(
+                "waybill:optional-derivation".to_string(),
+                JsonValue::String("gradle-compile-only".to_string()),
+            );
+        }
         // Record the source-set hit BEFORE pushing the entry; the
         // tracker's finalize() runs later and stamps the merged array
         // onto every duplicate.
@@ -392,6 +474,42 @@ fn build_maven_purl(group: &str, name: &str, version: &str) -> Option<Purl> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1983 (#2092, A6): what the Kotlin DSL reader records as unread.
+    #[test]
+    fn spec1983_unread_declarations() {
+        let content = r#"
+val v = "1.0.0"
+dependencies {
+    implementation("org.waybill.fixture:waybill-fixture-literal:2.0.0")
+    implementation(libs.waybill.alias)
+    implementation(group = "g", name = "n", version = "1")
+    implementation(project(":core"))
+    implementation(platform("org.waybill.fixture:waybill-fixture-bom:1.0.0"))
+    implementation(files("libs/a.jar"))
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures("org.waybill.fixture:waybill-fixture-tf:1.0.0"))
+    implementation(kotlin("stdlib"))
+    implementation("org.waybill.fixture:waybill-fixture-x:" + v)
+    implementation(someLib)
+    testImplementation("not-a-coordinate")
+    api(
+        "org.waybill.fixture:waybill-fixture-split:1.0.0"
+    )
+}
+"#;
+        assert_eq!(
+            unread_declarations(content),
+            [
+                "testFixtures(\"org.waybill.fixture:waybill-fixture-tf:1.0.0\")",
+                "kotlin(\"stdlib\")",
+                "\"org.waybill.fixture:waybill-fixture-x:\" + v",
+                "someLib",
+                "not-a-coordinate",
+                "\"org.waybill.fixture:waybill-fixture-split:1.0.0\"",
+            ]
+        );
+    }
 
     #[test]
     fn extracts_string_literal_gav() {
@@ -487,6 +605,8 @@ mod tests {
     fn config_to_lifecycle_scope_maps_all_families() {
         assert!(config_to_lifecycle_scope("implementation").is_none());
         assert!(config_to_lifecycle_scope("api").is_none());
+        // Spec 1983 (FR-005): compiled against, not on the runtime classpath.
+        assert_eq!(config_to_lifecycle_scope("compileOnly"), Some(LifecycleScope::Optional));
         assert_eq!(
             config_to_lifecycle_scope("testImplementation"),
             Some(LifecycleScope::Test)

@@ -1834,11 +1834,45 @@ with `boot = [starterWeb: "g:a:$v"]` in the project's or root's `ext`)
 are read, their `$variables` resolved as spec 1978 resolves them. A
 `g:a` coordinate without a version (a platform or plugin manages it) is
 versionless, design tier.
-`project(…)`, `files(…)` and `platform(…)` name no external coordinate.
+`project(…)`, `files(…)` and `platform(…)` name no external coordinate,
+nor does `testFixtures(project(…))` (spec 1983).
 Anything else, such as a concatenation, gives no component and is
 counted: C341 `gradle-notation-unread`, C105 `declarations-unread`,
 a `warn` naming its file and line, and one line naming
 `--gradle-resolve` (spec 1981, #2072).
+
+**Projects (spec 1983, #2089):** each project and subproject the static
+read reads (a directory with a `build.gradle`) is a component:
+`pkg:maven/<group>/<name>@<version>` when its build files give a `group`
+and `version` (its own `build.gradle`, the root's `allprojects` or
+`subprojects` block, or `gradle.properties`), otherwise a versionless
+`pkg:generic/<name>`. The root's name is `rootProject.name`, a
+subproject's its directory's. It cites its directory (`.` for the root)
+and its `build.gradle`, is source tier, and carries no
+`waybill:component-role`: it is never the document's subject, which
+stays what it was (the directory's placeholder, the repository, or
+another build system's project). A project depends on:
+- each declaration in its `build.gradle`, with the declaration's scope;
+- each `project(':x')` it declares;
+- each subproject `settings.gradle` includes below it. `include 'a:b'`
+  includes `a` too, so `a:b` hangs off `a`; a project with no
+  `build.gradle` has no component, and its subprojects hang off the
+  nearest project above it that has one.
+
+Under another build system's subject, nothing connects the Gradle root
+project to it, and it carries the orphan reason `foreign-build-system`
+(C45). `gradle.lockfile` pins and Kotlin DSL subprojects get no project
+edge; the subject reaches them as before.
+
+**Scope:** `compileOnly` is optional, with C122 `gradle-compile-only`, as
+the lockfile reader classifies a compile-only entry. `testCompileOnly`
+is test.
+
+**Paths (#1843):** a declaration from any tier (static, cache,
+`--gradle-resolve`) cites the build file that declares it
+(`build.gradle`, `svc/build.gradle`), and its occurrence is that file,
+hashed. It cited the project directory, which for the root project was
+the scan root's absolute path.
 
 ---
 
@@ -2799,6 +2833,16 @@ declaration syntax:
 3. **Named-args GAV**: `implementation(group = "g", name = "n", version = "v")` →
    `pkg:maven/g/n@v`.
 
+**Not read, and recorded (spec 1983, #2092):** a configuration call
+whose argument none of the three shapes matches, such as a
+concatenation (`"g:a:" + v`), a call (`kotlin("stdlib")`), a reference,
+or a call spread over several lines, gives no component. With
+`--include-declared-deps` it is a C341 `gradle-notation-unread` record,
+counted in C105 `declarations-unread`, with a `warn` naming the file and
+one line naming `--gradle-resolve`, as the Groovy reader records one.
+`project(…)`, `files(…)`, `platform(…)` and `testFixtures(project(…))`
+name no external coordinate and are not recorded.
+
 What's NOT matched (documented "common surface syntax only" contract):
 deps declared via meta-programming (`deps.forEach { implementation(it) }`),
 deps declared via custom DSL extensions (`coreDeps()` shorthands),
@@ -2813,7 +2857,8 @@ which Waybill takes on.
 
 | Configuration | `waybill:lifecycle-scope` (CDX `scope`) |
 |---|---|
-| `implementation`, `api`, `runtimeOnly`, `compileOnly` | (omitted — runtime default) |
+| `implementation`, `api`, `runtimeOnly` | (omitted — runtime default) |
+| `compileOnly` | `optional` (`excluded`), with C122 `gradle-compile-only` (spec 1983) |
 | `testImplementation`, `androidTestImplementation`, `testRuntimeOnly`, `testCompileOnly` | `test` (`excluded`) |
 | `debugImplementation`, `releaseImplementation` | `development` (`excluded`) |
 | `kapt`, `annotationProcessor`, `ksp` | `build` (`excluded`) |

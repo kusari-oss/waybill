@@ -1,0 +1,2 @@
+[libraries]
+waybill-alias = { module = "org.waybill.fixture:waybill-fixture-alias", version = "3.0.0" }

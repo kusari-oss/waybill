@@ -32,6 +32,19 @@ pub(crate) mod variables;
 
 use std::path::{Path, PathBuf};
 
+/// Spec 1983 (#1843): the path a declaration of the project in `dir` cites:
+/// its `build.gradle`, else its `build.gradle.kts`, else the directory. A
+/// declaration cites the build file that declares it, as a Maven one cites
+/// its pom; a directory equal to the scan root stayed an absolute host path
+/// in documents, and a directory has no hash for its occurrence.
+pub(crate) fn declaring_build_file(dir: &Path) -> PathBuf {
+    ["build.gradle", "build.gradle.kts"]
+        .iter()
+        .map(|f| dir.join(f))
+        .find(|p| p.is_file())
+        .unwrap_or_else(|| dir.to_path_buf())
+}
+
 use super::PackageDbEntry;
 
 // Milestone 664 US2 T041: shared-walker migration types.
@@ -302,6 +315,9 @@ fn finalize(
         tier::GradleFallbackReason,
     )> = std::collections::BTreeSet::new();
 
+    // Spec 1983 (#2089): one component per project the static tier reads,
+    // with its directory, and its declarations by package URL.
+    let mut projects: Vec<(std::path::PathBuf, crate::scan_fs::package_db::PackageDbEntry)> = Vec::new();
     for project_dir in &project_dirs {
         // m235 ladder pass — runs for every project directory that
         // looks like a Gradle project. Also detects whether m106 later
@@ -338,6 +354,17 @@ fn finalize(
             // component audit trail in both homogeneous and mixed
             // scans without any emit-time conditional.
             let tier_str = graph.tier.as_annotation_str();
+            if graph.tier == tier::GradleResolutionTier::Static && project_dir.join("build.gradle").is_file() {
+                // By package URL, which resolves exactly (spec 1530): two
+                // projects can declare one artifact at different versions
+                // (opfab's `spring-boot-starter-test`, `@4.2.0` and
+                // versionless), and `group:artifact` named only one of them.
+                let depends: Vec<String> = graph.components.iter().map(|e| e.purl.as_str().to_string()).collect();
+                let coords = static_parser::project_coords(project_dir, rootfs);
+                if let Some(component) = static_parser::project_component(project_dir, &coords, depends) {
+                    projects.push((project_dir.clone(), component));
+                }
+            }
             for mut entry in graph.components {
                 entry.extra_annotations.insert(
                     "waybill:gradle-subproject-tier".to_string(),
@@ -379,6 +406,47 @@ fn finalize(
         if let Some(t) = effective_tier {
             per_project_pairs.push((project_dir.to_path_buf(), t));
         }
+    }
+
+    // Spec 1983 (#2089, FR-002, FR-003): a project depends on each subproject
+    // it includes (`a:b` hangs off `a`) and on each `project(':x')` it
+    // declares, by package URL, which resolves exactly whatever the two
+    // components' types (spec 1530). Only where both have a component.
+    let key = |d: &std::path::Path| d.canonicalize().unwrap_or_else(|_| d.to_path_buf());
+    let purl_by_dir: std::collections::HashMap<std::path::PathBuf, String> =
+        projects.iter().map(|(d, c)| (key(d), c.purl.as_str().to_string())).collect();
+    let mut extra: Vec<(std::path::PathBuf, String)> = Vec::new();
+    for (dir, _) in &projects {
+        // `include 'a:b'` also includes `a`, implicitly: each prefix of the
+        // path hangs off the nearest one before it that has a component (a
+        // project with no `build.gradle`, solr's `solr:modules`, has none),
+        // the first off this project.
+        for path in static_parser::included_project_paths(dir) {
+            let mut at = dir.clone();
+            let mut owner = key(dir);
+            for segment in path.split(':').filter(|s| !s.is_empty()) {
+                at = at.join(segment);
+                if let Some(child_purl) = purl_by_dir.get(&key(&at)) {
+                    extra.push((owner.clone(), child_purl.clone()));
+                    owner = key(&at);
+                }
+            }
+        }
+        let root = variables::root_project(dir, rootfs).unwrap_or_else(|| dir.clone());
+        for path in static_parser::project_references(dir) {
+            if let Some(target) = purl_by_dir.get(&key(&root.join(path.replace(':', "/")))) {
+                extra.push((key(dir), target.clone()));
+            }
+        }
+    }
+    for (dir, mut component) in projects {
+        let k = key(&dir);
+        for (from, to) in &extra {
+            if *from == k && !component.depends.contains(to) {
+                component.depends.push(to.clone());
+            }
+        }
+        out.push(component);
     }
 
     // Compute the aggregate summary for the doc-scope annotation.

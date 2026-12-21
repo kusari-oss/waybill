@@ -176,7 +176,7 @@ fn balanced_brackets(after: &str) -> &str {
 }
 
 /// The text up to the `}` closing a block whose `{` was just read.
-fn balanced_body(after_brace: &str) -> &str {
+pub(crate) fn balanced_body(after_brace: &str) -> &str {
     let mut depth = 1usize;
     for (i, ch) in after_brace.char_indices() {
         match ch {
@@ -329,7 +329,7 @@ fn referenced_name(r: &str) -> Option<String> {
 
 /// The root project: the nearest directory at or above `project` holding a
 /// settings file, without leaving `scan_root`.
-fn root_project(project: &Path, scan_root: &Path) -> Option<PathBuf> {
+pub(crate) fn root_project(project: &Path, scan_root: &Path) -> Option<PathBuf> {
     let root = scan_root.canonicalize().ok()?;
     let mut d = project.canonicalize().ok()?;
     loop {

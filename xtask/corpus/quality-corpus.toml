@@ -629,10 +629,25 @@ ecosystem = "gradle"
 #   wall=2376ms sbomqs=6.74 pkgs=1108 files=80 edges=1371 depth=8 flat=false
 #   waybill self-report: partial
 # Richest source target in the corpus (1108 packages: 778 maven + 319 npm).
+#
+# Re-measured 2026-12-20 on CI (run 50692028219, spec 1983 @ 45c203cb):
+#   pkgs=1163 files=79 edges=1523 depth=8 flat=false sbomqs=6.68
+#
+# `edges` moves 1389 -> 1523 (+134); only this bound moves (pkgs 1127 -> 1163
+# stays inside its range). Spec 1983 (#2089) makes each Gradle project the
+# static tier reads a component: 36 of them, with 131 edges between projects
+# (`settings.gradle` includes and `project(':x')` references) and 3 from the
+# subject to the projects nothing else reaches (the root and the two
+# `includeBuild` builds). No edge or component is gone. solr's `build.gradle`
+# files declare through the version catalog, which the static tier does not
+# read, so no project has an edge to a Maven component. The same 1523 was
+# measured locally, base 543f4470 against head
+# (specs/1983-gradle-projects-merge/measurements/real-trees.md). New range:
+# 1523 +/- 10%, as the old one was 1371 +/- 10%.
 [targets.expect]
 pkgs      = { min = 997, max = 1219 }
 files     = { min = 72, max = 88 }
-edges     = { min = 1233, max = 1509 }
+edges     = { min = 1371, max = 1675 }
 max_depth = { min = 7, max = 12 }
 sbomqs    = { min = 6.24, max = 7.24 }
 wall_ms   = { min = 5, max = 30000 }

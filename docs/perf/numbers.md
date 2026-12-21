@@ -83,10 +83,10 @@ macOS runners (m094 noise-class = `Noisy`).
 
 | mode | median wall-clock (ms) | peak RSS (KB) | output bytes | components | exit | fixture-sha | waybill-sha |
 |---|---:|---:|---:|---:|---|---|---|
-| `default` | 150 | 33992 | 142285 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `743cc95664ba02de2920618cecf7fc4d323c6ebe` |
-| `no-deep-hash` | 150 | 33988 | 142285 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `743cc95664ba02de2920618cecf7fc4d323c6ebe` |
-| `no-deep-hash-plus-triple-format` | 150 | 34056 | 662241 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `743cc95664ba02de2920618cecf7fc4d323c6ebe` |
-| `triple-format` | 150 | 34184 | 662241 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `743cc95664ba02de2920618cecf7fc4d323c6ebe` |
+| `default` | 100 | 34624 | 134649 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `45c203cbbfc4523e8dbae6ef42785269548c5cdb` |
+| `no-deep-hash` | 100 | 2472 | 134649 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `45c203cbbfc4523e8dbae6ef42785269548c5cdb` |
+| `no-deep-hash-plus-triple-format` | 100 | 2440 | 614769 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `45c203cbbfc4523e8dbae6ef42785269548c5cdb` |
+| `triple-format` | 100 | 36448 | 614769 | 46 | success | `891f63429480554cd2fedd48de8e5c0bdd6ba943` | `45c203cbbfc4523e8dbae6ef42785269548c5cdb` |
 
 ## `linux-binaries-50`
 

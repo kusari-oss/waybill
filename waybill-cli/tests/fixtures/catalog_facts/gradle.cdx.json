@@ -2,6 +2,46 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
+      "bom-ref": "pkg:generic/jvmapp",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "jvmapp/build.gradle"
+          }
+        ]
+      },
+      "name": "jvmapp",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"jvmapp/build.gradle\",\"jvmapp\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"jvmapp\"]"
+        }
+      ],
+      "purl": "pkg:generic/jvmapp",
+      "type": "library"
+    },
+    {
       "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3",
       "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-lib:1.2.3:*:*:*:*:*:*:*",
       "evidence": {
@@ -19,8 +59,8 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "jvmapp"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "jvmapp/build.gradle"
           },
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
@@ -36,7 +76,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"jvmapp\",\"jvmapp/gradle.lockfile\"]"
+          "value": "[\"jvmapp/build.gradle\",\"jvmapp/gradle.lockfile\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -51,12 +91,8 @@
           "value": "static"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in build.gradle; US2 cache reader had no matching seed"
-        },
-        {
           "name": "waybill:workspace-member",
-          "value": "[\".\",\"jvmapp\"]"
+          "value": "[\"jvmapp\"]"
         }
       ],
       "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3",
@@ -68,6 +104,15 @@
     }
   ],
   "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/jvmapp"
+      ],
+      "dependencies": [
+        "pkg:generic/jvmapp"
+      ]
+    },
     {
       "aggregate": "complete",
       "assemblies": [
@@ -92,12 +137,18 @@
   ],
   "dependencies": [
     {
+      "dependsOn": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
+      ],
+      "ref": "pkg:generic/jvmapp"
+    },
+    {
       "dependsOn": [],
       "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
     },
     {
       "dependsOn": [
-        "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
+        "pkg:generic/jvmapp"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -138,7 +189,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":1}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":1}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -166,7 +217,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\".\",\"jvmapp\"]"
+        "value": "[\"jvmapp\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

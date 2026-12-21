@@ -1,0 +1,5 @@
+plugins { id 'java' }
+version = '2.0.0'
+dependencies {
+    implementation 'org.waybill.fixture:waybill-fixture-impl:1.0.0'
+}

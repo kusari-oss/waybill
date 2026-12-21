@@ -62,6 +62,50 @@
       "type": "library"
     },
     {
+      "bom-ref": "pkg:generic/jvmapp",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "jvmapp/build.gradle"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-inner.tar!/inner/jvmapp/build.gradle"
+          }
+        ]
+      },
+      "name": "jvmapp",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"jvmapp/build.gradle\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp/build.gradle\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
+        }
+      ],
+      "purl": "pkg:generic/jvmapp",
+      "type": "library"
+    },
+    {
       "bom-ref": "pkg:generic/python-default?pants-namespace=python",
       "evidence": {
         "identity": [
@@ -551,16 +595,16 @@
         ],
         "occurrences": [
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "jvmapp"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "jvmapp/build.gradle"
           },
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
             "location": "jvmapp/gradle.lockfile"
           },
           {
-            "additionalContext": "{\"sha256\":\"\"}",
-            "location": "waybill-fixture-inner.tar!/inner/jvmapp"
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-inner.tar!/inner/jvmapp/build.gradle"
           },
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
@@ -576,7 +620,7 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"jvmapp\",\"jvmapp/gradle.lockfile\",\"waybill-fixture-inner.tar!/inner/jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp/gradle.lockfile\"]"
+          "value": "[\"jvmapp/build.gradle\",\"jvmapp/gradle.lockfile\",\"waybill-fixture-inner.tar!/inner/jvmapp/build.gradle\",\"waybill-fixture-inner.tar!/inner/jvmapp/gradle.lockfile\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -591,12 +635,12 @@
           "value": "static"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in build.gradle; US2 cache reader had no matching seed"
+          "name": "waybill:orphan-reason",
+          "value": "foreign-build-system"
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\".\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
+          "value": "[\"jvmapp\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
         }
       ],
       "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3",
@@ -675,6 +719,7 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:generic/jvm-default?pants-namespace=jvm",
+        "pkg:generic/jvmapp",
         "pkg:generic/python-default?pants-namespace=python",
         "pkg:generic/waybill-fixture-inner.tar?file-sha256=0a963ef82e8dd0a8f323e756848ecabb9e001518a45a0ef8416c34edb936ec17"
       ]
@@ -709,6 +754,7 @@
       "aggregate": "unknown",
       "dependencies": [
         "pkg:generic/jvm-default?pants-namespace=jvm",
+        "pkg:generic/jvmapp",
         "pkg:generic/python-default?pants-namespace=python",
         "pkg:generic/waybill-fixture-inner.tar?file-sha256=0a963ef82e8dd0a8f323e756848ecabb9e001518a45a0ef8416c34edb936ec17",
         "pkg:hackage/base",
@@ -737,6 +783,12 @@
     {
       "dependsOn": [],
       "ref": "pkg:generic/jvm-default?pants-namespace=jvm"
+    },
+    {
+      "dependsOn": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-lib@1.2.3"
+      ],
+      "ref": "pkg:generic/jvmapp"
     },
     {
       "dependsOn": [
@@ -842,7 +894,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":5,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":3}"
+        "value": "{\"addressable_without_cpe\":5,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":4,\"with_candidates\":3}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -874,11 +926,11 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
+        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\".\",\"3rdparty/jvm\",\"3rdparty/python\",\"hp\",\"hs\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner\",\"waybill-fixture-inner.tar!/inner/hs\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
+        "value": "[\"3rdparty/jvm\",\"3rdparty/python\",\"hp\",\"hs\",\"jvmapp\",\"waybill-fixture-inner.tar!/inner/hs\",\"waybill-fixture-inner.tar!/inner/jvmapp\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

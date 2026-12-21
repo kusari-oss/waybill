@@ -106,6 +106,46 @@
       "version": ""
     },
     {
+      "bom-ref": "pkg:generic/jvmapp",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/jvmapp/build.gradle"
+          }
+        ]
+      },
+      "name": "jvmapp",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/jvmapp\",\"waybill-fixture-member.tar!/jvmapp/build.gradle\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!/jvmapp\"]"
+        }
+      ],
+      "purl": "pkg:generic/jvmapp",
+      "type": "library"
+    },
+    {
       "bom-ref": "pkg:generic/waybill-fixture-cm",
       "evidence": {
         "identity": [
@@ -530,8 +570,9 @@
       ]
     },
     {
-      "aggregate": "incomplete",
+      "aggregate": "complete",
       "assemblies": [
+        "pkg:generic/jvmapp",
         "pkg:generic/waybill-fixture-cm",
         "pkg:generic/waybill-fixture-member.tar?file-sha256=4f35bcdf5887667fff3649ecd22171ff2ac661f0b393ba8689a4e0f97c51c61a"
       ]
@@ -555,6 +596,7 @@
       "aggregate": "unknown",
       "dependencies": [
         "pkg:generic/file-tier?content-sha256=09d0564f7cd5dfc577809b2e50b01287f1c4af1c001ce995d0f00236dab900dd",
+        "pkg:generic/jvmapp",
         "pkg:generic/waybill-fixture-cm",
         "pkg:generic/waybill-fixture-member.tar?file-sha256=4f35bcdf5887667fff3649ecd22171ff2ac661f0b393ba8689a4e0f97c51c61a",
         "pkg:hackage/base",
@@ -585,6 +627,10 @@
     {
       "dependsOn": [],
       "ref": "pkg:generic/file-tier?content-sha256=09d0564f7cd5dfc577809b2e50b01287f1c4af1c001ce995d0f00236dab900dd"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/jvmapp"
     },
     {
       "dependsOn": [],
@@ -668,7 +714,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":3,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":3}"
+        "value": "{\"addressable_without_cpe\":3,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":3}"
       },
       {
         "name": "waybill:git-submodule-coverage",
@@ -708,7 +754,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
+        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
       },
       {
         "name": "waybill:workspaces-detected",
