@@ -242,7 +242,10 @@
       "assemblies": [
         "pkg:pypi/waybill-fixture-devdep@2.0.0",
         "pkg:pypi/waybill-fixture-pydep@1.0.0"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
         "pkg:pypi/waybill-fixture-devdep@2.0.0",
         "pkg:pypi/waybill-fixture-pydep@1.0.0"
@@ -352,7 +355,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: pypi"
       },
       {
         "name": "waybill:workspaces-detected",

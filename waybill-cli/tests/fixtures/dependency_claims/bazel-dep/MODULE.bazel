@@ -1,0 +1,2 @@
+module(name = "waybill_fixture_app", version = "1.0.0")
+bazel_dep(name = "waybill_fixture_dep", version = "1.0.0")

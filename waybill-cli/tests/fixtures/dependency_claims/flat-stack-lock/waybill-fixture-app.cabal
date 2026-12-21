@@ -1,0 +1,5 @@
+cabal-version: 2.4
+name: waybill-fixture-app
+version: 1.0.0
+library
+  build-depends: waybill-fixture-dep ==1.0.0

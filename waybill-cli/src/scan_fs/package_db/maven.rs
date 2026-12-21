@@ -601,13 +601,6 @@ impl MavenRepoCache {
     /// prefers the tree's POM). Used by [`read_artifact_hash`]. POM reads
     /// use [`read_pom`] directly so they can track provenance via
     /// [`PomSource`].
-    fn all_roots(&self) -> impl Iterator<Item = &Path> {
-        self.rootfs_roots
-            .iter()
-            .chain(self.host_roots.iter())
-            .map(|p| p.as_path())
-    }
-
     /// Read `<root>/<group-as-path>/<artifact>/<version>/<artifact>-<version>.pom`
     /// from the first cache root that has it. Walks `rootfs_roots`
     /// first so scanned-image bytes win when the same coord is
@@ -658,34 +651,45 @@ impl MavenRepoCache {
     /// the filename and keep only the hex token.
     ///
     /// Probes algorithms in strongest-first order
-    /// (sha512 → sha256 → sha1) and returns the FIRST hit. Returns
-    /// an empty Vec when no sidecar exists for any algorithm.
-    pub(crate) fn read_artifact_hash(
-        &self,
-        group: &str,
-        artifact: &str,
-        version: &str,
-    ) -> Vec<waybill_common::types::hash::ContentHash> {
-        if self.total_roots() == 0 {
-            return Vec::new();
-        }
+    /// (sha512 → sha256 → sha1) and takes the FIRST hit; no hashes when no
+    /// root holds a sidecar or the JAR.
+    ///
+    /// Spec 1986 (#2117, research R7): the hashes, and the repository and
+    /// repository-relative JAR path that supplied them. The sidecar and the
+    /// JAR's own SHA-256 come from one root: the first that holds the JAR,
+    /// else the first that holds a sidecar. Before, a sidecar in one root
+    /// could be paired with another root's JAR.
+    pub(crate) fn read_artifact_hashes(&self, group: &str, artifact: &str, version: &str) -> ArtifactHashes {
         let group_path = group.replace('.', "/");
         let base = format!("{group_path}/{artifact}/{version}/{artifact}-{version}.jar");
-        let mut out: Vec<waybill_common::types::hash::ContentHash> = Vec::new();
-        for root in self.all_roots() {
+        let roots = || {
+            self.rootfs_roots
+                .iter()
+                .map(|r| (r.as_path(), RootKind::Tree))
+                .chain(self.host_roots.iter().map(|r| (r.as_path(), RootKind::Host)))
+        };
+        let mut out = ArtifactHashes { hashes: Vec::new(), root: None, path: base.clone() };
+        if self.total_roots() == 0 {
+            return out;
+        }
+        for (root, kind) in roots() {
             let jar_path = root.join(&base);
-            if let Some(hash) = read_sidecar(&jar_path) {
-                out.push(hash);
-            }
-            // Always compute a SHA-256 of the JAR itself when it
-            // exists in this cache root. Maven Central sidecars are
-            // usually SHA-1 only; the computed digest is what lifts
-            // sbomqs `comp_with_strong_checksums` out of 0/10.
+            // Always compute a SHA-256 of the JAR itself when it exists in
+            // this cache root. Maven Central sidecars are usually SHA-1
+            // only; the computed digest is what lifts sbomqs
+            // `comp_with_strong_checksums` out of 0/10.
             if jar_path.is_file() {
-                if let Some(hash) = compute_archive_sha256(&jar_path) {
-                    out.push(hash);
-                }
-                break;
+                out.hashes.extend(read_sidecar(&jar_path));
+                out.hashes.extend(compute_archive_sha256(&jar_path));
+                out.root = Some(kind);
+                return out;
+            }
+        }
+        for (root, kind) in roots() {
+            if let Some(hash) = read_sidecar(&root.join(&base)) {
+                out.hashes.push(hash);
+                out.root = Some(kind);
+                return out;
             }
         }
         out
@@ -1456,6 +1460,71 @@ pub(crate) enum ManagementSource {
     DepsDev { parent: String },
 }
 
+/// Spec 1986 (#2117): which kind of repository supplied an artifact's hashes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootKind {
+    /// A repository inside the scanned tree.
+    Tree,
+    /// The host's local repository (`--maven-host-repository`).
+    Host,
+}
+
+/// Spec 1986 (#2117, research R7): an artifact's hashes and where they came
+/// from.
+#[derive(Clone, Debug)]
+pub(crate) struct ArtifactHashes {
+    pub hashes: Vec<waybill_common::types::hash::ContentHash>,
+    /// `None` when no root holds the JAR or a sidecar.
+    pub root: Option<RootKind>,
+    /// The JAR's path relative to the repository root, `g/a/v/a-v.jar`.
+    pub path: String,
+}
+
+impl ArtifactHashes {
+    /// The C345 element for hashes the host's repository supplied.
+    fn host_record(&self) -> Option<ManagementRecord> {
+        (self.root == Some(RootKind::Host) && !self.hashes.is_empty())
+            .then(|| ("host-repository".to_string(), self.path.clone(), "hashes"))
+    }
+}
+
+/// Spec 1986 (research R7): one C345 element's `(source, from)` and one
+/// value it decided (`version`, `scope` or `hashes`).
+type ManagementRecord = (String, String, &'static str);
+
+/// Spec 1986 (research R7): add elements to a component's C345 array, one
+/// per distinct `(source, from)`, sorted by them, each `decided` in the
+/// order `version`, `scope`, `hashes`.
+fn add_management_records(
+    annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
+    records: impl IntoIterator<Item = ManagementRecord>,
+) {
+    const KEY: &str = "waybill:management-source";
+    let rank = |d: &str| ["version", "scope", "hashes"].iter().position(|x| *x == d).unwrap_or(usize::MAX);
+    let mut by: std::collections::BTreeMap<(String, String), Vec<String>> = std::collections::BTreeMap::new();
+    for e in annotations.get(KEY).and_then(|v| v.as_array()).into_iter().flatten() {
+        if let (Some(source), Some(from)) = (e["source"].as_str(), e["from"].as_str()) {
+            let decided = e["decided"].as_array().into_iter().flatten().filter_map(|d| d.as_str().map(str::to_string));
+            by.entry((source.to_string(), from.to_string())).or_default().extend(decided);
+        }
+    }
+    for (source, from, decided) in records {
+        by.entry((source, from)).or_default().push(decided.to_string());
+    }
+    if by.is_empty() {
+        return;
+    }
+    let elements: Vec<serde_json::Value> = by
+        .into_iter()
+        .map(|((source, from), mut decided)| {
+            decided.sort_by_key(|d| rank(d));
+            decided.dedup();
+            serde_json::json!({"source": source, "from": from, "decided": decided})
+        })
+        .collect();
+    annotations.insert(KEY.to_string(), serde_json::Value::Array(elements));
+}
+
 /// Spec 1985 (FR-013): what became of a parent absent from the tree.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum LookupOutcome {
@@ -1467,27 +1536,23 @@ pub(crate) enum LookupOutcome {
     Failed,
 }
 
-/// Spec 1985 (R6, C345): the record of a managed version or scope that came
-/// from outside the tree, or `None` when neither did.
-fn management_record(version: Option<&ManagementSource>, scope: Option<&ManagementSource>) -> Option<serde_json::Value> {
-    fn outside(s: Option<&ManagementSource>) -> Option<&ManagementSource> {
-        s.filter(|s| **s != ManagementSource::Tree)
-    }
-    let (v, s) = (outside(version), outside(scope));
-    let source = v.or(s)?;
-    let (name, from) = match source {
-        ManagementSource::Tree => return None,
-        ManagementSource::HostRepository { pom } => ("host-repository", pom.clone()),
-        ManagementSource::DepsDev { parent } => ("deps.dev", parent.clone()),
+/// Spec 1985 (R6, C345): the records of a managed version or scope that
+/// came from outside the tree. Spec 1986 (research R7): one per source, so a
+/// scope decided by another source than the version is kept, not dropped.
+fn management_record(version: Option<&ManagementSource>, scope: Option<&ManagementSource>) -> Vec<ManagementRecord> {
+    let named = |s: &ManagementSource| match s {
+        ManagementSource::Tree => None,
+        ManagementSource::HostRepository { pom } => Some(("host-repository".to_string(), pom.clone())),
+        ManagementSource::DepsDev { parent } => Some(("deps.dev".to_string(), parent.clone())),
     };
-    let mut decided: Vec<&str> = Vec::new();
-    if v == Some(source) {
-        decided.push("version");
+    let mut out = Vec::new();
+    if let Some((source, from)) = version.and_then(named) {
+        out.push((source, from, "version"));
     }
-    if s == Some(source) {
-        decided.push("scope");
+    if let Some((source, from)) = scope.and_then(named) {
+        out.push((source, from, "scope"));
     }
-    Some(serde_json::json!({"source": name, "from": from, "decided": decided}))
+    out
 }
 
 /// Spec 1985 (FR-013): why a parent's managed versions are unknown.
@@ -1502,6 +1567,24 @@ fn missing_parent_reason(parent: &(String, String, String), host_read: bool, loo
     format!(
         "no <version> in pom.xml; managed versions beyond {g}:{a}:{v} are unknown \
          (the parent POM is not in the scan root{host}; {deps_dev})"
+    )
+}
+
+/// Spec 1986 (#2116, research R6): why the versions absent imported BOMs
+/// would manage are unknown, as `missing_parent_reason` says it for a parent.
+/// Several are named in declaration order, with the first one's outcome.
+fn missing_bom_reason(boms: &[((String, String, String), LookupOutcome)], host_read: bool) -> String {
+    let named: Vec<String> = boms.iter().map(|((g, a, v), _)| format!("{g}:{a}:{v}")).collect();
+    let (what, is) = if named.len() == 1 { ("the imported BOM", "the BOM is") } else { ("the imported BOMs", "the BOMs are") };
+    let host = if host_read { ", nor in the host's local repository" } else { "" };
+    let deps_dev = match boms.first().map(|(_, o)| *o).unwrap_or_default() {
+        LookupOutcome::NotAsked => "deps.dev was not asked",
+        LookupOutcome::Unknown => "deps.dev does not know it",
+        LookupOutcome::Failed => "the deps.dev lookup failed",
+    };
+    format!(
+        "no <version> in pom.xml; managed versions from {what} {} are unknown ({is} not in the scan root{host}; {deps_dev})",
+        named.join(", ")
     )
 }
 
@@ -1575,6 +1658,11 @@ pub(crate) struct EffectivePom {
     pub scope_sources: HashMap<(String, String), ManagementSource>,
     /// Spec 1985 (FR-013): what became of `missing_parent`.
     pub missing_parent_lookup: LookupOutcome,
+    /// Spec 1986 (#2116, research R6): imported BOMs neither the tree nor
+    /// deps.dev supplied, with what became of each, in declaration order,
+    /// the parent chain's and imported BOMs' own included. Versions they
+    /// would manage are unknown.
+    pub missing_boms: Vec<((String, String, String), LookupOutcome)>,
 }
 
 /// In-memory store of raw POM bytes keyed by `"group:artifact:version"`.
@@ -1721,6 +1809,7 @@ pub(crate) fn build_effective_pom(
     // Merge the parent chain (child wins on collision).
     let mut missing_parent = None;
     let mut missing_parent_lookup = LookupOutcome::NotAsked;
+    let mut missing_boms: Vec<((String, String, String), LookupOutcome)> = Vec::new();
     if let Some((pg, pa, pv)) = doc.parent_coord.clone() {
         let parent_key = coord_key(&pg, &pa, &pv);
         if seen.insert(parent_key.clone()) {
@@ -1754,6 +1843,7 @@ pub(crate) fn build_effective_pom(
                 }
                 missing_parent = parent_eff.missing_parent;
                 missing_parent_lookup = parent_eff.missing_parent_lookup;
+                missing_boms.extend(parent_eff.missing_boms);
             } else {
                 use crate::scan_fs::package_db::maven_requirements::Lookup;
                 // Spec 1985 (FR-008, FR-013): online, deps.dev; otherwise, or
@@ -1846,26 +1936,38 @@ pub(crate) fn build_effective_pom(
                     scope_sources.insert(k.clone(), relabel(bom_eff.scope_sources.get(&k), via.as_ref()));
                 }
             }
-        } else if let crate::scan_fs::package_db::maven_requirements::Lookup::Answer(answer) =
-            cache.lookup_online(&bom_g, &entry.artifact_id, &bom_v)
-        {
-            // Spec 1985 (FR-008): an imported BOM is resolved as a parent is.
-            merge_online_answer(
-                answer,
-                format!("{bom_g}:{}:{bom_v}", entry.artifact_id),
-                &mut properties,
-                &mut dependency_management,
-                &mut managed_scopes,
-                &mut version_sources,
-                &mut scope_sources,
-            );
+            missing_boms.extend(bom_eff.missing_boms);
         } else {
-            tracing::debug!(
-                group = %bom_g,
-                artifact = %entry.artifact_id,
-                version = %bom_v,
-                "BOM import POM not in cache",
-            );
+            use crate::scan_fs::package_db::maven_requirements::Lookup;
+            // Spec 1985 (FR-008): an imported BOM is resolved as a parent is.
+            // Spec 1986 (#2116): when it cannot be, it is recorded as a
+            // parent is, so C151 can say which BOM and why.
+            let outcome = match cache.lookup_online(&bom_g, &entry.artifact_id, &bom_v) {
+                Lookup::Answer(answer) => {
+                    merge_online_answer(
+                        answer,
+                        format!("{bom_g}:{}:{bom_v}", entry.artifact_id),
+                        &mut properties,
+                        &mut dependency_management,
+                        &mut managed_scopes,
+                        &mut version_sources,
+                        &mut scope_sources,
+                    );
+                    None
+                }
+                Lookup::NotAsked => Some(LookupOutcome::NotAsked),
+                Lookup::Unknown => Some(LookupOutcome::Unknown),
+                Lookup::Failed => Some(LookupOutcome::Failed),
+            };
+            if let Some(outcome) = outcome {
+                tracing::debug!(
+                    group = %bom_g,
+                    artifact = %entry.artifact_id,
+                    version = %bom_v,
+                    "BOM import POM not in cache",
+                );
+                missing_boms.push(((bom_g.clone(), entry.artifact_id.clone(), bom_v.clone()), outcome));
+            }
         }
         seen.remove(&bom_key);
     }
@@ -1895,6 +1997,7 @@ pub(crate) fn build_effective_pom(
         version_sources,
         scope_sources,
         missing_parent_lookup,
+        missing_boms,
     };
     if let Some(ref coord) = result.doc.self_coord {
         let key = coord_key(&coord.0, &coord.1, &coord.2);
@@ -2558,7 +2661,13 @@ pub(crate) fn emit_shade_relocation_entries(
             hashes: Vec::new(),
             sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
             shade_relocation: Some(true),
-            extra_annotations: Default::default(),
+            // Spec 1986 (research R2): a shade-relocation ancestor is named
+            // by its relocated packages; nothing records its dependencies.
+            extra_annotations: {
+                let mut a = std::collections::BTreeMap::new();
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut a);
+                a
+            },
             binary_role: None,
         });
     }
@@ -3141,9 +3250,8 @@ fn pom_dep_to_entry(
     // Probe the M2 cache for a sidecar SHA hash for this coord. Empty
     // when no cache root has the artifact (common for design-tier
     // entries with placeholder versions).
-    let hashes = cache
-        .map(|c| c.read_artifact_hash(&group_id, &artifact_id, &resolved_version))
-        .unwrap_or_default();
+    let artifact_hashes = cache.map(|c| c.read_artifact_hashes(&group_id, &artifact_id, &resolved_version));
+    let hashes = artifact_hashes.as_ref().map(|h| h.hashes.clone()).unwrap_or_default();
 
     // Milestone 184 US1 — apply the scope-vs-optional decision matrix
     // (data-model.md §3 US1). Test / Build classifications win over
@@ -3194,14 +3302,20 @@ fn pom_dep_to_entry(
         let missing = effective
             .and_then(|e| e.missing_parent.as_ref())
             .filter(|_| dep.version.as_deref().is_none_or(str::is_empty));
-        let reason = match missing {
+        // Spec 1986 (#2116): an absent imported BOM, when no parent stopped
+        // the chain first.
+        let missing_boms = effective
+            .map(|e| e.missing_boms.as_slice())
+            .filter(|b| !b.is_empty() && dep.version.as_deref().is_none_or(str::is_empty));
+        let reason = match (missing, missing_boms) {
             _ if is_range => "version range in pom.xml; no version resolved".to_string(),
-            Some(parent) => missing_parent_reason(
+            (Some(parent), _) => missing_parent_reason(
                 parent,
                 cache.is_some_and(|c| c.host_requested),
                 effective.map(|e| e.missing_parent_lookup).unwrap_or_default(),
             ),
-            None => "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback".to_string(),
+            (None, Some(boms)) => missing_bom_reason(boms, cache.is_some_and(|c| c.host_requested)),
+            (None, None) => "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback".to_string(),
         };
         extra_annotations.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(reason));
     }
@@ -3212,10 +3326,10 @@ fn pom_dep_to_entry(
         let version_source = version_from_management.then(|| eff.version_sources.get(&key)).flatten();
         let scope_source =
             (!own_scope && eff.managed_scopes.contains_key(&key)).then(|| eff.scope_sources.get(&key)).flatten();
-        if let Some(record) = management_record(version_source, scope_source) {
-            extra_annotations.insert("waybill:management-source".to_string(), record);
-        }
+        add_management_records(&mut extra_annotations, management_record(version_source, scope_source));
     }
+    // Spec 1986 (#2117): hashes the host's repository supplied are the host's.
+    add_management_records(&mut extra_annotations, artifact_hashes.as_ref().and_then(ArtifactHashes::host_record));
 
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -3345,8 +3459,8 @@ fn bfs_transitive_poms(
         lifecycle_scope_from_maven(Some(scope.as_str()))
     };
     // Spec 1985 (R6, C345): where those managed values came from.
-    let managed_record = |g: &str, a: &str| -> Option<serde_json::Value> {
-        let pm = project_management?;
+    let managed_record = |g: &str, a: &str| -> Vec<ManagementRecord> {
+        let Some(pm) = project_management else { return Vec::new() };
         let key = (g.to_string(), a.to_string());
         let version = pm.dependency_management.contains_key(&key).then(|| pm.version_sources.get(&key)).flatten();
         let scope = pm.managed_scopes.contains_key(&key).then(|| pm.scope_sources.get(&key)).flatten();
@@ -3383,9 +3497,9 @@ fn bfs_transitive_poms(
                     if let Some(scope) = managed_scope(&group, &artifact) {
                         entry.lifecycle_scope = Some(scope);
                     }
-                    if let Some(record) = managed_record(&group, &artifact) {
-                        entry.extra_annotations.insert("waybill:management-source".to_string(), record);
-                    }
+                    add_management_records(&mut entry.extra_annotations, managed_record(&group, &artifact));
+                    // Spec 1986 (research R2): no POM, so no dependency list.
+                    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
                     out.push(entry);
                 }
             }
@@ -3487,9 +3601,7 @@ fn bfs_transitive_poms(
                 if let Some(scope) = managed_scope(&group, &artifact) {
                     entry.lifecycle_scope = Some(scope);
                 }
-                if let Some(record) = managed_record(&group, &artifact) {
-                    entry.extra_annotations.insert("waybill:management-source".to_string(), record);
-                }
+                add_management_records(&mut entry.extra_annotations, managed_record(&group, &artifact));
                 out.push(entry);
             }
         } else {
@@ -3549,9 +3661,11 @@ fn build_transitive_entry(
     cache: Option<&MavenRepoCache>,
 ) -> Option<PackageDbEntry> {
     let purl = build_maven_purl(group, artifact, version)?;
-    let hashes = cache
-        .map(|c| c.read_artifact_hash(group, artifact, version))
-        .unwrap_or_default();
+    let artifact_hashes = cache.map(|c| c.read_artifact_hashes(group, artifact, version));
+    let hashes = artifact_hashes.as_ref().map(|h| h.hashes.clone()).unwrap_or_default();
+    // Spec 1986 (#2117): hashes the host's repository supplied are the host's.
+    let mut extra_annotations = std::collections::BTreeMap::new();
+    add_management_records(&mut extra_annotations, artifact_hashes.as_ref().and_then(ArtifactHashes::host_record));
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -3582,7 +3696,7 @@ fn build_transitive_entry(
         hashes,
         sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
-        extra_annotations: Default::default(),
+        extra_annotations,
         binary_role: None,
     })
 }
@@ -4220,14 +4334,24 @@ pub(crate) fn finalize_with_unread(
         // `depends` onto it (the BFS walked this coord too) so direct
         // and transitive nodes share a consistent edge shape. Keep
         // the `source_type = "workspace"` marker.
-        let bfs_index: HashMap<String, Vec<String>> = bfs_entries
+        let bfs_index: HashMap<String, (Vec<String>, bool)> = bfs_entries
             .iter()
-            .map(|e| (e.purl.as_str().to_string(), e.depends.clone()))
+            .map(|e| (e.purl.as_str().to_string(), (e.depends.clone(), crate::scan_fs::package_db::DependenciesUnread::of(&e.extra_annotations).is_some())))
             .collect();
         for (_dep, mut entry) in direct_entries {
             let key = entry.purl.as_str().to_string();
-            if let Some(computed_deps) = bfs_index.get(&key) {
+            let walked = bfs_index.get(&key);
+            if let Some((computed_deps, _)) = walked {
                 entry.depends = computed_deps.clone();
+            }
+            // Spec 1986 (research R2): a declared dependency's own list was
+            // read only when the walk read its POM in the tree and emitted it.
+            // Not when its POM is absent, or came from the host's repository,
+            // or has no JAR in the tree (the walk does not emit those).
+            if entry.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)
+                && !matches!(walked, Some((_, false)))
+            {
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
             }
             if seen_purls.insert(key.clone()) {
                 out.push(entry);
@@ -4349,6 +4473,12 @@ pub(crate) fn finalize_with_unread(
             // coord index — use whatever version is actually here.
             // Drop test-scope unless include_dev; drop deps with no
             // matching JAR on disk (nothing to edge to).
+            let followed = meta
+                .declared_deps
+                .iter()
+                .filter(|d| is_transitive(d, None))
+                .filter(|d| d.profile.is_none())
+                .count();
             let depends: Vec<String> = meta
                 .declared_deps
                 .iter()
@@ -4430,7 +4560,12 @@ pub(crate) fn finalize_with_unread(
             } else {
                 primary_purl.clone()
             };
-            let Some(entry) = jar_pom_to_entry(
+            // Spec 1986 (research R2): read when the JAR embeds its POM and
+            // every dependency it follows has an edge (one with no JAR on
+            // disk has none). `pom.properties` alone, or a distribution
+            // sidecar, names the artifact and records no dependencies.
+            let list_read = meta.pom_xml_bytes.is_some() && depends.len() == followed;
+            let Some(mut entry) = jar_pom_to_entry(
                 &meta.coord,
                 depends,
                 &source_path,
@@ -4442,6 +4577,9 @@ pub(crate) fn finalize_with_unread(
             ) else {
                 continue;
             };
+            if !list_read {
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+            }
             // Dedup-key includes parent_purl so the same (name, version)
             // coord vendored in two different fat-jars surfaces twice
             // (once nested under each parent) rather than collapsing
@@ -4649,6 +4787,8 @@ pub(crate) fn finalize_with_unread(
                     .entry(k.clone())
                     .or_insert_with(|| v.clone());
             }
+            // Spec 1986 (research R1): the module's own `pom.xml` was read.
+            existing.extra_annotations.remove(crate::scan_fs::package_db::DEPENDENCIES_UNREAD_KEY);
             existing.parent_purl = None;
             let existing_deps: HashSet<String> =
                 existing.depends.iter().cloned().collect();
@@ -6099,6 +6239,27 @@ mod tests {
     /// Spec 1985 (R3): a walked entry names its children by package URL, at
     /// the version its POM declares, so an edge cannot land on another
     /// version that shares the artifactId.
+    /// Spec 1986 (#2116, research R6): an absent imported BOM's C151 names
+    /// it and why it stayed unresolved, as an absent parent's does.
+    #[test]
+    fn spec1986_the_absent_bom_reason_names_the_bom() {
+        let bom = |a: &str, o: LookupOutcome| (("org.waybill.fixture".to_string(), a.to_string(), "2.0.0".to_string()), o);
+        assert_eq!(
+            missing_bom_reason(&[bom("waybill-fixture-bom", LookupOutcome::NotAsked)], false),
+            "no <version> in pom.xml; managed versions from the imported BOM org.waybill.fixture:waybill-fixture-bom:2.0.0 \
+             are unknown (the BOM is not in the scan root; deps.dev was not asked)"
+        );
+        assert_eq!(
+            missing_bom_reason(
+                &[bom("waybill-fixture-bom", LookupOutcome::Unknown), bom("waybill-fixture-other", LookupOutcome::Failed)],
+                true
+            ),
+            "no <version> in pom.xml; managed versions from the imported BOMs org.waybill.fixture:waybill-fixture-bom:2.0.0, \
+             org.waybill.fixture:waybill-fixture-other:2.0.0 are unknown (the BOMs are not in the scan root, nor in the \
+             host's local repository; deps.dev does not know it)"
+        );
+    }
+
     #[test]
     fn spec1985_walk_edges_are_package_urls() {
         let dir = tempfile::tempdir().unwrap();
@@ -8018,15 +8179,67 @@ mod tests {
         write_sidecar(&jar, "sha256", &hex);
 
         let cache = MavenRepoCache::for_tests(vec![dir.path().to_path_buf()]);
-        let hashes = cache.read_artifact_hash("com.example", "myapp", "1.0.0");
+        let hashes = cache.read_artifact_hashes("com.example", "myapp", "1.0.0").hashes;
         assert_eq!(hashes.len(), 1);
         assert_eq!(hashes[0].value.as_str(), &hex);
+    }
+
+    /// Spec 1986 (#2117, research R7): the sidecar and the JAR come from one
+    /// root, the first that holds the JAR; the kind of root is reported.
+    #[test]
+    fn spec1986_hashes_come_from_the_root_that_holds_the_jar() {
+        let tree = tempfile::tempdir().unwrap();
+        let host = tempfile::tempdir().unwrap();
+        let rel = "com/example/myapp/1.0.0/myapp-1.0.0.jar";
+        std::fs::create_dir_all(tree.path().join("com/example/myapp/1.0.0")).unwrap();
+        write_sidecar(&tree.path().join(rel), "sha1", &"1".repeat(40));
+        std::fs::create_dir_all(host.path().join("com/example/myapp/1.0.0")).unwrap();
+        std::fs::write(host.path().join(rel), b"PK").unwrap();
+        write_sidecar(&host.path().join(rel), "sha1", &"2".repeat(40));
+        let mut cache = MavenRepoCache::for_tests(vec![tree.path().to_path_buf()]);
+        cache.host_roots = vec![host.path().to_path_buf()];
+        let got = cache.read_artifact_hashes("com.example", "myapp", "1.0.0");
+        assert_eq!(got.root, Some(RootKind::Host));
+        assert_eq!(got.path, rel);
+        assert!(got.hashes.iter().any(|h| h.value.as_str() == "2".repeat(40)), "{:?}", got.hashes);
+        assert!(!got.hashes.iter().any(|h| h.value.as_str() == "1".repeat(40)), "a tree sidecar paired with the host's JAR");
+        assert!(got.host_record().is_some());
+        // A sidecar alone, with no JAR anywhere, is still read, from its root.
+        let only = MavenRepoCache::for_tests(vec![tree.path().to_path_buf()]);
+        let got = only.read_artifact_hashes("com.example", "myapp", "1.0.0");
+        assert_eq!(got.root, Some(RootKind::Tree));
+        assert!(got.host_record().is_none());
+    }
+
+    /// Spec 1986 (research R7): C345 is one element per source file, sorted,
+    /// each `decided` ordered; a scope from another source than the version
+    /// is kept.
+    #[test]
+    fn spec1986_management_records_are_one_element_per_source() {
+        let host = |p: &str| ManagementSource::HostRepository { pom: p.to_string() };
+        let mut a = std::collections::BTreeMap::new();
+        add_management_records(&mut a, management_record(Some(&host("x/p/1/p-1.pom")), Some(&ManagementSource::DepsDev { parent: "g:b:2".into() })));
+        add_management_records(&mut a, Some(("host-repository".to_string(), "x/d/1/d-1.jar".to_string(), "hashes")));
+        assert_eq!(
+            a["waybill:management-source"],
+            serde_json::json!([
+                {"source": "deps.dev", "from": "g:b:2", "decided": ["scope"]},
+                {"source": "host-repository", "from": "x/d/1/d-1.jar", "decided": ["hashes"]},
+                {"source": "host-repository", "from": "x/p/1/p-1.pom", "decided": ["version"]}
+            ])
+        );
+        let mut b = std::collections::BTreeMap::new();
+        add_management_records(&mut b, management_record(Some(&host("x/p/1/p-1.pom")), Some(&host("x/p/1/p-1.pom"))));
+        assert_eq!(b["waybill:management-source"], serde_json::json!([{"source": "host-repository", "from": "x/p/1/p-1.pom", "decided": ["version", "scope"]}]));
+        let mut c = std::collections::BTreeMap::new();
+        add_management_records(&mut c, management_record(Some(&ManagementSource::Tree), None));
+        assert!(c.is_empty());
     }
 
     #[test]
     fn read_artifact_hash_returns_empty_when_no_cache_roots() {
         let cache = MavenRepoCache::for_tests(vec![]);
-        let hashes = cache.read_artifact_hash("com.example", "myapp", "1.0.0");
+        let hashes = cache.read_artifact_hashes("com.example", "myapp", "1.0.0").hashes;
         assert!(hashes.is_empty());
     }
 

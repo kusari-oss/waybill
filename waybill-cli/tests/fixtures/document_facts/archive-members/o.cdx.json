@@ -555,11 +555,8 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "unknown",
       "assemblies": [
-        "pkg:cargo/waybill-fixture-twin@1.0.0"
-      ],
-      "dependencies": [
         "pkg:cargo/waybill-fixture-twin@1.0.0"
       ]
     },
@@ -595,6 +592,7 @@
     {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:cargo/waybill-fixture-twin@1.0.0",
         "pkg:generic/file-tier?content-sha256=09d0564f7cd5dfc577809b2e50b01287f1c4af1c001ce995d0f00236dab900dd",
         "pkg:generic/jvmapp",
         "pkg:generic/waybill-fixture-cm",
@@ -609,12 +607,6 @@
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "waybill-fixture-root@0.0.0"
-      ]
-    },
-    {
-      "aggregate": "complete",
-      "dependencies": [
         "waybill-fixture-root@0.0.0"
       ]
     }
@@ -754,7 +746,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
+        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage, maven; declarations-unread: 1 cargo"
       },
       {
         "name": "waybill:workspaces-detected",
@@ -763,6 +755,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:unnamed-declarations",
+        "value": "[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"waybill-fixture-member.tar!/crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]"
       }
     ],
     "supplier": {

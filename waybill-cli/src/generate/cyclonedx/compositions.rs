@@ -93,6 +93,17 @@ pub(crate) struct EcosystemCoverage {
     pub refs: Vec<String>,
     pub assemblies: Aggregate,
     pub dependencies_complete: bool,
+    /// Spec 1986 (research R3): the refs whose component carries the
+    /// dependencies-unread mark, in `refs` order. They claim `unknown`
+    /// whatever `dependencies_complete` says for the rest of the group.
+    pub unread: Vec<String>,
+}
+
+impl EcosystemCoverage {
+    /// The refs whose dependencies the group claims `complete`.
+    fn read_refs(&self) -> Vec<String> {
+        self.refs.iter().filter(|r| !self.unread.contains(r)).cloned().collect()
+    }
 }
 
 /// Spec 1677 — one decision per document, read by CycloneDX `compositions`,
@@ -124,7 +135,9 @@ impl Coverage {
     /// on exactly it.
     pub(crate) fn has_complete_record(&self) -> bool {
         self.root_complete
-            || self.ecosystems.values().any(|e| e.assemblies == Aggregate::Complete || e.dependencies_complete)
+            || self.ecosystems.values().any(|e| {
+                e.assemblies == Aggregate::Complete || (e.dependencies_complete && e.refs.len() > e.unread.len())
+            })
     }
 
     pub(crate) fn dependency_claims(&self) -> DependencyClaims {
@@ -134,8 +147,12 @@ impl Coverage {
             ..Default::default()
         };
         for e in self.ecosystems.values() {
-            let into = if e.dependencies_complete { &mut claims.complete } else { &mut claims.unknown };
-            into.extend(e.refs.iter().cloned());
+            if e.dependencies_complete {
+                claims.complete.extend(e.read_refs());
+                claims.unknown.extend(e.unread.iter().cloned());
+            } else {
+                claims.unknown.extend(e.refs.iter().cloned());
+            }
         }
         claims
     }
@@ -288,6 +305,14 @@ pub(crate) fn coverage(
             .map(|c| c.purl.as_str().to_string())
             .filter(|r| seen.insert(r.clone()))
             .collect();
+        // Spec 1986 (research R3): a member whose own dependency list the scan
+        // did not read claims `unknown`, alone.
+        let marked: std::collections::HashSet<&str> = members
+            .iter()
+            .filter(|c| crate::scan_fs::package_db::DependenciesUnread::of(&c.extra_annotations).is_some())
+            .map(|c| c.purl.as_str())
+            .collect();
+        let unread: Vec<String> = refs.iter().filter(|r| marked.contains(r.as_str())).cloned().collect();
         let (assemblies, dependencies_complete) = if key == FILE_TIER_GROUP {
             // Unattributed files: waybill makes no claim that the file
             // inventory is exhaustive, nor about their edges (research R2).
@@ -314,11 +339,18 @@ pub(crate) fn coverage(
             let deps = members.iter().all(|c| reached(c)) && !degraded.contains(&key) && !signal.every;
             (assemblies, deps)
         };
-        ecosystems.insert(key, EcosystemCoverage { refs, assemblies, dependencies_complete });
+        ecosystems.insert(key, EcosystemCoverage { refs, assemblies, dependencies_complete, unread });
     }
     Coverage {
         ecosystems,
-        root_complete: root_lowered.is_none() && root_claim_complete(integrity, components, closure_read_partial),
+        // Spec 1986 (research R3): a project whose declared dependencies the
+        // scan did not emit leaves the root's own list unproven.
+        root_complete: root_lowered.is_none()
+            && root_claim_complete(integrity, components, closure_read_partial)
+            && !components.iter().any(|c| {
+                crate::scan_fs::package_db::DependenciesUnread::of(&c.extra_annotations)
+                    == Some(crate::scan_fs::package_db::DependenciesUnread::Declarations)
+            }),
         root_lowered,
     }
 }
@@ -343,8 +375,10 @@ pub(crate) fn degraded_ecosystems(
     let mut degraded = std::collections::HashSet::new();
     for code in &gc.reason_codes {
         match code {
-            ReasonCode::TransitiveEdgesUnresolvable { ecosystems, .. } => {
-                degraded.extend(ecosystems.iter().cloned());
+            // Spec 1986 (research R4): an ecosystem named only through an
+            // unread dependency list is `unknown` per component, not whole.
+            ReasonCode::TransitiveEdgesUnresolvable { ecosystems, unread_only, .. } => {
+                degraded.extend(ecosystems.iter().filter(|e| !unread_only.contains(e)).cloned());
             }
             ReasonCode::GoTransitiveCoverageDegraded { .. } => {
                 degraded.insert("golang".to_string());
@@ -414,13 +448,20 @@ pub fn build_compositions(integrity: &TraceIntegrity, target_ref: &str, coverage
     let mut out: Vec<serde_json::Value> = Vec::new();
     let mut unresolved: Vec<String> = Vec::new();
     for e in coverage.ecosystems.values() {
+        // Spec 1986 (research R3): unread refs leave the `complete`
+        // dependencies record for the shared `unknown` one.
+        let read = e.read_refs();
         match (e.assemblies, e.dependencies_complete) {
-            (Aggregate::Complete, true) => {
-                out.push(json!({ "aggregate": "complete", "assemblies": e.refs, "dependencies": e.refs }));
+            (Aggregate::Complete, true) if !read.is_empty() => {
+                out.push(json!({ "aggregate": "complete", "assemblies": e.refs, "dependencies": read }));
+                unresolved.extend(e.unread.iter().cloned());
             }
             (aggregate, true) => {
                 out.push(json!({ "aggregate": aggregate.as_str(), "assemblies": e.refs }));
-                out.push(json!({ "aggregate": "complete", "dependencies": e.refs }));
+                if !read.is_empty() {
+                    out.push(json!({ "aggregate": "complete", "dependencies": read }));
+                }
+                unresolved.extend(e.unread.iter().cloned());
             }
             (aggregate, false) => {
                 out.push(json!({ "aggregate": aggregate.as_str(), "assemblies": e.refs }));
@@ -606,7 +647,7 @@ mod tests {
     fn s1677_design_declarations_under_a_main_module_are_unknown() {
         use crate::generate::graph_completeness::ReasonCode;
         let cs = [main_module("pkg:pypi/app@0.1.0"), tiered("pkg:pypi/a", "design"), tiered("pkg:pypi/b", "design")];
-        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] };
+        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()], unread_only: vec![] };
         let c = cov(&cs, &["pypi"], vec![teu]);
         assert_eq!(of(&c, "pypi").assemblies, Aggregate::Unknown);
         assert!(c.complete_ecosystems().is_empty());
@@ -617,7 +658,7 @@ mod tests {
     fn s1677_resolved_plus_a_leftover_declaration_is_incomplete() {
         use crate::generate::graph_completeness::ReasonCode;
         let cs = [tiered("pkg:pypi/a@1.0", "source"), tiered("pkg:pypi/b", "design")];
-        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] };
+        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()], unread_only: vec![] };
         assert_eq!(of(&cov(&cs, &["pypi"], vec![teu]), "pypi").assemblies, Aggregate::Incomplete);
     }
 
@@ -643,7 +684,7 @@ mod tests {
     fn s1677_the_analyzed_cause_is_edges_only() {
         use crate::generate::graph_completeness::ReasonCode;
         let cs = [tiered("pkg:golang/example.com/m@v1.0.0", "analyzed")];
-        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["golang".into()], inventory: vec![] };
+        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["golang".into()], inventory: vec![], unread_only: vec![] };
         let c = cov(&cs, &["golang"], vec![teu]);
         assert_eq!(of(&c, "golang").assemblies, Aggregate::Complete);
         assert!(!of(&c, "golang").dependencies_complete);
@@ -750,7 +791,7 @@ mod tests {
         ];
         let codes = vec![
             ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 },
-            ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] },
+            ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()], unread_only: vec![] },
         ];
         let c = cov(&cs, &["cargo", "golang"], codes);
         let out = build_compositions(&clean_integrity(), "root", &c);
@@ -789,7 +830,7 @@ mod tests {
         use crate::generate::graph_completeness::ReasonCode;
         let resolved = [tiered("pkg:cargo/a@1", "source")];
         let declared = [tiered("pkg:pypi/p", "design")];
-        let teu = || vec![ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] }];
+        let teu = || vec![ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()], unread_only: vec![] }];
         for (cs, ecos, codes) in [
             (&resolved[..], vec![], vec![]),
             (&resolved[..], vec!["cargo".to_string()], vec![]),
@@ -1108,6 +1149,92 @@ mod tests {
         );
         assert_eq!(degraded_ecosystems(&gc), set(&["conan", "maven"]));
         assert_eq!(inventory_signal(&gc).named, set(&["conan", "maven"]));
+    }
+
+    // ── spec 1986: the per-component claim (research R3) ──
+
+    fn marked(mut c: ResolvedComponent, kind: crate::scan_fs::package_db::DependenciesUnread) -> ResolvedComponent {
+        kind.mark(&mut c.extra_annotations);
+        c
+    }
+
+    fn records(v: &serde_json::Value, kind: &str) -> Vec<(String, Vec<String>)> {
+        v.as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|r| {
+                let refs = r.get(kind)?.as_array()?.iter().map(|x| x.as_str().unwrap().to_string()).collect();
+                Some((r["aggregate"].as_str().unwrap().to_string(), refs))
+            })
+            .collect()
+    }
+
+    /// A component whose own list was not read claims `unknown` alone; the
+    /// rest of its ecosystem keeps `complete`, in `compositions` and in the
+    /// claims SPDX 3 reads.
+    #[test]
+    fn spec1986_an_unread_member_claims_unknown_alone() {
+        use crate::scan_fs::package_db::DependenciesUnread::List;
+        let cs = [main_module("pkg:maven/g/app@1"), marked(tiered("pkg:maven/x/dep@1", "source"), List)];
+        let c = cov(&cs, &["maven"], vec![]);
+        assert_eq!(of(&c, "maven").unread, vec!["pkg:maven/x/dep@1".to_string()]);
+        let v = build_compositions(&clean_integrity(), "pkg:maven/g/app@1", &c);
+        let deps = records(&v, "dependencies");
+        assert!(deps.contains(&("complete".into(), vec!["pkg:maven/g/app@1".into()])), "{v}");
+        assert!(deps.contains(&("unknown".into(), vec!["pkg:maven/x/dep@1".into()])), "{v}");
+        assert!(!deps.iter().any(|(a, refs)| a == "complete" && refs.contains(&"pkg:maven/x/dep@1".to_string())), "{v}");
+        let claims = c.dependency_claims();
+        assert!(claims.complete.contains("pkg:maven/g/app@1") && !claims.complete.contains("pkg:maven/x/dep@1"));
+        assert!(claims.unknown.contains("pkg:maven/x/dep@1"));
+        assert!(c.has_complete_record());
+    }
+
+    /// A group whose every member is unread keeps its `assemblies` record and
+    /// loses its `complete` dependencies record; with nothing else complete,
+    /// no `complete` record is left, and the E1 condition agrees.
+    #[test]
+    fn spec1986_a_wholly_unread_group_has_no_complete_dependencies_record() {
+        use crate::scan_fs::package_db::DependenciesUnread::List;
+        let cs = [marked(tiered("pkg:maven/x/dep@1", "source"), List)];
+        let complete = cov(&cs, &["maven"], vec![]);
+        let v = build_compositions(&clean_integrity(), "target", &complete);
+        assert!(records(&v, "assemblies").contains(&("complete".into(), vec!["pkg:maven/x/dep@1".into()])), "{v}");
+        assert!(!records(&v, "dependencies").iter().any(|(a, r)| a == "complete" && r.contains(&"pkg:maven/x/dep@1".to_string())), "{v}");
+        let incomplete = cov(&cs, &[], vec![]);
+        let mut no_root = incomplete.clone();
+        no_root.root_complete = false;
+        let v = build_compositions(&clean_integrity(), "target", &no_root);
+        assert!(!records(&v, "dependencies").iter().any(|(a, _)| a == "complete"), "{v}");
+        assert!(!no_root.has_complete_record());
+    }
+
+    /// Research R4: an ecosystem named only through unread lists is not
+    /// degraded as a whole; a tier cause still degrades it.
+    #[test]
+    fn spec1986_unread_only_ecosystems_are_not_degraded() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let teu = |unread_only: Vec<String>| ReasonCode::TransitiveEdgesUnresolvable {
+            ecosystems: vec!["maven".into(), "pypi".into()],
+            inventory: vec![],
+            unread_only,
+        };
+        assert_eq!(degraded_ecosystems(&gc_with(vec![teu(vec!["maven".into()])], &[])), set(&["pypi"]));
+        assert_eq!(degraded_ecosystems(&gc_with(vec![teu(vec![])], &[])), set(&["maven", "pypi"]));
+    }
+
+    /// A project whose declared dependencies were not emitted leaves the
+    /// root's own claim unproven, and claims `unknown` itself.
+    #[test]
+    fn spec1986_a_declarations_mark_withdraws_the_root_claim() {
+        use crate::scan_fs::package_db::DependenciesUnread::Declarations;
+        let read = cov(&[main_module("pkg:cargo/app@1")], &[], vec![]);
+        assert!(read.root_complete, "the control");
+        let c = cov(&[marked(main_module("pkg:cargo/app@1"), Declarations)], &[], vec![]);
+        assert!(!c.root_complete);
+        assert_eq!(of(&c, "cargo").unread, vec!["pkg:cargo/app@1".to_string()]);
+        let v = build_compositions(&clean_integrity(), "pkg:cargo/app@1", &c);
+        assert!(!records(&v, "dependencies").iter().any(|(a, r)| a == "complete" && r.contains(&"pkg:cargo/app@1".to_string())), "{v}");
+        assert!(records(&v, "dependencies").contains(&("unknown".into(), vec!["pkg:cargo/app@1".into()])), "{v}");
     }
 
 }

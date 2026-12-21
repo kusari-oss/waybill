@@ -1,0 +1,1 @@
+{"pins":[{"identity":"waybill-fixture-dep","kind":"remoteSourceControl","location":"https://github.com/waybill-fixture/waybill-fixture-dep.git","state":{"revision":"0000000000000000000000000000000000000000","version":"1.0.0"}}],"version":2}

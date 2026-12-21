@@ -192,9 +192,12 @@ fn us2_the_lock_gives_versions_revisions_and_transitive_packages() {
     for c in components(&s.cdx).into_iter().filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:conan/"))) {
         assert_eq!(prop(c, "waybill:sbom-tier"), Some("source"), "{}", c["purl"]);
     }
-    // Every requirement is pinned, so conan degrades nothing.
+    // Every requirement is pinned, so no declaration went unread. Spec 1986
+    // (#2115): Conan 2's `conan.lock` lists references, not what each depends
+    // on, so the locked packages' own lists are unread and C105 says so.
     let reason = doc_prop(&s.cdx, "waybill:graph-completeness-reason").unwrap_or_default();
-    assert!(!reason.contains("conan"), "C105: {reason}");
+    assert!(!reason.contains("declarations-unread"), "C105: {reason}");
+    assert!(reason.contains("transitive-edges-unresolvable: conan"), "C105: {reason}");
 }
 
 #[test]

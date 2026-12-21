@@ -519,7 +519,7 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
         match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set) {
-            Ok(CargoReadOutput { mut entries, divergences }) => {
+            Ok(CargoReadOutput { mut entries, divergences, unnamed }) => {
                 // Spec 1977 (#2023): a git crate's licence from the host's
                 // checkout cache, on directory scans only.
                 if ctx.scan_mode == crate::scan_fs::ScanMode::Path {
@@ -532,6 +532,12 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
                 });
                 let output = CatalogOutput::from_entries(entries);
                 let output = if divergences.is_empty() { output } else { output.with_fact(&DIVERGENCES, divergences) };
+                // Spec 1986 (US2): C341, counted by `declarations-unread`.
+                let output = if unnamed.is_empty() {
+                    output
+                } else {
+                    output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed)
+                };
                 Ok(match configurations {
                     Some(c) => output.with_fact(&configured::CONFIGURATIONS, c),
                     None => output,
@@ -2172,6 +2178,9 @@ fn parse_lockfile(
 pub struct CargoReadOutput {
     pub entries: Vec<PackageDbEntry>,
     pub divergences: Vec<DivergenceRecord>,
+    /// Spec 1986 (US2): the dependencies of manifests no `Cargo.lock` in the
+    /// scan root governs, which gave no component (C341).
+    pub(crate) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
 }
 
 /// Legacy `pub fn read()` — retained during FR-004 coexistence.
@@ -2248,8 +2257,14 @@ fn finalize(
     // (which honors `[workspace] members = [...]` rather than walking
     // the filesystem) so dev/build classification works exactly as
     // before. Phase A's main-module emission is layered on top below.
+    // Spec 1986 (US2): the manifests some `Cargo.lock` in the scan root
+    // governs; any other declares dependencies the scan cannot emit.
+    let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let mut governed: HashSet<PathBuf> = HashSet::new();
+    let mut unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
     for lock_path in lockfile_paths {
         let manifests = discover_workspace_manifests(&lock_path);
+        governed.extend(manifests.iter().map(|m| canon(m)));
         let mut workspace_sections = CargoTomlSections::default();
         for manifest_path in &manifests {
             if let Some(sections) = parse_cargo_toml(manifest_path) {
@@ -2603,6 +2618,21 @@ fn finalize(
         } else if seen_purls.insert(purl_key) {
             // (b) net-new main-module (no lockfile entry collided)
             mark_member_kinds(&mut synthesized, member_sections.as_ref(), manifest_path);
+            // Spec 1986 (US2, research R5): no lock governs this manifest, so
+            // its declarations gave no component; record them and the
+            // project's unproven list.
+            if !governed.contains(&canon(manifest_path)) {
+                let declared = declarations_as_written(manifest_path, include_dev);
+                if !declared.is_empty() {
+                    let file = crate::scan_fs::package_db::go_crypto::relative(manifest_path, rootfs);
+                    unnamed.extend(declared.into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                        file: file.clone(),
+                        declaration,
+                        reason: crate::scan_fs::package_db::identity_records::UnnamedReason::CargoLockAbsent,
+                    }));
+                    crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut synthesized.extra_annotations);
+                }
+            }
             out.push(synthesized);
             main_modules_emitted += 1;
         }
@@ -2676,7 +2706,47 @@ fn finalize(
     Ok(CargoReadOutput {
         entries: out,
         divergences,
+        unnamed,
     })
+}
+
+/// Spec 1986 (US2, research R5): each dependency a manifest declares, as
+/// written (`name = <value>` on one line), for C341 when no `Cargo.lock` in
+/// the scan root governs it. Development dependencies only with
+/// `include_dev`, as a lockfile's would be emitted.
+fn declarations_as_written(path: &Path, include_dev: bool) -> Vec<String> {
+    let Some(parsed) = std::fs::read_to_string(path).ok().and_then(|t| toml::from_str::<toml::Value>(&t).ok()) else {
+        return Vec::new();
+    };
+    let mut sections: Vec<&toml::Value> = vec![&parsed];
+    if let Some(targets) = parsed.get("target").and_then(|v| v.as_table()) {
+        sections.extend(targets.values());
+    }
+    let mut tables = vec!["dependencies", "build-dependencies"];
+    if include_dev {
+        tables.push("dev-dependencies");
+    }
+    let mut out = Vec::new();
+    for section in sections {
+        for table in &tables {
+            for (name, value) in section.get(*table).and_then(|v| v.as_table()).into_iter().flatten() {
+                out.push(format!("{name} = {}", render_toml_value(value)));
+            }
+        }
+    }
+    out
+}
+
+/// One TOML value on one line: strings quoted, tables inline.
+fn render_toml_value(v: &toml::Value) -> String {
+    match v {
+        toml::Value::String(s) => format!("{s:?}"),
+        toml::Value::Array(a) => format!("[{}]", a.iter().map(render_toml_value).collect::<Vec<_>>().join(", ")),
+        toml::Value::Table(t) => {
+            format!("{{ {} }}", t.iter().map(|(k, v)| format!("{k} = {}", render_toml_value(v))).collect::<Vec<_>>().join(", "))
+        }
+        other => other.to_string(),
+    }
 }
 
 /// Milestone 134 US2 helper — deterministic SHA-256 of every file

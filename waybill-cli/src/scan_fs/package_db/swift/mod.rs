@@ -94,10 +94,13 @@ impl crate::scan_fs::catalog::Cataloger for SwiftCataloger {
 
     fn finalize(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration))))
+        let (entries, unnamed) = finalize(extract_paths(registration), ctx.root);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        // Spec 1986 (US2): C341, counted by `declarations-unread`.
+        Ok(if unnamed.is_empty() { output } else { output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed) })
     }
 }
 
@@ -168,12 +171,12 @@ pub fn read(
             paths.manifest_only_dirs.push(project_dir.to_path_buf());
         }
     });
-    finalize(paths)
+    finalize(paths, rootfs).0
 }
 
 /// Post-walker entry — takes precomputed dir sets + runs Package.resolved
 /// parse pipeline. Manifest-only dirs emit the warn-and-skip diagnostic.
-fn finalize(paths: SwiftDiscoveredPaths) -> Vec<PackageDbEntry> {
+fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>) {
     let SwiftDiscoveredPaths {
         mut lockfile_dirs,
         mut manifest_only_dirs,
@@ -198,6 +201,7 @@ fn finalize(paths: SwiftDiscoveredPaths) -> Vec<PackageDbEntry> {
             }
         }
     }
+    let mut unnamed = Vec::new();
     for project_dir in &manifest_only_dirs {
         let manifest_path = project_dir.join("Package.swift");
         tracing::warn!(
@@ -206,6 +210,14 @@ fn finalize(paths: SwiftDiscoveredPaths) -> Vec<PackageDbEntry> {
              run `swift package resolve` to lock dependencies. \
              No Swift components emitted from this directory."
         );
+        // Spec 1986 (US2, research R5): each declaration, as C341.
+        let file = crate::scan_fs::package_db::go_crypto::relative(&manifest_path, root);
+        let text = std::fs::read_to_string(&manifest_path).unwrap_or_default();
+        unnamed.extend(manifest::package_declarations(&text).into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+            file: file.clone(),
+            declaration,
+            reason: crate::scan_fs::package_db::identity_records::UnnamedReason::SwiftResolvedAbsent,
+        }));
     }
-    out
+    (out, unnamed)
 }

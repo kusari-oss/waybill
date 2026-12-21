@@ -1,0 +1,5 @@
+[tool.poetry]
+name = "waybill-fixture-app"
+version = "1.0.0"
+[tool.poetry.dependencies]
+waybill-fixture-dep = "1.0.0"

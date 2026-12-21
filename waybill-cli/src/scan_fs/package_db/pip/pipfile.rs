@@ -93,7 +93,13 @@ pub(crate) fn parse_pipfile_lock(
                 hashes: Vec::new(),
                 sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
                 shade_relocation: None,
-                extra_annotations: Default::default(),
+                // Spec 1986 (research R2): `Pipfile.lock` records no
+                // package's own dependencies.
+                extra_annotations: {
+                    let mut a = std::collections::BTreeMap::new();
+                    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut a);
+                    a
+                },
                 binary_role: None,
             });
         }

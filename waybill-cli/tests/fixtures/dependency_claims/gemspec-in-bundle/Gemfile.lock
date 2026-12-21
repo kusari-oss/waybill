@@ -1,0 +1,16 @@
+PATH
+  remote: sub
+  specs:
+    waybill-fixture-sub (1.0.0)
+      waybill-fixture-dep (~> 1.0)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    waybill-fixture-dep (1.0.0)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  waybill-fixture-sub!

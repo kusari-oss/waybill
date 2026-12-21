@@ -1,0 +1,12 @@
+[[package]]
+name = "waybill-fixture-dep"
+version = "1.0.0"
+description = ""
+optional = false
+python-versions = "*"
+files = []
+
+[metadata]
+lock-version = "2.0"
+python-versions = "^3.11"
+content-hash = "0000"

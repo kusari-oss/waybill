@@ -261,7 +261,17 @@ pub(super) fn read_requirements_files_with(
                 file_entries.push(e);
             }
         }
-        link_via_annotations(&mut file_entries, &parse_via(&text));
+        let via = parse_via(&text);
+        link_via_annotations(&mut file_entries, &via);
+        // Spec 1986 (research R2): a file with no `# via` line is not
+        // compiled, so it records no pin's own dependencies.
+        if !is_compiled(&text) {
+            for e in &mut file_entries {
+                if e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source) {
+                    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut e.extra_annotations);
+                }
+            }
+        }
         out.extend(file_entries);
     }
     if out.is_empty() { None } else { Some(out) }
@@ -457,6 +467,21 @@ pub(crate) fn parse_via(text: &str) -> BTreeMap<String, Vec<String>> {
         }
     }
     out
+}
+
+/// Spec 1986 (A2): a requirements file is compiled (pip-compile, `uv pip
+/// compile`) when any line carries a `# via` comment, block or inline. Its
+/// pins' own dependencies are then the pins `via` them, and a pin nothing is
+/// `via` has none. `parse_via` keeps only pin-to-pin `via`s, so a compiled
+/// file whose pins are all top-level (`# via -r requirements.in`) gives it
+/// nothing; this asks the file itself.
+pub(crate) fn is_compiled(text: &str) -> bool {
+    text.lines().any(|line| {
+        line.find('#').is_some_and(|i| {
+            let comment = line[i + 1..].trim();
+            comment == "via" || comment.starts_with("via ")
+        })
+    })
 }
 
 /// Writes each `# via` as an edge between pins of the same file: a pin
@@ -1148,6 +1173,17 @@ pub(crate) fn pinned_version_from(body: &str) -> Option<String> {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+    /// Spec 1986 (A2): any `# via` line makes a file compiled, a `-r` one
+    /// included; a hand-written file has none.
+    #[test]
+    fn spec1986_a_file_with_a_via_line_is_compiled() {
+        assert!(is_compiled("a==1.0\n    # via -r requirements.in\n"));
+        assert!(is_compiled("a==1.0  # via b\n"));
+        assert!(is_compiled("a==1.0\n    # via\n    #   b\n"));
+        assert!(!is_compiled("a==1.0\nb==2.0  # pinned for CVE-2020-1\n"));
+        assert!(!is_compiled("# a comment about vias\na==1.0\n"));
+    }
+
     use super::*;
     #[test]
     fn requirements_txt_pinned_populates_version_and_range() {

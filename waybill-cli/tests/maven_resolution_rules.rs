@@ -97,6 +97,8 @@ fn write_jars(name: &str, root: &Path) {
             // A JAR with no POM beside it: nothing identifies it.
             repository_jar(root, X, "waybill-fixture-orphan", "1.0");
         }
+        // Spec 1986 (#2117): a JAR in the tree's own repository.
+        "tree-hash" => repository_jar(root, X, "waybill-fixture-hashed", "1.0.0"),
         "jar-app" => {
             let props = b"groupId=invalid.example.waybill\nartifactId=waybill-fixture-free\nversion=1.0.0\n".to_vec();
             write_jar(
@@ -449,7 +451,7 @@ fn us3_with_the_flag_a_host_parent_decides_and_is_recorded() {
         assert_test_scope(c);
         assert_eq!(
             management_source(c),
-            Some(serde_json::json!({"source": "host-repository", "from": HOST_POM, "decided": ["version", "scope"]})),
+            Some(serde_json::json!([{"source": "host-repository", "from": HOST_POM, "decided": ["version", "scope"]}])),
             "{label}"
         );
         let identity = c["evidence"]["identity"].as_array().cloned().unwrap_or_default();
@@ -580,7 +582,7 @@ async fn us4_online_an_absent_parent_gives_its_managed_versions() {
     let a = by_purl(&s.cdx, &format!("{STARTER_A}@4.0.0"));
     assert_eq!(
         management_source(a),
-        Some(serde_json::json!({"source": "deps.dev", "from": BOOT_PARENT, "decided": ["version"]}))
+        Some(serde_json::json!([{"source": "deps.dev", "from": BOOT_PARENT, "decided": ["version"]}]))
     );
     let identity = a["evidence"]["identity"].as_array().cloned().unwrap_or_default();
     assert!(identity.iter().any(|i| i["field"] == "version" && i["concludedValue"] == "4.0.0"), "{identity:?}");
@@ -588,7 +590,7 @@ async fn us4_online_an_absent_parent_gives_its_managed_versions() {
     assert_test_scope(b);
     assert_eq!(
         management_source(b),
-        Some(serde_json::json!({"source": "deps.dev", "from": BOOT_PARENT, "decided": ["version", "scope"]}))
+        Some(serde_json::json!([{"source": "deps.dev", "from": BOOT_PARENT, "decided": ["version", "scope"]}]))
     );
     assert_eq!(requirements_requests(&server).await.len(), 1, "one request per distinct parent");
 }
@@ -647,7 +649,7 @@ async fn us4_a_parent_the_scan_has_is_not_asked() {
     let s = scan_online("parent-in-host", &server, &["--maven-host-repository"], Some(home.path()));
     assert!(requirements_requests(&server).await.is_empty());
     let c = by_purl(&s.cdx, &format!("{MANAGED}@5.5.5"));
-    assert_eq!(management_source(c).unwrap()["source"], "host-repository");
+    assert_eq!(management_source(c).unwrap()[0]["source"], "host-repository");
 }
 
 /// An imported BOM absent from the tree is resolved as a parent is.
@@ -656,7 +658,122 @@ async fn us4_an_absent_imported_bom_is_resolved() {
     let server = deps_dev(&[("waybill-fixture-bom", 200)]).await;
     let s = scan_online("online-bom", &server, &[], None);
     let a = by_purl(&s.cdx, &format!("{STARTER_A}@4.0.0"));
-    assert_eq!(management_source(a).unwrap()["from"], "org.waybill.fixture:waybill-fixture-bom:2.0.0");
+    assert_eq!(management_source(a).unwrap()[0]["from"], "org.waybill.fixture:waybill-fixture-bom:2.0.0");
+}
+
+/// Spec 1986 (#2116, FR-005): offline, an absent imported BOM's C151 names
+/// the BOM and why it stayed unresolved, as an absent parent's does.
+#[test]
+fn spec1986_offline_an_absent_bom_is_named() {
+    let s = scan("online-bom");
+    assert_eq!(
+        reason(&s, STARTER_A),
+        "no <version> in pom.xml; managed versions from the imported BOM org.waybill.fixture:waybill-fixture-bom:2.0.0 \
+         are unknown (the BOM is not in the scan root; deps.dev was not asked)"
+    );
+}
+
+/// Spec 1986 (#2116): online, a BOM deps.dev does not know, or whose lookup
+/// fails, is named with that outcome.
+#[tokio::test]
+async fn spec1986_online_a_bom_deps_dev_cannot_supply_is_named() {
+    for (status, why) in [(404u16, "deps.dev does not know it"), (500, "the deps.dev lookup failed")] {
+        let server = deps_dev(&[("waybill-fixture-bom", status)]).await;
+        let s = scan_online("online-bom", &server, &[], None);
+        let r = reason(&s, STARTER_A);
+        assert!(r.contains("the imported BOM org.waybill.fixture:waybill-fixture-bom:2.0.0"), "{status}: {r}");
+        assert!(r.ends_with(&format!("(the BOM is not in the scan root; {why})")), "{status}: {r}");
+    }
+}
+
+/// Spec 1986 (#2116): an absent parent decides first, so its text stays.
+#[test]
+fn spec1986_an_absent_parent_keeps_its_text_beside_an_absent_bom() {
+    let s = scan("bom-and-parent");
+    let r = reason(&s, STARTER_A);
+    assert!(r.contains("managed versions beyond org.waybill.fixture:waybill-fixture-corp-parent:3.0.0"), "{r}");
+    assert!(!r.contains("imported BOM"), "{r}");
+}
+
+const HASHED: &str = "pkg:maven/org.waybill.fixture.ext/waybill-fixture-hashed@1.0.0";
+const HASHED_JAR: &str = "org/waybill/fixture/ext/waybill-fixture-hashed/1.0.0/waybill-fixture-hashed-1.0.0.jar";
+
+/// Spec 1986 (#2117): a `HOME` whose repository holds the hashed
+/// dependency's POM, sidecar (`2222…`) and JAR.
+fn hash_home() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    let repo = home.path().join(".m2/repository");
+    copy_tree(&fixture("host-hash-repo"), &repo);
+    write_jar(&repo.join(HASHED_JAR), &[manifest()]);
+    home
+}
+
+fn hash_algs(c: &Value) -> BTreeSet<String> {
+    c["hashes"].as_array().into_iter().flatten().filter_map(|h| h["alg"].as_str().map(str::to_string)).collect()
+}
+
+fn sha1_of(c: &Value) -> Option<String> {
+    c["hashes"].as_array()?.iter().find(|h| h["alg"] == "SHA-1")?["content"].as_str().map(str::to_string)
+}
+
+/// Spec 1986 (#2117, FR-006): with the flag, hashes from the host's
+/// repository are kept and recorded as the host's, by the JAR's
+/// repository-relative path, in all three formats; without it, none.
+#[test]
+fn spec1986_hashes_from_the_hosts_repository_are_recorded() {
+    let home = hash_home();
+    let on = scan_with("host-hash", Opts { args: &["--maven-host-repository"], home: Some(home.path()), ..Opts::default() });
+    let c = by_purl(&on.cdx, HASHED);
+    assert_eq!(hash_algs(c), BTreeSet::from(["SHA-1".to_string(), "SHA-256".to_string()]));
+    // Spec 1986 (research R2; mutation R02): the walk read the host's POM
+    // but emits no edge from it, so its list is not read.
+    let r = c["bom-ref"].as_str().unwrap();
+    let claims: Vec<&str> = on.cdx["compositions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|rec| rec["dependencies"].as_array().is_some_and(|d| d.iter().any(|x| x == r)))
+        .filter_map(|rec| rec["aggregate"].as_str())
+        .collect();
+    assert_eq!(claims, ["unknown"]);
+    assert_eq!(
+        management_source(c),
+        Some(serde_json::json!([{"source": "host-repository", "from": HASHED_JAR, "decided": ["hashes"]}]))
+    );
+    let canonical = home.path().canonicalize().unwrap();
+    for (format, doc) in [("CycloneDX", &on.cdx), ("SPDX 2.3", &on.spdx2), ("SPDX 3", &on.spdx3)] {
+        let text = doc.to_string();
+        assert!(text.contains("waybill:management-source") && text.contains(HASHED_JAR), "{format}: no C345");
+        for p in [home.path(), canonical.as_path()] {
+            assert!(!text.contains(p.to_str().unwrap()), "{format} holds a host path");
+        }
+    }
+    let off = scan_with("host-hash", Opts { home: Some(home.path()), ..Opts::default() });
+    let c = by_purl(&off.cdx, HASHED);
+    assert!(hash_algs(c).is_empty(), "without the flag: {:?}", hash_algs(c));
+    assert_eq!(management_source(c), None);
+}
+
+/// Spec 1986 (#2117): a JAR in the tree's own repository carries no host
+/// record, with or without the flag.
+#[test]
+fn spec1986_hashes_from_the_trees_repository_are_not_the_hosts() {
+    let home = hash_home();
+    let s = scan_with("tree-hash", Opts { args: &["--maven-host-repository"], home: Some(home.path()), ..Opts::default() });
+    let c = by_purl(&s.cdx, HASHED);
+    assert_eq!(sha1_of(c).as_deref(), Some("3333333333333333333333333333333333333333"));
+    assert_eq!(management_source(c), None);
+}
+
+/// Spec 1986 (#2117, research R7): a sidecar in the tree is not paired with
+/// the host's JAR; the sidecar and the JAR come from one repository.
+#[test]
+fn spec1986_a_sidecar_and_its_jar_come_from_one_repository() {
+    let home = hash_home();
+    let s = scan_with("mixed-hash", Opts { args: &["--maven-host-repository"], home: Some(home.path()), ..Opts::default() });
+    let c = by_purl(&s.cdx, HASHED);
+    assert_eq!(sha1_of(c).as_deref(), Some("2222222222222222222222222222222222222222"), "{:?}", c["hashes"]);
+    assert_eq!(management_source(c).unwrap()[0]["decided"], serde_json::json!(["hashes"]));
 }
 
 // ---------------------------------------------------------------------

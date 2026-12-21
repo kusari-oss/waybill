@@ -562,6 +562,12 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         // empty version field, waybill:unresolved-reason annotation.
         // Resolved (Some) → source-tier as before.
         let sbom_tier = if version_opt.is_some() {
+            // Spec 1986 (research R2): only `packages.lock.json` records a
+            // package's own dependencies; a `<PackageReference>` it does not
+            // list leaves them unread.
+            if !acc_entry.sources.contains(&lockfile_path) {
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+            }
             waybill_common::types::vocab::SbomTier::Source
         } else {
             let reason = match &acc_entry.range_file {

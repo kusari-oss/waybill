@@ -794,7 +794,18 @@ fn classify_transitive_edges_unresolvable(
     // through a design-tier component, from the same loop.
     let mut affected_ecosystems: HashSet<String> = HashSet::new();
     let mut inventory: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    // Spec 1986 (research R4): the ecosystems a tier cause names, which
+    // degrade as a whole; the rest are named only by an unread list.
+    let mut tier_named: HashSet<String> = HashSet::new();
     for c in components {
+        // Spec 1986: a component whose own dependency list was not read
+        // leaves its ecosystem's transitive edges unwalkable, whatever its
+        // tier. A `declarations` mark is `declarations-unread`'s to name.
+        if crate::scan_fs::package_db::DependenciesUnread::of(&c.extra_annotations)
+            == Some(crate::scan_fs::package_db::DependenciesUnread::List)
+        {
+            affected_ecosystems.insert(c.purl.ecosystem().to_string());
+        }
         let is_triggering_tier = matches!(
             c.sbom_tier,
             Some(waybill_common::types::vocab::SbomTier::Design) | Some(waybill_common::types::vocab::SbomTier::Analyzed)
@@ -805,6 +816,7 @@ fn classify_transitive_edges_unresolvable(
         let key = (c.purl.ecosystem().to_string(), versionless_identity(&c.purl));
         if !safe_packages.get(&key).copied().unwrap_or(false) {
             affected_ecosystems.insert(c.purl.ecosystem().to_string());
+            tier_named.insert(c.purl.ecosystem().to_string());
             if c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design) {
                 inventory.insert(c.purl.ecosystem().to_string());
             }
@@ -816,7 +828,8 @@ fn classify_transitive_edges_unresolvable(
     }
     let mut sorted: Vec<String> = affected_ecosystems.into_iter().collect();
     sorted.sort();
-    Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems: sorted, inventory: inventory.into_iter().collect() })
+    let unread_only = sorted.iter().filter(|e| !tier_named.contains(*e)).cloned().collect();
+    Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems: sorted, inventory: inventory.into_iter().collect(), unread_only })
 }
 
 /// Spec 1972 (#2014, FR-008): the main modules the root reaches by an edge.
@@ -1772,7 +1785,7 @@ mod s1656_closure_read_tests {
             c
         };
         let classify = |cs: &[ResolvedComponent]| match classify_transitive_edges_unresolvable(cs) {
-            Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems, inventory }) => (ecosystems, inventory),
+            Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems, inventory, .. }) => (ecosystems, inventory),
             other => panic!("expected TransitiveEdgesUnresolvable, got {other:?}"),
         };
         let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
@@ -1795,5 +1808,40 @@ mod s1656_closure_read_tests {
             ]),
             (s(&["npm"]), s(&[])),
         );
+    }
+
+    /// Spec 1986 (research R4): a component whose own dependency list was not
+    /// read names its ecosystem, with the reason string unchanged; an
+    /// ecosystem named only that way is `unread_only`; a `declarations` mark
+    /// names nothing (`declarations-unread` explains it).
+    #[test]
+    fn spec1986_an_unread_list_names_its_ecosystem_alone() {
+        use crate::generate::graph_completeness::test_support::mk_component;
+        use crate::scan_fs::package_db::DependenciesUnread;
+        let tiered = |purl: &str, tier: &str, mark: Option<DependenciesUnread>| {
+            let mut c = mk_component(purl);
+            c.sbom_tier = Some(tier.parse().unwrap());
+            if let Some(m) = mark {
+                m.mark(&mut c.extra_annotations);
+            }
+            c
+        };
+        let unread = tiered("pkg:maven/x/dep@1", "source", Some(DependenciesUnread::List));
+        let Some(code) = classify_transitive_edges_unresolvable(std::slice::from_ref(&unread)) else { panic!("not named") };
+        assert_eq!(code.to_reason_string(), "transitive-edges-unresolvable: maven");
+        let ReasonCode::TransitiveEdgesUnresolvable { unread_only, inventory, .. } = &code else { panic!("{code:?}") };
+        assert_eq!(unread_only, &vec!["maven".to_string()]);
+        assert!(inventory.is_empty());
+        // A design-tier cause in the same ecosystem degrades it as a whole.
+        let both = [unread.clone(), tiered("pkg:maven/x/other", "design", None)];
+        let Some(ReasonCode::TransitiveEdgesUnresolvable { unread_only, .. }) = classify_transitive_edges_unresolvable(&both) else {
+            panic!("not named")
+        };
+        assert!(unread_only.is_empty());
+        // The control: the same component, read, names nothing.
+        assert!(classify_transitive_edges_unresolvable(&[tiered("pkg:maven/x/dep@1", "source", None)]).is_none());
+        // A project whose declarations went unread is not this reason's.
+        let project = tiered("pkg:cargo/app@1", "source", Some(DependenciesUnread::Declarations));
+        assert!(classify_transitive_edges_unresolvable(&[project]).is_none());
     }
 }

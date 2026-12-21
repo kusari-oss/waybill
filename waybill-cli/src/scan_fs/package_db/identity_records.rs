@@ -39,6 +39,15 @@ pub(crate) enum UnnamedReason {
     MavenPlaceholderUnresolved,
     /// Spec 1981: a `conan.lock` in a format other than `0.5`.
     ConanLockUnsupported,
+    /// Spec 1986 (US2): a `Cargo.toml` dependency no `Cargo.lock` in the
+    /// scan root resolves, so the reader emitted no component for it.
+    CargoLockAbsent,
+    /// Spec 1986 (US2): a `Gemfile` (or gemspec runtime) dependency with no
+    /// sibling `Gemfile.lock`.
+    GemLockAbsent,
+    /// Spec 1986 (US2): a `Package.swift` dependency with no sibling
+    /// `Package.resolved`.
+    SwiftResolvedAbsent,
 }
 
 impl UnnamedReason {
@@ -51,6 +60,9 @@ impl UnnamedReason {
             Self::GradleNotationUnread => "gradle-notation-unread",
             Self::MavenPlaceholderUnresolved => "maven-placeholder-unresolved",
             Self::ConanLockUnsupported => "conan-lock-unsupported",
+            Self::CargoLockAbsent => "cargo-lock-absent",
+            Self::GemLockAbsent => "gem-lock-absent",
+            Self::SwiftResolvedAbsent => "swift-resolved-absent",
         }
     }
 
@@ -65,6 +77,9 @@ impl UnnamedReason {
             Self::MavenPlaceholderUnresolved => Some("maven"),
             Self::ConanLockUnsupported => Some("conan"),
             Self::PathNotAProject | Self::PathOutsideScanRoot | Self::UrlNotADistribution => Some("pip"),
+            Self::CargoLockAbsent => Some("cargo"),
+            Self::GemLockAbsent => Some("gem"),
+            Self::SwiftResolvedAbsent => Some("swift"),
         }
     }
 }
@@ -224,6 +239,12 @@ mod tests {
             (UnnamedReason::PathOutsideScanRoot, "path-outside-scan-root"),
             (UnnamedReason::UrlNotADistribution, "url-not-a-distribution"),
             (UnnamedReason::GradleVariableUnresolved, "gradle-variable-unresolved"),
+            (UnnamedReason::GradleNotationUnread, "gradle-notation-unread"),
+            (UnnamedReason::MavenPlaceholderUnresolved, "maven-placeholder-unresolved"),
+            (UnnamedReason::ConanLockUnsupported, "conan-lock-unsupported"),
+            (UnnamedReason::CargoLockAbsent, "cargo-lock-absent"),
+            (UnnamedReason::GemLockAbsent, "gem-lock-absent"),
+            (UnnamedReason::SwiftResolvedAbsent, "swift-resolved-absent"),
         ] {
             assert_eq!(r.as_str(), s);
         }
@@ -255,6 +276,14 @@ mod tests {
         let mut counts = unread_declaration_counts(Some(&all));
         counts.sort();
         assert_eq!(counts, vec![("conan", 1), ("gradle", 2), ("maven", 1), ("pip", 3)]);
+        // Spec 1986 (US2): the three lockless readers count under their own
+        // names, which are also their package URL types.
+        let lockless = vec![
+            d("Cargo.toml", "serde = \"1.0\"", UnnamedReason::CargoLockAbsent),
+            d("Gemfile", "gem 'rails'", UnnamedReason::GemLockAbsent),
+            d("Package.swift", "https://github.com/a/b.git", UnnamedReason::SwiftResolvedAbsent),
+        ];
+        assert_eq!(unread_declaration_counts(Some(&lockless)), vec![("cargo", 1), ("gem", 1), ("swift", 1)]);
     }
 
 }

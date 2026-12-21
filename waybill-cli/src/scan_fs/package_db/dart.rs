@@ -541,7 +541,10 @@ fn emit_lockfile_entries(
             _ => Vec::new(),
         };
 
-        let extra_annotations = build_extra_annotations(entry, source_type_value);
+        let mut extra_annotations = build_extra_annotations(entry, source_type_value);
+        // Spec 1986 (research R2): `pubspec.lock` lists packages, not what
+        // each depends on.
+        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
 
         out.push(PackageDbEntry {
             extra_source_paths: Vec::new(),

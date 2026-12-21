@@ -1,0 +1,3 @@
+name: waybill_fixture_app
+dependencies:
+  waybill_fixture_dep: 1.0.0

@@ -184,7 +184,10 @@ impl crate::scan_fs::catalog::Cataloger for GemCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set)))
+        let (entries, unnamed) = finalize_with_unread(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        // Spec 1986 (US2): C341, counted by `declarations-unread`.
+        Ok(if unnamed.is_empty() { output } else { output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed) })
     }
 }
 
@@ -875,6 +878,16 @@ pub(crate) fn parse_gemfile(path: &Path) -> HashMap<String, BTreeSet<String>> {
     let Ok(text) = std::fs::read_to_string(path) else {
         return out;
     };
+    for (name, groups, _) in gemfile_calls(&text) {
+        merge_groups(&mut out, name, groups);
+    }
+    out
+}
+
+/// Each `gem` call in a Gemfile's text: its name, its groups (block and
+/// inline), and the call as written, comment stripped (spec 1986, C341).
+fn gemfile_calls(text: &str) -> Vec<(String, BTreeSet<String>, String)> {
+    let mut out = Vec::new();
     let mut block_stack: Vec<BTreeSet<String>> = Vec::new();
     for raw_line in text.lines() {
         let line = strip_ruby_comment(raw_line).trim();
@@ -919,7 +932,7 @@ pub(crate) fn parse_gemfile(path: &Path) -> HashMap<String, BTreeSet<String>> {
             for g in inline_groups {
                 groups.insert(g);
             }
-            merge_groups(&mut out, name, groups);
+            out.push((name, groups, line.to_string()));
         }
     }
     out
@@ -1015,6 +1028,18 @@ pub(crate) fn parse_gemspec_groups(path: &Path) -> HashMap<String, BTreeSet<Stri
     let Ok(text) = std::fs::read_to_string(path) else {
         return out;
     };
+    for (name, groups, _) in gemspec_calls(&text) {
+        out.entry(name).or_default().extend(groups);
+    }
+    out
+}
+
+/// Each `add_dependency`, `add_runtime_dependency` or
+/// `add_development_dependency` call in a gemspec's text: its name, its
+/// groups (`development` for the last), and the call as written (spec 1986,
+/// C341).
+fn gemspec_calls(text: &str) -> Vec<(String, BTreeSet<String>, String)> {
+    let mut out = Vec::new();
     for raw_line in text.lines() {
         let line = strip_ruby_comment(raw_line).trim();
         if line.is_empty() {
@@ -1057,7 +1082,7 @@ pub(crate) fn parse_gemspec_groups(path: &Path) -> HashMap<String, BTreeSet<Stri
         if name.is_empty() {
             continue;
         }
-        out.entry(name).or_default().extend(groups);
+        out.push((name, groups, line.to_string()));
     }
     out
 }
@@ -1147,7 +1172,19 @@ fn finalize(
     include_dev: bool,
     exclude_set: &super::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
+    finalize_with_unread(paths, rootfs, include_dev, exclude_set).0
+}
+
+/// [`finalize`], with the declarations of a lockless `Gemfile` or gemspec
+/// that gave no component (spec 1986, US2).
+fn finalize_with_unread(
+    paths: GemDiscoveredPaths,
+    rootfs: &Path,
+    include_dev: bool,
+    exclude_set: &super::exclude_path::ExclusionSet,
+) -> (Vec<PackageDbEntry>, Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>) {
     let _ = (rootfs, exclude_set);
+    let mut unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
     let GemDiscoveredPaths {
         mut top_level_gemspecs,
         mut top_level_gemfiles,
@@ -1314,10 +1351,26 @@ fn finalize(
     // list. When no same-PURL match exists, emit net-new.
     let mut main_modules_emitted = 0usize;
     for gemspec_path in &top_level_gemspecs {
-        let Some(synthesized) = build_gem_main_module_entry(gemspec_path) else {
+        let Some(mut synthesized) = build_gem_main_module_entry(gemspec_path) else {
             continue;
         };
         let purl_key = synthesized.purl.as_str().to_string();
+        // Spec 1986 (US2): a gemspec no `Gemfile.lock` in the scan resolves
+        // declared dependencies that gave no component. A lock that lists
+        // the gem by name (a monorepo's `PATH` specs, as Rails' root lock
+        // lists `actioncable (8.1.3)` while its gemspec's version is a
+        // constant, `0.0.0-unknown` here) recorded its dependencies, as one
+        // beside the gemspec does.
+        let locked = out.iter().any(|e| e.purl.ecosystem() == "gem" && e.name == synthesized.name)
+            || gemspec_path.parent().is_some_and(|d| d.join("Gemfile.lock").is_file());
+        if !locked {
+            let calls = std::fs::read_to_string(gemspec_path).map(|t| gemspec_calls(&t)).unwrap_or_default();
+            let records = lockless_declarations(gemspec_path, calls, rootfs, include_dev);
+            if !records.is_empty() {
+                crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut synthesized.extra_annotations);
+                unnamed.extend(records);
+            }
+        }
         if let Some(existing) = out.iter_mut().find(|e| e.purl.as_str() == purl_key) {
             for (k, v) in synthesized.extra_annotations.iter() {
                 existing
@@ -1352,12 +1405,21 @@ fn finalize(
     // overlap with the m069 gemspec-loop above by construction —
     // append-only, no augment-existing pattern needed.
     for gemfile_path in &top_level_gemfiles {
-        let Some(app_entry) = build_gem_application_main_module_entry(
+        let Some(mut app_entry) = build_gem_application_main_module_entry(
             gemfile_path,
             rootfs,
         ) else {
             continue;
         };
+        // Spec 1986 (US2): no `Gemfile.lock`, so its gems gave no component.
+        if gemfile_path.parent().is_some_and(|d| !d.join("Gemfile.lock").is_file()) {
+            let calls = std::fs::read_to_string(gemfile_path).map(|t| gemfile_calls(&t)).unwrap_or_default();
+            let records = lockless_declarations(gemfile_path, calls, rootfs, include_dev);
+            if !records.is_empty() {
+                crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut app_entry.extra_annotations);
+                unnamed.extend(records);
+            }
+        }
         out.push(app_entry);
         main_modules_emitted += 1;
     }
@@ -1399,7 +1461,30 @@ fn finalize(
             "parsed Gemfile.lock + gemspec entries",
         );
     }
-    out
+    (out, unnamed)
+}
+
+/// Spec 1986 (US2, research R5): a gem dependency the project declares
+/// with no sibling `Gemfile.lock` to resolve it, as C341 records. A call
+/// only in the `development`/`test` groups is recorded only with
+/// `include_dev`, as a lockfile's would be emitted.
+fn lockless_declarations(
+    manifest: &Path,
+    calls: Vec<(String, BTreeSet<String>, String)>,
+    rootfs: &Path,
+    include_dev: bool,
+) -> Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> {
+    let dev_only = |groups: &BTreeSet<String>| !groups.is_empty() && groups.iter().all(|g| g == "development" || g == "test");
+    let file = crate::scan_fs::package_db::go_crypto::relative(manifest, rootfs);
+    calls
+        .into_iter()
+        .filter(|(_, groups, _)| include_dev || !dev_only(groups))
+        .map(|(_, _, line)| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+            file: file.clone(),
+            declaration: line,
+            reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GemLockAbsent,
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------

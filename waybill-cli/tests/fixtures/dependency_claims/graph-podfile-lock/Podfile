@@ -1,0 +1,3 @@
+target 'App' do
+  pod 'WaybillFixtureDep', '1.0.0'
+end

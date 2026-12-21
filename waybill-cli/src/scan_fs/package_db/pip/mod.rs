@@ -530,6 +530,8 @@ fn finalize_with(
                     .or_insert_with(|| v.clone());
             }
             existing.parent_purl = None;
+            // Spec 1986 (research R1): the project's own manifest was read.
+            existing.extra_annotations.remove(crate::scan_fs::package_db::DEPENDENCIES_UNREAD_KEY);
             // Merge synthesized depends into existing depends, dedup —
             // Phase A's PEP 621 dep set may be a superset of what the
             // lockfile / requirements.txt resolved (extras not pinned
@@ -734,6 +736,9 @@ fn merge_without_override(
                         kept.depends.push(d);
                     }
                 }
+                // Spec 1986 (research R1): read if either source read it.
+                let unread = (crate::scan_fs::package_db::DependenciesUnread::of(&kept.extra_annotations), crate::scan_fs::package_db::DependenciesUnread::of(&a.extra_annotations));
+                crate::scan_fs::package_db::DependenciesUnread::apply_merged(&mut kept.extra_annotations, unread.0, unread.1);
             }
             None => entries.push(a),
         }
@@ -1466,6 +1471,11 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
                     "waybill:optional-derivation".to_string(),
                     serde_json::Value::String(derivation.to_string()),
                 );
+            }
+            // Spec 1986 (research R2): a pin in `pyproject.toml` records
+            // nothing of the pinned package's own dependencies.
+            if pinned.is_some() {
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
             }
             Some(PackageDbEntry {
                 extra_source_paths: Vec::new(),

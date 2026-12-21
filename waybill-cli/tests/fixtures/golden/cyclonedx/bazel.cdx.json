@@ -211,7 +211,10 @@
         "pkg:bazel/googletest@1.14.0",
         "pkg:bazel/rules_foo@deadbee",
         "pkg:bazel/rules_python@0.30.0"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
         "pkg:bazel/abseil-cpp@20240722.0",
         "pkg:bazel/googletest@1.14.0",
@@ -319,7 +322,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: bazel"
       },
       {
         "name": "waybill:workspaces-detected",

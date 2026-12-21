@@ -209,6 +209,9 @@ fn project_to_package_db_entry(
         "waybill:source-files".to_string(),
         serde_json::Value::String(source_path.to_string()),
     );
+    // Spec 1986 (research R2): `Package.resolved` lists pins, not what each
+    // depends on.
+    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
     let source_type = if entry.version.is_none() {
         extra_annotations.insert(
             "waybill:source-revision".to_string(),

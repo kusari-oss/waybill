@@ -29,6 +29,9 @@
       "sbom_tier": "source",
       "annotations": {
         "waybill:source-mechanism": "pip-requirements-txt"
+      },
+      "process_state": {
+        "waybill:dependencies-unread": "list"
       }
     }
   ]

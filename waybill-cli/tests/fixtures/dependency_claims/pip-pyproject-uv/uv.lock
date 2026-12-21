@@ -1,0 +1,13 @@
+version = 1
+requires-python = ">=3.11"
+
+[[package]]
+name = "waybill-fixture-app"
+version = "1.0.0"
+source = { virtual = "." }
+dependencies = [{ name = "waybill-fixture-dep" }]
+
+[[package]]
+name = "waybill-fixture-dep"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
