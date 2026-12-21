@@ -848,6 +848,13 @@ mod tests {
         std::fs::write(lone.path().join("build.gradle"), "version = 'unspecified'\n").unwrap();
         let coords = project_coords(lone.path(), lone.path());
         assert_eq!((coords.group, coords.version), (None, None), "nothing given, and `unspecified` is nothing");
+
+        // The same from `gradle.properties` (mutation P02).
+        let props = TempDir::new().unwrap();
+        std::fs::write(props.path().join("build.gradle"), "plugins { id 'java' }\n").unwrap();
+        std::fs::write(props.path().join("gradle.properties"), "group=org.x\nversion=unspecified\n").unwrap();
+        let coords = project_coords(props.path(), props.path());
+        assert_eq!((coords.group.as_deref(), coords.version), (Some("org.x"), None));
     }
 
     /// Spec 1983 (A1): with a group and version, a `pkg:maven` project; with
