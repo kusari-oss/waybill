@@ -358,6 +358,21 @@ fn us1_a_path_dependency_does_not_hide_the_project_it_names() {
     assert!(files.iter().any(|f| f == "b/pubspec.yaml"), "{files:?}");
 }
 
+/// A lockless project's exact declaration of a package another project's
+/// lockfile lists merges with the locked component and cites its manifest.
+/// Before spec 1984 the reader dropped it, so `b/pubspec.yaml` was not cited.
+#[test]
+fn us1_a_lockless_declaration_of_a_locked_package_cites_its_file() {
+    let s = scan("locked-and-lockless-pub");
+    let c = by_base(&s.cdx, "pkg:pub/waybill_fixture_x");
+    assert_eq!(purl(c), "pkg:pub/waybill_fixture_x@1.2.3");
+    let files: Vec<String> = prop(c, "waybill:source-files").map(|v| serde_json::from_str(v).unwrap()).unwrap_or_default();
+    for f in ["a/pubspec.lock", "b/pubspec.yaml"] {
+        assert!(files.iter().any(|x| x == f), "{f} not in {files:?}");
+    }
+    assert_eq!(prop(c, "waybill:unresolved-reason"), None, "{c}");
+}
+
 // ---------------------------------------------------------------------
 // US2: conan reads the declarations it skipped (FR-006, FR-007)
 // ---------------------------------------------------------------------
