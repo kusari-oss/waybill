@@ -47,7 +47,10 @@ fn scan(name: &str) -> Scan {
         .unwrap();
     assert!(o.status.success(), "scan of {name} failed: {}", String::from_utf8_lossy(&o.stderr));
     let read = |p: &Path| -> Value { serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap() };
-    Scan { cdx: read(&paths[0]), spdx2: read(&paths[1]), spdx3: read(&paths[2]) }
+    let s = Scan { cdx: read(&paths[0]), spdx2: read(&paths[1]), spdx3: read(&paths[2]) };
+    // T006(f): every tree, not only the range trees.
+    same_identities_in_all_formats(&s);
+    s
 }
 
 /// Every component, nested ones and the document's subject included.
@@ -200,7 +203,6 @@ fn us1_ranges_and_dynamic_versions_are_versionless() {
         for (base, raw) in *rows {
             assert_versionless(&s, base, raw);
         }
-        same_identities_in_all_formats(&s);
     }
 }
 
@@ -316,7 +318,7 @@ fn us1_no_placeholder_version() {
 
 /// Two projects declare one package with different ranges. Versionless, the
 /// two declarations are one component, which keeps both requirements and
-/// both declaring files (found at T023 on dart-lang/http, where 21 pub
+/// both declaring files (found at T023 on dart-lang/http, where 27 pub
 /// declarations collapsed onto the first one's range and file).
 #[test]
 fn us1_two_declarations_keep_both_requirements_and_files() {

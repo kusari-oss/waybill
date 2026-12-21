@@ -132,6 +132,8 @@ mod tests {
             (Composer, "dev-main"),
             (Composer, "1.x-dev"),
             (Composer, "^1.0 || ^2.0"),
+            // A hyphen range: whitespace is its only range mark (T029, R06).
+            (Composer, "1.0 - 2.0"),
             (CocoaPods, "~> 1.2"),
             (CocoaPods, ">= 2.0"),
             (CocoaPods, ""),
@@ -155,6 +157,7 @@ mod tests {
             (Helm, "^1.2.0"),
             (Helm, "1.2"),
             (Helm, "1.2.x"),
+            (Helm, "1.2.3 - 1.4.5"),
         ];
         for (grammar, raw) in cases {
             assert_eq!(exact(grammar, raw), None, "{grammar:?} {raw:?}");
