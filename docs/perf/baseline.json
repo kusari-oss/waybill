@@ -1,281 +1,281 @@
 {
   "schema_version": 1,
   "metadata": {
-    "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+    "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
     "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
     "runner_uname": "Linux runnervmee2he 7.0.0-1024-azure x86_64",
     "noise_class": "reference",
     "rustc_version": "rustc 1.98.1 (48a229cea 2026-09-01)",
-    "started_at": "2026-12-20T15:17:34.154933868+00:00",
-    "finished_at": "2026-12-20T15:18:37.401545891+00:00",
-    "total_duration_sec": 63
+    "started_at": "2026-12-21T19:18:37.772154206+00:00",
+    "finished_at": "2026-12-21T19:19:29.062587540+00:00",
+    "total_duration_sec": 51
   },
   "results": [
     {
       "fixture_name": "cargo-workspace-medium",
       "mode": "default",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2660,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 3572,
       "output_bytes": 89516,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "cargo-workspace-medium",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2744,
-      "output_bytes": 89516,
-      "component_count": 41,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
-      ]
-    },
-    {
-      "fixture_name": "cargo-workspace-medium",
-      "mode": "triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2484,
-      "output_bytes": 439154,
-      "component_count": 41,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
-      ]
-    },
-    {
-      "fixture_name": "cargo-workspace-medium",
-      "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2528,
-      "output_bytes": 439154,
-      "component_count": 41,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
-      ]
-    },
-    {
-      "fixture_name": "npm-monorepo-medium",
-      "mode": "default",
       "median_wall_clock_ms": 50,
-      "max_rss_kb": 3048,
-      "output_bytes": 102101,
-      "component_count": 44,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "npm-monorepo-medium",
-      "mode": "no-deep-hash",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 3248,
-      "output_bytes": 102101,
-      "component_count": 44,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "npm-monorepo-medium",
-      "mode": "triple-format",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 2820,
-      "output_bytes": 487187,
-      "component_count": 44,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "npm-monorepo-medium",
-      "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 2756,
-      "output_bytes": 487187,
-      "component_count": 44,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "pip-poetry-medium",
-      "mode": "default",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 3020,
-      "output_bytes": 87023,
-      "component_count": 36,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "pip-poetry-medium",
-      "mode": "no-deep-hash",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 3040,
-      "output_bytes": 87023,
-      "component_count": 36,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "pip-poetry-medium",
-      "mode": "triple-format",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 3028,
-      "output_bytes": 419083,
-      "component_count": 36,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "pip-poetry-medium",
-      "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 50,
-      "max_rss_kb": 2572,
-      "output_bytes": 419083,
-      "component_count": 36,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        50,
-        50,
-        50,
-        50,
-        50
-      ]
-    },
-    {
-      "fixture_name": "go-module-medium",
-      "mode": "default",
-      "median_wall_clock_ms": 101,
-      "max_rss_kb": 2560,
-      "output_bytes": 103023,
-      "component_count": 36,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        102,
-        103,
-        101
-      ]
-    },
-    {
-      "fixture_name": "go-module-medium",
-      "mode": "no-deep-hash",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2568,
-      "output_bytes": 103023,
-      "component_count": 36,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
-      ]
-    },
-    {
-      "fixture_name": "go-module-medium",
-      "mode": "triple-format",
-      "median_wall_clock_ms": 100,
       "max_rss_kb": 2752,
-      "output_bytes": 523736,
+      "output_bytes": 89516,
+      "component_count": 41,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "cargo-workspace-medium",
+      "mode": "triple-format",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 3120,
+      "output_bytes": 439154,
+      "component_count": 41,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "cargo-workspace-medium",
+      "mode": "no-deep-hash-plus-triple-format",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2788,
+      "output_bytes": 439154,
+      "component_count": 41,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "npm-monorepo-medium",
+      "mode": "default",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 5828,
+      "output_bytes": 102101,
+      "component_count": 44,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        51
+      ]
+    },
+    {
+      "fixture_name": "npm-monorepo-medium",
+      "mode": "no-deep-hash",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2760,
+      "output_bytes": 102101,
+      "component_count": 44,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "npm-monorepo-medium",
+      "mode": "triple-format",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2772,
+      "output_bytes": 487187,
+      "component_count": 44,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "npm-monorepo-medium",
+      "mode": "no-deep-hash-plus-triple-format",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2824,
+      "output_bytes": 487187,
+      "component_count": 44,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "pip-poetry-medium",
+      "mode": "default",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2800,
+      "output_bytes": 87023,
       "component_count": 36,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "pip-poetry-medium",
+      "mode": "no-deep-hash",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 5840,
+      "output_bytes": 87023,
+      "component_count": 36,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "pip-poetry-medium",
+      "mode": "triple-format",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2796,
+      "output_bytes": 419083,
+      "component_count": 36,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "pip-poetry-medium",
+      "mode": "no-deep-hash-plus-triple-format",
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 5744,
+      "output_bytes": 419083,
+      "component_count": 36,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "fixture_name": "go-module-medium",
+      "mode": "default",
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 2732,
+      "output_bytes": 103023,
+      "component_count": 36,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
-        102,
+        100,
+        100,
+        101,
+        100
+      ]
+    },
+    {
+      "fixture_name": "go-module-medium",
+      "mode": "no-deep-hash",
+      "median_wall_clock_ms": 101,
+      "max_rss_kb": 2752,
+      "output_bytes": 103023,
+      "component_count": 36,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        100,
+        101,
+        101,
+        101,
+        100
+      ]
+    },
+    {
+      "fixture_name": "go-module-medium",
+      "mode": "triple-format",
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 2560,
+      "output_bytes": 523736,
+      "component_count": 36,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        101,
+        100,
         100,
         100,
         100
@@ -285,15 +285,15 @@
       "fixture_name": "go-module-medium",
       "mode": "no-deep-hash-plus-triple-format",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2776,
+      "max_rss_kb": 2512,
       "output_bytes": 523736,
       "component_count": 36,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        102,
-        100,
+        101,
+        101,
         100,
         100,
         100
@@ -302,90 +302,90 @@
     {
       "fixture_name": "maven-multi-module-medium",
       "mode": "default",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 31980,
-      "output_bytes": 127261,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 2824,
+      "output_bytes": 127386,
       "component_count": 52,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100,
+        100
       ]
     },
     {
       "fixture_name": "maven-multi-module-medium",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 31920,
-      "output_bytes": 127261,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 3108,
+      "output_bytes": 127386,
       "component_count": 52,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100,
+        100
       ]
     },
     {
       "fixture_name": "maven-multi-module-medium",
       "mode": "triple-format",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 32116,
-      "output_bytes": 604277,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 3068,
+      "output_bytes": 623742,
       "component_count": 52,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100,
+        100
       ]
     },
     {
       "fixture_name": "maven-multi-module-medium",
       "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 150,
-      "max_rss_kb": 31924,
-      "output_bytes": 604277,
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 2988,
+      "output_bytes": 623742,
       "component_count": 52,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        150,
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100,
+        100
       ]
     },
     {
       "fixture_name": "gradle-multi-project-medium",
       "mode": "default",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 34624,
-      "output_bytes": 134649,
+      "max_rss_kb": 2772,
+      "output_bytes": 134816,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
         100,
         100,
-        150,
+        100,
         100
       ]
     },
@@ -393,11 +393,11 @@
       "fixture_name": "gradle-multi-project-medium",
       "mode": "no-deep-hash",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2472,
-      "output_bytes": 134649,
+      "max_rss_kb": 2772,
+      "output_bytes": 134816,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -411,15 +411,15 @@
       "fixture_name": "gradle-multi-project-medium",
       "mode": "triple-format",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 36448,
-      "output_bytes": 614769,
+      "max_rss_kb": 2808,
+      "output_bytes": 634689,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
-        501,
+        100,
         100,
         100,
         100
@@ -429,11 +429,11 @@
       "fixture_name": "gradle-multi-project-medium",
       "mode": "no-deep-hash-plus-triple-format",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2440,
-      "output_bytes": 614769,
+      "max_rss_kb": 2784,
+      "output_bytes": 634689,
       "component_count": 46,
       "exit_status": "success",
-      "waybill_commit_sha": "45c203cbbfc4523e8dbae6ef42785269548c5cdb",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -446,156 +446,156 @@
     {
       "fixture_name": "gem-bundler-small",
       "mode": "default",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 3036,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 5872,
       "output_bytes": 59682,
       "component_count": 35,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "gem-bundler-small",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2352,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2772,
       "output_bytes": 59682,
       "component_count": 35,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "gem-bundler-small",
       "mode": "triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2720,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2776,
       "output_bytes": 310323,
       "component_count": 35,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "gem-bundler-small",
       "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2600,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2760,
       "output_bytes": 310323,
       "component_count": 35,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "nuget-solution-medium",
       "mode": "default",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2536,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2760,
       "output_bytes": 85671,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "nuget-solution-medium",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2544,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2848,
       "output_bytes": 85671,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "nuget-solution-medium",
       "mode": "triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2580,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2824,
       "output_bytes": 412201,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "nuget-solution-medium",
       "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2632,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2940,
       "output_bytes": 412201,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "cmake-project-medium",
       "mode": "default",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2668,
+      "max_rss_kb": 2808,
       "output_bytes": 136476,
       "component_count": 75,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -609,11 +609,11 @@
       "fixture_name": "cmake-project-medium",
       "mode": "no-deep-hash",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2596,
+      "max_rss_kb": 2780,
       "output_bytes": 136476,
       "component_count": 75,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -627,119 +627,119 @@
       "fixture_name": "cmake-project-medium",
       "mode": "triple-format",
       "median_wall_clock_ms": 100,
+      "max_rss_kb": 2768,
+      "output_bytes": 731588,
+      "component_count": 75,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "fixture_name": "cmake-project-medium",
+      "mode": "no-deep-hash-plus-triple-format",
+      "median_wall_clock_ms": 100,
+      "max_rss_kb": 6092,
+      "output_bytes": 731588,
+      "component_count": 75,
+      "exit_status": "success",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
+      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
+      "raw_samples_ms": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "fixture_name": "bazel-monorepo-medium",
+      "mode": "default",
+      "median_wall_clock_ms": 50,
       "max_rss_kb": 2792,
-      "output_bytes": 731588,
-      "component_count": 75,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
-      ]
-    },
-    {
-      "fixture_name": "cmake-project-medium",
-      "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2788,
-      "output_bytes": 731588,
-      "component_count": 75,
-      "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
-      ]
-    },
-    {
-      "fixture_name": "bazel-monorepo-medium",
-      "mode": "default",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2620,
-      "output_bytes": 51967,
+      "output_bytes": 52134,
       "component_count": 33,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "bazel-monorepo-medium",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2580,
-      "output_bytes": 51967,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 3024,
+      "output_bytes": 52134,
       "component_count": 33,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "bazel-monorepo-medium",
       "mode": "triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2696,
-      "output_bytes": 268433,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2808,
+      "output_bytes": 282984,
       "component_count": 33,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "bazel-monorepo-medium",
       "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2584,
-      "output_bytes": 268433,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2748,
+      "output_bytes": 282984,
       "component_count": 33,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "conan-project-medium",
       "mode": "default",
       "median_wall_clock_ms": 50,
-      "max_rss_kb": 2480,
-      "output_bytes": 82973,
+      "max_rss_kb": 2728,
+      "output_bytes": 82980,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         50,
@@ -753,11 +753,11 @@
       "fixture_name": "conan-project-medium",
       "mode": "no-deep-hash",
       "median_wall_clock_ms": 50,
-      "max_rss_kb": 2576,
-      "output_bytes": 82973,
+      "max_rss_kb": 2792,
+      "output_bytes": 82980,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         50,
@@ -770,84 +770,84 @@
     {
       "fixture_name": "conan-project-medium",
       "mode": "triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 3208,
-      "output_bytes": 405463,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2776,
+      "output_bytes": 405484,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "conan-project-medium",
       "mode": "no-deep-hash-plus-triple-format",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2544,
-      "output_bytes": 405463,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2808,
+      "output_bytes": 405484,
       "component_count": 41,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "vcpkg-project-medium",
       "mode": "default",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 4628,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 2996,
       "output_bytes": 128421,
       "component_count": 79,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "vcpkg-project-medium",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 100,
-      "max_rss_kb": 2600,
+      "median_wall_clock_ms": 50,
+      "max_rss_kb": 3788,
       "output_bytes": 128421,
       "component_count": 79,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        100,
-        100,
-        100,
-        100,
-        100
+        50,
+        50,
+        50,
+        50,
+        50
       ]
     },
     {
       "fixture_name": "vcpkg-project-medium",
       "mode": "triple-format",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2396,
+      "max_rss_kb": 2780,
       "output_bytes": 705569,
       "component_count": 79,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -861,11 +861,11 @@
       "fixture_name": "vcpkg-project-medium",
       "mode": "no-deep-hash-plus-triple-format",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2508,
+      "max_rss_kb": 2760,
       "output_bytes": 705569,
       "component_count": 79,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -878,66 +878,66 @@
     {
       "fixture_name": "debian-slim",
       "mode": "default",
-      "median_wall_clock_ms": 1453,
-      "max_rss_kb": 133704,
+      "median_wall_clock_ms": 1104,
+      "max_rss_kb": 134016,
       "output_bytes": 1169321,
       "component_count": 158,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        1453,
-        1452,
-        1452,
-        1454,
-        1453
+        1105,
+        1102,
+        1104,
+        1104,
+        1103
       ]
     },
     {
       "fixture_name": "debian-slim",
       "mode": "no-deep-hash",
-      "median_wall_clock_ms": 1453,
-      "max_rss_kb": 133396,
+      "median_wall_clock_ms": 1103,
+      "max_rss_kb": 133832,
       "output_bytes": 1778969,
       "component_count": 922,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        1402,
-        1453,
-        1453,
-        1453,
-        1454
+        1102,
+        1103,
+        1103,
+        1102,
+        1103
       ]
     },
     {
       "fixture_name": "debian-slim",
       "mode": "triple-format",
-      "median_wall_clock_ms": 1453,
-      "max_rss_kb": 133876,
+      "median_wall_clock_ms": 1153,
+      "max_rss_kb": 133800,
       "output_bytes": 3468524,
       "component_count": 158,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
-        1453,
-        1453,
-        1455,
-        1453,
-        1453
+        1103,
+        1153,
+        1153,
+        1153,
+        1155
       ]
     },
     {
       "fixture_name": "linux-binaries-50",
       "mode": "default",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2788,
+      "max_rss_kb": 3164,
       "output_bytes": 145004,
       "component_count": 61,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
@@ -951,11 +951,11 @@
       "fixture_name": "linux-binaries-50",
       "mode": "no-deep-hash",
       "median_wall_clock_ms": 100,
-      "max_rss_kb": 2660,
+      "max_rss_kb": 2816,
       "output_bytes": 145004,
       "component_count": 61,
       "exit_status": "success",
-      "waybill_commit_sha": "743cc95664ba02de2920618cecf7fc4d323c6ebe",
+      "waybill_commit_sha": "07be8bf26d5c540f01c7e3b05a4b9639aa411f25",
       "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
       "raw_samples_ms": [
         100,
