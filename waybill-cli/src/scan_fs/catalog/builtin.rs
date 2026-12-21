@@ -103,12 +103,12 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &rpm::RpmCataloger,
     // Spec 1696: the two readers of claimed paths. Every cataloger that
     // claims is listed above them; one listed below would reject them
-    // (`inputs::admit`). `read_all` ran go_binary first.
-    &go_binary::GoBinaryCataloger,
-    // Spec 1697: `read_all` ran Helm between the two. It claims nothing
-    // and reads no claims.
-    &helm::HelmCataloger,
+    // (`inputs::admit`). Spec 1985 (R8): Maven claims the JARs it
+    // identifies, so it comes before go_binary, which reads its claims.
     &maven::MavenCataloger,
+    &go_binary::GoBinaryCataloger,
+    // Spec 1697: Helm claims nothing and reads no claims.
+    &helm::HelmCataloger,
     // Spec 1705: unpinned, after every pinned reader.
     &therock::TheRockCataloger,
 ];
@@ -176,14 +176,16 @@ mod tests {
             BUILTIN_CATALOGERS.iter().filter(|c| c.claims() == kind).map(|c| c.id().as_str()).collect()
         };
         assert_eq!(declared(ClaimKind::Os), ["dpkg", "apk", "alpm", "opkg", "rpm"]);
-        assert_eq!(declared(ClaimKind::Other), ["gem_file", "crate_file", "ipk_file"]);
+        assert_eq!(declared(ClaimKind::Other), ["gem_file", "crate_file", "ipk_file", "maven"]);
         let readers: Vec<&str> =
             BUILTIN_CATALOGERS.iter().filter(|c| c.reads_claims()).map(|c| c.id().as_str()).collect();
-        assert_eq!(readers, ["go_binary", "maven"]);
-        // Every cataloger that claims is listed before the first reader.
-        let first_reader = BUILTIN_CATALOGERS.iter().position(|c| c.reads_claims());
-        let last_claimer = BUILTIN_CATALOGERS.iter().rposition(|c| c.claims() != ClaimKind::None);
-        assert!(last_claimer.is_some() && last_claimer < first_reader, "{last_claimer:?} {first_reader:?}");
+        assert_eq!(readers, ["maven", "go_binary"]);
+        // No cataloger that claims is listed after a reader of claims
+        // (`inputs::admit`); Maven both claims and reads (spec 1985).
+        for (i, reader) in BUILTIN_CATALOGERS.iter().enumerate().filter(|(_, c)| c.reads_claims()) {
+            let late = BUILTIN_CATALOGERS[i + 1..].iter().find(|c| c.claims() != ClaimKind::None);
+            assert!(late.is_none(), "{} is listed after the reader {}", late.map(|c| c.id().as_str()).unwrap_or(""), reader.id().as_str());
+        }
     }
 
     /// Spec 1699: the binary tier is a cataloger of a scan and not one of

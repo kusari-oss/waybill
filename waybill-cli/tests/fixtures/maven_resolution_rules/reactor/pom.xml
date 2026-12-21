@@ -1,0 +1,2 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>org.waybill.fixture</groupId><artifactId>waybill-fixture-reactor</artifactId><version>1.0.0</version><packaging>pom</packaging><modules><module>app</module></modules>
+<dependencyManagement><dependencies><dependency><groupId>org.waybill.fixture.ext</groupId><artifactId>waybill-fixture-x</artifactId><version>1.4.19</version></dependency></dependencies></dependencyManagement></project>

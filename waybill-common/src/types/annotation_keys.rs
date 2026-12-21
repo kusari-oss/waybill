@@ -165,6 +165,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:macho-min-os", Component),
     ("waybill:macho-rpath", Component),
     ("waybill:macho-uuid", Component),
+    ("waybill:management-source", Component),
     ("waybill:manifest-dir", Internal),
     ("waybill:membership-source", Component),
     ("waybill:names-files", Internal),

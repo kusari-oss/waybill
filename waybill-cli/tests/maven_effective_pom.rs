@@ -204,11 +204,13 @@ fn us1_a_chain_that_leaves_the_tree_names_the_missing_parent() {
     // Spec 1984 (FR-012): no version is no version (it was `@unknown`).
     assert_eq!(unmanaged["purl"], "pkg:maven/org.waybill.fixture.ext/waybill-fixture-unmanaged");
     assert_eq!(prop(unmanaged, "waybill:sbom-tier"), Some("design"));
+    // Spec 1985 (FR-013): the host's repository is not read by default, and
+    // an offline scan does not ask deps.dev.
     assert_eq!(
         prop(unmanaged, "waybill:unresolved-reason"),
         Some(
             "no <version> in pom.xml; managed versions beyond org.waybill.fixture:waybill-fixture-external-parent:1.0 \
-             are unknown (the parent POM is neither in the scan root nor in the local repository)"
+             are unknown (the parent POM is not in the scan root; deps.dev was not asked)"
         )
     );
 }

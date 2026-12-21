@@ -61,7 +61,7 @@ directory.
 | **Cargo**                          | `[workspace] members = [...]` in root `Cargo.toml`      | ✅ shared `Cargo.lock` ⇒ `["."]` | Root + all members retained together   |
 | **npm / pnpm / yarn**              | `"workspaces": [...]` in root `package.json`            | ✅ per-manifest directory | Members under the root directory retained    |
 | **Go workspaces**                  | `use (...)` in root `go.work`                           | ✅ per-`go.mod` directory | Members under the root directory retained    |
-| **Maven multi-module**             | `<modules>...</modules>` in root `pom.xml`              | ✅ per-`pom.xml` directory | Modules under the root directory retained   |
+| **Maven multi-module**             | `<modules>...</modules>` in root `pom.xml`              | ✅ per-`pom.xml` directory | Modules the root `pom.xml`'s `<modules>` reaches retained, modules of modules included (spec 1985, #1777) |
 | **pyproject** (poetry/hatch/setuptools) | Varies per tool                                    | ✅ per-manifest directory | Directory-scoped, same rule                  |
 | **Gemfile**                        | No workspace concept in Ruby                            | ✅ per-`Gemfile.lock` directory | Root-directory gems retained; nested Gemfiles dropped |
 | **Composer / dart / etc.**         | Varies                                                  | ✅ per-manifest directory | Directory-scoped, same rule                  |

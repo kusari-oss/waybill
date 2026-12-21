@@ -718,7 +718,10 @@ fn an_owned_jar_is_tagged_and_an_unowned_one_is_not() {
     assert!(co_owner(&owned.cdx, "waybill-fixture-owned").is_some(), "{:?}", purls(&owned.cdx));
     assert_eq!(co_owner(&owned.cdx, "waybill-fixture-free"), None);
     assert!(!unowned_file(&owned.cdx, "waybill-fixture-owned.jar"));
-    assert!(unowned_file(&owned.cdx, "waybill-fixture-free.jar"));
+    // Spec 1985 (FR-011): the free jar is its Maven component, which claims
+    // it; no file component lists it again (before, it was both).
+    assert!(has(&owned.cdx, "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0"), "{:?}", purls(&owned.cdx));
+    assert!(!unowned_file(&owned.cdx, "waybill-fixture-free.jar"));
     // Without the database the same jar carries no tag: the claim is what
     // put it there.
     let unowned = case("maven-unowned", maven_unowned_tree);
@@ -800,19 +803,24 @@ fn record(cataloger: &str, reason: &str, file: Option<&str>, input: Option<&str>
 /// The reader's own record, and one for each reader of claimed paths that
 /// ran without its claims: the two package readers, since spec 1699 the
 /// binary tier, and since spec 1713 the licence-file reader. Since spec
-/// 1718, the entries-stage passes where the last two's output joins.
+/// 1718, the entries-stage passes where the last two's output joins. Since
+/// spec 1985 Maven claims the JARs it identifies, so the readers after it
+/// say it ran degraded too.
 fn lost(cataloger: &str, reason: &str, file: &str) -> Vec<Value> {
     let mut all = vec![
         record(cataloger, reason, Some(file), None),
         record("binary", "input-unavailable", None, Some(cataloger)),
+        record("binary", "input-unavailable", None, Some("maven")),
         record("go_binary", "input-unavailable", None, Some(cataloger)),
+        record("go_binary", "input-unavailable", None, Some("maven")),
         record("licence_files", "input-unavailable", None, Some(cataloger)),
+        record("licence_files", "input-unavailable", None, Some("maven")),
         record("maven", "input-unavailable", None, Some(cataloger)),
         record("pass:binary-join", "input-unavailable", None, Some("binary")),
         record("pass:licence-attach", "input-unavailable", None, Some("licence_files")),
     ];
-    // C255 is ordered by cataloger.
-    all.sort_by(|a, b| a["cataloger"].as_str().cmp(&b["cataloger"].as_str()));
+    // C255 is ordered by cataloger, then input.
+    all.sort_by(|a, b| (a["cataloger"].as_str(), a["input"].as_str()).cmp(&(b["cataloger"].as_str(), b["input"].as_str())));
     all
 }
 
@@ -922,10 +930,13 @@ fn the_readers_of_claims_are_recorded_whatever_the_tree_holds() {
             // `--no-binary-scan=go` switches off the Go binary reader, not
             // the binary tier.
             record("binary", "input-unavailable", None, Some("dpkg")),
+            // Spec 1985: Maven's claims, from a Maven that ran degraded.
+            record("binary", "input-unavailable", None, Some("maven")),
             record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None),
             // Spec 1956: the flag deselects the Go binary reader.
             record("go_binary", "deselected", None, None),
             record("licence_files", "input-unavailable", None, Some("dpkg")),
+            record("licence_files", "input-unavailable", None, Some("maven")),
             record("maven", "input-unavailable", None, Some("dpkg")),
             // Spec 1718: where the binary tier's and the licence files'
             // output joins the entries.

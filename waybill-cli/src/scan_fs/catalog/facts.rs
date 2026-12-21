@@ -75,6 +75,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "licence-files-root",
     "rejected-templates",
     "unnamed-declarations",
+    "maven-root-module-dirs",
     "maven-scan-target-coord",
     "nix-closure-read",
     "opkg-scan-ambiguity",
@@ -199,6 +200,7 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC,
     &crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC,
     &crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC,
+    &crate::scan_fs::package_db::maven::ROOT_MODULE_DIRS_DOC,
     &crate::scan_fs::package_db::go_crypto::COVERAGE_DOC,
     &crate::scan_fs::binary::identity::record::CORPUS_DOC,
     &crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC,
@@ -712,6 +714,7 @@ mod tests {
         assert!(pip::RECORD_OWNERS.to_json.is_none());
         assert!(go_binary::MAIN_MODULES.to_json.is_none());
         assert!(maven::SCAN_TARGET_COORD.to_json.is_none());
+        assert!(maven::ROOT_MODULE_DIRS.to_json.is_none());
         assert!(helm::EXTRACTION_MODE.to_json.is_none());
         // Spec 1699: the binary tier's four facts are working state for
         // the steps after it.
@@ -753,6 +756,7 @@ mod tests {
             go_binary::LINKED_CRYPTO.id,
             crate::scan_fs::package_db::go_crypto::COVERAGE.id,
             maven::SCAN_TARGET_COORD.id,
+            maven::ROOT_MODULE_DIRS.id,
             helm::EXTRACTION_MODE.id,
             binary::OWNED.id,
             binary::ARCHIVES.id,

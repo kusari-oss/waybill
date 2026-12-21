@@ -962,17 +962,23 @@ static PROJECT_DISCOVERY: Simple = Simple {
             let canonical_root = std::fs::canonicalize(&s.root_path).unwrap_or_else(|_| s.root_path.clone());
             let comps_owned = std::mem::take(&mut s.components);
             let rels_owned = std::mem::take(&mut s.relationships);
+            // Spec 1652 (FR-003): a root `cabal.project` / `stack.yaml`
+            // `packages:` list, as directories. Spec 1985 (FR-010): and the
+            // modules a root `pom.xml`'s `<modules>` reaches.
+            let mut declared_member_dirs: Vec<String> = s
+                .document_facts
+                .get(&scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
+                .map(|h| h.root_declared_member_dirs.clone())
+                .unwrap_or_default();
+            if let Some(dirs) = s.document_facts.get(&scan_fs::package_db::maven::ROOT_MODULE_DIRS_DOC) {
+                declared_member_dirs.extend(dirs.iter().cloned());
+            }
             let (out_c, out_r, report) = crate::generate::project_discovery::filter::apply_scope_filter(
                 comps_owned,
                 rels_owned,
                 mode,
                 &canonical_root,
-                // Spec 1652 (FR-003): a root `cabal.project` / `stack.yaml`
-                // `packages:` list, as directories.
-                s.document_facts
-                    .get(&scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
-                    .map(|h| h.root_declared_member_dirs.as_slice())
-                    .unwrap_or(&[]),
+                &declared_member_dirs,
             );
             if report.root_main_modules == 0 {
                 // FR-008 fallback: `out_c`/`out_r` are the full-scope slices,

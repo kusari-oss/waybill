@@ -1232,6 +1232,7 @@ cdx_anno!(c341_cdx, "waybill:unnamed-declarations", document);
 cdx_anno!(c342_cdx, "waybill:template-manifests", document);
 cdx_anno!(c343_cdx, "waybill:licence-disagreement", component);
 cdx_anno!(c344_cdx, "waybill:vcpkg-port-version", component);
+cdx_anno!(c345_cdx, "waybill:management-source", component);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
 cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);

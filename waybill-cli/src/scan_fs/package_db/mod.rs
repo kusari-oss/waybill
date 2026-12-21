@@ -67,6 +67,7 @@ pub mod ipk_file;
 pub mod kotlin_dsl;
 pub mod maven;
 pub mod maven_sidecar;
+pub(crate) mod maven_requirements;
 pub(crate) mod name_validation;
 pub(crate) mod identity_records;
 pub(crate) mod templates;
@@ -2043,6 +2044,9 @@ fn read_all_with(
     let maven_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::MAVEN);
     if let Some(coord) = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD) {
         document_facts.insert(&maven::SCAN_TARGET_COORD_DOC, coord);
+    }
+    if let Some(dirs) = shared_pilot.catalog.resolve(&maven::ROOT_MODULE_DIRS) {
+        document_facts.insert(&maven::ROOT_MODULE_DIRS_DOC, dirs);
     }
     out.extend(maven_entries);
     // Milestone 106 US3 (closes #277): Gradle source-tree readers
@@ -4461,7 +4465,8 @@ mod catalog_tests {
     /// of claims, where a cataloger that claims belongs.
     fn before_the_claims_readers(extra: &dyn Cataloger) -> Vec<&dyn Cataloger> {
         let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
-        let at = list.iter().position(|c| c.id() == ReaderId::GO_BINARY).unwrap();
+        // The first reader of claims (Maven since spec 1985, which also claims).
+        let at = list.iter().position(|c| c.reads_claims()).unwrap();
         list.insert(at, extra);
         list
     }
@@ -4556,7 +4561,10 @@ mod catalog_tests {
         let got = records(&r);
         assert!(got.contains(&("maven", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
         assert!(got.contains(&("go_binary", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
-        assert_eq!(got.len(), 3, "{got:?}");
+        // Spec 1985: Maven claims too, and ran without the lost claims, so
+        // go_binary also says Maven ran degraded.
+        assert!(got.contains(&("go_binary", Reason::InputUnavailable, Some("maven"))), "{got:?}");
+        assert_eq!(got.len(), 4, "{got:?}");
 
         // `--no-binary-scan=go` deselects go_binary (spec 1956), as the scan
         // command passes it: recorded as deselected, not as having lost an
@@ -4741,12 +4749,12 @@ mod catalog_tests {
                 // Spec 1970: new, unpinned.
                 "gem_file", "crate_file",
                 "rpm_file", "ipk_file",
-                // Spec 1696: and these after it. The last two read the
-                // claims of every cataloger above.
-                "rpm", "go_binary",
+                // Spec 1696: and these after it. Maven and go_binary read the
+                // claims of every cataloger above. Spec 1985: Maven claims
+                // the JARs it identifies, so it moved ahead of go_binary.
+                "rpm", "maven", "go_binary",
                 // Spec 1697.
                 "helm",
-                "maven",
                 // Spec 1705: new, unpinned.
                 "therock",
             ]

@@ -464,17 +464,16 @@ Spec 1663 adds `edgeless-lock-pin`: a `stack.yaml.lock` package entry no
 declared package reaches. A Stack lock records no dependency edges, so the
 pin is almost always a transitive dependency nothing in the scan can name.
 
-**One population deliberately still fails I7**, and its declaration is the
-record of it rather than an oversight. It is waybill's own defect, so a
-marker on it would assert a property of the scanned repository that is
-really a property of waybill, and would close the cell reporting it:
+**No population fails I7.** The last was waybill's own defect, declared
+rather than marked, since a marker would have asserted a property of the
+scanned repository that was really a property of waybill:
 
-- `maven-guice` (3) — the maven dual-key insert emits both the declared and
-  the workspace-resolved coordinate and wires only the resolved one, so an
-  older coordinate sits unreferenced beside the version the build uses.
-  **#1235.**
+- `maven-guice` (3) — the Maven reader wired a submodule's declaration to
+  the workspace's version of the module, leaving the declared, older
+  coordinate unreferenced (#1235). Closed by spec 1985: a Maven edge names
+  the package URL its pom declares.
 
-A second, `python-flask`'s thirteen `examples/celery/requirements.txt`
+Another, `python-flask`'s thirteen `examples/celery/requirements.txt`
 components (#1234), was closed by spec 1537: a requirements file's packages
 are attached to the project that declares it, and a compiled file's
 `# via` lines become the edges between its pins.

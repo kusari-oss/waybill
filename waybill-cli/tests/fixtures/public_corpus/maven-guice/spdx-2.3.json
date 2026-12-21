@@ -41,7 +41,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 5 component(s) not reachable from root\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 2 component(s) not reachable from root\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -3874,12 +3874,7 @@
       "spdxElementId": "SPDXRef-Package-26JLNFOT6U7SJTGF"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-KHRKBEH66UBIZKWS",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-2EH2PWPQP6EL4JAK"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-YQFYBDY6EYSTD2G4",
+      "relatedSpdxElement": "SPDXRef-Package-ANDTMBBYEGMOMFZR",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-2EH2PWPQP6EL4JAK"
     },
@@ -4004,7 +3999,7 @@
       "spdxElementId": "SPDXRef-Package-KHRKBEH66UBIZKWS"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-LT3DCR6VMUNXMHYR",
+      "relatedSpdxElement": "SPDXRef-Package-ZIWYSNO36G2P7EEZ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-KI6J5WBYA4LNTBDE"
     },
@@ -4042,6 +4037,11 @@
       "relatedSpdxElement": "SPDXRef-Package-WRBANFHZM5OSNV7F",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-V2ONHKBEAL7BVAG7"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-2EH2PWPQP6EL4JAK",
+      "relationshipType": "TEST_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-V7C5JFVEYZBSAI4H"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-UZ54D32TGK6FSFUG",

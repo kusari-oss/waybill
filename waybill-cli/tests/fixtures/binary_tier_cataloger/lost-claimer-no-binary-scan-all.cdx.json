@@ -170,7 +170,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"binary\",\"reason\":\"deselected\"},{\"cataloger\":\"dpkg\",\"file\":\"var/lib/dpkg/status\",\"reason\":\"unreadable-input\"},{\"cataloger\":\"go_binary\",\"reason\":\"deselected\"},{\"cataloger\":\"licence_files\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"pass:binary-join\",\"input\":\"binary\",\"reason\":\"input-deselected\"},{\"cataloger\":\"pass:licence-attach\",\"input\":\"licence_files\",\"reason\":\"input-unavailable\"}]"
+        "value": "[{\"cataloger\":\"binary\",\"reason\":\"deselected\"},{\"cataloger\":\"dpkg\",\"file\":\"var/lib/dpkg/status\",\"reason\":\"unreadable-input\"},{\"cataloger\":\"go_binary\",\"reason\":\"deselected\"},{\"cataloger\":\"licence_files\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"licence_files\",\"input\":\"maven\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"pass:binary-join\",\"input\":\"binary\",\"reason\":\"input-deselected\"},{\"cataloger\":\"pass:licence-attach\",\"input\":\"licence_files\",\"reason\":\"input-unavailable\"}]"
       },
       {
         "name": "waybill:catalogers-selected",
