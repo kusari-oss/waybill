@@ -179,11 +179,11 @@ Revert any experiment with `cp` (new mtime), never `git checkout` or `cp -p`. Ne
   - `os_readers_on_trait`.
 - [X] T025 Regenerate the baselines that changed (`git status` lists only predicted files). Verify with `check.py` and `--controls`, then rerun T003's census.
 - [X] T026 Run `scripts/corpus-diff-local.sh 2bf8432`. Predicted: maven-guice's golden differs, and only in the three edges and the reachability that follows; nothing else. Record in `measurements/corpus-local.md`.
-- [ ] T027 Push the branch.
+- [X] T027 Push the branch.
   - Dispatch `quality-corpus.yml` (full) and `bench.yml`. Predicted: no band moves. The bench is unchanged unless the runner's `~/.m2` fed `maven-multi-module-medium` (research R4); compare with a local run of both binaries without a host repository.
   - Re-author any band that moves, with the measurement; replace only bench rows whose output changed.
   - Record in `measurements/nightly.md`.
-- [ ] T028 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
+- [X] T028 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T029 Commit (`Assisted-by: Claude:claude-opus-5-5`) and open the PR "Spec 1985: Maven resolution rules (#2099, #2100, #1776, #1235, #2028, #1777)". Its body gives the predictions and their verification, and "Closes" for each issue fixed. Dispatch `public-corpus.yml` with `regen_goldens`.
   - **Tell Mike the PR is not ready to land** until T032's final run.
 - [ ] T030 Mutations, on the plan's decision points, while the regeneration runs (`specs/1985-maven-resolution-rules/measurements/mutations/`, spec 1984's runner).
