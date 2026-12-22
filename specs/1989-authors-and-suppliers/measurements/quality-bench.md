@@ -27,3 +27,10 @@ The local harness (`cargo run -p xtask -- quality --waybill-bin <bin> --no-gate 
   - **the cargo targets** (`rust-ripgrep`, `rust-zizmor`): their workspace crates gained their `Cargo.toml` authors (FR-006). This is the misprediction recorded in `corpus-local.md`;
   - **`cpp-mongo`** (bazel/polyglot): it holds own packages of these ecosystems. Same cause; its ecosystem label kept it off the predicted list.
 - **The direction:** `sbomqs` falls by at most 0.008, because own packages lose a supplier. That is the intended change (#2065), and inside every band.
+
+## CI on the branch (T036, T038)
+
+Both dispatched on `d290f9db7` (the PR's first commit).
+
+- **Quality corpus** (run 51100193545): success, no violations. On the 17 targets measured both in CI and locally, every metric equals the local head run's (sbomqs excluded: CI's v2.0.6 against local v2.1.1). `cmake-nlohmann-json` is measured in CI only.
+- **Bench** (run 51100200041), against the baseline (`07be8bf`): "threshold not breached in the worse direction" (25%). The changed rows' output bytes equal the local head's (`after.md`): `npm-monorepo-medium` 101,930 (Default), `pip-poetry-medium` 90,436 (Default). The baseline predates spec 1986 and is not refreshed by this PR.

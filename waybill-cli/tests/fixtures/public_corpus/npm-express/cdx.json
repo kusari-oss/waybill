@@ -904,6 +904,12 @@
       "type": "library"
     },
     {
+      "authors": [
+        {
+          "email": "tj@vision-media.ca",
+          "name": "TJ Holowaychuk"
+        }
+      ],
       "bom-ref": "pkg:npm/express@5.1.0",
       "cpe": "cpe:2.3:a:express:express:5.1.0:*:*:*:*:*:*:*",
       "evidence": {
@@ -948,9 +954,6 @@
         }
       ],
       "purl": "pkg:npm/express@5.1.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "library",
       "version": "5.1.0"
     },

@@ -809,7 +809,6 @@
       "software_packageUrl": "pkg:pypi/flask-example-celery@1.0.0",
       "software_packageVersion": "1.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4NAE2LK4YBLHHTRB",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-FEUX73OAEUGOM2DW",
       "type": "software_Package"
     },
     {
@@ -1238,7 +1237,6 @@
       "software_packageUrl": "pkg:pypi/js-example@1.1.0",
       "software_packageVersion": "1.1.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-B5EHXR7Q6P6G4JFC",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-FEUX73OAEUGOM2DW",
       "type": "software_Package"
     },
     {
@@ -2973,7 +2971,6 @@
       "software_packageUrl": "pkg:pypi/flask@3.1.2",
       "software_packageVersion": "3.1.2",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ICVLYQ3O4E2BDTHQ",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-FEUX73OAEUGOM2DW",
       "type": "software_Package"
     },
     {
@@ -5804,7 +5801,6 @@
       "software_packageUrl": "pkg:pypi/flaskr@1.0.0",
       "software_packageVersion": "1.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TUBIOX2YDGDATG5V",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-FEUX73OAEUGOM2DW",
       "type": "software_Package"
     },
     {

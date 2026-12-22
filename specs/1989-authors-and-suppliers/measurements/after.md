@@ -97,3 +97,22 @@ pip.spdx-3-json.json authorship pkg:pypi/waybill-fixture-pip@1.0.0: ('Waybill Fi
 - **As predicted** (`plan-time.md`): `pip-poetry-medium`'s 36 installed distributions change supplier from their `Author`/`Author-email` to `PyPI`, with that author as their author, and its own `waybill-fixture-pip-root@0.1.0` loses `PyPI` and gains its manifest's author; `npm-monorepo-medium`'s 3 own packages (`waybill-fixture-npm-root`, `-a`, `-b`) lose `npmjs.com` and gain none (their `package.json`s declare no `author`).
 - **`gem-bundler-small` and `nuget-solution-medium`** are byte-identical: their manifests declare no authors. The other 8 are byte-identical.
 - **Size:** +3.9% and −0.2%, inside the bench's 25% threshold; the bench is dispatched on the branch before the PR (T036).
+
+## Close-out (T038)
+
+**A uv workspace** (no committed fixture has one): a synthetic root `pyproject.toml` with `[tool.uv.workspace] members = ["pkg"]`, a member `pkg/pyproject.toml` declaring `authors`, and a `uv.lock`. Scanned `--offline`, empty `HOME`:
+
+| Component | Base | Head |
+|---|---|---|
+| `pkg:generic/waybill-fixture-root` (`workspace-root`) | no supplier | no supplier |
+| `pkg:pypi/waybill-fixture-root@1.0.0` (`main-module`) | `PyPI` | none |
+| `pkg:pypi/waybill-fixture-member@1.2.0` (`main-module`) | `PyPI` | none; authors `[{"name": "Member Author", "email": "m@example.invalid"}]` |
+
+**The corpus regeneration** (`regen_goldens`, run 51100272201): it scanned commit `d290f9db7` (the branch head; workflow definition from the same commit). Every one of the artifact's 28 targets is present with its 3 files; comparing each with the committed golden, **12 differ**, in exactly the 4 targets of the corrected prediction (`corpus-local.md`): `npm-express`, `pants-example-javascript`, `python-flask`, `rust-ripgrep`. `check.py --pair` on each: 12 of 12 equal outside the predicted kinds. `npm-express` changes in `express` only on CI (no local `node_modules/`). Taken into the tree; `check.py --survey`: `130 changed files, 0 with unpredicted differences` (the 118 baselines and the 12 goldens).
+
+**The success criteria's evidence:**
+- **SC-001** (installed packages): the probe's gem, npm and pip rows (above); `authors_and_suppliers::us1_*`.
+- **SC-002** (`node_modules/` makes no difference): the probe's npm rows; `us1_an_installed_npm_packages_author_is_its_author`, whose whole-document check masks only authors and `waybill:file-inventory-skipped-build-dirs`.
+- **SC-003** (own packages): the probe's `main-*` rows; `us2_*`; the 6 corpus own packages lose their registry supplier, and `express` gains its author.
+- **SC-004** (creators): the probe's creator rows; `us3_*`. CycloneDX 1.6 and SPDX 2.3 are schema-validated in the suite. SPDX 3 is checked structurally, as in spec 1988: the validator is an installed tool the suites skip without.
+- **SC-005** (predictions): the baselines (`baselines.md`), census, bench and probe were as predicted. The corpus and quality predictions missed the cargo own crates' authors (`rust-ripgrep`, `rust-zizmor`) and `cpp-mongo`; this was found by `corpus-diff-local.sh` before CI, and the CI prediction corrected before the regeneration ran.

@@ -3254,7 +3254,6 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "flask-example-celery",
-      "supplier": "Organization: PyPI",
       "versionInfo": "1.0.0"
     },
     {
@@ -3404,7 +3403,6 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "BSD-3-Clause",
       "name": "flask",
-      "supplier": "Organization: PyPI",
       "versionInfo": "3.1.2"
     },
     {
@@ -3464,7 +3462,6 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "flaskr",
-      "supplier": "Organization: PyPI",
       "versionInfo": "1.0.0"
     },
     {
@@ -4956,7 +4953,6 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "js_example",
-      "supplier": "Organization: PyPI",
       "versionInfo": "1.1.0"
     },
     {

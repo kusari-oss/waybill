@@ -117,7 +117,7 @@
   - **The repository case:** `main-pypi` committed in a temporary git repository, so the repository is the subject and the package is demoted (`waybill:demoted-from-main-module`). It still has no supplier.
   - **Workspace members** (research R3, analyze U2): an npm workspace member, a uv workspace member and a cargo workspace member each carry `waybill:component-role` `main-module` from their reader and so have no registry supplier. Check the role first in each reader's existing workspace fixture; a member emitted without the role is a finding to raise before T014.
   - **The validators,** as in T007.
-  - *As built:* the repository case uses `--root-name`/`--root-version`, which is what demotes a main module (`root_selector.rs`; the corpus harness passes `--root-name`, `corpus_harness_195/harness.rs` line 291); a local git repository alone leaves the role `main-module`. Workspace members: the npm member and the cargo member carry `main-module` (asserted). A uv member is built from `uv.lock` alone and gets no authors (T016). Found here: the subject promoted to CycloneDX `metadata.component` is written by `generate/cyclonedx/metadata.rs`, not `builder.rs`, and had no `authors`; it now carries them (SPDX 2.3 and SPDX 3 already did, through the shared package and agent writers).
+  - *As built:* the repository case uses `--root-name`/`--root-version`, which is what demotes a main module (`root_selector.rs`; the corpus harness passes `--root-name`, `corpus_harness_195/harness.rs` line 291); a local git repository alone leaves the role `main-module`. Workspace members: the npm member and the cargo member carry `main-module` (asserted). A uv member, checked at close-out on a synthetic uv workspace (no committed fixture has one), is `main-module`, has no supplier and carries its own `pyproject.toml` authors: it is also emitted by `build_pip_main_module_entry` from that file; the uv workspace root is `pkg:generic` (`measurements/after.md`). Found here: the subject promoted to CycloneDX `metadata.component` is written by `generate/cyclonedx/metadata.rs`, not `builder.rs`, and had no `authors`; it now carries them (SPDX 2.3 and SPDX 3 already did, through the shared package and agent writers).
 - [X] T014 [US2] The supplier rule (research R3), in `waybill-cli/src/scan_fs/mod.rs`.
   - Add `own_package_supplier(purl, source_type)`: `supplier_from_purl`'s `may_claim_registry` and namespace steps, without its registry table (near line 2540).
   - At the supplier site (near line 1250), an entry whose `waybill:component-role` is `main-module` uses it.
@@ -128,7 +128,7 @@
   - **Where:** `waybill-cli/src/scan_fs/package_db/pip/mod.rs::build_pip_main_module_entry` (near line 1029) and its siblings (near lines 1204 and 2574), `pip/uv_lock.rs` (near line 857) and `pip/dist_info.rs` (near line 216).
   - **What:** `[project].authors` (tables `{name?, email?}`; a table with only `email` follows `Author::parse`'s bare-email rule), or else `[tool.poetry].authors` (strings).
   - **Not read:** `[project].maintainers`; `dynamic = ["authors"]` adds nothing.
-  - *As built:* one helper, `pyproject_authors`, in `build_pip_main_module_entry` (both table shapes). The sibling near line 2574 is a test helper; `uv_lock.rs` builds workspace members from `uv.lock` alone (none added); `dist_info.rs`'s unpacked-wheel main module takes T010's `dist_info_authors`.
+  - *As built:* one helper, `pyproject_authors`, in `build_pip_main_module_entry` (both table shapes). The sibling near line 2574 is a test helper; `uv_lock.rs` builds workspace members from `uv.lock` alone, but each member's `pyproject.toml` also yields a pip main module, which carries its authors (checked at close-out); `dist_info.rs`'s unpacked-wheel main module takes T010's `dist_info_authors`.
 - [X] T017 [P] [US2] gem own-package authors (research R4): `waybill-cli/src/scan_fs/package_db/gem.rs::build_gem_main_module_entry` (near line 1565) reads `s.authors` / `s.author` in its existing line loop and calls `authors::set`. `s.email` is not read.
 - [X] T018 [P] [US2] nuget own-package authors (research R4): `waybill-cli/src/scan_fs/package_db/nuget/mod.rs::build_nuget_main_module_entry` (near line 791) reads the MSBuild property `Authors` from its property map, through `parse_list(…, &[',', ';'])`. An unresolved property expression adds nothing.
 - [X] T019 [P] [US2] cargo own-package authors (research R4).
@@ -200,16 +200,17 @@
   - *As built:* the nuget issue was filed with Mike's approval as #2137. The #1922 comment waits for the land.
 - [X] T035 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
   - *Result:* `GATE_RESULT=pass`; clippy `-D warnings` clean; `Summary [ 106.913s] 11909 tests run: 11909 passed, 63 skipped`; doctests `waybill`, `waybill_common`, `xtask` ok.
-- [ ] T036 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
+- [X] T036 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
   - **Before the PR:** dispatch `quality-corpus.yml` and `bench.yml` on the branch.
   - **The PR:** "Spec 1989: authors and suppliers (#2136, #2065, #1922)". Its body gives the predictions and their verification, and "Closes #2136", "Closes #2065", "Refs #1922".
   - **Then:** dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1989-authors-and-suppliers`. Predicted: the `npm-express`, `pants-example-javascript` and `python-flask` goldens change in their own packages' supplier, plus `express`'s author, in all three formats, and nothing else. *Corrected at T032* (`measurements/corpus-local.md`): `rust-ripgrep` too, its 10 workspace crates gaining their `Cargo.toml` authors (FR-006), which the plan-time count of own packages with a registry supplier could not see.
   - **Tell Mike the PR is not ready to land** until T039.
-- [ ] T037 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1989-authors-and-suppliers/measurements/mutations/` with spec 1988's runner.
+  - *As built:* commit `d290f9db7`; quality corpus run 51100193545 and bench run 51100200041 dispatched on it; PR #2138; `regen_goldens` run 51100272201 (`-f branch=1989-authors-and-suppliers`).
+- [X] T037 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1989-authors-and-suppliers/measurements/mutations/` with spec 1988's runner.
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
-- [ ] T038 Close-out, before the final run:
+- [X] T038 Close-out, before the final run:
   - verify the regenerated goldens with a masked whole-document diff against the prediction, and commit them;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - compare T036's CI quality and bench results with T030 and T033's local predictions, and record the comparison;

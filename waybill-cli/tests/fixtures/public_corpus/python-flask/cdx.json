@@ -2711,9 +2711,6 @@
         }
       ],
       "purl": "pkg:pypi/flask-example-celery@1.0.0",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "library",
       "version": "1.0.0"
     },
@@ -2837,9 +2834,6 @@
         }
       ],
       "purl": "pkg:pypi/flask@3.1.2",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "library",
       "version": "3.1.2"
     },
@@ -2884,9 +2878,6 @@
         }
       ],
       "purl": "pkg:pypi/flaskr@1.0.0",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "library",
       "version": "1.0.0"
     },
@@ -4162,9 +4153,6 @@
         }
       ],
       "purl": "pkg:pypi/js-example@1.1.0",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "library",
       "version": "1.1.0"
     },

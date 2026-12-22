@@ -561,10 +561,12 @@
         }
       ],
       "name": "express",
+      "originatedBy": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-person-6Y2CH5FGOVBTKTDM"
+      ],
       "software_packageUrl": "pkg:npm/express@5.1.0",
       "software_packageVersion": "5.1.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NUED7H2R5TR7VKG5",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-JXCO5KNA4S5YOEFX",
       "type": "software_Package"
     },
     {
@@ -767,6 +769,19 @@
       "name": "npmjs.com",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-JXCO5KNA4S5YOEFX",
       "type": "Organization"
+    },
+    {
+      "creationInfo": "<masked>",
+      "externalIdentifier": [
+        {
+          "externalIdentifierType": "email",
+          "identifier": "tj@vision-media.ca",
+          "type": "ExternalIdentifier"
+        }
+      ],
+      "name": "TJ Holowaychuk",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-person-6Y2CH5FGOVBTKTDM",
+      "type": "Person"
     },
     {
       "creationInfo": "<masked>",
