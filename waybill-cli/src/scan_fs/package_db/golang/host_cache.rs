@@ -28,8 +28,12 @@ pub(crate) fn host_module_cache() -> Option<PathBuf> {
 }
 
 /// `go env GOMODCACHE`, bounded. `GOTOOLCHAIN=local`: never fetch a toolchain.
+/// Run in the per-scan scratch directory, not waybill's working directory,
+/// whose `go.mod` or `go.work` the child would otherwise see.
 fn from_go_env() -> Option<PathBuf> {
-    let out = crate::scan_fs::package_db::nix::eval::invoke::run_bounded_program(
+    let dir = crate::scan_fs::package_db::golang::scratch::scratch_dir()?;
+    let out = crate::scan_fs::package_db::nix::eval::invoke::run_bounded_program_in(
+        dir,
         "go",
         &["env", "GOMODCACHE"],
         &[("GOTOOLCHAIN", "local")],
