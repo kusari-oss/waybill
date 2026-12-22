@@ -82,18 +82,22 @@ struct Scan {
 
 fn scan(root: &Path) -> Scan {
     let home = tempfile::tempdir().unwrap();
-    scan_with_home(root, home.path())
+    scan_with_home(root, home.path(), &[])
 }
 
-fn scan_with_home(root: &Path, home: &Path) -> Scan {
+fn scan_with_home(root: &Path, home: &Path, extra: &[&str]) -> Scan {
     let out = tempfile::tempdir().unwrap();
+    // Spec 1988: the cargo home is `$CARGO_HOME` first, which cargo sets for
+    // every process it runs, tests included; remove it so `home` is used.
     let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
         .env("HOME", home)
+        .env_remove("CARGO_HOME")
         .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
         .env_remove("WAYBILL_CYCLONEDX_VERSION")
         .args(["--offline", "sbom", "scan", "--path"])
         .arg(root)
         .args(["--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"])
+        .args(extra)
         .current_dir(out.path())
         .output()
         .unwrap();
@@ -477,6 +481,7 @@ fn s1971_us4_crates_io_sparse_spelling() {
 
 /// Authors come from the local registry cache for a crates.io crate only: a
 /// git crate named like a cached crate does not take that crate's authors.
+/// Spec 1988 (#2130): the cache is read only under `--cargo-host-cache`.
 #[test]
 fn s1971_us1_registry_cache_authors_for_crates_io_only() {
     let dir = tempfile::tempdir().unwrap();
@@ -491,7 +496,16 @@ fn s1971_us1_registry_cache_authors_for_crates_io_only() {
         package("waybill-fixture-dep", "1.0.0", Some(CRATES_IO), &[]),
         package("waybill-fixture-fork", "0.1.0", Some(&src), &[]),
     ]);
-    let s = scan_with_home(&root, &home);
-    assert_eq!(facts(&s, "pkg:cargo/waybill-fixture-dep@1.0.0").supplier.as_deref(), Some("Dep Author"), "control");
-    assert_eq!(facts(&s, &git_purl("waybill-fixture-fork", "0.1.0", FORK_URL, COMMIT)).supplier, None);
+    let s = scan_with_home(&root, &home, &["--cargo-host-cache"]);
+    // Spec 1988 (A2): the authors are the crate's authors; its supplier stays
+    // crates.io.
+    let dep = "pkg:cargo/waybill-fixture-dep@1.0.0";
+    assert_eq!(facts(&s, dep).supplier.as_deref(), Some("crates.io"));
+    let author_of = |purl: &str| -> Value {
+        components(&s.cdx).into_iter().find(|c| c["purl"] == purl).unwrap()["authors"].clone()
+    };
+    assert_eq!(author_of(dep), serde_json::json!([{"name": "Dep Author"}]), "control");
+    let fork = git_purl("waybill-fixture-fork", "0.1.0", FORK_URL, COMMIT);
+    assert_eq!(facts(&s, &fork).supplier, None);
+    assert_eq!(author_of(&fork), Value::Null, "a git crate does not take a cached crate's authors");
 }

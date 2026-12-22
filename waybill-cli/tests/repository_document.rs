@@ -678,8 +678,10 @@ fn licence_and_mark(d: &Docs, name: &str) -> (Option<String>, Option<Value>) {
     (licence, mark)
 }
 
+/// Spec 1988 (#2130): the checkout cache is read only under
+/// `--cargo-host-cache`.
 fn scan_with_home(fx: &GitFixture, root: &Path, home: &Path) -> Docs {
-    scan_with(fx, root, &[], &[("CARGO_HOME", home.to_str().unwrap())])
+    scan_with(fx, root, &["--cargo-host-cache"], &[("CARGO_HOME", home.to_str().unwrap())])
 }
 
 const DEP_MANIFEST_MIT: &str = "[package]\nname = \"waybill-fixture-dep\"\nversion = \"0.2.0\"\nlicense = \"MIT\"\n";

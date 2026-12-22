@@ -1288,7 +1288,7 @@ alternate registry), `git` and `local` get `?source=<value>`.
 
 **crates.io facts, for crates.io crates only:** the crates.io `distribution`
 and `website` references, supplier `crates.io`, deps.dev and ClearlyDefined
-lookups, and authors from the local registry cache go only to a crate whose
+lookups, and authors from the host's registry sources (below) go only to a crate whose
 source is crates.io. A git, path, workspace or alternate-registry crate, or a
 binary's crate not from `crates.io`, gets none of them, whatever its manifest's
 `publish` says: a lookup by name would answer for another package (caliptra-sw's
@@ -1298,6 +1298,21 @@ C191 `not-queried:source-not-indexed` when deps.dev ran online. Two crates of on
 name and version from different sources are two components. A matcher that
 ignores qualifiers still matches a git crate by its name (measured, OSV API and
 osv-scanner 2.7.1).
+
+**The host's cargo home, only with `--cargo-host-cache` (spec 1988, #2130,
+#2023):** by default the cargo reader reads nothing from the scanning host's
+cargo home, so one commit gives one document on every host. With the flag, a
+directory scan reads `$CARGO_HOME` (else `~/.cargo`):
+
+| Cache | Read for | Recorded |
+|---|---|---|
+| `registry/src/<index>/<crate>-<version>/Cargo.toml`, crates.io's index directories only | a crates.io crate's `authors`, emitted as its authors (CycloneDX `authors[]`, SPDX 2.3 `originator` for the first, SPDX 3 `originatedBy`); its supplier stays `crates.io` | C340 `{"cache": "cargo-registry-src", "fields": ["authors"]}` |
+| `git/checkouts/<repo>-<hash>/<prefix>/`, the checkout whose `HEAD` is the pinned commit (spec 1977) | a git crate's licence, from its own manifest (workspace inheritance resolved in the checkout) | C340 `{"cache": "cargo-git-checkout", "fields": ["licenses"]}` |
+
+An image scan never reads the host's cargo home, nor a cargo home inside the
+image. Without `--offline`, the reader's `cargo metadata` call (feature
+activation, milestone 205) still resolves through cargo against the host's
+cargo home; that is tracked separately.
 
 **Evidence:** `PackageDatabase` for lockfile entries; `FilePathPattern`
 for `.crate` files in `~/.cargo/registry/cache`.

@@ -290,6 +290,21 @@ pub(super) fn spdx23_licenses_concluded(doc: &Value) -> BTreeSet<String> {
     spdx23_licenses_field(doc, "licenseConcluded")
 }
 
+/// A5 (spec 1988): each package's `originator` person, its email removed.
+pub(super) fn spdx23_first_author(doc: &Value) -> BTreeSet<String> {
+    walk_spdx23_packages(doc)
+        .iter()
+        .filter_map(|p| {
+            let person = p.get("originator")?.as_str()?.strip_prefix("Person: ")?;
+            let name = match person.strip_suffix(')').and_then(|s| s.rsplit_once(" (")) {
+                Some((name, _email)) => name,
+                None => person,
+            };
+            Some(name.to_string())
+        })
+        .collect()
+}
+
 pub(super) fn spdx23_supplier(doc: &Value) -> BTreeSet<String> {
     walk_spdx23_packages(doc)
         .iter()

@@ -36,6 +36,7 @@ mod source;
 pub(crate) mod sections;
 pub(crate) mod configured;
 pub(crate) mod git_checkout;
+pub(crate) mod host_cache;
 pub(crate) use source::{from_crates_io, LockSource};
 
 // Milestone 664 US2 T037: shared-walker migration types.
@@ -520,10 +521,13 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
         use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
         match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set) {
             Ok(CargoReadOutput { mut entries, divergences, unnamed }) => {
-                // Spec 1977 (#2023): a git crate's licence from the host's
-                // checkout cache, on directory scans only.
-                if ctx.scan_mode == crate::scan_fs::ScanMode::Path {
+                // Spec 1988 (#2130, #2023): the host's cargo home is read
+                // only on a directory scan under `--cargo-host-cache`: a git
+                // crate's licence from its checkout (spec 1977), and a
+                // crates.io crate's authors from its registry sources.
+                if ctx.scan_mode == crate::scan_fs::ScanMode::Path && ctx.cargo.host_cache {
                     git_checkout::apply(&mut entries);
+                    host_cache::registry_src::apply(&mut entries);
                 }
                 // Spec 1976 (#2021): each operator configuration, applied
                 // with cargo's own resolution (research R1, R2).
@@ -705,7 +709,6 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
     let source = LockSource::classify(pkg.source.as_deref(), source_path);
     let purl = source.purl(&pkg.name, &pkg.version)?;
     let source_type = source.source_type().map(str::to_string);
-    let crates_io = source == LockSource::CratesIo;
     let from_registry = matches!(source, LockSource::CratesIo | LockSource::Registry { .. });
     let licenses = Vec::new();
     // Dependencies are encoded as `<name>` or `<name> <version>` or
@@ -726,10 +729,6 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
             None => d.clone(),
         })
         .collect();
-    // Registry crates have an accessible `~/.cargo/registry/src/...`
-    // Cargo.toml carrying `authors = [...]` that the lockfile
-    // doesn't. Offline-safe: miss → None.
-    let maintainer = if crates_io { registry_cache_authors(&pkg.name, &pkg.version) } else { None };
     let hashes = if from_registry {
         pkg.checksum.as_deref().and_then(checksum_to_content_hash).into_iter().collect()
     } else {
@@ -745,7 +744,10 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
         arch: None,
         source_path: source_path.to_string(),
         depends,
-        maintainer,
+        // Spec 1988: a crates.io crate's authors are read from the host's
+        // registry sources only under `--cargo-host-cache`
+        // (`host_cache::registry_src`), and never as its supplier.
+        maintainer: None,
         licenses,
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
@@ -846,62 +848,6 @@ fn mark_lockfile_roots(entries: &mut [PackageDbEntry]) {
 /// when the value isn't a valid SHA-256 hex.
 pub(crate) fn checksum_to_content_hash(hex: &str) -> Option<ContentHash> {
     ContentHash::sha256(hex).ok()
-}
-
-/// Read `~/.cargo/registry/src/index.crates.io-*/<crate>-<version>/Cargo.toml`
-/// and extract `package.authors`. Returns the joined author string
-/// when found, `None` otherwise. Offline-safe: missing cache, missing
-/// crate, missing authors, or malformed TOML all map to `None`.
-///
-/// The cache dir has a hash suffix that varies per registry
-/// (`index.crates.io-6f17d22bba15001f` is today's crates.io); glob
-/// `src/` and probe each candidate. Cost: one `read_dir` + a handful
-/// of `is_dir()` probes per crate — negligible next to the lockfile
-/// walk.
-fn registry_cache_authors(name: &str, version: &str) -> Option<String> {
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    let src_root = std::path::PathBuf::from(home).join(".cargo/registry/src");
-    let Ok(read_dir) = std::fs::read_dir(&src_root) else {
-        return None;
-    };
-    let crate_dirname = format!("{name}-{version}");
-    for entry in read_dir.flatten() {
-        let registry_dir = entry.path();
-        if !registry_dir.is_dir() {
-            continue;
-        }
-        let cargo_toml = registry_dir.join(&crate_dirname).join("Cargo.toml");
-        if let Ok(text) = std::fs::read_to_string(&cargo_toml) {
-            if let Some(authors) = parse_authors_from_cargo_toml(&text) {
-                return Some(authors);
-            }
-        }
-    }
-    None
-}
-
-/// Extract `package.authors = [...]` from a Cargo.toml body. Returns
-/// the authors joined with `", "`. Uses the `toml` crate (already a
-/// workspace dep) for robust parsing — handles multi-line arrays,
-/// quoting, escapes, and TOML structure edge cases the lockfile
-/// parser doesn't need to care about.
-fn parse_authors_from_cargo_toml(text: &str) -> Option<String> {
-    let parsed: toml::Value = toml::from_str(text).ok()?;
-    let authors = parsed
-        .get("package")?
-        .get("authors")?
-        .as_array()?;
-    let joined: Vec<String> = authors
-        .iter()
-        .filter_map(|v| v.as_str())
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
-    if joined.is_empty() {
-        None
-    } else {
-        Some(joined.join(", "))
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -3008,60 +2954,6 @@ foo = { package = "real-foo", version = "1", optional = true }
         let sections = parse_cargo_toml(tmp.path()).expect("parse succeeds");
         assert!(sections.optional_deps.contains("real-foo"));
         assert!(!sections.optional_deps.contains("foo"));
-    }
-
-    #[test]
-    fn parse_authors_from_cargo_toml_joins_array() {
-        let text = r#"
-[package]
-name = "serde"
-version = "1.0.197"
-authors = ["Erick Tryzelaar <erick.tryzelaar@gmail.com>", "David Tolnay <dtolnay@gmail.com>"]
-edition = "2021"
-"#;
-        assert_eq!(
-            parse_authors_from_cargo_toml(text).as_deref(),
-            Some(
-                "Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>",
-            ),
-        );
-    }
-
-    #[test]
-    fn parse_authors_handles_single_author() {
-        let text = r#"
-[package]
-name = "tiny"
-authors = ["Solo Dev"]
-"#;
-        assert_eq!(
-            parse_authors_from_cargo_toml(text).as_deref(),
-            Some("Solo Dev"),
-        );
-    }
-
-    #[test]
-    fn parse_authors_returns_none_when_field_missing() {
-        let text = r#"
-[package]
-name = "noauth"
-version = "0.1"
-"#;
-        assert!(parse_authors_from_cargo_toml(text).is_none());
-    }
-
-    #[test]
-    fn parse_authors_returns_none_on_empty_array() {
-        let text = r#"
-[package]
-authors = []
-"#;
-        assert!(parse_authors_from_cargo_toml(text).is_none());
-    }
-
-    #[test]
-    fn parse_authors_tolerates_malformed_toml() {
-        assert!(parse_authors_from_cargo_toml("not valid =@ toml").is_none());
     }
 
     #[test]

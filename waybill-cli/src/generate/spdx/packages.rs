@@ -275,9 +275,18 @@ pub(crate) fn reduce_license_vec(
 /// `Organization: <name>`, `Person: <name>`, or the literal
 /// `NOASSERTION`. We default to `Organization:` because the
 /// supplier field for package-registry sources (npm, maven, deb,
-/// etc.) is organizational in practice; the one place where "Person"
-/// would win (cargo `authors`) isn't the `supplier` field — it
-/// populates `originator` when we wire authors in.
+/// etc.) is organizational in practice. A crate's `authors` are people,
+/// and populate `originator` instead ([`originator_string`], spec 1988).
+/// Spec 1988 (A5, research R4): SPDX 2.3's one `originator`, from a
+/// component's first author: `Person: <name>` or `Person: <name> (<email>)`.
+fn originator_string(c: &ResolvedComponent) -> Option<String> {
+    let first = crate::scan_fs::package_db::cargo::host_cache::manifest_authors(&c.extra_annotations).into_iter().next()?;
+    Some(match first.email {
+        Some(e) => format!("Person: {} ({e})", first.name),
+        None => format!("Person: {}", first.name),
+    })
+}
+
 fn supplier_string(name: &str) -> String {
     if name.is_empty() {
         "NOASSERTION".to_string()
@@ -719,7 +728,7 @@ fn component_to_package(
         version_info,
         download_location: "NOASSERTION".to_string(),
         supplier,
-        originator: None,
+        originator: originator_string(c),
         files_analyzed: false,
         checksums,
         license_declared,

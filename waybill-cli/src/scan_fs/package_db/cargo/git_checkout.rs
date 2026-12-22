@@ -27,15 +27,6 @@ pub(crate) const HOST_CACHE_FACTS_KEY: &str = "waybill:host-cache-facts";
 const MAX_DEPTH: usize = 6;
 const MAX_MANIFESTS: usize = 2000;
 
-/// The host's cargo home: `$CARGO_HOME`, else `~/.cargo`.
-fn cargo_home() -> Option<PathBuf> {
-    if let Some(h) = std::env::var_os("CARGO_HOME").filter(|h| !h.is_empty()) {
-        return Some(PathBuf::from(h));
-    }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".cargo"))
-}
-
 /// The commit `HEAD` names in the checkout `dir`: a hex object name, or
 /// one `ref:` followed through `.git/<ref>` or `.git/packed-refs`.
 pub(crate) fn resolve_head(dir: &Path) -> Option<String> {
@@ -139,7 +130,7 @@ fn pinned_commit(entry: &PackageDbEntry) -> Option<String> {
 /// manifest declares in the host's checkout cache, marked with C340.
 /// Returns how many entries gained one.
 pub(crate) fn apply(entries: &mut [PackageDbEntry]) -> usize {
-    let Some(home) = cargo_home() else { return 0 };
+    let Some(home) = super::host_cache::cargo_home() else { return 0 };
     let mut by_commit: std::collections::HashMap<String, Vec<PathBuf>> = std::collections::HashMap::new();
     let mut gained = 0;
     for e in entries.iter_mut() {

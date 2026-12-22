@@ -1901,6 +1901,19 @@ impl CycloneDxBuilder {
                 });
             }
 
+            // Spec 1988 (A5, research R4): a component's authors, as
+            // `organizationalContact`s.
+            let authors = crate::scan_fs::package_db::cargo::host_cache::manifest_authors(&component.extra_annotations);
+            if !authors.is_empty() {
+                entry["authors"] = json!(authors
+                    .iter()
+                    .map(|a| match &a.email {
+                        Some(e) => json!({"name": a.name, "email": e}),
+                        None => json!({"name": a.name}),
+                    })
+                    .collect::<Vec<_>>());
+            }
+
             // External references — VCS repos, homepages, etc.
             // Drives sbomqs `comp_with_source_code` when a `vcs`
             // entry is present.

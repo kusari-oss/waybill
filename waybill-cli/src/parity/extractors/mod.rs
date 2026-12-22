@@ -63,7 +63,7 @@ use cdx::{
     c29_cdx, c2_cdx, c30_cdx, c31_cdx, c32_cdx, c33_cdx, c34_cdx, c35_cdx, c36_cdx, c37_cdx,
     c38_cdx, c39_cdx, c3_cdx, c40_cdx, c41_cdx, c42_cdx, c45_cdx, c46_cdx, c47_cdx, c48_cdx, c49_cdx, c4_cdx, c50_cdx, c51_cdx, c52_cdx, c53_cdx, c54_cdx, c55_cdx, c56_cdx, c57_cdx, c58_cdx, c59_cdx, c5_cdx, c60_cdx, c61_cdx, c62_cdx, c63_cdx, c64_cdx, c65_cdx, c66_cdx, c67_cdx, c68_cdx, c69_cdx, c70_cdx, c71_cdx, c72_cdx, c73_cdx, c74_cdx, c75_cdx, c76_cdx, c77_cdx, c78_cdx, c79_cdx, c7_cdx, c80_cdx, c81_cdx, c82_cdx, c83_cdx, c84_cdx, c85_cdx, c86_cdx, c87_cdx, c88_cdx, c8_cdx, c91_cdx, c92_cdx, c93_cdx, c94_cdx, c95_cdx, c96_cdx, c97_cdx, c98_cdx, c99_cdx, c100_cdx, c101_cdx, c102_cdx, c103_cdx, c104_cdx, c105_cdx, c106_cdx, c107_cdx, c108_cdx, c109_cdx, c110_cdx, c111_cdx, c112_cdx, c113_cdx, c114_cdx, c115_cdx, c116_cdx, c117_cdx, c118_cdx, c119_cdx, c120_cdx, c121_cdx, c122_cdx, c123_cdx, c124_cdx, c130_cdx, c131_cdx, c132_cdx, c133_cdx, c134_cdx, c135_cdx, c136_cdx, c137_cdx, c138_cdx, c139_cdx, c140_cdx, c141_cdx, c142_cdx, c143_cdx, c144_cdx, c145_cdx, c146_cdx, c147_cdx, c148_cdx, c149_cdx, c150_cdx, c151_cdx, c152_cdx, c153_cdx, c154_cdx, c155_cdx, c156_cdx, c157_cdx, c158_cdx, c159_cdx, c160_cdx, c161_cdx, c162_cdx, c163_cdx, c164_cdx, c165_cdx, c166_cdx, c167_cdx, c168_cdx, c169_cdx, c170_cdx, c171_cdx, c172_cdx, c173_cdx, c174_cdx, c175_cdx, c176_cdx, c177_cdx, c178_cdx, c179_cdx, c180_cdx, c181_cdx, c182_cdx, c183_cdx, c184_cdx, c185_cdx, c186_cdx, c187_cdx, c188_cdx, c189_cdx, c190_cdx, c191_cdx, c192_cdx, c193_cdx, c194_cdx, c195_cdx, c196_cdx, c197_cdx, c198_cdx, c199_cdx, c200_cdx, c201_cdx, c202_cdx, c203_cdx, c204_cdx, c205_cdx, c206_cdx, c207_cdx, c208_cdx, c209_cdx, c210_cdx, c211_cdx, c212_cdx, c213_cdx, c214_cdx, c215_cdx, c216_cdx, c217_cdx, c218_cdx, c219_cdx, c220_cdx, c221_cdx, c222_cdx, c223_cdx, c224_cdx, c225_cdx, c226_cdx, c227_cdx, c228_cdx, c229_cdx, c230_cdx, c231_cdx, c232_cdx, c233_cdx, c234_cdx, c235_cdx, c236_cdx, c237_cdx, c238_cdx, c239_cdx, c240_cdx, c241_cdx, c242_cdx, c243_cdx, c244_cdx, c245_cdx, c246_cdx, c247_cdx, c248_cdx, c249_cdx, c250_cdx, c251_cdx, c252_cdx, c253_cdx, c254_cdx, c257_cdx, c258_cdx, c259_cdx, c260_cdx, c261_cdx, c255_cdx, c256_cdx, c262_cdx, c263_cdx, c264_cdx, c265_cdx, c266_cdx, c267_cdx, c268_cdx, c269_cdx, c270_cdx, c271_cdx, c272_cdx, c273_cdx, c274_cdx, c275_cdx, c276_cdx, c277_cdx, c278_cdx, c279_cdx, c280_cdx, c281_cdx, c282_cdx, c283_cdx, c284_cdx, c285_cdx, c286_cdx, c287_cdx, c288_cdx, c289_cdx, c290_cdx, c291_cdx, c292_cdx, c293_cdx, c294_cdx, c295_cdx, c296_cdx, c297_cdx, c298_cdx, c299_cdx, c300_cdx, c301_cdx, c302_cdx, c303_cdx, c304_cdx, c305_cdx, c306_cdx, c307_cdx, c308_cdx, c309_cdx, c310_cdx, c311_cdx, c312_cdx, c313_cdx, c314_cdx, c315_cdx, c316_cdx, c317_cdx, c318_cdx, c319_cdx, c320_cdx, c321_cdx, c322_cdx, c323_cdx, c324_cdx, c325_cdx, c326_cdx, c327_cdx, c328_cdx, c331_cdx, c332_cdx, c333_cdx, c335_cdx, c336_cdx, c337_cdx, c338_cdx, c339_cdx, c340_cdx, c341_cdx, c342_cdx, c343_cdx, c344_cdx, c345_cdx, c9_cdx, cdx_containment, cdx_provides,
     cdx_attestation, cdx_binary_role, cdx_cpe, cdx_dev_deps, cdx_distribution, cdx_documentation, cdx_issue_tracker, cdx_hashes, cdx_homepage, cdx_licenses_concluded,
-    cdx_licenses_declared, cdx_name, cdx_purl, cdx_root, cdx_runtime_deps, cdx_supplier, cdx_vcs,
+    cdx_first_author, cdx_licenses_declared, cdx_name, cdx_purl, cdx_root, cdx_runtime_deps, cdx_supplier, cdx_vcs,
     cdx_version, d1_cdx, d2_cdx, e1_cdx, f1_cdx, g1_cdx,
 };
 use common::empty;
@@ -76,7 +76,7 @@ use spdx2::{
     c9_spdx23, d1_spdx23, d2_spdx23, e1_spdx23, f1_spdx23, g1_spdx23, spdx23_containment,
     spdx23_attestation, spdx23_binary_role, spdx23_cpe, spdx23_dev_deps, spdx23_distribution, spdx23_documentation, spdx23_issue_tracker, spdx23_hashes, spdx23_homepage,
     spdx23_licenses_concluded, spdx23_licenses_declared, spdx23_name, spdx23_purl, spdx23_root,
-    spdx23_runtime_deps, spdx23_supplier, spdx23_vcs, spdx23_version,
+    spdx23_first_author, spdx23_runtime_deps, spdx23_supplier, spdx23_vcs, spdx23_version,
 };
 use spdx3::{
     c10_spdx3, c11_spdx3, c12_spdx3, c13_spdx3, c14_spdx3, c15_spdx3, c16_spdx3, c17_spdx3,
@@ -87,7 +87,7 @@ use spdx3::{
     e1_spdx3, f1_spdx3, g1_spdx3, spdx3_attestation, spdx3_binary_role, spdx3_documentation, spdx3_issue_tracker, spdx3_containment, spdx3_cpe, spdx3_dev_deps,
     spdx3_distribution, spdx3_hashes, spdx3_homepage, spdx3_licenses_concluded,
     spdx3_licenses_declared, spdx3_name, spdx3_purl, spdx3_root, spdx3_runtime_deps,
-    spdx3_supplier, spdx3_vcs, spdx3_version,
+    spdx3_first_author, spdx3_supplier, spdx3_vcs, spdx3_version,
 };
 
 // All extractor functions live in the per-format submodules
@@ -114,9 +114,9 @@ pub static EXTRACTORS: &[ParityExtractor] = &[
     ParityExtractor { row_id: "A2",  label: "name",                    cdx: cdx_name,        spdx23: spdx23_name,        spdx3: spdx3_name,        directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     ParityExtractor { row_id: "A3",  label: "version",                 cdx: cdx_version,     spdx23: spdx23_version,     spdx3: spdx3_version,     directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     ParityExtractor { row_id: "A4",  label: "supplier",                cdx: cdx_supplier,    spdx23: spdx23_supplier,    spdx3: spdx3_supplier,    directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
-    // A5 author — format-restricted on all three (waybill doesn't
-    // surface originator yet); empty extractors.
-    ParityExtractor { row_id: "A5",  label: "author",                  cdx: empty,           spdx23: empty,              spdx3: empty,             directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
+    // A5 author (spec 1988): the first author, which SPDX 2.3's one
+    // `originator` carries; CycloneDX and SPDX 3 carry the whole list.
+    ParityExtractor { row_id: "A5",  label: "author",                  cdx: cdx_first_author, spdx23: spdx23_first_author, spdx3: spdx3_first_author, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     ParityExtractor { row_id: "A6",  label: "hashes",                  cdx: cdx_hashes,      spdx23: spdx23_hashes,      spdx3: spdx3_hashes,      directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     ParityExtractor { row_id: "A7",  label: "license — declared",      cdx: cdx_licenses_declared,  spdx23: spdx23_licenses_declared,  spdx3: spdx3_licenses_declared,  directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     ParityExtractor { row_id: "A8",  label: "license — concluded",     cdx: cdx_licenses_concluded, spdx23: spdx23_licenses_concluded, spdx3: spdx3_licenses_concluded, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
