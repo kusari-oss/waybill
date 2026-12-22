@@ -146,6 +146,8 @@ fn scan_workspace_with_offline(
         // Spec 1979 (#2019): an online scan here is for `cargo metadata`;
         // deps.dev's answers are not what it tests.
         "--no-deps-dev",
+        // Spec 1990 (#2134): `cargo metadata` runs only with this.
+        "--cargo-host-cache",
     ]);
     if offline {
         cmd.arg("--offline");

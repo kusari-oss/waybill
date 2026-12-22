@@ -49,6 +49,10 @@
           "value": "module-cache"
         },
         {
+          "name": "waybill:management-source",
+          "value": "[{\"decided\":[\"dependencies\"],\"from\":\"cache/download/example.com/waybill-fixture-dep/@v/v1.0.0.mod\",\"source\":\"go-module-cache\"}]"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }

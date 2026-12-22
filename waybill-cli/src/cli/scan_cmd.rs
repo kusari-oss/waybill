@@ -405,6 +405,16 @@ impl GradleCliFlags {
     }
 }
 
+/// Spec 1990 (research R1): `WAYBILL_GO_HOST_CACHE`'s value: `1` iff
+/// `--go-host-cache` is given and the scan is a directory scan.
+fn go_host_cache_value(args: &ScanArgs) -> &'static str {
+    if args.go_host_cache && args.image.is_none() && args.image_id.is_none() {
+        "1"
+    } else {
+        "0"
+    }
+}
+
 /// Issue #927 (m923) — FR-001/FR-003/FR-004. Builds the deps.dev source with
 /// the enrichment path the operator's flags select.
 ///
@@ -1455,10 +1465,24 @@ pub struct ScanArgs {
     /// commit gives one document on every host (spec 1988, #2130). Authors
     /// are emitted as the crate's authors, never its supplier, and each fact
     /// taken from the cache is recorded in `waybill:host-cache-facts`. An
-    /// image scan never reads the host's cargo home. Without `--offline`,
-    /// the `cargo metadata` the reader runs still resolves through cargo.
+    /// image scan never reads the host's cargo home. On a scan without
+    /// `--offline`, `cargo metadata`, which resolves against the host's cargo
+    /// home, also runs only with this flag (spec 1990, #2134).
     #[arg(long)]
     pub cargo_host_cache: bool,
+
+    /// Use the host's Go module cache (`go env GOMODCACHE`, else
+    /// `$GOMODCACHE`, else `$GOPATH/pkg/mod`, else `~/go/pkg/mod`) on a
+    /// directory scan: in waybill's own read of the modules' `go.mod` files,
+    /// and in the `go` commands the scan runs (`go mod why`, `go mod graph`,
+    /// `go mod download`). Off by default: without it neither waybill nor any
+    /// `go` command it runs reads or writes the host's module cache or Go's
+    /// configuration file, so one commit gives one document on every host
+    /// (spec 1990, #2129). What the cache contributed is recorded in
+    /// `waybill:management-source`. An image scan never reads the host's
+    /// module cache.
+    #[arg(long)]
+    pub go_host_cache: bool,
 
     /// Skip the deps.dev transitive dep-graph enrichment step ONLY.
     /// Keeps deps.dev license enrichment active.
@@ -2079,6 +2103,10 @@ pub struct ScanArgs {
     /// resolver runs, so step 1 (`go mod graph`) finds every module
     /// locally and produces true parent-child topology instead of
     /// falling through to step 5's go.sum flat fallback.
+    ///
+    /// The modules go into the scan's own module cache, removed with the
+    /// scan, unless `--go-host-cache` is given; then they go into the host's
+    /// (spec 1990).
     ///
     /// No-op when `--offline` is set (the effective mode becomes
     /// `offline-inhibited` and is surfaced via the
@@ -3828,6 +3856,12 @@ pub async fn execute(
         if args.no_go_proxy_fetch || offline {
             std::env::set_var("WAYBILL_NO_GO_PROXY_FETCH", "1");
         }
+        // Spec 1990 (research R1): one decision, written on every scan: the
+        // flag, on a directory scan. An image scan can never opt in.
+        std::env::set_var(
+            crate::scan_fs::package_db::golang::host_cache::ENV,
+            go_host_cache_value(&args),
+        );
     }
 
     // Milestone 052/part-3: the default is to include all lifecycle
@@ -8412,6 +8446,7 @@ mod tests {
             gradle: GradleCliFlags::default(),
             cargo_build_args: Vec::new(),
             cargo_host_cache: false,
+            go_host_cache: false,
             // Milestone 108 — default external fingerprint-corpus opt-in OFF.
             fingerprints_corpus: false,
             // Milestone 110 Phase 5-Slim — defaults for new multi-
@@ -8452,6 +8487,21 @@ mod tests {
             fail_on_lost_reader: false,
             maven_host_repository: false,
         }
+    }
+
+    /// Spec 1990 (research R1): `WAYBILL_GO_HOST_CACHE` is `1` only for the
+    /// flag on a directory scan; an image scan can never opt in.
+    #[test]
+    fn s1990_the_go_host_cache_decision() {
+        let mut args = enrich_args(false, false, false, false, vec![]);
+        assert_eq!(go_host_cache_value(&args), "0");
+        args.go_host_cache = true;
+        assert_eq!(go_host_cache_value(&args), "1");
+        args.image = Some(PathBuf::from("image.tar"));
+        assert_eq!(go_host_cache_value(&args), "0");
+        args.image = None;
+        args.image_id = Some("waybill-fixture:1".to_string());
+        assert_eq!(go_host_cache_value(&args), "0");
     }
 
     #[test]

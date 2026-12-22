@@ -798,7 +798,8 @@ names.
 **Per-ecosystem opt-in resolver flags** — waybill also exposes some ecosystem-
 specific network-fetching resolvers as opt-in flags. Notable one:
 `--warm-go-cache` (milestone 173) — pre-warms the Go module cache so
-transitive resolution succeeds even in an offline environment. Not a
+transitive resolution succeeds even in an offline environment. Since spec 1990
+it fills the scan's own cache unless `--go-host-cache` is given. Not a
 design-tier fix, but a related "how do I get more resolved components?"
 lever.
 
@@ -1310,9 +1311,21 @@ directory scan reads `$CARGO_HOME` (else `~/.cargo`):
 | `git/checkouts/<repo>-<hash>/<prefix>/`, the checkout whose `HEAD` is the pinned commit (spec 1977) | a git crate's licence, from its own manifest (workspace inheritance resolved in the checkout) | C340 `{"cache": "cargo-git-checkout", "fields": ["licenses"]}` |
 
 An image scan never reads the host's cargo home, nor a cargo home inside the
-image. Without `--offline`, the reader's `cargo metadata` call (feature
-activation, milestone 205) still resolves through cargo against the host's
-cargo home; that is tracked separately.
+image.
+
+**`cargo metadata`, online, only with `--cargo-host-cache` (spec 1990, #2134):**
+the reader's `cargo metadata --offline --locked` call (feature activation,
+proc-macro crates and build-only edges; milestone 205, spec 1976) resolves
+against the host's cargo home, so it runs only on an online directory scan
+with the flag. Without it, the scan takes the offline path: the manifest's own
+default-feature closure where that settles activation, otherwise C199
+`absent-no-cargo-host-cache` on each declared-optional dependency, and a
+stderr warning naming the flag when a cargo home exists. With it, each crate
+whose scope in a document `cargo metadata` decided carries C345 `{"source":
+"cargo-home", "from": "cargo metadata", "decided": ["scope"]}`: the scopes are
+derived again without what it said, and the crates that differ get the
+record. A stale `Cargo.lock` is detected by that call (`--locked`), so it is
+reported as `absent-lockfile-stale` only with the flag.
 
 **Evidence:** `PackageDatabase` for lockfile entries; `FilePathPattern`
 for `.crate` files in `~/.cargo/registry/cache`.
@@ -1491,6 +1504,34 @@ Module paths with capital letters escape as `!x` for the cache lookup
 **Dep graph:** full tree when the module cache is warm (the walker
 traverses `@v/*.mod` files to discover transitive edges). When the cache
 is cold, edges are populated for root → direct deps only.
+
+**The host's module cache, only with `--go-host-cache` (spec 1990, #2129):**
+by default a Go scan reads nothing from the scanning host's module cache, so
+one commit gives one document on every host. That covers waybill's own walk
+and the `go` toolchain it runs (`go mod why`, `go mod graph`, `go list`,
+`--warm-go-cache`'s `go mod download`): each child gets the scan's own
+`GOMODCACHE` and `GOPATH`, removed with the scan, plus `GOENV=off` (Go's
+configuration file is not read either) and `-modcacherw`. Online, `go mod
+graph` then fetches into the scan's cache through `GOPROXY`, and
+`--warm-go-cache` fills that cache, not the host's. When the host has a
+module cache that was not read, a directory scan says so on stderr, naming
+the flag; the document does not.
+
+With the flag, a directory scan finds the host's cache as `go` does: `go env
+GOMODCACHE` when `go` is on PATH, else `$GOMODCACHE`, else the first
+`$GOPATH` entry's `pkg/mod`, else `~/go/pkg/mod`. Each fact the host's cache
+decided carries C345 (`source` `go-module-cache`):
+
+| Fact | `from` | `decided` |
+|---|---|---|
+| a module's requires, read by waybill's walk | the `.mod` file relative to the cache, as Go names it (`cache/download/<case-escaped path>/@v/<version>.mod`) | `dependencies` |
+| a module's requires, from `go mod graph` (online) | `go mod graph` | `dependencies` |
+| a `go mod why` verdict: `not-needed`, or a needed or test-only verdict on a module the flat fallback found (which would otherwise be marked `unknown`) | `go mod why` | `build-inclusion` (and `scope` for a test-only verdict that set it) |
+
+An image scan never reads the host's module cache, with or without the flag.
+A module cache inside the scanned root (an image's `/root/go/pkg/mod`,
+`/home/*/go/pkg/mod`) is the artifact's own, is always read, and is not
+recorded.
 
 **Which modules are read (spec 1974):** every `go.mod` under the scan
 root, including those under `.`- and `_`-prefixed directories

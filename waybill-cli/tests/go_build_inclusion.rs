@@ -94,6 +94,8 @@ fn scan_three_formats() -> (serde_json::Value, serde_json::Value, serde_json::Va
         .arg("--output")
         .arg(format!("spdx-3-json={}", spdx3_path.to_string_lossy()))
         .arg("--no-deep-hash")
+        // Spec 1990: the staged GOMODCACHE is a host cache; read it.
+        .arg("--go-host-cache")
         .output()
         .expect("waybill should run");
     assert!(
@@ -1005,6 +1007,8 @@ mod byte_identity {
             .arg("--output")
             .arg(&cdx_path)
             .arg("--no-deep-hash")
+            // Spec 1990: the staged GOMODCACHE is a host cache; read it.
+            .arg("--go-host-cache")
             .output()
             .expect("waybill should run");
         assert!(

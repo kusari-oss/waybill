@@ -268,7 +268,8 @@ fn scan_go_source_tree_emits_transitive_edges_when_cache_present() {
         }
     }
 
-    let sbom = scan_path(&fixture("simple-module"));
+    // Spec 1990: this test observes the host's module cache, so it opts in.
+    let sbom = scan_path_args(&fixture("simple-module"), &["--go-host-cache"]);
     let deps = sbom["dependencies"]
         .as_array()
         .expect("dependencies array");

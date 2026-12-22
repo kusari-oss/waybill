@@ -153,6 +153,7 @@ impl MetadataFacts {
             let key = (entry.name.clone(), entry.version.clone());
             if self.proc_macros.contains(&key) {
                 entry.extra_annotations.insert(PROC_MACRO_KEY.to_string(), serde_json::Value::Bool(true));
+                tag_metadata_fact(entry, "proc-macro");
             }
             let Some(build) = self.build_only.get(&key) else { continue };
             let kinds: BTreeMap<String, &'static str> = entry
@@ -167,8 +168,30 @@ impl MetadataFacts {
                 })
                 .map(|d| (d.clone(), BUILD))
                 .collect();
+            if !kinds.is_empty() {
+                tag_metadata_fact(entry, "build");
+            }
             set_kinds(entry, &kinds);
         }
+    }
+}
+
+/// Spec 1990 (#2134, research R5): what `cargo metadata` told the reader
+/// about a lockfile entry, so the scope derivation can tell which scopes it
+/// decided and record them in C345. Internal, never emitted. A lockfile entry
+/// is a registry or git crate (members and path crates have no `source`), so
+/// its proc-macro mark and build kinds have no other source.
+pub(crate) const METADATA_FACTS_KEY: &str = "waybill:cargo-metadata-facts";
+
+/// Adds `fact` (`proc-macro`, `build` or `activation`) to `entry`'s
+/// [`METADATA_FACTS_KEY`].
+pub(crate) fn tag_metadata_fact(entry: &mut PackageDbEntry, fact: &str) {
+    let value = entry
+        .extra_annotations
+        .entry(METADATA_FACTS_KEY.to_string())
+        .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+    if let serde_json::Value::Object(map) = value {
+        map.insert(fact.to_string(), serde_json::Value::Bool(true));
     }
 }
 

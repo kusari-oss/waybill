@@ -425,20 +425,21 @@ impl DependenciesUnread {
 }
 
 /// Spec 1986 (research R7): one C345 element's `(source, from)` and one
-/// value it decided (`version`, `scope`, `hashes`, or, since spec 1987,
-/// `dependencies`).
+/// value it decided (`version`, `scope`, `hashes`, since spec 1987
+/// `dependencies`, and since spec 1990 `build-inclusion`).
 pub(crate) type ManagementRecord = (String, String, &'static str);
 
 /// Spec 1986 (research R7): add elements to a component's C345 array, one
 /// per distinct `(source, from)`, sorted by them, each `decided` in the
-/// order `version`, `scope`, `hashes`, `dependencies`. Shared by the Maven and
-/// Gradle readers since spec 1987 (research R3).
+/// order `version`, `scope`, `hashes`, `dependencies`, `build-inclusion`.
+/// Shared by the Maven and Gradle readers since spec 1987 (research R3), and
+/// by the Go and cargo readers since spec 1990.
 pub(crate) fn add_management_records(
     annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
     records: impl IntoIterator<Item = ManagementRecord>,
 ) {
     const KEY: &str = "waybill:management-source";
-    let rank = |d: &str| ["version", "scope", "hashes", "dependencies"].iter().position(|x| *x == d).unwrap_or(usize::MAX);
+    let rank = |d: &str| ["version", "scope", "hashes", "dependencies", "build-inclusion"].iter().position(|x| *x == d).unwrap_or(usize::MAX);
     let mut by: std::collections::BTreeMap<(String, String), Vec<String>> = std::collections::BTreeMap::new();
     for e in annotations.get(KEY).and_then(|v| v.as_array()).into_iter().flatten() {
         if let (Some(source), Some(from)) = (e["source"].as_str(), e["from"].as_str()) {
@@ -1162,6 +1163,13 @@ fn apply_go_linked_filter(entries: &mut [PackageDbEntry]) {
 /// Runs LAST among the Go passes in `read_all()` so it observes final
 /// post-filter, post-classification state. Never adds or removes
 /// entries (FR-011).
+/// A Go module only the flat fallback found, which the `unknown` build-
+/// inclusion marker applies to unless a verdict classified it.
+fn go_fallback_discovered(e: &PackageDbEntry) -> bool {
+    e.extra_annotations.get("waybill:resolver-step").and_then(|v| v.as_str()) == Some("go-sum-fallback")
+        || e.extra_annotations.get("waybill:orphan-reason").and_then(|v| v.as_str()) == Some("flat-attached-fallback")
+}
+
 fn apply_go_build_inclusion_unknown_markers(
     entries: &mut [PackageDbEntry],
     classified: &std::collections::HashSet<String>,
@@ -1193,16 +1201,7 @@ fn apply_go_build_inclusion_unknown_markers(
         if classified.contains(&e.name) {
             continue;
         }
-        let fallback_discovered = e
-            .extra_annotations
-            .get("waybill:resolver-step")
-            .and_then(|v| v.as_str())
-            == Some("go-sum-fallback")
-            || e.extra_annotations
-                .get("waybill:orphan-reason")
-                .and_then(|v| v.as_str())
-                == Some("flat-attached-fallback");
-        if !fallback_discovered {
+        if !go_fallback_discovered(e) {
             continue;
         }
         // FR-010: BuildInfo wins. Binary present + no not-linked tag
@@ -1670,6 +1669,17 @@ fn apply_go_mod_why_verdicts(
     use std::collections::HashSet;
 
     let mut classified: HashSet<String> = HashSet::new();
+    // Spec 1990 (research R5): under `--go-host-cache`, `go` answered from
+    // the host's module cache, so each value a verdict decides is recorded
+    // in C345: `not-needed` always; a needed or test-only verdict's build
+    // inclusion only on a module the flat fallback found, which would
+    // otherwise carry the `unknown` marker; and a test-only scope it sets.
+    let host = crate::scan_fs::package_db::golang::host_cache::allowed();
+    let record = |e: &mut PackageDbEntry, decided: &'static str| {
+        if host {
+            add_management_records(&mut e.extra_annotations, [("go-module-cache".to_string(), "go mod why".to_string(), decided)]);
+        }
+    };
     for e in entries.iter_mut() {
         if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
@@ -1701,15 +1711,22 @@ fn apply_go_mod_why_verdicts(
         match verdict {
             GoModWhyVerdict::ProdNeeded => {
                 classified.insert(e.name.clone());
+                if go_fallback_discovered(e) {
+                    record(e, "build-inclusion");
+                }
             }
             GoModWhyVerdict::TestOnly => {
                 classified.insert(e.name.clone());
+                if go_fallback_discovered(e) {
+                    record(e, "build-inclusion");
+                }
                 if e.lifecycle_scope != Some(LifecycleScope::Test) {
                     e.lifecycle_scope = Some(LifecycleScope::Test);
                     e.extra_annotations.insert(
                         "waybill:lifecycle-scope-derivation".to_string(),
                         serde_json::Value::String("go-mod-why".to_string()),
                     );
+                    record(e, "scope");
                 }
             }
             GoModWhyVerdict::NotNeeded => {
@@ -1718,6 +1735,7 @@ fn apply_go_mod_why_verdicts(
                     // Never downgrade an existing test tag.
                     continue;
                 }
+                record(e, "build-inclusion");
                 e.build_inclusion = Some(BuildInclusion::NotNeeded);
                 e.extra_annotations.insert(
                     "waybill:build-inclusion-derivation".to_string(),
@@ -3009,6 +3027,25 @@ mod tests {
         );
     }
 
+    /// Spec 1990 (research R5): `build-inclusion` ranks after
+    /// `dependencies`.
+    #[test]
+    fn s1990_management_records_rank_build_inclusion_last() {
+        let mut a = std::collections::BTreeMap::new();
+        super::add_management_records(&mut a, [("go-module-cache".to_string(), "go mod why".to_string(), "build-inclusion")]);
+        super::add_management_records(
+            &mut a,
+            [
+                ("go-module-cache".to_string(), "go mod why".to_string(), "dependencies"),
+                ("go-module-cache".to_string(), "go mod why".to_string(), "scope"),
+            ],
+        );
+        assert_eq!(
+            a["waybill:management-source"],
+            serde_json::json!([{"source": "go-module-cache", "from": "go mod why", "decided": ["scope", "dependencies", "build-inclusion"]}])
+        );
+    }
+
     /// Spec 1723: C195 and C196's text, as the three emitters wrote them.
     #[test]
     fn s1723_go_mod_why_rows() {
@@ -4134,6 +4171,47 @@ A:x86_64
         pairs: &[(&str, GoModWhyVerdict)],
     ) -> std::collections::HashMap<String, GoModWhyVerdict> {
         pairs.iter().map(|(n, v)| (n.to_string(), *v)).collect()
+    }
+
+    /// Spec 1990 (research R5): under the gate, a verdict records what it
+    /// decided. `not-needed` always; a needed verdict only on a module the
+    /// flat fallback found (it is why the `unknown` marker is not set); a
+    /// test-only verdict's scope. Without the gate, nothing.
+    #[test]
+    fn s1990_verdicts_record_what_they_decided() {
+        let mut env = crate::testing::EnvGuard::acquire();
+        let why = |decided: &[&str]| serde_json::json!([{"source": "go-module-cache", "from": "go mod why", "decided": decided}]);
+        let run = |entries: &mut Vec<PackageDbEntry>| {
+            let verdicts = verdict_map(&[
+                ("example.com/fallback", GoModWhyVerdict::ProdNeeded),
+                ("example.com/cached", GoModWhyVerdict::ProdNeeded),
+                ("example.com/unneeded", GoModWhyVerdict::NotNeeded),
+                ("example.com/testing", GoModWhyVerdict::TestOnly),
+            ]);
+            apply_go_mod_why_verdicts(entries, &verdicts, false);
+        };
+        let fresh = || {
+            let mut cached = make_go_fallback_entry("example.com/cached", "waybill:resolver-step", "module-cache");
+            cached.extra_annotations.remove("waybill:resolver-step");
+            vec![
+                make_go_fallback_entry("example.com/fallback", "waybill:resolver-step", "go-sum-fallback"),
+                cached,
+                make_go_fallback_entry("example.com/unneeded", "waybill:resolver-step", "go-sum-fallback"),
+                make_go_fallback_entry("example.com/testing", "waybill:resolver-step", "go-sum-fallback"),
+            ]
+        };
+        let c345 = |e: &PackageDbEntry| e.extra_annotations.get("waybill:management-source").cloned();
+        env.set(crate::scan_fs::package_db::golang::host_cache::ENV, "1");
+        let mut entries = fresh();
+        run(&mut entries);
+        assert_eq!(c345(&entries[0]), Some(why(&["build-inclusion"])), "a needed fallback module");
+        assert_eq!(c345(&entries[1]), None, "a needed cache-resolved module: the verdict decided nothing");
+        assert_eq!(c345(&entries[2]), Some(why(&["build-inclusion"])), "not-needed");
+        assert_eq!(c345(&entries[3]), Some(why(&["scope", "build-inclusion"])), "test-only");
+        env.set(crate::scan_fs::package_db::golang::host_cache::ENV, "0");
+        let mut entries = fresh();
+        run(&mut entries);
+        assert!(entries.iter().all(|e| c345(e).is_none()), "without the gate");
     }
 
     /// NotNeeded → BuildInclusion::NotNeeded + derivation annotation;

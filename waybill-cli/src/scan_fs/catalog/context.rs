@@ -77,6 +77,8 @@ pub(crate) fn go_options_from_env() -> crate::scan_fs::package_db::golang::GoOpt
             .ok()
             .and_then(|s| s.parse::<u32>().ok())
             .unwrap_or(4),
+        // Spec 1990 (research R1): `1` only for the flag on a directory scan.
+        host_cache: crate::scan_fs::package_db::golang::host_cache::allowed(),
     }
 }
 
