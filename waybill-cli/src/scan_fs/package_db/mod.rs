@@ -423,6 +423,45 @@ impl DependenciesUnread {
     }
 }
 
+/// Spec 1986 (research R7): one C345 element's `(source, from)` and one
+/// value it decided (`version`, `scope`, `hashes`, or, since spec 1987,
+/// `dependencies`).
+pub(crate) type ManagementRecord = (String, String, &'static str);
+
+/// Spec 1986 (research R7): add elements to a component's C345 array, one
+/// per distinct `(source, from)`, sorted by them, each `decided` in the
+/// order `version`, `scope`, `hashes`, `dependencies`. Shared by the Maven and
+/// Gradle readers since spec 1987 (research R3).
+pub(crate) fn add_management_records(
+    annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
+    records: impl IntoIterator<Item = ManagementRecord>,
+) {
+    const KEY: &str = "waybill:management-source";
+    let rank = |d: &str| ["version", "scope", "hashes", "dependencies"].iter().position(|x| *x == d).unwrap_or(usize::MAX);
+    let mut by: std::collections::BTreeMap<(String, String), Vec<String>> = std::collections::BTreeMap::new();
+    for e in annotations.get(KEY).and_then(|v| v.as_array()).into_iter().flatten() {
+        if let (Some(source), Some(from)) = (e["source"].as_str(), e["from"].as_str()) {
+            let decided = e["decided"].as_array().into_iter().flatten().filter_map(|d| d.as_str().map(str::to_string));
+            by.entry((source.to_string(), from.to_string())).or_default().extend(decided);
+        }
+    }
+    for (source, from, decided) in records {
+        by.entry((source, from)).or_default().push(decided.to_string());
+    }
+    if by.is_empty() {
+        return;
+    }
+    let elements: Vec<serde_json::Value> = by
+        .into_iter()
+        .map(|((source, from), mut decided)| {
+            decided.sort_by_key(|d| rank(d));
+            decided.dedup();
+            serde_json::json!({"source": source, "from": from, "decided": decided})
+        })
+        .collect();
+    annotations.insert(KEY.to_string(), serde_json::Value::Array(elements));
+}
+
 /// Hard failures a database reader can raise that MUST abort the scan
 /// rather than degrade silently. Currently the only case is the npm
 /// v1 lockfile refusal — per `contracts/cli-interface.md` the CLI must
@@ -2946,6 +2985,28 @@ pub fn rpm_vendor_from_id(id: &str) -> String {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+
+    /// Spec 1987 (research R3): `dependencies` ranks after `hashes`, and a
+    /// second record for one `(source, from)` merges into its element.
+    #[test]
+    fn s1987_management_records_rank_dependencies_last() {
+        let mut a = std::collections::BTreeMap::new();
+        super::add_management_records(
+            &mut a,
+            [
+                ("host-repository".to_string(), "g/d/1/d-1.pom".to_string(), "dependencies"),
+                ("gradle-cache".to_string(), "g/l/1/sha/l-1.pom".to_string(), "dependencies"),
+            ],
+        );
+        super::add_management_records(&mut a, [("host-repository".to_string(), "g/d/1/d-1.pom".to_string(), "version")]);
+        assert_eq!(
+            a["waybill:management-source"],
+            serde_json::json!([
+                {"source": "gradle-cache", "from": "g/l/1/sha/l-1.pom", "decided": ["dependencies"]},
+                {"source": "host-repository", "from": "g/d/1/d-1.pom", "decided": ["version", "dependencies"]}
+            ])
+        );
+    }
 
     /// Spec 1723: C195 and C196's text, as the three emitters wrote them.
     #[test]

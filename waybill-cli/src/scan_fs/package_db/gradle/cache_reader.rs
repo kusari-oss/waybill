@@ -40,8 +40,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use super::ladder::{EdgeScope, GradleEdge, GradleResolvedGraph};
-use super::static_parser::DirectCoord;
+use super::ladder::GradleResolvedGraph;
 use super::tier::GradleResolutionTier;
 use crate::scan_fs::package_db::PackageDbEntry;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
@@ -49,7 +48,8 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 /// Resolved Maven coordinate `<group>:<artifact>:<version>`.
 ///
 /// Simpler cousin of `DirectCoord` from `static_parser.rs`; both types
-/// exist for MVP simplicity — future refactor may unify.
+/// exist for MVP simplicity — future refactor may unify. Since spec 1987 a
+/// seed comes from a static-tier component's package URL (`seed_of`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct MavenCoord {
     pub group: String,
@@ -57,32 +57,27 @@ pub(super) struct MavenCoord {
     pub version: String,
 }
 
-impl From<&DirectCoord> for MavenCoord {
-    fn from(dc: &DirectCoord) -> Self {
-        Self {
-            group: dc.group.clone(),
-            artifact: dc.artifact.clone(),
-            version: dc.version.clone(),
-        }
-    }
-}
-
 /// Cache-reader failure modes.
 #[derive(Debug)]
 pub enum GradleCacheError {
+    /// Spec 1987 (#2120): the operator did not pass `--gradle-host-cache`.
+    NotRequested,
     /// Neither `$GRADLE_USER_HOME/caches/modules-2/files-2.1` nor
     /// `~/.gradle/caches/modules-2/files-2.1` exists.
     CacheAbsent,
-    /// Cache exists but the walker found 0 POM files matching any
-    /// of the seed coords. Signals to the ladder that the cache
-    /// isn't warm for this project.
-    NoSeedsHit,
 }
 
 /// Discover the Gradle files cache root.
 ///
+/// Spec 1987 (FR-001): nothing is read unless `requested`
+/// (`--gradle-host-cache`, through the catalog context as spec 1690 has
+/// every gradle option); otherwise `Err(NotRequested)`, whatever the
+/// locations below hold. A default scan reads nothing outside its tree, so
+/// one commit gives one document on every host.
+///
 /// Preference order:
-/// 1. `WAYBILL_TEST_GRADLE_CACHE` env var (test-only override; the
+/// 1. `WAYBILL_TEST_GRADLE_CACHE` env var (test-only override of the
+///    location, not of the gate; the
 ///    value points at a directory that mirrors the `files-2.1/`
 ///    layout — no `<gradle_user_home>/caches/modules-2/` prefix
 ///    required). Simplifies fixture setup.
@@ -90,7 +85,10 @@ pub enum GradleCacheError {
 /// 3. `~/.gradle/caches/modules-2/files-2.1/`
 ///
 /// Returns the first existing directory, or `Err(CacheAbsent)`.
-pub(super) fn discover_cache() -> Result<PathBuf, GradleCacheError> {
+pub(super) fn discover_cache(requested: bool) -> Result<PathBuf, GradleCacheError> {
+    if !requested {
+        return Err(GradleCacheError::NotRequested);
+    }
     if let Ok(test_override) = std::env::var("WAYBILL_TEST_GRADLE_CACHE") {
         let p = PathBuf::from(test_override);
         if p.is_dir() {
@@ -409,102 +407,118 @@ fn build_entry(
     })
 }
 
-/// Top-level US2 entry point.
+/// The package URL of a coordinate, as the cache tier names it.
+fn coord_purl(coord: &MavenCoord) -> Option<Purl> {
+    Purl::new(&format!(
+        "pkg:maven/{}/{}@{}",
+        encode_purl_segment(&coord.group),
+        encode_purl_segment(&coord.artifact),
+        encode_purl_segment(&coord.version),
+    ))
+    .ok()
+}
+
+/// The coordinate of a component the static tier emitted, when its version is
+/// exact (spec 1984: a range or a placeholder names no cached POM).
+fn seed_of(entry: &PackageDbEntry) -> Option<MavenCoord> {
+    if entry.purl.ecosystem() != "maven" {
+        return None;
+    }
+    let version = entry.purl.version()?;
+    let exact = crate::scan_fs::package_db::version_requirement::exact(
+        crate::scan_fs::package_db::version_requirement::Grammar::Maven,
+        version,
+    )?;
+    let group = entry.purl.namespace()?.to_string();
+    (exact == version).then(|| MavenCoord { group, artifact: entry.purl.name().to_string(), version: exact })
+}
+
+/// Spec 1987 (research R3): the C345 element of a cached POM, its path
+/// relative to the cache root, joined with `/` on every platform.
+fn cache_record(cache_root: &Path, pom: &Path) -> Option<crate::scan_fs::package_db::ManagementRecord> {
+    let rel = pom.strip_prefix(cache_root).ok()?;
+    let from: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+    Some(("gradle-cache".to_string(), from.join("/"), "dependencies"))
+}
+
+/// Spec 1987 (#2120, research R2): with `--gradle-host-cache`, the cache adds
+/// to the static tier's graph and removes nothing from it.
 ///
-/// Discovers the cache, extracts direct-dep seeds from the project's
-/// `build.gradle(.kts)`, walks transitives BFS, and assembles the
-/// resulting components and edges into a `GradleResolvedGraph`.
-/// Returns `Err(NoSeedsHit)` when zero seeds resolved in the cache
-/// so the ladder degrades to US3 / lockfile-only.
-pub fn resolve_via_cache(
-    project_dir: &Path,
-) -> Result<GradleResolvedGraph, GradleCacheError> {
-    let cache_root = discover_cache()?;
+/// Seeds are the static components with an exact version. A seed whose POM is
+/// cached takes that POM's dependencies as edges, by package URL; it keeps its
+/// tier, scope and version. Each coordinate the walk reaches that no static
+/// component is becomes a component, `source_type` `transitive`, tagged with
+/// the cache tier. Every component whose dependency list came from a cached POM
+/// carries a C345 `gradle-cache` element naming it.
+///
+/// Returns whether any seed's POM was cached; `false` leaves the graph as it
+/// was.
+pub(super) fn augment(graph: &mut GradleResolvedGraph, cache_root: &Path, project_dir: &Path) -> bool {
+    use std::collections::HashMap;
 
-    let direct_coords = super::static_parser::extract_direct_coords(project_dir);
-    let seeds: Vec<MavenCoord> = direct_coords.iter().map(MavenCoord::from).collect();
-    if seeds.is_empty() {
-        return Err(GradleCacheError::NoSeedsHit);
+    let seeds: Vec<MavenCoord> = graph.components.iter().filter_map(seed_of).collect();
+    if !seeds.iter().any(|s| resolve_pom_path(cache_root, s).is_some()) {
+        return false;
     }
-
-    let (resolved_coords, edge_pairs) = walk_transitives(&cache_root, &seeds);
-    // If none of the seeds resolved to an actual POM in the cache,
-    // the cache doesn't cover this project.
-    let any_seed_hit = seeds
-        .iter()
-        .any(|s| resolve_pom_path(&cache_root, s).is_some());
-    if !any_seed_hit {
-        return Err(GradleCacheError::NoSeedsHit);
-    }
-
+    let (resolved, edge_pairs) = walk_transitives(cache_root, &seeds);
+    let freshness = cache_freshness(cache_root, project_dir, &resolved);
     // Spec 1983 (#1843): the build file, inside the tree.
     let source_path = super::declaring_build_file(project_dir).to_string_lossy().to_string();
 
-    // C149 per-project cache-freshness signal: is the newest cache
-    // entry across the resolved coords older or newer than the
-    // project's build.gradle(.kts)? Attached identically to every
-    // cache-derived component so downstream tools can flag scans
-    // where the cache no longer reflects the declared deps.
-    let freshness = cache_freshness(&cache_root, project_dir, &resolved_coords);
-
-    // Group edges by source coord for `depends` population.
-    use std::collections::HashMap;
-    let mut source_to_depends: HashMap<MavenCoord, Vec<String>> = HashMap::new();
+    let mut depends_of: HashMap<MavenCoord, Vec<String>> = HashMap::new();
     for (src, dst) in &edge_pairs {
-        source_to_depends
-            .entry(src.clone())
-            .or_default()
-            .push(format!("{}:{}", dst.group, dst.artifact));
-    }
-
-    let mut components: Vec<PackageDbEntry> = Vec::new();
-    let mut edges: Vec<GradleEdge> = Vec::new();
-    for coord in &resolved_coords {
-        let depends = source_to_depends.remove(coord).unwrap_or_default();
-        if let Some(mut entry) = build_entry(coord, &source_path, depends) {
-            entry.extra_annotations.insert(
-                "waybill:cache-freshness".to_string(),
-                serde_json::Value::String(freshness.as_annotation_str().to_string()),
-            );
-            // Spec 1986 (research R2): a coordinate whose POM is not cached
-            // has no dependency list here.
-            if resolve_pom_path(&cache_root, coord).is_none() {
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+        if let Some(p) = coord_purl(dst) {
+            let list = depends_of.entry(src.clone()).or_default();
+            if !list.contains(&p.as_str().to_string()) {
+                list.push(p.as_str().to_string());
             }
-            components.push(entry);
         }
     }
-    for (src, dst) in edge_pairs {
-        let Ok(src_purl) = Purl::new(&format!(
-            "pkg:maven/{}/{}@{}",
-            encode_purl_segment(&src.group),
-            encode_purl_segment(&src.artifact),
-            encode_purl_segment(&src.version),
-        )) else {
-            continue;
-        };
-        let Ok(dst_purl) = Purl::new(&format!(
-            "pkg:maven/{}/{}@{}",
-            encode_purl_segment(&dst.group),
-            encode_purl_segment(&dst.artifact),
-            encode_purl_segment(&dst.version),
-        )) else {
-            continue;
-        };
-        edges.push(GradleEdge {
-            source: src_purl,
-            target: dst_purl,
-            edge_scope: EdgeScope::Runtime,
-        });
-    }
+    let annotate = |entry: &mut PackageDbEntry, coord: &MavenCoord| {
+        entry.extra_annotations.insert(
+            "waybill:cache-freshness".to_string(),
+            serde_json::Value::String(freshness.as_annotation_str().to_string()),
+        );
+        match resolve_pom_path(cache_root, coord) {
+            Some(pom) => crate::scan_fs::package_db::add_management_records(
+                &mut entry.extra_annotations,
+                cache_record(cache_root, &pom),
+            ),
+            // Spec 1986 (research R2): no cached POM, no dependency list.
+            None => crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations),
+        }
+    };
 
-    Ok(GradleResolvedGraph {
-        components,
-        edges,
-        tier: GradleResolutionTier::Cache,
-        fallback_history: Vec::new(),
-        unnamed: Vec::new(),
-    })
+    let index: HashMap<MavenCoord, usize> =
+        graph.components.iter().enumerate().filter_map(|(i, e)| seed_of(e).map(|c| (c, i))).collect();
+    for coord in &resolved {
+        let depends = depends_of.remove(coord).unwrap_or_default();
+        if let Some(&i) = index.get(coord) {
+            // A declaration: the cache adds edges only when it holds the POM.
+            if resolve_pom_path(cache_root, coord).is_none() {
+                continue;
+            }
+            let entry = &mut graph.components[i];
+            for d in depends {
+                if !entry.depends.contains(&d) {
+                    entry.depends.push(d);
+                }
+            }
+            annotate(entry, coord);
+            continue;
+        }
+        if let Some(mut entry) = build_entry(coord, &source_path, depends) {
+            entry.source_type = Some("transitive".to_string());
+            entry.extra_annotations.insert(
+                "waybill:gradle-subproject-tier".to_string(),
+                serde_json::Value::String(GradleResolutionTier::Cache.as_annotation_str().to_string()),
+            );
+            annotate(&mut entry, coord);
+            graph.components.push(entry);
+        }
+    }
+    graph.tier = GradleResolutionTier::Cache;
+    true
 }
 
 #[cfg(test)]
@@ -513,6 +527,96 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tempfile::TempDir;
+
+    fn static_graph(coords: &[(&str, &str, &str)]) -> GradleResolvedGraph {
+        let components = coords
+            .iter()
+            .map(|(g, a, v)| {
+                let purl = if v.is_empty() { format!("pkg:maven/{g}/{a}") } else { format!("pkg:maven/{g}/{a}@{v}") };
+                let mut e = build_entry(&MavenCoord { group: g.to_string(), artifact: a.to_string(), version: v.to_string() }, "build.gradle", Vec::new()).unwrap();
+                e.purl = Purl::new(&purl).unwrap();
+                e.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
+                e
+            })
+            .collect();
+        GradleResolvedGraph { components, edges: Vec::new(), tier: GradleResolutionTier::Static, fallback_history: Vec::new(), unnamed: Vec::new() }
+    }
+
+    fn purl_list(g: &GradleResolvedGraph) -> Vec<String> {
+        g.components.iter().map(|e| e.purl.as_str().to_string()).collect()
+    }
+
+    /// Spec 1987 (research R2): a cached seed keeps its tier and gains edges
+    /// and a record; the walk's new coordinate is added, transitive, with its
+    /// own record; nothing is duplicated or removed.
+    #[test]
+    fn s1987_augment_adds_to_the_static_graph() {
+        let td = TempDir::new().unwrap();
+        write_pom(td.path(), "g.x", "seed", "1.0", &[("g.x", "leaf", "2.0"), ("g.x", "other", "1.0")]);
+        write_pom(td.path(), "g.x", "leaf", "2.0", &[]);
+        let project = TempDir::new().unwrap();
+        let mut g = static_graph(&[("g.x", "seed", "1.0"), ("g.x", "other", "1.0"), ("g.x", "nover", "")]);
+        assert!(augment(&mut g, td.path(), project.path()));
+        assert_eq!(g.tier, GradleResolutionTier::Cache);
+        assert_eq!(
+            purl_list(&g),
+            ["pkg:maven/g.x/seed@1.0", "pkg:maven/g.x/other@1.0", "pkg:maven/g.x/nover", "pkg:maven/g.x/leaf@2.0"],
+            "`other` is not duplicated, and the versionless declaration stays"
+        );
+        let seed = &g.components[0];
+        assert_eq!(seed.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
+        assert_eq!(seed.depends, ["pkg:maven/g.x/leaf@2.0", "pkg:maven/g.x/other@1.0"]);
+        assert!(!seed.extra_annotations.contains_key("waybill:gradle-subproject-tier"));
+        assert_eq!(
+            seed.extra_annotations["waybill:management-source"],
+            serde_json::json!([{"source": "gradle-cache", "from": "g.x/seed/1.0/dummysha/seed-1.0.pom", "decided": ["dependencies"]}])
+        );
+        // `other` is declared and not cached: unchanged.
+        assert!(g.components[1].extra_annotations.is_empty());
+        assert!(g.components[1].depends.is_empty());
+        let leaf = &g.components[3];
+        assert_eq!(leaf.source_type.as_deref(), Some("transitive"));
+        assert_eq!(leaf.extra_annotations["waybill:gradle-subproject-tier"], "cache");
+        assert_eq!(leaf.extra_annotations["waybill:management-source"][0]["from"], "g.x/leaf/2.0/dummysha/leaf-2.0.pom");
+    }
+
+    /// Spec 1987: no cached seed leaves the static graph untouched.
+    #[test]
+    fn s1987_augment_with_no_cached_seed_changes_nothing() {
+        let td = TempDir::new().unwrap();
+        write_pom(td.path(), "g.x", "unrelated", "1.0", &[]);
+        let project = TempDir::new().unwrap();
+        let mut g = static_graph(&[("g.x", "seed", "1.0"), ("g.x", "nover", "")]);
+        let before = purl_list(&g);
+        assert!(!augment(&mut g, td.path(), project.path()));
+        assert_eq!(g.tier, GradleResolutionTier::Static);
+        assert_eq!(purl_list(&g), before);
+        assert!(g.components.iter().all(|e| e.extra_annotations.is_empty() && e.depends.is_empty()));
+    }
+
+    /// Spec 1987 (FR-001, research R1): without the gate, no location is read,
+    /// the test override included; with it, the override names the cache.
+    /// `discover_cache` does not see the scan mode, so this holds for every
+    /// mode.
+    #[test]
+    fn s1987_cache_is_read_only_through_the_gate() {
+        let mut env = crate::testing::EnvGuard::acquire();
+        let td = TempDir::new().unwrap();
+        let files = td.path().join(".gradle/caches/modules-2/files-2.1");
+        std::fs::create_dir_all(&files).unwrap();
+        env.set("WAYBILL_TEST_GRADLE_CACHE", files.to_str().unwrap());
+        assert!(matches!(discover_cache(false), Err(GradleCacheError::NotRequested)));
+        env.remove("WAYBILL_TEST_GRADLE_CACHE");
+        env.set("GRADLE_USER_HOME", td.path().join(".gradle").to_str().unwrap());
+        assert!(matches!(discover_cache(false), Err(GradleCacheError::NotRequested)));
+        assert_eq!(discover_cache(true).unwrap(), files);
+        env.remove("GRADLE_USER_HOME");
+        env.set("HOME", td.path().to_str().unwrap());
+        assert!(matches!(discover_cache(false), Err(GradleCacheError::NotRequested)));
+        assert_eq!(discover_cache(true).unwrap(), files);
+        env.set("WAYBILL_TEST_GRADLE_CACHE", files.to_str().unwrap());
+        assert_eq!(discover_cache(true).unwrap(), files);
+    }
 
     /// Spec 1968 (#2007): a Maven component is named by its artifact; its
     /// dependency names keep `group:artifact`, which the edge index resolves.

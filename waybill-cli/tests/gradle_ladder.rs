@@ -630,14 +630,14 @@ fn c147_subprocess_timeout_emits_fallback_reason_annotation() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
 
     let reason = doc_scope_property(&json, "waybill:gradle-fallback-reason");
-    // Sorted BTreeSet iteration on the tier enum: Subprocess (declared
-    // first) < Cache. Timeout is real; MissingTool comes from the cache
-    // reader having no gradle-caches dir. Both survive the opt-out
-    // filter. Result: `subprocess:timeout,cache:missing-tool`.
+    // Timeout is real. Spec 1987 (#2120): without `--gradle-host-cache` the
+    // cache tier is an operator opt-out, which the filter drops (before, it
+    // was `cache:missing-tool` on a host with no cache and `cache:cache-miss`
+    // on one with). Result: `subprocess:timeout`.
     assert_eq!(
         reason.as_deref(),
-        Some("subprocess:timeout,cache:missing-tool"),
-        "expected C147 doc-scope waybill:gradle-fallback-reason with sorted timeout+missing-tool; got {reason:?}"
+        Some("subprocess:timeout"),
+        "expected C147 doc-scope waybill:gradle-fallback-reason subprocess:timeout; got {reason:?}"
     );
 }
 
@@ -647,8 +647,7 @@ fn c147_subprocess_timeout_emits_fallback_reason_annotation() {
 // filters `subprocess:operator-opt-out` (the default no-flag path).
 // -----------------------------------------------------------
 
-#[test]
-fn c147_aggregates_multi_subproject_fallbacks_and_filters_opt_out() {
+fn cold_clone_fallback_reason(gate: bool) -> Option<String> {
     // The cold-clone US3 fixture: no --gradle-resolve, so US1 records
     // `OperatorOptOut` — which C147 explicitly filters. US2 records
     // `MissingTool` (no cache set). US3 succeeds for app/ + core/ but
@@ -680,6 +679,9 @@ fn c147_aggregates_multi_subproject_fallbacks_and_filters_opt_out() {
         out_path.to_str().unwrap(),
         "--no-deep-hash",
     ]);
+    if gate {
+        cmd.arg("--gradle-host-cache");
+    }
 
     let output = cmd.output().expect("spawn waybill");
     assert!(
@@ -691,19 +693,33 @@ fn c147_aggregates_multi_subproject_fallbacks_and_filters_opt_out() {
     let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
     let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
 
-    let reason = doc_scope_property(&json, "waybill:gradle-fallback-reason");
-    // Multi-subproject fixture: US2 cache fails (MissingTool) for
-    // every project; US3 succeeds for app/ + core/ (they have
-    // build.gradle) but fails at the root (settings.gradle only).
-    // C147 aggregates + sorts + dedups — expected value is exactly
-    // `cache:missing-tool,static:no-source-files`. Crucially, this
-    // MUST NOT include `subprocess:operator-opt-out` — that's the
-    // whole point of the filter.
+    doc_scope_property(&json, "waybill:gradle-fallback-reason")
+}
+
+#[test]
+fn c147_aggregates_multi_subproject_fallbacks_and_filters_opt_out() {
+    // Multi-subproject fixture, with `--gradle-host-cache`: US2 cache fails
+    // (MissingTool, no cache present) for every project; US3 succeeds for
+    // app/ + core/ (they have build.gradle) but fails at the root
+    // (settings.gradle only). C147 aggregates + sorts + dedups — expected
+    // value is exactly `cache:missing-tool,static:no-source-files`.
+    // Crucially, this MUST NOT include `subprocess:operator-opt-out` —
+    // that's the whole point of the filter.
+    let reason = cold_clone_fallback_reason(true);
     assert_eq!(
         reason.as_deref(),
         Some("cache:missing-tool,static:no-source-files"),
         "expected sorted-joined cache+static fallbacks (opt-out filtered); got {reason:?}"
     );
+}
+
+/// Spec 1987 (#2120): without `--gradle-host-cache` the cache tier is an
+/// operator opt-out, as the subprocess tier is without `--gradle-resolve`, so
+/// C147 names no cache outcome: one that varied with the host.
+#[test]
+fn c147_without_the_gate_names_no_cache_outcome() {
+    let reason = cold_clone_fallback_reason(false);
+    assert_eq!(reason.as_deref(), Some("static:no-source-files"), "got {reason:?}");
 }
 
 // -----------------------------------------------------------
@@ -730,6 +746,8 @@ fn us2_warm_cache_produces_transitive_edge_and_cache_tier() {
     cmd.env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z");
     // Point the m235 cache reader at the fixture's fake gradle cache.
     cmd.env("WAYBILL_TEST_GRADLE_CACHE", cache_path.to_str().unwrap());
+    // Spec 1987 (#2120): the override names the cache; `--gradle-host-cache`
+    // (below) opens it.
     // Deliberately DO NOT pass --gradle-resolve. US1 should short-
     // circuit at OperatorOptOut, US2 fires and produces the graph.
     cmd.args([
@@ -744,6 +762,7 @@ fn us2_warm_cache_produces_transitive_edge_and_cache_tier() {
         out_path.to_str().unwrap(),
         "--no-deep-hash",
     ]);
+    cmd.arg("--gradle-host-cache");
     let output = cmd.output().expect("spawn waybill");
     assert!(
         output.status.success(),
@@ -964,6 +983,8 @@ fn c149_warm_cache_emits_cache_freshness_annotation() {
     apply_fake_home_env(&mut cmd, fake_home.path());
     cmd.env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z");
     cmd.env("WAYBILL_TEST_GRADLE_CACHE", cache_path.to_str().unwrap());
+    // Spec 1987 (#2120): the override names the cache; `--gradle-host-cache`
+    // (below) opens it.
     cmd.args([
         "--offline",
         "sbom",
@@ -976,6 +997,7 @@ fn c149_warm_cache_emits_cache_freshness_annotation() {
         out_path.to_str().unwrap(),
         "--no-deep-hash",
     ]);
+    cmd.arg("--gradle-host-cache");
     let output = cmd.output().expect("spawn waybill");
     assert!(
         output.status.success(),
@@ -1081,4 +1103,22 @@ fn c148_mixed_tier_fixture_tags_components_with_subproject_tier() {
         Some("lockfile-only"),
         "mixed-lockfile-dep should carry C148 subproject-tier=lockfile-only; got {lockfile_tier:?}"
     );
+}
+
+/// Spec 1987 (T029, mutation C02): C146 is emitted for every Gradle project
+/// found, even when no tier contributed and no fallback C147 keeps fired. On
+/// a host with no cache it used to be emitted only because the cache tier
+/// recorded `cache:missing-tool`; without `--gradle-host-cache` that is an
+/// operator opt-out now.
+#[test]
+fn c146_is_emitted_for_a_gradle_project_no_tier_contributed_to() {
+    for fixture in ["timeout_wrapper", "mixed_tier/wrapper_project"] {
+        let json = scan_fixture_no_flag(fixture);
+        assert_eq!(
+            doc_scope_property(&json, "waybill:gradle-resolution-tier").as_deref(),
+            Some("lockfile-only"),
+            "{fixture}"
+        );
+        assert_eq!(doc_scope_property(&json, "waybill:gradle-fallback-reason"), None, "{fixture}");
+    }
 }

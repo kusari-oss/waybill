@@ -490,7 +490,8 @@ fn us3_the_cache_tier_cites_the_build_file() {
     let root = dir.path().join("warm");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::copy(warm.join("build.gradle"), root.join("build.gradle")).unwrap();
-    let s = scan_with(&root, &[], &[("WAYBILL_TEST_GRADLE_CACHE", &warm.join("gradle-cache"))]);
+    // Spec 1987 (#2120): the override names the cache; the flag opens it.
+    let s = scan_with(&root, &["--gradle-host-cache"], &[("WAYBILL_TEST_GRADLE_CACHE", &warm.join("gradle-cache"))]);
     let cached: Vec<&Value> = components(&s.cdx)
         .into_iter()
         .filter(|c| prop(c, "waybill:gradle-subproject-tier") == Some("cache"))

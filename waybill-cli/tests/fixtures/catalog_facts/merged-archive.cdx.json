@@ -951,10 +951,6 @@
       {
         "name": "waybill:gradle-resolution-tier",
         "value": "static"
-      },
-      {
-        "name": "waybill:gradle-fallback-reason",
-        "value": "cache:missing-tool"
       }
     ],
     "supplier": {

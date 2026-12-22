@@ -725,8 +725,10 @@ fn spec1986_hashes_from_the_hosts_repository_are_recorded() {
     let on = scan_with("host-hash", Opts { args: &["--maven-host-repository"], home: Some(home.path()), ..Opts::default() });
     let c = by_purl(&on.cdx, HASHED);
     assert_eq!(hash_algs(c), BTreeSet::from(["SHA-1".to_string(), "SHA-256".to_string()]));
-    // Spec 1986 (research R2; mutation R02): the walk read the host's POM
-    // but emits no edge from it, so its list is not read.
+    // Spec 1987 (#2121): the walk read the host's POM, and under the flag its
+    // dependency list (empty) is the component's, recorded as the host's; so
+    // its list is read. (Spec 1986 had it `unknown`: no edge reached the
+    // document from a host POM.)
     let r = c["bom-ref"].as_str().unwrap();
     let claims: Vec<&str> = on.cdx["compositions"]
         .as_array()
@@ -735,10 +737,13 @@ fn spec1986_hashes_from_the_hosts_repository_are_recorded() {
         .filter(|rec| rec["dependencies"].as_array().is_some_and(|d| d.iter().any(|x| x == r)))
         .filter_map(|rec| rec["aggregate"].as_str())
         .collect();
-    assert_eq!(claims, ["unknown"]);
+    assert_eq!(claims, ["complete"]);
     assert_eq!(
         management_source(c),
-        Some(serde_json::json!([{"source": "host-repository", "from": HASHED_JAR, "decided": ["hashes"]}]))
+        Some(serde_json::json!([
+            {"source": "host-repository", "from": HASHED_JAR, "decided": ["hashes"]},
+            {"source": "host-repository", "from": HASHED_JAR.replace(".jar", ".pom"), "decided": ["dependencies"]}
+        ]))
     );
     let canonical = home.path().canonicalize().unwrap();
     for (format, doc) in [("CycloneDX", &on.cdx), ("SPDX 2.3", &on.spdx2), ("SPDX 3", &on.spdx3)] {

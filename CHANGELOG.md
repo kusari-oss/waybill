@@ -7,7 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Changed
+
+- **A Gradle scan no longer reads the host's Gradle cache unless asked (#2120).**
+  - **Before:** every scan read `$GRADLE_USER_HOME` or `~/.gradle/caches/modules-2/files-2.1`. A warm cache replaced the static tier's graph: the project's own component disappeared, coordinates only the host held appeared as if `build.gradle` declared them, and the document could claim `complete`. Even when it added nothing, `waybill:gradle-fallback-reason` said `cache:missing-tool` on one host and `cache:cache-miss` on another.
+  - **Now:** the cache is read only with `--gradle-host-cache`, and then it only adds to the static tier's graph: edges on cached declarations, and the coordinates they reach, each recorded in `waybill:management-source` as `gradle-cache` with the POM's cache-relative path. Without the flag, `waybill:gradle-fallback-reason` names no cache outcome.
+
 ### Fixed
+
+- **A Maven dependency list the scan read reaches the document as edges (#2121, #2122).**
+  - **Before:** a declared dependency whose POM was in a repository inside the tree but whose JAR was not, or whose POM came from the host under `--maven-host-repository`, got no edges, and its dependencies were `unknown`.
+  - **Now:** it takes its edges from that POM. With `--maven-host-repository`, in a directory scan, the coordinates a host POM names are components, and each host POM is recorded in `waybill:management-source` with `decided: ["dependencies"]`. A list counts as read only when every edge reaches a component.
 
 - **A dependency's dependencies are claimed complete only when the scan read them (#2115).**
   - **Before:** a declared dependency whose own dependency list the scan never read was claimed to have complete dependencies, in CycloneDX `compositions[]` and SPDX 3, and the document said `complete`. That covered a `pom.xml` dependency whose POM is not in the tree (maven-guice's `guava@31.0.1-jre`, which has six), a pin in a requirements file with no `# via` line or in `pyproject.toml`, a `PackageReference` no `packages.lock.json` lists, a `bazel_dep`, and every entry of a lockfile that lists packages without their dependencies (`Pipfile.lock`, `pubspec.lock`, `gradle.lockfile`, `conan.lock`, `cabal.project.freeze`, `stack.yaml.lock`, `Package.resolved`).

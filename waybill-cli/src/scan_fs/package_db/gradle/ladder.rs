@@ -10,10 +10,9 @@
 //! is present its flat resolved list is emitted unchanged, and the
 //! ladder tiers supplement that output with transitive-edge info.
 //!
-//! MVP (m235 Phase 3 US1 only): `try_subprocess` is implemented;
-//! `try_cache` + `try_static` are stubs returning `None` with
-//! `NoSourceFiles` / `CacheMiss` reasons. Follow-on milestones fill
-//! them in.
+//! `try_subprocess` (US1), `try_static` (US3) and the cache reader (US2)
+//! are implemented. Since spec 1987 the cache only augments the static
+//! tier's graph, and only with `--gradle-host-cache` (`cache_root`).
 //!
 //! Some types below (`SubprojectRoot`, `GradleEdge.edge_scope`,
 //! `GradleLadderConfig.gradle_resolve_buildscript`, etc.) are
@@ -162,6 +161,9 @@ pub struct GradleLadderConfig {
     pub gradle_daemon: bool,
     pub gradle_timeout_secs: u64,
     pub gradle_extra_configurations: Vec<String>,
+    /// `--gradle-host-cache` (spec 1987, #2120): the cache tier reads the
+    /// host's Gradle cache only when set.
+    pub gradle_host_cache: bool,
     /// The scan's `--offline`.
     ///
     /// `./gradlew :sub:dependencies` resolves configurations against remote
@@ -185,6 +187,7 @@ impl GradleLadderConfig {
             gradle_daemon: false,
             gradle_timeout_secs: 300,
             gradle_extra_configurations: Vec::new(),
+            gradle_host_cache: false,
             offline: false,
             // No root: the static tier reads the project's own files only.
             scan_root: std::path::PathBuf::new(),
@@ -225,38 +228,18 @@ pub(super) fn try_subprocess(
     }
 }
 
-/// Try the US2 cache tier for one project directory.
-///
-/// `Ok(graph)` when the Gradle cache is warm for this project's
-/// declared coords; `Err(reason)` when the cache is absent, empty,
-/// or missing all declared coords.
-pub(super) fn try_cache(
-    project_dir: &Path,
-) -> Result<GradleResolvedGraph, GradleFallbackReason> {
-    match cache_reader::resolve_via_cache(project_dir) {
-        Ok(graph) => Ok(graph),
-        Err(err) => {
-            let reason = match err {
-                cache_reader::GradleCacheError::CacheAbsent => {
-                    GradleFallbackReason::MissingTool
-                }
-                cache_reader::GradleCacheError::NoSeedsHit => {
-                    GradleFallbackReason::CacheMiss
-                }
-            };
-            tracing::debug!(
-                target: "waybill::gradle",
-                "US2 cache resolution failed at {} — reason={} — degrading to next tier",
-                project_dir.display(),
-                reason.as_annotation_str()
-            );
-            Err(reason)
-        }
-    }
+/// The US2 cache tier's root, or the C147 reason it is not read. Spec 1987
+/// (#2120): without `--gradle-host-cache` it is an operator opt-out, as the
+/// subprocess tier is without `--gradle-resolve`.
+pub(super) fn cache_root(config: &GradleLadderConfig) -> Result<std::path::PathBuf, GradleFallbackReason> {
+    cache_reader::discover_cache(config.gradle_host_cache).map_err(|err| match err {
+        cache_reader::GradleCacheError::NotRequested => GradleFallbackReason::OperatorOptOut,
+        cache_reader::GradleCacheError::CacheAbsent => GradleFallbackReason::MissingTool,
+    })
 }
 
-/// Ladder entry point — attempts US1 (subprocess) → US2 (cache) →
-/// US3 (static, stub).
+/// Ladder entry point — attempts US1 (subprocess), then US3 (static), which
+/// US2 (cache) augments when `--gradle-host-cache` is given (spec 1987).
 ///
 /// When all tiers fail to produce components, returns an empty
 /// `LockfileOnly` graph with the fallback history recorded — the
@@ -274,22 +257,29 @@ pub fn resolve(
         Err(reason) => history.push((GradleResolutionTier::Subprocess, reason)),
     }
 
-    // US2 cache (m235 Phase 4).
-    match try_cache(project_dir) {
-        Ok(mut graph) => {
-            graph.fallback_history = history;
-            return graph;
-        }
-        Err(reason) => history.push((GradleResolutionTier::Cache, reason)),
+    // Spec 1987 (#2120, research R2): US3 static parser, then the US2 cache
+    // adds to it. The cache no longer replaces the static graph: the project
+    // component, the static tier's C341 records and every declaration stay.
+    let cache = cache_root(config);
+    if let Err(reason) = cache {
+        history.push((GradleResolutionTier::Cache, reason));
     }
-
-    // US3 static parser (m235 Phase 5).
     match try_static(project_dir, &config.scan_root) {
         Ok(mut graph) => {
+            if let Ok(root) = &cache {
+                if !cache_reader::augment(&mut graph, root, project_dir) {
+                    history.push((GradleResolutionTier::Cache, GradleFallbackReason::CacheMiss));
+                }
+            }
             graph.fallback_history = history;
             return graph;
         }
-        Err(reason) => history.push((GradleResolutionTier::Static, reason)),
+        Err(reason) => {
+            if cache.is_ok() {
+                history.push((GradleResolutionTier::Cache, GradleFallbackReason::CacheMiss));
+            }
+            history.push((GradleResolutionTier::Static, reason));
+        }
     }
 
     GradleResolvedGraph {

@@ -331,6 +331,17 @@ pub struct GradleCliFlags {
     /// Requires `--gradle-resolve`.
     #[arg(long, action = clap::ArgAction::Append)]
     pub gradle_extra_configurations: Vec<String>,
+
+    /// Read the host's Gradle cache (`$GRADLE_USER_HOME`, else
+    /// `$HOME/.gradle`, under `caches/modules-2/files-2.1`) for the POMs of
+    /// a project's declared dependencies and their transitive walk. Off by
+    /// default: a scan reads only its own tree, so one commit gives one
+    /// document on every host (spec 1987, #2120). The cache only adds to
+    /// what the tree gives, and each component it decided records the
+    /// cached POM in `waybill:management-source`. Independent of
+    /// `--gradle-resolve`.
+    #[arg(long)]
+    pub gradle_host_cache: bool,
 }
 
 impl GradleCliFlags {
@@ -384,6 +395,11 @@ impl GradleCliFlags {
             std::env::set_var(
                 "WAYBILL_GRADLE_EXTRA_CONFIGURATIONS",
                 self.gradle_extra_configurations.join(","),
+            );
+            // Spec 1987 (#2120): written on every scan, as the five above.
+            std::env::set_var(
+                "WAYBILL_GRADLE_HOST_CACHE",
+                if self.gradle_host_cache { "1" } else { "0" },
             );
         }
     }

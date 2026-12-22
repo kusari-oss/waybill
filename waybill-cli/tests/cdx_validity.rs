@@ -428,7 +428,8 @@ fn s1968_two_groups_one_artifact() {
     cached_pom(cache.path(), "waybill-fixture.one", "common", "1.0", &[]);
     cached_pom(cache.path(), "waybill-fixture.two", "common", "2.0", &[]);
 
-    let doc = scan_cdx(tree.path(), &[], &[("WAYBILL_TEST_GRADLE_CACHE", cache.path().to_str().unwrap())]);
+    // Spec 1987 (#2120): the override names the cache; the flag opens it.
+    let doc = scan_cdx(tree.path(), &["--gradle-host-cache"], &[("WAYBILL_TEST_GRADLE_CACHE", cache.path().to_str().unwrap())]);
     let got = edges(&doc);
     let seed_one = "pkg:maven/waybill-fixture.one/seed-one@1.0";
     let seed_two = "pkg:maven/waybill-fixture.two/seed-two@1.0";

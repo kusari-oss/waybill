@@ -7,7 +7,7 @@
 //! the one place these variables are named outside the scan command.
 //!
 //! A `WAYBILL_GRADLE_*` variable set by hand has no effect on a scan: the
-//! scan command writes all five on every run
+//! scan command writes all six on every run
 //! (`specs/1690-catalog-document-facts/measurements/gradle-options.md`).
 
 use crate::scan_fs::package_db::gradle::GradleOptions;
@@ -26,6 +26,7 @@ pub(crate) fn gradle_options_from_env() -> GradleOptions {
             .ok()
             .map(|s| s.split(',').filter(|p| !p.is_empty()).map(String::from).collect())
             .unwrap_or_default(),
+        host_cache: env_flag("WAYBILL_GRADLE_HOST_CACHE"),
     }
 }
 

@@ -233,6 +233,8 @@ pub struct GradleOptions {
     pub timeout_secs: u64,
     /// `--gradle-extra-configurations`.
     pub extra_configurations: Vec<String>,
+    /// `--gradle-host-cache` (spec 1987, #2120): read the host's Gradle cache.
+    pub host_cache: bool,
 }
 
 impl GradleOptions {
@@ -243,6 +245,7 @@ impl GradleOptions {
         daemon: false,
         timeout_secs: 300,
         extra_configurations: Vec::new(),
+        host_cache: false,
     };
 }
 
@@ -284,6 +287,7 @@ fn finalize(
         gradle_daemon: options.daemon,
         gradle_timeout_secs: options.timeout_secs,
         gradle_extra_configurations: options.extra_configurations.clone(),
+        gradle_host_cache: options.host_cache,
         offline,
         scan_root: rootfs.to_path_buf(),
     };
@@ -318,6 +322,10 @@ fn finalize(
     // Spec 1983 (#2089): one component per project the static tier reads,
     // with its directory, and its declarations by package URL.
     let mut projects: Vec<(std::path::PathBuf, crate::scan_fs::package_db::PackageDbEntry)> = Vec::new();
+    // Spec 1987 (#2120): C146 is emitted whenever a Gradle project was found.
+    // Before, every such project recorded a cache fallback on a host with no
+    // cache (`cache:missing-tool`), and that is what fired the summary.
+    let mut saw_gradle_project = false;
     for project_dir in &project_dirs {
         // m235 ladder pass — runs for every project directory that
         // looks like a Gradle project. Also detects whether m106 later
@@ -337,6 +345,7 @@ fn finalize(
         // `mixed` from settings-only roots or empty build.gradle
         // stubs.
         let mut effective_tier: Option<tier::GradleResolutionTier> = None;
+        saw_gradle_project |= is_gradle_project;
         if is_gradle_project {
             let mut graph = ladder::resolve(project_dir, &ladder_config);
             unnamed.append(&mut graph.unnamed);
@@ -353,23 +362,30 @@ fn finalize(
             // to C146 doc-scope (the aggregate) — this gives per-
             // component audit trail in both homogeneous and mixed
             // scans without any emit-time conditional.
-            let tier_str = graph.tier.as_annotation_str();
-            if graph.tier == tier::GradleResolutionTier::Static && project_dir.join("build.gradle").is_file() {
+            // Spec 1987 (research R2): the cache augments the static tier's
+            // graph, so a `Cache` graph's declarations are still static.
+            // Components the cache added carry their own tier.
+            let static_ran = matches!(graph.tier, tier::GradleResolutionTier::Static | tier::GradleResolutionTier::Cache);
+            let base_tier = if static_ran { tier::GradleResolutionTier::Static } else { graph.tier };
+            let tier_str = base_tier.as_annotation_str();
+            let declared = |e: &crate::scan_fs::package_db::PackageDbEntry| !e.extra_annotations.contains_key("waybill:gradle-subproject-tier");
+            if static_ran && project_dir.join("build.gradle").is_file() {
                 // By package URL, which resolves exactly (spec 1530): two
                 // projects can declare one artifact at different versions
                 // (opfab's `spring-boot-starter-test`, `@4.2.0` and
                 // versionless), and `group:artifact` named only one of them.
-                let depends: Vec<String> = graph.components.iter().map(|e| e.purl.as_str().to_string()).collect();
+                // Spec 1987: its declarations only, not what the cache added.
+                let depends: Vec<String> = graph.components.iter().filter(|e| declared(e)).map(|e| e.purl.as_str().to_string()).collect();
                 let coords = static_parser::project_coords(project_dir, rootfs);
                 if let Some(component) = static_parser::project_component(project_dir, &coords, depends) {
                     projects.push((project_dir.clone(), component));
                 }
             }
             for mut entry in graph.components {
-                entry.extra_annotations.insert(
-                    "waybill:gradle-subproject-tier".to_string(),
-                    serde_json::Value::String(tier_str.to_string()),
-                );
+                entry
+                    .extra_annotations
+                    .entry("waybill:gradle-subproject-tier".to_string())
+                    .or_insert_with(|| serde_json::Value::String(tier_str.to_string()));
                 out.push(entry);
             }
         }
@@ -454,7 +470,7 @@ fn finalize(
     // recorded a real fallback attempt — the fallback set alone is
     // enough to warrant emission so the operator can see the failed
     // attempt even when nothing landed downstream.
-    if !per_project_pairs.is_empty() || !all_fallbacks.is_empty() {
+    if !per_project_pairs.is_empty() || !all_fallbacks.is_empty() || saw_gradle_project {
         let (first_tier, all_same) = if per_project_pairs.is_empty() {
             // No tier contributed components; the honest default is
             // `lockfile-only` (the pre-ladder baseline). C147 will
