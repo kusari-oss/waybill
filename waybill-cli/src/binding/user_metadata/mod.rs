@@ -24,7 +24,7 @@ pub mod metadata_file;
 use std::path::PathBuf;
 
 pub use annotation::{validate_annotator_pairs, Annotation};
-pub use creator::{parse_creator_str, Creator, CreatorKind, ParseCreatorError};
+pub use creator::{parse_creator_str, Contact, Creator, CreatorKind, ParseCreatorError};
 pub use metadata_file::{load_metadata_file, MetadataFile, MetadataFileAnnotator};
 
 /// Errors emitted while building a [`UserMetadata`] from CLI flags +

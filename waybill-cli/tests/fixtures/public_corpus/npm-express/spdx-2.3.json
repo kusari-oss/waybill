@@ -1241,7 +1241,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MIT",
       "name": "express",
-      "supplier": "Organization: npmjs.com",
+      "originator": "Person: TJ Holowaychuk (tj@vision-media.ca)",
       "versionInfo": "5.1.0"
     },
     {

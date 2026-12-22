@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use super::super::PackageDbEntry;
 use crate::scan_fs::package_db::declared_license;
 use super::build_npm_purl;
-use super::enrich::extract_author_string;
+use super::enrich::extract_author;
 
 // ---------------------------------------------------------------------------
 // Milestone 163 (T001-T004, closes #498) — cross-workspace resolution types
@@ -249,7 +249,12 @@ fn walk_node_modules(
             }
         }
         let depends: Vec<String> = depends_set.into_iter().collect();
-        let maintainer = extract_author_string(&parsed);
+        // Spec 1989 (#2136): the installed package's `author` is its author,
+        // not its supplier.
+        let mut extra_annotations = std::collections::BTreeMap::new();
+        if let Some(author) = extract_author(&parsed) {
+            crate::scan_fs::package_db::authors::set(&mut extra_annotations, &[author]);
+        }
         // Feature 005 US1: tag entries emitted from inside npm's own
         // bundled tree with `npm_role=internal`. `in_npm_internals` is
         // set by the caller for everything under the `npm` self-root;
@@ -270,7 +275,7 @@ fn walk_node_modules(
             arch: None,
             source_path: pkg_json.to_string_lossy().into_owned(),
             depends,
-            maintainer,
+            maintainer: None,
             licenses: license,
             lifecycle_scope: None, // flat walk can't recover dev scope
             requirement_ranges: Vec::new(),
@@ -290,7 +295,7 @@ fn walk_node_modules(
             hashes: Vec::new(),
             sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
             shade_relocation: None,
-            extra_annotations: Default::default(),
+            extra_annotations,
             binary_role: None,
         });
 
@@ -556,6 +561,10 @@ pub(crate) fn build_npm_main_module_entry(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
+    // Spec 1989 (#2065, research R4): the project's own `author`.
+    if let Some(author) = extract_author(&parsed) {
+        crate::scan_fs::package_db::authors::set(&mut extra_annotations, &[author]);
+    }
 
     // Milestone 116 — produces-binaries extraction per FR-006 (npm).
     // The `bin` field shape per npm docs:

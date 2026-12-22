@@ -319,10 +319,19 @@ pub(super) fn cdx_licenses_concluded(doc: &Value) -> BTreeSet<String> {
 
 /// A5 (spec 1988): each component's first author, the one SPDX 2.3's single
 /// `originator` carries.
+/// Spec 1989 (research R7): the first author's name, and ` <email>` when
+/// it has one, so the formats must agree on the email too.
 pub(super) fn cdx_first_author(doc: &Value) -> BTreeSet<String> {
     walk_cdx_components_and_main_module(doc)
         .iter()
-        .filter_map(|c| c.get("authors")?.as_array()?.first()?.get("name")?.as_str().map(String::from))
+        .filter_map(|c| {
+            let first = c.get("authors")?.as_array()?.first()?;
+            let name = first.get("name")?.as_str()?;
+            Some(match first.get("email").and_then(Value::as_str) {
+                Some(e) => format!("{name} <{e}>"),
+                None => name.to_string(),
+            })
+        })
         .collect()
 }
 
@@ -1563,6 +1572,39 @@ pub(super) fn g1_cdx(doc: &Value) -> BTreeSet<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Spec 1989 (G5, research R7): the operator's `Person` and `Organization`
+/// creators, `Type:name <email>`. waybill's own author entry (`waybill`) is
+/// not one. A URL is not compared: SPDX 2.3 has no slot for it.
+pub(super) fn g5_cdx(doc: &Value) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(md) = doc.get("metadata") else { return out };
+    for a in md.get("authors").and_then(Value::as_array).into_iter().flatten() {
+        let Some(name) = a.get("name").and_then(Value::as_str) else { continue };
+        if name != "waybill" {
+            out.insert(g5_shown("Person", name, a.get("email").and_then(Value::as_str)));
+        }
+    }
+    let org = |e: &Value| -> Option<String> {
+        let name = e.get("name")?.as_str()?;
+        let email = e.get("contact").and_then(Value::as_array).and_then(|c| c.first()).and_then(|c| c.get("email")?.as_str());
+        Some(g5_shown("Organization", name, email))
+    };
+    out.extend(md.get("manufacturer").and_then(org));
+    for a in doc.get("annotations").and_then(Value::as_array).into_iter().flatten() {
+        if a.get("text").and_then(Value::as_str) == Some("creator") {
+            out.extend(a.get("annotator").and_then(|x| x.get("organization")).and_then(org));
+        }
+    }
+    out
+}
+
+fn g5_shown(kind: &str, name: &str, email: Option<&str>) -> String {
+    match email {
+        Some(e) => format!("{kind}:{name} <{e}>"),
+        None => format!("{kind}:{name}"),
+    }
 }
 
 #[cfg(test)]

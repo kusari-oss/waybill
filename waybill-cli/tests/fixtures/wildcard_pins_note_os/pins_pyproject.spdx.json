@@ -638,7 +638,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-root",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: PyPI",
       "versionInfo": "0.1.0"
     }
   ],

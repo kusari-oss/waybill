@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use super::super::authors::{set, Author, MANIFEST_AUTHORS_KEY};
 use super::super::PackageDbEntry;
 
 pub(super) fn enrich_entries_with_installed_authors(
@@ -13,7 +14,8 @@ pub(super) fn enrich_entries_with_installed_authors(
         return;
     }
     for entry in entries.iter_mut() {
-        if entry.maintainer.is_some() {
+        // Spec 1989: an entry whose authors are already known keeps them.
+        if entry.extra_annotations.contains_key(MANIFEST_AUTHORS_KEY) {
             continue;
         }
         // `name` may be scoped (`@babel/core`) — that maps to the
@@ -27,51 +29,25 @@ pub(super) fn enrich_entries_with_installed_authors(
         else {
             continue;
         };
-        if let Some(maintainer) = extract_author_string(&parsed) {
-            entry.maintainer = Some(maintainer);
+        if let Some(author) = extract_author(&parsed) {
+            set(&mut entry.extra_annotations, &[author]);
         }
     }
 }
 
-/// Extract a single maintainer string from an installed
-/// `package.json`. npm's `author` field can be a bare string
-/// (`"Alice <a@x>"`) or an object (`{"name": "Alice", "email":
-/// "a@x", "url": "https://alice.dev"}`). Falls back to the first
-/// entry of `maintainers` when `author` is absent. Returns `None`
-/// when neither field carries anything usable.
-pub(super) fn extract_author_string(pkg_json: &serde_json::Value) -> Option<String> {
-    pkg_json
-        .get("author")
-        .and_then(person_from_value)
-        .or_else(|| {
-            pkg_json
-                .get("maintainers")
-                .and_then(|v| v.as_array())
-                .and_then(|arr| arr.iter().find_map(person_from_value))
-        })
-}
-
-fn person_from_value(value: &serde_json::Value) -> Option<String> {
-    match value {
-        serde_json::Value::String(s) => {
-            let trimmed = s.trim();
-            if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
-        }
+/// Spec 1989 (#2136, research R2): an installed `package.json`'s `author`,
+/// which is the package's author, never its supplier. npm's `author` is a
+/// string (`"Alice <a@x> (https://alice.dev)"`) or an object (`{"name":
+/// "Alice", "email": "a@x", "url": "https://alice.dev"}`); its URL is
+/// dropped. `maintainers`, the registry accounts that may publish the
+/// package, are not read (A2). `None` when `author` gives nothing usable.
+pub(super) fn extract_author(pkg_json: &serde_json::Value) -> Option<Author> {
+    match pkg_json.get("author")? {
+        serde_json::Value::String(s) => Author::parse(s),
         serde_json::Value::Object(obj) => {
-            let name = obj
-                .get("name")
-                .and_then(|v| v.as_str())
-                .map(str::trim)
-                .filter(|s| !s.is_empty())?;
-            let email = obj
-                .get("email")
-                .and_then(|v| v.as_str())
-                .map(str::trim)
-                .filter(|s| !s.is_empty());
-            Some(match email {
-                Some(email) => format!("{name} <{email}>"),
-                None => name.to_string(),
-            })
+            let name = obj.get("name").and_then(|v| v.as_str());
+            let email = obj.get("email").and_then(|v| v.as_str());
+            Author::from_parts(name, email).filter(|_| name.is_some_and(|n| !n.trim().is_empty()))
         }
         _ => None,
     }
@@ -84,16 +60,24 @@ fn person_from_value(value: &serde_json::Value) -> Option<String> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    fn author(n: &str, e: Option<&str>) -> Option<Author> {
+        Some(Author { name: n.into(), email: e.map(Into::into) })
+    }
+
     #[test]
     fn extract_author_from_bare_string() {
         let pkg = serde_json::json!({
             "name": "logrus-ish",
             "author": "Alice Maintainer <alice@example.com>"
         });
-        assert_eq!(
-            extract_author_string(&pkg).as_deref(),
-            Some("Alice Maintainer <alice@example.com>"),
-        );
+        assert_eq!(extract_author(&pkg), author("Alice Maintainer", Some("alice@example.com")));
+    }
+
+    #[test]
+    fn s1989_extract_author_from_a_string_with_a_url() {
+        let pkg = serde_json::json!({"author": "Barney Rubble <b@rubble.example> (http://barnyrubble.example/)"});
+        assert_eq!(extract_author(&pkg), author("Barney Rubble", Some("b@rubble.example")));
     }
 
     #[test]
@@ -101,10 +85,7 @@ mod tests {
         let pkg = serde_json::json!({
             "author": { "name": "Alice", "email": "alice@example.com", "url": "https://alice.dev" }
         });
-        assert_eq!(
-            extract_author_string(&pkg).as_deref(),
-            Some("Alice <alice@example.com>"),
-        );
+        assert_eq!(extract_author(&pkg), author("Alice", Some("alice@example.com")));
     }
 
     #[test]
@@ -112,32 +93,32 @@ mod tests {
         let pkg = serde_json::json!({
             "author": { "name": "Alice" }
         });
-        assert_eq!(extract_author_string(&pkg).as_deref(), Some("Alice"));
+        assert_eq!(extract_author(&pkg), author("Alice", None));
     }
 
+    /// Spec 1989 (A2): `maintainers` are registry accounts, not authors.
     #[test]
-    fn extract_author_falls_back_to_maintainers_array() {
+    fn s1989_maintainers_are_not_an_author() {
         let pkg = serde_json::json!({
             "maintainers": [
                 { "name": "Alice", "email": "alice@example.com" },
                 { "name": "Bob" }
             ]
         });
-        assert_eq!(
-            extract_author_string(&pkg).as_deref(),
-            Some("Alice <alice@example.com>"),
-        );
+        assert_eq!(extract_author(&pkg), None);
     }
 
     #[test]
     fn extract_author_returns_none_when_both_missing() {
         let pkg = serde_json::json!({ "name": "anonymous" });
-        assert!(extract_author_string(&pkg).is_none());
+        assert!(extract_author(&pkg).is_none());
     }
 
     #[test]
     fn extract_author_ignores_empty_string() {
         let pkg = serde_json::json!({ "author": "   " });
-        assert!(extract_author_string(&pkg).is_none());
+        assert!(extract_author(&pkg).is_none());
+        let obj = serde_json::json!({ "author": { "name": " ", "email": "x@example.com" } });
+        assert!(extract_author(&obj).is_none(), "an object needs a name");
     }
 }

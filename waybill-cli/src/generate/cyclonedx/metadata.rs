@@ -1307,13 +1307,18 @@ pub fn build_metadata(
             }
             CreatorKind::Organization => {
                 if user_manufacturer.is_none() {
-                    user_manufacturer = Some(json!({ "name": creator.name }));
+                    user_manufacturer = Some(organizational_entity(creator));
                 }
                 // Subsequent Organization creators are routed to
                 // bom.annotations[] by `build_user_annotations`.
             }
             CreatorKind::Person => {
-                user_authors.push(json!({ "name": creator.name }));
+                // Spec 1989 (#1922, research R6): the email in its own field.
+                let c = creator.contact();
+                user_authors.push(match c.email {
+                    Some(e) => json!({ "name": c.name, "email": e }),
+                    None => json!({ "name": c.name }),
+                });
             }
         }
     }
@@ -1708,6 +1713,19 @@ pub fn build_metadata(
             });
         }
 
+        // Spec 1989 (#2065, research R4): the promoted subject's authors, as
+        // `components[]` carries them (builder.rs, spec 1988).
+        let authors = crate::scan_fs::package_db::authors::manifest_authors(&c.extra_annotations);
+        if !authors.is_empty() {
+            metadata["component"]["authors"] = json!(authors
+                .iter()
+                .map(|a| match &a.email {
+                    Some(e) => json!({"name": a.name, "email": e}),
+                    None => json!({"name": a.name}),
+                })
+                .collect::<Vec<_>>());
+        }
+
         // The promoted subject keeps the references its `components[]` entry
         // would have carried; SPDX emits them on the main module's package
         // (parity A9). Identifier references below append to these.
@@ -1945,6 +1963,21 @@ fn build_metadata_component_licenses(
     licences
 }
 
+/// Spec 1989 (#1922, research R6): an `Organization` creator as a CycloneDX
+/// `organizationalEntity`: its name, a URL in `url[]`, an email as a
+/// `contact`.
+fn organizational_entity(creator: &waybill::binding::user_metadata::Creator) -> serde_json::Value {
+    let c = creator.contact();
+    let mut entity = json!({ "name": c.name });
+    if let Some(url) = c.url {
+        entity["url"] = json!([url]);
+    }
+    if let Some(email) = c.email {
+        entity["contact"] = json!([{ "email": email }]);
+    }
+    entity
+}
+
 /// Per research §1, CDX 1.6 `bom.annotations[]` is the
 /// standards-native landing slot. The `subjects[]` entry points at
 /// the root component's bom-ref to satisfy the CDX 1.6 schema's
@@ -1985,7 +2018,7 @@ pub fn build_user_annotations(
             }
             out.push(json!({
                 "subjects": [root_bom_ref],
-                "annotator": { "organization": { "name": creator.name } },
+                "annotator": { "organization": organizational_entity(creator) },
                 "timestamp": timestamp,
                 "text": "creator",
             }));

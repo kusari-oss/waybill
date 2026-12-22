@@ -1903,7 +1903,7 @@ impl CycloneDxBuilder {
 
             // Spec 1988 (A5, research R4): a component's authors, as
             // `organizationalContact`s.
-            let authors = crate::scan_fs::package_db::cargo::host_cache::manifest_authors(&component.extra_annotations);
+            let authors = crate::scan_fs::package_db::authors::manifest_authors(&component.extra_annotations);
             if !authors.is_empty() {
                 entry["authors"] = json!(authors
                     .iter()

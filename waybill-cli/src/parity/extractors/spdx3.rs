@@ -280,15 +280,31 @@ pub(super) fn spdx3_first_author(doc: &Value) -> BTreeSet<String> {
     let Some(graph) = doc.get("@graph").and_then(|v| v.as_array()) else {
         return out;
     };
-    let person_by_iri: std::collections::BTreeMap<&str, &str> = graph
+    // Spec 1989 (research R7): a `Person`'s name, and ` <email>` from its
+    // `email` external identifier.
+    let person_by_iri: std::collections::BTreeMap<&str, String> = graph
         .iter()
         .filter(|el| el.get("type").and_then(|v| v.as_str()) == Some("Person"))
-        .filter_map(|el| Some((el.get("spdxId")?.as_str()?, el.get("name")?.as_str()?)))
+        .filter_map(|el| {
+            let name = el.get("name")?.as_str()?;
+            let email = el
+                .get("externalIdentifier")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .find(|x| x.get("externalIdentifierType").and_then(Value::as_str) == Some("email"))
+                .and_then(|x| x.get("identifier")?.as_str());
+            let shown = match email {
+                Some(e) => format!("{name} <{e}>"),
+                None => name.to_string(),
+            };
+            Some((el.get("spdxId")?.as_str()?, shown))
+        })
         .collect();
     for p in walk_spdx3_packages(doc) {
         let first = p.get("originatedBy").and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str());
         if let Some(name) = first.and_then(|iri| person_by_iri.get(iri)) {
-            out.insert((*name).to_string());
+            out.insert(name.clone());
         }
     }
     out
@@ -1183,6 +1199,44 @@ pub(super) fn f1_spdx3(doc: &Value) -> BTreeSet<String> {
     } else {
         BTreeSet::new()
     }
+}
+
+/// Spec 1989 (G5, research R7): the operator's creators, the `Person` and
+/// `Organization` agents `CreationInfo.createdBy` names, `Type:name
+/// <email>` from their `email` identifier. waybill's own `waybill
+/// contributors` is not one.
+pub(super) fn g5_spdx3(doc: &Value) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(graph) = doc.get("@graph").and_then(Value::as_array) else { return out };
+    let created_by: BTreeSet<&str> = graph
+        .iter()
+        .filter(|e| e.get("type").and_then(Value::as_str) == Some("CreationInfo"))
+        .flat_map(|e| e.get("createdBy").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str))
+        .collect();
+    for e in graph {
+        let (Some(id), Some(kind), Some(name)) = (
+            e.get("spdxId").and_then(Value::as_str),
+            e.get("type").and_then(Value::as_str),
+            e.get("name").and_then(Value::as_str),
+        ) else {
+            continue;
+        };
+        if !created_by.contains(id) || !matches!(kind, "Person" | "Organization") || name == "waybill contributors" {
+            continue;
+        }
+        let email = e
+            .get("externalIdentifier")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .find(|x| x.get("externalIdentifierType").and_then(Value::as_str) == Some("email"))
+            .and_then(|x| x.get("identifier")?.as_str());
+        out.insert(match email {
+            Some(m) => format!("{kind}:{name} <{m}>"),
+            None => format!("{kind}:{name}"),
+        });
+    }
+    out
 }
 
 pub(super) fn g1_spdx3(doc: &Value) -> BTreeSet<String> {

@@ -325,6 +325,20 @@ fn us2_the_opt_in_records_authors_as_authors() {
             [("Person".to_string(), "Waybill Fixture Author".to_string()), ("Person".to_string(), "Second Author".to_string())],
             "{what}: SPDX 3 originatedBy"
         );
+        // Spec 1989 (research R5): the first author's email is in its
+        // `Person`'s `externalIdentifier`, the second has none.
+        let emails: Vec<Value> = s.spdx3["@graph"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["type"] == "Person" && (e["name"] == "Waybill Fixture Author" || e["name"] == "Second Author"))
+            .map(|e| e["externalIdentifier"].clone())
+            .collect();
+        assert!(
+            emails.contains(&serde_json::json!([{"type": "ExternalIdentifier", "externalIdentifierType": "email", "identifier": "author@waybill-fixture.example"}])),
+            "{what}: the first author's SPDX 3 email: {emails:?}"
+        );
+        assert!(emails.contains(&Value::Null), "{what}: the second author has no SPDX 3 email: {emails:?}");
         assert_eq!(c340(&s.cdx, DEP), Some(serde_json::json!({"cache": "cargo-registry-src", "fields": ["authors"]})), "{what}");
         // A5's and C340's extractors agree across the three formats. A5 reads
         // the first author; the full lists are asserted above for CycloneDX

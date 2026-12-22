@@ -852,7 +852,14 @@ pub fn build_document(
     // Insertion order is file-then-flag (already enforced upstream by
     // `merge_file_and_flags`).
     for creator in &artifacts.user_metadata.creators {
-        creators.push(format!("{} {}", creator.kind.spdx_prefix(), creator.name));
+        // Spec 1989 (#1922, research R6): SPDX 2.3's `Type: name (email)`.
+        // The creator form has no slot for a URL, so an organisation's URL
+        // is left out.
+        let c = creator.contact();
+        creators.push(match c.email {
+            Some(e) => format!("{} {} ({e})", creator.kind.spdx_prefix(), c.name),
+            None => format!("{} {}", creator.kind.spdx_prefix(), c.name),
+        });
     }
     let creation_info = CreationInfo {
         created: date.clone(),

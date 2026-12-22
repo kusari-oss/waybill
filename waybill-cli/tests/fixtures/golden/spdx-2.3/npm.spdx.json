@@ -206,7 +206,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "node-modules-walk-fixture",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: npmjs.com",
       "versionInfo": "0.1.0"
     },
     {

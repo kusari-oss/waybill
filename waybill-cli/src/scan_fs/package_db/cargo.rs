@@ -866,6 +866,9 @@ pub(crate) struct WorkspaceContext {
     /// license inheritance resolves against the same workspace root by the
     /// same walk-up; only the key differs.
     licenses: HashMap<PathBuf, String>,
+    /// Spec 1989 (research R4): `[workspace.package].authors`, for members
+    /// declaring `authors.workspace = true`, found by the same walk-up.
+    authors: HashMap<PathBuf, Vec<String>>,
 }
 
 impl WorkspaceContext {
@@ -878,6 +881,7 @@ impl WorkspaceContext {
     pub(crate) fn build_from_manifests(manifests: &[PathBuf]) -> Self {
         let mut versions = HashMap::new();
         let mut licenses = HashMap::new();
+        let mut authors = HashMap::new();
         for manifest_path in manifests {
             let Ok(text) = std::fs::read_to_string(manifest_path) else {
                 continue;
@@ -897,6 +901,9 @@ impl WorkspaceContext {
             {
                 licenses.insert(parent_dir.to_path_buf(), license.to_string());
             }
+            if let Some(list) = workspace_package.and_then(|p| p.get("authors")) {
+                authors.insert(parent_dir.to_path_buf(), string_list(list));
+            }
             let Some(version) = workspace_package
                 .and_then(|p| p.get("version"))
                 .and_then(|v| v.as_str())
@@ -905,7 +912,7 @@ impl WorkspaceContext {
             };
             versions.insert(parent_dir.to_path_buf(), version.to_string());
         }
-        Self { versions, licenses }
+        Self { versions, licenses, authors }
     }
 
     /// Look up the workspace-inherited `[workspace.package].version`
@@ -929,6 +936,18 @@ impl WorkspaceContext {
     ///
     /// `None` means the enclosing workspace declares no license, which per
     /// FR-011b is a missing declaration rather than an error.
+    /// Spec 1989: the workspace-inherited `[workspace.package].authors`.
+    fn lookup_authors_for_member(&self, member_manifest_dir: &Path) -> Option<&[String]> {
+        let mut cursor = Some(member_manifest_dir);
+        while let Some(dir) = cursor {
+            if let Some(authors) = self.authors.get(dir) {
+                return Some(authors.as_slice());
+            }
+            cursor = dir.parent();
+        }
+        None
+    }
+
     fn lookup_license_for_member(&self, member_manifest_dir: &Path) -> Option<&str> {
         let mut cursor = Some(member_manifest_dir);
         while let Some(dir) = cursor {
@@ -993,6 +1012,37 @@ fn resolve_cargo_declared_license(
     }
 }
 
+/// A TOML array's strings, trimmed, empty ones dropped.
+fn string_list(v: &toml::Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// Spec 1989 (#2065, research R4): the main module's own `[package].authors`,
+/// or `[workspace.package].authors` when it declares `authors.workspace =
+/// true`. Nothing when neither resolves.
+fn resolve_cargo_main_module_authors(
+    manifest_dir: &Path,
+    package_table: &toml::Value,
+    workspace: &WorkspaceContext,
+) -> Vec<crate::scan_fs::package_db::authors::Author> {
+    use crate::scan_fs::package_db::authors::Author;
+    let declared = package_table.get("authors");
+    let strings = match declared {
+        Some(v) if v.get("workspace").and_then(|w| w.as_bool()) == Some(true) => {
+            workspace.lookup_authors_for_member(manifest_dir).map(<[String]>::to_vec).unwrap_or_default()
+        }
+        Some(v) => string_list(v),
+        None => Vec::new(),
+    };
+    strings.iter().filter_map(|a| Author::parse(a)).collect()
+}
+
 /// Resolve the cargo main-module's version per FR-001 + Assumption A2:
 /// 1. If `[package].version` is a literal string → return verbatim.
 /// 2. If `[package].version.workspace = true` → look up workspace root.
@@ -1054,6 +1104,10 @@ fn build_cargo_main_module_entry(
     extra_annotations.insert(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
+    );
+    crate::scan_fs::package_db::authors::set(
+        &mut extra_annotations,
+        &resolve_cargo_main_module_authors(manifest_dir, package, workspace),
     );
 
     // Milestone 201 (FR-001, closes #587): stamp the workspace-toplevel

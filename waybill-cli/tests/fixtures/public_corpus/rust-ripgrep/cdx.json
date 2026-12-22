@@ -744,6 +744,12 @@
       "version": "0.3.1"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/globset@0.4.15",
       "cpe": "cpe:2.3:a:globset:globset:0.4.15:*:*:*:*:*:*:*",
       "evidence": {
@@ -800,6 +806,12 @@
       "version": "0.4.15"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep-cli@0.1.11",
       "cpe": "cpe:2.3:a:grep-cli:grep-cli:0.1.11:*:*:*:*:*:*:*",
       "evidence": {
@@ -856,6 +868,12 @@
       "version": "0.1.11"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep-matcher@0.1.7",
       "cpe": "cpe:2.3:a:grep-matcher:grep-matcher:0.1.7:*:*:*:*:*:*:*",
       "evidence": {
@@ -912,6 +930,12 @@
       "version": "0.1.7"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep-pcre2@0.1.8",
       "cpe": "cpe:2.3:a:grep-pcre2:grep-pcre2:0.1.8:*:*:*:*:*:*:*",
       "evidence": {
@@ -968,6 +992,12 @@
       "version": "0.1.8"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep-printer@0.2.2",
       "cpe": "cpe:2.3:a:grep-printer:grep-printer:0.2.2:*:*:*:*:*:*:*",
       "evidence": {
@@ -1024,6 +1054,12 @@
       "version": "0.2.2"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep-regex@0.1.13",
       "cpe": "cpe:2.3:a:grep-regex:grep-regex:0.1.13:*:*:*:*:*:*:*",
       "evidence": {
@@ -1080,6 +1116,12 @@
       "version": "0.1.13"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep-searcher@0.1.14",
       "cpe": "cpe:2.3:a:grep-searcher:grep-searcher:0.1.14:*:*:*:*:*:*:*",
       "evidence": {
@@ -1136,6 +1178,12 @@
       "version": "0.1.14"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/grep@0.3.2",
       "cpe": "cpe:2.3:a:grep:grep:0.3.2:*:*:*:*:*:*:*",
       "evidence": {
@@ -1192,6 +1240,12 @@
       "version": "0.3.2"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/ignore@0.4.23",
       "cpe": "cpe:2.3:a:ignore:ignore:0.4.23:*:*:*:*:*:*:*",
       "evidence": {
@@ -2294,6 +2348,12 @@
       "version": "1.10.6"
     },
     {
+      "authors": [
+        {
+          "email": "jamslam@gmail.com",
+          "name": "Andrew Gallant"
+        }
+      ],
       "bom-ref": "pkg:cargo/ripgrep@14.1.1",
       "cpe": "cpe:2.3:a:ripgrep:ripgrep:14.1.1:*:*:*:*:*:*:*",
       "evidence": {

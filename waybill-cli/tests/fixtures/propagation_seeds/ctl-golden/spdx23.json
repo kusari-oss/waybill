@@ -484,7 +484,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-uv-root",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: PyPI",
       "versionInfo": "1.0.0"
     }
   ],

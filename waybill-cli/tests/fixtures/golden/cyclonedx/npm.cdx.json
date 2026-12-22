@@ -259,9 +259,6 @@
         }
       ],
       "purl": "pkg:npm/node-modules-walk-fixture@0.1.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "application",
       "version": "0.1.0"
     },

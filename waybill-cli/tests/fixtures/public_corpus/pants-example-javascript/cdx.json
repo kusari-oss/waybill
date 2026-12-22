@@ -9054,9 +9054,6 @@
         }
       ],
       "purl": "pkg:npm/demo@0.0.1",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "library",
       "version": "0.0.1"
     },

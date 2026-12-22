@@ -89,18 +89,28 @@ pub fn build_agents(
 
         // Spec 1988 (A5, research R4): one `Person` per distinct author name,
         // keyed apart from the suppliers' `Organization`s.
-        for author in crate::scan_fs::package_db::cargo::host_cache::manifest_authors(&c.extra_annotations) {
+        for author in crate::scan_fs::package_db::authors::manifest_authors(&c.extra_annotations) {
             let iri = person_iri_by_name
                 .entry(author.name.clone())
                 .or_insert_with(|| agent_iri("person", &author.name, doc_iri))
                 .clone();
             if !elements.iter().any(|e| e["spdxId"].as_str() == Some(iri.as_str())) {
-                elements.push(json!({
+                let mut person = json!({
                     "type": "Person",
                     "spdxId": iri,
                     "creationInfo": creation_info_id,
                     "name": author.name,
-                }));
+                });
+                // Spec 1989 (research R5): the email in its own slot, from the
+                // first author seen with this name.
+                if let Some(email) = &author.email {
+                    person["externalIdentifier"] = json!([{
+                        "type": "ExternalIdentifier",
+                        "externalIdentifierType": "email",
+                        "identifier": email,
+                    }]);
+                }
+                elements.push(person);
             }
             if !attach.originated_by.contains(&iri) {
                 attach.originated_by.push(iri);

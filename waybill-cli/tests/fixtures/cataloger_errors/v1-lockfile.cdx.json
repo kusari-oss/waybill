@@ -153,9 +153,6 @@
         }
       ],
       "purl": "pkg:npm/waybill-fixture-legacy@0.9.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "library",
       "version": "0.9.0"
     },
@@ -304,9 +301,6 @@
         }
       ],
       "purl": "pkg:npm/waybill-fixture-web@1.0.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "library",
       "version": "1.0.0"
     }

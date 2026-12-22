@@ -296,11 +296,12 @@ pub(super) fn spdx23_first_author(doc: &Value) -> BTreeSet<String> {
         .iter()
         .filter_map(|p| {
             let person = p.get("originator")?.as_str()?.strip_prefix("Person: ")?;
-            let name = match person.strip_suffix(')').and_then(|s| s.rsplit_once(" (")) {
-                Some((name, _email)) => name,
-                None => person,
-            };
-            Some(name.to_string())
+            // Spec 1989 (research R7): `Person: name (email)` gives
+            // `name <email>`, as the other formats' extractors do.
+            Some(match person.strip_suffix(')').and_then(|s| s.rsplit_once(" (")) {
+                Some((name, email)) => format!("{name} <{email}>"),
+                None => person.to_string(),
+            })
         })
         .collect()
 }
@@ -1027,6 +1028,25 @@ pub(super) fn f1_spdx23(doc: &Value) -> BTreeSet<String> {
     } else {
         BTreeSet::new()
     }
+}
+
+/// Spec 1989 (G5, research R7): the operator's creators from
+/// `creationInfo.creators`, `Person: name (email)` as `Person:name <email>`.
+/// waybill's own (`Tool:`, `Organization: waybill contributors`) are not.
+pub(super) fn g5_spdx23(doc: &Value) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let creators = doc.get("creationInfo").and_then(|c| c.get("creators")).and_then(Value::as_array);
+    for c in creators.into_iter().flatten().filter_map(Value::as_str) {
+        let Some((kind, rest)) = c.split_once(": ") else { continue };
+        if !matches!(kind, "Person" | "Organization") || (kind == "Organization" && rest == "waybill contributors") {
+            continue;
+        }
+        out.insert(match rest.strip_suffix(')').and_then(|r| r.rsplit_once(" (")) {
+            Some((name, email)) => format!("{kind}:{name} <{email}>"),
+            None => format!("{kind}:{rest}"),
+        });
+    }
+    out
 }
 
 pub(super) fn g1_spdx23(doc: &Value) -> BTreeSet<String> {

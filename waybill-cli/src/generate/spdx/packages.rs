@@ -280,7 +280,7 @@ pub(crate) fn reduce_license_vec(
 /// Spec 1988 (A5, research R4): SPDX 2.3's one `originator`, from a
 /// component's first author: `Person: <name>` or `Person: <name> (<email>)`.
 fn originator_string(c: &ResolvedComponent) -> Option<String> {
-    let first = crate::scan_fs::package_db::cargo::host_cache::manifest_authors(&c.extra_annotations).into_iter().next()?;
+    let first = crate::scan_fs::package_db::authors::manifest_authors(&c.extra_annotations).into_iter().next()?;
     Some(match first.email {
         Some(e) => format!("Person: {} ({e})", first.name),
         None => format!("Person: {}", first.name),

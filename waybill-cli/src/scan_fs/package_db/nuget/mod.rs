@@ -840,6 +840,13 @@ fn build_nuget_main_module_entry(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
+    // Spec 1989 (#2065, research R4): the project's own authors, from the
+    // MSBuild property `Authors` (NuGet: a comma-separated list; `;` is the
+    // MSBuild list separator). An unresolved `$(...)` is not an author.
+    if let Some(raw) = property_map.get("authors").filter(|v| !v.contains("$(")) {
+        let authors = crate::scan_fs::package_db::authors::parse_list(raw, &[',', ';']);
+        crate::scan_fs::package_db::authors::set(&mut extra_annotations, &authors);
+    }
 
     let source_path = format!("path+file://{}", project_path.display());
     let effective_version = if version.is_empty() {

@@ -9,6 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A package's authors are no longer its supplier (#2136).**
+  - **Before:** an installed gemspec's `authors`, an installed npm `package.json`'s `author` (or else its first `maintainers` entry) and an installed Python distribution's `Author`/`Author-email` became the package's supplier, written as an `Organization` in SPDX, with several authors joined into one name. An npm package's supplier was the registry or a person depending on whether `node_modules/` was present.
+  - **Now:** they are the package's authors, one each, with their emails (CycloneDX `authors[]`, SPDX 2.3 `originator` for the first, SPDX 3 `originatedBy` `Person`s with an `email` identifier). The supplier is the registry, or an npm `@scope`. npm `maintainers` and Python `Maintainer` are not read. A cataloger dump (`--dump-catalogers`) has these authors in `process_state`, not `maintainer`.
+- **The scanned project's own package is no longer credited to a public registry (#2065).**
+  - **Before:** an npm, Python, Ruby or .NET project's own package (its main module, demoted or not) had the supplier `npmjs.com`, `PyPI`, `RubyGems` or `nuget.org`.
+  - **Now:** it has no registry supplier, as a cargo project's has had since spec 1971; a Maven group, a Go module path's host and owner and an npm `@scope` are kept. It carries its manifest's authors: `package.json` `author`, `pyproject.toml` `[project].authors` or `[tool.poetry].authors`, gemspec `authors`, MSBuild `Authors`, `Cargo.toml` `authors` (with `authors.workspace = true`).
+- **A creator's email and an organisation's URL are written in each format's own field (#1922).**
+  - **Before:** `--creator "Person: Name <email>"` (and `--metadata-file` `creators[]`) kept the email inside the name in every format.
+  - **Now:** `Name <email>` and `Name (email)` are accepted for `Person:` and `Organization:`, and a URL for `Organization:`. CycloneDX writes `metadata.authors[].email`, `metadata.manufacturer.contact[].email` and `url[]`; SPDX 2.3 `Type: Name (email)` (no URL slot); SPDX 3 `externalIdentifier` entries of type `email` and `urlScheme`. SPDX 3 creator IRIs and `--annotator` output are unchanged.
+
 - **A cargo scan no longer reads the host's cargo home unless asked, and a crate's authors are no longer its supplier (#2130, #2023).**
   - **Before:** every scan read `~/.cargo/registry/src` for each crates.io crate, image scans included, and the cached manifest's `authors` became the crate's supplier, with no record (`CARGO_HOME` was ignored). A directory scan also took a git crate's licence from `~/.cargo/git/checkouts` (recorded in `waybill:host-cache-facts`). One commit gave different documents on different hosts: the committed `rust-ripgrep` corpus golden named `shlex`'s six authors as its supplier.
   - **Now:** both caches are read only with `--cargo-host-cache`, on a directory scan, from `$CARGO_HOME` or `~/.cargo`. A crate's authors are emitted as its authors (CycloneDX `authors[]`, SPDX 2.3 `originator`, SPDX 3 `originatedBy`), its supplier stays `crates.io`, and the fact is recorded in `waybill:host-cache-facts` as `cargo-registry-src`. An image scan never reads the host's cargo home.

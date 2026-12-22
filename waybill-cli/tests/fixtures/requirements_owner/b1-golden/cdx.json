@@ -42,9 +42,6 @@
         }
       ],
       "purl": "pkg:pypi/waybill-fixture-app@1.0.0",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "library",
       "version": "1.0.0"
     },
@@ -250,9 +247,6 @@
         }
       ],
       "purl": "pkg:pypi/waybill-fixture-svc@2.0.0",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "library",
       "version": "2.0.0"
     }

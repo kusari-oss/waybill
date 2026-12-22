@@ -88,7 +88,6 @@
       "software_packageUrl": "pkg:npm/waybill-fixture-mono@1.0.0",
       "software_packageVersion": "1.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7WOZMO5YMCY7OTNC",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-JXCO5KNA4S5YOEFX",
       "type": "software_Package"
     },
     {
@@ -109,7 +108,6 @@
       "software_packageUrl": "pkg:npm/waybill-fixture-member@1.0.0",
       "software_packageVersion": "1.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ADUNCCIBGBGJRYWP",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-JXCO5KNA4S5YOEFX",
       "type": "software_Package"
     },
     {

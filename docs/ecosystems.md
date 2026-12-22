@@ -1428,6 +1428,8 @@ and default gems that are invisible to `Gemfile.lock`.
 
 **PURL format:** `pkg:gem/<name>@<version>`.
 
+**Authors and supplier (spec 1989, #2136, #2065):** an installed gemspec's `authors` (or singular `author`), one per element, are the gem's authors: CycloneDX `authors[]`, SPDX 2.3 `originator` (the first), SPDX 3 `originatedBy`. Its supplier is `RubyGems`. The project's own gem (a main module from a top-level `*.gemspec`) carries its gemspec's authors and no supplier: the scanned tree is not the registry's copy. A gemspec's `email` is not read, since RubyGems does not tie its entries to `authors`.
+
 **Evidence:** `PackageDatabase` / `manifest-analysis` for lockfile entries;
 gemspec-sourced entries also use `PackageDatabase`.
 
@@ -1990,6 +1992,8 @@ no project document, logs a warning rather than falling back silently.
 - Unscoped: `pkg:npm/<name>@<version>`.
 - Scoped: `pkg:npm/<@scope>/<name>@<version>` (e.g. `pkg:npm/@angular/core@17.0.0`).
 
+**Authors and supplier (spec 1989, #2136, #2065):** an installed `node_modules/<name>/package.json`'s `author` (a string, `Name <email> (url)`, or an object) is the package's author, with its email and without its URL. `maintainers`, the registry accounts allowed to publish, are not read. The supplier is `npmjs.com`, or the `@scope` of a scoped package, with or without `node_modules/`. The project's own package (a main module from `package.json`) carries its `author` and no registry supplier; a scoped one keeps its `@scope`.
+
 **Evidence:** `PackageDatabase` / `manifest-analysis` at 0.85.
 
 **Dep graph:** full tree from any of the four supported lockfile
@@ -2127,6 +2131,8 @@ yet — tracked as a follow-up.
 
 **PURL format:** `pkg:pypi/<name>@<version>`. Name is PEP 503–normalized
 (lowercase, runs of non-alphanum collapsed to `-`).
+
+**Authors and supplier (spec 1989, #2136, #2065):** an installed distribution's `Author` and `Author-email` (`METADATA`) are its authors: a comma-separated `Author-email` gives one author per entry, and a single bare address belongs to `Author`. `Maintainer`/`Maintainer-email` are not read. The supplier is `PyPI`. The project's own package (a main module from `pyproject.toml`) carries `[project].authors` or `[tool.poetry].authors` (`[project].maintainers` is not read) and no supplier.
 
 **Evidence:** `PackageDatabase` / `manifest-analysis` at 0.85 for venv
 `METADATA` and lockfiles; `FilePathPattern` at 0.70 for loose `.whl` files.
@@ -2392,6 +2398,8 @@ four-step version-resolution ladder.
 from the source (NuGet is case-insensitive on the registry but
 Waybill records what the source says; dedup handles cross-source
 collation).
+
+**Authors and supplier (spec 1989, #2065):** the project's own package (a main module from a `.csproj`) carries the MSBuild property `Authors`, split on `,` and `;`, as its authors, and no registry supplier. `<Company>` is not read.
 
 **Lifecycle scope:** driven by `PrivateAssets`, `IncludeAssets`,
 `ExcludeAssets` attributes. `PrivateAssets="All"`, a positive

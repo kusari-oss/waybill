@@ -1020,6 +1020,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "globset",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.4.15"
     },
     {
@@ -1085,6 +1086,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-cli",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.1.11"
     },
     {
@@ -1150,6 +1152,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-matcher",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.1.7"
     },
     {
@@ -1215,6 +1218,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-pcre2",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.1.8"
     },
     {
@@ -1280,6 +1284,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-printer",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.2.2"
     },
     {
@@ -1345,6 +1350,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-regex",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.1.13"
     },
     {
@@ -1410,6 +1416,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep-searcher",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.1.14"
     },
     {
@@ -1475,6 +1482,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "grep",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.3.2"
     },
     {
@@ -1540,6 +1548,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "ignore",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "0.4.23"
     },
     {
@@ -2813,6 +2822,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "ripgrep",
+      "originator": "Person: Andrew Gallant (jamslam@gmail.com)",
       "versionInfo": "14.1.1"
     },
     {

@@ -521,9 +521,6 @@
         }
       ],
       "purl": "pkg:npm/waybill-fixture-runtime-member@1.0.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "library",
       "version": "1.0.0"
     },
@@ -801,9 +798,6 @@
         }
       ],
       "purl": "pkg:npm/waybill-fixture-pnpm-workspace@1.0.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "application",
       "version": "1.0.0"
     },
