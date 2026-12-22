@@ -119,21 +119,21 @@
 - [X] T021 Regenerate the baselines that changed. `git status` must list only predicted files. Verify with `check.py --controls`, then rerun the census.
 - [X] T022 Run `scripts/corpus-diff-local.sh 32bbb97`, and record in `measurements/corpus-local.md` whole documents and both logs' `FAILED` lists. First find the public corpus's `rust-ripgrep` pin. Predicted: `rust-ripgrep` changes only in the cargo suppliers its base run took from this machine's cache, each becoming `crates.io`.
 - [X] T023 Run the local quality-corpus harness on **every** target, and the bench fixtures, base against head. Record in `measurements/quality-bench.md`. Predicted: no metric changes (isolated `HOME`), and the bench's bytes unchanged. Any band that moves is re-authored in `xtask/corpus/quality-corpus.toml` in this PR.
-- [ ] T024 The public artifacts, each only with Mike's approval:
+- [ ] T024 The public artifacts, each only with Mike's approval (all three drafted, none filed; awaiting Mike):
   - the correction to #2130 (`<scratch>/m1988/2130-correction.md`): its checkout read is recorded (C340);
   - research R9's issue (T004 kept `cargo metadata` out of scope): draft in `<scratch>/m1988/issues/cargo-metadata.md`, with a measurement of an online scan with an empty and a warm cargo home;
   - the gem reader's `authors` as supplier (research R8), if Mike wants it tracked.
 - [X] T025 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T026 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
+- [X] T026 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
   - **Before the PR:** dispatch `quality-corpus.yml` and `bench.yml` on the branch.
   - **The PR:** "Spec 1988: cargo host reads (#2130, #2023)". Its body gives the predictions and their verification, and "Closes #2130", "Closes #2023".
   - **Then:** dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1988-cargo-host-reads`. Predicted: the `rust-ripgrep` goldens change in `shlex@1.3.0`'s supplier only, to `crates.io`, in all three formats.
   - **Tell Mike the PR is not ready to land** until T029.
-- [ ] T027 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1988-cargo-host-reads/measurements/mutations/` with spec 1987's runner.
+- [X] T027 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1988-cargo-host-reads/measurements/mutations/` with spec 1987's runner.
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
-- [ ] T028 Close-out, before the final run:
+- [X] T028 Close-out, before the final run:
   - verify the regenerated goldens with a masked whole-document diff against the prediction, and commit them;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - compare T026's CI quality and bench results with T023's local predictions, and record them;

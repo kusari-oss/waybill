@@ -17,3 +17,10 @@ The 12 `benchmark/source-tier` fixtures at the fixtures pin `891f634`, scanned a
 | every one of the 12 | — | identical (for example `cargo-workspace-medium` 89,516) |
 
 `cargo-workspace-medium`'s crates are synthetic, so no host registry source matches them. Predicted for CI: no bench change.
+
+## CI on the branch (T028)
+
+Both dispatched on `4a7b0a8` (the PR's commit).
+
+- **Quality corpus** (run 50969376253): on the 17 targets measured both in CI and locally, every metric equals the local head run's (sbomqs excluded: CI's v2.0.6 against local v2.1.1). `cmake-nlohmann-json` is measured in CI only. No violations, so no band moves.
+- **Bench** (run 50969379875), against the baseline (main `07be8bf`, run 50877443393): of 53 fixture × mode rows, only `gradle-multi-project-medium`'s four differ (134,816 → 134,797 and 634,689 → 634,632), which is spec 1987's C147 change, already on main. Every cargo row and every other row is byte-identical (`cargo-workspace-medium` 89,516 and 439,154). No regression at 25%.

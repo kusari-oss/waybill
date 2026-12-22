@@ -2722,7 +2722,7 @@
       ],
       "purl": "pkg:cargo/shlex@1.3.0",
       "supplier": {
-        "name": "comex <comexk@gmail.com>, Fenhl <fenhl@fenhl.net>, Adrian Taylor <adetaylor@chromium.org>, Alex Touchet <alextouchet@outlook.com>, Daniel Parks <dp+git@oxidized.org>, Garrett Berg <googberg@gmail.com>"
+        "name": "crates.io"
       },
       "type": "library",
       "version": "1.3.0"

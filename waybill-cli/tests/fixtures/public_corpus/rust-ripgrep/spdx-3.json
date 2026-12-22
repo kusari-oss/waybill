@@ -1269,7 +1269,7 @@
       "software_packageUrl": "pkg:cargo/shlex@1.3.0",
       "software_packageVersion": "1.3.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MVG3WP6F2WAKU4QD",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-WRCCWCOJ66OF2WOD",
+      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package",
       "verifiedUsing": [
         {
@@ -1937,12 +1937,6 @@
       "creationInfo": "<masked>",
       "name": "crates.io",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-5VS247V3YMSQOZP7",
-      "type": "Organization"
-    },
-    {
-      "creationInfo": "<masked>",
-      "name": "comex <comexk@gmail.com>, Fenhl <fenhl@fenhl.net>, Adrian Taylor <adetaylor@chromium.org>, Alex Touchet <alextouchet@outlook.com>, Daniel Parks <dp+git@oxidized.org>, Garrett Berg <googberg@gmail.com>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-WRCCWCOJ66OF2WOD",
       "type": "Organization"
     },
     {

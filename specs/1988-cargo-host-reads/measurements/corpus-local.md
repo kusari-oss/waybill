@@ -15,3 +15,10 @@ Both logs: `35 passed; 10 failed`. The summary lists are identical: `corpus_go_c
 ## For CI
 
 The corpus test scans with the runner's `HOME` after the workflow builds waybill. Predicted for the `regen_goldens` run: the `rust-ripgrep` goldens change in `shlex@1.3.0`'s supplier only, to `crates.io`, in all three formats; on CI only `shlex` held a host author.
+
+## CI: the `regen_goldens` run (T028)
+
+Run 50969402128, scanned commit `4a7b0a8` (the branch head), every target ran.
+- **87 goldens (28 targets), byte-compared with the committed ones:** 84 identical, 3 differ: `rust-ripgrep/cdx.json`, `spdx-2.3.json`, `spdx-3.json`. The artifact and the committed directory hold the same file list (one non-JSON file, `pants-example-javascript/README.md`, identical).
+- **`check.py --pair`, committed against regenerated, each of the three:** equal outside the predicted kind, with one authorship note each: `shlex@1.3.0`'s supplier, six authors' names → `crates.io` (`Organization: crates.io` in SPDX 2.3). Exactly the prediction.
+- The three regenerated goldens are committed with the close-out.
