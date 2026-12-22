@@ -55,6 +55,7 @@ pub fn build_agents(
     creation_info_id: &str,
 ) -> AgentBuild {
     let mut iri_by_name: BTreeMap<String, String> = BTreeMap::new();
+    let mut person_iri_by_name: BTreeMap<String, String> = BTreeMap::new();
     let mut elements: Vec<Value> = Vec::new();
     let mut attachments: BTreeMap<String, PackageAgentAttachments> =
         BTreeMap::new();
@@ -83,6 +84,26 @@ pub fn build_agents(
                     }));
                 }
                 attach.supplied_by = Some(iri);
+            }
+        }
+
+        // Spec 1988 (A5, research R4): one `Person` per distinct author name,
+        // keyed apart from the suppliers' `Organization`s.
+        for author in crate::scan_fs::package_db::cargo::host_cache::manifest_authors(&c.extra_annotations) {
+            let iri = person_iri_by_name
+                .entry(author.name.clone())
+                .or_insert_with(|| agent_iri("person", &author.name, doc_iri))
+                .clone();
+            if !elements.iter().any(|e| e["spdxId"].as_str() == Some(iri.as_str())) {
+                elements.push(json!({
+                    "type": "Person",
+                    "spdxId": iri,
+                    "creationInfo": creation_info_id,
+                    "name": author.name,
+                }));
+            }
+            if !attach.originated_by.contains(&iri) {
+                attach.originated_by.push(iri);
             }
         }
     }

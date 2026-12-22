@@ -1179,7 +1179,9 @@ mod tests {
         // added the cargo reader's dependency kinds (read by the edge loop)
         // and its proc-macro mark (read by the scope derivation). Spec 1986
         // added the mark of a component whose dependency list was not read
-        // (read by `compositions` and the completeness classifier).
+        // (read by `compositions` and the completeness classifier). Spec 1988
+        // added a crate's manifest authors (read by the three writers' author
+        // fields, A5).
         assert_eq!(
             added,
             vec![
@@ -1188,6 +1190,7 @@ mod tests {
                 "waybill:dependencies-unread",
                 "waybill:depends-pending",
                 "waybill:go-indirect-require",
+                "waybill:manifest-authors",
                 "waybill:nested-licenses",
                 "waybill:nix-lock-referenced",
                 "waybill:symbol-evidence",

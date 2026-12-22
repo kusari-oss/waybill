@@ -274,6 +274,26 @@ pub(super) fn spdx3_licenses_concluded(doc: &Value) -> BTreeSet<String> {
     spdx3_license_expressions_by_relationship(doc, "hasConcludedLicense")
 }
 
+/// A5 (spec 1988): each package's first `originatedBy` `Person`.
+pub(super) fn spdx3_first_author(doc: &Value) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(graph) = doc.get("@graph").and_then(|v| v.as_array()) else {
+        return out;
+    };
+    let person_by_iri: std::collections::BTreeMap<&str, &str> = graph
+        .iter()
+        .filter(|el| el.get("type").and_then(|v| v.as_str()) == Some("Person"))
+        .filter_map(|el| Some((el.get("spdxId")?.as_str()?, el.get("name")?.as_str()?)))
+        .collect();
+    for p in walk_spdx3_packages(doc) {
+        let first = p.get("originatedBy").and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str());
+        if let Some(name) = first.and_then(|iri| person_by_iri.get(iri)) {
+            out.insert((*name).to_string());
+        }
+    }
+    out
+}
+
 pub(super) fn spdx3_supplier(doc: &Value) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let Some(graph) = doc.get("@graph").and_then(|v| v.as_array()) else {

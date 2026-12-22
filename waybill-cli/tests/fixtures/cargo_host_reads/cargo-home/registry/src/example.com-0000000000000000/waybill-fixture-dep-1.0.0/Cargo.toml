@@ -1,0 +1,4 @@
+[package]
+name = "waybill-fixture-dep"
+version = "1.0.0"
+authors = ["Another Registry's Author"]

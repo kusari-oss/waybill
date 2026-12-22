@@ -1,0 +1,8 @@
+[package]
+name = "waybill-fixture-app"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+waybill-fixture-dep = "1.0.0"
+waybill-fixture-git = { git = "https://github.com/waybill-fixture/waybill-fixture-git" }

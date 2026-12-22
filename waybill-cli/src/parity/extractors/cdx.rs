@@ -317,6 +317,15 @@ pub(super) fn cdx_licenses_concluded(doc: &Value) -> BTreeSet<String> {
     cdx_licenses_typed(doc, "concluded")
 }
 
+/// A5 (spec 1988): each component's first author, the one SPDX 2.3's single
+/// `originator` carries.
+pub(super) fn cdx_first_author(doc: &Value) -> BTreeSet<String> {
+    walk_cdx_components_and_main_module(doc)
+        .iter()
+        .filter_map(|c| c.get("authors")?.as_array()?.first()?.get("name")?.as_str().map(String::from))
+        .collect()
+}
+
 pub(super) fn cdx_supplier(doc: &Value) -> BTreeSet<String> {
     walk_cdx_components_and_main_module(doc)
         .iter()

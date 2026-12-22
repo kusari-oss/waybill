@@ -1,0 +1,4 @@
+[package]
+name = "waybill-fixture-dep"
+version = "1.0.0"
+authors = ["Waybill Fixture Author <author@waybill-fixture.example>", "Second Author"]

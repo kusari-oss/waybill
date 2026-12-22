@@ -1447,6 +1447,19 @@ pub struct ScanArgs {
     )]
     pub cargo_build_args: Vec<crate::scan_fs::package_db::cargo::configured::CargoBuildConfig>,
 
+    /// Read the host's cargo home (`$CARGO_HOME`, else `$HOME/.cargo`) on a
+    /// directory scan: a crates.io crate's `authors` from its manifest in
+    /// `registry/src`, and a git crate's licence from its checkout in
+    /// `git/checkouts` at the commit `Cargo.lock` pins. Off by default:
+    /// without it waybill reads nothing from the host's cargo home, so one
+    /// commit gives one document on every host (spec 1988, #2130). Authors
+    /// are emitted as the crate's authors, never its supplier, and each fact
+    /// taken from the cache is recorded in `waybill:host-cache-facts`. An
+    /// image scan never reads the host's cargo home. Without `--offline`,
+    /// the `cargo metadata` the reader runs still resolves through cargo.
+    #[arg(long)]
+    pub cargo_host_cache: bool,
+
     /// Skip the deps.dev transitive dep-graph enrichment step ONLY.
     /// Keeps deps.dev license enrichment active.
     ///
@@ -3688,6 +3701,7 @@ pub async fn execute(
     }
     let cargo_options = crate::scan_fs::package_db::cargo::configured::CargoOptions {
         configurations: args.cargo_build_args.clone(),
+        host_cache: args.cargo_host_cache,
     };
 
     // Milestone 188 (#455) — propagate `--helm-render` to the env var
@@ -8397,6 +8411,7 @@ mod tests {
             // no daemon, no buildscript, 300s timeout, no extra configs).
             gradle: GradleCliFlags::default(),
             cargo_build_args: Vec::new(),
+            cargo_host_cache: false,
             // Milestone 108 — default external fingerprint-corpus opt-in OFF.
             fingerprints_corpus: false,
             // Milestone 110 Phase 5-Slim — defaults for new multi-

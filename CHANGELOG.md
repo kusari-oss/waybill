@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A cargo scan no longer reads the host's cargo home unless asked, and a crate's authors are no longer its supplier (#2130, #2023).**
+  - **Before:** every scan read `~/.cargo/registry/src` for each crates.io crate, image scans included, and the cached manifest's `authors` became the crate's supplier, with no record (`CARGO_HOME` was ignored). A directory scan also took a git crate's licence from `~/.cargo/git/checkouts` (recorded in `waybill:host-cache-facts`). One commit gave different documents on different hosts: the committed `rust-ripgrep` corpus golden named `shlex`'s six authors as its supplier.
+  - **Now:** both caches are read only with `--cargo-host-cache`, on a directory scan, from `$CARGO_HOME` or `~/.cargo`. A crate's authors are emitted as its authors (CycloneDX `authors[]`, SPDX 2.3 `originator`, SPDX 3 `originatedBy`), its supplier stays `crates.io`, and the fact is recorded in `waybill:host-cache-facts` as `cargo-registry-src`. An image scan never reads the host's cargo home.
+
 - **A Gradle scan no longer reads the host's Gradle cache unless asked (#2120).**
   - **Before:** every scan read `$GRADLE_USER_HOME` or `~/.gradle/caches/modules-2/files-2.1`. A warm cache replaced the static tier's graph: the project's own component disappeared, coordinates only the host held appeared as if `build.gradle` declared them, and the document could claim `complete`. Even when it added nothing, `waybill:gradle-fallback-reason` said `cache:missing-tool` on one host and `cache:cache-miss` on another.
   - **Now:** the cache is read only with `--gradle-host-cache`, and then it only adds to the static tier's graph: edges on cached declarations, and the coordinates they reach, each recorded in `waybill:management-source` as `gradle-cache` with the POM's cache-relative path. Without the flag, `waybill:gradle-fallback-reason` names no cache outcome.

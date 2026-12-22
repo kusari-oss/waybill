@@ -118,14 +118,17 @@ pub(crate) fn parse_cargo_build_args(value: &str) -> Result<CargoBuildConfig, St
     Ok(CargoBuildConfig { package, target, features, no_default_features, all_features, args: value.split_whitespace().collect::<Vec<_>>().join(" ") })
 }
 
-/// The scan's cargo options: the configurations given, in command-line order.
+/// The scan's cargo options: the configurations given, in command-line order,
+/// and whether the host's cargo home may be read (spec 1988,
+/// `--cargo-host-cache`).
 #[derive(Debug, Default)]
 pub(crate) struct CargoOptions {
     pub(crate) configurations: Vec<CargoBuildConfig>,
+    pub(crate) host_cache: bool,
 }
 
-/// No configuration (archive members, tests, other commands).
-pub(crate) static CARGO_OPTIONS_OFF: CargoOptions = CargoOptions { configurations: Vec::new() };
+/// No configuration, and no host read (archive members, tests, other commands).
+pub(crate) static CARGO_OPTIONS_OFF: CargoOptions = CargoOptions { configurations: Vec::new(), host_cache: false };
 
 /// Why a configuration was not applied (data model).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
