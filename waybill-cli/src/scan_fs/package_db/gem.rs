@@ -819,10 +819,15 @@ fn spec_to_entry(
 fn gemspec_to_entry(
     name: &str,
     version: &str,
-    authors: Option<&str>,
+    authors: &[String],
     source_path: &str,
 ) -> Option<PackageDbEntry> {
     let purl = build_gem_purl(name, version)?;
+    // Spec 1989 (#2136): a gemspec's `authors` are the gem's authors, one
+    // each, not its supplier; the supplier is RubyGems (`supplier_from_purl`).
+    let mut extra_annotations = std::collections::BTreeMap::new();
+    let authors: Vec<_> = authors.iter().filter_map(|a| super::authors::Author::parse(a)).collect();
+    super::authors::set(&mut extra_annotations, &authors);
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -833,7 +838,7 @@ fn gemspec_to_entry(
         arch: None,
         source_path: source_path.to_string(),
         depends: Vec::new(),
-        maintainer: authors.map(|s| s.to_string()),
+        maintainer: None,
         licenses: Vec::new(),
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
@@ -853,7 +858,7 @@ fn gemspec_to_entry(
         hashes: Vec::new(),
         sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
-        extra_annotations: Default::default(),
+        extra_annotations,
         binary_role: None,
     })
 }
@@ -1332,7 +1337,7 @@ fn finalize_with_unread(
         let Some(entry) = gemspec_to_entry(
             &spec.name,
             &spec.version,
-            spec.authors.as_deref(),
+            &spec.authors,
             &source_path,
         ) else {
             continue;
@@ -1574,8 +1579,13 @@ fn build_gem_main_module_entry(gemspec_path: &Path) -> Option<PackageDbEntry> {
     // form does not support compound expressions, so the ecosystem defines no
     // relationship and conjunction applies as the recorded fallback (FR-010a).
     let mut license_terms: Vec<String> = Vec::new();
+    // Spec 1989 (#2065, research R4): the project's own authors.
+    let mut authors: Vec<String> = Vec::new();
     for raw_line in text.lines() {
         let line = raw_line.trim();
+        if let Some(found) = authors_assignment(line) {
+            authors = found;
+        }
         if let Some(v) = strip_assignment(line, "licenses") {
             license_terms.extend(declared_license::extract_quoted_terms(v));
         } else if let Some(v) = strip_assignment(line, "license") {
@@ -1606,6 +1616,8 @@ fn build_gem_main_module_entry(gemspec_path: &Path) -> Option<PackageDbEntry> {
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
+    let authors: Vec<_> = authors.iter().filter_map(|a| super::authors::Author::parse(a)).collect();
+    super::authors::set(&mut extra_annotations, &authors);
 
     // Milestone 116 — produces-binaries extraction per FR-008 (gem).
     // The gemspec's `s.executables = [...]` declaration enumerates
@@ -2136,13 +2148,12 @@ pub(crate) fn parse_gemspec(text: &str) -> Option<(String, String)> {
     parse_gemspec_full(text).map(|g| (g.name, g.version))
 }
 
-/// Parsed `.gemspec` fields. `authors` is the raw array content
-/// joined with `", "` when multiple; single-author form (`s.author =
-/// "..."`) is also accepted and returned as a one-element string.
+/// Parsed `.gemspec` fields. `authors` holds each element of `s.authors =
+/// [...]`, or the one string of `s.author = "..."`, in order (spec 1989).
 pub(crate) struct GemspecFields {
     pub name: String,
     pub version: String,
-    pub authors: Option<String>,
+    pub authors: Vec<String>,
 }
 
 /// Milestone 116 — extract produced binary names from a gemspec's
@@ -2194,7 +2205,7 @@ fn extract_gemspec_executables(text: &str) -> Vec<String> {
 pub(crate) fn parse_gemspec_full(text: &str) -> Option<GemspecFields> {
     let mut name: Option<String> = None;
     let mut version: Option<String> = None;
-    let mut authors: Option<String> = None;
+    let mut authors: Vec<String> = Vec::new();
     for raw_line in text.lines() {
         let line = raw_line.trim();
         if let Some(v) = strip_assignment(line, "name") {
@@ -2205,15 +2216,8 @@ pub(crate) fn parse_gemspec_full(text: &str) -> Option<GemspecFields> {
             if let Some(literal) = extract_string_literal(v) {
                 version = Some(literal);
             }
-        } else if let Some(v) = strip_assignment(line, "authors") {
-            if let Some(joined) = extract_string_array(v) {
-                authors = Some(joined);
-            }
-        } else if let Some(v) = strip_assignment(line, "author") {
-            // Some gemspecs use the singular form.
-            if let Some(literal) = extract_string_literal(v) {
-                authors = Some(literal);
-            }
+        } else if let Some(found) = authors_assignment(line) {
+            authors = found;
         }
     }
     match (name, version) {
@@ -2226,10 +2230,21 @@ pub(crate) fn parse_gemspec_full(text: &str) -> Option<GemspecFields> {
     }
 }
 
+/// Spec 1989: a line assigning the gem's authors, `s.authors = [...]` or the
+/// singular `s.author = "..."`, as its strings in order. `None` for any other
+/// line, or a value that is not literal (`s.authors = AUTHORS`).
+fn authors_assignment(line: &str) -> Option<Vec<String>> {
+    let line = line.trim();
+    if let Some(v) = strip_assignment(line, "authors") {
+        return extract_string_array(v);
+    }
+    strip_assignment(line, "author").and_then(extract_string_literal).filter(|a| !a.is_empty()).map(|a| vec![a])
+}
+
 /// Extract a bracketed array of string literals — `["Alice", "Bob"]`
-/// or `['Alice']` — and return `"Alice, Bob"`. Ignores surrounding
+/// or `['Alice']` — and return its elements. Ignores surrounding
 /// trailing tokens like `.freeze`. Returns `None` on malformed input.
-fn extract_string_array(rhs: &str) -> Option<String> {
+fn extract_string_array(rhs: &str) -> Option<Vec<String>> {
     let trimmed = rhs.trim();
     let inside = trimmed
         .strip_prefix('[')
@@ -2250,7 +2265,7 @@ fn extract_string_array(rhs: &str) -> Option<String> {
     if out.is_empty() {
         None
     } else {
-        Some(out.join(", "))
+        Some(out)
     }
 }
 
@@ -2599,10 +2614,7 @@ end
 "#;
         let spec = parse_gemspec_full(text).unwrap();
         assert_eq!(spec.name, "rake");
-        assert_eq!(
-            spec.authors.as_deref(),
-            Some("Hiroshi SHIBATA, Eric Hodel, Jim Weirich"),
-        );
+        assert_eq!(spec.authors, ["Hiroshi SHIBATA", "Eric Hodel", "Jim Weirich"]);
     }
 
     #[test]
@@ -2614,7 +2626,7 @@ end
 end
 "#;
         let spec = parse_gemspec_full(text).unwrap();
-        assert_eq!(spec.authors.as_deref(), Some("Solo Dev"));
+        assert_eq!(spec.authors, ["Solo Dev"]);
     }
 
     #[test]
@@ -2625,22 +2637,27 @@ end
 end
 "#;
         let spec = parse_gemspec_full(text).unwrap();
-        assert!(spec.authors.is_none());
+        assert!(spec.authors.is_empty());
     }
 
     #[test]
-    fn gemspec_to_entry_populates_maintainer_from_authors() {
-        let entry = gemspec_to_entry(
-            "rake",
-            "13.0.6",
-            Some("Hiroshi SHIBATA, Eric Hodel"),
-            "/test.gemspec",
-        )
-        .unwrap();
+    fn s1989_gemspec_to_entry_gives_authors_not_a_maintainer() {
+        let authors = ["Hiroshi SHIBATA".to_string(), "Eric Hodel".to_string()];
+        let entry = gemspec_to_entry("rake", "13.0.6", &authors, "/test.gemspec").unwrap();
+        assert_eq!(entry.maintainer, None);
         assert_eq!(
-            entry.maintainer.as_deref(),
-            Some("Hiroshi SHIBATA, Eric Hodel"),
+            entry.extra_annotations[super::super::authors::MANIFEST_AUTHORS_KEY],
+            serde_json::json!([{"name": "Hiroshi SHIBATA"}, {"name": "Eric Hodel"}])
         );
+        let none = gemspec_to_entry("rake", "13.0.6", &[], "/test.gemspec").unwrap();
+        assert!(!none.extra_annotations.contains_key(super::super::authors::MANIFEST_AUTHORS_KEY));
+    }
+
+    #[test]
+    fn s1989_a_non_literal_authors_value_gives_none() {
+        assert_eq!(authors_assignment("  s.authors = AUTHORS"), None);
+        assert_eq!(authors_assignment("  spec.authors = [\"A\", \"B\"].freeze"), Some(vec!["A".to_string(), "B".to_string()]));
+        assert_eq!(authors_assignment("  s.author = 'Solo'"), Some(vec!["Solo".to_string()]));
     }
 
     #[test]

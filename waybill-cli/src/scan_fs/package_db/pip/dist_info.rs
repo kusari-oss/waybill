@@ -316,13 +316,13 @@ impl PipDistInfoEntry {
         let purl_str = build_pypi_purl_str(&self.name, &self.version);
         let purl = Purl::new(&purl_str).ok()?;
 
-        // Author / Author-email concatenated into supplier text.
-        let supplier = match (&self.author, &self.author_email) {
-            (Some(n), Some(e)) if !e.is_empty() => Some(format!("{n} <{e}>")),
-            (Some(n), _) => Some(n.clone()),
-            (None, Some(e)) if !e.is_empty() => Some(e.clone()),
-            _ => None,
-        };
+        // Spec 1989 (#2136): `Author` and `Author-email` are the
+        // distribution's authors, not its supplier (PyPI, from the purl).
+        let mut extra_annotations = std::collections::BTreeMap::new();
+        crate::scan_fs::package_db::authors::set(
+            &mut extra_annotations,
+            &dist_info_authors(self.author.as_deref(), self.author_email.as_deref()),
+        );
 
         // Depends: bare names from Requires-Dist (PEP 508 tokenised). #1163:
         // an extras-gated entry is a dependency when its extra is active.
@@ -349,7 +349,7 @@ impl PipDistInfoEntry {
             arch: None,
             source_path,
             depends,
-            maintainer: supplier,
+            maintainer: None,
             licenses,
             lifecycle_scope: None, // venv dist-info doesn't carry a dev/prod marker
             requirement_ranges: Vec::new(),
@@ -369,7 +369,7 @@ impl PipDistInfoEntry {
             hashes: Vec::new(),
             sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
             shade_relocation: None,
-            extra_annotations: Default::default(),
+            extra_annotations,
             binary_role: None,
         })
     }
@@ -512,10 +512,63 @@ pub(crate) fn parse_metadata_text(text: &str) -> PipDistInfoEntry {
 }
 
 
+/// Spec 1989 (research R2): a distribution's authors from core metadata.
+///
+/// - `Author-email` is a comma-separated list; an entry with a name
+///   (`A <a@x>`, metadata 2.1 and later) is an author with both.
+/// - A single bare address beside `Author` belongs to that name.
+/// - Otherwise `Author`, free text, is one more author, first, unless it names
+///   one already listed.
+///
+/// `Maintainer` and `Maintainer-email` are not authors (A2), so they are not
+/// read.
+fn dist_info_authors(author: Option<&str>, author_email: Option<&str>) -> Vec<crate::scan_fs::package_db::authors::Author> {
+    use crate::scan_fs::package_db::authors::{parse_list, Author};
+    let listed = author_email.map(|e| parse_list(e, &[','])).unwrap_or_default();
+    let author = author.map(str::trim).filter(|a| !a.is_empty());
+    if let ([only], Some(name)) = (listed.as_slice(), author) {
+        if only.email.as_deref() == Some(only.name.as_str()) {
+            return Author::from_parts(Some(name), only.email.as_deref()).into_iter().collect();
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(name) = author {
+        if !listed.iter().any(|a| a.name.eq_ignore_ascii_case(name)) {
+            out.extend(Author::parse(name).map(|a| Author { email: None, ..a }));
+        }
+    }
+    out.extend(listed);
+    out
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 #[cfg_attr(test, allow(clippy::field_reassign_with_default))]
 mod tests {
+    #[test]
+    fn s1989_dist_info_authors() {
+        use crate::scan_fs::package_db::authors::Author;
+        let a = |n: &str, e: Option<&str>| Author { name: n.into(), email: e.map(Into::into) };
+        assert_eq!(dist_info_authors(Some("Kenneth Reitz"), Some("me@kennethreitz.org")), [a("Kenneth Reitz", Some("me@kennethreitz.org"))]);
+        assert_eq!(dist_info_authors(Some("Solo"), None), [a("Solo", None)]);
+        assert_eq!(dist_info_authors(None, Some("only@x.example")), [a("only@x.example", Some("only@x.example"))]);
+        assert_eq!(
+            dist_info_authors(None, Some("First Author <first@x.example>, Second Author <second@x.example>")),
+            [a("First Author", Some("first@x.example")), a("Second Author", Some("second@x.example"))]
+        );
+        assert_eq!(
+            dist_info_authors(Some("First Author"), Some("First Author <first@x.example>")),
+            [a("First Author", Some("first@x.example"))],
+            "an Author naming a listed author is not repeated"
+        );
+        assert_eq!(
+            dist_info_authors(Some("The Team"), Some("A <a@x.example>")),
+            [a("The Team", None), a("A", Some("a@x.example"))]
+        );
+        assert!(dist_info_authors(None, None).is_empty());
+        assert!(dist_info_authors(Some("  "), Some("")).is_empty());
+    }
+
     use std::fs;
 
     use super::super::read;

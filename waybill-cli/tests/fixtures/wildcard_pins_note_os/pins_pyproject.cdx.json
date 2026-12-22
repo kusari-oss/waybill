@@ -508,9 +508,6 @@
         }
       ],
       "purl": "pkg:pypi/waybill-fixture-root@0.1.0",
-      "supplier": {
-        "name": "PyPI"
-      },
       "type": "application",
       "version": "0.1.0"
     },

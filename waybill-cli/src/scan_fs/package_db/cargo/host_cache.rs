@@ -7,57 +7,6 @@
 
 use std::path::PathBuf;
 
-/// Spec 1988 (research R4): a component's authors, a JSON array of
-/// `{"name", "email"?}`, carried to the writers, which emit them as the
-/// formats' author fields (CycloneDX `authors[]`, SPDX 2.3 `originator`,
-/// SPDX 3 `originatedBy`). Internal: never emitted as a property.
-pub(crate) const MANIFEST_AUTHORS_KEY: &str = "waybill:manifest-authors";
-
-/// One author: `Name <email>` gives both; anything else is a name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Author {
-    pub(crate) name: String,
-    pub(crate) email: Option<String>,
-}
-
-impl Author {
-    pub(crate) fn parse(s: &str) -> Option<Self> {
-        let s = s.trim();
-        if s.is_empty() {
-            return None;
-        }
-        if let Some((name, rest)) = s.strip_suffix('>').and_then(|t| t.rsplit_once('<')) {
-            let (name, email) = (name.trim(), rest.trim());
-            if !name.is_empty() && !email.is_empty() {
-                return Some(Author { name: name.to_string(), email: Some(email.to_string()) });
-            }
-        }
-        Some(Author { name: s.to_string(), email: None })
-    }
-
-    fn to_json(&self) -> serde_json::Value {
-        match &self.email {
-            Some(e) => serde_json::json!({"name": self.name, "email": e}),
-            None => serde_json::json!({"name": self.name}),
-        }
-    }
-}
-
-/// The authors a component carries under [`MANIFEST_AUTHORS_KEY`], in order.
-pub(crate) fn manifest_authors(annotations: &std::collections::BTreeMap<String, serde_json::Value>) -> Vec<Author> {
-    annotations
-        .get(MANIFEST_AUTHORS_KEY)
-        .and_then(|v| v.as_array())
-        .into_iter()
-        .flatten()
-        .filter_map(|a| {
-            let name = a.get("name")?.as_str()?.to_string();
-            let email = a.get("email").and_then(|e| e.as_str()).map(str::to_string);
-            Some(Author { name, email })
-        })
-        .collect()
-}
-
 /// The host's cargo home, found as cargo finds it: `$CARGO_HOME` when set and
 /// non-empty, else `$HOME/.cargo`, else `%USERPROFILE%\.cargo`.
 pub(crate) fn cargo_home() -> Option<PathBuf> {
@@ -133,11 +82,11 @@ pub(crate) mod registry_src {
                 .find(|a| !a.is_empty());
             let Some(authors) = found else { continue };
             let authors: Vec<serde_json::Value> =
-                authors.iter().filter_map(|a| super::Author::parse(a)).map(|a| a.to_json()).collect();
+                authors.iter().filter_map(|a| crate::scan_fs::package_db::authors::Author::parse(a)).map(|a| a.to_json()).collect();
             if authors.is_empty() {
                 continue;
             }
-            e.extra_annotations.insert(super::MANIFEST_AUTHORS_KEY.to_string(), serde_json::Value::Array(authors));
+            e.extra_annotations.insert(crate::scan_fs::package_db::authors::MANIFEST_AUTHORS_KEY.to_string(), serde_json::Value::Array(authors));
             e.extra_annotations.insert(
                 super::super::git_checkout::HOST_CACHE_FACTS_KEY.to_string(),
                 serde_json::json!({"cache": "cargo-registry-src", "fields": ["authors"]}),
@@ -194,31 +143,5 @@ mod tests {
         assert!(registry_src::authors_in("[package]\nname = \"noauth\"\n").is_empty());
         assert!(registry_src::authors_in("[package]\nauthors = []\n").is_empty());
         assert!(registry_src::authors_in("not valid =@ toml").is_empty());
-    }
-
-    /// Spec 1988 (research R4): `Name <email>` gives both; anything else is
-    /// a name; an empty string is nothing.
-    #[test]
-    fn s1988_an_author_string() {
-        let both = Author { name: "A B".into(), email: Some("a@b.example".into()) };
-        assert_eq!(Author::parse("A B <a@b.example>"), Some(both.clone()));
-        assert_eq!(Author::parse("  A B   < a@b.example >  "), Some(both));
-        assert_eq!(Author::parse("bluss"), Some(Author { name: "bluss".into(), email: None }));
-        assert_eq!(Author::parse("<only@email.example>"), Some(Author { name: "<only@email.example>".into(), email: None }));
-        assert_eq!(Author::parse("   "), None);
-        let mut ann = std::collections::BTreeMap::new();
-        ann.insert(MANIFEST_AUTHORS_KEY.to_string(), serde_json::json!([{"name": "A", "email": "a@x.example"}, {"name": "B"}]));
-        assert_eq!(
-            manifest_authors(&ann),
-            [Author { name: "A".into(), email: Some("a@x.example".into()) }, Author { name: "B".into(), email: None }]
-        );
-        assert!(manifest_authors(&std::collections::BTreeMap::new()).is_empty());
-    }
-
-    /// The key never reaches a document as a property.
-    #[test]
-    fn s1988_the_authors_key_is_internal() {
-        use waybill_common::types::annotation_keys::{key_kind, KeyKind};
-        assert_eq!(key_kind(MANIFEST_AUTHORS_KEY), Some(KeyKind::Internal));
     }
 }

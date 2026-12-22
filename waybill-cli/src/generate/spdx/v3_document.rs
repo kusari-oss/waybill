@@ -150,12 +150,26 @@ pub fn build_document(
         );
         let hash = hash_prefix(hash_input.as_bytes(), 16);
         let iri = format!("{doc_iri}/{kind_segment}/{slug}-{hash}");
-        user_creator_elements.push(json!({
+        // Spec 1989 (#1922, research R6): the name without its contact, and
+        // the email and URL as external identifiers. The IRI above is still
+        // computed from the name as written.
+        let contact = creator.contact();
+        let mut element = json!({
             "type": type_str,
             "spdxId": iri.clone(),
             "creationInfo": CREATION_INFO_ID,
-            "name": creator.name,
-        }));
+            "name": contact.name,
+        });
+        let ids: Vec<Value> = [("email", contact.email), ("urlScheme", contact.url)]
+            .into_iter()
+            .filter_map(|(kind, v)| {
+                v.map(|v| json!({"type": "ExternalIdentifier", "externalIdentifierType": kind, "identifier": v}))
+            })
+            .collect();
+        if !ids.is_empty() {
+            element["externalIdentifier"] = json!(ids);
+        }
+        user_creator_elements.push(element);
         match creator.kind {
             CreatorKind::Tool => user_tool_iris.push(iri),
             CreatorKind::Organization | CreatorKind::Person => {

@@ -1246,10 +1246,17 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 licenses,
                 concluded_licenses: concluded_licenses_for_os,
                 hashes: component_hashes,
-                supplier: entry
-                    .maintainer
-                    .clone()
-                    .or_else(|| supplier_from_purl(&entry.purl, entry.source_type.as_deref())),
+                supplier: entry.maintainer.clone().or_else(|| {
+                    // Spec 1989 (#2065, research R3): the scanned project's own
+                    // package was not supplied by a registry.
+                    let own = entry.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str())
+                        == Some("main-module");
+                    if own {
+                        own_package_supplier(&entry.purl, entry.source_type.as_deref())
+                    } else {
+                        supplier_from_purl(&entry.purl, entry.source_type.as_deref())
+                    }
+                }),
                 cpes: vec![],
                 advisories: vec![],
                 occurrences,
@@ -2515,25 +2522,8 @@ pub(crate) fn supplier_from_purl(purl: &waybill_common::types::purl::Purl, sourc
     if !registry::may_claim_registry(purl, source_type) {
         return None;
     }
-
-    // Existing namespace-derived heuristics (milestone 001) — preserved
-    // because they emit MORE-specific supplier strings than the canonical
-    // table can. Apply only when the PURL carries a namespace segment.
-    if let Some(namespace) = purl.namespace() {
-        match ecosystem {
-            "golang" => {
-                let segments: Vec<&str> = namespace.split('/').collect();
-                if segments.len() >= 2 {
-                    return Some(format!("{}/{}", segments[0], segments[1]));
-                }
-                return Some(namespace.to_string());
-            }
-            "maven" => return Some(namespace.to_string()),
-            "npm" if namespace.starts_with('@') => {
-                return Some(namespace.to_string());
-            }
-            _ => {}
-        }
+    if let Some(namespace) = namespace_supplier(purl) {
+        return Some(namespace);
     }
 
     // Milestone 132 US1 (FR-005): canonical registry-name lookup table.
@@ -2553,6 +2543,39 @@ pub(crate) fn supplier_from_purl(purl: &waybill_common::types::purl::Purl, sourc
         .iter()
         .find(|(eco, _)| *eco == ecosystem)
         .map(|(_, supplier)| (*supplier).to_string())
+}
+
+/// Existing namespace-derived heuristics (milestone 001) — preserved
+/// because they emit MORE-specific supplier strings than the canonical
+/// table can. Apply only when the PURL carries a namespace segment: a Go
+/// module path's host and owner, a Maven group, an npm `@scope`.
+fn namespace_supplier(purl: &waybill_common::types::purl::Purl) -> Option<String> {
+    let namespace = purl.namespace()?;
+    match purl.ecosystem() {
+        "golang" => {
+            let segments: Vec<&str> = namespace.split('/').collect();
+            if segments.len() >= 2 {
+                return Some(format!("{}/{}", segments[0], segments[1]));
+            }
+            Some(namespace.to_string())
+        }
+        "maven" => Some(namespace.to_string()),
+        "npm" if namespace.starts_with('@') => Some(namespace.to_string()),
+        _ => None,
+    }
+}
+
+/// Spec 1989 (#2065, research R3): the supplier of the scanned project's own
+/// package (a `main-module` entry): [`supplier_from_purl`] without its
+/// registry table. The scanned tree is the project's own source, not a
+/// registry's copy, as spec 1971 decided for cargo. A namespace supplier (a
+/// Maven group, a Go host and owner, an npm `@scope`) names the project's own
+/// organisation, so it is kept.
+pub(crate) fn own_package_supplier(purl: &waybill_common::types::purl::Purl, source_type: Option<&str>) -> Option<String> {
+    if !registry::may_claim_registry(purl, source_type) {
+        return None;
+    }
+    namespace_supplier(purl)
 }
 
 /// Derive VCS / website external references from a PURL when the
@@ -2888,6 +2911,26 @@ mod supplier_tests {
     fn gem_resolves_via_table() {
         let p = Purl::new("pkg:gem/rails@7.1.2").unwrap();
         assert_eq!(supplier_from_purl(&p, None), Some("RubyGems".to_string()));
+    }
+
+    /// Spec 1989 (#2065, research R3): a main module gets no registry
+    /// supplier; its namespace supplier is kept.
+    #[test]
+    fn s1989_an_own_package_has_no_registry_supplier() {
+        use waybill_common::types::purl::Purl;
+        for p in ["pkg:npm/app@1.2.0", "pkg:pypi/app@1.2.0", "pkg:gem/app@1.2.0", "pkg:nuget/App@1.2.0", "pkg:cargo/app@1.2.0"] {
+            let purl = Purl::new(p).unwrap();
+            assert_eq!(crate::scan_fs::own_package_supplier(&purl, None), None, "{p}");
+            assert!(p.starts_with("pkg:cargo") || crate::scan_fs::supplier_from_purl(&purl, None).is_some(), "{p}: a dependency keeps the table");
+        }
+        let cases = [
+            ("pkg:maven/com.example/app@1.0", "com.example"),
+            ("pkg:golang/github.com/acme/app@v1.0.0", "github.com/acme"),
+            ("pkg:npm/%40acme/app@1.2.0", "@acme"),
+        ];
+        for (p, want) in cases {
+            assert_eq!(crate::scan_fs::own_package_supplier(&Purl::new(p).unwrap(), None).as_deref(), Some(want), "{p}");
+        }
     }
 
     #[test]

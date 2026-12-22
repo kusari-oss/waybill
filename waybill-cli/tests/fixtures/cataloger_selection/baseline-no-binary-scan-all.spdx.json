@@ -436,7 +436,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-web",
       "primaryPackagePurpose": "APPLICATION",
-      "supplier": "Organization: npmjs.com",
       "versionInfo": "1.0.0"
     },
     {

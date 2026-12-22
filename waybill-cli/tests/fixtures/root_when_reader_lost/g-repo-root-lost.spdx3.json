@@ -105,7 +105,6 @@
       "software_packageVersion": "1.0.0",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LHYDYJRIIO7PAOS3",
-      "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-FEUX73OAEUGOM2DW",
       "type": "software_Package"
     },
     {
@@ -127,12 +126,6 @@
       "software_packageVersion": "v1.21",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VY3U7TOY3HECPVB5",
       "type": "software_Package"
-    },
-    {
-      "creationInfo": "<masked>",
-      "name": "PyPI",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/agent-org-FEUX73OAEUGOM2DW",
-      "type": "Organization"
     },
     {
       "creationInfo": "<masked>",

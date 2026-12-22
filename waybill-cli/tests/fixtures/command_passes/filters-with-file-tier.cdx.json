@@ -38,9 +38,6 @@
         }
       ],
       "purl": "pkg:npm/waybill-fixture-app@1.0.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
       "type": "library",
       "version": "1.0.0"
     },

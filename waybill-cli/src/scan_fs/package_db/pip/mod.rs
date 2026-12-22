@@ -1026,6 +1026,27 @@ fn resolve_setuptools_dynamic_depends(
     out
 }
 
+/// Spec 1989 (research R4): `authors` from a pyproject's `[project]` (PEP
+/// 621: tables `{name?, email?}`) or `[tool.poetry]` (strings
+/// `"Name <email>"`). `maintainers` is not read (A2), and a dynamic
+/// `authors` is not resolved.
+fn pyproject_authors(table: &toml::Value) -> Vec<crate::scan_fs::package_db::authors::Author> {
+    use crate::scan_fs::package_db::authors::Author;
+    table
+        .get("authors")
+        .and_then(|a| a.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|a| match a {
+            toml::Value::String(s) => Author::parse(s),
+            toml::Value::Table(t) => {
+                Author::from_parts(t.get("name").and_then(|v| v.as_str()), t.get("email").and_then(|v| v.as_str()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 pub(crate) fn build_pip_main_module_entry(
     project_root: &Path,
 ) -> (Option<PackageDbEntry>, bool) {
@@ -1203,6 +1224,8 @@ pub(crate) fn build_pip_main_module_entry(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
+    // Spec 1989 (#2065, research R4): the project's own authors.
+    crate::scan_fs::package_db::authors::set(&mut extra_annotations, &pyproject_authors(project));
 
     // Milestone 116 — produces-binaries extraction per FR-007 (pip).
     // PEP 621 `[project.scripts]` and `[project.gui-scripts]` are

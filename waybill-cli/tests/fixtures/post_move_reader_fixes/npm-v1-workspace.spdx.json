@@ -217,7 +217,6 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-member",
-      "supplier": "Organization: npmjs.com",
       "versionInfo": "1.0.0"
     },
     {
@@ -271,7 +270,6 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-mono",
-      "supplier": "Organization: npmjs.com",
       "versionInfo": "1.0.0"
     },
     {

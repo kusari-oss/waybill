@@ -10,6 +10,50 @@ pub struct Creator {
     pub name: String,
 }
 
+/// Spec 1989 (#1922, research R6): a creator's name with its email or URL
+/// taken out, for the formats' own contact fields.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Contact {
+    pub name: String,
+    pub email: Option<String>,
+    pub url: Option<String>,
+}
+
+impl Creator {
+    /// The name, and the email or URL written after it in `<…>` or `(…)`:
+    /// - an email (one `@`, no spaces, no scheme) for a `Person` or an
+    ///   `Organization`;
+    /// - an `http://` or `https://` URL for an `Organization` only;
+    /// - anything else, and every `Tool`, is the whole string as the name.
+    ///
+    /// [`Creator::name`] keeps the string as written: annotators and SPDX 3
+    /// creator IRIs are computed from it.
+    pub fn contact(&self) -> Contact {
+        let whole = Contact { name: self.name.clone(), email: None, url: None };
+        if self.kind == CreatorKind::Tool {
+            return whole;
+        }
+        let s = self.name.trim();
+        let split = s
+            .strip_suffix('>')
+            .and_then(|t| t.rsplit_once('<'))
+            .or_else(|| s.strip_suffix(')').and_then(|t| t.rsplit_once('(')));
+        let Some((name, inner)) = split else { return whole };
+        let (name, inner) = (name.trim(), inner.trim());
+        if name.is_empty() || inner.is_empty() || inner.contains(char::is_whitespace) {
+            return whole;
+        }
+        let is_url = inner.starts_with("http://") || inner.starts_with("https://");
+        if !is_url && inner.matches('@').count() == 1 && !inner.starts_with('@') && !inner.ends_with('@') {
+            return Contact { name: name.to_string(), email: Some(inner.to_string()), url: None };
+        }
+        if is_url && self.kind == CreatorKind::Organization {
+            return Contact { name: name.to_string(), email: None, url: Some(inner.to_string()) };
+        }
+        whole
+    }
+}
+
 /// SPDX 2.3 `Creator:` field type. Case-sensitive per VR-080-001.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CreatorKind {
@@ -219,5 +263,24 @@ mod tests {
         assert_eq!(CreatorKind::Tool.spdx_prefix(), "Tool:");
         assert_eq!(CreatorKind::Organization.spdx_prefix(), "Organization:");
         assert_eq!(CreatorKind::Person.spdx_prefix(), "Person:");
+    }
+
+    /// Spec 1989 (#1922, research R6): each form `contact()` recognises, and
+    /// the name kept as written.
+    #[test]
+    fn s1989_a_creators_contact() {
+        let c = |s: &str| parse_creator_str(s).unwrap();
+        let k = |n: &str, e: Option<&str>, u: Option<&str>| Contact { name: n.into(), email: e.map(Into::into), url: u.map(Into::into) };
+        assert_eq!(c("Person: Ada <ada@x.example>").contact(), k("Ada", Some("ada@x.example"), None));
+        assert_eq!(c("Person: Ada (ada@x.example)").contact(), k("Ada", Some("ada@x.example"), None));
+        assert_eq!(c("Organization: Acme (ops@acme.example)").contact(), k("Acme", Some("ops@acme.example"), None));
+        assert_eq!(c("Organization: Acme (https://acme.example)").contact(), k("Acme", None, Some("https://acme.example")));
+        assert_eq!(c("Organization: Acme <https://acme.example>").contact(), k("Acme", None, Some("https://acme.example")));
+        assert_eq!(c("Person: Ada (https://ada.example)").contact(), k("Ada (https://ada.example)", None, None));
+        assert_eq!(c("Person: Ada (the reviewer)").contact(), k("Ada (the reviewer)", None, None));
+        assert_eq!(c("Tool: x (y@z.example)").contact(), k("x (y@z.example)", None, None));
+        assert_eq!(c("Person: <ada@x.example>").contact(), k("<ada@x.example>", None, None));
+        assert_eq!(c("Person: Plain").contact(), k("Plain", None, None));
+        assert_eq!(c("Person: Ada <ada@x.example>").name, "Ada <ada@x.example>");
     }
 }
