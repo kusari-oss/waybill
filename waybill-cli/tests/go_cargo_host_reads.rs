@@ -303,7 +303,7 @@ fn assert_empty_profile(s: &Scan, what: &str) {
     }
 }
 
-const WARNING: &str = "--go-host-cache";
+const WARNING: &str = "--go-host-cache to use it";
 
 // ---------------------------------------------------------------------------
 // User Story 1: a default Go scan gives one document per commit (FR-001 to
@@ -659,6 +659,7 @@ fn us4_the_host_caches_contribution_is_recorded() {
         let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
         let s = scan(&fx, &strs(&target), home, &env, true, &["--go-host-cache"]);
         assert_eq!(c104(&s.cdx).as_deref(), Some("complete"), "{what}: C104");
+        assert!(!s.stderr.contains(WARNING), "{what}: the warning with the flag");
         let dep = module(&s.cdx, "dep");
         let deps = s.cdx["dependencies"].as_array().unwrap();
         let dep_ref = dep["bom-ref"].as_str().unwrap();
@@ -720,4 +721,65 @@ fn us4_cargo_metadatas_scopes_are_recorded() {
         let want = if PROC_MACRO_CRATES.contains(&name) { record.as_array().unwrap().clone() } else { vec![] };
         assert_eq!(c345(c), want, "{name}'s C345");
     }
+}
+
+/// T029 (mutation R03): under the flag, a module cache inside the scanned
+/// root is the tree's own; its edges are read and not recorded as the host's.
+#[test]
+fn us4_an_in_root_cache_is_not_recorded_as_the_hosts() {
+    let go_bin = need_go!();
+    let fx = fixture(go_bin);
+    let tree = fx.dir.path().join("tree-with-cache");
+    copy_tree(&fx.tree(), &tree);
+    fx.warm_copy(&tree.join("go/pkg/mod"));
+    let target = vec!["--offline".to_string(), "sbom".into(), "scan".into(), "--path".into(), tree.display().to_string()];
+    let s = scan(&fx, &strs(&target), &fx.empty("home-empty"), &[], true, &["--go-host-cache"]);
+    let dep = module(&s.cdx, "dep");
+    assert_eq!(prop(dep, "waybill:go-transitive-source").as_deref(), Some("module-cache"), "the in-root cache was not read");
+    assert!(
+        c345(dep).iter().all(|e| e["source"] != "go-module-cache" || e["from"] == "go mod why"),
+        "an in-root cache's .mod recorded as the host's: {:?}",
+        c345(dep)
+    );
+}
+
+/// T029 (mutation K02): an online scan without `--cargo-host-cache` names
+/// that as the reason a declared-optional dependency has no activation
+/// evidence, not `--offline`.
+#[test]
+fn us3_an_online_skip_is_not_called_offline() {
+    if Command::new("cargo").arg("--version").output().map(|o| !o.status.success()).unwrap_or(true) {
+        eprintln!("skipped: no cargo on PATH");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let tree = dir.path().join("tree");
+    let put = |rel: &str, body: &str| {
+        let p = tree.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    };
+    // A workspace with one member, so the manifest alone does not decide
+    // feature activation (as `read_only_scan`'s cargo cases).
+    put("Cargo.toml", "[workspace]\nmembers = [\"app\"]\nresolver = \"2\"\n");
+    put("app/Cargo.toml", "[package]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nwaybill-fixture-opt = { path = \"../opt\", optional = true }\n");
+    put("app/src/main.rs", "fn main() {}\n");
+    put("opt/Cargo.toml", "[package]\nname = \"waybill-fixture-opt\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    put("opt/src/lib.rs", "");
+    let o = Command::new("cargo").args(["generate-lockfile", "--offline"]).current_dir(&tree).output().unwrap();
+    assert!(o.status.success(), "cargo generate-lockfile: {}", String::from_utf8_lossy(&o.stderr));
+    let out = dir.path().join("o.cdx.json");
+    let o = Command::new(common::bin())
+        .env_remove("WAYBILL_OFFLINE")
+        .env("WAYBILL_DEPS_DEV_NO_CACHE", "1")
+        .args(["sbom", "scan", "--path"])
+        .arg(&tree)
+        .args(["--no-deep-hash", "--no-deps-dev", "--no-clearly-defined", "--enrich-no-cache", "--output"])
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let cdx: Value = serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
+    let opt = components(&cdx).into_iter().find(|c| c["name"] == "waybill-fixture-opt").unwrap_or_else(|| panic!("no optional crate"));
+    assert_eq!(prop(opt, "waybill:cargo-activation-evidence").as_deref(), Some("absent-no-cargo-host-cache"));
 }

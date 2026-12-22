@@ -185,11 +185,12 @@
   - **The PR:** "Spec 1990: Go and cargo host reads (#2129, #2134)". Its body gives the predictions and their verification, and "Closes #2129", "Closes #2134".
   - **Then:** dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1990-go-cargo-host-reads`. Predicted: no golden changes.
   - **Tell Mike the PR is not ready to land** until T031.
-- [ ] T029 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1990-go-cargo-host-reads/measurements/mutations/` with spec 1989's runner.
+- [X] T029 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1990-go-cargo-host-reads/measurements/mutations/` with spec 1989's runner.
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
   - Run the `cargo-home` mutations with `WAYBILL_TEST_CARGO_HOME` set, since their test is local only (analyze A1).
+  - *As built:* `measurements/mutations.md`. 19/23 killed at first; 3 survivors got tests (K02, R03, N01); 22/23 after. G03 (the cataloger's own scan-mode check) is equivalent, because `scan_cmd` never exports the gate on an image scan.
 - [ ] T030 Close-out, before the final run:
   - verify the regenerated goldens (predicted: none) with a masked whole-document diff, and commit any that changed;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
