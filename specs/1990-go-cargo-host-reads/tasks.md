@@ -180,23 +180,25 @@
 - [X] T026 Run the local quality-corpus harness on **every** target, and the bench fixtures, base against head. Record the results in `measurements/quality-bench.md`. Predicted: no metric change and identical bench bytes.
 - [X] T027 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
   - *As built (2026-12-22):* exit 0, `GATE_RESULT=pass`, both `--expect`s found. `>>> all pre-PR checks passed.`; `Summary [ 100.622s] 11929 tests run: 11929 passed, 63 skipped`; every doctest suite `ok. … 0 failed`.
-- [ ] T028 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
+- [X] T028 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
   - **Before the PR:** dispatch `quality-corpus.yml` (`-f branch`) and `bench.yml` on the branch.
   - **The PR:** "Spec 1990: Go and cargo host reads (#2129, #2134)". Its body gives the predictions and their verification, and "Closes #2129", "Closes #2134".
   - **Then:** dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1990-go-cargo-host-reads`. Predicted: no golden changes.
   - **Tell Mike the PR is not ready to land** until T031.
+  - *As built:* `fa4f22944` pushed; PR #2139. Quality (51158188305) success; bench (51158194834) failed on `debian-slim` wall clock, and a control on main (51162323037) fails the same way (`after.md`, T030). Regeneration 51158381070: no golden changes. Mike told the PR waits for T031.
 - [X] T029 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1990-go-cargo-host-reads/measurements/mutations/` with spec 1989's runner.
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
   - Run the `cargo-home` mutations with `WAYBILL_TEST_CARGO_HOME` set, since their test is local only (analyze A1).
   - *As built:* `measurements/mutations.md`. 19/23 killed at first; 3 survivors got tests (K02, R03, N01); 22/23 after. G03 (the cataloger's own scan-mode check) is equivalent, because `scan_cmd` never exports the gate on an image scan.
-- [ ] T030 Close-out, before the final run:
+- [X] T030 Close-out, before the final run:
   - verify the regenerated goldens (predicted: none) with a masked whole-document diff, and commit any that changed;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - compare T028's CI quality and bench results with T026's local predictions, and record the comparison;
   - confirm from the CI logs that `go_cargo_host_reads`' `go` tests ran, not skipped, on at least the Linux lane, and record which lanes have `go` (analyze C1);
   - commit the close-out as the branch's last commit.
+  - *As built:* `after.md` § T030. The regeneration changed no golden; CI quality equals local head; the bench's `debian-slim` failure reproduces on main; the `go` tests ran on Linux (0.47–2.2 s) and skipped on macOS CI (no usable `go`); SC-001–SC-005 checked against their evidence.
 - [ ] T031 Dispatch the final read-only corpus run, and check its log's scanned commit against the branch head. Record the result in the PR description. No commits after it.
 
 ---

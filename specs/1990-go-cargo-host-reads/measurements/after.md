@@ -80,3 +80,27 @@ Whole online scans (`sbom scan --path … --no-deep-hash --no-deps-dev --no-clea
 env [GOPROXY=file://… GOSUMDB=off GOFLAGS=-mod=mod for the probe] WAYBILL_DEPS_DEV_NO_CACHE=1 \
   $S/waybill-{base,head} sbom scan --path <tree> --no-deep-hash --no-deps-dev --no-clearly-defined --enrich-no-cache --output <o>
 ```
+
+## T030: close-out (CI on the branch)
+
+- **The corpus regeneration** (`public-corpus.yml`, `regen_goldens`, `-f branch=1990-go-cargo-host-reads`, run 51158381070): it scanned `fa4f22944` (the checkout's and the summary's `SCANNED_SHA`) and regenerated 28 of 28 targets. The log shows 84 goldens `unchanged` and none `CHANGED` or `CREATED`. The artifact's 88 files are byte-identical to the committed goldens (compared file by file). As predicted, no golden changes and nothing to commit. That covers the six targets this machine could not scan (`corpus-local.md`).
+- **The quality corpus** (run 51158188305, scanned `fa4f22944`): success, no violations. On the 17 targets measured both locally and in CI, every metric equals the local head run's (`quality-bench.md`); sbomqs is excluded, CI's v2.0.6 against local v2.1.1. `cmake-nlohmann-json`, unmeasurable locally, was measured in CI.
+- **The bench** (run 51158194834) failed: `debian-slim` wall clock +31.6%, +27.2% and +26.0% (Default, NoDeepHash, TripleFormat) against the baseline (`07be8bf`), past the 25% threshold.
+  - **Not this branch:** a control dispatch on main (`fd362827d`, run 51162323037) fails the same way, +27.3%, +27.1% and +26.0%.
+  - The branch's `debian-slim` output bytes equal main's in all three modes (1,169,321, 1,778,969 and 3,468,524).
+  - Locally, 7 interleaved runs of each binary give medians of 6.971 s (base) and 6.994 s (head), and equal documents.
+  - Main is past the threshold on that image fixture already; that's a follow-up for the bench baseline, not for this PR.
+- **The `go` tests ran on CI's Linux lane** (run 51162209417, `68f1f8518`): each took 0.47–2.2 s, against a skip's ~6 ms. On the macOS lanes they took 13–56 ms, so they skipped: `go` is not usable there. Windows does not build the file (`#![cfg(unix)]`). The two local-only cargo tests skipped everywhere (no `WAYBILL_TEST_CARGO_HOME`), as designed.
+- **The PR's checks:** 30 pass, 2 skipped (the eBPF lane, which runs only when dispatched, and one other).
+
+**Success criteria:**
+- **SC-001:** the probe's no-flag directory and online rows equal their empty rows in all three formats, with and without `go` (T022). US1's test checks each warm source with and without `go`.
+- **SC-002:** the image rows are equal with and without a warm host and the flag (T022, US2's tests).
+- **SC-003:** `optional_dep/cargo` online, empty against warm `HOME`, is equal (T022, US3's test).
+- **SC-004:** with the flag, the probe's warm rows equal base's warm documents in all three formats. The only difference, which `check.py` reports as notes, is each module's C345 record. The `$GOPATH` row now agrees with the others.
+- **SC-005:** every change was predicted, verified by whole-document diffs in every format:
+  - committed documents: `read_only_scan`'s baselines, C345 additions only (T019, T020);
+  - corpus goldens: none (above);
+  - quality: none;
+  - bench bytes: none.
+  The bench's time failure reproduces on main.
