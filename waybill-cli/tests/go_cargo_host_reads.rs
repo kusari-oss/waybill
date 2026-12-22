@@ -783,3 +783,42 @@ fn us3_an_online_skip_is_not_called_offline() {
     let opt = components(&cdx).into_iter().find(|c| c["name"] == "waybill-fixture-opt").unwrap_or_else(|| panic!("no optional crate"));
     assert_eq!(prop(opt, "waybill:cargo-activation-evidence").as_deref(), Some("absent-no-cargo-host-cache"));
 }
+
+/// A `go` child runs in its tree or in the scan's scratch directory, never
+/// in waybill's own working directory: a fake `go` that writes into its
+/// working directory leaves nothing in the caller's (found at close-out:
+/// `go env GOMODCACHE` ran there and left `marker`).
+#[test]
+fn a_go_child_never_runs_in_the_callers_directory() {
+    let go_bin = need_go!();
+    let fx = fixture(go_bin);
+    let fake = fx.empty("fake-go");
+    std::fs::write(
+        fake.join("go"),
+        "#!/bin/sh\nif [ \"$1\" = version ]; then echo 'go version go1.27.3 waybill-fixture'; exit 0; fi\necho x > waybill-fixture-marker\nexit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(fake.join("go"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let caller = fx.empty("caller");
+    let warm_home = fx.empty("home-warm");
+    fx.warm_copy(&warm_home.join("go/pkg/mod"));
+    let out = fx.dir.path().join("caller-out.cdx.json");
+    let o = Command::new(common::bin())
+        .current_dir(&caller)
+        // The fake also writes into the tree, where `go list` runs; that is
+        // spec 1975's check, not this one.
+        .env_remove("WAYBILL_CHECK_SCAN_ROOT_UNCHANGED")
+        .env("PATH", format!("{}:/usr/bin:/bin", fake.display()))
+        .env("HOME", &warm_home)
+        .env_remove("GOMODCACHE")
+        .env_remove("GOPATH")
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(fx.tree())
+        .args(["--no-deep-hash", "--output"])
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let left: Vec<_> = std::fs::read_dir(&caller).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert!(left.is_empty(), "a go child wrote into the caller's directory: {left:?}");
+}

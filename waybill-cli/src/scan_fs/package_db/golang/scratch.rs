@@ -57,6 +57,15 @@ fn scan_go_dirs() -> Option<&'static (PathBuf, PathBuf)> {
     .as_ref()
 }
 
+/// The per-scan scratch directory itself, created: a neutral working
+/// directory for a `go` child that has no tree of its own (spec 1990's `go
+/// env GOMODCACHE`). Removed with the scan, like everything under it.
+pub(crate) fn scratch_dir() -> Option<&'static Path> {
+    let root = scratch_root();
+    std::fs::create_dir_all(root).ok()?;
+    Some(root)
+}
+
 /// A subdirectory of the per-scan scratch directory, removed when dropped.
 /// Gradle's `--project-cache-dir` uses one too (spec 1975).
 pub(crate) fn scratch_subdir(prefix: &str) -> std::io::Result<tempfile::TempDir> {

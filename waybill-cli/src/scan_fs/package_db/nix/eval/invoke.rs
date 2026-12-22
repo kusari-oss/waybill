@@ -82,7 +82,34 @@ pub(crate) fn run_bounded_program_with_stdin<S: AsRef<std::ffi::OsStr>>(
     budget: Duration,
     stdin: Stdio,
 ) -> Result<BoundedBytes, DegradationReason> {
+    run_bounded_in(program, args, envs, budget, stdin, None)
+}
+
+/// [`run_bounded_program`] run in `dir`, for a program that must not see
+/// the caller's working directory (spec 1990: `go env` reads a `go.mod` or
+/// `go.work` there).
+pub(crate) fn run_bounded_program_in<S: AsRef<std::ffi::OsStr>>(
+    dir: &std::path::Path,
+    program: &str,
+    args: &[S],
+    envs: &[(&str, &str)],
+    budget: Duration,
+) -> Result<BoundedBytes, DegradationReason> {
+    run_bounded_in(program, args, envs, budget, Stdio::null(), Some(dir))
+}
+
+fn run_bounded_in<S: AsRef<std::ffi::OsStr>>(
+    program: &str,
+    args: &[S],
+    envs: &[(&str, &str)],
+    budget: Duration,
+    stdin: Stdio,
+    dir: Option<&std::path::Path>,
+) -> Result<BoundedBytes, DegradationReason> {
     let mut command = Command::new(program);
+    if let Some(dir) = dir {
+        command.current_dir(dir);
+    }
     command
         .args(args)
         .stdin(stdin)
