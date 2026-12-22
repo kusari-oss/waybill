@@ -323,6 +323,62 @@ pub(crate) fn apply_split_document(
     }
     let derived = derive(&[subject.to_string()], &[], components, relationships, configured);
     write_scopes(components, &derived);
+    record_cargo_metadata(components, relationships, &derived, |cs, rs| {
+        derive(&[subject.to_string()], &[], cs, rs, configured)
+    });
+}
+
+/// Spec 1990 (#2134, research R5): writes C345 `{"source": "cargo-home",
+/// "from": "cargo metadata", "decided": ["scope"]}` on each cargo component
+/// whose scope in this document `cargo metadata` decided. It is measured:
+/// `rederive` runs again without what `cargo metadata` told the reader (its
+/// proc-macro marks and build-only edges, the cargo reader's
+/// `waybill:cargo-metadata-facts`), and a component whose scope then differs,
+/// or whose activation the reader took from it, gets the record. A record
+/// from another document's derivation is replaced.
+fn record_cargo_metadata(
+    components: &mut [ResolvedComponent],
+    relationships: &[Relationship],
+    derived: &DerivedScopes,
+    rederive: impl Fn(&[ResolvedComponent], &[Relationship]) -> DerivedScopes,
+) {
+    use crate::scan_fs::package_db::cargo::sections::METADATA_FACTS_KEY;
+    let fact = |c: &ResolvedComponent, f: &str| {
+        c.extra_annotations.get(METADATA_FACTS_KEY).and_then(|v| v.get(f)).and_then(|v| v.as_bool()) == Some(true)
+    };
+    if !components.iter().any(|c| c.extra_annotations.contains_key(METADATA_FACTS_KEY)) {
+        return;
+    }
+    let mut without_components = components.to_vec();
+    for c in without_components.iter_mut().filter(|c| fact(c, "proc-macro")) {
+        c.extra_annotations.remove(PROC_MACRO_KEY);
+    }
+    let build_from: HashSet<&str> =
+        components.iter().filter(|c| fact(c, "build")).map(|c| c.purl.as_str()).collect();
+    let mut without_relationships = relationships.to_vec();
+    for r in without_relationships.iter_mut() {
+        if r.relationship_type == RelationshipType::BuildDependsOn && build_from.contains(r.from.as_str()) {
+            r.relationship_type = RelationshipType::DependsOn;
+        }
+    }
+    let without = rederive(&without_components, &without_relationships);
+    const KEY: &str = "waybill:management-source";
+    for c in components.iter_mut().filter(|c| c.purl.as_str().starts_with("pkg:cargo/")) {
+        let purl = c.purl.as_str();
+        let decided = fact(c, "activation") || derived.scope.get(purl) != without.scope.get(purl);
+        if let Some(serde_json::Value::Array(elements)) = c.extra_annotations.get_mut(KEY) {
+            elements.retain(|e| !(e["source"] == "cargo-home" && e["from"] == "cargo metadata"));
+            if elements.is_empty() {
+                c.extra_annotations.remove(KEY);
+            }
+        }
+        if decided {
+            crate::scan_fs::package_db::add_management_records(
+                &mut c.extra_annotations,
+                [("cargo-home".to_string(), "cargo metadata".to_string(), "scope")],
+            );
+        }
+    }
 }
 
 /// C61's key, and its value for a crate an applied configuration leaves out
@@ -410,6 +466,9 @@ pub(crate) fn apply_whole_document(
     let (build_roots, roots): (Vec<String>, Vec<String>) = members.into_iter().partition(|m| is_proc_macro(m));
     let derived = derive(&roots, &build_roots, components, relationships, configured);
     write_scopes(components, &derived);
+    // Members' proc-macro marks are their manifests', never `cargo
+    // metadata`'s, so the same partition serves the second derivation.
+    record_cargo_metadata(components, relationships, &derived, |cs, rs| derive(&roots, &build_roots, cs, rs, configured));
 }
 
 #[cfg(test)]
@@ -446,6 +505,34 @@ mod tests {
 
     fn derive_t(roots: &[String], comps: &[ResolvedComponent], rels: &[Relationship], conf: &[ConfiguredRoot]) -> DerivedScopes {
         derive(roots, &[], comps, rels, conf)
+    }
+
+    /// Spec 1990 (research R5): a scope that `cargo metadata`'s facts
+    /// decided carries C345; one they did not decide carries none, and a
+    /// record another document's derivation left is removed.
+    #[test]
+    fn s1990_scopes_cargo_metadata_decided_are_recorded() {
+        use crate::scan_fs::package_db::cargo::sections::METADATA_FACTS_KEY;
+        let mut derive_ = comp("serde_derive", false, true);
+        derive_.extra_annotations.insert(METADATA_FACTS_KEY.into(), serde_json::json!({"proc-macro": true}));
+        let mut stale = comp("serde", false, false);
+        stale.extra_annotations.insert(
+            "waybill:management-source".into(),
+            serde_json::json!([{"source": "cargo-home", "from": "cargo metadata", "decided": ["scope"]}]),
+        );
+        let mut comps = vec![comp("app", true, false), stale, derive_, comp("syn", false, false)];
+        let rels = vec![
+            rel("app", "serde", N, "/w/Cargo.lock"),
+            rel("serde", "serde_derive", N, "/w/Cargo.lock"),
+            rel("serde_derive", "syn", N, "/w/Cargo.lock"),
+        ];
+        apply_whole_document(&mut comps, &rels, &[]);
+        let record = serde_json::json!([{"source": "cargo-home", "from": "cargo metadata", "decided": ["scope"]}]);
+        let c345 = |n: &str| comps.iter().find(|c| c.purl.as_str() == p(n)).unwrap().extra_annotations.get("waybill:management-source").cloned();
+        assert_eq!(c345("serde_derive"), Some(record.clone()));
+        assert_eq!(c345("syn"), Some(record));
+        assert_eq!(c345("serde"), None, "a runtime crate either way records nothing, and a stale record goes");
+        assert_eq!(c345("app"), None);
     }
 
     #[test]

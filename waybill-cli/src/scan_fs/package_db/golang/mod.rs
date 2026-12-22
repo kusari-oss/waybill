@@ -33,6 +33,7 @@ pub mod proxy_fetch;
 pub mod proxy_bounds;
 // Spec 1975 (#2035): scratch copies that keep `go`'s writes out of the tree.
 pub(crate) mod scratch;
+pub(crate) mod host_cache;
 pub mod goprivate;
 // Milestone 161 (T001): go.work parser + workspace-mode types +
 // Q1 hybrid edge-disposition classifier.

@@ -129,6 +129,8 @@ fn scan(ws_root: &Path) -> (serde_json::Value, String) {
             // Spec 1979 (#2019): this scan runs online for `cargo metadata`;
             // deps.dev's answers are not what it tests.
             "--no-deps-dev",
+            // Spec 1990 (#2134): `cargo metadata` runs only with this.
+            "--cargo-host-cache",
         ])
         .env_remove("WAYBILL_OFFLINE")
         .output()

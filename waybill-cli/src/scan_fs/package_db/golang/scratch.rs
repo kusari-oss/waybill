@@ -41,6 +41,22 @@ fn scratch_root() -> &'static Path {
     })
 }
 
+/// Spec 1990 (#2129, research R3): the scan's own module cache and `GOPATH`,
+/// one of each per scan, shared by every `go` child, so `--warm-go-cache`
+/// fills the cache `go mod graph` then reads. They live in the per-scan
+/// scratch directory and go with it.
+fn scan_go_dirs() -> Option<&'static (PathBuf, PathBuf)> {
+    static DIRS: OnceLock<Option<(PathBuf, PathBuf)>> = OnceLock::new();
+    DIRS.get_or_init(|| {
+        let root = scratch_root();
+        let (cache, gopath) = (root.join("gomodcache"), root.join("gopath"));
+        std::fs::create_dir_all(&cache).ok()?;
+        std::fs::create_dir_all(&gopath).ok()?;
+        Some((cache, gopath))
+    })
+    .as_ref()
+}
+
 /// A subdirectory of the per-scan scratch directory, removed when dropped.
 /// Gradle's `--project-cache-dir` uses one too (spec 1975).
 pub(crate) fn scratch_subdir(prefix: &str) -> std::io::Result<tempfile::TempDir> {
@@ -141,6 +157,17 @@ impl GoScratch {
     /// (`list`, or `mod <verb>`), so it is never read as a package.
     pub(crate) fn apply(&self, cmd: &mut Command, args: &[String]) {
         add_goflag(cmd, "-buildvcs=false");
+        // Spec 1990 (#2129, research R3): without `--go-host-cache` on a
+        // directory scan, the child reads and writes neither the host's
+        // module cache nor Go's configuration file. `-modcacherw` leaves the
+        // scan's cache removable.
+        if !super::host_cache::allowed() {
+            if let Some((cache, gopath)) = scan_go_dirs() {
+                cmd.env("GOMODCACHE", cache).env("GOPATH", gopath);
+            }
+            cmd.env("GOENV", "off");
+            add_goflag(cmd, "-modcacherw");
+        }
         let mut args = args.to_vec();
         match &self.mode {
             Mode::Workspace(go_work) => {
@@ -450,6 +477,11 @@ mod tests {
 
     #[test]
     fn buildvcs_is_off_and_goflags_already_set_are_kept() {
+        // With `--go-host-cache` (spec 1990), so `apply` adds only spec
+        // 1975's flag; `s1990_a_go_childs_environment_follows_the_gate` covers
+        // the rest.
+        let mut env = crate::testing::EnvGuard::acquire();
+        env.set(super::super::host_cache::ENV, "1");
         let goflags = |cmd: &Command| cmd.get_envs().find(|(k, _)| *k == "GOFLAGS").and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned());
         let mut offline = Command::new("go");
         offline.env("GOFLAGS", "-mod=mod");
@@ -476,5 +508,32 @@ mod tests {
         drop(ScratchRootGuard::new());
         assert!(!root.exists(), "the guard removes the per-scan directory, with a scratch still held");
         drop(held);
+    }
+
+    /// Spec 1990 (research R3): without the gate, a child gets the scan's
+    /// own module cache and `GOPATH`, `GOENV=off` and `-modcacherw`; with
+    /// it, none of them.
+    #[test]
+    fn s1990_a_go_childs_environment_follows_the_gate() {
+        let mut env = crate::testing::EnvGuard::acquire();
+        let get = |cmd: &Command, k: &str| {
+            cmd.get_envs().find(|(n, _)| *n == k).and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned())
+        };
+        env.set(super::super::host_cache::ENV, "0");
+        env.remove("GOFLAGS");
+        let mut cmd = Command::new("go");
+        GoScratch::nothing().apply(&mut cmd, &["list".into(), "all".into()]);
+        let cache = get(&cmd, "GOMODCACHE").unwrap();
+        assert!(cache.ends_with("gomodcache") && cache.contains("waybill-scratch-"), "{cache}");
+        assert!(get(&cmd, "GOPATH").unwrap().ends_with("gopath"));
+        assert_eq!(get(&cmd, "GOENV").as_deref(), Some("off"));
+        assert_eq!(get(&cmd, "GOFLAGS").as_deref(), Some("-buildvcs=false -modcacherw"));
+        env.set(super::super::host_cache::ENV, "1");
+        let mut cmd = Command::new("go");
+        GoScratch::nothing().apply(&mut cmd, &["list".into(), "all".into()]);
+        assert_eq!(get(&cmd, "GOMODCACHE"), None);
+        assert_eq!(get(&cmd, "GOPATH"), None);
+        assert_eq!(get(&cmd, "GOENV"), None);
+        assert_eq!(get(&cmd, "GOFLAGS").as_deref(), Some("-buildvcs=false"));
     }
 }

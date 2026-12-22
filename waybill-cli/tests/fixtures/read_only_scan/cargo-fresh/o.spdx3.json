@@ -415,6 +415,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-W2QHQ2S2QMANAHBE",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:management-source\",\"value\":[{\"decided\":[\"scope\"],\"from\":\"cargo metadata\",\"source\":\"cargo-home\"}]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BHCDO2KA4TLPHJO7",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-X6VSYPMSNIISY3V6",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"workspace\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BHCDO2KA4TLPHJO7",

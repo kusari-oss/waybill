@@ -49,6 +49,10 @@
           "value": "go-mod-graph"
         },
         {
+          "name": "waybill:management-source",
+          "value": "[{\"decided\":[\"dependencies\"],\"from\":\"go mod graph\",\"source\":\"go-module-cache\"}]"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\"a\"]"
         }

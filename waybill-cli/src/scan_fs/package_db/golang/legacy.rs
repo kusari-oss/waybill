@@ -88,7 +88,11 @@ impl GoModCache {
     /// Each candidate is included only when its `cache/download`
     /// subdirectory actually exists. The order matters for deterministic
     /// resolution when multiple caches are present — earlier wins.
-    pub(crate) fn discover(rootfs: &Path) -> Self {
+    /// Spec 1990 (#2129, research R2): the host's cache (`go env
+    /// GOMODCACHE`, `$GOMODCACHE`, `$GOPATH/pkg/mod`, `$HOME/go/pkg/mod`) only
+    /// when `host`, which the caller sets for `--go-host-cache` on a
+    /// directory scan; the caches inside `rootfs` always.
+    pub(crate) fn discover(rootfs: &Path, host: bool) -> Self {
         let mut roots: Vec<PathBuf> = Vec::new();
         let mut seen: HashSet<PathBuf> = HashSet::new();
 
@@ -102,14 +106,9 @@ impl GoModCache {
             }
         };
 
-        if let Ok(env) = std::env::var("GOMODCACHE") {
-            if !env.is_empty() {
-                try_add(PathBuf::from(&env), &mut roots);
-            }
-        }
-        if let Ok(home) = std::env::var("HOME") {
-            if !home.is_empty() {
-                try_add(PathBuf::from(&home).join("go/pkg/mod"), &mut roots);
+        if host {
+            if let Some(cache) = crate::scan_fs::package_db::golang::host_cache::host_module_cache() {
+                try_add(cache, &mut roots);
             }
         }
         try_add(rootfs.join("root/go/pkg/mod"), &mut roots);
@@ -144,6 +143,7 @@ impl GoModCache {
         }
         let escaped = escape_module_path(module);
         let relative = format!("cache/download/{escaped}/@v/{version}.mod");
+        debug_assert_eq!(relative, module_cache_mod_file(module, version));
         for root in &self.roots {
             let path = root.join(&relative);
             if let Ok(text) = std::fs::read_to_string(&path) {
@@ -1657,6 +1657,9 @@ pub struct GoOptions {
     pub warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode,
     /// `WAYBILL_WARM_GO_CACHE_CONCURRENCY`; 4 when unset or unreadable.
     pub warm_cache_concurrency: u32,
+    /// Spec 1990 (#2129): `--go-host-cache` on a directory scan
+    /// (`WAYBILL_GO_HOST_CACHE`).
+    pub host_cache: bool,
 }
 
 /// No flag set: a context built in a test, and the resolved phase's
@@ -1665,6 +1668,7 @@ pub static GO_OPTIONS_OFF: GoOptions = GoOptions {
     no_proxy_fetch: false,
     warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode::Off,
     warm_cache_concurrency: 4,
+    host_cache: false,
 };
 
 /// Spec 1723 (C117): how many Go modules the transitive resolver could only
@@ -1890,6 +1894,37 @@ fn detect_go_workspace_mode(
     Some(mode)
 }
 
+/// Spec 1990 (research R5): where a module's dependencies came from, when
+/// that was the host's module cache. `go mod graph` under the gate answered
+/// from it (and the network); the walk's `.mod` file came from it when the
+/// host's cache, the first root `GoModCache::discover` adds, holds the file.
+/// `from` is relative to the cache, as Go names the file. Never an in-root
+/// cache, which is the artifact's own.
+fn host_edge_source(
+    step: crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep,
+    module: &str,
+    version: &str,
+) -> Option<String> {
+    use crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep;
+    use crate::scan_fs::package_db::golang::host_cache;
+    if !host_cache::allowed() {
+        return None;
+    }
+    match step {
+        ResolutionStep::GoModGraph => Some("go mod graph".to_string()),
+        ResolutionStep::GoModCache => {
+            let from = module_cache_mod_file(module, version);
+            host_cache::host_module_cache()?.join(&from).is_file().then_some(from)
+        }
+        _ => None,
+    }
+}
+
+/// A module's `.mod` file, relative to a module cache, as Go names it.
+fn module_cache_mod_file(module: &str, version: &str) -> String {
+    format!("cache/download/{}/@v/{version}.mod", escape_module_path(module))
+}
+
 fn stamp_go_transitive_annotations(
     entry: &mut PackageDbEntry,
     graph_map:
@@ -1909,6 +1944,12 @@ fn stamp_go_transitive_annotations(
         "waybill:go-transitive-source".to_string(),
         serde_json::Value::String(graph_entry.source.as_wire_str().to_string()),
     );
+    if let Some(from) = host_edge_source(graph_entry.source, &entry.name, &entry.version) {
+        crate::scan_fs::package_db::add_management_records(
+            &mut entry.extra_annotations,
+            [("go-module-cache".to_string(), from, "dependencies")],
+        );
+    }
     if graph_entry.source
         == crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep::None
     {
@@ -2015,7 +2056,7 @@ fn read_with_options(
 
     // Discover module cache roots once per scan — N module lookups
     // would otherwise stat the same non-existent paths repeatedly.
-    let cache = GoModCache::discover(rootfs);
+    let cache = GoModCache::discover(rootfs, options.host_cache);
     if !cache.roots.is_empty() {
         tracing::debug!(
             rootfs = %rootfs.display(),
@@ -3375,7 +3416,17 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
         // the tree itself: what `read_all` did when it ran this reader
         // (`specs/1694-five-readers-on-trait/measurements/fallback-walk.md`).
         let listed = (!paths.is_empty()).then_some(paths);
-        let (entries, signals) = read_with_options(ctx.root, ctx.exclude_set, listed, ctx.go);
+        // Spec 1990 (research R1): the host's module cache only on a
+        // directory scan, whatever the options say.
+        let options = crate::scan_fs::package_db::golang::GoOptions {
+            host_cache: ctx.go.host_cache && ctx.scan_mode == crate::scan_fs::ScanMode::Path,
+            ..*ctx.go
+        };
+        let (entries, signals) = read_with_options(ctx.root, ctx.exclude_set, listed, &options);
+        crate::scan_fs::package_db::golang::host_cache::warn_if_unread(
+            !entries.is_empty(),
+            ctx.scan_mode == crate::scan_fs::ScanMode::Path,
+        );
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&SIGNALS, signals))
     }
 }
@@ -3591,6 +3642,26 @@ fn skips_either_way(path: &std::path::Path, name: &str) -> bool {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+
+    /// Spec 1990 (research R5): C345's `from` names the `.mod` file as Go
+    /// does, uppercase escaped.
+    #[test]
+    fn s1990_a_module_cache_record_names_the_escaped_file() {
+        assert_eq!(
+            module_cache_mod_file("github.com/BurntSushi/toml", "v1.4.0"),
+            "cache/download/github.com/!burnt!sushi/toml/@v/v1.4.0.mod"
+        );
+    }
+
+    /// Spec 1990 (research R2): the host's cache only with `host`; the
+    /// root's own caches always.
+    #[test]
+    fn s1990_discover_reads_the_host_only_when_asked() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("root/go/pkg/mod/cache/download")).unwrap();
+        let without = GoModCache::discover(root.path(), false);
+        assert_eq!(without.roots, vec![root.path().join("root/go/pkg/mod")]);
+    }
     use super::*;
 
     /// Spec 1972 (FR-011): the go.mod's `// indirect` requirement is

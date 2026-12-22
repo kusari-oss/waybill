@@ -1224,12 +1224,11 @@ impl WorkspaceContext {
         // Resolve $GOMODCACHE (informational — the resolver hands the
         // real cache via the separate `&GoModCache` parameter for
         // multi-root discovery). Stored here for future use / tracing.
-        let gomodcache = std::env::var_os("GOMODCACHE")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("GOPATH")
-                    .map(|p| PathBuf::from(p).join("pkg/mod"))
-            })
+        // Spec 1990 (research R2): the host's cache only under
+        // `--go-host-cache` on a directory scan, found as `go` finds it.
+        let gomodcache = crate::scan_fs::package_db::golang::host_cache::allowed()
+            .then(crate::scan_fs::package_db::golang::host_cache::host_module_cache)
+            .flatten()
             .unwrap_or_else(|| PathBuf::from(""));
 
         let goproxy = parse_proxy_chain(std::env::var("GOPROXY").ok().as_deref())

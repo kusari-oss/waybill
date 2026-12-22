@@ -191,6 +191,10 @@ pub(super) enum NoEvidenceReason {
     /// Spec 1975: `Cargo.lock` is out of date with the manifests, so
     /// `cargo metadata --locked` refused rather than rewrite it.
     LockfileStale,
+    /// Spec 1990 (#2134): an online scan without `--cargo-host-cache`, so
+    /// `cargo metadata`, which resolves against the host's cargo home, did
+    /// not run.
+    NoHostCache,
 }
 
 impl NoEvidenceReason {
@@ -203,6 +207,7 @@ impl NoEvidenceReason {
             NoEvidenceReason::Offline => "absent-offline",
             NoEvidenceReason::CargoMetadataFailed => "absent-cargo-metadata-failed",
             NoEvidenceReason::LockfileStale => "absent-lockfile-stale",
+            NoEvidenceReason::NoHostCache => "absent-no-cargo-host-cache",
         }
     }
 }
@@ -519,7 +524,11 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
-        match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set) {
+        // Spec 1990 (#2134, research R4): `cargo metadata` resolves against
+        // the host's cargo home, so it runs only under `--cargo-host-cache`
+        // on a directory scan, as spec 1988's host reads do.
+        let metadata_allowed = ctx.scan_mode == crate::scan_fs::ScanMode::Path && ctx.cargo.host_cache;
+        match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set, metadata_allowed) {
             Ok(CargoReadOutput { mut entries, divergences, unnamed }) => {
                 // Spec 1988 (#2130, #2023): the host's cargo home is read
                 // only on a directory scan under `--cargo-host-cache`: a git
@@ -528,6 +537,23 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
                 if ctx.scan_mode == crate::scan_fs::ScanMode::Path && ctx.cargo.host_cache {
                     git_checkout::apply(&mut entries);
                     host_cache::registry_src::apply(&mut entries);
+                }
+                // Spec 1990 (research R6): an online directory scan that
+                // skipped `cargo metadata` for want of the flag says so when
+                // there is a cargo home it could have read. Stderr only.
+                if ctx.scan_mode == crate::scan_fs::ScanMode::Path
+                    && !ctx.cargo.host_cache
+                    && std::env::var_os("WAYBILL_OFFLINE").is_none()
+                    && !entries.is_empty()
+                {
+                    if let Some(home) = host_cache::cargo_home().filter(|h| h.is_dir()) {
+                        tracing::warn!(
+                            cargo_home = %home.display(),
+                            "cargo metadata was not run against the host's cargo home; pass \
+                             --cargo-host-cache to use it (the document then records what it \
+                             decided in waybill:management-source)"
+                        );
+                    }
                 }
                 // Spec 1976 (#2021): each operator configuration, applied
                 // with cargo's own resolution (research R1, R2).
@@ -615,7 +641,8 @@ pub(crate) fn build_and_run(
         .find(|r| r.reader_id == ReaderId::CARGO)
         .expect("cargo registration must be present");
     let paths = extract_paths(cargo_reg);
-    finalize(paths, rootfs, include_dev, exclude_set)
+    // No production caller; the behaviour before spec 1990.
+    finalize(paths, rootfs, include_dev, exclude_set, true)
 }
 
 // ---------------------------------------------------------------------------
@@ -2196,17 +2223,64 @@ pub fn read(
         manifest_paths: find_cargo_manifests(rootfs, exclude_set),
         lockfile_paths: find_cargo_lockfiles(rootfs, exclude_set),
     };
-    finalize(paths, rootfs, include_dev, exclude_set)
+    // No production caller (unit tests); the behaviour before spec 1990.
+    finalize(paths, rootfs, include_dev, exclude_set, true)
 }
 
 /// Post-walker entry — takes discovered manifest + lockfile paths and
 /// runs the existing read pipeline (Phase A workspace context + Phase B
 /// per-lockfile emission + main-module tagging).
+/// Lockfile `(name, version)` pairs.
+type NameVersionSet = HashSet<(String, String)>;
+
+/// Spec 1990 (#2134, research R5): `cargo metadata` resolved against the
+/// host's cargo home, so each crate whose lifecycle scope or build inclusion
+/// its feature activation decided is tagged for C345 (the scope derivation
+/// writes the record, `resolve/cargo_scope.rs`). "Decided" is measured: the
+/// lockfile is parsed again with the activation the scan would have had
+/// without the subprocess, and each crate that then differs is tagged.
+fn record_cargo_metadata_scopes(
+    entries: &mut [PackageDbEntry],
+    lock_path: &Path,
+    (prod_set, build_set): (&NameVersionSet, &NameVersionSet),
+    workspace_sections: &CargoTomlSections,
+    manifest_count: usize,
+    skip_reason: NoEvidenceReason,
+) {
+    let fallback = if manifest_activation_is_complete(manifest_count, workspace_sections) {
+        FeatureActivation::Known(ActivatedSet::Names(workspace_sections.feature_activated_optional.clone()))
+    } else {
+        FeatureActivation::Unknown(skip_reason)
+    };
+    let Ok(without) = parse_lockfile(
+        lock_path,
+        prod_set,
+        build_set,
+        &workspace_sections.optional_deps,
+        &fallback,
+        &workspace_sections.root_names,
+    ) else {
+        return;
+    };
+    let before: HashMap<&str, _> = without
+        .iter()
+        .map(|e| (e.purl.as_str(), (e.lifecycle_scope, e.build_inclusion)))
+        .collect();
+    for e in entries.iter_mut() {
+        let now = (e.lifecycle_scope, e.build_inclusion);
+        if before.get(e.purl.as_str()).is_some_and(|b| *b != now) {
+            sections::tag_metadata_fact(e, "activation");
+        }
+    }
+}
+
 fn finalize(
     paths: CargoDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
     exclude_set: &super::exclude_path::ExclusionSet,
+    // Spec 1990: whether an online scan may run `cargo metadata`.
+    metadata_allowed: bool,
 ) -> Result<CargoReadOutput, CargoError> {
     // Silence unused-arg warnings for the two params consumed only
     // indirectly by helpers below (safe_walk-based inner walkers still
@@ -2332,6 +2406,11 @@ fn finalize(
         let cargo_metadata_timeout = resolve_cargo_metadata_timeout();
         let mut metadata_facts: Option<sections::MetadataFacts> = None;
         let offline = std::env::var("WAYBILL_OFFLINE").is_ok();
+        // Spec 1990 (FR-006): online without `--cargo-host-cache`, the
+        // subprocess is skipped as it is offline; C199 names which.
+        let skipped = offline || !metadata_allowed;
+        let skip_reason = if offline { NoEvidenceReason::Offline } else { NoEvidenceReason::NoHostCache };
+        let skipped_by = if offline { "--offline" } else { "the absence of --cargo-host-cache" };
         let activation: FeatureActivation = if !workspace_root
             .join("Cargo.toml")
             .exists()
@@ -2340,7 +2419,7 @@ fn finalize(
             // test-fixture shape, not a failure, so no log. There is
             // no manifest to read features from, hence no evidence.
             FeatureActivation::Unknown(NoEvidenceReason::NoManifest)
-        } else if offline && manifest_activation_is_complete(manifests.len(), &workspace_sections) {
+        } else if skipped && manifest_activation_is_complete(manifests.len(), &workspace_sections) {
             // #1302 — `--offline` skips the subprocess outright (#771),
             // so this branch had no evidence by construction. The
             // manifest's feature table needs no network, which makes
@@ -2348,22 +2427,22 @@ fn finalize(
             tracing::info!(
                 workspace = %workspace_root.display(),
                 activated = workspace_sections.feature_activated_optional.len(),
-                "cargo metadata skipped under --offline; derived feature activation \
+                "cargo metadata skipped under {skipped_by}; derived feature activation \
                  from the manifest's own default-feature closure instead \
                  (single-package workspace, so the closure is the build)"
             );
             FeatureActivation::Known(ActivatedSet::Names(
                 workspace_sections.feature_activated_optional.clone(),
             ))
-        } else if offline {
+        } else if skipped {
             tracing::info!(
                 workspace = %workspace_root.display(),
-                "cargo metadata skipped under --offline; no feature-activation \
+                "cargo metadata skipped under {skipped_by}; no feature-activation \
                  evidence, so declared-optional dependencies classify Runtime \
-                 (safe over-inclusion — run without --offline for the resolved \
-                 feature set)"
+                 (safe over-inclusion — run online with --cargo-host-cache for the \
+                 resolved feature set)"
             );
-            FeatureActivation::Unknown(NoEvidenceReason::Offline)
+            FeatureActivation::Unknown(skip_reason)
         } else {
             match resolve_activated_deps_via_cargo_metadata(
                 workspace_root,
@@ -2440,6 +2519,14 @@ fn finalize(
         }
         if let Some(facts) = &metadata_facts {
             facts.apply(&mut entries);
+            record_cargo_metadata_scopes(
+                &mut entries,
+                &lock_path,
+                (&prod_set, &build_set),
+                &workspace_sections,
+                manifests.len(),
+                skip_reason,
+            );
         }
         for entry in entries {
             // Spec 1676 (#1761): one entry per PURL per lockfile.
@@ -5104,6 +5191,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
                 NoEvidenceReason::CargoMetadataFailed,
                 "absent-cargo-metadata-failed",
             ),
+            (NoEvidenceReason::NoHostCache, "absent-no-cargo-host-cache"),
         ] {
             let (shipped, core) =
                 evidence_annotation_under(&FeatureActivation::Unknown(reason));

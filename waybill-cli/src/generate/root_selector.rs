@@ -1181,11 +1181,13 @@ mod tests {
         // added the mark of a component whose dependency list was not read
         // (read by `compositions` and the completeness classifier). Spec 1988
         // added a crate's manifest authors (read by the three writers' author
-        // fields, A5).
+        // fields, A5). Spec 1990 added what `cargo metadata` told the cargo
+        // reader (read by the scope derivation, to record it in C345).
         assert_eq!(
             added,
             vec![
                 "waybill:cargo-dependency-kinds",
+                "waybill:cargo-metadata-facts",
                 "waybill:cargo-proc-macro",
                 "waybill:dependencies-unread",
                 "waybill:depends-pending",

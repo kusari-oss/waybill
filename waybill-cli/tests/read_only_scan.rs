@@ -339,6 +339,16 @@ fn run_case_with(name: &str, prepare: impl FnOnce(&Path), extra: impl FnOnce(&mu
         cmd.arg("--offline");
     }
     cmd.args(["sbom", "scan", "--no-deep-hash", "--no-deps-dev", "--no-clearly-defined", "--path"]).arg(&root);
+    if go.is_some() {
+        // Spec 1990: the case's module cache stands in for the host's, so
+        // `go mod why` gets past its preflight and the root check covers it.
+        cmd.arg("--go-host-cache");
+    }
+    if c.tool == "cargo" {
+        // Spec 1990 (#2134): the cargo cases are about `cargo metadata`,
+        // which runs only with this.
+        cmd.arg("--cargo-host-cache");
+    }
     cmd.args(["--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"]);
     for (fmt, file) in [("cyclonedx-json", "o.cdx.json"), ("spdx-2.3-json", "o.spdx.json"), ("spdx-3-json", "o.spdx3.json")] {
         cmd.arg("--output").arg(format!("{fmt}={}", out.path().join(file).display()));

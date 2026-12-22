@@ -145,6 +145,10 @@
           "value": "main-module"
         },
         {
+          "name": "waybill:management-source",
+          "value": "[{\"decided\":[\"scope\"],\"from\":\"cargo metadata\",\"source\":\"cargo-home\"}]"
+        },
+        {
           "name": "waybill:optional-derivation",
           "value": "cargo-optional-true"
         },
