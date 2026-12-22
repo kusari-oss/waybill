@@ -83,6 +83,7 @@
   - `waybill-cli/tests/cdx_validity.rs` (1).
 
   In `gradle_ladder.rs`, add one test that sets the override without the gate, and assert the static tier.
+  - *As built:* the override-alone case is `jvm_host_reads::us1_default_gradle_scan_reads_no_host_cache` (`Home::TestOverride`, whole documents in three formats). `gradle_ladder.rs` gains `c147_without_the_gate_names_no_cache_outcome`, and its two timeout tests, which pointed the override at an absent cache, need no flag. Mutation G02 (the override opens the gate) is killed.
 - [X] T010 [US1] **Checkpoint:** T007 passes. Run the full suite. Predicted: no committed baseline changes, because only those tests used the cache, and they now pass the gate. Their expectations change in US2 (T014), not here.
 
 ---
@@ -127,6 +128,7 @@
   - **Unchanged:** `maven-host` without the flag (`dep` only, `unknown`) and `maven-tree-with-jar`.
   - **Artifact scope** (research R5), a `maven.rs` unit test: `bfs_transitive_poms` with `include_declared_deps = false` and a host POM does not emit the host coordinate, and the declarer is marked unread. Path scans are always manifest scope (`scan_cmd.rs` near line 4241).
   - **R6:** a declared entry whose POM and JAR are in the tree, with an edge to a coordinate that is not emitted, is marked `DependenciesUnread::List`.
+  - *As built:* the artifact-scope test (`bfs_host_only_coords_dont_leak_when_seeded_from_host`) asserts no emission only. Artifact scope emits no declared entries, so there is no declarer to mark there; the mark itself is `s1987_a_walked_list_with_a_dropped_target_is_unread`.
 - [X] T017 [US3] The walked index (research R4), in `waybill-cli/src/scan_fs/package_db/maven.rs`.
   - `bfs_transitive_poms` returns `(Vec<PackageDbEntry>, HashMap<String, Walked>)`, where `Walked { edges: Vec<String>, from: PomFrom }` and `enum PomFrom { Tree, Host { pom: String } }`. Each coordinate whose POM the walk read gets one entry.
   - Update both callers: the `pom.xml` loop near line 4321, and the unconditional cache walk near line 4411.
@@ -167,16 +169,16 @@
   Any band that moves is re-authored in `xtask/corpus/quality-corpus.toml` in this PR.
 - [ ] T026 Draft the issue for `cargo.rs::registry_cache_authors` (`measurements/host-reads.md`, class A), with its measurement, in `<scratch>/m1987/issues/cargo-registry.md`, ending with the attribution line. **File it only with Mike's approval**, or add it to #2130 if he prefers. Ask him whether class B is tracked.
 - [X] T027 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T028 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
+- [X] T028 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
   - **Before the PR:** dispatch `quality-corpus.yml` and `bench.yml` on the branch.
   - **The PR:** "Spec 1987: JVM host reads (#2120, #2121, #2122)". Its body gives the predictions and their verification, and "Closes" for each issue fixed.
   - **Then:** dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1987-jvm-host-reads`.
   - **Tell Mike the PR is not ready to land** until T031.
-- [ ] T029 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1987-jvm-host-reads/measurements/mutations/` with spec 1986's runner.
+- [X] T029 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1987-jvm-host-reads/measurements/mutations/` with spec 1986's runner.
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor.
-- [ ] T030 Close-out, before the final run:
+- [X] T030 Close-out, before the final run:
   - verify any regenerated goldens with a masked whole-document diff, and commit them;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - compare T028's CI bench result for `gradle-multi-project-medium` with T025's local prediction. A delta beyond it means CI's runner had a warm Gradle cache (research R7); record which;

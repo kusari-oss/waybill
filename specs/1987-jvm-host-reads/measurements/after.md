@@ -18,6 +18,8 @@ optin	components=[pkg:generic/waybill-fixture-app pkg:maven/org.waybill.fixture.
 
 **SC-001:** `jvm_host_reads::us1_default_gradle_scan_reads_no_host_cache` compares the three formats, normalized, for an empty `HOME`, a warm one, `GRADLE_USER_HOME`, and the test override alone. All four are equal.
 
+Against main (T030): the probe tree scanned in all three formats by the base binary with an empty `HOME`, and by the head's with an empty `HOME`, a warm one and `GRADLE_USER_HOME`. `check.py --pair` finds each of the nine head documents equal to the base's of its format, except for the predicted C147 drop (`cache:missing-tool` → absent). Its positive control, the head's empty against its opt-in document, is reported as differing.
+
 **SC-002:** `us2_the_opt_in_adds_and_records` checks:
 - the project → `dep` → `leaf` edges;
 - the `gradle-cache` elements, with `files-2.1`-relative paths;

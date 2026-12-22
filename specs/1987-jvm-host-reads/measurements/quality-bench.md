@@ -26,3 +26,11 @@ The local harness (`cargo run -p xtask -- quality --no-gate`) ran every target, 
 | the other 11 | — | identical | 0 |
 
 No row is near the bench's 25% threshold.
+
+## CI on the branch (T030, research R7)
+
+Both dispatched on `ba435e7` (the PR's commit).
+
+- **Quality corpus** (run 50922884261): on the 17 targets measured in both, every metric equals the local head run's, sbomqs excluded (CI's v2.0.6 against local v2.1.1). `cmake-nlohmann-json` is measured in CI and unmeasurable locally (the fetch problem above). No band violation.
+- **Bench** (run 50922891390), against the baseline (main `07be8bf`, run 50877443393): of 53 fixture × mode rows, only `gradle-multi-project-medium`'s four differ, in output bytes alone: 134,816 → 134,797 (−19) in one format and 634,689 → 634,632 (−57, 19 per format) in three. Components 46 → 46. No regression at 25%.
+- **R7:** CI's baseline bytes for that fixture (134,816) equal the local cold-`HOME` base, and the branch's delta equals the local prediction. CI's runner therefore read no Gradle cache, on main or on the branch.

@@ -1104,3 +1104,21 @@ fn c148_mixed_tier_fixture_tags_components_with_subproject_tier() {
         "mixed-lockfile-dep should carry C148 subproject-tier=lockfile-only; got {lockfile_tier:?}"
     );
 }
+
+/// Spec 1987 (T029, mutation C02): C146 is emitted for every Gradle project
+/// found, even when no tier contributed and no fallback C147 keeps fired. On
+/// a host with no cache it used to be emitted only because the cache tier
+/// recorded `cache:missing-tool`; without `--gradle-host-cache` that is an
+/// operator opt-out now.
+#[test]
+fn c146_is_emitted_for_a_gradle_project_no_tier_contributed_to() {
+    for fixture in ["timeout_wrapper", "mixed_tier/wrapper_project"] {
+        let json = scan_fixture_no_flag(fixture);
+        assert_eq!(
+            doc_scope_property(&json, "waybill:gradle-resolution-tier").as_deref(),
+            Some("lockfile-only"),
+            "{fixture}"
+        );
+        assert_eq!(doc_scope_property(&json, "waybill:gradle-fallback-reason"), None, "{fixture}");
+    }
+}

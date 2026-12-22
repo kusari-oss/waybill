@@ -36,7 +36,7 @@ Quality-corpus clones at their pins: solr `28c1bc1f9394`, bitwarden `d817f6b4bf7
 
 - **No matching run to compare:** the last quality run with artifacts (50856643748) measured a subset with no Gradle target, scanning `eb3b971`. The last full nightly (50722996477) is at `383eecb`, three specs back.
 - **Local measurement:** the harness with main's binary gives solr 1163 pkgs / 1523 edges / depth 8 and bitwarden 339 / 151 / 6, both `partial`. `git diff eb3b971 07be8bf -- waybill-cli/src` is empty.
-- **Moved to T030:** compare T028's quality dispatch on this branch with the local harness at the same commit. Equal Gradle metrics show CI's runner read no Gradle cache.
+- **Moved to T030:** compare T028's quality dispatch on this branch with the local harness at the same commit. Equal Gradle metrics show CI's runner read no Gradle cache. Done: `quality-bench.md`, "CI on the branch": equal, so no cache was read.
 
 ## Committed fixtures citing the cache tier or a Maven walk
 
