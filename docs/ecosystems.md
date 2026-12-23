@@ -2229,7 +2229,11 @@ says `declared in pyproject.toml; not in <lockfile>`.
     wins, then any other main module (lowest PURL), then a CMake project
     (spec 1618), then a submodule. Conan and vcpkg emit no project
     component, so a directory with only their manifests owns nothing and
-    the walk continues upward.
+    the walk continues upward. The same rule makes a `vcpkg.json` port, and
+    a `conanfile.txt` or `conanfile.py` requirement, a direct dependency of
+    the project in its directory (spec 1995, #1584), as it does a CMake
+    fetch: beside a `pyproject.toml` they were orphaned
+    (`foreign-build-system` for vcpkg, no reason for Conan).
   - **No project anywhere up to the scan root:** the package is a direct
     dependency of the document's subject, whatever other edges the root has,
     such as git submodules.

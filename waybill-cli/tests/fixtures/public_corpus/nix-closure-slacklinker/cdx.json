@@ -205667,7 +205667,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 512 component(s) not reachable from root; transitive-edges-unresolvable: cargo; closure-declarations-unconsulted: 228 declaration(s) in 17 derivation(s); closure-contents-unread: 1153 of 2351 member(s)"
+        "value": "orphaned-components-detected: 512 component(s) not reachable from root; transitive-edges-unresolvable: cargo; file-components-unattached: 7; closure-declarations-unconsulted: 228 declaration(s) in 17 derivation(s); closure-contents-unread: 1153 of 2351 member(s)"
       },
       {
         "name": "waybill:workspaces-detected",

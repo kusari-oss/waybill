@@ -424,11 +424,31 @@ where
     Ok(map)
 }
 
+/// Spec 1981, 1984, 1995 (#2126): the package-URL ecosystem of a reader
+/// named in C105 `declarations-unread`. Gradle declares Maven coordinates and
+/// pip declares pypi ones; every other reader is its own ecosystem. One table
+/// for the document's producer and the corpus check that reads its output.
+pub fn reader_ecosystem(reader: &str) -> &str {
+    match reader {
+        "gradle" => "maven",
+        "pip" => "pypi",
+        other => other,
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
     use std::str::FromStr;
+
+    /// Spec 1995 (#2126): the readers whose ecosystem has another name.
+    #[test]
+    fn s1995_reader_ecosystems() {
+        assert_eq!(reader_ecosystem("gradle"), "maven");
+        assert_eq!(reader_ecosystem("pip"), "pypi");
+        assert_eq!(reader_ecosystem("conan"), "conan");
+    }
 
     /// Every value of `T` round-trips through its text, `Display` and serde,
     /// and no two values share a text.

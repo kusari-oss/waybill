@@ -13,22 +13,28 @@ use waybill_common::resolution::{EnrichmentProvenance, Relationship, Relationshi
 use super::cmake_search_pair::SearchRewrites;
 use super::declared_attach::{relative, DeclaredAttachment, OwnerIndex};
 
+/// What a native declaration is, for the edge's provenance; `None` for a
+/// component that is not one.
+///
 /// A CMake fetch, or (spec 1614, research R8) a CMake package search: both
 /// are a dependency of the project whose file declares them. Before spec
 /// 1614 a package search reached the root only through the graph-top
-/// fallback, which strands it once the root has any other edge.
-fn is_cmake_declaration(c: &ResolvedComponent) -> bool {
-    matches!(
-        waybill_common::types::vocab::source_mechanism(&c.extra_annotations),
-        Some(
-            waybill_common::types::vocab::SourceMechanism::CmakeFetchcontent
-                | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit
-                | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl
-                | waybill_common::types::vocab::SourceMechanism::CmakeExternalproject
-                | waybill_common::types::vocab::SourceMechanism::CmakeFindPackage
-                | waybill_common::types::vocab::SourceMechanism::CmakePkgCheckModules
-        )
-    )
+/// fallback, which strands it once the root has any other edge. Spec 1995
+/// (#1584): so did a `vcpkg.json` port and a Conan requirement beside
+/// another ecosystem's project, orphaned there.
+fn native_declaration(c: &ResolvedComponent) -> Option<&'static str> {
+    use waybill_common::types::vocab::SourceMechanism;
+    match waybill_common::types::vocab::source_mechanism(&c.extra_annotations)? {
+        SourceMechanism::CmakeFetchcontent
+        | SourceMechanism::CmakeFetchcontentGit
+        | SourceMechanism::CmakeFetchcontentUrl
+        | SourceMechanism::CmakeExternalproject
+        | SourceMechanism::CmakeFindPackage
+        | SourceMechanism::CmakePkgCheckModules => Some("cmake-fetch-declaration"),
+        SourceMechanism::VcpkgManifest => Some("vcpkg-manifest-declaration"),
+        SourceMechanism::ConanRecipe => Some("conan-recipe-declaration"),
+        _ => None,
+    }
 }
 
 /// One edge from each declaring file's owner; a file with no owner gives a
@@ -43,7 +49,7 @@ pub(crate) fn attach(
     let mut seen: HashSet<(String, String)> =
         relationships.iter().map(|r| (r.from.clone(), r.to.clone())).collect();
     let mut out = DeclaredAttachment::default();
-    for c in components.iter().filter(|c| is_cmake_declaration(c)) {
+    for (c, kind) in components.iter().filter_map(|c| native_declaration(c).map(|kind| (c, kind))) {
         for p in &c.evidence.source_file_paths {
             let Some(rel) = relative(p, scan_root, &canonical_root) else { continue };
             match index.owner_of(&rel) {
@@ -56,7 +62,7 @@ pub(crate) fn attach(
                             relationship_type: RelationshipType::DependsOn,
                             provenance: EnrichmentProvenance {
                                 source: rel.to_string_lossy().into_owned(),
-                                data_type: "cmake-fetch-declaration".to_string(),
+                                data_type: kind.to_string(),
                             },
                         });
                     }
@@ -167,23 +173,28 @@ mod tests {
     /// Spec 1954: the mechanisms that mark a CMake declaration. It was a prefix
     /// check (`cmake-fetchcontent*`), so the plain `cmake-fetchcontent` a
     /// build tree records (spec 1653) counted; the variant list keeps it.
+    /// Spec 1995 (#1584): a vcpkg manifest and a Conan recipe are native
+    /// declarations too, each with its own provenance kind.
     #[test]
-    fn s1954_the_cmake_declarations_are_these_six() {
+    fn s1954_s1995_the_native_declarations_are_these_eight() {
         use waybill_common::types::vocab::SourceMechanism;
         let declared = [
-            SourceMechanism::CmakeFetchcontent,
-            SourceMechanism::CmakeFetchcontentGit,
-            SourceMechanism::CmakeFetchcontentUrl,
-            SourceMechanism::CmakeExternalproject,
-            SourceMechanism::CmakeFindPackage,
-            SourceMechanism::CmakePkgCheckModules,
+            (SourceMechanism::CmakeFetchcontent, "cmake-fetch-declaration"),
+            (SourceMechanism::CmakeFetchcontentGit, "cmake-fetch-declaration"),
+            (SourceMechanism::CmakeFetchcontentUrl, "cmake-fetch-declaration"),
+            (SourceMechanism::CmakeExternalproject, "cmake-fetch-declaration"),
+            (SourceMechanism::CmakeFindPackage, "cmake-fetch-declaration"),
+            (SourceMechanism::CmakePkgCheckModules, "cmake-fetch-declaration"),
+            (SourceMechanism::VcpkgManifest, "vcpkg-manifest-declaration"),
+            (SourceMechanism::ConanRecipe, "conan-recipe-declaration"),
         ];
         for &m in SourceMechanism::ALL {
             let mut c = mk_component("pkg:generic/waybill-fixture-decl@1.0");
             waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, m);
-            assert_eq!(is_cmake_declaration(&c), declared.contains(&m), "{m}");
+            let expected = declared.iter().find(|(d, _)| *d == m).map(|(_, kind)| *kind);
+            assert_eq!(native_declaration(&c), expected, "{m}");
         }
-        assert!(!is_cmake_declaration(&mk_component("pkg:generic/waybill-fixture-none@1.0")));
+        assert_eq!(native_declaration(&mk_component("pkg:generic/waybill-fixture-none@1.0")), None);
     }
 
     #[test]

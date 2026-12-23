@@ -8675,7 +8675,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage; file-components-unattached: 6"
       },
       {
         "name": "waybill:workspaces-detected",

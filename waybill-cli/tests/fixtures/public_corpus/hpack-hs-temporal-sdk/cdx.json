@@ -5850,7 +5850,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: hackage"
+        "value": "transitive-edges-unresolvable: hackage; file-components-unattached: 6"
       },
       {
         "name": "waybill:workspaces-detected",

@@ -530,7 +530,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "go-transitive-coverage-degraded: 2 transitive edge(s) not populated"
+        "value": "go-transitive-coverage-degraded: 2 transitive edge(s) not populated; file-components-unattached: 2"
       },
       {
         "name": "waybill:workspaces-detected",

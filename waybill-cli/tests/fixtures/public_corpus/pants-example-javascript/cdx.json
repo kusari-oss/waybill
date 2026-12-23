@@ -21969,7 +21969,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "file-components-unattached: 1"
       },
       {
         "name": "waybill:workspaces-detected",

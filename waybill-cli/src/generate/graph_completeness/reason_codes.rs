@@ -128,6 +128,12 @@ pub enum ReasonCode {
         ecosystem: String,
         count: usize,
     },
+    /// Spec 1995 (#1207) — file-tier components the emitted graph neither
+    /// reaches nor leaves (a source scan's scripts). They are outside the
+    /// orphan count; this says how many were set aside.
+    FileComponentsUnattached {
+        count: usize,
+    },
     /// Spec 1981 (FR-014) — dependency declarations a reader saw and could
     /// not turn into a coordinate: a Gradle notation it cannot evaluate, a
     /// Maven coordinate whose group or artifact keeps a `${…}` placeholder,
@@ -263,6 +269,7 @@ impl ReasonCode {
             Self::ManifestPartial { ecosystem, count } => format!(
                 "manifest-partial: {count} {ecosystem} manifest(s) partly read"
             ),
+            Self::FileComponentsUnattached { count } => format!("file-components-unattached: {count}"),
             Self::DeclarationsUnread { counts } => format!(
                 "declarations-unread: {}",
                 counts.iter().map(|(reader, n)| format!("{n} {reader}")).collect::<Vec<_>>().join(", ")

@@ -212,7 +212,10 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             | ReasonCode::GoWorkspaceModeAnomaly { .. }
             | ReasonCode::OrphanedComponentsDetected { .. }
             | ReasonCode::MultiEcosystemPartialRoot { .. }
-            | ReasonCode::BootLibraryEdgesIncomplete { .. } => {}
+            | ReasonCode::BootLibraryEdgesIncomplete { .. }
+            // Spec 1995 (#1207): file-tier components are not any
+            // ecosystem's inventory, so no ecosystem record is lowered.
+            | ReasonCode::FileComponentsUnattached { .. } => {}
             // Spec 1692 (FR-008): a known gap leaves members of what the
             // cataloger covers out of the document. Spec 1703: so does a
             // deselection, the operator's own known gap (FR-009a).
@@ -369,13 +372,10 @@ pub(crate) fn coverage(
 /// complete, derived from the completeness reason codes so the native fields
 /// and `waybill:graph-completeness` cannot disagree.
 /// Spec 1981: the purl ecosystem of a reader named in `declarations-unread`.
-/// Gradle declares Maven coordinates; spec 1984: pip declares pypi ones.
+/// Spec 1995 (#2126): the table is `waybill_common`'s, which the corpus
+/// check reads too.
 fn unread_reader_ecosystem(reader: &str) -> &str {
-    match reader {
-        "gradle" => "maven",
-        "pip" => "pypi",
-        other => other,
-    }
+    waybill_common::types::vocab::reader_ecosystem(reader)
 }
 
 pub(crate) fn degraded_ecosystems(

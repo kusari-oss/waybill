@@ -2866,7 +2866,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: npm"
+        "value": "transitive-edges-unresolvable: npm; file-components-unattached: 1"
       },
       {
         "name": "waybill:workspaces-detected",

@@ -851,13 +851,20 @@ pub fn rust_ripgrep_expectations(sboms: &EmittedSboms) -> Result<(), AssertionFa
     //
     // Verified by walking the emitted graph rather than by trusting the
     // annotation — the annotation is the thing that was wrong.
+    //
+    // Spec 1995 (#1207): the package graph is still whole, but the document
+    // also carries seven file-tier scripts (`ci/utils.sh`, …) that no edge
+    // reaches, and `complete` no longer hides them: the verdict is `partial`
+    // with that code as its only reason. Any other reason (an orphan, an
+    // unresolvable ecosystem) still fails here, so #892's tripwire stands.
     let gc = cdx_graph_completeness(&sboms.cdx).unwrap_or_else(|| "<missing>".to_string());
-    if gc != "complete" {
+    let why = cdx_doc_property(&sboms.cdx, "waybill:graph-completeness-reason").unwrap_or_default();
+    if gc != "partial" || why != "file-components-unattached: 7" {
         return Err(AssertionFailure {
             check_name: "graph-completeness",
             format: FailureFormat::Cdx,
-            observed: gc,
-            expected: "complete (#892: every component reachable from the operator-override root once OptionalDependsOn counts as an edge)".to_string(),
+            observed: format!("{gc} ({why})"),
+            expected: "partial (file-components-unattached: 7) — spec 1995: every package reachable from the operator-override root (#892), seven unattached file-tier scripts".to_string(),
             suggested_action: "walk `dependencies[]` from `metadata.component.bom-ref` and compare against the reported orphan count before assuming a reader regression — a disagreement between the two is a classifier bug, not a coverage loss",
         });
     }

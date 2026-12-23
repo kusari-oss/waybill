@@ -3611,7 +3611,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: bazel, maven"
+        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: bazel, maven; file-components-unattached: 9"
       },
       {
         "name": "waybill:workspaces-detected",

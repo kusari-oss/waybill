@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A completeness claim covers every component (#2146, #1207, #1584, #2126).**
+  - **Before:** a gem naming a dependency its lock lacks, and a source scan's scripts that the graph relates to nothing, left C104 `complete`; a `vcpkg.json` or Conan manifest beside another ecosystem's project was orphaned instead of being that project's dependency; the corpus check read a pip `declarations-unread` gap as the ecosystem `pip`.
+  - **Now:** C105 counts gem names in `declared-dependencies-unresolved` (as npm's), and the new `file-components-unattached: <n>` counts file-tier components with no edge; either makes C104 `partial`. vcpkg ports and Conan requirements are direct dependencies of the project in their directory. The corpus check reads the producer's reader-to-ecosystem table. pypi, deb and opkg C115 are not counted yet: their names include marker-excluded and virtual dependencies (#2157).
+
 - **A document's claims and a flag's effect say what the scan did (#1864, #1339, #1982, #1876, #1863, #1978).**
   - **Before:**
     - a reader that lost part of its input wrote a warning and claimed the rest `complete`: a skipped Homebrew receipt or pacman `desc`, an unreadable Helm `Chart.lock` or packaged subchart, a failed `--helm-render`, an rpm database read cut short or beside a `-wal` it does not apply;

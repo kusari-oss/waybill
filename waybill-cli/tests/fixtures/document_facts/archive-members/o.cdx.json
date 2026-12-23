@@ -746,7 +746,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage, maven; declarations-unread: 1 cargo"
+        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage, maven; file-components-unattached: 1; declarations-unread: 1 cargo"
       },
       {
         "name": "waybill:workspaces-detected",

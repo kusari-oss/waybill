@@ -610,7 +610,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, pypi; file-components-unattached: 1"
       },
       {
         "name": "waybill:workspaces-detected",

@@ -1,0 +1,4 @@
+[project]
+name = "waybill-fixture-app"
+version = "1.0.0"
+dependencies = ["waybill-fixture-a"]

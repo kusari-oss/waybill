@@ -9713,7 +9713,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: hackage"
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: hackage; file-components-unattached: 6"
       },
       {
         "name": "waybill:workspaces-detected",

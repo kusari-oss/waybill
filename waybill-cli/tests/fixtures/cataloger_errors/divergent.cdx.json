@@ -242,7 +242,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "declarations-unread: 1 cargo"
+        "value": "file-components-unattached: 2; declarations-unread: 1 cargo"
       },
       {
         "name": "waybill:workspaces-detected",

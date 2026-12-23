@@ -785,7 +785,7 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "assemblies": [
         "pkg:gem/activesupport@7.1.3",
         "pkg:gem/base64@0.2.0",
@@ -804,7 +804,10 @@
         "pkg:gem/rspec-support@3.13.0",
         "pkg:gem/rspec@3.13.0",
         "pkg:gem/tzinfo@2.0.6"
-      ],
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "dependencies": [
         "pkg:gem/activesupport@7.1.3",
         "pkg:gem/base64@0.2.0",
@@ -1002,7 +1005,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "declared-dependencies-unresolved: 2 gem"
       },
       {
         "name": "waybill:workspaces-detected",
