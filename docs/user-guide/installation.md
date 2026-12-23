@@ -204,8 +204,8 @@ waybill trace --help
 ```
 
 If `waybill --help` shows the top-level `trace` / `sbom` / `attestation` /
-`policy` nouns and the global flags (`--offline`, `--exclude-scope`,
-`--include-legacy-rpmdb`), the install is ready. Move on to the
+`policy` nouns and the global flags (`--offline`, `--exclude-scope`), the
+install is ready. Move on to the
 [quickstart](quickstart.md).
 
 ## What's next

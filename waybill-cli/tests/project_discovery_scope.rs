@@ -327,15 +327,14 @@ fn compose_with_split_directory_yields_single_sbom() {
     //
     // With exactly one boundary left, m215's FR-009 fallback kicks in:
     // split emits ONE ordinary SBOM at the default output filename
-    // rather than an N-way split + split-manifest.json. That fallback
-    // resolves its path relative to the process CWD, not to
-    // `--output-dir`, so the assertion below reads from the CWD we set.
-    // (`current_dir` is also what keeps this test from dropping a stray
-    // `waybill.cdx.json` into the repo root.)
+    // rather than an N-way split + split-manifest.json. Since spec 1994
+    // (#1876) that SBOM is written into `--output-dir`; the working
+    // directory, a separate one here, stays empty.
     let out_dir = tempdir().expect("out tempdir");
+    let cwd = tempdir().expect("cwd tempdir");
     let home = tempdir().expect("home tempdir");
     let status = Command::new(waybill_bin())
-        .current_dir(out_dir.path())
+        .current_dir(cwd.path())
         .env_remove("HOME")
         .env_remove("XDG_CACHE_HOME")
         .env("HOME", home.path())
@@ -366,6 +365,7 @@ fn compose_with_split_directory_yields_single_sbom() {
         1,
         "SC-011: root-only + split=directory on polyglot-nested fixture MUST yield exactly 1 SBOM; got {emitted:?}"
     );
+    assert!(std::fs::read_dir(cwd.path()).expect("read cwd").next().is_none(), "the working directory gained a file");
     // The scope filter must still have applied: neither nested project
     // may appear in the surviving document.
     let bytes = std::fs::read(&emitted[0]).expect("read emitted SBOM");

@@ -112,7 +112,8 @@ pub enum TierMode {
     /// for compliance-attribution pipelines that want the developer-
     /// declared graph without resolver-tier probes.
     DesignOnly,
-    /// Emit components tagged `sbom_tier: "source"` OR "binary".
+    /// Emit components tagged `sbom_tier: "source"` OR `"analyzed"` (a
+    /// binary's own identity and what it was built from; spec 1994, #1982).
     /// Recommended for container-artifact pipelines that want
     /// everything "actually shipped" but not "declared but not
     /// resolved".
@@ -2256,9 +2257,9 @@ pub struct ScanArgs {
     ///   Recommended for vulnerability-scanner pipelines.
     /// - `design-only` — emit only `sbom_tier: "design"` components.
     ///   Recommended for compliance-attribution pipelines.
-    /// - `source-and-binary` — emit `source` OR `binary` components
-    ///   (drops `design`, `analyzed`, `file`). Recommended for
-    ///   container-artifact pipelines.
+    /// - `source-and-binary` — emit `source` OR `analyzed` components: what
+    ///   was installed or locked, and the binaries found (drops `design`,
+    ///   `build`, `deployed`). Recommended for container-artifact pipelines.
     ///
     /// Composes cleanly with every other flag; no mutual exclusions.
     /// Degenerate combinations (filter drops main-module referenced
@@ -3458,16 +3459,18 @@ async fn resolve_image_ref(
 /// retained under the requested mode. See
 /// `specs/232-tier-filter-flag/data-model.md § New helper`.
 ///
-/// Spec 1954 (research R9): `SourceAndBinary` keeps `source` alone. It also
-/// looked for a `binary` tier, which no reader produces: binary components
-/// are `analyzed`. That half matched nothing on any scan, and keeping its
-/// output unchanged is this spec's constraint; the gap is filed separately.
+/// Spec 1994 (#1982): `SourceAndBinary` keeps `source` and `analyzed`. No
+/// reader produces a `binary` tier: binary components are `analyzed`, so the
+/// `binary` half of the mode matched nothing until then (spec 1954, R9).
 fn tier_matches(tier: Option<waybill_common::types::vocab::SbomTier>, mode: TierMode) -> bool {
     match mode {
         TierMode::All => true,
         TierMode::SourceOnly => tier == Some(waybill_common::types::vocab::SbomTier::Source),
         TierMode::DesignOnly => tier == Some(waybill_common::types::vocab::SbomTier::Design),
-        TierMode::SourceAndBinary => tier == Some(waybill_common::types::vocab::SbomTier::Source),
+        TierMode::SourceAndBinary => matches!(
+            tier,
+            Some(waybill_common::types::vocab::SbomTier::Source | waybill_common::types::vocab::SbomTier::Analyzed)
+        ),
     }
 }
 
@@ -3596,7 +3599,6 @@ pub async fn execute(
     mut args: ScanArgs,
     offline: bool,
     exclude_scope: Vec<waybill_common::resolution::LifecycleScope>,
-    include_legacy_rpmdb: bool,
     include_declared_deps: bool,
     exclude_set: crate::scan_fs::package_db::exclude_path::ExclusionSet,
     supplement_cdx: Option<std::path::PathBuf>,
@@ -3890,13 +3892,13 @@ pub async fn execute(
     // #101 — see CHANGELOG `[Unreleased]` BREAKING. Per-reader
     // drop gates that still consume the parameter are dead code,
     // slated for removal in a follow-on refactor.
-    // Spec 1697 (#1863): `--include-legacy-rpmdb` has no reader behind
-    // it. It is still accepted; a scan given it says so once. A
-    // Berkeley DB rpm database is recorded in the document as a known
-    // gap whether or not the flag is passed (spec 1696).
-    if include_legacy_rpmdb {
+    // Spec 1994 (#1863): `--include-legacy-rpmdb` was removed (`main`
+    // rejects it). Its variable may still be set in an environment; a scan
+    // says once that it is ignored. A Berkeley DB rpm database is recorded
+    // in the document as a known gap either way (spec 1696).
+    if std::env::var_os("WAYBILL_INCLUDE_LEGACY_RPMDB").is_some() {
         tracing::warn!(
-            "--include-legacy-rpmdb (WAYBILL_INCLUDE_LEGACY_RPMDB) currently has no effect: a Berkeley DB rpm database is not read, and is recorded in the document as a known gap"
+            "WAYBILL_INCLUDE_LEGACY_RPMDB is ignored: --include-legacy-rpmdb was removed; a Berkeley DB rpm database is not read, and is recorded in the document as a known gap"
         );
     }
 
@@ -5376,6 +5378,9 @@ pub async fn execute(
     // Zero-boundary fallback (FR-009): `emit_split` returns
     // `Ok(false)` and we fall through to the pre-feature single-SBOM
     // emit below (WARN log already emitted).
+    // Spec 1994 (#1876): that single SBOM goes into `--output-dir`, the
+    // directory the operator named, not the working directory.
+    let mut split_fallback_dir: Option<PathBuf> = None;
     if let Some(mode) = args.split {
         let output_dir = args.output_dir.as_ref().expect(
             "--output-dir required when --split; validated at CLI parse",
@@ -5411,6 +5416,7 @@ pub async fn execute(
             return Ok(scan_root_status(exit_status, &tree_changes));
         }
         // else: zero-boundary fallback — fall through to normal emit.
+        split_fallback_dir = Some(output_dir.clone());
     }
 
     // Milestone 221 US2a + milestone 222 US2b — construct the signing
@@ -5486,11 +5492,10 @@ pub async fn execute(
                 && artifact.relative_path
                     == Path::new(crate::generate::openvex::OPENVEX_DEFAULT_FILENAME);
             let target = if is_primary {
-                let t = plan
-                    .overrides
-                    .get(fmt)
-                    .cloned()
-                    .unwrap_or_else(|| artifact.relative_path.clone());
+                let t = plan.overrides.get(fmt).cloned().unwrap_or_else(|| match &split_fallback_dir {
+                    Some(dir) => dir.join(&artifact.relative_path),
+                    None => artifact.relative_path.clone(),
+                });
                 primary_dir = t.parent().map(Path::to_path_buf);
                 t
             } else if is_openvex {
@@ -5877,7 +5882,8 @@ fn lost_reader_status(
 ) -> u8 {
     use crate::scan_fs::catalog::failures::Loss;
     let lost = failures.iter().any(|failure| match Loss::of(failure.reason) {
-        Loss::Failure | Loss::KnownGap => true,
+        // Spec 1994 (#1864): a part of a reader's input lost is a loss too.
+        Loss::Failure | Loss::KnownGap | Loss::Partial => true,
         // Spec 1703: an operator's choice loses nothing.
         Loss::InputUnavailable | Loss::Chosen | Loss::InputChosen => false,
     });
@@ -10006,7 +10012,7 @@ mod tests {
     /// mode keeps `source` alone, as it always has on a real scan. Pinned so
     /// a fix to the mode is a visible change.
     #[test]
-    fn apply_tier_filter_source_and_binary_keeps_source_only() {
+    fn apply_tier_filter_source_and_binary_keeps_source_and_analyzed() {
         let mut components = vec![
             mk_tier_component("pkg:cargo/src1@1.0.0", "source"),
             mk_tier_component("pkg:cargo/src2@1.0.0", "source"),
@@ -10017,8 +10023,10 @@ mod tests {
         ];
         let mut edges: Vec<waybill_common::resolution::Relationship> = vec![];
         apply_tier_filter(&mut components, &mut edges, TierMode::SourceAndBinary);
-        assert_eq!(components.len(), 3, "the 3 source components survive; the analyzed binary does not");
-        assert!(components.iter().all(|c| c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)));
+        // Spec 1994 (#1982): the 3 source components and the analyzed binary.
+        assert_eq!(components.len(), 4, "the design components alone are dropped");
+        assert!(components.iter().all(|c| c.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Design)));
+        assert!(components.iter().any(|c| c.purl.as_str() == "pkg:cargo/bin1@1.0.0"));
     }
 
     #[test]
@@ -11494,6 +11502,16 @@ mod s1698_exit_status_tests {
     fn s1698_a_known_gap_and_a_failure_give_the_one_status() {
         let both = [record(Reason::UnsupportedDatabaseFormat), record(Reason::RegistrationFailed)];
         assert_eq!(lost_reader_status(&both, true), EXIT_LOST_READER);
+    }
+
+    /// Spec 1994 (#1864): a part of a reader's input lost is a loss, as a
+    /// known gap is.
+    #[test]
+    fn s1994_a_partial_loss_gives_the_status_only_with_the_flag() {
+        for reason in [Reason::UnreadableEntry, Reason::IterationIncomplete, Reason::WalUnread, Reason::RenderFailed] {
+            assert_eq!(lost_reader_status(&[record(reason)], true), EXIT_LOST_READER, "{reason:?}");
+            assert_eq!(lost_reader_status(&[record(reason)], false), EXIT_OK, "{reason:?}");
+        }
     }
 
     /// A reader that ran without another's results is not itself a loss.

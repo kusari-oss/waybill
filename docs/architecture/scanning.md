@@ -442,7 +442,9 @@ What the two readers do with a claim: maven still reports a jar on a claimed pat
 
 **Helm (spec 1697).** The Helm reader looks only at `Chart.yaml` in the scan root. Its options, whether to render templates (`--helm-render`) and the render timeout (`WAYBILL_HELM_RENDER_TIMEOUT_SECS`), are read once in `catalog/context.rs` and reach it as `ctx.helm`. How the chart's image references were extracted comes back as an internal fact. A root `Chart.yaml` that cannot be read or parsed is recorded in C255 as `unreadable-input`. A `Chart.lock` or packaged subchart that cannot be read, and a render that fails, cost only that part and are a warning (#1864).
 
-**`--include-legacy-rpmdb`.** No reader for a Berkeley DB rpm database exists. The flag is accepted and a scan given it logs one warning; such a database is recorded as a known gap whether or not the flag is passed (#1863).
+**`--include-legacy-rpmdb`.** No reader for a Berkeley DB rpm database exists, and the flag was removed (spec 1994, #1863): giving it is an error naming the removal, and a set `WAYBILL_INCLUDE_LEGACY_RPMDB` logs one warning that it is ignored. Such a database is recorded as a known gap.
+
+**A partial loss.** A reader that returns its output and loses part of an input says so with `CatalogOutput::with_partial_loss` (spec 1994, #1864): a C255 record per file under `unreadable-entry`, `iteration-incomplete`, `wal-unread` or `render-failed`, C104 `partial` and C105 `cataloger-input-partial`. rpm, Homebrew, pacman and Helm report one; the output is kept, as for a known gap.
 
 **Readers that take nothing from the walk.** The OS-package readers read fixed paths under the root. They register with `ReaderRegistration::no_walk` (an empty pattern set), do their work in `finalize`, and have no pinned place among the walker registrations; their entries are still taken by identifier where `read_all` always appended them.
 

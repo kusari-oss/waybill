@@ -699,6 +699,12 @@ pub fn build_document(
         .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
         .map(|s| vec![("haskell", s.hpack_unread)])
         .unwrap_or_default();
+    // Spec 1994 (#1339): manifests a reader read only partly.
+    let partial_manifests: Vec<(&str, usize)> = artifacts
+        .document_facts
+        .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
+        .map(|s| vec![("haskell", s.hpack_partial)])
+        .unwrap_or_default();
     // Spec 1722: the root's anchors, from the document facts and the
     // supplement, once for both their readers.
     let root_anchors = crate::supplement::root_anchors(artifacts.document_facts);
@@ -714,6 +720,7 @@ pub fn build_document(
             repository: crate::scan_fs::repository::subject_of(artifacts.document_facts),
         },
         &m1273_unread,
+        &partial_manifests,
         &unread_declarations,
         artifacts.project_discovery_dropped,
         // Spec 1656 (#1720): the predicate the root claim uses.

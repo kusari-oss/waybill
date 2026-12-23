@@ -452,7 +452,8 @@ pub(crate) fn read(
 
     // Phase A — chart-level enumeration.
     let mut unnamed = Vec::new();
-    let mut components = read_chart_at(rootfs, 0, "", &mut unnamed)?;
+    let mut lost = Vec::new();
+    let mut components = read_chart_at(rootfs, 0, "", &mut unnamed, &mut lost)?;
 
     // Phase B or C — line-based OR rendered image-ref extraction per
     // m188 contracts/extraction-pipeline.md §Phase C flow diagram.
@@ -472,6 +473,8 @@ pub(crate) fn read(
                         chart_dir = %rootfs.display(),
                         "helm-render failed; falling back to unrendered extraction"
                     );
+                    // Spec 1994 (#1864): the rendered images are lost.
+                    lost.push(HelmLoss::RenderFailed);
                     (
                         extract_image_refs_unrendered(rootfs),
                         HelmExtractionMode::Unrendered,
@@ -501,7 +504,18 @@ pub(crate) fn read(
     // Phase D — the extraction mode travels with the entries; `read_all`
     // copies it to the scan's diagnostics for the document-scope
     // annotation.
-    Ok(Some(HelmRead { entries: components_to_package_db_entries(components), mode: extraction_mode, unnamed }))
+    Ok(Some(HelmRead { entries: components_to_package_db_entries(components), mode: extraction_mode, unnamed, lost }))
+}
+
+/// Spec 1994 (#1864): a part of a chart the read lost; the rest is read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HelmLoss {
+    /// A `Chart.lock` or packaged subchart that could not be read, by its
+    /// scan-root-relative path (`charts/<name>.tgz!/<dir>/Chart.lock` inside
+    /// a subchart).
+    UnreadableEntry(String),
+    /// A requested `--helm-render` failed and the chart was read unrendered.
+    RenderFailed,
 }
 
 /// Spec 1993: what the Helm reader read at a chart: its entries, how its
@@ -510,6 +524,7 @@ pub(crate) struct HelmRead {
     pub(crate) entries: Vec<PackageDbEntry>,
     pub(crate) mode: HelmExtractionMode,
     pub(crate) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    pub(crate) lost: Vec<HelmLoss>,
 }
 
 /// Spec 1697: how the chart's image references were extracted. Internal:
@@ -569,8 +584,16 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
         _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         match read(ctx.root, ctx.helm) {
-            Ok(Some(HelmRead { entries, mode, unnamed })) => {
-                let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode);
+            Ok(Some(HelmRead { entries, mode, unnamed, lost })) => {
+                let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode);
+                // Spec 1994 (#1864): what the read lost, beside what it read.
+                for loss in lost {
+                    use crate::scan_fs::catalog::PartialLoss;
+                    output = match loss {
+                        HelmLoss::UnreadableEntry(rel) => output.with_partial_loss(PartialLoss::UNREADABLE_ENTRY, ctx.root.join(rel)),
+                        HelmLoss::RenderFailed => output.with_partial_loss(PartialLoss::RENDER_FAILED, ctx.root.join("Chart.yaml")),
+                    };
+                }
                 // Spec 1993: C341, counted by `declarations-unread: N helm`.
                 Ok(if unnamed.is_empty() {
                     output
@@ -620,25 +643,26 @@ fn parse_chart_yaml(chart_dir: &Path) -> Result<ChartMetadata, HelmParseError> {
     })
 }
 
-/// Parse `<chart_dir>/Chart.lock` if present. Returns `None` when the
-/// file is absent (this is normal — no chart lock). On parse failure,
-/// log WARN + return `None` per contracts §Phase A — Chart.lock is
-/// best-effort and does not propagate errors.
-fn parse_chart_lock(chart_dir: &Path) -> Option<ChartLock> {
+/// Parse `<chart_dir>/Chart.lock` if present. Returns `Ok(None)` when the
+/// file is absent (this is normal — no chart lock). On a read or parse
+/// failure, log WARN and return `Err(())` per contracts §Phase A: the chart
+/// is read from Chart.yaml alone, and the caller records the loss (spec
+/// 1994, #1864).
+fn parse_chart_lock(chart_dir: &Path) -> Result<Option<ChartLock>, ()> {
     let path = chart_dir.join("Chart.lock");
     if !path.is_file() {
-        return None;
+        return Ok(None);
     }
     match std::fs::read_to_string(&path) {
         Ok(content) => match serde_yaml::from_str::<ChartLock>(&content) {
-            Ok(lock) => Some(lock),
+            Ok(lock) => Ok(Some(lock)),
             Err(e) => {
                 tracing::warn!(
                     path = %path.display(),
                     error = %e,
                     "failed to parse Chart.lock; falling back to Chart.yaml-only version resolution"
                 );
-                None
+                Err(())
             }
         },
         Err(e) => {
@@ -647,7 +671,7 @@ fn parse_chart_lock(chart_dir: &Path) -> Option<ChartLock> {
                 error = %e,
                 "failed to read Chart.lock; falling back to Chart.yaml-only version resolution"
             );
-            None
+            Err(())
         }
     }
 }
@@ -717,15 +741,20 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
 /// `origin` is the scan-root-relative prefix of this chart's directory (`""`
 /// for the scanned chart, `charts/<name>.tgz!/<dir>/` for a packaged
 /// subchart); `unnamed` gains a C341 record for each dependency entry that
-/// cannot be read (spec 1993, #2107).
+/// cannot be read (spec 1993, #2107); `lost` gains each `Chart.lock` and
+/// packaged subchart that cannot be read (spec 1994, #1864).
 fn read_chart_at(
     chart_dir: &Path,
     depth: usize,
     origin: &str,
     unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    lost: &mut Vec<HelmLoss>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
     let metadata = parse_chart_yaml(chart_dir)?;
-    let lock = parse_chart_lock(chart_dir);
+    let lock = parse_chart_lock(chart_dir).unwrap_or_else(|()| {
+        lost.push(HelmLoss::UnreadableEntry(format!("{origin}Chart.lock")));
+        None
+    });
     let chart_yaml_path = chart_dir
         .join("Chart.yaml")
         .to_string_lossy()
@@ -784,7 +813,7 @@ fn read_chart_at(
                 for entry in entries.flatten() {
                     let path = entry.path();
                     if path.extension().and_then(|e| e.to_str()) == Some("tgz") {
-                        match process_subchart_tgz(&path, depth + 1, origin, unnamed) {
+                        match process_subchart_tgz(&path, depth + 1, origin, unnamed, lost) {
                             Ok(sub_components) => components.extend(sub_components),
                             Err(e) => {
                                 tracing::warn!(
@@ -792,6 +821,10 @@ fn read_chart_at(
                                     error = %e,
                                     "failed to process subchart tarball; parent chart continues"
                                 );
+                                lost.push(HelmLoss::UnreadableEntry(format!(
+                                    "{origin}charts/{}",
+                                    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                                )));
                             }
                         }
                     }
@@ -816,6 +849,7 @@ fn process_subchart_tgz(
     depth: usize,
     origin: &str,
     unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    lost: &mut Vec<HelmLoss>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
     let tempdir = tempfile::Builder::new()
         .prefix("waybill-helm-subchart-")
@@ -855,7 +889,7 @@ fn process_subchart_tgz(
         sub_root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
     );
     let mut sub_components =
-        read_chart_at(&sub_root, depth, &sub_origin, unnamed).map_err(|e| HelmParseError::SubchartTarballFailed {
+        read_chart_at(&sub_root, depth, &sub_origin, unnamed, lost).map_err(|e| HelmParseError::SubchartTarballFailed {
             path: tgz_path.to_string_lossy().into_owned(),
             reason: format!("recursive read failed: {e}"),
         })?;

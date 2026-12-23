@@ -120,6 +120,14 @@ pub enum ReasonCode {
         ecosystem: String,
         count: usize,
     },
+    /// Spec 1994 (#1339) — manifests a reader read only partly: a
+    /// `package.yaml` using a construct outside the modelled subset (C200
+    /// names it), so its declared dependencies may not all be in the
+    /// document. Same shape as `ManifestUnread`.
+    ManifestPartial {
+        ecosystem: String,
+        count: usize,
+    },
     /// Spec 1981 (FR-014) — dependency declarations a reader saw and could
     /// not turn into a coordinate: a Gradle notation it cannot evaluate, a
     /// Maven coordinate whose group or artifact keeps a `${…}` placeholder,
@@ -179,6 +187,13 @@ pub enum ReasonCode {
     /// Detail: the catalogers' identifiers, sorted and unique. No path and
     /// no message: this value is pinned by goldens compared across hosts.
     CatalogerInputUnsupported {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
+    /// Spec 1994 (#1864) — a cataloger returned its output and recorded part
+    /// of an input it could not read (C255 says which file and why). The
+    /// document's completeness is `partial`. Same detail as the code above.
+    CatalogerInputPartial {
         catalogers: Vec<String>,
         ecosystems: Vec<String>,
     },
@@ -245,6 +260,9 @@ impl ReasonCode {
             Self::ManifestUnread { ecosystem, count } => format!(
                 "manifest-unread: {count} {ecosystem} manifest(s) found but not read"
             ),
+            Self::ManifestPartial { ecosystem, count } => format!(
+                "manifest-partial: {count} {ecosystem} manifest(s) partly read"
+            ),
             Self::DeclarationsUnread { counts } => format!(
                 "declarations-unread: {}",
                 counts.iter().map(|(reader, n)| format!("{n} {reader}")).collect::<Vec<_>>().join(", ")
@@ -267,6 +285,9 @@ impl ReasonCode {
             }
             Self::CatalogerInputUnsupported { catalogers, .. } => {
                 format!("cataloger-input-unsupported: {}", catalogers.join(", "))
+            }
+            Self::CatalogerInputPartial { catalogers, .. } => {
+                format!("cataloger-input-partial: {}", catalogers.join(", "))
             }
             Self::CatalogerFailed { catalogers, .. } => {
                 format!("cataloger-failed: {}", catalogers.join(", "))

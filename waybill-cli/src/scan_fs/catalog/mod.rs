@@ -303,6 +303,8 @@ pub(crate) struct CatalogOutput {
     /// Spec 1698: files this cataloger could not read while returning the
     /// rest of its output.
     known_gaps: Vec<(KnownGap, PathBuf)>,
+    /// Spec 1994 (#1864): parts of an input this cataloger read the rest of.
+    partial_losses: Vec<(PartialLoss, PathBuf)>,
     /// FR-008a's control: test builds carry one more kind than release
     /// builds, and every cataloger compiles against both unchanged.
     #[cfg(test)]
@@ -378,9 +380,17 @@ impl CatalogOutput {
     /// "This is my output, and I could not read this file" (spec 1698).
     /// The output is kept and the document records the file under the
     /// gap's reason. Repeatable. Only a known gap can be reported this
-    /// way: a failure that leaves partial output is #1864.
+    /// way; a part of an input lost is [`Self::with_partial_loss`].
     pub(crate) fn with_known_gap(mut self, gap: KnownGap, file: impl Into<PathBuf>) -> Self {
         self.known_gaps.push((gap, file.into()));
+        self
+    }
+
+    /// Spec 1994 (#1864): "this is my output, and this part of an input I
+    /// read is not in it". The output is kept, and the document records the
+    /// file under the loss's reason and lowers its completeness. Repeatable.
+    pub(crate) fn with_partial_loss(mut self, loss: PartialLoss, file: impl Into<PathBuf>) -> Self {
+        self.partial_losses.push((loss, file.into()));
         self
     }
 
@@ -431,6 +441,19 @@ pub(crate) enum Reason {
     /// Spec 1704: a cross-reader pass (identified `pass:<name>`) returned an
     /// error; its changes were undone. What it would have done is missing.
     PassFailed,
+    /// Spec 1994 (#1864): one entry of an input the cataloger otherwise
+    /// read could not be read (a Homebrew receipt, a pacman `desc`, a
+    /// `Chart.lock`, a packaged subchart). Its other results are there.
+    UnreadableEntry,
+    /// Spec 1994 (#1864): a database read stopped part-way (its time
+    /// budget, or an error), so its later records are missing.
+    IterationIncomplete,
+    /// Spec 1994 (#1864): an rpm database's non-empty write-ahead log,
+    /// which the reader does not apply, so records written there are missing.
+    WalUnread,
+    /// Spec 1994 (#1864): a requested `--helm-render` failed and the chart
+    /// was read unrendered.
+    RenderFailed,
 }
 
 impl Reason {
@@ -446,6 +469,10 @@ impl Reason {
             Reason::Deselected => "deselected",
             Reason::InputDeselected => "input-deselected",
             Reason::PassFailed => "pass-failed",
+            Reason::UnreadableEntry => "unreadable-entry",
+            Reason::IterationIncomplete => "iteration-incomplete",
+            Reason::WalUnread => "wal-unread",
+            Reason::RenderFailed => "render-failed",
         }
     }
 }
@@ -459,6 +486,23 @@ pub(crate) struct KnownGap(Reason);
 impl KnownGap {
     /// A lockfile at a format version the reader does not read.
     pub(crate) const UNSUPPORTED_LOCKFILE_VERSION: KnownGap = KnownGap(Reason::UnsupportedLockfileVersion);
+
+    pub(crate) fn reason(self) -> Reason {
+        self.0
+    }
+}
+
+/// Spec 1994 (#1864): a reason that is a partial loss. The only values are
+/// the constants below, so [`CatalogOutput::with_partial_loss`] cannot be
+/// given a whole loss; a unit test holds each to `Loss::Partial`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PartialLoss(Reason);
+
+impl PartialLoss {
+    pub(crate) const UNREADABLE_ENTRY: PartialLoss = PartialLoss(Reason::UnreadableEntry);
+    pub(crate) const ITERATION_INCOMPLETE: PartialLoss = PartialLoss(Reason::IterationIncomplete);
+    pub(crate) const WAL_UNREAD: PartialLoss = PartialLoss(Reason::WalUnread);
+    pub(crate) const RENDER_FAILED: PartialLoss = PartialLoss(Reason::RenderFailed);
 
     pub(crate) fn reason(self) -> Reason {
         self.0

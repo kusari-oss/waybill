@@ -11,7 +11,9 @@ Waybill writes `<output-dir>/split-manifest.json` LAST — after every sub-SBOM
 file has landed successfully. Its presence signals a successful split.
 
 On the zero-boundary fallback path (0 or 1 boundaries), NO manifest is
-written — nothing meaningful to describe.
+written — nothing meaningful to describe. The one SBOM is written into
+`--output-dir` under its default file name (spec 1994, #1876; it went to the
+working directory before).
 
 ## Schema
 

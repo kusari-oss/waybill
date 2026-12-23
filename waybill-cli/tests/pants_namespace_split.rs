@@ -223,10 +223,14 @@ fn a_genuinely_single_resolve_repository_still_falls_back() {
         "a repository with one resolve must still hit the fallback; got documents {:?}",
         s.docs.iter().map(|(n, _)| n).collect::<Vec<_>>()
     );
-    assert!(
-        s.docs.is_empty(),
+    // Spec 1994 (#1876): that one unsplit SBOM is written into
+    // `--output-dir` under its default name, with no split manifest.
+    assert_eq!(
+        s.docs.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+        ["waybill.cdx.json"],
         "the fallback emits a single unsplit SBOM, not split documents"
     );
+    assert!(s.manifest.is_none(), "the fallback writes no split manifest");
 }
 
 /// `--output-dir` documents "Directory is created if missing". Resolve mode

@@ -220,11 +220,10 @@ fn us1_directory_mode_zero_boundaries_falls_back() {
     let empty_path = empty.path().to_path_buf();
     let (out, stderr) = run_split(&empty_path, Some("directory"));
     // Fallback path: 1 SBOM emitted at output dir; NO split-manifest.
+    // Spec 1994 (#1876): the one SBOM is written there, not to the
+    // working directory.
     let cdx_count = count_cdx_files(out.path());
-    assert!(
-        cdx_count <= 1,
-        "zero-boundaries fallback: expected ≤1 sub-SBOM, got {cdx_count}"
-    );
+    assert_eq!(cdx_count, 1, "zero-boundaries fallback: expected the one SBOM in --output-dir, got {cdx_count}");
     assert!(
         !out.path().join("split-manifest.json").exists(),
         "zero-boundaries fallback: split-manifest.json MUST NOT be emitted"

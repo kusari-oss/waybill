@@ -387,14 +387,25 @@ fn stanza_to_entry(
 /// * `distro_version` — optional `VERSION_ID`. When `Some(non_empty)`,
 ///   emitted as `&distro=<namespace>-<version>` on every PURL.
 ///   Rolling-release Arch (no VERSION_ID) gets unqualified PURLs.
+#[cfg(test)]
 pub fn read(
     rootfs: &Path,
     namespace: &str,
     distro_version: Option<&str>,
 ) -> Result<Vec<PackageDbEntry>, AlpmError> {
+    read_with_losses(rootfs, namespace, distro_version).map(|(entries, _)| entries)
+}
+
+/// [`read`], with the `desc` files skipped (spec 1994, #1864).
+fn read_with_losses(
+    rootfs: &Path,
+    namespace: &str,
+    distro_version: Option<&str>,
+) -> Result<(Vec<PackageDbEntry>, Vec<std::path::PathBuf>), AlpmError> {
+    let mut lost = Vec::new();
     let local_dir = rootfs.join(ALPM_LOCAL_DIR);
     if !local_dir.is_dir() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), lost));
     }
 
     let distro_qualifier: Option<String> =
@@ -439,6 +450,7 @@ pub fn read(
                     error = %e,
                     "pacman: failed to read desc file, skipping package",
                 );
+                lost.push(desc_path);
                 continue;
             }
         };
@@ -447,6 +459,7 @@ pub fn read(
                 path = %desc_path.display(),
                 "pacman: desc missing required %NAME%/%VERSION%/%ARCH%, skipping package",
             );
+            lost.push(desc_path);
             continue;
         };
         let source_path = desc_path.to_string_lossy().into_owned();
@@ -460,6 +473,7 @@ pub fn read(
                 path = %desc_path.display(),
                 "pacman: failed to construct PURL for stanza, skipping package",
             );
+            lost.push(desc_path);
             continue;
         };
         out.push(entry);
@@ -473,7 +487,7 @@ pub fn read(
             "parsed pacman local database",
         );
     }
-    Ok(out)
+    Ok((out, lost))
 }
 
 /// Milestone 004 file-claim integration (US3 / FR-007). Walks
@@ -575,8 +589,8 @@ impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let entries = match read(ctx.root, ctx.os_id.unwrap_or("arch"), ctx.distro_version) {
-            Ok(entries) => entries,
+        let (entries, lost) = match read_with_losses(ctx.root, ctx.os_id.unwrap_or("arch"), ctx.distro_version) {
+            Ok(read) => read,
             // An absent database is `Ok` and empty; this one is there and could
             // not be read (spec 1696, FR-017).
             Err(e) => {
@@ -596,7 +610,12 @@ impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims);
+        // Spec 1994 (#1864): each package skipped, beside what was read.
+        for desc in lost {
+            output = output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::UNREADABLE_ENTRY, desc);
+        }
+        Ok(output)
     }
 }
 
@@ -925,10 +944,12 @@ libcurl.so=4-64
             "broken-1.0-1",
             "%VERSION%\n1.0-1\n\n%ARCH%\nx86_64\n",
         );
-        let entries = read(tmp.path(), "arch", None).unwrap();
-        // Only the good package survives.
+        let (entries, lost) = read_with_losses(tmp.path(), "arch", None).unwrap();
+        // Only the good package survives, and spec 1994 (#1864): the
+        // broken one is returned as lost.
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].name, "good");
+        assert_eq!(lost, vec![tmp.path().join("var/lib/pacman/local/broken-1.0-1/desc")]);
     }
 
     // -------- collect_claimed_paths --------

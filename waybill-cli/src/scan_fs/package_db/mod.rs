@@ -636,15 +636,6 @@ pub struct ScanDiagnostics {
     // struct. It flows directly onto `ScanResult` instead. See
     // `scan_fs::mod::xeco_report` for the accumulator.
 
-    /// Milestone 107 FR-005a: scan-context ambiguities detected by the
-    /// Yocto sysroot-vs-rootfs heuristic. Each entry is a free-form
-    /// reason string explaining the conflict (e.g. "env-script present
-    /// but filesystem shape suggests rootfs (init.d=true, ...)"). The
-    /// downstream format emitters surface this via `waybill:scan-
-    /// ambiguity` properties on SBOM metadata when populated.
-    /// Deduplicated; insertion order preserved.
-    pub scan_ambiguities: Vec<String>,
-
 
 }
 
@@ -698,16 +689,6 @@ pub enum GraphCompleteness {
     Partial,
 }
 
-impl ScanDiagnostics {
-    /// Record a scan-context ambiguity (milestone 107 FR-005a). The
-    /// reason string is preserved verbatim for downstream emission as
-    /// a `waybill:scan-ambiguity` SBOM-metadata property.
-    pub fn record_scan_ambiguity(&mut self, reason: &str) {
-        if !self.scan_ambiguities.iter().any(|r| r == reason) {
-            self.scan_ambiguities.push(reason.to_string());
-        }
-    }
-}
 
 /// Insert a claimed path into the set in BOTH raw and parent-canonical
 /// forms AND (on unix) record the file's (device, inode) tuple.
@@ -1936,9 +1917,10 @@ fn read_all_with(
     }
     // Milestone 107 US1+US3+US5: the opkg reader's two-signal sysroot
     // heuristic could not tell a root filesystem from an SDK sysroot
-    // (FR-005a); recorded at the document level.
+    // (FR-005a); recorded at the document level. Spec 1994 (#1978): as
+    // C347, which nothing wrote until then.
     if let Some(reason) = shared_pilot.catalog.resolve(&opkg::SCAN_AMBIGUITY) {
-        diagnostics.record_scan_ambiguity(&reason);
+        document_facts.insert(&opkg::SCAN_AMBIGUITY_DOC, reason);
     }
     // Milestone 107 US2: Yocto image-manifest reader. Walks
     // `build/tmp/deploy/images/<machine>/<image>.manifest` files and
@@ -4901,7 +4883,7 @@ mod catalog_tests {
         }
         let exclude = exclude_path::ExclusionSet::default();
         let r = read_all(&ctx(root, &exclude, false)).unwrap();
-        assert_eq!(r.diagnostics.scan_ambiguities.len(), 1, "{:?}", r.diagnostics.scan_ambiguities);
+        assert!(r.document_facts.get(&opkg::SCAN_AMBIGUITY_DOC).is_some_and(|reason| !reason.is_empty()));
         let coord = r.document_facts.get(&maven::SCAN_TARGET_COORD_DOC).expect("the scan-target coordinate did not reach the result");
         assert_eq!(coord.artifact, "waybill-fixture-app");
     }

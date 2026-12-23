@@ -472,8 +472,7 @@ waybill sbom enrich project.cdx.json \
 ---
 
 **Common flags** across every `sbom *` subcommand: `--offline`,
-`--exclude-scope`, `--include-declared-deps`,
-`--include-legacy-rpmdb` (env: `WAYBILL_INCLUDE_LEGACY_RPMDB=1`).
+`--exclude-scope`, `--include-declared-deps`.
 See the [CLI reference](cli-reference.md) for the full per-flag
 reference and `waybill sbom <verb> --help` for the canonical source.
 

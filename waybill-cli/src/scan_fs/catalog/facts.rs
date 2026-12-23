@@ -191,6 +191,7 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::pants::RESOLVE_SUMMARY_DOC,
     &crate::scan_fs::os_release::MISSING_FIELDS_DOC,
     &crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC,
+    &crate::scan_fs::package_db::opkg::SCAN_AMBIGUITY_DOC,
     &crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC,
     &crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC,
     &crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC,
