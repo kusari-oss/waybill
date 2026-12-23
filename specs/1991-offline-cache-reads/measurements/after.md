@@ -98,3 +98,20 @@ a655097faf7d54f78933a815984b9919d51a05d2-repo online: base vs head document: equ
 - **Documents:** every base / head pair is equal (`a655097…` is `go-cobra`, `55899e3…` is `go-opentelemetry`).
 
 **SC-004 holds.** Every quickstart check holds.
+
+## T024: close-out (CI on the branch)
+
+- **The corpus regeneration** (`public-corpus.yml`, `regen_goldens`, `-f branch=1991-offline-cache-reads`, run 51218781832): it scanned `ee3c09b40` and regenerated 28 of 28 targets. The log shows 84 goldens `unchanged`, none `CHANGED` or `CREATED`. The artifact's 88 files are byte-identical to the committed goldens. As predicted, no golden changes, and the six targets this machine could not scan are covered.
+- **The quality corpus** (run 51218686563): success.
+- **The bench** (run 51218690472): success. On spec 1990's branch it failed on `debian-slim`'s wall clock; this run's pass is consistent with #2142, that timing being noise.
+- **The PR's checks:** 30 pass, 2 skipped (the eBPF lane, which runs only when dispatched, and one other).
+- **The new tests ran on CI's Linux lanes** (run 51218786609, `ee3c09b40`).
+  - **Linux:** the three `go`-gated tests took 0.26–0.31 s, against a skip's ~6 ms: `us3_an_offline_go_scan_writes_nothing_under_home`, `us3_an_online_go_scan_writes_no_build_cache_under_home` and `us4_repo_report_leaves_no_scratch_directory`. So on Linux an offline scan, with `XDG_CONFIG_HOME` set to a watched directory, left both it and `HOME` empty (analyze U1). That Go *would* write under `XDG_CONFIG_HOME` on Linux without the isolation remains inference from Go's documentation; CI shows the isolated result only.
+  - **macOS:** those three took 0.035–0.043 s, so they skipped (no usable `go`, as in spec 1990). The logging-`go` test and the six deps.dev tests ran on both.
+
+**Success criteria:**
+- **SC-001, SC-002:** T009 and T018: the deps.dev arms without the flag equal cold; with it, base's warm plus C340 on exactly the components the cache changed.
+- **SC-003:** T010 and T018: the Stack and nixpkgs arms equal base, cold and warm.
+- **SC-004:** T018: offline, `HOME` stays empty; online, no build cache under it; documents equal base's.
+- **SC-005:** T015: 0 new scratch roots in each of three full runs.
+- **SC-006:** every change was predicted: three `assert_eq!` brackets and `truthful_licences`' flag; corpus, quality and bench unchanged.

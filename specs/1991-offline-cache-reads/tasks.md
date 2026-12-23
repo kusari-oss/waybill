@@ -197,21 +197,24 @@
 - [X] T020 Run the local quality-corpus harness on **every** target, and the bench fixtures, base against head. Record them in `specs/1991-offline-cache-reads/measurements/quality-bench.md`. Predicted: no metric change, and identical bench bytes.
 - [X] T021 Gate, once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
   - *As built (2026-12-23):* exit 0, `GATE_RESULT=pass`, both `--expect`s found; `Summary [ 117.579s] 11947 tests run: 11947 passed, 63 skipped`; every doctest suite `ok. … 0 failed`.
-- [ ] T022 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
+- [X] T022 Commit (`Assisted-by: Claude:claude-opus-5-5`) and push.
   - **Before the PR:** dispatch `quality-corpus.yml` and `bench.yml` on the branch. #2142: `debian-slim` already fails the bench on main; compare it with a control on main if it fails.
   - **The PR:** "Spec 1991: offline cache reads (#2132, #2141, #2140)". Its body gives the predictions and their measurements, and closes #2132, #2141 and #2140.
   - **Then:** dispatch `public-corpus.yml` with `regen_goldens` and `-f branch=1991-offline-cache-reads`. Predicted: no golden changes.
   - **Tell Mike the PR is not ready to land** until T025.
-- [ ] T023 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1991-offline-cache-reads/measurements/mutations/` (spec 1990's `run.py`, unchanged).
+  - *As built:* `ee3c09b40` pushed; PR #2144. Quality (51218686563), bench (51218690472) and the regeneration (51218781832) were dispatched on the branch.
+- [X] T023 Mutations, on plan.md's decision points, while the regeneration runs, in `specs/1991-offline-cache-reads/measurements/mutations/` (spec 1990's `run.py`, unchanged).
   - Run the test filter alone first, as a positive control.
   - Revert each mutation with `cp`.
   - Record them in `measurements/mutations.md`, and add a test for any survivor that is not equivalent.
-- [ ] T024 Close-out, before the final run:
+  - *As built:* `measurements/mutations.md`: 19/19 killed, no survivors.
+- [X] T024 Close-out, before the final run:
   - verify the regenerated goldens (predicted: none) with a byte comparison of the artifact against the committed tree;
   - re-verify each ticked task's claim against the diff, and each SC's evidence;
   - compare the CI quality and bench results with T020's predictions, and record the comparison;
   - confirm from the CI logs, by test duration, that `offline_cache_reads`' `go` tests ran on the Linux lanes, the `XDG_CONFIG_HOME` case included (analyze U1);
   - commit the close-out as the branch's last commit.
+  - *As built:* `after.md` § T024. The regeneration changed no golden (88/88 byte-identical); CI's quality and bench passed; the `go` tests ran on Linux (0.26–0.31 s) and skipped on macOS; SC-001–SC-006 were checked against their evidence.
 - [ ] T025 Dispatch the final read-only corpus run, and check its log's scanned commit against the branch head. Record the result in the PR description, not in a commit.
 
 ---
