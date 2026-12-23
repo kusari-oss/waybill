@@ -44,9 +44,9 @@
 - [X] T019 `scripts/corpus-diff-local.sh`, the quality targets and the bench documents, base against head: `$M/corpus-local.md`, `$M/quality-bench.md`.
 - [X] T020 Draft follow-ups in `$S/m1995/followups.md` (at least: C115 names marker-excluded pypi and virtual deb/opkg dependencies) and file them (standing approval).
 - [X] T021 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary regex>' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T022 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, open the PR with "Decisions for review" at the top; watch every CI job.
-- [ ] T023 Mutations in `$M/mutations/` (reuse spec 1994's runner): each decision point, reverted with `cp`.
-- [ ] T024 Regenerate the predicted corpus goldens with `public-corpus.yml` `regen_goldens` (`-f branch=`), and check each changed line.
+- [X] T022 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, open the PR with "Decisions for review" at the top; watch every CI job.
+- [X] T023 Mutations in `$M/mutations/` (reuse spec 1994's runner): each decision point, reverted with `cp`.
+- [X] T024 Regenerate the predicted corpus goldens with `public-corpus.yml` `regen_goldens` (`-f branch=`), and check each changed line.
 - [ ] T025 `swansong pr review` on the final head (standing approval); fix real findings before the final corpus run.
 - [ ] T026 The final read-only corpus run on the PR's head, recorded in the PR description. No commit follows it, so this task stays unticked.
 

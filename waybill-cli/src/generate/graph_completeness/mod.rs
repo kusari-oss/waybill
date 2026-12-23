@@ -1342,9 +1342,15 @@ mod tests {
             file("pkg:generic/waybill-fixture-loose@1"),
             file("pkg:generic/waybill-fixture-linked@1"),
             file("pkg:generic/waybill-fixture-anchored@1"),
+            file("pkg:generic/waybill-fixture-target@1"),
             nested,
         ];
-        let rels = vec![mk_rel("pkg:generic/waybill-fixture-linked@1", "pkg:generic/waybill-fixture-x@1")];
+        // `linked` leaves an edge; `target` is one's target, as an image's
+        // root reaches its files.
+        let rels = vec![
+            mk_rel("pkg:generic/waybill-fixture-linked@1", "pkg:generic/waybill-fixture-x@1"),
+            mk_rel("pkg:generic/waybill-fixture-x@1", "pkg:generic/waybill-fixture-target@1"),
+        ];
         let anchors = vec!["pkg:generic/waybill-fixture-anchored@1".to_string()];
         assert_eq!(unattached_file_components(&comps, &rels, root, &anchors, false), 1);
         // With the image gate open the root reaches every graph-top.

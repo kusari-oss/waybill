@@ -28371,7 +28371,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 264 component(s) not reachable from root; transitive-edges-unresolvable: pypi; go-transitive-coverage-degraded: 302 transitive edge(s) not populated"
+        "value": "orphaned-components-detected: 264 component(s) not reachable from root; transitive-edges-unresolvable: pypi; go-transitive-coverage-degraded: 302 transitive edge(s) not populated; file-components-unattached: 1"
       },
       {
         "name": "waybill:workspaces-detected",
