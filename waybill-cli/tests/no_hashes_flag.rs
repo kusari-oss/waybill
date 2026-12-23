@@ -22,6 +22,19 @@ use common::fixture_path;
 use common::normalize::apply_fake_home_env;
 
 /// Count of elements carrying a content hash, per format.
+fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
+    std::fs::create_dir_all(dst).expect("mkdir");
+    for e in std::fs::read_dir(src).expect("read_dir") {
+        let e = e.expect("entry");
+        let to = dst.join(e.file_name());
+        if e.file_type().expect("file type").is_dir() {
+            copy_dir(&e.path(), &to);
+        } else {
+            std::fs::copy(e.path(), to).expect("copy");
+        }
+    }
+}
+
 struct HashCounts {
     cdx: usize,
     spdx23: usize,
@@ -29,9 +42,15 @@ struct HashCounts {
 }
 
 fn scan(no_hashes: bool) -> HashCounts {
-    let fx = fixture_path("npm/node-modules-walk");
-    assert!(fx.exists(), "fixture missing: {}", fx.display());
+    let src = fixture_path("npm/node-modules-walk");
+    assert!(src.exists(), "fixture missing: {}", src.display());
     let tmp = tempfile::tempdir().expect("tempdir");
+    // Spec 1992 (#1875): the fixture's `package.json` is its project, no
+    // longer a hashed file component, so the tree gets a file of its own
+    // for the file tier to hash.
+    let fx = tmp.path().join("tree");
+    copy_dir(&src, &fx);
+    std::fs::write(fx.join("tool.sh"), "#!/bin/sh\necho waybill-fixture\n").expect("write tool.sh");
     let fake_home = tempfile::tempdir().expect("fake-home tempdir");
     let cdx = tmp.path().join("o.cdx.json");
     let s23 = tmp.path().join("o.spdx.json");

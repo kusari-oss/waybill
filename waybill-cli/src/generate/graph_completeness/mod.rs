@@ -634,6 +634,51 @@ pub fn apply_unread_declarations(
     result
 }
 
+/// Spec 1992 (FR-004, research R4) — the ecosystems whose declared
+/// dependencies this spec counts when they resolve to nothing.
+const UNRESOLVED_COUNTED: &[&str] = &["npm"];
+
+/// Spec 1992 (FR-004) — the number of names in each counted ecosystem's C115
+/// (`waybill:unresolved-declared-dep`), read from the components themselves.
+/// The value is one name, or several as a JSON array or a JSON-encoded one.
+pub fn unresolved_declared_counts(components: &[ResolvedComponent]) -> Vec<(String, usize)> {
+    let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for c in components {
+        let ecosystem = c.purl.ecosystem();
+        if !UNRESOLVED_COUNTED.contains(&ecosystem) {
+            continue;
+        }
+        let n = match c.extra_annotations.get("waybill:unresolved-declared-dep") {
+            Some(serde_json::Value::Array(names)) => names.len(),
+            Some(serde_json::Value::String(s)) => match serde_json::from_str::<Vec<String>>(s) {
+                Ok(names) => names.len(),
+                Err(_) => usize::from(!s.is_empty()),
+            },
+            _ => 0,
+        };
+        if n > 0 {
+            *counts.entry(ecosystem.to_string()).or_default() += n;
+        }
+    }
+    counts.into_iter().collect()
+}
+
+/// Spec 1992 (FR-004) — declared dependencies that resolved to no component
+/// make a non-empty document `partial`, as an unread declaration does
+/// ([`apply_unread_declarations`]); an `unknown` verdict stays `unknown`.
+pub fn apply_unresolved_declarations(mut result: GraphCompletenessResult, counts: Vec<(String, usize)>) -> GraphCompletenessResult {
+    if counts.is_empty() {
+        return result;
+    }
+    result.reason_codes.push(ReasonCode::DeclaredDependenciesUnresolved { counts });
+    result.value = if result.total_count == 0 || result.value == GraphCompletenessValue::Unknown {
+        GraphCompletenessValue::Unknown
+    } else {
+        GraphCompletenessValue::Partial
+    };
+    result
+}
+
 pub fn apply_scope_drop(
     mut result: GraphCompletenessResult,
     scope_drop: Option<&crate::generate::project_discovery::ProjectDiscoveryDrop>,

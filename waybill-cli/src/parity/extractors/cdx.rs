@@ -1433,7 +1433,11 @@ cdx_anno!(c122_cdx, "waybill:optional-derivation",              component);
 // `component.evidence`) — use a custom CDX extractor that
 // serializes the array verbatim.
 pub(super) fn d1_cdx(doc: &Value) -> BTreeSet<String> {
-    walk_cdx_components(doc)
+    // Spec 1992: main-module-inclusive, as D2 is (milestone 133): the SPDX
+    // side counts the subject's Package, which CycloneDX keeps in
+    // `metadata.component`. A document whose subject alone carries
+    // identity evidence read as a gap.
+    walk_cdx_components_and_main_module(doc)
         .iter()
         .filter_map(|c| {
             let id = c.get("evidence")?.get("identity")?;

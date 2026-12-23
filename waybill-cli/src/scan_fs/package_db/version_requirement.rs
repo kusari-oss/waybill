@@ -14,6 +14,10 @@ pub(crate) enum Grammar {
     Nuget,
     Pub,
     Helm,
+    /// Spec 1992 (#2111): a `package.json` dependency. npm reads a partial
+    /// version as a range (`1.4` is `1.4.x`), so only a full SemVer version is
+    /// exact (research R1).
+    Npm,
 }
 
 /// The version `raw` names, with any exact operator removed, or `None` when
@@ -44,6 +48,8 @@ fn strip_exact_operator(grammar: Grammar, raw: &str) -> Option<&str> {
             }
         }
         Grammar::CocoaPods | Grammar::Helm => raw.strip_prefix('=').unwrap_or(raw),
+        // npm's semver `clean`: one leading `=` or `v`.
+        Grammar::Npm => raw.strip_prefix('=').or_else(|| raw.strip_prefix('v')).unwrap_or(raw),
         Grammar::Hex => raw.strip_prefix("==").unwrap_or(raw),
         Grammar::Maven | Grammar::Nuget => {
             let v = raw.strip_suffix("!!").filter(|_| grammar == Grammar::Maven).unwrap_or(raw);
@@ -75,14 +81,34 @@ fn is_version(grammar: Grammar, v: &str) -> bool {
             let core = v.split(['-', '+']).next().unwrap_or(v);
             core.split('.').count() >= 3
         }
+        Grammar::Npm => is_full_semver(v),
         Grammar::CocoaPods | Grammar::Hex | Grammar::Nuget => true,
     }
+}
+
+/// `MAJOR.MINOR.PATCH`, numeric, then an optional `-prerelease` and `+build`
+/// of SemVer's identifier characters.
+fn is_full_semver(v: &str) -> bool {
+    let (rest, build) = match v.split_once('+') {
+        Some((r, b)) => (r, Some(b)),
+        None => (v, None),
+    };
+    let (core, pre) = match rest.split_once('-') {
+        Some((c, p)) => (c, Some(p)),
+        None => (rest, None),
+    };
+    let ident = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+    let parts: Vec<&str> = core.split('.').collect();
+    parts.len() == 3
+        && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+        && pre.is_none_or(ident)
+        && build.is_none_or(ident)
 }
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
-    use super::Grammar::{CocoaPods, Composer, Helm, Hex, Maven, Nuget, Pub};
+    use super::Grammar::{CocoaPods, Composer, Helm, Hex, Maven, Npm, Nuget, Pub};
     use super::*;
 
     /// Spec 1984 (A1, I1, I2): exact requirements, and the version each names.
@@ -161,6 +187,39 @@ mod tests {
         ];
         for (grammar, raw) in cases {
             assert_eq!(exact(grammar, raw), None, "{grammar:?} {raw:?}");
+        }
+    }
+
+    /// Spec 1992 (research R1): npm's exact versions, and the version each names.
+    #[test]
+    fn s1992_npm_exact_versions() {
+        let cases = [
+            ("1.4.0", "1.4.0"),
+            ("=1.4.0", "1.4.0"),
+            ("v1.4.0", "1.4.0"),
+            (" 1.4.0 ", "1.4.0"),
+            ("1.4.0-beta.1", "1.4.0-beta.1"),
+            ("1.4.0+build.5", "1.4.0+build.5"),
+            ("1.4.0-rc-1+sha.0a1", "1.4.0-rc-1+sha.0a1"),
+            ("10.20.30", "10.20.30"),
+        ];
+        for (raw, want) in cases {
+            assert_eq!(exact(Npm, raw).as_deref(), Some(want), "{raw:?}");
+        }
+    }
+
+    /// Spec 1992 (research R1): npm requirements that name no single version.
+    /// A partial version is a range to npm.
+    #[test]
+    fn s1992_npm_requirements_that_are_no_version() {
+        let cases = [
+            "1.4", "1", "^1.4.0", "~1.4.0", ">=1.4.0", "1.4.x", "1.x", "*", "x", "latest", "next",
+            "1.0.0 - 2.0.0", "1.0.0 || 2.0.0", "file:../x", "git+https://example.invalid/x.git",
+            "user/repo", "npm:y@1.0.0", "workspace:*", "link:../x", "", "==1.4.0", "vv1.4.0", "=v1.4.0",
+            "1.4.0-", "1.4.0+", "1.4.0-beta_1", "01.4.0a",
+        ];
+        for raw in cases {
+            assert_eq!(exact(Npm, raw), None, "{raw:?}");
         }
     }
 }

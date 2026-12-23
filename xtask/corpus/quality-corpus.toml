@@ -250,9 +250,12 @@ ecosystem = "pnpm"
 # Observed 2026-09-04 (offline, sbomqs v2.0.6):
 #   wall=232ms sbomqs=7.66 pkgs=620 files=22 edges=890 depth=7 flat=false
 #   waybill self-report: partial
+# Spec 1992 (#1875): `files` 20 -> 0. Each was a workspace project's
+# `package.json`, which is now its main module and not also a file component.
+#   pkgs=640 files=0 edges=941 (spec 1992 head, 2026-12-22)
 [targets.expect]
 pkgs      = { min = 558, max = 682 }
-files     = { min = 19, max = 25 }
+files     = { min = 0, max = 3 }
 edges     = { min = 801, max = 979 }
 max_depth = { min = 6, max = 11 }
 sbomqs    = { min = 7.16, max = 8.16 }
@@ -706,9 +709,12 @@ ecosystem = "gem"
 #   waybill self-report: partial
 # Replaced jekyll/jekyll, which produced ZERO package components (no committed
 # Gemfile.lock). rails commits one and is among the strongest targets here.
+# Spec 1992 (#1875): `files` 19 -> 14. The 5 gone were npm projects'
+# `package.json` files, now their main modules only.
+#   pkgs=752 files=14 edges=1373 (spec 1992 head, 2026-12-22)
 [targets.expect]
 pkgs      = { min = 653, max = 799 }
-files     = { min = 17, max = 23 }
+files     = { min = 12, max = 16 }
 edges     = { min = 1161, max = 1421 }
 max_depth = { min = 7, max = 12 }
 sbomqs    = { min = 6.29, max = 7.29 }

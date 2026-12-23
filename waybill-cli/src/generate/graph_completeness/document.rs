@@ -134,17 +134,20 @@ pub fn for_document(
 
     let completeness = super::apply_cataloger_failures(super::apply_closure_read(
         super::apply_scope_drop(
-            super::apply_unread_declarations(
-                compute_graph_completeness(
-                    effective_components,
-                    &relationships,
-                    &selection,
-                    &target_ref,
-                    unread_manifests,
-                    subject.root_anchors,
-                    attaches_graph_tops,
+            super::apply_unresolved_declarations(
+                super::apply_unread_declarations(
+                    compute_graph_completeness(
+                        effective_components,
+                        &relationships,
+                        &selection,
+                        &target_ref,
+                        unread_manifests,
+                        subject.root_anchors,
+                        attaches_graph_tops,
+                    ),
+                    unread_declarations,
                 ),
-                unread_declarations,
+                super::unresolved_declared_counts(effective_components),
             ),
             scope_drop,
         ),

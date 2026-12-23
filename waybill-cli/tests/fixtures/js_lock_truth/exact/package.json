@@ -1,0 +1,1 @@
+{"name":"waybill-fixture-app","version":"1.0.0","dependencies":{"waybill-fixture-exact":"1.4.0","waybill-fixture-eq":"=2.0.1","waybill-fixture-range":"^3.0.0","waybill-fixture-tag":"latest","waybill-fixture-x":"4.x"}}

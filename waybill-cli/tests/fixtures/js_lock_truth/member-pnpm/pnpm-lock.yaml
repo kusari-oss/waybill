@@ -1,0 +1,33 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      waybill-fixture-shared:
+        specifier: 2.0.0
+        version: 2.0.0
+
+  packages/member:
+    dependencies:
+      waybill-fixture-shared:
+        specifier: 1.0.0
+        version: 1.0.0
+
+packages:
+
+  waybill-fixture-shared@1.0.0:
+    resolution: {integrity: sha512-bbbb}
+
+  waybill-fixture-shared@2.0.0:
+    resolution: {integrity: sha512-cccc}
+
+snapshots:
+
+  waybill-fixture-shared@1.0.0: {}
+
+  waybill-fixture-shared@2.0.0: {}

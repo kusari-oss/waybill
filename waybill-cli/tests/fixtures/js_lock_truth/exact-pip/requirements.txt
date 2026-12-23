@@ -1,0 +1,2 @@
+waybill-fixture-exact==1.4.0
+waybill-fixture-range>=3.0

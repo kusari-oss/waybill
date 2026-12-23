@@ -579,6 +579,9 @@ pub struct DbScanResult {
     /// Spec 1713: licence files under `share/doc`, not claimed by an OS
     /// package. `scan_path` attaches them after installed-library resolution.
     pub(crate) licence_files: Vec<licence_files::LicenceFile>,
+    /// Spec 1992 (#1875): the npm reader's project manifests, which the file
+    /// tier does not report as files.
+    pub(crate) npm_project_manifests: Vec<std::path::PathBuf>,
     /// Spec 1713 (US2): Homebrew formula-licence counts, for C264.
     pub(crate) homebrew_licences: Option<licence_files::attach::HomebrewCoverage>,
     /// Spec 1699: what the binary tier produced, apart from `entries`.
@@ -2290,6 +2293,7 @@ fn read_all_with(
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
     // Spec 1713: licence files, attached in `scan_path` after installed-library resolution.
     let licence_files = shared_pilot.catalog.resolve(&licence_files::FILES).unwrap_or_default();
+    let npm_project_manifests = shared_pilot.catalog.resolve(&npm::PROJECT_MANIFESTS).unwrap_or_default();
     // Spec 1977: the scan root's licence files, for `pass:repository-subject`.
     if let Some(v) = shared_pilot.catalog.resolve(&licence_files::ROOT_FILES) {
         document_facts.insert(&licence_files::ROOT_LICENCES_DOC, v);
@@ -2468,6 +2472,7 @@ fn read_all_with(
         pants_go_build_files,
         installed_lib_records,
         licence_files,
+        npm_project_manifests,
         homebrew_licences,
         binary_tier,
     })

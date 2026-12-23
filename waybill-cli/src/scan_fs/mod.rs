@@ -166,6 +166,11 @@ pub struct ScanResult {
     /// scans and under `--include-test-binaries`. Its length is the C223
     /// count; the paths keep the file-tier walker from emitting them instead.
     pub binary_test_inputs_skipped: Vec<std::path::PathBuf>,
+    /// Spec 1992 (#1875): root-relative `package.json` files the npm reader
+    /// read as projects. With `binary_test_inputs_skipped` they are the paths
+    /// accounted for without a component of their own, which the file-tier
+    /// walker does not emit; only the latter is counted by C223.
+    pub project_manifests: Vec<std::path::PathBuf>,
     /// Spec 1683 (#1530): the archives this scan found, and those it
     /// declined with their reasons (C252). `archive::descend` opens the
     /// rest and merges their contents.
@@ -304,6 +309,15 @@ pub struct ScanRequest<'a> {
 static NO_EXCLUSIONS: std::sync::LazyLock<package_db::exclude_path::ExclusionSet> =
     std::sync::LazyLock::new(package_db::exclude_path::ExclusionSet::default);
 
+impl ScanResult {
+    /// Spec 1992: the paths accounted for without a component (the file
+    /// tier's `ResolvedSet::accounted`): the skipped test binaries (#1524)
+    /// and the npm project manifests (#1875).
+    pub(crate) fn accounted_paths(&self) -> Vec<std::path::PathBuf> {
+        self.binary_test_inputs_skipped.iter().chain(&self.project_manifests).cloned().collect()
+    }
+}
+
 impl<'a> ScanRequest<'a> {
     /// The scan of an opened archive's directory (spec 1683, research R8):
     /// the archive is not the subject, so there is no scan-target name, and
@@ -372,9 +386,10 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
     let member = request.for_member(dir);
     let mut result = member.scan_path()?;
     let mut outputs = {
+        let accounted = result.accounted_paths();
         let resolved = catalog::ResolvedSet {
             components: &result.components,
-            accounted: &result.binary_test_inputs_skipped,
+            accounted: &accounted,
         };
         let ctx = catalog::CatalogContext {
             deselected: member.deselected,
@@ -607,6 +622,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // `if read_package_db` block below) can pick it up.
     let mut pants_go_build_files: Option<Vec<std::path::PathBuf>> = None;
     let mut binary_test_inputs_skipped: Vec<std::path::PathBuf> = Vec::new();
+    let mut project_manifests: Vec<std::path::PathBuf> = Vec::new();
     let mut archives = archive::ArchiveFindings::default();
     if read_package_db {
         // Milestone 134 US2 — surface the `--deep-hash` choice to the
@@ -709,6 +725,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // pass, which alone declares it; a refused built-in list is a
         // programming error, as in parts 1 and 2a.
         licence_coverage.homebrew = scan_result.homebrew_licences;
+        project_manifests = scan_result.npm_project_manifests;
         let mut stage = joined_entry_passes::JoinedEntryState::new(
             scan_result.entries,
             scan_result.binary_tier,
@@ -1673,6 +1690,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // from the same CLI arg the pilot's registration gate reads).
         no_binary_scan_mode: no_binary_scan,
         binary_test_inputs_skipped,
+        project_manifests,
         archives,
         nix_closure,
         nix_closure_status,

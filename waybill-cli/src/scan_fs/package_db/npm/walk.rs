@@ -417,7 +417,17 @@ pub(crate) fn parse_root_package_json(
                 ),
                 None => (name.to_string(), range.clone(), None),
             };
-            let Some(purl) = build_npm_purl(&emit_name, "") else {
+            // Spec 1992 (#2111): an exact declaration is the version, as for
+            // the readers of spec 1984; an alias keeps its pre-1992 path.
+            let version = match &alias {
+                None => super::super::version_requirement::exact(
+                    super::super::version_requirement::Grammar::Npm,
+                    &emit_range,
+                ),
+                Some(_) => None,
+            }
+            .unwrap_or_default();
+            let Some(purl) = build_npm_purl(&emit_name, &version) else {
                 continue;
             };
             let mut extra_annotations: std::collections::BTreeMap<
@@ -446,7 +456,7 @@ pub(crate) fn parse_root_package_json(
                 build_inclusion: None,
                 purl,
                 name: emit_name,
-                version: String::new(),
+                version,
                 arch: None,
                 source_path: source_path.to_string(),
                 depends: Vec::new(),
