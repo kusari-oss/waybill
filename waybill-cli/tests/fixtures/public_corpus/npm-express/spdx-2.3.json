@@ -17,7 +17,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":43,\\\"excluded_files\\\":1,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":1}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":35,\\\"excluded_files\\\":1,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":9}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -173,7 +173,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-WRJLFEGYHV4TJNWL",
+      "SPDXID": "SPDXRef-Package-PMIJNJ426COTKKA7",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -228,8 +228,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/after",
+          "referenceLocator": "pkg:npm/after@0.8.2",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:after:after:0.8.2:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/after/-/after-0.8.2.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -237,7 +247,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "after",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "0.8.2"
     },
     {
       "SPDXID": "SPDXRef-Package-JEAP4K4E5R24MGKR",
@@ -551,7 +561,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-DLVMWDAIVKP7SQZ4",
+      "SPDXID": "SPDXRef-Package-HDI56MTGBYCG5UFG",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -606,8 +616,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/cookie-parser",
+          "referenceLocator": "pkg:npm/cookie-parser@1.4.7",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:cookie-parser:cookie-parser:1.4.7:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/cookie-parser/-/cookie-parser-1.4.7.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -615,10 +635,10 @@
       "licenseDeclared": "NOASSERTION",
       "name": "cookie-parser",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.4.7"
     },
     {
-      "SPDXID": "SPDXRef-Package-VIQBYPZYKDDT6D2H",
+      "SPDXID": "SPDXRef-Package-UYWA52OHBPXZ5TQX",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -673,8 +693,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/cookie-session",
+          "referenceLocator": "pkg:npm/cookie-session@2.1.0",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:cookie-session:cookie-session:2.1.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/cookie-session/-/cookie-session-2.1.0.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -682,7 +712,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "cookie-session",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2.1.0"
     },
     {
       "SPDXID": "SPDXRef-Package-SJYUFAJC7A7BC5VN",
@@ -996,7 +1026,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-4M2TH7YBEG6NWMBD",
+      "SPDXID": "SPDXRef-Package-LLZ5ZDLIZYRRBQ3Q",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1051,8 +1081,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/eslint",
+          "referenceLocator": "pkg:npm/eslint@8.47.0",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:eslint:eslint:8.47.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/eslint/-/eslint-8.47.0.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -1060,7 +1100,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "eslint",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "8.47.0"
     },
     {
       "SPDXID": "SPDXRef-Package-4F2QXGZ6ZTV66L7Y",
@@ -1367,7 +1407,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-PEBNK35Q2W7U6HPY",
+      "SPDXID": "SPDXRef-Package-ECGQZR3GRZKIF7S4",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1422,8 +1462,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/hbs",
+          "referenceLocator": "pkg:npm/hbs@4.2.0",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:hbs:hbs:4.2.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/hbs/-/hbs-4.2.0.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -1431,7 +1481,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "hbs",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "4.2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-2HTCLH45EWSFAZEO",
@@ -1623,7 +1673,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-J2SEG3GZZ5FLHIX2",
+      "SPDXID": "SPDXRef-Package-XG46J7WEWFF7TF3X",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1678,8 +1728,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/method-override",
+          "referenceLocator": "pkg:npm/method-override@3.0.0",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:method-override:method-override:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/method-override/-/method-override-3.0.0.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -1687,7 +1747,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "method-override",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "3.0.0"
     },
     {
       "SPDXID": "SPDXRef-Package-UTE4UKXXRMQVTQA4",
@@ -1818,7 +1878,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-S4ZYVA34H5DKYTIA",
+      "SPDXID": "SPDXRef-Package-55SMBBISMHB24WUN",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1873,8 +1933,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/morgan",
+          "referenceLocator": "pkg:npm/morgan@1.10.0",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:morgan:morgan:1.10.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/morgan/-/morgan-1.10.0.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -1882,7 +1952,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "morgan",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.10.0"
     },
     {
       "SPDXID": "SPDXRef-Package-RBIGIVLNYSOJQ2LB",
@@ -2135,7 +2205,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-5IKDURCTRJA6QPKL",
+      "SPDXID": "SPDXRef-Package-DUNJKY2WOMDUAVQB",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -2190,8 +2260,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:npm/pbkdf2-password",
+          "referenceLocator": "pkg:npm/pbkdf2-password@1.2.1",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:pbkdf2-password:pbkdf2-password:1.2.1:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "https://registry.npmjs.org/pbkdf2-password/-/pbkdf2-password-1.2.1.tgz",
+          "referenceType": "distribution"
         }
       ],
       "filesAnalyzed": false,
@@ -2199,7 +2279,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "pbkdf2-password",
       "supplier": "Organization: npmjs.com",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.2.1"
     },
     {
       "SPDXID": "SPDXRef-Package-BNKU45GWQFQ3WHMP",
@@ -2949,12 +3029,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-4M2TH7YBEG6NWMBD"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
-      "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-5IKDURCTRJA6QPKL"
+      "spdxElementId": "SPDXRef-Package-55SMBBISMHB24WUN"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
@@ -2969,7 +3044,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-DLVMWDAIVKP7SQZ4"
+      "spdxElementId": "SPDXRef-Package-DUNJKY2WOMDUAVQB"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
+      "relationshipType": "DEV_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-ECGQZR3GRZKIF7S4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
@@ -2979,12 +3059,17 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-HDI56MTGBYCG5UFG"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
+      "relationshipType": "DEV_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-IUX32CMBBJR3QHMV"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-J2SEG3GZZ5FLHIX2"
+      "spdxElementId": "SPDXRef-Package-LLZ5ZDLIZYRRBQ3Q"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-2HTCLH45EWSFAZEO",
@@ -3124,7 +3209,7 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-PEBNK35Q2W7U6HPY"
+      "spdxElementId": "SPDXRef-Package-PMIJNJ426COTKKA7"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
@@ -3134,22 +3219,17 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-S4ZYVA34H5DKYTIA"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
-      "relationshipType": "DEV_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-U7XNJNHJHAOPSZXA"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-VIQBYPZYKDDT6D2H"
+      "spdxElementId": "SPDXRef-Package-UYWA52OHBPXZ5TQX"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
       "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-WRJLFEGYHV4TJNWL"
+      "spdxElementId": "SPDXRef-Package-XG46J7WEWFF7TF3X"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NUED7H2R5TR7VKG5",
