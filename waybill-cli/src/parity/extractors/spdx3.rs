@@ -987,6 +987,7 @@ spdx3_anno!(c342_spdx3, "waybill:template-manifests", document);
 spdx3_anno!(c343_spdx3, "waybill:licence-disagreement", component);
 spdx3_anno!(c344_spdx3, "waybill:vcpkg-port-version", component);
 spdx3_anno!(c345_spdx3, "waybill:management-source", component);
+spdx3_anno!(c346_spdx3, "waybill:gem-platforms", component);
 spdx3_anno!(c327_spdx3, "waybill:imported-relationships", document);
 spdx3_anno!(c328_spdx3, "waybill:imported-relationships-dropped", document);
 spdx3_anno!(c331_spdx3, "waybill:crypto-coverage", document);

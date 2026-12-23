@@ -5,9 +5,9 @@
 //!   components with Chart.lock precedence per FR-004.
 //!
 //! US2 (P1) — template-level image-ref extraction with Go-template
-//!   tolerance. Emits `pkg:docker/...` (tagged), `pkg:oci/...` (digested),
-//!   or `pkg:generic/<placeholder>` (templated) components with
-//!   `waybill:image-ref-unresolved = "true"` on placeholders.
+//!   tolerance. Emits `pkg:docker/...` (tagged) and `pkg:oci/...` (digested)
+//!   components; a templated reference is a C341 record
+//!   (`helm-image-templated`, spec 1993), not a component.
 //!
 //! Test fixtures are fabricated at test time via stdlib `fs::write` +
 //! `tar` + `flate2` — no vendored fixtures needed. Matches m187's
@@ -124,6 +124,28 @@ fn components_by_purl_prefix<'a>(
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Spec 1993 (#2109): the raw templated image references C341 records
+/// (`helm-image-templated`), which replaced the `pkg:generic/<placeholder>`
+/// components.
+fn templated_records(cdx: &serde_json::Value) -> Vec<String> {
+    let Some(raw) = cdx["metadata"]["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == "waybill:unnamed-declarations")
+        .and_then(|p| p["value"].as_str())
+    else {
+        return Vec::new();
+    };
+    let v: serde_json::Value = serde_json::from_str(raw).unwrap();
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["reason"] == "helm-image-templated")
+        .filter_map(|r| r["declaration"].as_str().map(str::to_string))
+        .collect()
 }
 
 fn get_property(component: &serde_json::Value, key: &str) -> Option<String> {
@@ -322,21 +344,16 @@ spec:
     );
 
     let (cdx, _stderr) = scan_dir(&chart_dir);
-    let generic_comps = components_by_purl_prefix(&cdx, "pkg:generic/");
-    assert!(
-        !generic_comps.is_empty(),
-        "expected at least one pkg:generic/ component for templated image. cdx: {cdx:#}"
-    );
-    let templated = &generic_comps[0];
+    // Spec 1993 (#2109): a C341 record holding the raw reference, and no
+    // component named after its placeholders.
     assert_eq!(
-        get_property(templated, "waybill:image-ref-unresolved").as_deref(),
-        Some("true"),
-        "templated image should carry waybill:image-ref-unresolved = true"
+        templated_records(&cdx),
+        vec!["{{ .Values.image.repository }}:{{ .Values.image.tag }}".to_string()],
+        "cdx: {cdx:#}"
     );
-    let raw = get_property(templated, "waybill:image-ref-raw").unwrap_or_default();
     assert!(
-        raw.contains("{{"),
-        "waybill:image-ref-raw should preserve the raw string with placeholders; got: {raw}"
+        components_by_purl_prefix(&cdx, "pkg:generic/").is_empty(),
+        "no pkg:generic/ component for a templated image. cdx: {cdx:#}"
     );
 }
 
@@ -554,12 +571,8 @@ fn m203_us2_1_missing_helm_binary_falls_back_to_unrendered() {
     let (cdx, stderr, ok) = scan_dir_with_env(&chart_dir, true, Some(""), None);
     assert!(ok, "scan should succeed despite missing helm: stderr:\n{stderr}");
     // Fallback path emitted the unresolved-template component.
-    let generic = components_by_purl_prefix(&cdx, "pkg:generic/");
-    assert!(
-        generic.iter().any(|c| get_property(c, "waybill:image-ref-unresolved").as_deref()
-            == Some("true")),
-        "expected fallback to unrendered extraction. cdx: {cdx:#}"
-    );
+    // Spec 1993: the unrendered read records the templated reference (C341).
+    assert!(!templated_records(&cdx).is_empty(), "expected fallback to unrendered extraction. cdx: {cdx:#}");
     assert!(
         stderr.contains("BinaryNotFound") || stderr.contains("not found on $PATH"),
         "expected BinaryNotFound WARN log; got stderr:\n{stderr}"
@@ -582,12 +595,8 @@ fn m203_us2_2_nonzero_exit_falls_back_to_unrendered() {
     let path_env = format!("{}:/usr/bin:/bin", stub_dir.display());
     let (cdx, stderr, ok) = scan_dir_with_env(&chart_dir, true, Some(&path_env), None);
     assert!(ok, "scan should succeed despite helm exit=1: stderr:\n{stderr}");
-    let generic = components_by_purl_prefix(&cdx, "pkg:generic/");
-    assert!(
-        generic.iter().any(|c| get_property(c, "waybill:image-ref-unresolved").as_deref()
-            == Some("true")),
-        "expected fallback to unrendered extraction. cdx: {cdx:#}"
-    );
+    // Spec 1993: the unrendered read records the templated reference (C341).
+    assert!(!templated_records(&cdx).is_empty(), "expected fallback to unrendered extraction. cdx: {cdx:#}");
     assert!(
         stderr.contains("NonZeroExit") || stderr.contains("exited with code 1"),
         "expected NonZeroExit WARN log; got stderr:\n{stderr}"
@@ -618,12 +627,8 @@ fn m203_us2_3_timeout_falls_back_to_unrendered() {
     let (cdx, stderr, ok) =
         scan_dir_with_env(&chart_dir, true, Some(&path_env), Some("1"));
     assert!(ok, "scan should succeed despite helm timeout: stderr:\n{stderr}");
-    let generic = components_by_purl_prefix(&cdx, "pkg:generic/");
-    assert!(
-        generic.iter().any(|c| get_property(c, "waybill:image-ref-unresolved").as_deref()
-            == Some("true")),
-        "expected fallback to unrendered extraction. cdx: {cdx:#}"
-    );
+    // Spec 1993: the unrendered read records the templated reference (C341).
+    assert!(!templated_records(&cdx).is_empty(), "expected fallback to unrendered extraction. cdx: {cdx:#}");
     assert!(
         stderr.contains("Timeout") || stderr.contains("exceeded"),
         "expected Timeout WARN log; got stderr:\n{stderr}"
@@ -647,10 +652,9 @@ fn m203_us2_4_default_flow_without_helm_render_does_not_invoke_helm() {
 
     let (cdx, stderr, ok) = scan_dir_with_env(&chart_dir, false, Some(""), None);
     assert!(ok, "default-flow scan must succeed: stderr:\n{stderr}");
-    let generic = components_by_purl_prefix(&cdx, "pkg:generic/");
     assert!(
-        !generic.is_empty(),
-        "default flow should still extract the templated placeholder"
+        !templated_records(&cdx).is_empty(),
+        "default flow should still record the templated reference (C341)"
     );
     // NO subprocess invocation → NO WARN log about falling back.
     assert!(
@@ -718,11 +722,9 @@ fn m203_us1_helm_render_extracts_rendered_image_ref() {
             .any(|c| c.get("purl").and_then(|p| p.as_str()).map(|s| s.contains("nginx")).unwrap_or(false)),
         "expected pkg:docker/.../nginx from rendered chart. cdx: {cdx:#}"
     );
-    let generic = components_by_purl_prefix(&cdx, "pkg:generic/");
     assert!(
-        !generic.iter().any(|c| get_property(c, "waybill:image-ref-unresolved").as_deref()
-            == Some("true")),
-        "us1 rendered scan MUST NOT emit unresolved-placeholder components"
+        templated_records(&cdx).is_empty(),
+        "us1 rendered scan MUST NOT record templated references. cdx: {cdx:#}"
     );
 }
 

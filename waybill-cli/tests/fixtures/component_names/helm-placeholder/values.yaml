@@ -1,0 +1,3 @@
+a: {registry: quay.io, repository: waybill-fixture/a, tag: "1.0.0"}
+b: {registry: quay.io, repository: waybill-fixture/b, tag: "2.0.0"}
+c: {repository: waybill-fixture/c, digest: "0000000000000000000000000000000000000000000000000000000000000000"}

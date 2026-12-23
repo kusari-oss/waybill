@@ -91,18 +91,32 @@ pub(crate) mod uv_lock;
 
 pub use dist_info::{collect_record_owners, RecordOwners};
 
-/// Normalise a pypi package name into the form the packageurl-python
-/// reference implementation emits in canonical PURLs: lowercase, with
-/// every `_` replaced by `-`. Other separators (dots, multi-hyphens)
-/// are preserved — PEP 503 collapses them but packageurl-python does
-/// not, and we align with the reference impl for byte-for-byte
-/// conformance per SC-004.
+/// Normalise a pypi package name into its PEP 503 form, which the
+/// package-URL `pypi` type definition requires: lowercase, and each run of
+/// `-`, `_` and `.` one `-` (`purl-spec` `types/pypi-definition.json`).
+/// Spec 1993 (#1781) supersedes spec 002's SC-004 here: that followed the
+/// reference implementation, which keeps dots (packageurl-python 0.17.6
+/// measured, `specs/1993-component-names/research.md` R4), so a dotted
+/// declaration and its lock entry were two package URLs.
 ///
 /// `component.name` (what we store on `ResolvedComponent` for CycloneDX
 /// display) keeps the declared form from the source (e.g. `Flask`,
 /// `MarkupSafe`); only the PURL goes through this transform.
 pub(crate) fn normalize_pypi_name_for_purl(name: &str) -> String {
-    name.replace('_', "-").to_lowercase()
+    let mut out = String::with_capacity(name.len());
+    let mut in_separator_run = false;
+    for c in name.chars() {
+        if matches!(c, '-' | '_' | '.') {
+            if !in_separator_run {
+                out.push('-');
+            }
+            in_separator_run = true;
+        } else {
+            out.extend(c.to_lowercase());
+            in_separator_run = false;
+        }
+    }
+    out
 }
 
 /// Build a canonical pypi PURL string from (possibly mixed-case, possibly
@@ -444,14 +458,28 @@ fn finalize_with(
     let (project_roots, names_rejected, rejected_templates) = filter_project_roots_by_name(&project_roots);
     templates.extend(rejected_templates);
 
+    // Spec 1993 (#1781): covered by PEP 503 name, as the lock spells it.
     let mut covered_names: std::collections::HashSet<String> =
-        entries.iter().map(|e| e.name.clone()).collect();
+        entries.iter().map(|e| normalize_pypi_name_for_purl(&e.name)).collect();
     for project_root in &project_roots {
         let manifest_entries = pyproject_declared_deps(project_root);
-        for entry in manifest_entries {
-            if covered_names.insert(entry.name.clone())
+        let beside = lockfile_beside(project_root);
+        for mut entry in manifest_entries {
+            if covered_names.insert(normalize_pypi_name_for_purl(&entry.name))
                 || covered_only_by_scoped_requirements(&entries, &entry)
             {
+                // Spec 1993 (FR-007): a lockfile beside the manifest that
+                // does not lock the name is named, not denied.
+                if let Some(reason) = beside {
+                    if entry.extra_annotations.get("waybill:unresolved-reason").and_then(|v| v.as_str())
+                        == Some(MANIFEST_UNRESOLVED_REASON)
+                    {
+                        entry.extra_annotations.insert(
+                            "waybill:unresolved-reason".to_string(),
+                            serde_json::Value::String(reason.to_string()),
+                        );
+                    }
+                }
                 entries.push(entry);
             }
         }
@@ -696,7 +724,8 @@ fn covered_only_by_scoped_requirements(entries: &[PackageDbEntry], declared: &Pa
     if !matches!(declared.lifecycle_scope, None | Some(LifecycleScope::Runtime)) {
         return false;
     }
-    let mut coverers = entries.iter().filter(|e| e.name == declared.name).peekable();
+    let declared_name = normalize_pypi_name_for_purl(&declared.name);
+    let mut coverers = entries.iter().filter(|e| normalize_pypi_name_for_purl(&e.name) == declared_name).peekable();
     coverers.peek().is_some()
         && coverers.all(|e| e.extra_annotations.contains_key(requirements_txt::ANN_REQ_FILE_SCOPE))
 }
@@ -1350,6 +1379,20 @@ fn extract_pip_setupcfg_scripts(project_root: &Path) -> Vec<String> {
 /// alongside the source-side emission.
 pub(crate) const MANIFEST_UNRESOLVED_REASON: &str =
     "declared in pyproject.toml; no uv.lock / poetry.lock / Pipfile.lock fallback";
+
+/// Spec 1993 (FR-007): the reason for a pyproject declaration that a
+/// lockfile beside it does not lock, naming the first of `uv.lock`,
+/// `poetry.lock` and `Pipfile.lock` present there; `None` when there is none.
+fn lockfile_beside(project_root: &Path) -> Option<&'static str> {
+    [
+        ("uv.lock", "declared in pyproject.toml; not in uv.lock"),
+        ("poetry.lock", "declared in pyproject.toml; not in poetry.lock"),
+        ("Pipfile.lock", "declared in pyproject.toml; not in Pipfile.lock"),
+    ]
+    .into_iter()
+    .find(|(file, _)| project_root.join(file).is_file())
+    .map(|(_, reason)| reason)
+}
 
 /// Milestone 670 PR-1 — emit design-tier `PackageDbEntry` components for
 /// every dependency declared in a `project_root`'s `pyproject.toml`.
@@ -2083,16 +2126,14 @@ mod tests {
 
     #[test]
     fn normalize_pypi_name_lowercases_and_flips_underscores() {
-        // Reference impl (packageurl-python) canonicalises pypi names
-        // to lowercase with `_` → `-`. Waybill follows suit so PURLs
-        // round-trip byte-for-byte (SC-004).
+        // Spec 1993 (#1781): PEP 503, as the package-URL type definition
+        // requires (spec 002's SC-004 kept dots, after the reference impl).
         assert_eq!(normalize_pypi_name_for_purl("Flask"), "flask");
         assert_eq!(normalize_pypi_name_for_purl("MarkupSafe"), "markupsafe");
         assert_eq!(normalize_pypi_name_for_purl("Jinja2"), "jinja2");
-        assert_eq!(
-            normalize_pypi_name_for_purl("zope.interface"),
-            "zope.interface" // dots preserved per reference impl
-        );
+        assert_eq!(normalize_pypi_name_for_purl("zope.interface"), "zope-interface");
+        assert_eq!(normalize_pypi_name_for_purl("Waybill_Fixture__Mixed"), "waybill-fixture-mixed");
+        assert_eq!(normalize_pypi_name_for_purl("a..b__c--d"), "a-b-c-d");
         assert_eq!(
             normalize_pypi_name_for_purl("typing_extensions"),
             "typing-extensions"

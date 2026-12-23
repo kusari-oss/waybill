@@ -1404,9 +1404,7 @@ fn parse_app_src(path: &Path) -> anyhow::Result<AppSrcManifest> {
             // grandparent is the app dir).
             path.parent()
                 .and_then(|p| p.parent())
-                .and_then(|p| p.file_name())
-                .and_then(|s| s.to_str())
-                .map(String::from)
+                .and_then(crate::scan_fs::archive::directory_name)
                 .unwrap_or_else(|| "unknown".to_string())
         });
 

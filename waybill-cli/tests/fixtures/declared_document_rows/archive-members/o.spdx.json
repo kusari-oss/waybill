@@ -741,7 +741,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"Helm chart read from Chart.yaml; a deployment manifest, not an installed package\"}"
         },
         {
           "annotationDate": "<masked>",

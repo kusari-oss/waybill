@@ -189,7 +189,7 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             // Spec 1981: a declaration not read is a component missing from
             // that reader's ecosystem (Gradle's components are `pkg:maven`).
             ReasonCode::DeclarationsUnread { counts } => {
-                s.named.extend(counts.iter().map(|(reader, _)| unread_reader_ecosystem(reader).to_string()))
+                s.named.extend(counts.iter().flat_map(|(reader, _)| unread_reader_ecosystems(reader)))
             }
             // Spec 1992: a declared dependency that resolved to nothing is a
             // component missing from that ecosystem.
@@ -363,13 +363,16 @@ pub(crate) fn coverage(
 /// Milestone 866 (#871) — ecosystems whose resolution did not actually
 /// complete, derived from the completeness reason codes so the native fields
 /// and `waybill:graph-completeness` cannot disagree.
-/// Spec 1981: the purl ecosystem of a reader named in `declarations-unread`.
+/// Spec 1981: the purl ecosystems of a reader named in `declarations-unread`.
 /// Gradle declares Maven coordinates; spec 1984: pip declares pypi ones.
-fn unread_reader_ecosystem(reader: &str) -> &str {
+/// Spec 1993: helm's unread declarations include template images, which are
+/// `pkg:docker` or `pkg:oci` components (the cataloger's `covers()`).
+fn unread_reader_ecosystems(reader: &str) -> Vec<String> {
     match reader {
-        "gradle" => "maven",
-        "pip" => "pypi",
-        other => other,
+        "gradle" => vec!["maven".to_string()],
+        "pip" => vec!["pypi".to_string()],
+        "helm" => ["helm", "docker", "oci"].map(str::to_string).to_vec(),
+        other => vec![other.to_string()],
     }
 }
 
@@ -412,7 +415,7 @@ pub(crate) fn degraded_ecosystems(
             // Spec 1981 — declarations went unread, so the ecosystem's
             // components are not all here. Explicit for the reason above.
             ReasonCode::DeclarationsUnread { counts } => {
-                degraded.extend(counts.iter().map(|(reader, _)| unread_reader_ecosystem(reader).to_string()));
+                degraded.extend(counts.iter().flat_map(|(reader, _)| unread_reader_ecosystems(reader)));
             }
             // Spec 1992 — a declared dependency resolved to nothing, so the
             // ecosystem's components are not all here.

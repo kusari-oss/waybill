@@ -153,7 +153,8 @@ fn system_to_purl(system: &str, name: &str, version: &str) -> Option<String> {
                 Some(format!("pkg:maven/{n}@{v}"))
             }
         }
-        "PYPI" => Some(format!("pkg:pypi/{n}@{v}")),
+        // Spec 1993 (#1781): PEP 503, as every pypi package URL.
+        "PYPI" => Some(format!("pkg:pypi/{}@{v}", crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(&n))),
         "NUGET" => Some(format!("pkg:nuget/{n}@{v}")),
         _ => None,
     }

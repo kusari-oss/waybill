@@ -1,0 +1,19 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    waybill-fixture-native (1.17.2)
+    waybill-fixture-native (1.17.2-arm64-darwin)
+    waybill-fixture-native (1.17.2-x86_64-linux)
+    waybill-fixture-user (1.0.0)
+      waybill-fixture-native (~> 1.17)
+
+PLATFORMS
+  arm64-darwin
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  waybill-fixture-user
+
+BUNDLED WITH
+   2.5.0

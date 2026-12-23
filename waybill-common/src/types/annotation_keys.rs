@@ -123,6 +123,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:fingerprint-confidence", Component),
     ("waybill:fingerprint-corpus-sha", Component),
     ("waybill:fingerprint-symbols-matched", Component),
+    ("waybill:gem-platforms", Component),
     ("waybill:ghc-stdlib", Component),
     ("waybill:go-indirect-require", Internal),
     ("waybill:go-transitive-source", Component),

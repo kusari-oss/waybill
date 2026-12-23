@@ -107,8 +107,10 @@ fn extract_pypi_purl(hostname: &str, path: &str) -> Option<Purl> {
     // We split on '-' and try to find where the version starts (first segment starting with digit).
     let (name, version) = split_pypi_name_version(stem)?;
 
-    // Normalize: PEP 503 — replace hyphens/dots with underscores, lowercase.
-    let normalized_name = name.replace(['-', '.'], "_").to_lowercase();
+    // Spec 1993 (#1781): PEP 503 (runs of `-`, `_`, `.` to one `-`,
+    // lowercase), as the package-URL type definition requires; this wrote
+    // `_` in their place.
+    let normalized_name = crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(name);
 
     let purl_str = format!(
         "pkg:pypi/{}@{}",

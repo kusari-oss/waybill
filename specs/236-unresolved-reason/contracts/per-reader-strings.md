@@ -16,6 +16,7 @@ Locked reason strings per reader. Byte-stable within a waybill build. Display-on
 | **npm/mod** | `no matching entry in package-lock.json / pnpm-lock.yaml / yarn.lock / bun.lock` |
 | **npm/walk** | `workspace member; no lockfile-resolved version` |
 | **pip** | `no version specifier in requirements.txt, and no lockfile in the scan pins it` |
+| **pip/mod** (spec 1993, FR-007) | `declared in pyproject.toml; not in uv.lock` (or `poetry.lock`, `Pipfile.lock`): a lockfile beside the pyproject does not lock the name |
 
 ## US2 — JVM + tool ecosystems (P2)
 
@@ -25,7 +26,7 @@ Locked reason strings per reader. Byte-stable within a waybill build. Display-on
 | **kotlin_dsl/build_script** | `Kotlin DSL buildscript declaration; --include-declared-deps enables emission` |
 | **scala** | `declared in build.sbt; no coursier-resolved lockfile` |
 | **gradle_static** | `declared in build.gradle; US2 cache reader had no matching seed` |
-| **helm** | `unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable` |
+| **helm** (spec 1993, FR-010: one per kind) | dependency `unrendered Chart.yaml dependency; the dependency chart is not fetched`; chart `Helm chart read from Chart.yaml; a deployment manifest, not an installed package`; template image `image reference in an unrendered chart template; --helm-render disabled or unavailable`; rendered image `image reference in the rendered chart; the image itself is not read`. Before spec 1993, every helm entry carried `unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable` |
 | **yocto** | `recipe .bb declaration; no PV/PR resolution` |
 
 ## US3 — Long-tail ecosystems (P3)

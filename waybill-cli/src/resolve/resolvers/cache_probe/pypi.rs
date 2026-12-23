@@ -22,8 +22,9 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 const MAX_METADATA_BYTES: u64 = 64 * 1024;
 
+/// Spec 1993 (#1781): PEP 503, the one rule every pypi package URL follows.
 fn normalize_pypi_name(raw: &str) -> String {
-    raw.to_lowercase().replace(['_', '.'], "-")
+    crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(raw)
 }
 
 fn name_version_split() -> &'static Regex {

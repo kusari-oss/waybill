@@ -1441,6 +1441,10 @@ and default gems that are invisible to `Gemfile.lock`.
 
 **PURL format:** `pkg:gem/<name>@<version>`.
 
+**Platform variants (spec 1993, #1211):** `Gemfile.lock` lists a gem once per platform it resolved (`ffi (1.17.2)`, `ffi (1.17.2-arm64-darwin)`). A spec line splits at its first `-`, as Bundler's parser does: the version before it, the platform after. The lines of one name and version are one component, `pkg:gem/ffi@1.17.2` with no `platform` qualifier, as the `.gem` and installed readers name it (spec 1970), carrying `waybill:gem-platforms` (C346): the platforms in lock order, as the lockfile writes them, `ruby` for a line with none; written only when one is not `ruby`. A dependent's edge goes to that component, and its dependencies are the union of the variants'.
+
+**Applications in archives (spec 1993, #1829):** a `Gemfile` application with no gemspec at an opened archive's root is named after the outermost archive's file name without its extensions (`pkg/waybill-fixture-app.gem` → `waybill-fixture-app`), not the numbered scratch directory it was extracted to. For a source tarball or zip, the stem splits at its last `-` followed by a digit into name and version (`waybill-fixture-a-1.0.0.tar.gz` → `waybill-fixture-a@1.0.0`) when nothing else gives a version. The other readers that name a module after its directory (CocoaPods, Elixir, Erlang, Kotlin DSL, Gradle, a nameless npm project, sbt) take the archive's name the same way.
+
 **Authors and supplier (spec 1989, #2136, #2065):** an installed gemspec's `authors` (or singular `author`), one per element, are the gem's authors: CycloneDX `authors[]`, SPDX 2.3 `originator` (the first), SPDX 3 `originatedBy`. Its supplier is `RubyGems`. The project's own gem (a main module from a top-level `*.gemspec`) carries its gemspec's authors and no supplier: the scanned tree is not the registry's copy. A gemspec's `email` is not read, since RubyGems does not tie its entries to `authors`.
 
 **Evidence:** `PackageDatabase` / `manifest-analysis` for lockfile entries;
@@ -2201,7 +2205,12 @@ yet — tracked as a follow-up.
    per requirement.
 
 **PURL format:** `pkg:pypi/<name>@<version>`. Name is PEP 503–normalized
-(lowercase, runs of non-alphanum collapsed to `-`).
+(lowercase, each run of `-`, `_` and `.` collapsed to one `-`), as the
+package-URL `pypi` type definition requires. Until spec 1993 (#1781) dots were
+kept, so `zope.interface` in a `requirements.txt` and `zope-interface` in a
+`uv.lock` were two components; a declaration now matches its lock entry by
+that name, and a `pyproject.toml` declaration a lockfile beside it does not lock
+says `declared in pyproject.toml; not in <lockfile>`.
 
 **Authors and supplier (spec 1989, #2136, #2065):** an installed distribution's `Author` and `Author-email` (`METADATA`) are its authors: a comma-separated `Author-email` gives one author per entry, and a single bare address belongs to `Author`. `Maintainer`/`Maintainer-email` are not read. The supplier is `PyPI`. The project's own package (a main module from `pyproject.toml`) carries `[project].authors` or `[tool.poetry].authors` (`[project].maintainers` is not read) and no supplier.
 
@@ -3484,6 +3493,15 @@ both enrichment columns are `—`.
 > [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
 
 ---
+
+## helm
+
+**Module:** `waybill-cli/src/scan_fs/package_db/helm.rs`. The chart at the scan root (`Chart.yaml`, `Chart.lock`, packaged subcharts), and the images its templates name, all design tier.
+
+**Spec 1993 (#2107, #2109):**
+- A `Chart.yaml` dependency is read one entry at a time. One without `version` is a versionless `pkg:helm/<repo>/<name>` (Helm 4.3.2 accepts it, measured); one that cannot be read (no `name`) is a C341 `helm-dependency-unreadable` record. Neither costs the rest of the chart, which on main lost every component and read C104 `unknown`.
+- A template image reference holding `{{ … }}` names no image until rendered, so it is a C341 `helm-image-templated` record with its template's path, counted by C105 `declarations-unread: N helm` (and degrading the helm, docker and oci compositions), not a `pkg:generic/__PLACEHOLDER_N__` component. Two references of one shape are two records; on main they were one component.
+- A dependency's `waybill:source-files` names its `Chart.yaml` (or `Chart.lock`), and each kind of entry (dependency, chart, template image, rendered image) has its own C151 reason.
 
 ## Further reading
 

@@ -508,7 +508,7 @@ pub(super) fn project_coords(project_dir: &Path, scan_root: &Path) -> ProjectCoo
     let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
     let root = super::variables::root_project(project_dir, scan_root).unwrap_or_else(|| project_dir.to_path_buf());
     let is_root = same_dir(&root, project_dir);
-    let dir_name = project_dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let dir_name = crate::scan_fs::archive::directory_name(project_dir).unwrap_or_default();
     let name = if is_root {
         ["settings.gradle", "settings.gradle.kts"]
             .iter()

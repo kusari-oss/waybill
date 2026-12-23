@@ -412,6 +412,9 @@ pub(crate) struct GemSpec {
     pub version: String,
     pub kind: GemSection,
     pub depends: Vec<GemDep>,
+    /// Spec 1993 (#1211): the platforms this lockfile resolved this name and
+    /// version for, in lock order, as written (`ruby` for a line with none).
+    pub platforms: Vec<String>,
 }
 
 /// Milestone 162 (T003): one dep-line under a `GemSpec`.
@@ -447,6 +450,9 @@ pub(crate) fn parse_gemfile_lock(text: &str) -> GemfileLockDocument {
     let mut current_section: Option<GemSection> = None;
     let mut in_specs = false;
     let mut in_dependencies = false;
+    // Spec 1993 (#1211): the spec the next indent-6 lines belong to; a
+    // platform variant folds into its name and version's spec.
+    let mut current: Option<usize> = None;
 
     for raw_line in text.lines() {
         let indent = raw_line.chars().take_while(|c| *c == ' ').count();
@@ -527,15 +533,30 @@ pub(crate) fn parse_gemfile_lock(text: &str) -> GemfileLockDocument {
             continue;
         }
         if indent == 4 {
-            // New spec — `gem-name (version)`.
-            if let Some((name, version)) = parse_spec_line(trimmed) {
+            // New spec — `gem-name (version[-platform])`.
+            if let Some((name, version, platform)) = parse_spec_line(trimmed) {
                 if let Some(section) = current_section {
-                    doc.specs.push(GemSpec {
-                        name: name.to_string(),
-                        version: version.to_string(),
-                        kind: section,
-                        depends: Vec::new(),
-                    });
+                    let platform = platform.unwrap_or("ruby").to_string();
+                    // Spec 1993 (#1211): a platform variant of a name and
+                    // version already read is the same gem.
+                    match doc.specs.iter().position(|s| s.name == name && s.version == version && s.kind == section) {
+                        Some(i) => {
+                            if !doc.specs[i].platforms.contains(&platform) {
+                                doc.specs[i].platforms.push(platform);
+                            }
+                            current = Some(i);
+                        }
+                        None => {
+                            doc.specs.push(GemSpec {
+                                name: name.to_string(),
+                                version: version.to_string(),
+                                kind: section,
+                                depends: Vec::new(),
+                                platforms: vec![platform],
+                            });
+                            current = Some(doc.specs.len() - 1);
+                        }
+                    }
                 }
             }
         } else if indent >= 6 {
@@ -559,7 +580,7 @@ pub(crate) fn parse_gemfile_lock(text: &str) -> GemfileLockDocument {
                 .unwrap_or(raw_req)
                 .to_string();
             if !bare.is_empty() {
-                if let Some(last) = doc.specs.last_mut() {
+                if let Some(last) = current.and_then(|i| doc.specs.get_mut(i)) {
                     // Ignore duplicate edges if a lockfile lists the
                     // same transitive dep twice (unusual but harmless).
                     if !last.depends.iter().any(|d| d.name == bare) {
@@ -576,7 +597,12 @@ pub(crate) fn parse_gemfile_lock(text: &str) -> GemfileLockDocument {
     doc
 }
 
-fn parse_spec_line(line: &str) -> Option<(&str, &str)> {
+/// `name (version[-platform])` as `(name, version, platform)`. Spec 1993
+/// (#1211): the version is the text before the first `-` and the platform
+/// the rest, as Bundler's lockfile parser splits it (`NAME_VERSION`,
+/// `[^-]*`; `specs/1993-component-names/measurements/bundler-split.md`). A
+/// RubyGems version never holds a `-` (a prerelease uses `.`).
+fn parse_spec_line(line: &str) -> Option<(&str, &str, Option<&str>)> {
     // Expect `name (version[, versionspec])`. We ignore version
     // constraints of the form `(~> 1.0, >= 1.0.2)` — those only appear
     // on transitive dep lines at deeper indent, which we filter out
@@ -600,7 +626,10 @@ fn parse_spec_line(line: &str) -> Option<(&str, &str)> {
         return None;
     }
     let version = inner.split(',').next().unwrap_or(inner).trim();
-    Some((name, version))
+    match version.split_once('-') {
+        Some((v, platform)) if !v.is_empty() && !platform.is_empty() => Some((name, v, Some(platform))),
+        _ => Some((name, version, None)),
+    }
 }
 
 pub(crate) fn build_gem_purl(name: &str, version: &str) -> Option<Purl> {
@@ -807,9 +836,25 @@ fn spec_to_entry(
         hashes: Vec::new(),
         sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
-        extra_annotations: Default::default(),
+        extra_annotations: gem_platforms_annotation(&spec.platforms),
         binary_role: None,
     })
+}
+
+/// Spec 1993 (#1211): `waybill:gem-platforms`, the platforms a lockfile
+/// resolved one gem name and version for, as a JSON array; written only when
+/// one is not `ruby`. The package URL stays unqualified (spec 1970).
+pub(crate) const GEM_PLATFORMS_KEY: &str = "waybill:gem-platforms";
+
+fn gem_platforms_annotation(platforms: &[String]) -> BTreeMap<String, serde_json::Value> {
+    let mut out = BTreeMap::new();
+    if platforms.iter().any(|p| p != "ruby") {
+        out.insert(
+            GEM_PLATFORMS_KEY.to_string(),
+            serde_json::Value::String(serde_json::to_string(platforms).unwrap_or_default()),
+        );
+    }
+    out
 }
 
 /// Convert a disk-observed gemspec into a PackageDbEntry. Gemspec
@@ -1868,10 +1913,8 @@ fn build_gem_application_main_module_entry(
     scan_root: &Path,
 ) -> Option<PackageDbEntry> {
     let application_dir = gemfile_path.parent()?;
-    let raw_name = application_dir
-        .file_name()
-        .and_then(|n| n.to_str())?
-        .to_string();
+    // Spec 1993 (#1829): an opened archive's root is named after the archive.
+    let raw_name = crate::scan_fs::archive::directory_name(application_dir)?;
     // Reuse m215's subject_slug rules for lowercase + unsafe-char
     // stripping + non-ASCII stripping + 100-char truncation. Build a
     // pseudo-PURL just to route through the same helper; we only
@@ -1885,7 +1928,13 @@ fn build_gem_application_main_module_entry(
     if slug.is_empty() {
         return None;
     }
-    let version = resolve_gem_application_version(application_dir, scan_root);
+    let mut version = resolve_gem_application_version(application_dir, scan_root);
+    // Spec 1993 (#1829): a source tarball's version, when nothing else gives one.
+    if version == M216_VERSION_PLACEHOLDER {
+        if let Some(v) = crate::scan_fs::archive::member_name(application_dir).and_then(|m| m.version) {
+            version = v;
+        }
+    }
     let purl_string = format!(
         "pkg:generic/{}@{}",
         encode_purl_segment(&slug),
@@ -2852,18 +2901,21 @@ end
                     name: "a".to_string(),
                     version: "1".to_string(),
                     kind: GemSection::Gem,
+                    platforms: vec!["ruby".to_string()],
                     depends: vec![GemDep { name: "b".to_string(), requirement: String::new() }],
                 },
                 GemSpec {
                     name: "b".to_string(),
                     version: "1".to_string(),
                     kind: GemSection::Gem,
+                    platforms: vec!["ruby".to_string()],
                     depends: vec![GemDep { name: "c".to_string(), requirement: String::new() }],
                 },
                 GemSpec {
                     name: "c".to_string(),
                     version: "1".to_string(),
                     kind: GemSection::Gem,
+                    platforms: vec!["ruby".to_string()],
                     depends: vec![],
                 },
             ],
@@ -3103,6 +3155,7 @@ end
             name: name.to_string(),
             version: version.to_string(),
             kind: GemSection::Gem,
+            platforms: vec!["ruby".to_string()],
             depends: deps
                 .iter()
                 .map(|(n, r)| GemDep {
@@ -3527,5 +3580,62 @@ DEPENDENCIES
             "expected lowercased name, got {}",
             entry.name
         );
+    }
+}
+/// Spec 1993 (#1211): platform variants.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1993_platform_tests {
+    use super::*;
+
+    /// Every row of `specs/1993-component-names/measurements/bundler-split.md`:
+    /// the version is the text before the first `-`, the platform the rest,
+    /// kept as the lockfile writes it.
+    #[test]
+    fn s1993_the_split_is_bundlers() {
+        for (line, want) in [
+            ("waybill-fixture-native (1.17.2)", ("waybill-fixture-native", "1.17.2", None)),
+            ("waybill-fixture-native (1.17.2-arm64-darwin)", ("waybill-fixture-native", "1.17.2", Some("arm64-darwin"))),
+            ("waybill-fixture-native (1.17.2-x86_64-linux)", ("waybill-fixture-native", "1.17.2", Some("x86_64-linux"))),
+            ("waybill-fixture-musl (2.0.0-x86_64-linux-musl)", ("waybill-fixture-musl", "2.0.0", Some("x86_64-linux-musl"))),
+            ("waybill-fixture-universal (3.1.4-universal-darwin-23)", ("waybill-fixture-universal", "3.1.4", Some("universal-darwin-23"))),
+            ("waybill-fixture-java (1.2.3-java)", ("waybill-fixture-java", "1.2.3", Some("java"))),
+            ("waybill-fixture-pre (1.0.0.pre.1)", ("waybill-fixture-pre", "1.0.0.pre.1", None)),
+            ("waybill-fixture-prep (1.0.0.rc2-x64-mingw-ucrt)", ("waybill-fixture-prep", "1.0.0.rc2", Some("x64-mingw-ucrt"))),
+        ] {
+            assert_eq!(parse_spec_line(line), Some(want), "{line}");
+        }
+        // A constraint line is still no spec.
+        assert_eq!(parse_spec_line("waybill-fixture-native (~> 1.17)"), None);
+    }
+
+    /// Variants of one name and version fold into one spec: platforms in lock
+    /// order, children unioned; a gem with platform lines only is one spec.
+    #[test]
+    fn s1993_variants_fold() {
+        let lock = "GEM\n  remote: https://rubygems.org/\n  specs:\n    a (1.0.0)\n      x (>= 1)\n    a (1.0.0-arm64-darwin)\n    b (2.0.0)\n    a (1.0.0-x86_64-linux)\n      y (>= 1)\n      x (>= 1)\n    c (3.0.0-java)\n    c (3.0.0-x86_64-linux-musl)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  a\n";
+        let doc = parse_gemfile_lock(lock);
+        let got: Vec<(String, String, Vec<String>, Vec<String>)> = doc
+            .specs
+            .iter()
+            .map(|s| (s.name.clone(), s.version.clone(), s.platforms.clone(), s.depends.iter().map(|d| d.name.clone()).collect()))
+            .collect();
+        let v = |xs: &[&str]| xs.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            got,
+            vec![
+                ("a".into(), "1.0.0".into(), v(&["ruby", "arm64-darwin", "x86_64-linux"]), v(&["x", "y"])),
+                ("b".into(), "2.0.0".into(), v(&["ruby"]), v(&[])),
+                ("c".into(), "3.0.0".into(), v(&["java", "x86_64-linux-musl"]), v(&[])),
+            ]
+        );
+    }
+
+    /// `waybill:gem-platforms` is written only when a platform is not `ruby`.
+    #[test]
+    fn s1993_platforms_are_written_only_when_some_are_not_ruby() {
+        assert!(gem_platforms_annotation(&["ruby".to_string()]).is_empty());
+        let a = gem_platforms_annotation(&["ruby".to_string(), "java".to_string()]);
+        assert_eq!(a.get(GEM_PLATFORMS_KEY).and_then(|v| v.as_str()), Some(r#"["ruby","java"]"#));
     }
 }

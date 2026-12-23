@@ -435,10 +435,8 @@ fn synthesize_workspace_root(s: &SettingsScript) -> PackageDbEntry {
     let dir_name = s
         .source_path
         .parent()
-        .and_then(|p| p.file_name())
-        .and_then(|s| s.to_str())
-        .unwrap_or("workspace-root")
-        .to_string();
+        .and_then(crate::scan_fs::archive::directory_name)
+        .unwrap_or_else(|| "workspace-root".to_string());
     let root_name = s.root_project_name.clone().unwrap_or(dir_name);
     let purl = Purl::new(&format!(
         "pkg:generic/{}@0.0.0",

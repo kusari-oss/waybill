@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  template:
+    spec:
+      containers:
+        - name: a
+          image: "{{ .Values.a.registry }}/{{ .Values.a.repository }}:{{ .Values.a.tag }}"
+        - name: b
+          image: "{{ .Values.b.registry }}/{{ .Values.b.repository }}:{{ .Values.b.tag }}"
+        - name: c
+          image: "{{ .Values.c.repository }}@sha256:{{ .Values.c.digest }}"
+        - name: literal
+          image: docker.io/waybill-fixture/literal:3.0.0
