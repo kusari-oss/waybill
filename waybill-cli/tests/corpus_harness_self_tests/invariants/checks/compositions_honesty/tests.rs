@@ -114,6 +114,15 @@ fn i15_unread_declarations_fail() {
     }
 }
 
+/// Spec 1995 (#2126): a pip gap is the `pypi` ecosystem's, as the producer
+/// says; checked against `pip` it found no component and passed.
+#[test]
+fn s1995_a_pip_declaration_gap_is_a_pypi_gap() {
+    let p = "pkg:pypi/waybill-fixture-a@1";
+    let s = sboms(vec![comp(p, "source")], json!([complete(&[p])]), Some("declarations-unread: 1 pip"));
+    assert_eq!(kinds(&check(&s)), vec![KIND_OVERCLAIM]);
+}
+
 /// T006: a closure read gap names every ecosystem.
 #[test]
 fn i15_a_closure_read_gap_names_every_ecosystem() {

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.24)
+project(waybill-fixture-native VERSION 1.0.0)
+include(FetchContent)
+FetchContent_Declare(waybill_fixture_dep GIT_REPOSITORY https://github.com/example-invalid/waybill-fixture-dep.git GIT_TAG v2.0.0)
+FetchContent_MakeAvailable(waybill_fixture_dep)

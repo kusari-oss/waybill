@@ -588,7 +588,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: pypi; cataloger-deselected: binary, go_binary"
+        "value": "transitive-edges-unresolvable: pypi; file-components-unattached: 2; cataloger-deselected: binary, go_binary"
       },
       {
         "name": "waybill:workspaces-detected",

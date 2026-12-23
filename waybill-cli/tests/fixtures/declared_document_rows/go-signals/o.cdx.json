@@ -435,7 +435,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "go-transitive-coverage-degraded: 1 transitive edge(s) not populated"
+        "value": "go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1"
       },
       {
         "name": "waybill:go-cache-warming-failed",

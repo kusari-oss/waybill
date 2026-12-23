@@ -1,0 +1,2 @@
+[requires]
+waybill-fixture-conan/1.2.3

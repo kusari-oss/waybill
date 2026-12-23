@@ -723,7 +723,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "multi-ecosystem-partial-root: helm; orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated"
+        "value": "multi-ecosystem-partial-root: helm; orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1"
       },
       {
         "name": "waybill:workspaces-detected",

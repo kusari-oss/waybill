@@ -224,15 +224,14 @@ pub fn compute_graph_completeness(
     // Spec 1972: `root_edges::attaches_graph_tops` for this document.
     attach: bool,
 ) -> GraphCompletenessResult {
-    // Milestone 194 US3: file-tier components (m133) carry
-    // `waybill:component-tier: file` and have no dep-graph edges by
-    // design — they represent unattributed file inventory (SHA-256-
-    // hashed blobs), not package-graph participants. Excluding them
-    // from reachability accounting prevents them from perma-triggering
-    // OrphanedComponentsDetected on scans that emit file-tier
-    // components (per SC-005: pico corpus must report `complete`).
-    // File-tier components remain in the emitted SBOM verbatim; this
-    // filter only affects the classifier's total/reachable counts.
+    // Milestone 194 US3: file-tier components (m133, `waybill:component-tier:
+    // file`) are unattributed file inventory, not package-graph participants,
+    // so they are left out of the orphan count. They are not edgeless by
+    // design: an image's root reaches them, a source scan's does not. Spec
+    // 1995 (#1207): those with no edge are counted separately, by
+    // `unattached_file_components` in `for_document`, as
+    // `file-components-unattached`. File-tier components remain in the
+    // emitted SBOM verbatim; this filter only affects the counts here.
     let non_file_tier: Vec<ResolvedComponent> = components
         .iter()
         .filter(|c| {
@@ -646,8 +645,11 @@ pub fn apply_unread_declarations(
 }
 
 /// Spec 1992 (FR-004, research R4) — the ecosystems whose declared
-/// dependencies this spec counts when they resolve to nothing.
-const UNRESOLVED_COUNTED: &[&str] = &["npm"];
+/// dependencies count when they resolve to nothing. Spec 1995 (#2146,
+/// research R1) adds gem, whose C115 names are dependencies the lock lacks.
+/// Not yet pypi, deb or opkg: their C115 names environment-marker
+/// exclusions and virtual packages, which are not missing.
+const UNRESOLVED_COUNTED: &[&str] = &["gem", "npm"];
 
 /// Spec 1992 (FR-004) — the number of names in each counted ecosystem's C115
 /// (`waybill:unresolved-declared-dep`), read from the components themselves.
@@ -737,6 +739,56 @@ fn classify_boot_library_edges_incomplete(components: &[ResolvedComponent]) -> O
         }
     }
     (incomplete + unknown > 0).then_some(ReasonCode::BootLibraryEdgesIncomplete { incomplete, unknown })
+}
+
+/// Spec 1995 (#1207): file-tier components the emitted graph does not reach
+/// or leave: neither end of a relationship, not a direct target of the root
+/// (`root_edges::root_targets`, over every component as the emitters compute
+/// it), and not nested in a container.
+pub fn unattached_file_components(
+    components: &[ResolvedComponent],
+    relationships: &[waybill_common::resolution::Relationship],
+    target_ref: &str,
+    root_anchors: &[String],
+    attach: bool,
+) -> usize {
+    let is_file = |c: &&ResolvedComponent| {
+        c.extra_annotations.get(crate::scan_fs::file_tier::COMPONENT_TIER_KEY).and_then(|v| v.as_str())
+            == Some(crate::scan_fs::file_tier::COMPONENT_TIER_FILE_VALUE)
+    };
+    if !components.iter().any(|c| is_file(&c)) {
+        return 0;
+    }
+    let mut touched: HashSet<&str> = HashSet::new();
+    for r in relationships {
+        touched.insert(r.from.as_str());
+        touched.insert(r.to.as_str());
+    }
+    let root = if target_ref.is_empty() {
+        std::collections::BTreeSet::new()
+    } else {
+        crate::generate::root_edges::root_targets(components, relationships, target_ref, root_anchors, attach)
+    };
+    components
+        .iter()
+        .filter(is_file)
+        .filter(|c| c.parent_purl.is_none())
+        .filter(|c| !touched.contains(c.purl.as_str()) && !root.contains(c.purl.as_str()))
+        .count()
+}
+
+/// Spec 1995 (#1207): unattached file-tier components lower a `complete`
+/// verdict to `partial` and add `file-components-unattached`; an `unknown`
+/// one stays.
+pub fn apply_unattached_files(mut result: GraphCompletenessResult, count: usize) -> GraphCompletenessResult {
+    if count == 0 {
+        return result;
+    }
+    result.reason_codes.push(ReasonCode::FileComponentsUnattached { count });
+    if result.value == GraphCompletenessValue::Complete {
+        result.value = GraphCompletenessValue::Partial;
+    }
+    result
 }
 
 /// Spec 1994 (#1339): manifests a reader read only partly lower a
@@ -1251,6 +1303,65 @@ mod tests {
         mk_component, mk_main_module, mk_rel, selection_with_main_module,
     };
     use crate::generate::root_selector::RootSelectionResult;
+
+    fn unresolved(purl: &str, names: &[&str]) -> ResolvedComponent {
+        let mut c = mk_component(purl);
+        c.extra_annotations.insert("waybill:unresolved-declared-dep".to_string(), serde_json::json!(names));
+        c
+    }
+
+    fn file(purl: &str) -> ResolvedComponent {
+        let mut c = mk_component(purl);
+        c.extra_annotations.insert(
+            crate::scan_fs::file_tier::COMPONENT_TIER_KEY.to_string(),
+            serde_json::json!(crate::scan_fs::file_tier::COMPONENT_TIER_FILE_VALUE),
+        );
+        c
+    }
+
+    /// Spec 1995 (#2146): gem's C115 names count beside npm's; pypi's do not
+    /// yet (research R1).
+    #[test]
+    fn s1995_gem_is_counted_and_pypi_is_not() {
+        let comps = vec![
+            unresolved("pkg:gem/waybill-fixture-a@1", &["diff-lcs"]),
+            unresolved("pkg:npm/waybill-fixture-b@1", &["x", "y"]),
+            unresolved("pkg:pypi/waybill-fixture-c@1", &["colorama"]),
+        ];
+        assert_eq!(unresolved_declared_counts(&comps), vec![("gem".to_string(), 1), ("npm".to_string(), 2)]);
+    }
+
+    /// Spec 1995 (#1207): a file-tier component no edge touches is counted;
+    /// one an edge or the root reaches, or a container holds, is not.
+    #[test]
+    fn s1995_unattached_file_components() {
+        let root = "pkg:generic/waybill-fixture-root@1";
+        let mut nested = file("pkg:generic/waybill-fixture-inner@1");
+        nested.parent_purl = Some("pkg:generic/waybill-fixture-box@1".to_string());
+        let comps = vec![
+            file("pkg:generic/waybill-fixture-loose@1"),
+            file("pkg:generic/waybill-fixture-linked@1"),
+            file("pkg:generic/waybill-fixture-anchored@1"),
+            nested,
+        ];
+        let rels = vec![mk_rel("pkg:generic/waybill-fixture-linked@1", "pkg:generic/waybill-fixture-x@1")];
+        let anchors = vec!["pkg:generic/waybill-fixture-anchored@1".to_string()];
+        assert_eq!(unattached_file_components(&comps, &rels, root, &anchors, false), 1);
+        // With the image gate open the root reaches every graph-top.
+        assert_eq!(unattached_file_components(&comps, &rels, root, &anchors, true), 0);
+        assert_eq!(unattached_file_components(&[mk_component("pkg:cargo/a@1")], &[], root, &[], false), 0);
+    }
+
+    #[test]
+    fn s1995_unattached_files_lower_complete_only() {
+        let lowered = apply_unattached_files(GraphCompletenessResult::trivially_complete(), 2);
+        assert_eq!(lowered.value, GraphCompletenessValue::Partial);
+        assert_eq!(join_reason_codes(&lowered.reason_codes), "file-components-unattached: 2");
+        let none = apply_unattached_files(GraphCompletenessResult::trivially_complete(), 0);
+        assert_eq!((none.value, none.reason_codes.len()), (GraphCompletenessValue::Complete, 0));
+        let unknown = GraphCompletenessResult { value: GraphCompletenessValue::Unknown, ..GraphCompletenessResult::trivially_complete() };
+        assert_eq!(apply_unattached_files(unknown, 3).value, GraphCompletenessValue::Unknown);
+    }
 
     #[test]
     fn empty_components_is_trivially_complete() {

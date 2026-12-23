@@ -82,11 +82,12 @@ fn inventory_reasons(reason: &str) -> (BTreeMap<String, String>, bool) {
                 }
             }
             "declarations-unread" => {
-                // Spec 1981: `<n> <reader>[, <n> <reader>]`; Gradle declares
-                // Maven coordinates, so a Gradle gap is a `maven` gap.
+                // Spec 1981: `<n> <reader>[, <n> <reader>]`. Spec 1995
+                // (#2126): the reader's ecosystem by the producer's own
+                // table (a Gradle gap is `maven`, a pip gap `pypi`).
                 for item in list(detail) {
                     if let Some((_, reader)) = item.split_once(' ') {
-                        let eco = if reader == "gradle" { "maven" } else { reader };
+                        let eco = waybill_common::types::vocab::reader_ecosystem(reader);
                         named.insert(eco.to_string(), code.to_string());
                     }
                 }

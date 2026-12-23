@@ -139,14 +139,25 @@ pub fn for_document(
             super::apply_unresolved_declarations(
                 super::apply_unread_declarations(
                     super::apply_partial_manifests(
-                        compute_graph_completeness(
-                            effective_components,
-                            &relationships,
-                            &selection,
-                            &target_ref,
-                            unread_manifests,
-                            subject.root_anchors,
-                            attaches_graph_tops,
+                        super::apply_unattached_files(
+                            compute_graph_completeness(
+                                effective_components,
+                                &relationships,
+                                &selection,
+                                &target_ref,
+                                unread_manifests,
+                                subject.root_anchors,
+                                attaches_graph_tops,
+                            ),
+                            // Spec 1995 (#1207): file-tier components the
+                            // emitted graph does not reach.
+                            super::unattached_file_components(
+                                effective_components,
+                                &relationships,
+                                &target_ref,
+                                subject.root_anchors,
+                                attaches_graph_tops,
+                            ),
                         ),
                         partial_manifests,
                     ),
