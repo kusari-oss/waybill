@@ -1517,6 +1517,21 @@ graph` then fetches into the scan's cache through `GOPROXY`, and
 module cache that was not read, a directory scan says so on stderr, naming
 the flag; the document does not.
 
+**Go's build cache and `HOME` (spec 1991, #2141):** without the flag, every
+`go` child also gets the scan's own build cache (`GOCACHE`), and each child
+that cannot reach the network (`go version`, and on an `--offline` scan `go
+list` and `go mod why`) gets the scan's own `HOME` (and `XDG_CONFIG_HOME`; on
+Windows `APPDATA` and `LOCALAPPDATA`). Go writes its telemetry under the user's
+configuration directory and ignores `GOTELEMETRY=off` in the environment
+(measured with go 1.27.5), so this is what keeps an offline Go scan from
+writing anything under the scanning user's home. The children that may fetch
+modules (`go mod graph`, `go mod download`, and online `go list` and `go mod
+why`) keep the user's `HOME`, for private-module credentials, so an online
+scan may still write Go telemetry there. The build cache does not change the
+document; a cold one costs about 0.3 s on `go-opentelemetry` against a user's
+warm one. Without the flag no `go env` runs either: the warning finds the
+host's cache from `$GOMODCACHE`, `$GOPATH` and `$HOME` alone.
+
 With the flag, a directory scan finds the host's cache as `go` does: `go env
 GOMODCACHE` when `go` is on PATH, else `$GOMODCACHE`, else the first
 `$GOPATH` entry's `pkg/mod`, else `~/go/pkg/mod`. Each fact the host's cache

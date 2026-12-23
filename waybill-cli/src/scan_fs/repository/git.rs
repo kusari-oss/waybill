@@ -172,6 +172,9 @@ mod tests {
     /// The control: an allowed call runs, and stdin reaches it.
     #[test]
     fn s1977_an_allowed_call_runs_with_its_input() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let ok = std::process::Command::new("git").args(["init", "-q"]).current_dir(dir.path()).status();
         if !matches!(ok, Ok(s) if s.success()) {

@@ -450,6 +450,12 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
     )
     .map_err(|e| anyhow::anyhow!("{e}"))?;
 
+    // Spec 1991 (#2140): every command that runs readers can start a `go`
+    // child, and so create the per-scan scratch directory: `repo report` left
+    // one in `$TMPDIR` on every Go tree (found by T015). Held for the whole
+    // command; `scan_cmd::execute` keeps its own, which is harmless.
+    let _scratch_guard = scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+
     match cli.command {
         Commands::Trace(cmd) => {
             cli::trace_cmd::execute(cmd).await?;

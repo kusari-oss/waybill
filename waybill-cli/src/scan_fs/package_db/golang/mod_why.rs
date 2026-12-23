@@ -810,7 +810,7 @@ pub fn classification_disabled() -> bool {
 /// Fast `go` availability probe (same approach as
 /// `go_mod_graph.rs:90`). `false` ⇒ skip reason `no-toolchain`.
 pub fn toolchain_available() -> bool {
-    Command::new("go").arg("version").output().is_ok()
+    super::scratch::go_version().is_ok()
 }
 
 /// Offline env pinning per FR-012: applied when `--offline` /
@@ -908,6 +908,12 @@ fn build_go_command(
     // The offline env first: the scratch appends to its `GOFLAGS`.
     apply_offline_env(&mut cmd, offline, workspace_mode);
     scratch.apply(&mut cmd, args);
+    // Spec 1991 (#2141, research R5): offline the child cannot reach the
+    // network, so it needs none of the user's credentials and gets the
+    // scan's own home. Online it keeps the user's, for private modules.
+    if offline {
+        super::scratch::isolate_home(&mut cmd);
+    }
     // #1154. Applied to every `go` child, not only the preflight:
     // `go mod why` chunks run in the same cgroup over the same module
     // graph, so an unbounded chunk can be the process the kernel
@@ -2445,6 +2451,9 @@ mod m1154_gomemlimit_tests {
 
     #[test]
     fn m1154_a_resolved_limit_reaches_the_go_child_env() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let envs = env_of(Some(123 * MIB));
         let found = envs
             .iter()
@@ -2462,6 +2471,9 @@ mod m1154_gomemlimit_tests {
     /// of zero bytes and GC-thrash against forever.
     #[test]
     fn m1154_no_resolved_limit_leaves_the_child_env_untouched() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let envs = env_of(None);
         assert!(
             !envs.iter().any(|(k, _)| k == "GOMEMLIMIT"),

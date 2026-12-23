@@ -434,7 +434,15 @@ fn build_deps_dev_source(
         // The legacy `--enrich-batch` is deliberately not consulted: it is a
         // no-op kept so existing scripts keep parsing (FR-004).
         .with_batch(!args.no_enrich_batch)
-        .with_disk_cache(!args.enrich_no_cache, args.enrich_cache_max_age)
+        .with_disk_cache(deps_dev_disk_cache_enabled(offline, args), args.enrich_cache_max_age)
+}
+
+/// Spec 1991 (#2132, research R1): whether the deps.dev source has its disk
+/// cache. Offline, only under `--deps-dev-offline-cache`: a cached answer is
+/// not something the tree pins. Without it, the source has no cache and the
+/// offline phase does nothing, which gives the empty-cache document.
+fn deps_dev_disk_cache_enabled(offline: bool, args: &ScanArgs) -> bool {
+    !args.enrich_no_cache && (!offline || args.deps_dev_offline_cache)
 }
 
 #[derive(Args, Debug)]
@@ -1363,6 +1371,15 @@ pub struct ScanArgs {
     /// remove `~/.cache/waybill/deps-dev/`.
     #[arg(long)]
     pub enrich_no_cache: bool,
+
+    /// Use deps.dev answers cached by earlier online scans on an `--offline`
+    /// scan, recording each in `waybill:host-cache-facts` with when it was
+    /// fetched. Off by default: an offline document then depends only on the
+    /// tree and what it pins, not on which online scans this host ran within
+    /// the answers' freshness bound (spec 1991, #2132). No effect online, nor
+    /// with `--enrich-no-cache`.
+    #[arg(long)]
+    pub deps_dev_offline_cache: bool,
 
     /// Milestone 102 (FR-016/FR-017): include vendored C/C++
     /// dependencies declared via CMake `add_subdirectory(third_party/...)`
@@ -8340,6 +8357,7 @@ mod tests {
             no_enrich_batch: false,
             enrich_cache_max_age: None,
             enrich_no_cache: false,
+            deps_dev_offline_cache: false,
             // Milestone 182 — test helper defaults preserve pre-m182
             // behavior (no insecure registries, no additional CAs,
             // full TLS verification). Byte-identity SC-004.
@@ -8502,6 +8520,21 @@ mod tests {
         args.image = None;
         args.image_id = Some("waybill-fixture:1".to_string());
         assert_eq!(go_host_cache_value(&args), "0");
+    }
+
+    /// Spec 1991 (research R1): the deps.dev disk cache offline only under
+    /// the flag; online as before; `--enrich-no-cache` wins.
+    #[test]
+    fn s1991_the_deps_dev_disk_cache_decision() {
+        let mut args = enrich_args(false, false, false, false, vec![]);
+        assert!(deps_dev_disk_cache_enabled(false, &args), "online");
+        assert!(!deps_dev_disk_cache_enabled(true, &args), "offline without the flag");
+        args.deps_dev_offline_cache = true;
+        assert!(deps_dev_disk_cache_enabled(true, &args), "offline with the flag");
+        assert!(deps_dev_disk_cache_enabled(false, &args), "online with the flag");
+        args.enrich_no_cache = true;
+        assert!(!deps_dev_disk_cache_enabled(true, &args), "--enrich-no-cache offline");
+        assert!(!deps_dev_disk_cache_enabled(false, &args), "--enrich-no-cache online");
     }
 
     #[test]

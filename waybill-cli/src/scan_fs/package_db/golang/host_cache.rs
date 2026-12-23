@@ -23,6 +23,13 @@ pub(crate) fn allowed() -> bool {
 /// otherwise `$GOMODCACHE` if non-empty, else the first `$GOPATH` entry's
 /// `pkg/mod`, else `$HOME/go/pkg/mod`. `go env` runs once per process.
 pub(crate) fn host_module_cache() -> Option<PathBuf> {
+    // Spec 1991 (#2141, research R5): without the gate the cache is only
+    // looked for, for the warning, so no `go` child runs: a child with the
+    // user's home would write telemetry there, and one with the scan's would
+    // report a cache under the scan's directory.
+    if !allowed() {
+        return from_environment();
+    }
     static FROM_GO: OnceLock<Option<PathBuf>> = OnceLock::new();
     FROM_GO.get_or_init(from_go_env).clone().or_else(from_environment)
 }
@@ -32,6 +39,8 @@ pub(crate) fn host_module_cache() -> Option<PathBuf> {
 /// whose `go.mod` or `go.work` the child would otherwise see.
 fn from_go_env() -> Option<PathBuf> {
     let dir = crate::scan_fs::package_db::golang::scratch::scratch_dir()?;
+    // Only under the gate (`host_module_cache`), with the user's home: `go
+    // env` reads the user's configuration file through it.
     let out = crate::scan_fs::package_db::nix::eval::invoke::run_bounded_program_in(
         dir,
         "go",

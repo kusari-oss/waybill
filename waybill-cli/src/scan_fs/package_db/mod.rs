@@ -28,6 +28,7 @@ pub(crate) fn entry_pass_ids() -> Vec<&'static str> {
 }
 pub mod apk;
 pub(crate) mod authors;
+pub(crate) mod host_cache_facts;
 pub mod bazel;
 pub mod brew;
 // Spec 1713 (US2): a formula's `license` stanza, read by pattern.

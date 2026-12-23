@@ -104,7 +104,14 @@ impl DepsDevDiskCache {
     /// `None` ⇒ miss (absent, expired, corrupt, colliding or
     /// disabled). `Some(inner)` ⇒ hit, where `inner == None` is a
     /// recorded absence.
+    #[cfg(test)]
     pub fn get(&self, key: &EnrichmentKey) -> Option<Option<VersionInfo>> {
+        self.get_with_fetched(key).map(|(record, _)| record)
+    }
+
+    /// Spec 1991 (research R2): [`Self::get`], with when the entry was
+    /// fetched (Unix seconds), which an offline scan records in C340.
+    pub fn get_with_fetched(&self, key: &EnrichmentKey) -> Option<(Option<VersionInfo>, u64)> {
         let root = self.root.as_ref()?;
         let file = root.join(entry_filename(key));
         let bytes = std::fs::read(&file).ok()?;
@@ -133,7 +140,7 @@ impl DepsDevDiskCache {
                    "deps.dev disk-cache entry past its freshness bound");
             return None;
         }
-        Some(entry.record)
+        Some((entry.record, entry.fetched_at))
     }
 
     /// Best-effort write. A read-only or full cache directory degrades

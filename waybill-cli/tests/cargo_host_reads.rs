@@ -339,7 +339,7 @@ fn us2_the_opt_in_records_authors_as_authors() {
             "{what}: the first author's SPDX 3 email: {emails:?}"
         );
         assert!(emails.contains(&Value::Null), "{what}: the second author has no SPDX 3 email: {emails:?}");
-        assert_eq!(c340(&s.cdx, DEP), Some(serde_json::json!({"cache": "cargo-registry-src", "fields": ["authors"]})), "{what}");
+        assert_eq!(c340(&s.cdx, DEP), Some(serde_json::json!([{"cache": "cargo-registry-src", "fields": ["authors"]}])), "{what}");
         // A5's and C340's extractors agree across the three formats. A5 reads
         // the first author; the full lists are asserted above for CycloneDX
         // and SPDX 3 (analyze I2).
@@ -352,7 +352,7 @@ fn us2_the_opt_in_records_authors_as_authors() {
         }
         // `git`: as spec 1977 made it.
         assert_eq!(licences(&s.cdx, GIT), ["MIT"], "{what}");
-        assert_eq!(c340(&s.cdx, GIT), Some(serde_json::json!({"cache": "cargo-git-checkout", "fields": ["licenses"]})), "{what}");
+        assert_eq!(c340(&s.cdx, GIT), Some(serde_json::json!([{"cache": "cargo-git-checkout", "fields": ["licenses"]}])), "{what}");
         // No internal key, and no host path, in any format.
         for (i, doc) in [&s.cdx, &s.spdx2, &s.spdx3].iter().enumerate() {
             let text = doc.to_string();

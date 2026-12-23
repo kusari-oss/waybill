@@ -45,16 +45,81 @@ fn scratch_root() -> &'static Path {
 /// one of each per scan, shared by every `go` child, so `--warm-go-cache`
 /// fills the cache `go mod graph` then reads. They live in the per-scan
 /// scratch directory and go with it.
-fn scan_go_dirs() -> Option<&'static (PathBuf, PathBuf)> {
-    static DIRS: OnceLock<Option<(PathBuf, PathBuf)>> = OnceLock::new();
+fn scan_go_dirs() -> Option<&'static ScanGoDirs> {
+    static DIRS: OnceLock<Option<ScanGoDirs>> = OnceLock::new();
     DIRS.get_or_init(|| {
         let root = scratch_root();
-        let (cache, gopath) = (root.join("gomodcache"), root.join("gopath"));
-        std::fs::create_dir_all(&cache).ok()?;
-        std::fs::create_dir_all(&gopath).ok()?;
-        Some((cache, gopath))
+        let dirs = ScanGoDirs {
+            modcache: root.join("gomodcache"),
+            gopath: root.join("gopath"),
+            gocache: root.join("gocache"),
+            home: root.join("home"),
+        };
+        for d in [&dirs.modcache, &dirs.gopath, &dirs.gocache, &dirs.home] {
+            std::fs::create_dir_all(d).ok()?;
+        }
+        telemetry_off(&dirs.home);
+        Some(dirs)
     })
     .as_ref()
+}
+
+/// Spec 1991 (#2141): Go telemetry off in the scan's own home, as `go
+/// telemetry off` would write it, for each place `os.UserConfigDir()` can
+/// point (macOS, the `XDG_CONFIG_HOME` `isolate_home` sets, Windows).
+/// Measured with go 1.27.5: with this file a `go` child writes nothing under
+/// that home. Without it Go writes counters, and its uploader, a process that
+/// outlives the command, can recreate them after the scan has removed its
+/// scratch root (found by T015: two roots left in a full test run).
+fn telemetry_off(home: &Path) {
+    for config in [home.join("Library").join("Application Support"), home.join(".config"), home.join("AppData").join("Roaming")] {
+        let dir = config.join("go").join("telemetry");
+        if std::fs::create_dir_all(&dir).is_ok() {
+            let _ = std::fs::write(dir.join("mode"), "off");
+        }
+    }
+}
+
+/// The scan's own Go directories (specs 1990, 1991), under the scratch root.
+struct ScanGoDirs {
+    modcache: PathBuf,
+    gopath: PathBuf,
+    /// Spec 1991 (#2141): the build cache.
+    gocache: PathBuf,
+    /// Spec 1991 (#2141): `HOME` for a child that cannot reach the network,
+    /// so Go's telemetry, which follows the user's configuration directory
+    /// and ignores `GOTELEMETRY`, is written here (research R5).
+    home: PathBuf,
+}
+
+/// Spec 1991 (#2141, research R5): gives a `go` child that cannot reach the
+/// network a scan-scoped home, unless the gate holds. Go writes telemetry
+/// under `os.UserConfigDir()`, so on Unix that is `HOME` and
+/// `XDG_CONFIG_HOME`, on Windows `APPDATA`. The online fetchers (`go mod
+/// graph`, `go mod download`, and online `go list` and `go mod why`, which
+/// can fetch modules) keep the user's, for their credentials.
+pub(crate) fn isolate_home(cmd: &mut Command) {
+    if super::host_cache::allowed() {
+        return;
+    }
+    let Some(dirs) = scan_go_dirs() else { return };
+    if cfg!(windows) {
+        cmd.env("USERPROFILE", &dirs.home)
+            .env("APPDATA", dirs.home.join("AppData").join("Roaming"))
+            .env("LOCALAPPDATA", dirs.home.join("AppData").join("Local"));
+    } else {
+        cmd.env("HOME", &dirs.home).env("XDG_CONFIG_HOME", dirs.home.join(".config"));
+    }
+    cmd.env("GOCACHE", &dirs.gocache);
+}
+
+/// Spec 1991 (#2141): `go version`, with [`isolate_home`]: it never reaches
+/// the network, and Go writes telemetry even for it (measured).
+pub(crate) fn go_version() -> std::io::Result<std::process::Output> {
+    let mut cmd = Command::new("go");
+    cmd.arg("version");
+    isolate_home(&mut cmd);
+    cmd.output()
 }
 
 /// The per-scan scratch directory itself, created: a neutral working
@@ -171,8 +236,9 @@ impl GoScratch {
         // module cache nor Go's configuration file. `-modcacherw` leaves the
         // scan's cache removable.
         if !super::host_cache::allowed() {
-            if let Some((cache, gopath)) = scan_go_dirs() {
-                cmd.env("GOMODCACHE", cache).env("GOPATH", gopath);
+            // Spec 1991 (#2141): the build cache too.
+            if let Some(dirs) = scan_go_dirs() {
+                cmd.env("GOMODCACHE", &dirs.modcache).env("GOPATH", &dirs.gopath).env("GOCACHE", &dirs.gocache);
             }
             cmd.env("GOENV", "off");
             add_goflag(cmd, "-modcacherw");
@@ -446,6 +512,9 @@ mod tests {
 
     #[test]
     fn module_mode_inserts_modfile_after_the_subcommand_and_copies_go_sum() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let m = dir.path().join("m");
         std::fs::create_dir_all(m.join("pkg")).unwrap();
@@ -469,6 +538,9 @@ mod tests {
 
     #[test]
     fn workspace_mode_sets_gowork_and_copies_go_work_sum() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let ws = dir.path().join("ws");
         std::fs::create_dir_all(&ws).unwrap();
@@ -523,7 +595,46 @@ mod tests {
     /// own module cache and `GOPATH`, `GOENV=off` and `-modcacherw`; with
     /// it, none of them.
     #[test]
+    fn s1991_the_build_cache_and_home_follow_the_gate() {
+        let mut env = crate::testing::EnvGuard::acquire();
+        let _root = ScratchRootGuard::new();
+        let get = |cmd: &Command, k: &str| {
+            cmd.get_envs().find(|(n, _)| *n == k).and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned())
+        };
+        env.set(super::super::host_cache::ENV, "0");
+        let mut cmd = Command::new("go");
+        GoScratch::nothing().apply(&mut cmd, &["mod".into(), "graph".into()]);
+        assert!(get(&cmd, "GOCACHE").unwrap().ends_with("gocache"), "every child gets the scan's build cache");
+        assert_eq!(get(&cmd, "HOME"), None, "apply alone leaves HOME: an online fetcher keeps the user's");
+        let mut cmd = Command::new("go");
+        isolate_home(&mut cmd);
+        if cfg!(windows) {
+            assert!(get(&cmd, "APPDATA").unwrap().contains("waybill-scratch-"));
+        } else {
+            let home = get(&cmd, "HOME").unwrap();
+            assert!(home.contains("waybill-scratch-") && home.ends_with("home"), "{home}");
+            assert!(get(&cmd, "XDG_CONFIG_HOME").unwrap().starts_with(&home));
+        }
+        assert!(get(&cmd, "GOCACHE").unwrap().ends_with("gocache"));
+        // Telemetry off in that home, wherever Go looks for its config.
+        let home = PathBuf::from(get(&cmd, if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap());
+        for config in ["Library/Application Support", ".config", "AppData/Roaming"] {
+            assert_eq!(std::fs::read_to_string(home.join(config).join("go/telemetry/mode")).unwrap(), "off", "{config}");
+        }
+        env.set(super::super::host_cache::ENV, "1");
+        let mut cmd = Command::new("go");
+        GoScratch::nothing().apply(&mut cmd, &["mod".into(), "graph".into()]);
+        isolate_home(&mut cmd);
+        for k in ["GOCACHE", "HOME", "XDG_CONFIG_HOME", "APPDATA"] {
+            assert_eq!(get(&cmd, k), None, "{k} under the gate");
+        }
+    }
+
+    #[test]
     fn s1990_a_go_childs_environment_follows_the_gate() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let mut env = crate::testing::EnvGuard::acquire();
         let get = |cmd: &Command, k: &str| {
             cmd.get_envs().find(|(n, _)| *n == k).and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned())

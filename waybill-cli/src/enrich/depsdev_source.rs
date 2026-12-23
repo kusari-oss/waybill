@@ -99,6 +99,11 @@ pub struct DepsDevSource {
     /// re-fetched for every duplicate component in a single scan. A
     /// failure is kept as `Failed`, never replayed as `Absent` (m1067).
     cache: Mutex<HashMap<(String, String, String), LookupResult>>,
+    /// Spec 1991 (research R2): when each answer an offline scan took from
+    /// the disk cache was fetched (Unix seconds), by the same key. Kept on
+    /// the source, so the second pass, which the in-memory cache serves,
+    /// records it too. Empty online.
+    disk_fetched: Mutex<HashMap<(String, String, String), u64>>,
     /// Milestone 839 (FR-017a): transport failures, counted apart from
     /// genuine 404s. The fetch path collapses both into `None` so
     /// callers can treat them uniformly — which is exactly why a
@@ -204,6 +209,7 @@ impl DepsDevSource {
             client,
             offline,
             cache: Mutex::new(HashMap::new()),
+            disk_fetched: Mutex::new(HashMap::new()),
             transport_errors: AtomicUsize::new(0),
             throttle_errors: AtomicUsize::new(0),
             batch: false,
@@ -395,8 +401,14 @@ impl DepsDevSource {
             let mut still: Vec<usize> = Vec::with_capacity(misses.len());
             let mut cache = self.cache.lock().expect("deps.dev cache mutex poisoned");
             for i in misses {
-                match self.disk.get(&keys[i]) {
-                    Some(record) => {
+                match self.disk.get_with_fetched(&keys[i]) {
+                    Some((record, fetched_at)) => {
+                        if self.offline {
+                            self.disk_fetched
+                                .lock()
+                                .expect("deps.dev fetched-time mutex poisoned")
+                                .insert((keys[i].system.to_string(), keys[i].name.clone(), keys[i].version.clone()), fetched_at);
+                        }
                         let result = LookupResult::from_answer(record);
                         cache.insert(
                             (
@@ -844,6 +856,24 @@ impl DepsDevSource {
     }
 }
 
+impl DepsDevSource {
+    /// Spec 1991: when the disk-cache answer for `key` an offline scan used
+    /// was fetched; `None` online, and for answers not from the disk.
+    fn disk_fetched_at(&self, key: &EnrichmentKey) -> Option<u64> {
+        self.disk_fetched
+            .lock()
+            .expect("deps.dev fetched-time mutex poisoned")
+            .get(&(key.system.to_string(), key.name.clone(), key.version.clone()))
+            .copied()
+    }
+}
+
+/// Unix seconds as RFC 3339 UTC, to the second.
+fn rfc3339(secs: u64) -> Option<String> {
+    let secs = i64::try_from(secs).ok()?;
+    chrono::DateTime::<chrono::Utc>::from_timestamp(secs, 0).map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
+}
+
 impl EnrichmentSource for DepsDevSource {
     fn name(&self) -> &str {
         "deps.dev"
@@ -1009,10 +1039,28 @@ pub async fn enrich_components(
         }
         if let LookupResult::Found(info) = result {
             matched += 1;
+            let references_before = component.external_references.len();
             let (unmapped, malformed) =
                 DepsDevSource::apply_version_info(component, key.system, &info);
             unmapped_label_skips += unmapped;
             malformed_url_skips += malformed;
+            // Spec 1991 (#2132, research R2): an answer an offline scan took
+            // from the disk cache is recorded, with when it was fetched.
+            if let Some(fetched) = source.disk_fetched_at(&key) {
+                let mut fields = vec!["deps-dev-match"];
+                if component.licenses.len() > licenses_before {
+                    fields.push("licenses");
+                }
+                if component.external_references.len() > references_before {
+                    fields.push("external-references");
+                }
+                crate::scan_fs::package_db::host_cache_facts::add(
+                    &mut component.extra_annotations,
+                    "deps-dev",
+                    &fields,
+                    rfc3339(fetched),
+                );
+            }
             if component.licenses.len() > licenses_before {
                 enriched_count += 1;
             }
@@ -2196,6 +2244,45 @@ mod persistence_tests {
         }
         for i in [2, 3] {
             assert!(!cs[i].licenses.is_empty(), "control: {} is served", cs[i].purl.as_str());
+        }
+    }
+
+    /// Spec 1991 (research R2): offline, a disk-cache answer is recorded in
+    /// C340 with when it was fetched, by the fields it changed, in both
+    /// passes; online, the same hit records nothing (FR-003).
+    #[tokio::test]
+    async fn s1991_an_offline_disk_answer_is_recorded() {
+        let server = MockServer::start().await;
+        let dir = tempfile::tempdir().unwrap();
+        let answer = Some(VersionInfo {
+            licenses: vec!["MIT".into()],
+            links: vec![super::super::deps_dev_client::Link { label: "SOURCE_REPO".into(), url: "https://example.invalid/x".into() }],
+        });
+        let key = EnrichmentKey::from_purl_parts("cargo", None, "waybill-fixture-x", "1.0.0").unwrap();
+        let mut seed = DepsDevSource::new(DepsDevClient::new(std::time::Duration::from_secs(5)), true);
+        seed.disk = super::super::deps_dev_disk_cache::DepsDevDiskCache::at(dir.path().to_path_buf());
+        seed.disk.put(&key, &answer, 3600);
+        let (_, fetched_at) = seed.disk.get_with_fetched(&key).unwrap();
+        let fetched = rfc3339(fetched_at).unwrap();
+        for offline in [true, false] {
+            let client = DepsDevClient::new(std::time::Duration::from_secs(5)).with_base_url(format!("{}/v3", server.uri()));
+            let mut source = DepsDevSource::new(client, offline).with_batch(false);
+            source.disk = super::super::deps_dev_disk_cache::DepsDevDiskCache::at(dir.path().to_path_buf());
+            for pass in [EnrichmentPass::Initial, EnrichmentPass::PostGraph] {
+                let mut cs = vec![super::tests::make_component("pkg:cargo/waybill-fixture-x@1.0.0")];
+                enrich_components(&source, &mut cs, pass).await;
+                assert!(!cs[0].licenses.is_empty(), "offline {offline}, {pass:?}: the answer is applied");
+                let got = cs[0].extra_annotations.get(crate::scan_fs::package_db::host_cache_facts::KEY).cloned();
+                if offline {
+                    assert_eq!(
+                        got,
+                        Some(serde_json::json!([{"cache": "deps-dev", "fields": ["deps-dev-match", "external-references", "licenses"], "fetched": fetched}])),
+                        "{pass:?}"
+                    );
+                } else {
+                    assert_eq!(got, None, "online, {pass:?}: a disk hit records nothing");
+                }
+            }
         }
     }
 
