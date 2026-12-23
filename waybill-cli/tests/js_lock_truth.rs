@@ -328,6 +328,25 @@ fn s1992_us2_a_member_resolves_through_its_own_root() {
     let e = edges(&crowded.cdx);
     assert!(e.contains("waybill-fixture-member@0.2.0 -> waybill-fixture-dep@2.1.0"), "{e:#?}");
     assert!(!e.contains("waybill-fixture-member@0.2.0 -> waybill-fixture-dep@9.9.9"), "{e:#?}");
+    // The unrelated project as a sibling that sorts, and is read, before
+    // the workspace root, locking a name the member declares and its own
+    // root's lock does not hold: that name is unresolved, not resolved
+    // through the sibling's lock.
+    let w3 = fresh();
+    let parent = w3.path().join("t");
+    tree(&parent, "workspace", "z-ws", &[]);
+    write(
+        &parent,
+        "z-ws/packages/member/package.json",
+        r#"{"name":"waybill-fixture-member","version":"0.2.0","dependencies":{"waybill-fixture-dep":"^2.0.0","waybill-fixture-elsewhere":"^3.0.0"}}"#,
+    );
+    write(&parent, "a-other/package.json", r#"{"name":"waybill-fixture-other","version":"1.0.0","dependencies":{"waybill-fixture-elsewhere":"^3.0.0"}}"#);
+    write(&parent, "a-other/package-lock.json", &lock_v3("waybill-fixture-other", "waybill-fixture-elsewhere", "3.0.0"));
+    let sibling = scan(w3.path(), &parent);
+    let e = edges(&sibling.cdx);
+    assert!(e.contains("waybill-fixture-member@0.2.0 -> waybill-fixture-dep@2.1.0"), "{e:#?}");
+    assert!(!e.contains("waybill-fixture-member@0.2.0 -> waybill-fixture-elsewhere@3.0.0"), "{e:#?}");
+    assert_eq!(unresolved(&sibling.cdx), ["waybill-fixture-elsewhere"]);
 }
 
 /// FR-004, W3 (c): a member's declaration its root's lock does not hold is
@@ -372,6 +391,27 @@ fn s1992_us2_a_project_manifest_is_not_a_file() {
         let s = scan(w.path(), &tree(w.path(), name, "t", &[]));
         assert_eq!(package_json_files(&s.cdx), 0, "{name}");
     }
+}
+
+/// FR-009 (d), in an opened archive: the archive member's scan accounts for
+/// its project manifests too (`scan_fs::scan_member`).
+#[test]
+fn s1992_us2_a_project_manifest_in_an_archive_is_not_a_file() {
+    let w = fresh();
+    let root = w.path().join("t");
+    std::fs::create_dir_all(&root).unwrap();
+    let body = br#"{"name":"waybill-fixture-packed","version":"1.0.0"}"#;
+    let gz = flate2::write::GzEncoder::new(std::fs::File::create(root.join("bundle.tar.gz")).unwrap(), flate2::Compression::default());
+    let mut tar = tar::Builder::new(gz);
+    let mut header = tar::Header::new_gnu();
+    header.set_size(body.len() as u64);
+    header.set_mode(0o644);
+    header.set_cksum();
+    tar.append_data(&mut header, "proj/package.json", &body[..]).unwrap();
+    tar.into_inner().unwrap().finish().unwrap();
+    let s = scan(w.path(), &root);
+    assert!(npm_purls(&s.cdx).contains("pkg:npm/waybill-fixture-packed@1.0.0"), "control: the archive was opened: {:#?}", npm_purls(&s.cdx));
+    assert_eq!(package_json_files(&s.cdx), 0);
 }
 
 /// FR-003 (e): a lockfile-less directory under a workspace root that no

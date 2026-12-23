@@ -62,6 +62,8 @@ Anything else is standalone, and contributes its own declarations as design-tier
 
 `build_cross_workspace_index` is built per root from that root's entries only. Its "first version wins" over all earlier entries (`walk.rs` 72–81) goes away. Within one root, a name at two versions is resolved per member by R6, not by the index.
 
+**Added at T032 (R3c):** a member's name that its root's lock does not hold leaves the member's `depends`, so it is only C115's. The manifest put it there, and the resolver's scan-wide name fallback drew it to another project's lock entry while C115 named it unresolved. Found by strengthening the test that mutation R3a survived.
+
 **Rationale:** the defect is that Tier C's decision reads `entries`, which holds whatever was read before. With pass 2 reading only facts complete after pass 1, the decision is the same in every order.
 
 **Risk:** the order of `entries` changes for scans that mix both kinds of project. The masked whole-document diff and the full suite decide whether that is visible (**to measure**, T005, T026). Dedup in `scan_fs` sorts later, but that is not assumed.

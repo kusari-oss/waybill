@@ -137,12 +137,12 @@
 - [X] T029 Draft the follow-up issues in `$S/m1992/followups.md` for Mike's approval; none is filed without it:
   - C115 for other ecosystems doesn't lower C104 (R8);
   - `npm:` aliases without a lockfile.
-- [ ] T030 Run the gate once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary regex from CLAUDE.md>' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T031 Commit with `Assisted-by: Claude:claude-opus-5-5` and push. Then:
+- [X] T030 Run the gate once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary regex from CLAUDE.md>' prepr -- ./scripts/pre-pr.sh`.
+- [X] T031 Commit with `Assisted-by: Claude:claude-opus-5-5` and push. Then:
   - dispatch `public-corpus.yml` `regen_goldens` with `-f branch=1992-js-lock-truth`, and check every changed golden against `$M/predictions.md` with a normalised, sorted diff;
   - dispatch `quality-corpus.yml` and `bench.yml` on the branch;
   - open the PR, with "Closes #2111", "Closes #1874", "Closes #1773", "Closes #1875" and the footer.
-- [ ] T032 After the PR opens, mutate the decision points in `$M/mutations/`. Revert each with `cp`, run only the tests that cover it, and record the results in `results.tsv`:
+- [X] T032 After the PR opens, mutate the decision points in `$M/mutations/`. Revert each with `cp`, run only the tests that cover it, and record the results in `results.tsv`:
   - the R1 rule (operator stripping, three-part check);
   - the R2 member test (each source, nearest root);
   - R3's per-root index;

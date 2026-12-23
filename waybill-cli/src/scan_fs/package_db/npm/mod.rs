@@ -587,6 +587,12 @@ fn finalize(
                     synthesized.depends.push(name.clone());
                 }
             }
+            // Spec 1992 (FR-003): a name the member's root's lock does not
+            // hold is C115's, not an edge. The manifest's own declarations
+            // put it in `depends`, and the resolver's scan-wide name
+            // fallback then drew it to another project's lock entry, while
+            // C115 called it unresolved.
+            synthesized.depends.retain(|d| !acc.unresolved_deps.contains(d));
             if !acc.unresolved_deps.is_empty() {
                 let mut sorted: Vec<String> = acc.unresolved_deps.clone();
                 sorted.sort();
