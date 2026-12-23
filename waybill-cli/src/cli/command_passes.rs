@@ -91,6 +91,8 @@ pub(crate) struct CommandState {
     pub(crate) deselected: BTreeSet<CatalogerId>,
     pub(crate) flags: FlagState,
     pub(crate) binary_test_inputs_skipped: Vec<PathBuf>,
+    /// Spec 1992 (#1875): see `ScanResult::project_manifests`.
+    pub(crate) project_manifests: Vec<PathBuf>,
     pub(crate) failures: Vec<CatalogFailure>,
     pub(crate) test_scope_inputs: scan_fs::test_scope::Inputs,
     pub(crate) tier: TierMode,
@@ -744,9 +746,10 @@ fn resolved_phase(
     catalogers: &[&dyn scan_fs::catalog::Cataloger],
 ) -> Result<(), PassError> {
     let mut outputs = {
+        let accounted: Vec<PathBuf> = s.binary_test_inputs_skipped.iter().chain(&s.project_manifests).cloned().collect();
         let resolved = scan_fs::catalog::ResolvedSet {
             components: &s.components,
-            accounted: &s.binary_test_inputs_skipped,
+            accounted: &accounted,
         };
         let ctx = scan_fs::catalog::CatalogContext {
             deselected: &s.deselected,
@@ -1086,6 +1089,7 @@ mod tests {
             deselected: BTreeSet::new(),
             flags: FlagState::DEFAULT,
             binary_test_inputs_skipped: Vec::new(),
+            project_manifests: Vec::new(),
             failures: Vec::new(),
             test_scope_inputs: scan_fs::test_scope::Inputs::default(),
             tier: TierMode::default(),

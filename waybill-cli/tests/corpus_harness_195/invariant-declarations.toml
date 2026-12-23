@@ -83,31 +83,6 @@ issue = 1206
 
 [[declaration]]
 invariant = "I2"
-target = "hpack-ogmios"
-kind = "duplicate-file-identity"
-count_at_declaration = 1
-reason = """
-Three file-tier components are named `package.json` with an empty version:
-`clients/TypeScript/packages/{client,schema,repl}/package.json`, distinct files
-with distinct content hashes. `(name, version, type)` cannot tell them apart.
-This is #1208's defect, as in `maven-guice`'s seven `pom.xml`. Found when #1677
-added ogmios as an hpack corpus target.
-"""
-issue = 1208
-
-[[declaration]]
-invariant = "I2"
-target = "hpack-ogmios-no-generated-cabal"
-kind = "duplicate-file-identity"
-count_at_declaration = 1
-reason = """
-The same three `package.json` file components as `hpack-ogmios`: removing the
-hpack-generated `.cabal` (#1677) does not touch the TypeScript clients.
-"""
-issue = 1208
-
-[[declaration]]
-invariant = "I2"
 target = "maven-guice"
 kind = "duplicate-file-identity"
 count_at_declaration = 1

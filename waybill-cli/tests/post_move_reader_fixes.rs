@@ -707,13 +707,15 @@ fn every_v1_lockfile_is_named() {
 }
 
 /// Control for the story (T020): with no version 1 lockfile nothing is
-/// recorded, and npm is stated as it was.
+/// recorded. Spec 1992 (#1874): the lockfile-less project's declaration is a
+/// design-tier component in either read order, so npm is `partial`, as its
+/// `npm-v1-then-v3` twin always read.
 #[test]
 fn a_tree_with_no_v1_lockfile_records_nothing() {
     let (_d, root) = tree(|r| npm_v3_then_v1(r, V1::Removed));
     let run = scan(&root, How::default());
     assert!(c255_everywhere(&run).is_empty());
-    assert_eq!(completeness(&run), ("complete".to_string(), String::new()));
+    assert_eq!(completeness(&run), ("partial".to_string(), "transitive-edges-unresolvable: npm".to_string()));
     assert!(!run.warnings.iter().any(|w| w.contains(V1_WARNING)));
 }
 

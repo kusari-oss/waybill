@@ -88,6 +88,13 @@ fn collect_pnpm_dep_names(
                 aliases.push(alias);
                 continue;
             }
+            // Spec 1992 (FR-011): `link:<path>` is a workspace project; its
+            // bare name resolves to that project's main module. Written as
+            // `<name> link:<path>`, it matched no component (C115).
+            if dep_ver_raw.starts_with("link:") {
+                deps.push(dep_name.to_string());
+                continue;
+            }
             // Non-alias path (or self-referential value). Validate the
             // VALUE is a registry-source string via parse_pnpm_key
             // round-trip; drop non-registry sources.

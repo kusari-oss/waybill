@@ -118,49 +118,9 @@
       },
       "type": "library",
       "version": "5.2.1"
-    },
-    {
-      "bom-ref": "pkg:generic/file-tier?content-sha256=47aff9f98bd6d42e10e5265ca6977827a36b831b73ffca82daccc613ee764203",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 1.0,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 1.0,
-                "technique": "hash-comparison"
-              }
-            ]
-          }
-        ]
-      },
-      "name": "package.json",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"package.json\"]"
-        },
-        {
-          "name": "waybill:component-tier",
-          "value": "file"
-        },
-        {
-          "name": "waybill:file-paths",
-          "value": "[\"package.json\"]"
-        }
-      ],
-      "type": "file",
-      "version": ""
     }
   ],
   "compositions": [
-    {
-      "aggregate": "unknown",
-      "assemblies": [
-        "pkg:generic/file-tier?content-sha256=47aff9f98bd6d42e10e5265ca6977827a36b831b73ffca82daccc613ee764203"
-      ]
-    },
     {
       "aggregate": "complete",
       "assemblies": [
@@ -172,12 +132,6 @@
         "pkg:npm/express@4.18.2",
         "pkg:npm/node-modules-walk-fixture@0.1.0",
         "pkg:npm/safe-buffer@5.2.1"
-      ]
-    },
-    {
-      "aggregate": "unknown",
-      "dependencies": [
-        "pkg:generic/file-tier?content-sha256=47aff9f98bd6d42e10e5265ca6977827a36b831b73ffca82daccc613ee764203"
       ]
     },
     {
@@ -194,10 +148,6 @@
     }
   ],
   "dependencies": [
-    {
-      "dependsOn": [],
-      "ref": "pkg:generic/file-tier?content-sha256=47aff9f98bd6d42e10e5265ca6977827a36b831b73ffca82daccc613ee764203"
-    },
     {
       "dependsOn": [
         "pkg:npm/safe-buffer@5.2.1"
@@ -288,7 +238,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":3}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":3}"
       },
       {
         "name": "waybill:file-inventory-skipped-build-dirs",

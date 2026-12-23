@@ -229,6 +229,7 @@ fn parse_berry(
             && !super::peer_optional::is_peer_optional(n, pkg_json)
     });
 
+    let descriptors = DescriptorIndex::berry(mapping);
     let mut out = Vec::new();
     for (raw_key, entry) in mapping {
         let Some(key_str) = raw_key.as_str() else {
@@ -256,12 +257,18 @@ fn parse_berry(
         if version.is_empty() {
             continue;
         }
+        // Spec 1992 (#1773, research R6): a dependency keeps its range
+        // (`npm:1.0.0`), so a name the lock holds at two versions resolves
+        // to the one this entry's range names.
         let dep_names = body
             .get(serde_yaml::Value::String("dependencies".into()))
             .and_then(|v| v.as_mapping())
             .map(|m| {
-                m.keys()
-                    .filter_map(|k| k.as_str().map(str::to_string))
+                m.iter()
+                    .filter_map(|(k, v)| {
+                        let name = k.as_str()?;
+                        Some(descriptors.pin(name, v.as_str().unwrap_or("")))
+                    })
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
@@ -643,6 +650,11 @@ fn parse_v1(
     let mut acc: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     // Spec 1978 (#2037): where each entry came from.
     let mut v1_sources: BTreeMap<(String, String), super::source::Source> = BTreeMap::new();
+    // Spec 1992 (#1773, research R6): every header descriptor's version, and
+    // each entry's dependency ranges, so a name locked at two versions
+    // resolves to the one the entry's range names.
+    let mut descriptors = DescriptorIndex::default();
+    let mut v1_specs: BTreeMap<(String, String), Vec<(String, String)>> = BTreeMap::new();
 
     // Milestone 159 (issue #493): collect all detected yarn v1
     // aliases during the parse pass. Consumed post-loop to build the
@@ -700,6 +712,8 @@ fn parse_v1(
         let mut is_optional_block = false;
         let mut dep_names: Vec<String> = Vec::new();
         let mut optional_dep_names: Vec<String> = Vec::new();
+        // Spec 1992 (#1773): each dependency's range as the entry gives it.
+        let mut dep_specs: Vec<(String, String)> = Vec::new();
         while let Some(&body_line) = lines.peek() {
             let leading_ws = body_line.len() - body_line.trim_start().len();
             if !body_line.trim().is_empty() && leading_ws == 0 {
@@ -728,9 +742,10 @@ fn parse_v1(
                 }
             } else if leading_ws >= 4 && in_deps_block {
                 // "name version-range" line; first token is the dep name.
-                if let Some((dep_name, _rest)) = trimmed.split_once(char::is_whitespace) {
+                if let Some((dep_name, rest)) = trimmed.split_once(char::is_whitespace) {
                     let dep_clean = unquote(dep_name.trim()).to_string();
                     if !dep_clean.is_empty() {
+                        dep_specs.push((dep_clean.clone(), unquote(rest)));
                         if is_optional_block {
                             optional_dep_names.push(dep_clean);
                         } else {
@@ -742,6 +757,7 @@ fn parse_v1(
         }
         if let Some(v) = version {
             if !v.is_empty() {
+                descriptors.add_v1_header(line, &v);
                 // Milestone 181 T004 — record every child name into the
                 // scan-wide sets BEFORE the m159 alias merge. Diamond-
                 // shape rule (FR-007) is enforced post-loop by
@@ -801,6 +817,7 @@ fn parse_v1(
                     resolved.as_deref().map(super::source::classify).unwrap_or(super::source::Source::Registry)
                 };
                 v1_sources.entry((name.clone(), canonical_version.clone())).or_insert(source);
+                v1_specs.entry((name.clone(), canonical_version.clone())).or_default().extend(dep_specs);
                 acc.entry((name, canonical_version))
                     .or_default()
                     .extend(dep_names);
@@ -886,6 +903,14 @@ fn parse_v1(
         if alias_count > 0 {
             unique = super::alias_mapping::rewrite_dep_names(&unique, &alias_map);
         }
+        let specs = v1_specs.get(&(name.clone(), version.clone()));
+        let unique: Vec<String> = unique
+            .into_iter()
+            .map(|d| match specs.and_then(|s| s.iter().find(|(n, _)| *n == d)) {
+                Some((_, range)) if !alias_map.contains_key(&d) => descriptors.pin(&d, range),
+                _ => d,
+            })
+            .collect();
         let source = v1_sources.get(&(name.clone(), version.clone())).cloned().unwrap_or(super::source::Source::Registry);
         if let Some(mut entry) = build_entry(&name, &version, source_path, unique, &optional_names, &source) {
             // Milestone 159 FR-006 — attach `waybill:yarn-alias`
@@ -998,6 +1023,100 @@ fn unquote(s: &str) -> String {
         trimmed[1..trimmed.len() - 1].to_string()
     } else {
         trimmed.to_string()
+    }
+}
+
+/// Spec 1992 (#1773, research R6): what a `yarn.lock` resolves each
+/// descriptor (`name@range`) to, and how many versions it holds of each
+/// name.
+#[derive(Default)]
+pub(super) struct DescriptorIndex {
+    version_of: std::collections::HashMap<String, String>,
+    versions: std::collections::HashMap<String, std::collections::BTreeSet<String>>,
+}
+
+impl DescriptorIndex {
+    /// A v1 header line (`"a@^1.0.0", a@^1.2.0:`) resolved to `version`.
+    fn add_v1_header(&mut self, line: &str, version: &str) {
+        for part in line.trim_end().trim_end_matches(':').split(',') {
+            self.add(&unquote(part), version);
+        }
+    }
+
+    fn add(&mut self, descriptor: &str, version: &str) {
+        let Some(name) = descriptor_to_name(descriptor) else {
+            return;
+        };
+        self.version_of.insert(descriptor.to_string(), version.to_string());
+        self.versions.entry(name).or_default().insert(version.to_string());
+    }
+
+    /// Every Berry key (`"a@npm:1.0.0, a@npm:^1.0.0"`) with its `version`.
+    fn berry(mapping: &serde_yaml::Mapping) -> Self {
+        let mut index = Self::default();
+        for (key, body) in mapping {
+            let (Some(key), Some(version)) =
+                (key.as_str(), body.get("version").and_then(serde_yaml::Value::as_str))
+            else {
+                continue;
+            };
+            for part in key.split(',') {
+                index.add(&unquote(part), version.trim());
+            }
+        }
+        index
+    }
+
+    /// The index of a whole `yarn.lock`, v1 or Berry.
+    pub(super) fn read(text: &str) -> Self {
+        if is_berry(text) {
+            return serde_yaml::from_str::<serde_yaml::Value>(text)
+                .ok()
+                .and_then(|v| v.as_mapping().map(Self::berry))
+                .unwrap_or_default();
+        }
+        let mut index = Self::default();
+        let mut header: Option<&str> = None;
+        for line in text.lines() {
+            if is_v1_entry_header(line) {
+                header = Some(line);
+            } else if let (Some(h), Some(rest)) = (header, line.strip_prefix("  version ")) {
+                index.add_v1_header(h, &unquote(rest));
+                header = None;
+            }
+        }
+        index
+    }
+
+    /// The version `range` of `name` resolves to, when the lock holds `name`
+    /// at two or more versions. A Berry range may omit its `npm:` protocol.
+    pub(super) fn resolve(&self, name: &str, range: &str) -> Option<&str> {
+        if self.versions.get(name).is_none_or(|v| v.len() < 2) {
+            return None;
+        }
+        self.version_of
+            .get(&format!("{name}@{range}"))
+            .or_else(|| self.version_of.get(&format!("{name}@npm:{range}")))
+            .map(String::as_str)
+    }
+
+    /// The version `range` of `name` resolves to, however many versions of
+    /// `name` the lock holds (a project's own declarations, research R6).
+    pub(super) fn resolve_any(&self, name: &str, range: &str) -> Option<&str> {
+        self.version_of
+            .get(&format!("{name}@{range}"))
+            .or_else(|| self.version_of.get(&format!("{name}@npm:{range}")))
+            .map(String::as_str)
+    }
+
+    /// `name`, or `name version` (the key every npm entry carries,
+    /// `scan_fs/mod.rs`) when [`Self::resolve`] finds the version. The bare
+    /// name is the fallback (FR-007).
+    pub(super) fn pin(&self, name: &str, range: &str) -> String {
+        match self.resolve(name, range) {
+            Some(v) => format!("{name} {v}"),
+            None => name.to_string(),
+        }
     }
 }
 
@@ -1189,7 +1308,7 @@ fn yarn_partition_manifest(
 /// yarn supports: a bare array, and an object with a `packages` list
 /// (the spelling that carries `nohoist`). Both were measured to be
 /// accepted by every package manager in this family.
-fn yarn_workspace_patterns(pkg_json: &serde_json::Value) -> Vec<String> {
+pub(super) fn yarn_workspace_patterns(pkg_json: &serde_json::Value) -> Vec<String> {
     let field = match pkg_json.get("workspaces") {
         Some(f) => f,
         None => return Vec::new(),
@@ -1288,7 +1407,7 @@ fn yarn_excluded_prefix(
 /// semantics: `literal_separator` makes `packages/*` name direct
 /// children only, which is what yarn means by it. Returns `None` when
 /// no pattern compiles.
-fn yarn_member_pattern_set(patterns: &[String]) -> Option<globset::GlobSet> {
+pub(super) fn yarn_member_pattern_set(patterns: &[String]) -> Option<globset::GlobSet> {
     let mut builder = globset::GlobSetBuilder::new();
     let mut any = false;
     for pattern in patterns {
@@ -3574,3 +3693,35 @@ __metadata:
         );
     }
 }
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1992_descriptor_tests {
+    use super::DescriptorIndex;
+
+    /// Research R6: every descriptor of a v1 header resolves; a name at one
+    /// version, or a range no key names, stays a bare name (FR-007).
+    #[test]
+    fn s1992_v1_descriptors() {
+        let lock = "# yarn lockfile v1\n\nshared@1.0.0:\n  version \"1.0.0\"\n\n\"shared@^2.0.0\", shared@^2.1.0:\n  version \"2.1.0\"\n\nsolo@^1.0.0:\n  version \"1.4.0\"\n";
+        let index = DescriptorIndex::read(lock);
+        assert_eq!(index.pin("shared", "1.0.0"), "shared 1.0.0");
+        assert_eq!(index.pin("shared", "^2.0.0"), "shared 2.1.0");
+        assert_eq!(index.pin("shared", "^2.1.0"), "shared 2.1.0", "the second descriptor of the header");
+        assert_eq!(index.pin("shared", "^3.0.0"), "shared", "no key names it");
+        assert_eq!(index.pin("solo", "^1.0.0"), "solo", "one version: bare, as before");
+    }
+
+    /// Research R6: Berry keys carry `npm:`; a dependency may omit it; a
+    /// `patch:` descriptor resolves through its own key.
+    #[test]
+    fn s1992_berry_descriptors() {
+        let lock = "__metadata:\n  version: 8\n\n\"s@npm:1.0.0\":\n  version: 1.0.0\n  resolution: \"s@npm:1.0.0\"\n\n\"s@npm:^2.0.0\":\n  version: 2.0.0\n  resolution: \"s@npm:2.0.0\"\n\n\"s@patch:s@npm%3A2.0.0#./p.patch\":\n  version: 2.0.0-patched\n  resolution: \"s@patch:s@npm%3A2.0.0#./p.patch::version=2.0.0\"\n";
+        let index = DescriptorIndex::read(lock);
+        assert_eq!(index.pin("s", "npm:1.0.0"), "s 1.0.0");
+        assert_eq!(index.pin("s", "^2.0.0"), "s 2.0.0", "the protocol may be omitted");
+        assert_eq!(index.pin("s", "patch:s@npm%3A2.0.0#./p.patch"), "s 2.0.0-patched");
+        assert_eq!(index.pin("s", "npm:^9.0.0"), "s");
+    }
+}
+

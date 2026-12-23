@@ -91,6 +91,14 @@ fn inventory_reasons(reason: &str) -> (BTreeMap<String, String>, bool) {
                     }
                 }
             }
+            "declared-dependencies-unresolved" => {
+                // Spec 1992: `<n> <ecosystem>[, <n> <ecosystem>]`.
+                for item in list(detail) {
+                    if let Some((_, eco)) = item.split_once(' ') {
+                        named.insert(eco.to_string(), code.to_string());
+                    }
+                }
+            }
             "closure-declarations-unconsulted" | "closure-contents-unread" => every = true,
             _ => {}
         }
@@ -174,6 +182,7 @@ pub fn check(sboms: &super::EmittedSboms) -> CellOutcome {
             Some("manifest-unread") => Some("manifest-unread"),
             Some("project-discovery-scope") => Some("project-discovery-scope"),
             Some("declarations-unread") => Some("declarations-unread"),
+            Some("declared-dependencies-unresolved") => Some("declared-dependencies-unresolved"),
             _ if every => Some("a closure read gap"),
             _ => None,
         };

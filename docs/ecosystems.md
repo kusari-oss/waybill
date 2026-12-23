@@ -2062,6 +2062,21 @@ subsections below for reader-specific detail on scope-atomic key-path
 resolution, m147 issue #262 `<name> <version>` disambiguation, and
 optional-derivation annotations.
 
+**A project without a lockfile (spec 1992, #1874, #1875):**
+- It resolves through another project's lockfile only as a declared workspace member of that project. The member is declared by the lockfile's own record (a `package-lock.json` `packages` key, a `pnpm-lock.yaml` importer, a yarn Berry `@workspace:` entry) or by the root's `package.json` `workspaces` patterns, the only record yarn v1 has.
+- Any other lockfile-less project contributes its declarations as design-tier components, whatever order the scan reads projects in. Until spec 1992, such a project resolved against any lockfile read before it, even an unrelated sibling's, and dropped what that lockfile did not hold while npm was stated complete.
+- A member's declaration of a sibling member, or of its root, is an edge to that project's main module (FR-011). A declaration nothing resolves is named in C115 on the member and counted by C105 `declared-dependencies-unresolved: <n> npm`, and npm is not stated complete.
+- A project's `package.json` is its main module and is not reported again as a file-tier component.
+
+**An exact version without a lockfile (spec 1992, #2111):** a declared `1.4.0`, `=1.4.0` or `v1.4.0` (a full version, with any prerelease and build metadata) is the design-tier component's version, as spec 1984's readers do. npm reads `1.4` and `1` as ranges, so those, like `^1.4.0`, `latest` and `4.x`, stay versionless.
+
+**A name locked at two versions (spec 1992, #1773):**
+- A `yarn.lock` entry's dependency (v1 and Berry) points at the version the lock gives that dependency's range.
+- A pnpm importer's dependency points at the version that importer records.
+- A workspace member's points at the version its root's lock installs for it.
+
+A lock entry's dependency is written as the `<name> <version>` key only for a name the lock holds at two or more versions, so those single-version edges are unchanged. A project's own dependencies, root or member, are pinned whenever the lock installs a version one of its entries holds, as a `package-lock.json` root's always were. Otherwise a bare name can resolve to another project's design-tier declaration of the same name. A `package-lock.json` already resolved nested installs (#262). A pnpm snapshot dependency on a workspace project (`vue: link:packages/vue`) is an edge to that project's main module.
+
 **Hashes:** `package-lock.json` `integrity` field (SRI format). Supports
 sha256, sha384, sha512; flows through to CycloneDX `components[].hashes[]`.
 

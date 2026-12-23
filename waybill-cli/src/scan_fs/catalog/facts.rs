@@ -78,6 +78,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "maven-root-module-dirs",
     "maven-scan-target-coord",
     "nix-closure-read",
+    "npm-project-manifests",
     "opkg-scan-ambiguity",
     "pants-go-build-files",
     "pants-resolve-part",
@@ -771,6 +772,7 @@ mod tests {
             crate::scan_fs::package_db::brew::LICENCE_COUNTS.id,
             crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS.id,
             crate::scan_fs::package_db::name_validation::REJECTED_TEMPLATES.id,
+            crate::scan_fs::package_db::npm::PROJECT_MANIFESTS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

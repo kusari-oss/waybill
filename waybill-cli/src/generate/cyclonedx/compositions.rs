@@ -191,6 +191,11 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             ReasonCode::DeclarationsUnread { counts } => {
                 s.named.extend(counts.iter().map(|(reader, _)| unread_reader_ecosystem(reader).to_string()))
             }
+            // Spec 1992: a declared dependency that resolved to nothing is a
+            // component missing from that ecosystem.
+            ReasonCode::DeclaredDependenciesUnresolved { counts } => {
+                s.named.extend(counts.iter().map(|(ecosystem, _)| ecosystem.clone()))
+            }
             ReasonCode::ProjectDiscoveryScope { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
             ReasonCode::ClosureDeclarationsUnconsulted { .. } | ReasonCode::ClosureContentsUnread { .. } => {
                 s.every = true;
@@ -408,6 +413,11 @@ pub(crate) fn degraded_ecosystems(
             // components are not all here. Explicit for the reason above.
             ReasonCode::DeclarationsUnread { counts } => {
                 degraded.extend(counts.iter().map(|(reader, _)| unread_reader_ecosystem(reader).to_string()));
+            }
+            // Spec 1992 — a declared dependency resolved to nothing, so the
+            // ecosystem's components are not all here.
+            ReasonCode::DeclaredDependenciesUnresolved { counts } => {
+                degraded.extend(counts.iter().map(|(ecosystem, _)| ecosystem.clone()));
             }
             // Spec 1653 (FR-005) — boot libraries are Hackage packages; their
             // edges are incomplete, so the ecosystem's graph is not complete.

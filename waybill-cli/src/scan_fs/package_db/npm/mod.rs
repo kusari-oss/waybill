@@ -177,9 +177,12 @@ impl crate::scan_fs::catalog::Cataloger for NpmCataloger {
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         use crate::scan_fs::catalog::{CatalogOutput, KnownGap};
-        let NpmRead { entries, skipped_v1 } =
+        let NpmRead { entries, skipped_v1, project_manifests } =
             finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.scan_mode, ctx.exclude_set);
         let mut output = CatalogOutput::from_entries(entries);
+        if !project_manifests.is_empty() {
+            output = output.with_fact(&PROJECT_MANIFESTS, project_manifests);
+        }
         for path in skipped_v1 {
             // Under the target this warning has always had.
             tracing::warn!(
@@ -266,13 +269,66 @@ pub(crate) fn build_and_run(
     finalize(paths, rootfs, include_dev, scan_mode, exclude_set).entries
 }
 
+/// Spec 1992: a project manifest's `name` and `version` (empty when absent).
+fn manifest_identity(project: &Path) -> Option<(String, String)> {
+    let text = std::fs::read_to_string(project.join("package.json")).ok()?;
+    let parsed: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let name = parsed.get("name")?.as_str()?.to_string();
+    let version = parsed.get("version").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    Some((name, version))
+}
+
+/// Spec 1992 (research R6): rewrite each bare dependency name to
+/// `name version`, the version the lock installs for `project`, when one of
+/// the lock's entries has it, as the `package-lock.json` root already is
+/// (`walk.rs`). A bare name resolves to whichever component of that name the
+/// scan holds, another version or another project's design-tier
+/// declaration. Anything else stays as it is (FR-007).
+fn pin_ambiguous(
+    depends: &mut [String],
+    project: &Path,
+    lock_root: &Path,
+    versions: &workspace_members::LockVersions,
+    lock_entries: &[PackageDbEntry],
+) {
+    let mut held: std::collections::HashMap<&str, std::collections::BTreeSet<&str>> = std::collections::HashMap::new();
+    for e in lock_entries.iter().filter(|e| e.purl.as_str().starts_with("pkg:npm/") && !e.version.is_empty()) {
+        held.entry(e.name.as_str()).or_default().insert(e.version.as_str());
+    }
+    let rel = project.strip_prefix(lock_root).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+    let manifest: serde_json::Value = std::fs::read_to_string(project.join("package.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    for dep in depends.iter_mut().filter(|d| !d.contains(' ')) {
+        let Some(have) = held.get(dep.as_str()) else {
+            continue;
+        };
+        if let Some(v) = versions.version_for(&rel, &manifest, dep).filter(|v| have.contains(v.as_str())) {
+            *dep = format!("{dep} {v}");
+        }
+    }
+}
+
 /// What the npm reader found (spec 1698).
 pub(crate) struct NpmRead {
     pub(crate) entries: Vec<PackageDbEntry>,
     /// Each `package-lock.json` at `lockfileVersion` 1, in project order.
     /// None was read; its project was read as one without it.
     pub(crate) skipped_v1: Vec<PathBuf>,
+    /// Spec 1992 (#1875): each project's `package.json`, scan-root-relative.
+    pub(crate) project_manifests: Vec<PathBuf>,
 }
+
+/// Spec 1992 (#1875, research R5): internal fact, the `package.json` of each
+/// project the reader read, scan-root-relative. The file tier does not
+/// report them again as files.
+pub(crate) static PROJECT_MANIFESTS: crate::scan_fs::catalog::facts::FactDecl<Vec<PathBuf>> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "npm-project-manifests",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
 
 /// Whether `project_root`'s `package-lock.json` is at format version 1. A
 /// file that is absent, unreadable, not JSON or without the field is not.
@@ -344,6 +400,11 @@ fn finalize(
     let mut ms163_resolved_total: usize = 0;
     let mut ms163_unresolved_total: usize = 0;
 
+    let mut pending: Vec<&PathBuf> = Vec::new();
+    // Spec 1992: each declared member's root (research R2).
+    let mut member_of: std::collections::HashMap<PathBuf, PathBuf> = std::collections::HashMap::new();
+    let mut locked: Vec<(PathBuf, workspace_members::WorkspaceDeclaration)> = Vec::new();
+    let mut root_entries: std::collections::HashMap<PathBuf, std::ops::Range<usize>> = std::collections::HashMap::new();
     for project_root in &project_roots {
         // Spec 1698 (#1848): a v1 `package-lock.json` is not read. Only
         // this project is affected: it goes on as one with no
@@ -397,48 +458,14 @@ fn finalize(
             }
         }
 
-        // Tier C: root package.json fallback (FR-007a).
-        //
-        // Milestone 163 (T011/T012, closes #498): when Tier A + Tier B
-        // produced nothing at this project_root, we're either scanning a
-        // workspace peer (hoisted-node_modules monorepo layout — some
-        // OTHER project root in the scan had a lockfile that populated
-        // Tier A entries in the shared `entries` accumulator) OR a
-        // standalone package.json (no lockfile anywhere in the scan).
-        //
-        // Heuristic: the cross-workspace index built from the current
-        // `entries` snapshot is EMPTY iff no lockfile-derived Tier A
-        // entries exist in this scan. In that case we're standalone —
-        // preserve pre-163 design-tier phantom emission to avoid signal
-        // loss (a nameless package.json with no lockfile has no main-
-        // module attach point for a C115 annotation). Otherwise the
-        // scan HAS a workspace root; cross-resolve per Q1+Q2 unified
-        // disposition — deps that resolve become NAMES in the peer's
-        // main-module `depends`, deps that don't become C115
-        // annotations, and ZERO phantom PURLs enter the graph
-        // (SC-004 invariant for workspace-peer scans).
+        // Spec 1992 (#1874, research R3): a project pass 1 read nothing for
+        // is read in pass 2, once every lockfile is in, so what it
+        // contributes does not depend on the read order.
         if project_entries.is_empty() {
-            let cross_workspace_index = walk::build_cross_workspace_index(&entries);
-            let ctx = walk::CrossWorkspaceContext {
-                peer_root: project_root,
-                index: &cross_workspace_index,
-            };
-            let effective_ctx = if cross_workspace_index.is_empty() {
-                None // standalone scan — preserve pre-163 phantom emission
-            } else {
-                Some(&ctx) // workspace-peer context — cross-resolve
-            };
-            if let Some((fb_entries, acc)) =
-                walk::read_root_package_json(project_root, include_dev, effective_ctx)
-            {
-                project_entries.extend(fb_entries);
-                ms163_resolved_total += acc.resolved_deps.len();
-                ms163_unresolved_total += acc.unresolved_deps.len();
-                if !acc.resolved_deps.is_empty() || !acc.unresolved_deps.is_empty() {
-                    peer_accumulators.insert(project_root.clone(), acc);
-                }
-            }
+            pending.push(project_root);
+            continue;
         }
+        locked.push((project_root.clone(), workspace_members::WorkspaceDeclaration::read(project_root)));
 
         // Milestone 199 US2 — stamp `waybill:declared-as` on lockfile-
         // resolved entries whose declaration in the local `package.json`
@@ -448,11 +475,75 @@ fn finalize(
         // design-tier phantom (Tier C).
         stamp_alias_declared_as(project_root, &mut project_entries);
 
+        let first = entries.len();
         for entry in project_entries {
             // Spec 1676 (#1761): one entry per PURL per lockfile. An installed
             // `node_modules` tree keeps the PURL-only key, so one package
             // found in two roots is still one.
-            
+            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, entry.purl.as_str(), &entry.source_path) {
+                entries.push(entry);
+            }
+        }
+        root_entries.insert(project_root.clone(), first..entries.len());
+    }
+
+    // Pass 2 (spec 1992, research R2/R3): Tier C, the root package.json
+    // fallback (FR-007a), for each project pass 1 read nothing for.
+    //
+    // Milestone 163 (#498) cross-resolved such a project against every
+    // lockfile entry read before it, so a lockfile-less project resolved
+    // through an unrelated sibling's lockfile when that sibling sorted
+    // first, and dropped what it did not hold (#1874). Now only a declared
+    // workspace member resolves through a lockfile, its own root's: its
+    // resolved names join its main module's `depends`, and the rest are
+    // the C115 `waybill:unresolved-declared-dep` annotation. Any other
+    // project keeps its declarations as design-tier components.
+    let roles: Vec<(&PathBuf, workspace_members::ProjectRole)> =
+        pending.iter().map(|p| (*p, workspace_members::role(p, &locked))).collect();
+    // Spec 1992 (FR-011, research R9): the package names of each workspace's
+    // projects, its root's and every member's, which a member's declaration
+    // of a sibling resolves to.
+    let mut workspace_names: std::collections::HashMap<&PathBuf, Vec<(String, String)>> = std::collections::HashMap::new();
+    for (root, _) in &locked {
+        workspace_names.entry(root).or_default().extend(manifest_identity(root));
+    }
+    for (project, role) in &roles {
+        if let workspace_members::ProjectRole::Member { root } = role {
+            if let Some((root, _)) = locked.iter().find(|(r, _)| r == root) {
+                workspace_names.entry(root).or_default().extend(manifest_identity(project));
+            }
+            member_of.insert((*project).clone(), root.clone());
+        }
+    }
+    for (project_root, role) in roles {
+        let mut project_entries: Vec<PackageDbEntry> = Vec::new();
+        let index = match role {
+            workspace_members::ProjectRole::Member { root } => root_entries
+                .get(&root)
+                .map(|range| {
+                    let mut index = walk::build_cross_workspace_index(&entries[range.clone()]);
+                    let own = manifest_identity(project_root).map(|(n, _)| n);
+                    for (name, version) in workspace_names.get(&root).into_iter().flatten() {
+                        if Some(name) != own.as_ref() {
+                            index.entry(name.clone()).or_insert_with(|| version.clone());
+                        }
+                    }
+                    index
+                })
+                .filter(|index| !index.is_empty()),
+            _ => None,
+        };
+        let ctx = index.as_ref().map(|index| walk::CrossWorkspaceContext { peer_root: project_root, index });
+        if let Some((fb_entries, acc)) = walk::read_root_package_json(project_root, include_dev, ctx.as_ref()) {
+            project_entries.extend(fb_entries);
+            ms163_resolved_total += acc.resolved_deps.len();
+            ms163_unresolved_total += acc.unresolved_deps.len();
+            if !acc.resolved_deps.is_empty() || !acc.unresolved_deps.is_empty() {
+                peer_accumulators.insert(project_root.clone(), acc);
+            }
+        }
+        stamp_alias_declared_as(project_root, &mut project_entries);
+        for entry in project_entries {
             if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, entry.purl.as_str(), &entry.source_path) {
                 entries.push(entry);
             }
@@ -468,6 +559,12 @@ fn finalize(
     // collided, emit a net-new main-module (library packages without
     // committed lockfiles).
     let mut main_modules_emitted = 0usize;
+    // Spec 1992 (research R6, T024): the projects whose main module was
+    // emitted, or merged into a same-PURL lockfile entry (a workspace
+    // member the root's `package-lock.json` lists keeps that entry's
+    // `source_path`), so #256's pass below does not read them as nameless.
+    let mut main_module_roots: Vec<PathBuf> = Vec::new();
+    let mut lock_versions: std::collections::HashMap<PathBuf, workspace_members::LockVersions> = std::collections::HashMap::new();
     for project_root in &project_roots {
         let Some(mut synthesized) = walk::build_npm_main_module_entry(project_root) else {
             continue;
@@ -490,6 +587,12 @@ fn finalize(
                     synthesized.depends.push(name.clone());
                 }
             }
+            // Spec 1992 (FR-003): a name the member's root's lock does not
+            // hold is C115's, not an edge. The manifest's own declarations
+            // put it in `depends`, and the resolver's scan-wide name
+            // fallback then drew it to another project's lock entry, while
+            // C115 called it unresolved.
+            synthesized.depends.retain(|d| !acc.unresolved_deps.contains(d));
             if !acc.unresolved_deps.is_empty() {
                 let mut sorted: Vec<String> = acc.unresolved_deps.clone();
                 sorted.sort();
@@ -505,6 +608,16 @@ fn finalize(
                     .extra_annotations
                     .insert("waybill:unresolved-declared-dep".to_string(), value);
             }
+        }
+        // Spec 1992 (#1773, FR-006, FR-010; research R6): a dependency
+        // resolves to the version the governing lockfile installs for this
+        // project.
+        let lock_root = if root_entries.contains_key(project_root) { Some(project_root) } else { member_of.get(project_root) };
+        if let Some(lock_root) = lock_root {
+            let versions = lock_versions
+                .entry(lock_root.clone())
+                .or_insert_with(|| workspace_members::LockVersions::read(lock_root));
+            pin_ambiguous(&mut synthesized.depends, project_root, lock_root, versions, &entries[root_entries[lock_root].clone()]);
         }
         let purl_key = synthesized.purl.as_str().to_string();
         if let Some(existing) = entries.iter_mut().find(|e| e.purl.as_str() == purl_key) {
@@ -531,9 +644,11 @@ fn finalize(
             // never children of another component.
             existing.parent_purl = None;
             main_modules_emitted += 1;
+            main_module_roots.push(project_root.clone());
         } else if seen_purls.insert(purl_key) {
             entries.push(synthesized);
             main_modules_emitted += 1;
+            main_module_roots.push(project_root.clone());
         }
     }
     // Milestone 163 (T013 FR-009): grep-friendly summary line.
@@ -575,7 +690,7 @@ fn finalize(
     // catalog row needed today; row C45 / milestone 061's annotation
     // infrastructure is the natural place to extend if we want
     // cross-format parity guarantees on source-manifest.
-    apply_nameless_secondary_umbrella(rootfs, include_dev, &mut entries, exclude_set, &project_roots);
+    apply_nameless_secondary_umbrella(rootfs, include_dev, &mut entries, exclude_set, &project_roots, &main_module_roots);
 
     // Milestone 194 US2 (issue #572) — synthesize a nested mainmod
     // for each nameless `package.json` that has an adjacent
@@ -625,7 +740,13 @@ fn finalize(
     // Spec 1978 (FR-014): a local dependency named as a project the scan
     // reads is that project; dependents reach its main module by name.
     source::drop_local_duplicates(&mut entries);
-    NpmRead { entries, skipped_v1 }
+    let project_manifests = project_roots
+        .iter()
+        .map(|r| r.join("package.json"))
+        .filter(|m| m.is_file())
+        .filter_map(|m| m.strip_prefix(rootfs).ok().map(Path::to_path_buf))
+        .collect();
+    NpmRead { entries, skipped_v1, project_manifests }
 }
 
 /// Milestone 194 US2 (issue #572) — synthesize a mainmod component
@@ -896,6 +1017,7 @@ fn apply_nameless_secondary_umbrella(
     entries: &mut [PackageDbEntry],
     exclude_set: &super::exclude_path::ExclusionSet,
     project_roots: &[PathBuf],
+    main_module_roots: &[PathBuf],
 ) {
     let _ = exclude_set;
     // Pre-pass: enumerate project_root directories whose `package.json`
@@ -927,6 +1049,7 @@ fn apply_nameless_secondary_umbrella(
                 .strip_prefix("path+file://")
                 .map(PathBuf::from)
         })
+        .chain(main_module_roots.iter().cloned())
         .collect();
 
     for project_root in project_roots {
@@ -1213,6 +1336,7 @@ mod peer_optional;
 mod pnpm_lock;
 mod source;
 mod walk;
+mod workspace_members;
 mod yarn_lock;
 
 fn build_npm_purl(name: &str, version: &str) -> Option<Purl> {

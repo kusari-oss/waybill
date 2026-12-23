@@ -9,6 +9,22 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A JavaScript project's document says what its manifests and lockfiles say, in every read order (#2111, #1874, #1773, #1875).**
+  - **Before:**
+    - an exact version declared without a lockfile (`"1.4.0"`) gave a versionless component;
+    - a lockfile-less project read after an unrelated project with a lockfile dropped the declarations that lockfile did not hold, and npm was still stated `complete`;
+    - a yarn or pnpm dependent of a name locked at two versions pointed at whichever version the lock listed last, and the other was called a dead lockfile entry;
+    - a lockfile-less `package.json` was also a file component.
+  - **Now:**
+    - the exact version is the component's version;
+    - a lockfile-less project resolves through a lockfile only as a declared workspace member of it, so it contributes the same components in every order;
+    - a member's declaration of a sibling member is an edge to it;
+    - an npm declaration that resolves to nothing makes C104 `partial`, with the new C105 code `declared-dependencies-unresolved: <n> npm`;
+    - each dependent points at the version its lock entry or importer names, and a pnpm `link:` dependency points at the workspace project;
+    - a project's `package.json` is not reported as a file.
+  - **Also fixed:** a workspace member listed in the root's `package-lock.json` had its declarations merged into the root, so the root drew the member's edges and carried its unresolved names.
+  - **Who sees a change:** npm, yarn and pnpm documents with a lockfile-less project, an exact declaration without a lockfile, a workspace, or a name locked at two versions. In CI's corpus, `npm-express` gains 8 versions.
+
 - **An offline scan no longer uses cached deps.dev answers unless asked, and an offline Go scan writes nothing under `HOME` (#2132, #2141, #2140).**
   - **Before:** an `--offline` scan used the deps.dev answers an earlier online scan on the host had cached, within their freshness bound (one hour by default), so one commit gave different licences, references and deps.dev matches on different hosts, with no record. The `go` children waybill runs wrote Go's build cache and telemetry under the scanning user's home. Unit tests left scratch directories in `$TMPDIR`.
   - **Now:** an offline scan reads the deps.dev cache only with the new `--deps-dev-offline-cache`, and then each component that took a cached answer records it in `waybill:host-cache-facts` with when it was fetched. That row is now an array of `{cache, fields[, fetched]}`; its object form was on nightlies only. Without `--go-host-cache`, the `go` children use the scan's own build cache, and those that cannot reach the network a scan-scoped `HOME`, since Go's telemetry ignores `GOTELEMETRY=off`. Stack snapshots and nixpkgs package sets, which the tree pins, are still read offline. The tests remove their scratch directories.

@@ -188,6 +188,9 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
+        // Spec 1992: a member's manifests were accounted for in its own
+        // resolved phase (`scan_member`); the parent's walk never sees them.
+        project_manifests: _,
         archives,
         nix_closure,
         // A member's closure read is always switched off, so its status is

@@ -17,7 +17,7 @@
       "annotationDate": "1970-01-01T00:00:00Z",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-0.0.0-placeholder",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":1,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":3}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":3}\"}"
     },
     {
       "annotationDate": "1970-01-01T00:00:00Z",
@@ -92,7 +92,7 @@
   "documentDescribes": [
     "SPDXRef-Package-IZGDOM2QHWPWWLEX"
   ],
-  "documentNamespace": "https://waybill.kusari.dev/spdx/BHZH3LZ3Q2DGKWEND3COF7IOZQHKDD3T",
+  "documentNamespace": "https://waybill.kusari.dev/spdx/FAHG57RCAEOL6F7JZQJ7AP2KKOYV4LEK",
   "name": "node-modules-walk-fixture 0.1.0",
   "packages": [
     {
@@ -266,41 +266,6 @@
       "name": "safe-buffer",
       "supplier": "Organization: npmjs.com",
       "versionInfo": "5.2.1"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-RI7DYUP7YVSLGONA",
-      "annotations": [
-        {
-          "annotationDate": "1970-01-01T00:00:00Z",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-0.0.0-placeholder",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"package.json\"]}"
-        },
-        {
-          "annotationDate": "1970-01-01T00:00:00Z",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-0.0.0-placeholder",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
-        },
-        {
-          "annotationDate": "1970-01-01T00:00:00Z",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-0.0.0-placeholder",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
-        },
-        {
-          "annotationDate": "1970-01-01T00:00:00Z",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-0.0.0-placeholder",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"package.json\"]}"
-        }
-      ],
-      "downloadLocation": "NOASSERTION",
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
-      "name": "package.json",
-      "versionInfo": "NOASSERTION"
     }
   ],
   "relationships": [
