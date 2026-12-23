@@ -34,7 +34,7 @@
 - [X] T013 Corpus diff, quality, bench: `$M/quality-bench.md`.
 - [ ] T014 Comment #1299's measurement (the maintainer's decision); the PR refs it.
 - [X] T015 Gate.
-- [ ] T016 Commit, push, PR with "Decisions for review"; every CI job.
-- [ ] T017 Mutations (`$M/mutations/`), reverted with a copy.
+- [X] T016 Commit, push, PR with "Decisions for review"; every CI job.
+- [X] T017 Mutations (`$M/mutations/`), reverted with a copy.
 - [ ] T018 `swansong pr review` on the final head.
 - [ ] T019 The final read-only corpus run on the PR's head, in the PR description. Stays unticked.

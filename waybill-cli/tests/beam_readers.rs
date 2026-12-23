@@ -63,6 +63,13 @@ fn tree(work: &Path, name: &str) -> PathBuf {
                 put(&root, "rebar.lock", "{\"1.2.0\",\n[{<<\"waybill_fixture_runtime\">>,{pkg,<<\"waybill_fixture_runtime\">>,<<\"1.5.0\">>},0}]}.\n");
             }
         }
+        "rebar-profile-locked" => {
+            // A lock that also holds the test-profile dependency (hand-made;
+            // rebar3 does not write this): the lock's entry stands.
+            put(&root, "rebar.config", "{deps, [{waybill_fixture_runtime, \"1.5.0\"}]}.\n{profiles, [{test, [{deps, [{waybill_fixture_testdep, \"0.9.2\"}]}]}]}.\n");
+            put(&root, "src/waybill_fixture_app.app.src", &app("waybill_fixture_app"));
+            put(&root, "rebar.lock", "{\"1.2.0\",\n[{<<\"waybill_fixture_runtime\">>,{pkg,<<\"waybill_fixture_runtime\">>,<<\"1.5.0\">>},0},\n {<<\"waybill_fixture_testdep\">>,{pkg,<<\"waybill_fixture_testdep\">>,<<\"0.9.2\">>},0}]}.\n");
+        }
         "mix-edges" => {
             put(&root, "mix.exs", MIX_EXS);
             let lock = [
@@ -258,4 +265,20 @@ fn s1997_us3_a_profile_dependency_is_not_dropped_by_a_lock() {
     assert_eq!(scope(&with.cdx), scope(&without.cdx), "the scope a scan without the lock gives");
     assert!(depends_on(&with.cdx, "pkg:hex/waybill_fixture_app@1.0.0").contains(&TESTDEP.to_string()));
     assert_eq!(c104(&with.cdx).0, "partial", "{:?}", c104(&with.cdx));
+}
+
+/// D3: a profile dependency the lock also holds keeps the lock's entry.
+#[test]
+fn s1997_us3_a_locked_profile_dependency_keeps_the_lock_entry() {
+    let w = fresh();
+    let s = scan(w.path(), &tree(w.path(), "rebar-profile-locked"), &[]);
+    let testdeps: Vec<&Value> = components(&s.cdx).into_iter().filter(|c| c["name"] == "waybill_fixture_testdep").collect();
+    assert_eq!(testdeps.len(), 1, "{testdeps:?}");
+    assert_eq!(testdeps[0]["purl"], "pkg:hex/waybill_fixture_testdep@0.9.2");
+    assert!(testdeps[0].get("scope").is_none() || testdeps[0]["scope"] == "required", "{:?}", testdeps[0]["scope"]);
+    assert_eq!(prop(&s.cdx, "pkg:hex/waybill_fixture_testdep@0.9.2", "waybill:sbom-tier"), Some("source"));
+    // Not also emitted from the profile: no `rebar.config` source, no range.
+    let files = prop(&s.cdx, "pkg:hex/waybill_fixture_testdep@0.9.2", "waybill:source-files").unwrap_or_default();
+    assert!(!files.contains("rebar.config"), "{files}");
+    assert_eq!(prop(&s.cdx, "pkg:hex/waybill_fixture_testdep@0.9.2", "waybill:requirement-ranges"), None);
 }
