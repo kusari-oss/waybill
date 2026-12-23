@@ -453,7 +453,10 @@ pub(crate) fn read(
     // Phase A — chart-level enumeration.
     let mut unnamed = Vec::new();
     let mut lost = Vec::new();
-    let mut components = read_chart_at(rootfs, 0, "", &mut unnamed, &mut lost)?;
+    // Spec 1996 (D4): the subcharts' own template images, for the
+    // unrendered read (`helm template` renders subcharts itself).
+    let mut subchart_images = Vec::new();
+    let mut components = read_chart_at(rootfs, rootfs, 0, "", &mut unnamed, &mut lost, &mut subchart_images)?;
 
     // Phase B or C — line-based OR rendered image-ref extraction per
     // m188 contracts/extraction-pipeline.md §Phase C flow diagram.
@@ -475,17 +478,17 @@ pub(crate) fn read(
                     );
                     // Spec 1994 (#1864): the rendered images are lost.
                     lost.push(HelmLoss::RenderFailed);
-                    (
-                        extract_image_refs_unrendered(rootfs),
-                        HelmExtractionMode::Unrendered,
-                    )
+                    let mut refs = extract_image_refs_unrendered(rootfs, "", &mut lost);
+                    refs.append(&mut subchart_images);
+                    (refs, HelmExtractionMode::Unrendered)
                 }
             }
         }
-        HelmRenderMode::Off => (
-            extract_image_refs_unrendered(rootfs),
-            HelmExtractionMode::Unrendered,
-        ),
+        HelmRenderMode::Off => {
+            let mut refs = extract_image_refs_unrendered(rootfs, "", &mut lost);
+            refs.append(&mut subchart_images);
+            (refs, HelmExtractionMode::Unrendered)
+        }
     };
     // Spec 1993 (#2109): a templated reference names no image, so it is a
     // C341 record with its template's path; the rest are components.
@@ -745,21 +748,26 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
 /// packaged subchart that cannot be read (spec 1994, #1864).
 fn read_chart_at(
     chart_dir: &Path,
+    root: &Path,
     depth: usize,
     origin: &str,
     unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
     lost: &mut Vec<HelmLoss>,
+    images: &mut Vec<ImageRef>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
     let metadata = parse_chart_yaml(chart_dir)?;
     let lock = parse_chart_lock(chart_dir).unwrap_or_else(|()| {
         lost.push(HelmLoss::UnreadableEntry(format!("{origin}Chart.lock")));
         None
     });
-    let chart_yaml_path = chart_dir
-        .join("Chart.yaml")
-        .to_string_lossy()
-        .into_owned();
-    let chart_lock_path = chart_dir.join("Chart.lock").to_string_lossy().into_owned();
+    // Spec 1996 (#1869): files are named by where they sit in the scan root
+    // (`root` + `origin`), not where a packaged subchart was unpacked.
+    let chart_yaml_path = root.join(format!("{origin}Chart.yaml")).to_string_lossy().into_owned();
+    let chart_lock_path = root.join(format!("{origin}Chart.lock")).to_string_lossy().into_owned();
+    // Spec 1996 (D4): a subchart's own template images.
+    if depth > 0 {
+        images.extend(extract_image_refs_unrendered(chart_dir, origin, lost));
+    }
     let (dependencies, unreadable) = metadata.read_dependencies();
     unnamed.extend(unreadable.into_iter().map(|declaration| {
         crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
@@ -805,15 +813,33 @@ fn read_chart_at(
         });
     }
 
-    // (c) Recurse into `charts/*.tgz` subcharts.
+    // (c) Recurse into `charts/*.tgz` subcharts, and (spec 1996, #1871)
+    // into `charts/<name>/` directories holding a `Chart.yaml`.
     if depth < MAX_CHART_RECURSION_DEPTH {
         let charts_dir = chart_dir.join("charts");
         if charts_dir.is_dir() {
             if let Ok(entries) = std::fs::read_dir(&charts_dir) {
-                for entry in entries.flatten() {
-                    let path = entry.path();
+                let mut paths: Vec<std::path::PathBuf> = entries.flatten().map(|e| e.path()).collect();
+                paths.sort();
+                for path in paths {
+                    let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    if path.is_dir() && path.join("Chart.yaml").is_file() {
+                        let sub_origin = format!("{origin}charts/{file_name}/");
+                        match read_chart_at(&path, root, depth + 1, &sub_origin, unnamed, lost, images) {
+                            Ok(sub_components) => components.extend(sub_components),
+                            Err(e) => {
+                                tracing::warn!(
+                                    path = %path.display(),
+                                    error = %e,
+                                    "failed to read subchart directory; parent chart continues"
+                                );
+                                lost.push(HelmLoss::UnreadableEntry(format!("{sub_origin}Chart.yaml")));
+                            }
+                        }
+                        continue;
+                    }
                     if path.extension().and_then(|e| e.to_str()) == Some("tgz") {
-                        match process_subchart_tgz(&path, depth + 1, origin, unnamed, lost) {
+                        match process_subchart_tgz(&path, root, depth + 1, origin, unnamed, lost, images) {
                             Ok(sub_components) => components.extend(sub_components),
                             Err(e) => {
                                 tracing::warn!(
@@ -846,10 +872,12 @@ fn read_chart_at(
 /// its content. Returns the HelmComponents from the subchart tree.
 fn process_subchart_tgz(
     tgz_path: &Path,
+    root: &Path,
     depth: usize,
     origin: &str,
     unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
     lost: &mut Vec<HelmLoss>,
+    images: &mut Vec<ImageRef>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
     let tempdir = tempfile::Builder::new()
         .prefix("waybill-helm-subchart-")
@@ -889,7 +917,7 @@ fn process_subchart_tgz(
         sub_root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
     );
     let mut sub_components =
-        read_chart_at(&sub_root, depth, &sub_origin, unnamed, lost).map_err(|e| HelmParseError::SubchartTarballFailed {
+        read_chart_at(&sub_root, root, depth, &sub_origin, unnamed, lost, images).map_err(|e| HelmParseError::SubchartTarballFailed {
             path: tgz_path.to_string_lossy().into_owned(),
             reason: format!("recursive read failed: {e}"),
         })?;
@@ -1021,14 +1049,18 @@ fn normalize_image_name(image: &str) -> String {
 /// `crds/*.yml`; extract `image:` refs; return `Vec<ImageRef>` with one
 /// entry per (raw ref, source path) tuple. Dedup happens downstream at
 /// the resolver level per F4 remediation — reader emits per-occurrence.
-fn extract_image_refs_unrendered(chart_dir: &Path) -> Vec<ImageRef> {
+/// `prefix` is the chart's scan-root-relative directory (`""` for the
+/// scanned chart, `charts/<file>.tgz!/<dir>/` or `charts/<name>/` for a
+/// subchart, spec 1996), prepended to each reference's path; a template that
+/// cannot be read goes to `lost` (spec 1996, #2156).
+fn extract_image_refs_unrendered(chart_dir: &Path, prefix: &str, lost: &mut Vec<HelmLoss>) -> Vec<ImageRef> {
     let mut out = Vec::new();
     for subdir in ["templates", "crds"] {
         let target = chart_dir.join(subdir);
         if !target.is_dir() {
             continue;
         }
-        collect_image_refs_recursive(&target, chart_dir, &mut out);
+        collect_image_refs_recursive(&target, chart_dir, prefix, &mut out, lost);
     }
     out
 }
@@ -1036,7 +1068,9 @@ fn extract_image_refs_unrendered(chart_dir: &Path) -> Vec<ImageRef> {
 fn collect_image_refs_recursive(
     dir: &Path,
     chart_root: &Path,
+    prefix: &str,
     out: &mut Vec<ImageRef>,
+    lost: &mut Vec<HelmLoss>,
 ) {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
@@ -1045,7 +1079,7 @@ fn collect_image_refs_recursive(
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect_image_refs_recursive(&path, chart_root, out);
+            collect_image_refs_recursive(&path, chart_root, prefix, out, lost);
             continue;
         }
         let is_yaml = path
@@ -1056,6 +1090,10 @@ fn collect_image_refs_recursive(
         if !is_yaml {
             continue;
         }
+        let rel = format!(
+            "{prefix}{}",
+            path.strip_prefix(chart_root).unwrap_or(&path).to_string_lossy()
+        );
         let content = match std::fs::read_to_string(&path) {
             Ok(c) => c,
             Err(e) => {
@@ -1064,14 +1102,11 @@ fn collect_image_refs_recursive(
                     error = %e,
                     "helm template file unreadable; skipping"
                 );
+                // Spec 1996 (#2156): a part of the chart lost, recorded.
+                lost.push(HelmLoss::UnreadableEntry(rel));
                 continue;
             }
         };
-        let rel = path
-            .strip_prefix(chart_root)
-            .unwrap_or(&path)
-            .to_string_lossy()
-            .into_owned();
         for caps in image_regex().captures_iter(&content) {
             if let Some(m) = caps.get(1) {
                 let raw = m.as_str().trim().to_string();

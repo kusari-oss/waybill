@@ -292,6 +292,15 @@ pub(crate) fn walk_file_tier(
             }
         };
 
+        // Spec 1996 (#1870): a packaged Helm subchart is the Helm reader's
+        // subchart component, which names its members (`<archive>!/…`), not
+        // the archive; counted as covered, as the npm component it used to be
+        // reported as covered it.
+        if crate::scan_fs::package_db::helm::is_subchart_archive(abs_path) {
+            stats.dedupe_skipped += 1;
+            return;
+        }
+
         // Stream-hash the file's bytes: SHA-256 (the key) and SHA-512
         // (spec 1712), in one read.
         let Ok(digests) = crate::scan_fs::binary::digest_file(abs_path) else {

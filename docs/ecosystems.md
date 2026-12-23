@@ -3513,6 +3513,8 @@ both enrichment columns are `—`.
 - A template image reference holding `{{ … }}` names no image until rendered, so it is a C341 `helm-image-templated` record with its template's path, counted by C105 `declarations-unread: N helm`, not a `pkg:generic/__PLACEHOLDER_N__` component. Two references of one shape are two records; on main they were one component.
 - A dependency's `waybill:source-files` names its `Chart.yaml` (or `Chart.lock`), and each kind of entry (dependency, chart, template image, rendered image) has its own C151 reason.
 
+**Spec 1996 (#2154, #1870, #1869, #1871):** a subchart is read as the chart it is. A packaged subchart (`charts/<name>-<version>.tgz` beside the chart's `Chart.yaml`) is never also an npm package or an unowned file, and its files are named from the scan root, `charts/<file>.tgz!/<dir>/<member>`, so two scans of one chart give one document and no temporary path is recorded. A subchart present as a directory, `charts/<name>/Chart.yaml`, is read too, its dependencies tagged `helm-chart-yaml`. Each subchart's own template images are read in the unrendered mode (`--helm-render` renders subcharts itself). A template that cannot be read is a C255 `unreadable-entry` record (#2156).
+
 **Spec 1994 (#1864):** a part of the chart that could not be read is recorded beside what was read: an unreadable `Chart.lock` or packaged subchart is a C255 `unreadable-entry` record naming it (`charts/<name>.tgz`, or `charts/<name>.tgz!/<dir>/Chart.lock` inside one), and a requested `--helm-render` that fails, for whatever reason, is `render-failed` naming `Chart.yaml`, with the unrendered images kept. Either makes C104 `partial` (C105 `cataloger-input-partial: helm`); until then they were warnings only.
 
 ## Further reading

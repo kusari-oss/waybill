@@ -182,7 +182,7 @@
         "occurrences": [
           {
             "additionalContext": "{\"sha256\":\"\"}",
-            "location": "<subchart>/waybill-fixture-packed/Chart.yaml"
+            "location": "charts/waybill-fixture-packed-0.2.0.tgz!/waybill-fixture-packed/Chart.yaml"
           }
         ]
       },
@@ -190,7 +190,7 @@
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"<subchart>/waybill-fixture-packed/Chart.yaml\"]"
+          "value": "[\"charts/waybill-fixture-packed-0.2.0.tgz!/waybill-fixture-packed/Chart.yaml\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -210,7 +210,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"<subchart>/waybill-fixture-packed\"]"
+          "value": "[\"charts/waybill-fixture-packed-0.2.0.tgz!/waybill-fixture-packed\"]"
         }
       ],
       "purl": "pkg:helm/local/waybill-fixture-packed@0.2.0",
@@ -218,46 +218,57 @@
       "version": "0.2.0"
     },
     {
-      "bom-ref": "pkg:npm/waybill-fixture-packed@0.2.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-packed:waybill-fixture-packed:0.2.0:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:helm/local/waybill-fixture-unpacked@0.1.0",
       "evidence": {
         "identity": [
           {
-            "confidence": 0.7,
+            "confidence": 0.85,
             "field": "purl",
             "methods": [
               {
-                "confidence": 0.7,
-                "technique": "filename"
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
               }
             ]
           }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "charts/waybill-fixture-unpacked/Chart.yaml"
+          }
         ]
       },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "632f61dee0a32b133d2132118a4640425de9375cf8af3d9b6e4b7fab52a86255"
-        },
-        {
-          "alg": "SHA-512",
-          "content": "8215316669229ea05bcc3e8f1edcc62f754282de98e4f37ffa3ddc907639b0496e0d36a4d5dfb9dc9a498887a95a3ab9f95edc02e874139fa2b729ebb2914826"
-        }
-      ],
-      "name": "waybill-fixture-packed",
+      "name": "waybill-fixture-unpacked",
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"charts/waybill-fixture-packed-0.2.0.tgz\"]"
+          "value": "[\"charts/waybill-fixture-unpacked/Chart.yaml\"]"
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "analyzed"
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "Helm chart read from Chart.yaml; a deployment manifest, not an installed package"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"charts/waybill-fixture-unpacked\"]"
         }
       ],
-      "purl": "pkg:npm/waybill-fixture-packed@0.2.0",
+      "purl": "pkg:helm/local/waybill-fixture-unpacked@0.1.0",
       "type": "library",
-      "version": "0.2.0"
+      "version": "0.1.0"
     }
   ],
   "compositions": [
@@ -272,13 +283,8 @@
       "assemblies": [
         "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.9",
         "pkg:helm/local/waybill-fixture-chart@1.2.3",
-        "pkg:helm/local/waybill-fixture-packed@0.2.0"
-      ]
-    },
-    {
-      "aggregate": "incomplete",
-      "assemblies": [
-        "pkg:npm/waybill-fixture-packed@0.2.0"
+        "pkg:helm/local/waybill-fixture-packed@0.2.0",
+        "pkg:helm/local/waybill-fixture-unpacked@0.1.0"
       ]
     },
     {
@@ -288,7 +294,7 @@
         "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.9",
         "pkg:helm/local/waybill-fixture-chart@1.2.3",
         "pkg:helm/local/waybill-fixture-packed@0.2.0",
-        "pkg:npm/waybill-fixture-packed@0.2.0"
+        "pkg:helm/local/waybill-fixture-unpacked@0.1.0"
       ]
     },
     {
@@ -323,7 +329,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:npm/waybill-fixture-packed@0.2.0"
+      "ref": "pkg:helm/local/waybill-fixture-unpacked@0.1.0"
     },
     {
       "dependsOn": [
@@ -331,7 +337,7 @@
         "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.9",
         "pkg:helm/local/waybill-fixture-chart@1.2.3",
         "pkg:helm/local/waybill-fixture-packed@0.2.0",
-        "pkg:npm/waybill-fixture-packed@0.2.0"
+        "pkg:helm/local/waybill-fixture-unpacked@0.1.0"
       ],
       "ref": "waybill-fixture-root@1"
     }
@@ -359,9 +365,6 @@
     "lifecycles": [
       {
         "phase": "design"
-      },
-      {
-        "phase": "post-build"
       }
     ],
     "properties": [
@@ -375,7 +378,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":4,\"with_candidates\":1}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":5,\"with_candidates\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -403,11 +406,11 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: docker, helm, npm; declarations-unread: 1 helm"
+        "value": "transitive-edges-unresolvable: docker, helm; declarations-unread: 1 helm"
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\".\",\"templates\",\"<subchart>/waybill-fixture-packed\"]"
+        "value": "[\".\",\"charts/waybill-fixture-packed-0.2.0.tgz!/waybill-fixture-packed\",\"charts/waybill-fixture-unpacked\",\"templates\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

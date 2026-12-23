@@ -258,7 +258,13 @@ fn handled_archives_are_not_double_reported() {
     );
     assert_eq!(not_opened(&s.docs), None);
     assert!(row_all_formats(&s.docs, "A13").iter().all(|r| !r.ends_with("=archive")), "{:?}", row_all_formats(&s.docs, "A13"));
-    assert!(all_paths(&s.docs).iter().all(|p| !p.contains("!/")));
+    // Spec 1996 (#1869): the Helm reader names its own subchart's members
+    // `<archive>!/<member>`; no other `!/` path, and none inside the ipk.
+    let members: Vec<String> = all_paths(&s.docs).into_iter().filter(|p| p.contains("!/")).collect();
+    assert!(
+        members.iter().all(|p| p.starts_with("charts/waybill-fixture-sub-0.1.0.tgz!/waybill-fixture-sub/")),
+        "{members:?}"
+    );
 }
 
 // ---------------------------------------------------------------- US2
