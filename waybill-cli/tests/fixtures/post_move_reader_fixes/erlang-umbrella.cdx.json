@@ -51,7 +51,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"apps/one/src\"]"
+          "value": "[\"apps/one\"]"
         }
       ],
       "purl": "pkg:generic/kernel",
@@ -107,7 +107,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"apps/one/src\"]"
+          "value": "[\"apps/one\"]"
         }
       ],
       "purl": "pkg:generic/stdlib",
@@ -163,7 +163,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"apps/one/src\"]"
+          "value": "[\"apps/one\"]"
         }
       ],
       "purl": "pkg:hex/waybill_fixture_one@1.0.0",
@@ -220,7 +220,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"apps/two/src\"]"
+          "value": "[\"apps/two\"]"
         }
       ],
       "purl": "pkg:hex/waybill_fixture_two@1.0.0",
@@ -369,7 +369,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"apps/one/src\",\"apps/two/src\"]"
+        "value": "[\"apps/one\",\"apps/two\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

@@ -600,19 +600,20 @@ fn finalize(
         }
     }
 
-    // Pass 3: design-tier emission per FR-005 — only when a rebar.config
-    // exists WITHOUT a sibling rebar.lock in the same directory.
-    //
-    // Per F1 finding from /speckit-analyze: profile-scoped deps that
-    // don't appear in rebar.lock are NOT separately surfaced when a
-    // lockfile is present in the same dir. This matches rebar3's
-    // real-world behavior where test/dev deps are NOT written to the
-    // default rebar.lock.
+    // Pass 3: design-tier emission per FR-005 for a rebar.config with no
+    // sibling rebar.lock. Spec 1997 (#1299): with one, the dependencies the
+    // config declares under a profile and the lock lacks are emitted too.
+    // rebar3 locks the default profile only (3.27.1, measured), so a test or
+    // dev dependency is never in the lock and this is its one source; until
+    // then it was dropped and the document still said `complete`.
     for (config_dir, declared_deps) in &config_data {
-        if lock_data.contains_key(config_dir) {
-            continue;
-        }
+        let locked: Option<HashSet<&str>> = lock_data.get(config_dir).map(|entries| entries.iter().map(|e| e.name()).collect());
         for decl in declared_deps {
+            if let Some(locked) = &locked {
+                if decl.profile.is_none() || locked.contains(decl.name.as_str()) {
+                    continue;
+                }
+            }
             let component = match build_design_tier_component(decl, config_dir) {
                 Some(c) => c,
                 None => continue,

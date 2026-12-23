@@ -80,6 +80,9 @@ enum LockEntry {
         inner_sha256: String,
         repo: String,
         outer_sha256: Option<String>,
+        /// Spec 1997 (#1298): the package's own dependencies, as the lock
+        /// lists them: `(name, optional)`.
+        deps: Vec<(String, bool)>,
     },
     Git {
         name: String,
@@ -678,13 +681,71 @@ fn parse_hex_entry(name: &str, rest: &str) -> Option<LockEntry> {
     let outer_sha256 = strings.get(3).cloned().filter(|s| !s.is_empty()
         && s.len() == 64
         && s.chars().all(|c| c.is_ascii_hexdigit()));
+    // Spec 1997 (#1298): the second top-level list is the dependencies
+    // (`[{:name, "req", [hex: :name, repo: "hexpm", optional: bool]}, …]`);
+    // the first is the build managers.
+    let deps = top_level_lists(after_atom).get(1).map(|l| parse_hex_deps(l)).unwrap_or_default();
     Some(LockEntry::Hex {
         name: name.to_string(),
         version,
         inner_sha256,
         repo,
         outer_sha256,
+        deps,
     })
+}
+
+/// Spec 1997: the contents of each top-level `[...]` in `s`, quoted strings
+/// skipped.
+fn top_level_lists(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut depth, mut in_str, mut escape, mut start) = (0usize, false, false, 0usize);
+    for (i, c) in s.char_indices() {
+        if in_str {
+            match c {
+                _ if escape => escape = false,
+                '\\' => escape = true,
+                '"' => in_str = false,
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '"' => in_str = true,
+            '[' => {
+                if depth == 0 {
+                    start = i + 1;
+                }
+                depth += 1;
+            }
+            ']' if depth > 0 => {
+                depth -= 1;
+                if depth == 0 {
+                    out.push(&s[start..i]);
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Spec 1997: `{:name, "req", [... optional: true ...]}` items, as
+/// `(name, optional)`.
+fn parse_hex_deps(list: &str) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    let mut rest = list;
+    while let Some(open) = rest.find("{:") {
+        let item = &rest[open + 2..];
+        let end = item.find('}').unwrap_or(item.len());
+        let body = &item[..end];
+        let name: String = body.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+        if !name.is_empty() {
+            out.push((name, body.contains("optional: true")));
+        }
+        rest = &item[end.min(item.len())..];
+    }
+    out
 }
 
 fn parse_git_entry(name: &str, rest: &str) -> Option<LockEntry> {
@@ -1161,7 +1222,20 @@ fn emit_lockfile_components(
 ) -> Vec<PackageDbEntry> {
     let mut out = Vec::new();
     let source_path = lockfile_path.to_string_lossy().into_owned();
+    // Spec 1997 (#1298): the names the lock holds, for its entries' edges.
+    let locked: HashSet<&str> = entries.iter().map(LockEntry::name).collect();
     for entry in entries {
+        // A listed dependency the lock holds is an edge; a non-optional one it
+        // lacks is named so the resolver records it (C115). An optional one
+        // it lacks is legitimately absent and is not named.
+        let depends: Vec<String> = match entry {
+            LockEntry::Hex { deps, .. } => deps
+                .iter()
+                .filter(|(name, optional)| !optional || locked.contains(name.as_str()))
+                .map(|(name, _)| name.clone())
+                .collect(),
+            _ => Vec::new(),
+        };
         let purl = match build_purl_for_lock_entry(entry, &source_path) {
             Ok(p) => p,
             Err(err) => {
@@ -1201,6 +1275,10 @@ fn emit_lockfile_components(
         };
 
         // Scope cross-reference per FR-008.
+        // A declared dependency's scope comes from `mix.exs`. Spec 1997
+        // (#1298): a transitive one's is not known from the lock; left unset,
+        // scope propagation (#1209) decides it along the lock's edges, as it
+        // does for other readers. It was `Runtime`, which no pass overrides.
         let lifecycle_scope = mix_exs_info
             .and_then(|info| info.deps.iter().find(|d| d.name == entry.name()))
             .map(|d| {
@@ -1209,8 +1287,7 @@ fn emit_lockfile_components(
                 } else {
                     LifecycleScope::Runtime
                 }
-            })
-            .unwrap_or(LifecycleScope::Runtime);
+            });
 
         let (name, version) = match entry {
             LockEntry::Hex { name, version, .. } => (name.clone(), version.clone()),
@@ -1228,10 +1305,10 @@ fn emit_lockfile_components(
             version,
             arch: None,
             source_path: source_path.clone(),
-            depends: Vec::new(),
+            depends,
             maintainer: None,
             licenses: Vec::new(),
-            lifecycle_scope: Some(lifecycle_scope),
+            lifecycle_scope,
             requirement_ranges: Vec::new(),
             source_type: Some(source_type_value.to_string()),
             buildinfo_status: None,
@@ -1484,15 +1561,30 @@ mod tests {
                 inner_sha256,
                 repo,
                 outer_sha256,
+                deps,
             } => {
                 assert_eq!(name, "phoenix");
                 assert_eq!(version, "1.7.10");
                 assert_eq!(inner_sha256.len(), 64);
                 assert_eq!(repo, "hexpm");
                 assert!(outer_sha256.is_some());
+                assert!(deps.is_empty());
             }
             _ => panic!("expected Hex variant"),
         }
+    }
+
+    /// Spec 1997 (#1298): a hex entry's dependency list, in the shape
+    /// Phoenix's committed `mix.lock` has (`plug`, `jason`).
+    #[test]
+    fn s1997_a_hex_entry_keeps_its_dependencies() {
+        let body = r#"{:hex, :plug, "1.20.3", "56c480c633ec2ce10140e236e15233bf576e1d323887d7c96711bd02ab5160db", [:mix], [{:mime, "~> 1.0 or ~> 2.0", [hex: :mime, repo: "hexpm", optional: false]}, {:plug_crypto, "~> 1.1.1 or ~> 1.2 or ~> 2.0", [hex: :plug_crypto, repo: "hexpm", optional: false]}, {:jason, "~> 1.0", [hex: :jason, repo: "hexpm", optional: true]}], "hexpm", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#;
+        let Some(LockEntry::Hex { deps, version, .. }) = parse_lock_entry("plug", body) else { panic!("expected Hex") };
+        assert_eq!(version, "1.20.3");
+        assert_eq!(
+            deps,
+            vec![("mime".to_string(), false), ("plug_crypto".to_string(), false), ("jason".to_string(), true)]
+        );
     }
 
     #[test]
@@ -1573,6 +1665,7 @@ mod tests {
             inner_sha256: "a".repeat(64),
             repo: "hexpm".into(),
             outer_sha256: None,
+            deps: Vec::new(),
         };
         let p = build_purl_for_lock_entry(&e, "mix.lock").unwrap();
         assert_eq!(p.as_str(), "pkg:hex/phoenix@1.7.10");
@@ -1586,6 +1679,7 @@ mod tests {
             inner_sha256: "a".repeat(64),
             repo: "hexpm:acme".into(),
             outer_sha256: None,
+            deps: Vec::new(),
         };
         let p = build_purl_for_lock_entry(&e, "mix.lock").unwrap();
         assert_eq!(
@@ -1629,6 +1723,7 @@ mod tests {
             inner_sha256: "a".repeat(64),
             repo: "hexpm".into(),
             outer_sha256: None,
+            deps: Vec::new(),
         };
         let p = build_purl_for_lock_entry(&e, "mix.lock").unwrap();
         assert_eq!(p.as_str(), "pkg:hex/phoenix@1.7.10");
@@ -1642,6 +1737,7 @@ mod tests {
             inner_sha256: "a".repeat(64),
             repo: "hexpm".into(),
             outer_sha256: None,
+            deps: Vec::new(),
         };
         assert_eq!(classify_source_type(&h), "hex-hex");
         let g = LockEntry::Git {

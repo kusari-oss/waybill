@@ -494,7 +494,15 @@ fn source_dir_for(
 pub(crate) fn subproject_dir(rel: &std::path::Path, scan_root: &std::path::Path) -> PathBuf {
     let listed = rel.file_name().and_then(|n| n.to_str()).is_some_and(is_manifest_basename);
     if listed || scan_root.join(rel).is_file() {
-        rel.parent().map(PathBuf::from).unwrap_or_default()
+        let dir = rel.parent().map(PathBuf::from).unwrap_or_default();
+        // Spec 1997 (#1873): an OTP application's descriptor is
+        // `<project>/src/<name>.app.src`; the subproject is `<project>`, as
+        // `workspace_root::derive_workspace_root` names it.
+        let otp = rel.to_str().is_some_and(|r| r.ends_with(".app.src")) && dir.file_name().is_some_and(|n| n == "src");
+        if otp {
+            return dir.parent().map(PathBuf::from).unwrap_or_default();
+        }
+        dir
     } else {
         rel.to_path_buf()
     }

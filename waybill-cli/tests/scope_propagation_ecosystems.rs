@@ -244,22 +244,19 @@ fn composer_transitive_in_packages_dev_is_already_scoped_by_the_reader() {
 ///
 /// `mix.exs` declares `waybill_fixture_devtool` with `only: [:dev,
 /// :test], runtime: false`, which the reader does read: that component
-/// comes out `development`. Its transitive
-/// `waybill_fixture_devtool_core` is in `mix.lock` and comes out with
-/// no scope at all, because the mix reader constructs every lockfile
-/// entry with `depends: Vec::new()` — `mix.lock` records hashes, not
-/// a dependency graph, and the reader does not reconstruct one.
+/// comes out `development`. Its transitive `waybill_fixture_devtool_core`
+/// is in `mix.lock`, listed as `devtool`'s dependency: a `mix.lock` hex
+/// entry's sixth element is the package's own dependencies (Phoenix's
+/// committed lock, measured in spec 1997). Since spec 1997 (#1298) the
+/// reader turns that list into edges and leaves a transitive entry's scope
+/// unset, so the 1269 pass walks from `devtool` and marks the transitive
+/// `development`. Until then every lock entry had `depends: Vec::new()`
+/// and a `Runtime` scope, and the pass had nothing to walk.
 ///
-/// So the 1269 pass sees a component with **zero inbound edges** and
-/// correctly declines: there is no path from a non-runtime component
-/// to walk. Fixing this means giving the mix reader transitive edges,
-/// which is a separate change.
-///
-/// Characterization test: when mix gains transitive edges this fails,
-/// and the per-ecosystem record must move from *not reached* to
-/// whatever is then true.
+/// The per-ecosystem record (`specs/1269-transitive-dev-scope/measurements/
+/// per-ecosystem-record.md`) moved from *not reached* to *reached*.
 #[test]
-fn mix_transitive_is_not_reached_because_the_reader_emits_no_edges() {
+fn mix_transitive_is_reached_through_the_lock_edges() {
     const DEVTOOL: &str = "pkg:hex/waybill_fixture_devtool@2.0.0";
     const DEVTOOL_CORE: &str = "pkg:hex/waybill_fixture_devtool_core@3.0.0";
 
@@ -268,24 +265,16 @@ fn mix_transitive_is_not_reached_because_the_reader_emits_no_edges() {
     assert_eq!(
         property(component(&cdx, DEVTOOL), SCOPE_KEY).as_deref(),
         Some("development"),
-        "the mix reader DOES read `only: [:dev, :test]` for a declared dep"
+        "the mix reader reads `only: [:dev, :test]` for a declared dep"
     );
 
+    // Spec 1997 (#1298): the lock lists `devtool`'s own dependency, so it is
+    // an edge, and the dev-only scope propagates along it. Until then
+    // nothing depended on the transitive and it read as runtime.
     let core = component(&cdx, DEVTOOL_CORE);
-    assert_eq!(
-        inbound(&cdx, DEVTOOL_CORE),
-        Vec::<String>::new(),
-        "the gap: nothing depends on the transitive, so no non-runtime \
-         path to it exists for the pass to follow. If this now has an \
-         inbound edge the mix reader gained transitive edges and the \
-         1269 per-ecosystem record is stale."
-    );
-    assert_eq!(
-        property(core, SCOPE_KEY),
-        None,
-        "consequence of the gap, not a decision by this feature"
-    );
-    assert_eq!(property(core, DERIVATION_KEY), None);
+    assert_eq!(inbound(&cdx, DEVTOOL_CORE), vec![DEVTOOL.to_string()]);
+    assert_eq!(property(core, SCOPE_KEY).as_deref(), Some("development"));
+    assert_eq!(property(core, DERIVATION_KEY).as_deref(), Some("transitive"));
 }
 
 /// **rebar — not reached**, same missing-edge cause, plus a second

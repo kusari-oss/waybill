@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **Erlang and Elixir projects are where they are, with what they declare (#1873, #1298, #1299).**
+  - **Before:** an Erlang project was named by its `src/` directory in `waybill:workspaces-detected`, `waybill:workspace-member` and a `--split` manifest's `source_dir`; a `mix.lock` entry's own dependencies were not edges, and every lock entry `mix.exs` did not declare was `runtime`, so a dev-only dependency's transitives read as shipped; with a `rebar.lock`, a dependency `rebar.config` declares under a profile (rebar3 locks the default profile only) was dropped and C104 could still read `complete`.
+  - **Now:** the project's directory is the parent of `src/`; `mix.lock` dependency lists are edges (a non-optional dependency the lock lacks is a C115 name, an optional one is not), and a transitive entry's scope is left to propagation; a profile dependency the lock lacks is emitted as it is without a lock.
+
 - **A Helm subchart is read as the chart it is (#2154, #1870, #1869, #1871).**
   - **Before:** a packaged subchart (`charts/<name>-<version>.tgz`) was also reported as `pkg:npm/<name>@<version>`, readable or not; its files were recorded under the host's temporary directory, so two scans of one chart differed; a subchart present as a directory was not read; no subchart's template images were read; an unreadable template was a warning only.
   - **Now:** a subchart archive is the Helm reader's alone; its files are named `charts/<file>.tgz!/<dir>/<member>`; directory subcharts and every subchart's images (unrendered mode) are read; an unreadable template is a C255 `unreadable-entry` record (#2156's Helm slice).
