@@ -107,12 +107,12 @@
 - [X] T028 Run `scripts/corpus-diff-local.sh` and every quality-corpus target, base against head (`xtask quality --waybill-bin`), and the bench fixtures' documents. Record the results in `$M/corpus-local.md` and `$M/quality-bench.md`, against `$M/predictions.md`. Diff the `FAILED` sets of head.log against base.log.
 - [X] T029 Draft any follow-up issues in `$S/m1994/followups.md` for the maintainer's approval.
 - [X] T030 Run the gate once: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '<nextest Summary regex from CLAUDE.md>' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T031 Commit with `Assisted-by: Claude:claude-opus-5-5` and push. Then:
+- [X] T031 Commit with `Assisted-by: Claude:claude-opus-5-5` and push. Then:
   - dispatch `public-corpus.yml` `regen_goldens` with `-f branch=1994-truthful-claims` (predicted: no golden changes);
   - dispatch `quality-corpus.yml`, and `bench.yml` on the branch and on main as a control (#2152);
   - open the PR with "Closes #1339", "Closes #1864", "Closes #1978", "Closes #1982", "Closes #1876", "Closes #1863" and the footer.
 - [ ] T032 With the maintainer's approval, run `swansong pr review <PR>` (the reviewer trial). Compare its findings with what a careful human review would raise, and report.
-- [ ] T033 After the PR opens, mutate the decision points in `$M/mutations/` and revert each with `cp`. Run only the tests that cover each, and record `results.tsv`. The points:
+- [X] T033 After the PR opens, mutate the decision points in `$M/mutations/` and revert each with `cp`. Run only the tests that cover each, and record `results.tsv`. The points:
   - each `PartialLoss` record and `Loss::Partial`'s effect on C104;
   - the WAL non-empty test;
   - the partial-manifest mark and `manifest-partial`;
