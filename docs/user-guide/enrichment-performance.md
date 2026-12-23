@@ -90,11 +90,18 @@ waybill sbom scan --path ./repo --enrich-no-cache
 rm -rf ~/.cache/waybill/deps-dev/
 ```
 
-Under `--offline` the cache is still **read** — a local file is not a
-network request — but nothing is fetched. An entry the cache lacks
-simply goes unenriched. That makes a pre-warmed cache useful for
-air-gapped scanning: populate it on a connected machine, copy the
-directory across.
+Under `--offline` the cache is read only with `--deps-dev-offline-cache`
+(spec 1991, #2132). Without it an offline scan uses no cached answer, so its
+document depends only on the tree and what it pins, not on which online scans
+the host ran within the answers' freshness bound. With it, nothing is fetched,
+an entry the cache lacks goes unenriched, and each component that took a cached
+answer says so in `waybill:host-cache-facts`
+(`{"cache": "deps-dev", "fields": [...], "fetched": "<RFC 3339>"}`).
+
+That keeps a pre-warmed cache useful for air-gapped scanning: populate it on a
+connected machine with `--enrich-cache-max-age` long enough to outlive the
+trip (deps.dev's own bound is one hour), copy the directory across, and scan
+with `--offline --deps-dev-offline-cache`.
 
 ---
 

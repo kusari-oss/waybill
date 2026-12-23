@@ -87,10 +87,7 @@ pub(crate) mod registry_src {
                 continue;
             }
             e.extra_annotations.insert(crate::scan_fs::package_db::authors::MANIFEST_AUTHORS_KEY.to_string(), serde_json::Value::Array(authors));
-            e.extra_annotations.insert(
-                super::super::git_checkout::HOST_CACHE_FACTS_KEY.to_string(),
-                serde_json::json!({"cache": "cargo-registry-src", "fields": ["authors"]}),
-            );
+            crate::scan_fs::package_db::host_cache_facts::add(&mut e.extra_annotations, "cargo-registry-src", &["authors"], None);
             gained += 1;
         }
         if gained > 0 {

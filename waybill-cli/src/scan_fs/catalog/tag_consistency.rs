@@ -147,6 +147,9 @@ fn scan(root: &Path) -> Vec<emitted::Emission> {
 
 #[test]
 fn s1703_every_emission_is_within_its_catalogers_tags() {
+    // Spec 1991 (#2140): removes the scratch root this test's `go` or
+    // filter children create; only `scan_cmd` holds one otherwise.
+    let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
     // Under the shared lock, and restored when the test ends: set bare, it
     // stayed set for every later test in a `cargo test` process and turned
     // the Go resolver's mock-proxy tests offline (#1888).

@@ -695,7 +695,7 @@ fn us5_a_cached_checkout_at_the_pinned_commit_gives_the_licence() {
     cached_checkout(&home, DEP_COMMIT, false, true, &[("Cargo.toml", DEP_MANIFEST_MIT)]);
     let (licence, mark) = licence_and_mark(&scan_with_home(&fx, &root, &home), "waybill-fixture-dep");
     assert_eq!(licence.as_deref(), Some("MIT"));
-    assert_eq!(mark, Some(serde_json::json!({"cache": "cargo-git-checkout", "fields": ["licenses"]})));
+    assert_eq!(mark, Some(serde_json::json!([{"cache": "cargo-git-checkout", "fields": ["licenses"]}])));
 
     // packed-refs instead of a loose ref.
     let home = fx.path("cargo-home-packed");

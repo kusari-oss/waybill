@@ -253,7 +253,7 @@ pub fn warm_workspaces(
     // workers. If the toolchain is absent, EVERY workspace gets
     // `GoBinaryAbsent` (US3 Acceptance Scenario 2 — behavior
     // converges to no-warming for all workspaces).
-    match Command::new("go").arg("version").output() {
+    match super::scratch::go_version() {
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             let failures = collect_all_workspaces_with_reason(

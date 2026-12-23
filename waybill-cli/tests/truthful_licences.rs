@@ -58,6 +58,9 @@ fn scan_with(root: &Path, deps_dev: Option<&Path>) -> Docs {
         .arg(format!("spdx-2.3-json={}", files[1].display()))
         .arg("--output")
         .arg(format!("spdx-3-json={}", files[2].display()))
+        // Spec 1991 (#2132): an offline scan reads a deps.dev cache only with
+        // this; these tests are about cached deps.dev licences.
+        .args(deps_dev.map(|_| "--deps-dev-offline-cache"))
         .output()
         .unwrap();
     let stderr = String::from_utf8_lossy(&o.stderr).into_owned();

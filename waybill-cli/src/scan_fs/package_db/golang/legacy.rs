@@ -4365,6 +4365,9 @@ tool (
     /// root's entry used to be dropped whole, path included.
     #[test]
     fn read_records_every_go_sum_that_declares_a_shared_module() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         for m in ["a", "b"] {
             let root = dir.path().join(m);
@@ -4400,6 +4403,9 @@ tool (
     /// skipped along with its duplicate stdlib entry.
     #[test]
     fn read_links_every_main_module_to_a_shared_stdlib() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         for m in ["a", "b"] {
             let root = dir.path().join(m);
@@ -4432,6 +4438,9 @@ tool (
 
     #[test]
     fn read_links_tool_directive_to_main_module_end_to_end() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // Issue #250 end-to-end regression: the user's reproducer
         // shape — a Go 1.24+ module with a `tool` directive — should
         // result in the tool's enclosing module appearing in the
@@ -4517,6 +4526,9 @@ tool (
 
     #[test]
     fn read_finds_nested_go_project() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let svc = dir.path().join("services").join("api");
         std::fs::create_dir_all(&svc).unwrap();
@@ -4599,6 +4611,9 @@ tool (
 
     #[test]
     fn walker_still_finds_legitimate_project_roots() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // Control: a real project at `/app/go.mod` + `/app/go.sum`
         // still emits normally after M4.
         let dir = tempfile::tempdir().unwrap();
@@ -4629,6 +4644,9 @@ tool (
 
     #[test]
     fn walker_skips_testdata_subtree() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // Per `go help packages`: directories named `testdata` are
         // ignored by the Go tool. A `go.mod` under `testdata/` is a
         // fixture for testing SBOM/build tooling, not a real workspace
@@ -4657,6 +4675,9 @@ tool (
 
     #[test]
     fn walker_reads_underscore_and_dot_modules_but_not_testdata_caches_or_tool_homes() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // Spec 1974 (#2030, #2034): the Go tool's `./...` ignores `_`, `.`
         // and `testdata` directories, but a module root under `_` or `.`
         // is still one of the repository's modules. `testdata`, module
@@ -4739,6 +4760,9 @@ tool (
     /// workspace member is not one of the reader's entries.
     #[test]
     fn s1974_a_workspace_member_requirement_is_not_an_entry() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join("a")).unwrap();
@@ -5756,6 +5780,9 @@ func TestX(t *testing.T) { _ = testonly.X() }
     /// per-workspace collection would have produced.
     #[test]
     fn m774_multi_workspace_merge_correctness() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
         let (_out, signals) = read(dir.path(), true, &exclude, None);
@@ -5782,6 +5809,9 @@ func TestX(t *testing.T) { _ = testonly.X() }
     /// (SC-004 determinism).
     #[test]
     fn m774_determinism_across_runs() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
 
@@ -5804,6 +5834,9 @@ func TestX(t *testing.T) { _ = testonly.X() }
     /// marker prefix.
     #[test]
     fn m774_worker_panic_fails_fast() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
 
@@ -5834,6 +5867,9 @@ func TestX(t *testing.T) { _ = testonly.X() }
     /// accidentally spawns threads for N=1). SC-005.
     #[test]
     fn m774_single_workspace_no_thread_spawn() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // Issue #849 — was a wall-clock assertion (`elapsed < 3s`) and flaked
         // under full-suite parallelism. Its own comment already said the bound
         // was not the tight signal, and its bound history (2s, raised to 8s,
@@ -5875,6 +5911,9 @@ func TestX(t *testing.T) { _ = testonly.X() }
     /// doesn't cross-contaminate.
     #[test]
     fn m774_summary_log_fires_once_per_read() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
 

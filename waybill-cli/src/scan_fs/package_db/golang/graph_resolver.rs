@@ -1695,6 +1695,9 @@ mod wiremock_integration {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn ladder_step3_only_argo_fixture() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // SC-001 + SC-006 + SC-007 + FR-012: empty cache, no `go`,
         // proxy fetch supplies edges. Asserts ≥ 90% of expected-with-
         // edges modules emit at least one outgoing edge, every edge
@@ -1813,6 +1816,9 @@ mod wiremock_integration {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn step1_real_go_mod_graph_parity_simple_module() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // T035: when `go` is available, waybill's edge set against the
         // simple-module fixture matches `go mod graph` (intersected
         // with go.sum). Skips cleanly when `go` is not on PATH so CI
@@ -1929,6 +1935,9 @@ mod wiremock_integration {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn ladder_fall_through_with_404_proxy() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // FR-008 + FR-009 + spec Edge Case ("network failure"): every
         // proxy fetch returns 404 → resolver falls through to step 4
         // gracefully; missing_count > 0; fetch_errors records http_404.
@@ -2231,6 +2240,9 @@ mod wiremock_integration {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn t031_gosum_fallback_triggers_on_step3_failure() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         // SC-008 (f): T018 regression guard — when step 3 (proxy fetch)
         // returns Failed for every module, step 5 (go.sum fallback) MUST
         // still claim them so they don't end up in `missing_count`. This

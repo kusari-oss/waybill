@@ -147,6 +147,7 @@ makes that materially affects the document, and `--offline` disables it.
 | `--enrich-batch` | Accepted and ignored. Batching is the default; the flag remains so existing scripts keep working. |
 | `--enrich-no-cache` | Bypass the on-disk response cache. |
 | `--enrich-cache-max-age <SECS>` | Override the cache freshness bound. |
+| `--deps-dev-offline-cache` | Under `--offline`, use deps.dev answers cached by earlier online scans, recording each in `waybill:host-cache-facts`. Off by default (spec 1991). |
 
 ### Why batching is the default
 

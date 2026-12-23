@@ -362,6 +362,9 @@ mod tests {
 
     #[test]
     fn s1977_the_controls_agree_with_git_status() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         if !has_git() {
             eprintln!("S1977-GIT-ABSENT");
             return;
@@ -396,6 +399,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn s1977_mode_and_symlink_changes() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         if !has_git() {
             return;
         }
@@ -417,6 +423,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn s1977_a_repository_filter_program_is_not_run() {
+        // Spec 1991 (#2140): removes the scratch root this test's `go` or
+        // filter children create; only `scan_cmd` holds one otherwise.
+        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
         if !has_git() {
             return;
         }

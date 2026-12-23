@@ -87,7 +87,7 @@ pub fn run_go_mod_graph(
     use std::thread;
 
     // Probe `go` availability — `go version` is a one-shot, fast check.
-    match Command::new("go").arg("version").output() {
+    match super::scratch::go_version() {
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             return StepResult::Unavailable;

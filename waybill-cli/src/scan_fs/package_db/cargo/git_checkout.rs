@@ -20,9 +20,6 @@ use waybill_common::types::license::SpdxExpression;
 
 use crate::scan_fs::package_db::PackageDbEntry;
 
-/// C340's key.
-pub(crate) const HOST_CACHE_FACTS_KEY: &str = "waybill:host-cache-facts";
-
 /// The manifest walk's bounds: depth below the checkout, and manifests read.
 const MAX_DEPTH: usize = 6;
 const MAX_MANIFESTS: usize = 2000;
@@ -146,10 +143,7 @@ pub(crate) fn apply(entries: &mut [PackageDbEntry]) -> usize {
             continue;
         }
         e.licenses = licences;
-        e.extra_annotations.insert(
-            HOST_CACHE_FACTS_KEY.to_string(),
-            serde_json::json!({"cache": "cargo-git-checkout", "fields": ["licenses"]}),
-        );
+        crate::scan_fs::package_db::host_cache_facts::add(&mut e.extra_annotations, "cargo-git-checkout", &["licenses"], None);
         gained += 1;
     }
     if gained > 0 {
