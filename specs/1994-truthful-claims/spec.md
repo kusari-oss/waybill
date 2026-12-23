@@ -52,6 +52,7 @@ What the measurements and the code say:
 ### Session 2026-12-23 (goal mode)
 
 Decided by the maintainer:
+- Q: Does a partial loss count as a lost reader for `--fail-on-lost-reader` (#1864)? → A: Yes, as a known gap does: with the flag, a scan that records one exits 3 (spec 1698's status). Found at implement time and confirmed in review of PR #2155.
 - Q: How does the document record a reader's partial loss (#1864)? → A: A C255 record per loss with a reason per kind, output kept, C104 `partial` with C105 `cataloger-input-partial: <reader>` (A2, FR-001–FR-003).
 - Q: What happens to `--include-legacy-rpmdb` and its variable (#1863)? → A: The flag errors, naming the removal; a set `WAYBILL_INCLUDE_LEGACY_RPMDB` warns that it is ignored and the scan proceeds (A6, FR-007).
 - Q: Which components does `--tier=source-and-binary` keep (#1982)? → A: `source` and every `analyzed` component (A4, FR-005).
@@ -60,7 +61,7 @@ Decided by the maintainer:
 Decided by default (agent), for review in the PR:
 - A1: a partly read manifest marks its project's dependencies unread (the existing mark the compositions read) and adds C105 `manifest-partial: N haskell` (FR-004).
 - A3: the scan ambiguity is emitted as a document fact with a catalog row (FR-008).
-- A partial loss counts as a lost reader for `--fail-on-lost-reader`, as a known gap does: with the flag, a scan that records one exits 3 (spec 1698's status). Found at implement time; **to confirm with the maintainer**, since it changes a flag's effect.
+
 - A5: the `--split` fallback writes into `--output-dir` under the default file name, with no `split-manifest.json` (FR-006).
 
 ## User Scenarios & Testing *(mandatory)*
