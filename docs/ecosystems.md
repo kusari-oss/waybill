@@ -3500,7 +3500,7 @@ both enrichment columns are `—`.
 
 **Spec 1993 (#2107, #2109):**
 - A `Chart.yaml` dependency is read one entry at a time. One without `version` is a versionless `pkg:helm/<repo>/<name>` (Helm 4.3.2 accepts it, measured); one that cannot be read (no `name`) is a C341 `helm-dependency-unreadable` record. Neither costs the rest of the chart, which on main lost every component and read C104 `unknown`.
-- A template image reference holding `{{ … }}` names no image until rendered, so it is a C341 `helm-image-templated` record with its template's path, counted by C105 `declarations-unread: N helm` (and degrading the helm, docker and oci compositions), not a `pkg:generic/__PLACEHOLDER_N__` component. Two references of one shape are two records; on main they were one component.
+- A template image reference holding `{{ … }}` names no image until rendered, so it is a C341 `helm-image-templated` record with its template's path, counted by C105 `declarations-unread: N helm`, not a `pkg:generic/__PLACEHOLDER_N__` component. Two references of one shape are two records; on main they were one component.
 - A dependency's `waybill:source-files` names its `Chart.yaml` (or `Chart.lock`), and each kind of entry (dependency, chart, template image, rendered image) has its own C151 reason.
 
 ## Further reading

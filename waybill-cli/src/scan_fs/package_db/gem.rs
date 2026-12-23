@@ -3635,6 +3635,9 @@ mod s1993_platform_tests {
     #[test]
     fn s1993_platforms_are_written_only_when_some_are_not_ruby() {
         assert!(gem_platforms_annotation(&["ruby".to_string()]).is_empty());
+        // One platform that is not `ruby` is written too (mutation G4).
+        let one = gem_platforms_annotation(&["java".to_string()]);
+        assert_eq!(one.get(GEM_PLATFORMS_KEY).and_then(|v| v.as_str()), Some(r#"["java"]"#));
         let a = gem_platforms_annotation(&["ruby".to_string(), "java".to_string()]);
         assert_eq!(a.get(GEM_PLATFORMS_KEY).and_then(|v| v.as_str()), Some(r#"["ruby","java"]"#));
     }

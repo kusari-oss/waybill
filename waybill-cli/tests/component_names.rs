@@ -529,6 +529,25 @@ fn s1993_us3_a_dotted_requirement_is_the_locked_component() {
     }
 }
 
+/// #1781: a declaration is covered by an entry whose own name is not PEP
+/// 503 (`Waybill_Fixture_Mixed==2.1` in `requirements.txt`), so it is no
+/// `@unresolved` twin (mutation P3: the covered set keys PEP 503 names).
+#[test]
+fn s1993_us3_coverage_by_a_differently_spelled_entry() {
+    let w = fresh();
+    let root = w.path().join("pip-spelled-cover");
+    put(&root, "requirements.txt", b"Waybill_Fixture_Mixed==2.1\n");
+    put(
+        &root,
+        "pyproject.toml",
+        b"[project]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\ndependencies = [\"waybill-fixture-mixed\"]\n",
+    );
+    let s = scan(w.path(), &root);
+    let p = pypi_purls(&s.cdx);
+    assert!(p.contains("pkg:pypi/waybill-fixture-mixed@2.1"), "{p:?}");
+    assert!(!p.iter().any(|x| x.ends_with("@unresolved")), "{p:?}");
+}
+
 /// FR-007: beside a `uv.lock` that does not lock it, a declaration's reason
 /// names that lockfile instead of saying there is none.
 #[test]
