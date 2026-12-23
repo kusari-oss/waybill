@@ -160,7 +160,7 @@ An operator scans an SDK sysroot that also looks like a root filesystem. The rea
 - **FR-007**: `--include-legacy-rpmdb` MUST be rejected with an error naming the removal, with a non-zero exit before any scan. A set `WAYBILL_INCLUDE_LEGACY_RPMDB` MUST give one warning that it is ignored, and the scan MUST proceed (A6). The documentation MUST no longer list either as an option.
 
 **Scan ambiguity (US4)**
-- **FR-008**: A scan ambiguity the opkg reader records MUST appear in all three formats as `waybill:scan-ambiguity`, a document-scope row with the reason as written, and the format-mapping catalog MUST have its row (A3).
+- **FR-008**: A scan ambiguity the opkg reader records MUST appear in all three formats as `waybill:scan-ambiguity`, a document-scope row with the reason as written, and the format-mapping catalog MUST have its row (A3). Native-construct audit (Principle V): no CycloneDX 1.6/1.7, SPDX 2.3 or SPDX 3.0.1 field records that a scan could not classify the layout of the tree it read, so the property is KEEP-NO-NATIVE (C347). FR-001–FR-004 add no field: their values extend existing rows (C255, C105), and the lowered claim itself is carried by the native constructs, CycloneDX `compositions` and the SPDX 3 completeness fields.
 
 **Scope and predictions**
 - **FR-009**: Every committed document, corpus golden, quality-corpus band and bench number that changes MUST be predicted before the change, from the base binary's output against the head's, and verified by a whole-document comparison in every format.
