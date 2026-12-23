@@ -55,6 +55,12 @@ pub(crate) fn derive_workspace_root(
         return Some(root);
     }
     let path = Path::new(&normalized);
+    // Spec 1997 (#1873): an OTP application keeps its descriptor at
+    // `<project>/src/<name>.app.src`; the project is `<project>`, not `src/`.
+    let path = match path.parent() {
+        Some(src) if normalized.ends_with(".app.src") && src.file_name().is_some_and(|n| n == "src") => src,
+        _ => path,
+    };
     match path.parent() {
         Some(parent) if parent.as_os_str().is_empty() => Some(".".to_string()),
         Some(parent) => Some(to_forward_slash_or_dot(parent)),
@@ -272,5 +278,15 @@ mod tests {
             derive_workspace_root("src\\frontend\\package.json", &root(), PATH),
             Some("src/frontend".to_string())
         );
+    }
+
+    /// Spec 1997 (#1873): an OTP application is its project's directory.
+    #[test]
+    fn s1997_an_otp_application_is_its_project_directory() {
+        assert_eq!(derive_workspace_root("apps/one/src/one.app.src", &root(), PATH), Some("apps/one".to_string()));
+        assert_eq!(derive_workspace_root("src/app.app.src", &root(), PATH), Some(".".to_string()));
+        // Not under `src/`, or not a descriptor: the file's own directory.
+        assert_eq!(derive_workspace_root("ebin/app.app.src", &root(), PATH), Some("ebin".to_string()));
+        assert_eq!(derive_workspace_root("apps/one/src/one.erl", &root(), PATH), Some("apps/one/src".to_string()));
     }
 }

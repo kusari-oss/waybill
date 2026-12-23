@@ -51,7 +51,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"sub/erl/src\"]"
+          "value": "[\"sub/erl\"]"
         }
       ],
       "purl": "pkg:generic/kernel",
@@ -107,7 +107,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"sub/erl/src\"]"
+          "value": "[\"sub/erl\"]"
         }
       ],
       "purl": "pkg:generic/stdlib",
@@ -212,7 +212,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"sub/erl/src\"]"
+          "value": "[\"sub/erl\"]"
         },
         {
           "name": "waybill:source-type",
@@ -289,7 +289,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"sub/erl/src\"]"
+        "value": "[\"sub/erl\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

@@ -506,6 +506,11 @@ haskell, helm, scala, ipk**. Each of those readers emits design-tier
 fallback per the same convention (versionless PURL + `sbom_tier: "design"`).
 Documenting these ecosystems' per-section coverage is a separate follow-up.
 
+**Erlang and Elixir (spec 1997):**
+- An OTP application's directory is the parent of `src/` (`<project>/src/<name>.app.src` → `<project>`), in `waybill:workspaces-detected`, `waybill:workspace-member`, a `--split` manifest's `source_dir` and `--project-discovery` (#1873).
+- With a `rebar.lock`, a dependency `rebar.config` declares under a profile and the lock lacks is still emitted (design tier, the profile's scope). rebar3 locks the default profile only (3.27.1, measured), so the config is its one source (#1299). The lock records each package's depth but not its parent, so lock entries have no edges.
+- A `mix.lock` hex entry's dependency list gives edges to the listed packages the lock holds. A non-optional one the lock lacks is a C115 `waybill:unresolved-declared-dep` name; an optional one is legitimately absent and is not named. A lock entry `mix.exs` does not declare has no scope of its own, so scope propagation decides it: a dev-only dependency's transitives are `development` (#1298).
+
 ### 3. Detection recipes (jq for CycloneDX + SPDX)
 
 The `waybill:sbom-tier` property is emitted on every component that carries
