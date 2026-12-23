@@ -47,6 +47,20 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "waybill-cli/src/scan_fs/package_db/npm/walk.rs",
             "workspace member; no lockfile-resolved version",
         ),
+        // Spec 1993 (FR-007): a lockfile beside the pyproject that does not
+        // lock the name.
+        (
+            "waybill-cli/src/scan_fs/package_db/pip/mod.rs",
+            "declared in pyproject.toml; not in uv.lock",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/pip/mod.rs",
+            "declared in pyproject.toml; not in poetry.lock",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/pip/mod.rs",
+            "declared in pyproject.toml; not in Pipfile.lock",
+        ),
         (
             "waybill-cli/src/scan_fs/package_db/pip/requirements_txt.rs",
             "no version specifier in requirements.txt, and no lockfile in the scan pins it",
@@ -64,9 +78,22 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "waybill-cli/src/scan_fs/package_db/gradle/static_parser.rs",
             "declared in build.gradle; US2 cache reader had no matching seed",
         ),
+        // Spec 1993 (FR-010): one reason per kind of helm entry.
         (
             "waybill-cli/src/scan_fs/package_db/helm.rs",
-            "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable",
+            "unrendered Chart.yaml dependency; the dependency chart is not fetched",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "Helm chart read from Chart.yaml; a deployment manifest, not an installed package",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "image reference in an unrendered chart template; --helm-render disabled or unavailable",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "image reference in the rendered chart; the image itself is not read",
         ),
         (
             "waybill-cli/src/scan_fs/package_db/yocto/recipe.rs",
@@ -235,12 +262,14 @@ fn m236_scope_matches_q2_clarification() {
     let entries: std::collections::BTreeSet<&str> =
         locked_reason_strings().into_iter().map(|(p, _)| p).collect();
     // 17 from milestone 236, plus cmake (#1517, the 2026-11-15 amendment),
-    // plus conan and vcpkg (spec 1981: a recipe no lock pins, a floor).
+    // plus conan and vcpkg (spec 1981: a recipe no lock pins, a floor), plus
+    // pip/mod.rs (spec 1993: a pyproject declaration a lockfile beside it
+    // does not lock).
     assert_eq!(
         entries.len(),
-        20,
+        21,
         "m236 covers 17 reader source files (NuGet regression guard + 3 US1 + 5 US2 + 8 US3), \
-         plus cmake (#1517), conan and vcpkg (spec 1981). If this count changes, update \
-         contracts/per-reader-strings.md.",
+         plus cmake (#1517), conan and vcpkg (spec 1981), and pip/mod.rs (spec 1993). If this \
+         count changes, update contracts/per-reader-strings.md.",
     );
 }

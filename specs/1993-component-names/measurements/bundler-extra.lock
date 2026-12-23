@@ -1,0 +1,17 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    waybill-fixture-musl (2.0.0-x86_64-linux-musl)
+    waybill-fixture-universal (3.1.4-universal-darwin-23)
+    waybill-fixture-java (1.2.3-java)
+    waybill-fixture-pre (1.0.0.pre.1)
+    waybill-fixture-prep (1.0.0.rc2-x64-mingw-ucrt)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  waybill-fixture-musl
+
+BUNDLED WITH
+   1.17.2

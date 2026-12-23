@@ -48,6 +48,12 @@ pub(crate) enum UnnamedReason {
     /// Spec 1986 (US2): a `Package.swift` dependency with no sibling
     /// `Package.resolved`.
     SwiftResolvedAbsent,
+    /// Spec 1993 (#2109): a Helm template image reference holding a
+    /// template expression, so it names no image until rendered.
+    HelmImageTemplated,
+    /// Spec 1993 (#2107): a `Chart.yaml` dependency entry that cannot be
+    /// read (no `name`, or not a mapping); the rest of the chart is read.
+    HelmDependencyUnreadable,
 }
 
 impl UnnamedReason {
@@ -63,6 +69,8 @@ impl UnnamedReason {
             Self::CargoLockAbsent => "cargo-lock-absent",
             Self::GemLockAbsent => "gem-lock-absent",
             Self::SwiftResolvedAbsent => "swift-resolved-absent",
+            Self::HelmImageTemplated => "helm-image-templated",
+            Self::HelmDependencyUnreadable => "helm-dependency-unreadable",
         }
     }
 
@@ -80,6 +88,7 @@ impl UnnamedReason {
             Self::CargoLockAbsent => Some("cargo"),
             Self::GemLockAbsent => Some("gem"),
             Self::SwiftResolvedAbsent => Some("swift"),
+            Self::HelmImageTemplated | Self::HelmDependencyUnreadable => Some("helm"),
         }
     }
 }
@@ -245,8 +254,11 @@ mod tests {
             (UnnamedReason::CargoLockAbsent, "cargo-lock-absent"),
             (UnnamedReason::GemLockAbsent, "gem-lock-absent"),
             (UnnamedReason::SwiftResolvedAbsent, "swift-resolved-absent"),
+            (UnnamedReason::HelmImageTemplated, "helm-image-templated"),
+            (UnnamedReason::HelmDependencyUnreadable, "helm-dependency-unreadable"),
         ] {
             assert_eq!(r.as_str(), s);
+            assert!(r.unread_reader().is_some(), "{s} is counted by declarations-unread");
         }
     }
 

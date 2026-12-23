@@ -1214,11 +1214,8 @@ fn discover_subprojects(
     }
 
     // Phase C — emit the implicit root project (always).
-    let root_name = canonical_root
-        .file_name()
-        .and_then(|s| s.to_str())
-        .map(String::from)
-        .unwrap_or_else(|| "root".to_string());
+    // Spec 1993 (#1829): an opened archive's root is named after the archive.
+    let root_name = crate::scan_fs::archive::directory_name(&canonical_root).unwrap_or_else(|| "root".to_string());
     let root_subproj = SbtSubproject {
         name: root_name,
         project_dir: canonical_root.clone(),

@@ -371,7 +371,8 @@ fn build_purl_for_coord(ecosystem: &str, name: &str, version: &str) -> Option<St
         }
         "golang" | "go" => format!("pkg:golang/{name}@{version}"),
         "cargo" => format!("pkg:cargo/{name}@{version}"),
-        "pypi" => format!("pkg:pypi/{name}@{version}"),
+        // Spec 1993 (#1781): PEP 503, as every pypi package URL.
+        "pypi" => format!("pkg:pypi/{}@{version}", crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(name)),
         "npm" => {
             if let Some(rest) = name.strip_prefix('@') {
                 let (scope, a) = rest.split_once('/')?;

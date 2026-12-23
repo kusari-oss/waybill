@@ -1071,12 +1071,7 @@ fn emit_main_module(
 ) -> Option<PackageDbEntry> {
     let app_name = info
         .and_then(|i| i.app_name.clone())
-        .or_else(|| {
-            project_dir
-                .file_name()
-                .and_then(|s| s.to_str())
-                .map(String::from)
-        })?;
+        .or_else(|| crate::scan_fs::archive::directory_name(project_dir))?;
     if app_name.is_empty() {
         return None;
     }

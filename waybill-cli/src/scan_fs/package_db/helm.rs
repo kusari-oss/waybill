@@ -170,7 +170,7 @@ pub(super) fn extract_image_refs_rendered(
             refs.push(ImageRef {
                 raw,
                 kind,
-                source_path: "helm-template-rendered".to_string(),
+                source_path: RENDERED_SOURCE_PATH.to_string(),
             });
         }
     }
@@ -216,10 +216,11 @@ pub(crate) struct ChartMetadata {
     /// packaged by the chart). Optional.
     #[serde(default, rename = "appVersion")]
     pub app_version: Option<String>,
-    /// Dependencies declared in Chart.yaml. Each is emitted as its own
-    /// component per FR-003.
+    /// Dependencies declared in Chart.yaml, as written. Spec 1993 (#2107):
+    /// each entry is read on its own (`read_dependencies`), so one that
+    /// cannot be read loses only itself, not the chart.
     #[serde(default)]
-    pub dependencies: Vec<ChartDep>,
+    pub dependencies: Vec<serde_yaml::Value>,
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]
@@ -232,14 +233,35 @@ fn default_chart_type() -> String {
     "application".to_string()
 }
 
+impl ChartMetadata {
+    /// Spec 1993 (#2107): the dependencies that can be read, and each one
+    /// that cannot, as written (for its C341 record).
+    pub(crate) fn read_dependencies(&self) -> (Vec<ChartDep>, Vec<String>) {
+        let mut read = Vec::new();
+        let mut unreadable = Vec::new();
+        for entry in &self.dependencies {
+            match serde_yaml::from_value::<ChartDep>(entry.clone()) {
+                Ok(dep) => read.push(dep),
+                Err(_) => unreadable.push(
+                    serde_yaml::to_string(entry).map(|t| t.trim().to_string()).unwrap_or_default(),
+                ),
+            }
+        }
+        (read, unreadable)
+    }
+}
+
 /// A Chart.yaml `dependencies[]` entry OR a Chart.lock locked-
 /// resolution entry.
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct ChartDep {
     /// Dep chart name. REQUIRED.
     pub name: String,
-    /// Dep chart version. REQUIRED.
-    pub version: String,
+    /// Dep chart version. Spec 1993 (#2107): optional, as Helm reads it
+    /// (Helm 4.3.2 lists such a dependency with an empty version;
+    /// `specs/1993-component-names/measurements/helm-accepts.md`).
+    #[serde(default)]
+    pub version: Option<String>,
     /// Dep repository — URL or `@`-prefixed alias. Modern charts always
     /// set this; legacy charts may omit.
     #[serde(default)]
@@ -301,14 +323,10 @@ pub(crate) enum ImageRefKind {
         image: String,
         tag: String,
     },
-    /// Ref contains one or more `{{ ... }}` blocks →
-    /// `pkg:generic/<placeholder-slug>` with
-    /// `waybill:image-ref-unresolved = "true"` property.
-    TemplatePlaceholder {
-        /// URL-safe slug with `{{ ... }}` blocks replaced by
-        /// `__PLACEHOLDER_N__` tokens.
-        slug: String,
-    },
+    /// Ref contains one or more `{{ ... }}` blocks. Spec 1993 (#2109): it
+    /// names no image until rendered, so it is a C341 record
+    /// (`helm-image-templated`), not a component.
+    TemplatePlaceholder,
 }
 
 // -----------------------------------------------------------------
@@ -332,11 +350,15 @@ pub(crate) enum HelmComponent {
     /// (from Chart.lock — takes precedence per FR-004).
     ChartDep {
         name: String,
-        version: String,
+        /// Spec 1993 (#2107): `None` when neither `Chart.yaml` nor
+        /// `Chart.lock` gives one.
+        version: Option<String>,
         repo: String,
         source_kind: ChartDepSource,
         alias: Option<String>,
         condition: Option<String>,
+        /// Spec 1993 (FR-010): the file the version came from.
+        source_file: String,
     },
     /// Image reference extracted from a template file.
     Image {
@@ -420,7 +442,7 @@ pub(crate) enum HelmParseError {
 pub(crate) fn read(
     rootfs: &Path,
     options: &HelmOptions,
-) -> Result<Option<(Vec<PackageDbEntry>, HelmExtractionMode)>, HelmParseError> {
+) -> Result<Option<HelmRead>, HelmParseError> {
     let chart_yaml_path = rootfs.join("Chart.yaml");
     // Auto-detect gate per research §R1. Non-Helm scans see zero drift
     // (FR-016 / SC-005 byte-identity guarantee).
@@ -429,7 +451,8 @@ pub(crate) fn read(
     }
 
     // Phase A — chart-level enumeration.
-    let mut components = read_chart_at(rootfs, 0)?;
+    let mut unnamed = Vec::new();
+    let mut components = read_chart_at(rootfs, 0, "", &mut unnamed)?;
 
     // Phase B or C — line-based OR rendered image-ref extraction per
     // m188 contracts/extraction-pipeline.md §Phase C flow diagram.
@@ -461,14 +484,32 @@ pub(crate) fn read(
             HelmExtractionMode::Unrendered,
         ),
     };
-    components.extend(image_refs.into_iter().map(|r| HelmComponent::Image {
-        image_ref: r,
-    }));
+    // Spec 1993 (#2109): a templated reference names no image, so it is a
+    // C341 record with its template's path; the rest are components.
+    for r in image_refs {
+        if matches!(r.kind, ImageRefKind::TemplatePlaceholder) {
+            unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                file: r.source_path.replace('\\', "/"),
+                declaration: r.raw,
+                reason: crate::scan_fs::package_db::identity_records::UnnamedReason::HelmImageTemplated,
+            });
+        } else {
+            components.push(HelmComponent::Image { image_ref: r });
+        }
+    }
 
     // Phase D — the extraction mode travels with the entries; `read_all`
     // copies it to the scan's diagnostics for the document-scope
     // annotation.
-    Ok(Some((components_to_package_db_entries(components), extraction_mode)))
+    Ok(Some(HelmRead { entries: components_to_package_db_entries(components), mode: extraction_mode, unnamed }))
+}
+
+/// Spec 1993: what the Helm reader read at a chart: its entries, how its
+/// image references were extracted, and what it could not name (C341).
+pub(crate) struct HelmRead {
+    pub(crate) entries: Vec<PackageDbEntry>,
+    pub(crate) mode: HelmExtractionMode,
+    pub(crate) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
 }
 
 /// Spec 1697: how the chart's image references were extracted. Internal:
@@ -528,8 +569,14 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
         _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         match read(ctx.root, ctx.helm) {
-            Ok(Some((entries, mode))) => {
-                Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode))
+            Ok(Some(HelmRead { entries, mode, unnamed })) => {
+                let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode);
+                // Spec 1993: C341, counted by `declarations-unread: N helm`.
+                Ok(if unnamed.is_empty() {
+                    output
+                } else {
+                    output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed)
+                })
             }
             Ok(None) => Ok(crate::scan_fs::catalog::CatalogOutput::default()),
             // The root chart is there and could not be read: recorded in
@@ -609,11 +656,16 @@ fn parse_chart_lock(chart_dir: &Path) -> Option<ChartLock> {
 /// wins when it has a matching `(name, repository)` entry. Returns
 /// `(version, source_kind)` for downstream `waybill:evidence-kind`
 /// emission.
-fn resolve_chart_dep(dep: &ChartDep, lock: Option<&ChartLock>) -> (String, ChartDepSource) {
+///
+/// Spec 1993 (#2107): a lock entry without a version does not override
+/// `Chart.yaml`; a dependency neither gives a version to is `None`.
+fn resolve_chart_dep(dep: &ChartDep, lock: Option<&ChartLock>) -> (Option<String>, ChartDepSource) {
     if let Some(lock) = lock {
         for locked in &lock.dependencies {
             if locked.name == dep.name && locked.repository == dep.repository {
-                return (locked.version.clone(), ChartDepSource::ChartLock);
+                if let Some(v) = &locked.version {
+                    return (Some(v.clone()), ChartDepSource::ChartLock);
+                }
             }
         }
     }
@@ -661,9 +713,16 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
 
 /// Enumerate + emit HelmComponents for a chart directory at
 /// `chart_dir`. `depth` tracks recursion into `charts/*.tgz` subcharts.
+///
+/// `origin` is the scan-root-relative prefix of this chart's directory (`""`
+/// for the scanned chart, `charts/<name>.tgz!/<dir>/` for a packaged
+/// subchart); `unnamed` gains a C341 record for each dependency entry that
+/// cannot be read (spec 1993, #2107).
 fn read_chart_at(
     chart_dir: &Path,
     depth: usize,
+    origin: &str,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
     let metadata = parse_chart_yaml(chart_dir)?;
     let lock = parse_chart_lock(chart_dir);
@@ -671,6 +730,15 @@ fn read_chart_at(
         .join("Chart.yaml")
         .to_string_lossy()
         .into_owned();
+    let chart_lock_path = chart_dir.join("Chart.lock").to_string_lossy().into_owned();
+    let (dependencies, unreadable) = metadata.read_dependencies();
+    unnamed.extend(unreadable.into_iter().map(|declaration| {
+        crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+            file: format!("{origin}Chart.yaml"),
+            declaration,
+            reason: crate::scan_fs::package_db::identity_records::UnnamedReason::HelmDependencyUnreadable,
+        }
+    }));
 
     let mut components = Vec::new();
 
@@ -685,8 +753,13 @@ fn read_chart_at(
 
     // (b) For each declared dep, resolve version (Chart.lock wins) +
     // emit ChartDep.
-    for dep in &metadata.dependencies {
+    for dep in &dependencies {
         let (version, source_kind) = resolve_chart_dep(dep, lock.as_ref());
+        let source_file = if matches!(source_kind, ChartDepSource::ChartLock) {
+            chart_lock_path.clone()
+        } else {
+            chart_yaml_path.clone()
+        };
         let repo = dep
             .alias
             .clone()
@@ -699,6 +772,7 @@ fn read_chart_at(
             source_kind,
             alias: dep.alias.clone(),
             condition: dep.condition.clone(),
+            source_file,
         });
     }
 
@@ -710,7 +784,7 @@ fn read_chart_at(
                 for entry in entries.flatten() {
                     let path = entry.path();
                     if path.extension().and_then(|e| e.to_str()) == Some("tgz") {
-                        match process_subchart_tgz(&path, depth + 1) {
+                        match process_subchart_tgz(&path, depth + 1, origin, unnamed) {
                             Ok(sub_components) => components.extend(sub_components),
                             Err(e) => {
                                 tracing::warn!(
@@ -740,6 +814,8 @@ fn read_chart_at(
 fn process_subchart_tgz(
     tgz_path: &Path,
     depth: usize,
+    origin: &str,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
     let tempdir = tempfile::Builder::new()
         .prefix("waybill-helm-subchart-")
@@ -773,8 +849,13 @@ fn process_subchart_tgz(
 
     // Read the subchart. Mark all deps with source = ChartsTarball to
     // distinguish from primary-chart deps.
+    let sub_origin = format!(
+        "{origin}charts/{}!/{}/",
+        tgz_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        sub_root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+    );
     let mut sub_components =
-        read_chart_at(&sub_root, depth).map_err(|e| HelmParseError::SubchartTarballFailed {
+        read_chart_at(&sub_root, depth, &sub_origin, unnamed).map_err(|e| HelmParseError::SubchartTarballFailed {
             path: tgz_path.to_string_lossy().into_owned(),
             reason: format!("recursive read failed: {e}"),
         })?;
@@ -845,18 +926,8 @@ fn image_regex() -> &'static Regex {
 /// Classify a raw image-ref string per research §R2. See `ImageRefKind`.
 fn classify_image_ref(raw: &str) -> ImageRefKind {
     if raw.contains("{{") {
-        // Templated — build a slug replacing each `{{ ... }}` block
-        // with `__PLACEHOLDER_N__`.
-        let re = Regex::new(r"\{\{[^}]+\}\}").expect("placeholder regex compiles");
-        let mut idx = 0;
-        let slug: String = re
-            .replace_all(raw, |_: &regex::Captures| {
-                let n = idx;
-                idx += 1;
-                format!("__PLACEHOLDER_{n}__")
-            })
-            .to_string();
-        return ImageRefKind::TemplatePlaceholder { slug };
+        // Templated: names no image until rendered (spec 1993, #2109).
+        return ImageRefKind::TemplatePlaceholder;
     }
     // Digested — `@sha256:<hex>` shape.
     if let Some(at_pos) = raw.rfind('@') {
@@ -1009,6 +1080,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                         source_file,
                         waybill_common::types::vocab::EvidenceKind::HelmChartYaml,
                         extra,
+                        REASON_CHART,
                     ));
                 }
             }
@@ -1019,6 +1091,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                 source_kind,
                 alias: _,
                 condition: _,
+                source_file,
             } => {
                 let repo_opt = if repo.is_empty() { None } else { Some(repo.as_str()) };
                 // Spec 1984 (#2091): a `Chart.yaml` version is a constraint;
@@ -1026,12 +1099,15 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                 // (`^1.2.0`, `1.2`) gives a versionless package URL, kept as
                 // written in `requirement_ranges`. A lock's or tarball's
                 // version is pinned.
-                let (version, ranges) = match source_kind {
-                    ChartDepSource::ChartYaml => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Helm, &version) {
+                // Spec 1993 (#2107): no version at all is no version and no
+                // range (not a range of `""`).
+                let (version, ranges) = match (source_kind, version) {
+                    (_, None) => (String::new(), Vec::new()),
+                    (ChartDepSource::ChartYaml, Some(version)) => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Helm, &version) {
                         Some(v) => (v, Vec::new()),
-                        None => (String::new(), vec![version.clone()]),
+                        None => (String::new(), vec![version]),
                     },
-                    _ => (version, Vec::new()),
+                    (_, Some(version)) => (version, Vec::new()),
                 };
                 if let Some(purl) = build_helm_purl(&name, &version, repo_opt) {
                     let mut extra: BTreeMap<String, serde_json::Value> = Default::default();
@@ -1047,7 +1123,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                             serde_json::Value::String("true".to_string()),
                         );
                     }
-                    let mut entry = build_helm_entry(purl, name, version, String::new(), evidence_kind, extra);
+                    let mut entry = build_helm_entry(purl, name, version, source_file, evidence_kind, extra, REASON_DEPENDENCY);
                     entry.requirement_ranges = ranges;
                     out.push(entry);
                 }
@@ -1057,6 +1133,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                 if let Some(purl) = purl_opt {
                     let name = purl_display_name(&image_ref.kind);
                     let version = purl_display_version(&image_ref.kind);
+                    let reason = if image_ref.source_path == RENDERED_SOURCE_PATH { REASON_IMAGE_RENDERED } else { REASON_IMAGE };
                     out.push(build_helm_entry(
                         purl,
                         name,
@@ -1064,6 +1141,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                         image_ref.source_path,
                         waybill_common::types::vocab::EvidenceKind::HelmTemplateImageRef,
                         extra,
+                        reason,
                     ));
                 }
             }
@@ -1084,23 +1162,8 @@ fn image_ref_to_purl_and_annotations(
         ImageRefKind::Tagged { image, tag } => {
             format!("pkg:docker/{image}@{tag}")
         }
-        ImageRefKind::TemplatePlaceholder { slug } => {
-            extra.insert(
-                "waybill:image-ref-unresolved".to_string(),
-                serde_json::Value::String("true".to_string()),
-            );
-            extra.insert(
-                "waybill:image-ref-raw".to_string(),
-                serde_json::Value::String(image_ref.raw.clone()),
-            );
-            // Slug may contain characters not URL-safe for a PURL name
-            // segment; use a simple sanitizer.
-            let safe_slug: String = slug
-                .chars()
-                .map(|c| if c == ':' || c == '/' { '_' } else { c })
-                .collect();
-            format!("pkg:generic/{safe_slug}")
-        }
+        // Spec 1993 (#2109): split out in `read` as a C341 record.
+        ImageRefKind::TemplatePlaceholder => return (None, extra),
     };
     (Purl::new(&purl_str).ok(), extra)
 }
@@ -1110,7 +1173,7 @@ fn purl_display_name(kind: &ImageRefKind) -> String {
         ImageRefKind::Digested { image, .. } | ImageRefKind::Tagged { image, .. } => {
             image.clone()
         }
-        ImageRefKind::TemplatePlaceholder { slug } => slug.clone(),
+        ImageRefKind::TemplatePlaceholder => String::new(),
     }
 }
 
@@ -1118,9 +1181,20 @@ fn purl_display_version(kind: &ImageRefKind) -> String {
     match kind {
         ImageRefKind::Digested { digest, .. } => digest.clone(),
         ImageRefKind::Tagged { tag, .. } => tag.clone(),
-        ImageRefKind::TemplatePlaceholder { .. } => String::new(),
+        ImageRefKind::TemplatePlaceholder => String::new(),
     }
 }
+
+/// The source path of an image reference read from `helm template` output.
+const RENDERED_SOURCE_PATH: &str = "helm-template-rendered";
+
+/// Spec 1993 (FR-010): why each kind of helm entry is design tier (C151).
+/// Milestone 236 gave every entry the dependency's reason, the chart and its
+/// images included.
+const REASON_DEPENDENCY: &str = "unrendered Chart.yaml dependency; the dependency chart is not fetched";
+const REASON_CHART: &str = "Helm chart read from Chart.yaml; a deployment manifest, not an installed package";
+const REASON_IMAGE: &str = "image reference in an unrendered chart template; --helm-render disabled or unavailable";
+const REASON_IMAGE_RENDERED: &str = "image reference in the rendered chart; the image itself is not read";
 
 fn build_helm_entry(
     purl: Purl,
@@ -1129,14 +1203,13 @@ fn build_helm_entry(
     source_path: String,
     evidence_kind: waybill_common::types::vocab::EvidenceKind,
     mut extra_annotations: BTreeMap<String, serde_json::Value>,
+    reason: &str,
 ) -> PackageDbEntry {
     // Milestone 236 (C151): helm components always emit design-tier
-    // (see `sbom_tier` below); tag every one with the reason string.
+    // (see `sbom_tier` below); each carries its kind's reason.
     extra_annotations.insert(
         "waybill:unresolved-reason".to_string(),
-        serde_json::Value::String(
-            "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable".to_string(),
-        ),
+        serde_json::Value::String(reason.to_string()),
     );
     PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -1232,15 +1305,51 @@ dependencies:
         assert_eq!(meta.name, "myapp");
         assert_eq!(meta.app_version.as_deref(), Some("2.0.0"));
         assert_eq!(meta.keywords, vec!["kubernetes", "test"]);
-        assert_eq!(meta.dependencies.len(), 2);
-        assert_eq!(meta.dependencies[1].alias.as_deref(), Some("cache"));
+        let (deps, unreadable) = meta.read_dependencies();
+        assert_eq!(deps.len(), 2);
+        assert!(unreadable.is_empty());
+        assert_eq!(deps[1].alias.as_deref(), Some("cache"));
+    }
+
+    /// Spec 1993 (#2107): each dependency entry is read on its own; a
+    /// missing `version` is `None`, and an entry with no `name`, or one that
+    /// is not a mapping, is reported as written while the rest are read.
+    #[test]
+    fn s1993_dependencies_are_read_one_at_a_time() {
+        let content = "name: c\nversion: 1.0.0\ndependencies:\n  - name: nover\n    repository: https://example.invalid/charts\n  - repository: https://example.invalid/charts\n    version: 1.0.0\n  - just-a-string\n  - name: withver\n    version: 2.0.0\n";
+        let meta: ChartMetadata = serde_yaml::from_str(content).unwrap();
+        let (deps, unreadable) = meta.read_dependencies();
+        let names: Vec<(&str, Option<&str>)> = deps.iter().map(|d| (d.name.as_str(), d.version.as_deref())).collect();
+        assert_eq!(names, vec![("nover", None), ("withver", Some("2.0.0"))]);
+        assert_eq!(unreadable.len(), 2, "{unreadable:?}");
+        assert!(unreadable[0].contains("repository: https://example.invalid/charts"), "{unreadable:?}");
+        assert_eq!(unreadable[1], "just-a-string");
+    }
+
+    /// Spec 1993 (#2107): a lock entry without a version does not override
+    /// `Chart.yaml`, and a dependency neither versions stays unversioned.
+    #[test]
+    fn s1993_a_lock_entry_without_a_version_does_not_override() {
+        let dep = |v: Option<&str>| ChartDep {
+            name: "nover".to_string(),
+            version: v.map(str::to_string),
+            repository: Some("https://example.invalid/charts".to_string()),
+            alias: None,
+            condition: None,
+        };
+        let lock = ChartLock { dependencies: vec![dep(None)], digest: None, generated: None };
+        let (v, source) = resolve_chart_dep(&dep(Some("1.0.0")), Some(&lock));
+        assert_eq!(v.as_deref(), Some("1.0.0"));
+        assert!(matches!(source, ChartDepSource::ChartYaml));
+        let (v, _) = resolve_chart_dep(&dep(None), Some(&lock));
+        assert_eq!(v, None);
     }
 
     #[test]
     fn chart_lock_takes_precedence_over_chart_yaml() {
         let dep = ChartDep {
             name: "postgres".to_string(),
-            version: "11.0.0".to_string(),
+            version: Some("11.0.0".to_string()),
             repository: Some("https://charts.bitnami.com/bitnami".to_string()),
             alias: None,
             condition: None,
@@ -1248,7 +1357,7 @@ dependencies:
         let lock = ChartLock {
             dependencies: vec![ChartDep {
                 name: "postgres".to_string(),
-                version: "11.9.5".to_string(),
+                version: Some("11.9.5".to_string()),
                 repository: Some("https://charts.bitnami.com/bitnami".to_string()),
                 alias: None,
                 condition: None,
@@ -1257,7 +1366,7 @@ dependencies:
             generated: None,
         };
         let (version, source) = resolve_chart_dep(&dep, Some(&lock));
-        assert_eq!(version, "11.9.5");
+        assert_eq!(version.as_deref(), Some("11.9.5"));
         assert!(matches!(source, ChartDepSource::ChartLock));
     }
 
@@ -1265,13 +1374,13 @@ dependencies:
     fn resolve_chart_dep_falls_back_to_yaml_when_no_lock_match() {
         let dep = ChartDep {
             name: "postgres".to_string(),
-            version: "11.0.0".to_string(),
+            version: Some("11.0.0".to_string()),
             repository: Some("https://charts.bitnami.com/bitnami".to_string()),
             alias: None,
             condition: None,
         };
         let (version, source) = resolve_chart_dep(&dep, None);
-        assert_eq!(version, "11.0.0");
+        assert_eq!(version.as_deref(), Some("11.0.0"));
         assert!(matches!(source, ChartDepSource::ChartYaml));
     }
 
@@ -1327,14 +1436,25 @@ dependencies:
         let caps = image_regex().captures(&content).unwrap();
         assert_eq!(&caps[1], raw);
         let kind = classify_image_ref(raw);
-        assert!(matches!(kind, ImageRefKind::TemplatePlaceholder { .. }));
+        assert!(matches!(kind, ImageRefKind::TemplatePlaceholder));
     }
 
     #[test]
     fn image_ref_extracts_mixed_placeholder_and_literal() {
         let raw = "registry.example.com/{{ .Values.image.name }}:v1.2.3";
         let kind = classify_image_ref(raw);
-        assert!(matches!(kind, ImageRefKind::TemplatePlaceholder { .. }));
+        assert!(matches!(kind, ImageRefKind::TemplatePlaceholder));
+    }
+
+    /// Spec 1993 (#2109): a templated reference builds no package URL.
+    #[test]
+    fn s1993_a_templated_reference_has_no_purl() {
+        let r = ImageRef {
+            raw: "{{ .Values.repo }}:1.0".to_string(),
+            kind: ImageRefKind::TemplatePlaceholder,
+            source_path: "templates/x.yaml".to_string(),
+        };
+        assert!(image_ref_to_purl_and_annotations(&r).0.is_none());
     }
 
     #[test]
@@ -1417,8 +1537,8 @@ dependencies:
 
     #[test]
     fn m236_helm_design_tier_carries_unresolved_reason() {
-        // Milestone 236 (C151): every helm-emitted component carries
-        // the reason string.
+        // Milestone 236 (C151): every helm-emitted component carries a
+        // reason string; spec 1993 (FR-010): its kind's own.
         let purl = Purl::new("pkg:helm/example/waybill-fixture-chart@1.0.0").unwrap();
         let entry = build_helm_entry(
             purl,
@@ -1427,15 +1547,26 @@ dependencies:
             "/tmp/Chart.yaml".to_string(),
             waybill_common::types::vocab::EvidenceKind::HelmChartYaml,
             BTreeMap::new(),
+            REASON_CHART,
         );
         assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = entry
             .extra_annotations
             .get("waybill:unresolved-reason")
             .expect("C151 annotation present");
-        assert_eq!(
-            reason.as_str().unwrap(),
-            "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable",
-        );
+        assert_eq!(reason.as_str().unwrap(), REASON_CHART);
+    }
+
+    /// Spec 1993 (FR-010): each kind of entry gets its own reason, and only
+    /// a dependency's names a chart dependency.
+    #[test]
+    fn s1993_each_kind_has_its_reason() {
+        let reasons = [REASON_DEPENDENCY, REASON_CHART, REASON_IMAGE, REASON_IMAGE_RENDERED];
+        let distinct: std::collections::BTreeSet<&str> = reasons.iter().copied().collect();
+        assert_eq!(distinct.len(), reasons.len());
+        assert!(REASON_DEPENDENCY.contains("Chart.yaml dependency"));
+        for r in [REASON_CHART, REASON_IMAGE, REASON_IMAGE_RENDERED] {
+            assert!(!r.contains("Chart.yaml dependency"), "{r}");
+        }
     }
 }

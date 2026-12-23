@@ -61,6 +61,12 @@ advisories.
 
 npm, PyPI and Maven have their own normalisation rules — PyPI's in particular
 is specified (PEP 503) and waybill applies it via
-`pip::normalize_pypi_name_for_purl`. Whether any other reader's case handling
+`pip::normalize_pypi_name_for_purl`: lowercase, and each run of `-`, `_` and
+`.` one `-`, as the package-URL `pypi` type definition requires. Until spec
+1993 (#1781) the function kept dots, following spec 002's SC-004 and the
+reference implementation (packageurl-python 0.17.6 still keeps them), so
+`zope.interface` and `zope-interface` were two package URLs for one
+distribution. Every pypi package URL waybill builds now goes through it,
+the trace-mode resolvers included (which wrote `_` in place of `-` and `.`). Whether any other reader's case handling
 diverges from what its advisory source expects has not been probed. Issue #928
 raised this; only the Go arm has been measured.

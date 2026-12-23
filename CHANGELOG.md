@@ -9,6 +9,22 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A document names each component by what its manifest, lockfile or archive says, and records what it could not read (#2109, #2107, #1211, #1781, #1829).**
+  - **Before:**
+    - a Helm template image holding `{{ … }}` was a component named `pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__…`, and two images of one shape were one component;
+    - one `Chart.yaml` dependency without `version` lost the whole chart, its images included (C104 `unknown`, `cataloger-failed: helm`);
+    - a gem locked for several platforms was one component per platform, with the platform in the version (`pkg:gem/ffi@1.17.2-arm64-darwin`); its dependent pointed at the last one listed, and the others were called dead lockfile entries;
+    - a pypi name with a dot kept it in its package URL (`pkg:pypi/zope.interface`), so a dotted or mixed-case declaration beside its `uv.lock` entry was a second component, `@unresolved` with a reason saying there was no lockfile, or a dotted `requirements.txt` pin with its own version;
+    - a `Gemfile` application at an opened archive's root was named after the scratch directory's counter (`pkg:generic/2@0.0.0-unknown`), which changed when another archive was added.
+  - **Now:**
+    - a templated image reference is a C341 record, `helm-image-templated`, counted by C105 `declarations-unread: N helm`; C289 and C290 are no longer written;
+    - a dependency without `version` is a versionless `pkg:helm/…` component, and an unreadable entry is a C341 `helm-dependency-unreadable` record; the rest of the chart is read;
+    - a gem's platform variants are one component at its version, `pkg:gem/ffi@1.17.2`, with the new C346 `waybill:gem-platforms`;
+    - pypi package URLs are PEP 503 (`pkg:pypi/zope-interface`), as the package-URL type definition requires, and a declaration matches its lock entry by that name; a `pyproject.toml` declaration a lockfile beside it does not lock says `declared in pyproject.toml; not in <lockfile>`;
+    - a module at an archive's root is named after the archive (`waybill-fixture-app`; `waybill-fixture-a@1.0.0` from `waybill-fixture-a-1.0.0.tar.gz`), in the gem, CocoaPods, Elixir, Erlang, Kotlin DSL, Gradle, npm and sbt readers.
+  - **Also:** a helm dependency's `waybill:source-files` is its `Chart.yaml` (it was `[""]`), and the chart, its dependencies and its images each have their own C151 reason.
+  - **Who sees a change:** Helm charts read without `--helm-render`; Ruby projects whose `Gemfile.lock` lists platform variants; Python documents with a dotted, underscored or mixed-case name; scans of archives holding a project with no name of its own.
+
 - **A JavaScript project's document says what its manifests and lockfiles say, in every read order (#2111, #1874, #1773, #1875).**
   - **Before:**
     - an exact version declared without a lockfile (`"1.4.0"`) gave a versionless component;

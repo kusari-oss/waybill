@@ -1,0 +1,27 @@
+version = 1
+requires-python = ">=3.11"
+
+[[package]]
+name = "waybill-fixture-app"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "waybill-fixture-dotted" },
+    { name = "waybill-fixture-mixed" },
+    { name = "waybill-fixture-plain" },
+]
+
+[[package]]
+name = "waybill-fixture-dotted"
+version = "5.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "waybill-fixture-mixed"
+version = "2.1"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "waybill-fixture-plain"
+version = "3.0"
+source = { registry = "https://pypi.org/simple" }

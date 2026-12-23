@@ -467,7 +467,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable"
+          "value": "Helm chart read from Chart.yaml; a deployment manifest, not an installed package"
         },
         {
           "name": "waybill:workspace-member",

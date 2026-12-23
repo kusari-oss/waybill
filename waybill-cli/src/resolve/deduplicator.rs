@@ -295,6 +295,8 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
         // (PEP 503), and the PURL is built from the normalised form. Keyed on
         // the declared spelling, `PyGithub` and `pygithub` in two files of one
         // project stayed two components with one PURL and one `bom-ref`.
+        // Spec 1993 (#1781): dots fold too, as PEP 503 and the package-URL
+        // type definition say (spec 1613 R10 kept them, after spec 002).
         let name = if component.purl.ecosystem() == "pypi" {
             crate::scan_fs::package_db::pip::normalize_pypi_name_for_purl(&component.name)
         } else {

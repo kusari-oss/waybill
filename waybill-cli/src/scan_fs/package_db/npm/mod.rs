@@ -865,14 +865,11 @@ fn synthesize_nameless_nested_mainmods(
         if parsed.get("name").and_then(|v| v.as_str()).is_some() {
             continue;
         }
-        let Some(basename) = project_root
-            .file_name()
-            .and_then(|s| s.to_str())
-            .filter(|s| !s.is_empty())
-        else {
+        // Spec 1993 (#1829): an opened archive's root is named after the archive.
+        let Some(basename) = crate::scan_fs::archive::directory_name(project_root).filter(|s| !s.is_empty()) else {
             continue;
         };
-        let Some(purl) = build_npm_purl(basename, "") else {
+        let Some(purl) = build_npm_purl(&basename, "") else {
             continue;
         };
         if existing_purls.contains(purl.as_str()) {

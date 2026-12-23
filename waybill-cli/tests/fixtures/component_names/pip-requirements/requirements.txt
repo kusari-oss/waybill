@@ -1,0 +1,3 @@
+waybill.fixture.dotted==5.0
+Waybill_Fixture_Mixed==2.1
+waybill-fixture-plain==3.0
