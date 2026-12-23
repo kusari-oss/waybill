@@ -39,7 +39,7 @@
 - [X] T015 [P] Docs: `docs/ecosystems.md` (Helm), `CHANGELOG.md`, `docs/development/spec-notes.md`.
 - [X] T016 Corpus diff, quality and bench, base against head: `$M/quality-bench.md`; corpus result in `after.md`.
 - [X] T017 Gate (`scripts/gate.sh … pre-pr.sh`).
-- [ ] T018 Commit, push, PR with "Decisions for review"; every CI job.
-- [ ] T019 Mutations (`$M/mutations/`), reverted with a copy.
+- [X] T018 Commit, push, PR with "Decisions for review"; every CI job.
+- [X] T019 Mutations (`$M/mutations/`), reverted with a copy.
 - [ ] T020 `swansong pr review` on the final head.
 - [ ] T021 The final read-only corpus run on the PR's head, in the PR description. Stays unticked.

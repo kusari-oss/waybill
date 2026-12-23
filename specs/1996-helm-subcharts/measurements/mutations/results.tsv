@@ -1,0 +1,7 @@
+N1	KILLED	N1 the artifact walk takes a subchart for npm	Summary [  12.507s] 6506 tests run: 6504 passed, 2 failed, 8 skipped	waybill::helm_subcharts s1996_us1_a_packaged_subchart_is_not_an_npm_package; waybill::last_four_readers a_helm_chart_is_unchanged	45s
+N2	KILLED	N2 the file tier reports a subchart archive	Summary [  14.347s] 6506 tests run: 6505 passed, 1 failed, 8 skipped	waybill::last_four_readers a_helm_chart_is_unchanged	43s
+P1	KILLED	P1 files are named from the unpacked directory	Summary [  13.685s] 6506 tests run: 6504 passed, 2 failed, 8 skipped	waybill::helm_subcharts s1996_us2_a_packaged_subchart_is_named_from_the_scan_root; waybill::last_four_readers a_helm_chart_is_unchanged	42s
+D1	KILLED	D1 a directory subchart is not read	Summary [  13.205s] 6506 tests run: 6504 passed, 2 failed, 8 skipped	waybill::helm_subcharts s1996_us3_subcharts_and_their_images_are_read; waybill::last_four_readers a_helm_chart_is_unchanged	44s
+I1	KILLED	I1 subchart images are dropped	Summary [  18.392s] 6506 tests run: 6505 passed, 1 failed, 8 skipped	waybill::helm_subcharts s1996_us3_subcharts_and_their_images_are_read	68s
+I2	KILLED	I2 a subchart image loses its directory	Summary [  13.017s] 6506 tests run: 6505 passed, 1 failed, 8 skipped	waybill::helm_subcharts s1996_us3_subcharts_and_their_images_are_read	50s
+T1	KILLED	T1 an unreadable template is not recorded	Summary [  13.042s] 6506 tests run: 6505 passed, 1 failed, 8 skipped	waybill::helm_subcharts s1996_us4_an_unreadable_template_is_recorded	47s
