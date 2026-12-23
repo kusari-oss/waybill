@@ -406,6 +406,20 @@ pub(crate) static SCAN_AMBIGUITY: crate::scan_fs::catalog::facts::FactDecl<Strin
     to_json: None,
 };
 
+/// Spec 1994 (#1978): C347, the scan ambiguity as the document's
+/// `waybill:scan-ambiguity`, the reason as the reader wrote it. It describes
+/// the scanned tree's layout, so an archive member's is dropped.
+pub(crate) const ANN_SCAN_AMBIGUITY: &str = "waybill:scan-ambiguity";
+
+pub(crate) static SCAN_AMBIGUITY_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "opkg-scan-ambiguity",
+        keys: &[ANN_SCAN_AMBIGUITY],
+        rows: |reason| vec![crate::scan_fs::catalog::facts::Row::new(ANN_SCAN_AMBIGUITY, serde_json::json!(reason))],
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 /// Spec 1696: the opkg installed-package database as a cataloger. The one way a scan runs it.
 pub(crate) struct OpkgCataloger;
 

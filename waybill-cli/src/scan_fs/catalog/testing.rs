@@ -101,6 +101,8 @@ pub(crate) enum Behaviour {
     KnownGaps,
     /// Spec 1698: an undeclared fact and a known gap on each matched file.
     KnownGapsAndUndeclaredFact,
+    /// Spec 1994: entries, and each matched file reported as a partial loss.
+    PartialLosses,
     /// Spec 1696: entries, and a claim on each matched file of a kind the
     /// cataloger does not declare.
     UndeclaredClaims,
@@ -430,6 +432,12 @@ impl Cataloger for Synthetic {
             if self.behaviour == Behaviour::KnownGaps {
                 return Ok(output);
             }
+        }
+        if self.behaviour == Behaviour::PartialLosses {
+            for path in &found {
+                output = output.with_partial_loss(super::PartialLoss::UNREADABLE_ENTRY, path);
+            }
+            return Ok(output);
         }
         if self.behaviour == Behaviour::Facts {
             return Ok(output

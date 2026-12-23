@@ -1045,6 +1045,10 @@ fn push_document_fields(
     for row in scan.document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC) {
         push(out, row.key, row.value);
     }
+    // Spec 1994 (#1978): C347, the opkg reader's scan ambiguity.
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::opkg::SCAN_AMBIGUITY_DOC) {
+        push(out, row.key, row.value);
+    }
     // Spec 1958 (#1836): C326, the imported cataloger documents.
     for row in scan.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC) {
         push(out, row.key, row.value);

@@ -2822,10 +2822,16 @@ Waybill can use. This is why rpm scans score 6.1/10 on sbomqs (Integrity
 - **Berkeley DB rpmdb** (`/var/lib/rpm/Packages`, pre-RHEL 8) is
   **detected but not read.** A warning is logged, no rpm component is
   emitted, and the database is recorded in the document as a known gap (`waybill:cataloger-failures`, reason `unsupported-database-format`),
-  with graph completeness lowered. The `--include-legacy-rpmdb` flag
-  (or `WAYBILL_INCLUDE_LEGACY_RPMDB=1`) has no effect: no reader for
-  the format exists (#1863). It is still accepted, and a scan given it
-  logs one warning.
+  with graph completeness lowered. No reader for the format exists, and
+  `--include-legacy-rpmdb` was removed (spec 1994, #1863): giving it is an
+  error naming the removal, and a set `WAYBILL_INCLUDE_LEGACY_RPMDB` logs one
+  warning that it is ignored.
+- **A part of the database the read did not reach** is recorded (spec 1994,
+  #1864) while the packages read are kept: a read that stops at its time budget
+  or an error (`iteration-incomplete`, naming `rpmdb.sqlite`), and an
+  `rpmdb.sqlite-wal` that is not empty, which the reader does not apply
+  (`wal-unread`). Either is a C255 record and makes C104 `partial`; an empty
+  `-wal` records nothing.
 - **rpmdb.sqlite size cap** is 200 MB (defense-in-depth; real rpmdbs are
   ~5 MB).
 - **Pure-Rust SQLite reader** handles leaf-table + interior-table pages
@@ -3502,6 +3508,8 @@ both enrichment columns are `—`.
 - A `Chart.yaml` dependency is read one entry at a time. One without `version` is a versionless `pkg:helm/<repo>/<name>` (Helm 4.3.2 accepts it, measured); one that cannot be read (no `name`) is a C341 `helm-dependency-unreadable` record. Neither costs the rest of the chart, which on main lost every component and read C104 `unknown`.
 - A template image reference holding `{{ … }}` names no image until rendered, so it is a C341 `helm-image-templated` record with its template's path, counted by C105 `declarations-unread: N helm`, not a `pkg:generic/__PLACEHOLDER_N__` component. Two references of one shape are two records; on main they were one component.
 - A dependency's `waybill:source-files` names its `Chart.yaml` (or `Chart.lock`), and each kind of entry (dependency, chart, template image, rendered image) has its own C151 reason.
+
+**Spec 1994 (#1864):** a part of the chart that could not be read is recorded beside what was read: an unreadable `Chart.lock` or packaged subchart is a C255 `unreadable-entry` record naming it (`charts/<name>.tgz`, or `charts/<name>.tgz!/<dir>/Chart.lock` inside one), and a requested `--helm-render` that fails, for whatever reason, is `render-failed` naming `Chart.yaml`, with the unrendered images kept. Either makes C104 `partial` (C105 `cataloger-input-partial: helm`); until then they were warnings only.
 
 ## Further reading
 

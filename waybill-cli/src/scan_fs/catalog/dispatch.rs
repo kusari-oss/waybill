@@ -385,6 +385,10 @@ pub(crate) fn finalize_all(
                 for (gap, file) in std::mem::take(&mut output.known_gaps) {
                     failures.push(failure(gap.reason(), relative_file(ctx.root, &file), None));
                 }
+                // Spec 1994 (#1864): parts of an input it read the rest of.
+                for (loss, file) in std::mem::take(&mut output.partial_losses) {
+                    failures.push(failure(loss.reason(), relative_file(ctx.root, &file), None));
+                }
                 #[cfg(test)]
                 emitted::record(id, &output);
                 outputs.push((id, output));
@@ -927,6 +931,22 @@ mod tests {
         // Control: the same cataloger without the gaps leaves no record.
         let plain = Synthetic::new(ID_A, Behaviour::Entries);
         assert!(run(&root, &[&plain, &b]).take_failures().is_empty());
+    }
+
+    /// Spec 1994 (#1864): a partial loss keeps the output and records the
+    /// file under its own reason.
+    #[test]
+    fn s1994_a_partial_loss_keeps_the_output_and_records_the_file() {
+        let (_dir, root) = rooted_tree();
+        std::fs::write(root.join(FILE_A), "").unwrap();
+        let a = Synthetic::new(ID_A, Behaviour::PartialLosses).covering(&["npm"]);
+        let mut out = run(&root, &[&a]);
+        assert_eq!(out.ids(), [ID_A], "the cataloger's output was not kept");
+        let failures = out.take_failures();
+        assert_eq!(failures.len(), 2, "{failures:?}");
+        assert!(failures.iter().all(|f| f.cataloger == ID_A.as_str() && f.reason == Reason::UnreadableEntry), "{failures:?}");
+        assert_eq!(failures[1].file.as_deref(), Some(FILE_A));
+        assert_eq!(out.take_entries(ID_A).len(), 2);
     }
 
     /// Spec 1698: an output discarded for another reason records only

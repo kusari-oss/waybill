@@ -367,11 +367,13 @@ fn cask_to_entry(
 
 /// Walk `<rootfs>/<prefix>/Cellar/*/*/INSTALL_RECEIPT.json` and emit
 /// one `PackageDbEntry` per parsed formula. Per-formula failures
-/// warn-and-skip per FR-007.
+/// warn-and-skip per FR-007, and each skipped file is pushed to `lost`
+/// (spec 1994, #1864).
 fn read_formulae(
     rootfs: &Path,
     prefix: &str,
     licences: &mut crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
+    lost: &mut Vec<std::path::PathBuf>,
 ) -> Vec<PackageDbEntry> {
     let cellar = rootfs.join(prefix).join("Cellar");
     if !cellar.is_dir() {
@@ -389,6 +391,7 @@ fn read_formulae(
                 error = %e,
                 "brew: failed to read Cellar/ directory, skipping prefix",
             );
+            lost.push(cellar);
             return Vec::new();
         }
     };
@@ -429,6 +432,7 @@ fn read_formulae(
                         error = %e,
                         "brew: failed to read INSTALL_RECEIPT.json, skipping formula",
                     );
+                    lost.push(receipt_path);
                     continue;
                 }
             };
@@ -437,6 +441,7 @@ fn read_formulae(
                     path = %receipt_path.display(),
                     "brew: failed to parse INSTALL_RECEIPT.json, skipping formula",
                 );
+                lost.push(receipt_path);
                 continue;
             };
             let source_path = receipt_path.to_string_lossy().into_owned();
@@ -447,6 +452,7 @@ fn read_formulae(
                     version = version.as_str(),
                     "brew: failed to construct PURL for formula, skipping",
                 );
+                lost.push(receipt_path);
                 continue;
             };
             // Spec 1713 (FR-011, FR-012): the formula's declared licence,
@@ -467,8 +473,9 @@ fn read_formulae(
 
 /// Walk `<rootfs>/<prefix>/Caskroom/<token>/<version>/.metadata/<version>/<timestamp>/Casks/<token>.{json,rb}`
 /// and emit one `PackageDbEntry` per parsed cask. `.json`-backed casks
-/// parse cleanly; `.rb`-only casks warn-and-skip per research §R5.
-fn read_casks(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
+/// parse cleanly; `.rb`-only casks warn-and-skip per research §R5. Each
+/// skipped cask's file is pushed to `lost` (spec 1994, #1864).
+fn read_casks(rootfs: &Path, prefix: &str, lost: &mut Vec<std::path::PathBuf>) -> Vec<PackageDbEntry> {
     let caskroom = rootfs.join(prefix).join("Caskroom");
     if !caskroom.is_dir() {
         return Vec::new();
@@ -521,6 +528,7 @@ fn read_casks(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
                             error = %e,
                             "brew: failed to read cask metadata, skipping cask",
                         );
+                        lost.push(json_path);
                         continue;
                     }
                 };
@@ -529,6 +537,7 @@ fn read_casks(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
                         path = %json_path.display(),
                         "brew: failed to parse cask metadata, skipping cask",
                     );
+                    lost.push(json_path);
                     continue;
                 };
                 let source_path = json_path.to_string_lossy().into_owned();
@@ -542,6 +551,7 @@ fn read_casks(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
                     "brew: cask has only Ruby-DSL metadata (no Casks/<token>.json); \
                      skipping — Ruby parsing is out of scope per Constitution Principle I",
                 );
+                lost.push(rb_path);
             }
             // Else: no cask metadata at all — silent skip (uninstalled remnant).
             // Avoid unused-warning on the version we collected for logging context.
@@ -593,18 +603,28 @@ fn find_casks_dir(metadata_root: &Path, version: &str) -> Option<std::path::Path
 /// discrimination signal, not `/etc/os-release`.
 #[cfg(test)]
 pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
-    read_with_licences(rootfs).map(|(entries, _)| entries)
+    read_with_licences(rootfs).map(|r| r.entries)
 }
 
-/// Spec 1713: [`read`], with the formula-licence counts (C264).
-fn read_with_licences(
-    rootfs: &Path,
-) -> Result<(Vec<PackageDbEntry>, crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage), BrewError> {
+/// Spec 1713, 1994: what [`read_with_licences`] read.
+struct BrewRead {
+    entries: Vec<PackageDbEntry>,
+    /// The formula-licence counts (C264).
+    licences: crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
+    /// Spec 1994 (#1864): the receipts, cask files and `Cellar/`
+    /// directories skipped; the rest is read.
+    lost: Vec<std::path::PathBuf>,
+}
+
+/// Spec 1713: [`read`], with the formula-licence counts (C264) and, spec
+/// 1994, the files skipped.
+fn read_with_licences(rootfs: &Path) -> Result<BrewRead, BrewError> {
     let mut licences = crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage::default();
+    let mut lost = Vec::new();
     let mut out: Vec<PackageDbEntry> = Vec::new();
     for prefix in HOMEBREW_PREFIXES {
-        out.extend(read_formulae(rootfs, prefix, &mut licences));
-        out.extend(read_casks(rootfs, prefix));
+        out.extend(read_formulae(rootfs, prefix, &mut licences, &mut lost));
+        out.extend(read_casks(rootfs, prefix, &mut lost));
     }
     if !out.is_empty() {
         tracing::info!(
@@ -613,7 +633,7 @@ fn read_with_licences(
             "parsed Homebrew install metadata",
         );
     }
-    Ok((out, licences))
+    Ok(BrewRead { entries: out, licences, lost })
 }
 
 /// Spec 1713: the formula source a keg keeps, `.brew/<formula>.rb`; `None`
@@ -665,9 +685,16 @@ impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
         // rule): a binary in the Cellar is still reported by the binary
         // tier.
         match read_with_licences(ctx.root) {
-            Ok((entries, licences)) => {
-                let out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
-                Ok(if licences.read == 0 { out } else { out.with_fact(&LICENCE_COUNTS, licences) })
+            Ok(BrewRead { entries, licences, lost }) => {
+                let mut out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+                if licences.read != 0 {
+                    out = out.with_fact(&LICENCE_COUNTS, licences);
+                }
+                // Spec 1994 (#1864): each file skipped, beside what was read.
+                for file in lost {
+                    out = out.with_partial_loss(crate::scan_fs::catalog::PartialLoss::UNREADABLE_ENTRY, file);
+                }
+                Ok(out)
             }
             // No path of `read` returns this today (a broken receipt drops
             // one formula with a warning). If one ever does, it is recorded.

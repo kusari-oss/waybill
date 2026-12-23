@@ -531,7 +531,8 @@ fn a_helm_chart_rendered_without_helm_is_unchanged() {
     assert_eq!(run.warnings.len(), 1, "{:?}", run.warnings);
     assert!(run.warnings[0].contains("helm-render failed; falling back to unrendered extraction"), "{:?}", run.warnings);
     assert_eq!(purls(&run.cdx), purls(&plain.cdx), "the fallback is the unrendered result");
-    assert!(failures(&run.cdx).is_empty());
+    // Spec 1994 (#1864): the rendered images are a partial loss.
+    assert_eq!(failures(&run.cdx), vec![record("helm", "render-failed", Some("Chart.yaml"), None)]);
 }
 
 #[test]
@@ -646,11 +647,11 @@ fn an_unreadable_chart_withdraws_an_inferred_root() {
     assert!(has(&run.cdx, "pkg:golang/example.invalid/waybill-fixture/app"), "{:?}", purls(&run.cdx));
 }
 
-/// P6: what is not a whole-reader loss is not recorded. A lock file or a
-/// packaged subchart that cannot be read costs that part only, and a
-/// render that fails falls back (the `helm-chart-render` baseline).
+/// P6, as amended by spec 1994 (#1864): a lock file or a packaged subchart
+/// that cannot be read costs that part only, and is recorded as that part
+/// (a render that fails falls back: the `helm-chart-render` baseline).
 #[test]
-fn a_partial_helm_loss_is_not_recorded() {
+fn a_partial_helm_loss_is_recorded_as_partial() {
     let lock = scan(
         &tree(|root: &Path| {
             helm_chart_tree(root);
@@ -659,7 +660,7 @@ fn a_partial_helm_loss_is_not_recorded() {
         .1,
         How::default(),
     );
-    assert!(failures(&lock.cdx).is_empty());
+    assert_eq!(failures(&lock.cdx), vec![record("helm", "unreadable-entry", Some("Chart.lock"), None)]);
     assert!(has(&lock.cdx, "pkg:helm/local/waybill-fixture-chart@1.2.3"), "{:?}", purls(&lock.cdx));
 
     let subchart = scan(
@@ -670,7 +671,10 @@ fn a_partial_helm_loss_is_not_recorded() {
         .1,
         How::default(),
     );
-    assert!(failures(&subchart.cdx).is_empty());
+    assert_eq!(
+        failures(&subchart.cdx),
+        vec![record("helm", "unreadable-entry", Some("charts/waybill-fixture-broken-0.1.0.tgz"), None)]
+    );
     assert!(has(&subchart.cdx, "pkg:helm/local/waybill-fixture-chart@1.2.3"));
     assert!(subchart.warnings.iter().any(|w| w.contains("failed to process subchart tarball")), "{:?}", subchart.warnings);
 
@@ -683,7 +687,9 @@ fn a_partial_helm_loss_is_not_recorded() {
 // User Story 4: `--include-legacy-rpmdb` says what it does (P7).
 // ---------------------------------------------------------------------
 
-const NO_EFFECT: &str = "--include-legacy-rpmdb (WAYBILL_INCLUDE_LEGACY_RPMDB) currently has no effect";
+// Spec 1994 (#1863) replaced P7's "warns and changes nothing": the flag was
+// removed, and its variable is ignored with a warning.
+const IGNORED: &str = "WAYBILL_INCLUDE_LEGACY_RPMDB is ignored";
 
 fn berkeley_rpm_tree(root: &Path) {
     write(root, "etc/os-release", "ID=rocky\nVERSION_ID=9.3\n");
@@ -691,41 +697,43 @@ fn berkeley_rpm_tree(root: &Path) {
 }
 
 #[test]
-fn the_legacy_rpmdb_flag_warns_and_changes_nothing() {
+fn the_legacy_rpmdb_variable_warns_and_changes_nothing() {
     for build in [other_tree as fn(&Path), berkeley_rpm_tree] {
         let (_dir, root) = tree(build);
         let plain = scan(&root, How::default());
-        assert!(!plain.warnings.iter().any(|w| w.contains(NO_EFFECT)), "{:?}", plain.warnings);
-        let flagged = scan(&root, How { global: &["--include-legacy-rpmdb"], ..How::default() });
-        let by_variable = scan(&root, How { env: &[("WAYBILL_INCLUDE_LEGACY_RPMDB", "true")], ..How::default() });
-        for run in [&flagged, &by_variable] {
-            assert_eq!(run.warnings.iter().filter(|w| w.contains(NO_EFFECT)).count(), 1, "{:?}", run.warnings);
-            assert_eq!(documents(run)[..3], documents(&plain)[..3], "the flag changed a document");
-            let mut rest = run.warnings.clone();
-            rest.retain(|w| !w.contains(NO_EFFECT));
-            assert_eq!(rest, plain.warnings, "the flag changed another warning");
-        }
+        assert!(!plain.warnings.iter().any(|w| w.contains(IGNORED)), "{:?}", plain.warnings);
+        let run = scan(&root, How { env: &[("WAYBILL_INCLUDE_LEGACY_RPMDB", "true")], ..How::default() });
+        assert_eq!(run.warnings.iter().filter(|w| w.contains(IGNORED)).count(), 1, "{:?}", run.warnings);
+        assert_eq!(documents(&run)[..3], documents(&plain)[..3], "the variable changed a document");
+        let mut rest = run.warnings.clone();
+        rest.retain(|w| !w.contains(IGNORED));
+        assert_eq!(rest, plain.warnings, "the variable changed another warning");
     }
     // A Berkeley DB database is still recorded as a known gap (spec 1696).
     let (_dir, root) = tree(berkeley_rpm_tree);
-    let run = scan(&root, How { global: &["--include-legacy-rpmdb"], ..How::default() });
+    let run = scan(&root, How::default());
     assert!(failures(&run.cdx).contains(&record("rpm", "unsupported-database-format", Some("var/lib/rpm/Packages"), None)));
 }
 
 #[test]
-fn the_help_says_the_legacy_rpmdb_flag_has_no_effect() {
-    let o = Command::new(common::bin()).args(["sbom", "scan", "--help"]).output().unwrap();
-    let help = String::from_utf8_lossy(&o.stdout).to_string();
-    let at = help.find("--include-legacy-rpmdb").expect("the flag is not in --help");
-    let entry: String = help[at..].lines().take(14).collect::<Vec<_>>().join(" ");
-    assert!(entry.contains("Currently has no effect"), "{entry}");
-    assert!(!entry.contains("Enable reading"), "{entry}");
+fn the_legacy_rpmdb_flag_is_rejected_before_any_scan() {
+    let (_dir, root) = tree(berkeley_rpm_tree);
+    let o = Command::new(common::bin())
+        .args(["--offline", "--include-legacy-rpmdb", "sbom", "scan", "--path"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.contains("--include-legacy-rpmdb was removed"), "{err}");
+    assert!(!err.contains(IGNORED), "{err}");
 }
 
-/// A command that does not scan accepts the flag and says nothing of it.
 #[test]
-fn a_command_that_does_not_scan_does_not_warn_about_the_flag() {
-    let o = Command::new(common::bin()).args(["--include-legacy-rpmdb", "sbom", "--help"]).output().unwrap();
-    assert!(o.status.success());
-    assert!(!String::from_utf8_lossy(&o.stderr).contains(NO_EFFECT));
+fn the_help_does_not_list_the_legacy_rpmdb_flag() {
+    for args in [&["sbom", "scan", "--help"][..], &["--include-legacy-rpmdb", "sbom", "--help"][..]] {
+        let o = Command::new(common::bin()).args(args).output().unwrap();
+        assert!(o.status.success(), "{args:?}");
+        assert!(!String::from_utf8_lossy(&o.stdout).contains("include-legacy-rpmdb"), "{args:?}");
+    }
 }

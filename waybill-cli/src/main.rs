@@ -280,16 +280,11 @@ Flag or env var — either one disables. Milestone 112.\
     #[arg(long, global = true)]
     include_declared_deps: bool,
 
-    /// Currently has no effect. A legacy Berkeley DB rpm database
-    /// (`/var/lib/rpm/Packages`, on pre-RHEL-8, CentOS 7 and Amazon
-    /// Linux 2 images) is not read: no reader for that format exists.
-    /// Such a database is recorded in the document as a known gap
-    /// (`waybill:cataloger-failures`, reason
-    /// `unsupported-database-format`) whether or not this flag is
-    /// passed. The flag and `WAYBILL_INCLUDE_LEGACY_RPMDB` are still
-    /// accepted so that existing invocations keep working; a scan given
-    /// either logs one warning.
-    #[arg(long, global = true, env = "WAYBILL_INCLUDE_LEGACY_RPMDB")]
+    /// Removed (spec 1994, #1863): it never had an effect. Still declared,
+    /// hidden, so that giving it is an error naming the removal rather than
+    /// clap's "unexpected argument". `WAYBILL_INCLUDE_LEGACY_RPMDB` is not
+    /// bound to it: a scan with the variable set warns that it is ignored.
+    #[arg(long, global = true, hide = true)]
     include_legacy_rpmdb: bool,
 
     /// Wall-clock time limit for the entire waybill invocation, in
@@ -375,6 +370,15 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
     }
 
     let cli = Cli::parse();
+    // Spec 1994 (#1863): the flag was removed; it stops the command before
+    // anything runs, with clap's usage-error status.
+    if cli.include_legacy_rpmdb {
+        eprintln!(
+            "error: --include-legacy-rpmdb was removed: a Berkeley DB rpm database is not read; \
+             it is recorded in the document as a known gap (unsupported-database-format)"
+        );
+        return Ok(std::process::ExitCode::from(2));
+    }
 
     // Milestone 055 (T010): expose --offline as WAYBILL_OFFLINE env var
     // so the Go transitive-edge resolver in `scan_fs::package_db::
@@ -466,7 +470,6 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
                 cmd,
                 cli.offline,
                 exclude_scope,
-                cli.include_legacy_rpmdb,
                 cli.include_declared_deps,
                 exclude_set,
                 cli.supplement_cdx,

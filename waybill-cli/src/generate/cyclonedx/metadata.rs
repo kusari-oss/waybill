@@ -1104,6 +1104,8 @@ pub fn build_metadata(
     // Rendered (m203 `--helm-render` success). Byte-identity preserved
     // for non-Helm scans per FR-004 (annotation absent when `None`).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC));
+    // Spec 1994 (#1978): C347, the opkg reader's scan ambiguity.
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::opkg::SCAN_AMBIGUITY_DOC));
     // Spec 1958 (#1836): C326, the imported cataloger documents.
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC));
     // Spec 1975: C337, what a recorded writer changed under the scan root.

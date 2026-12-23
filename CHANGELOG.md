@@ -9,6 +9,22 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A document's claims and a flag's effect say what the scan did (#1864, #1339, #1982, #1876, #1863, #1978).**
+  - **Before:**
+    - a reader that lost part of its input wrote a warning and claimed the rest `complete`: a skipped Homebrew receipt or pacman `desc`, an unreadable Helm `Chart.lock` or packaged subchart, a failed `--helm-render`, an rpm database read cut short or beside a `-wal` it does not apply;
+    - a `package.yaml` read partly (C200 `manifests-partial`) left the root's CycloneDX dependency claim `complete`;
+    - `--tier=source-and-binary` kept `source` components only, the same as `--tier=source-only`;
+    - `--split` with one project or none wrote its one document to the working directory, not `--output-dir`;
+    - `--include-legacy-rpmdb` was accepted and did nothing;
+    - the opkg reader's sysroot ambiguity was computed and never written, though the docs said it was recorded.
+  - **Now:**
+    - each such loss is a C255 record naming the file, with the reason `unreadable-entry`, `iteration-incomplete`, `wal-unread` or `render-failed`; the reader's output is kept; C104 is `partial` with C105 `cataloger-input-partial: <reader>`, the reader's ecosystems and the root lose their `complete` claims, and `--fail-on-lost-reader` exits 3. An empty `-wal` records nothing;
+    - a partly read manifest marks its project's dependencies unread, and C105 gains `manifest-partial: N haskell manifest(s) partly read`;
+    - `--tier=source-and-binary` keeps `source` and `analyzed` components (the binaries a scan finds);
+    - the fallback document is written into `--output-dir`, with no `split-manifest.json`;
+    - `--include-legacy-rpmdb` is an error naming its removal (exit 2); a set `WAYBILL_INCLUDE_LEGACY_RPMDB` logs one warning that it is ignored;
+    - the ambiguity is C347 `waybill:scan-ambiguity` in all three formats.
+
 - **A document names each component by what its manifest, lockfile or archive says, and records what it could not read (#2109, #2107, #1211, #1781, #1829).**
   - **Before:**
     - a Helm template image holding `{{ … }}` was a component named `pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__…`, and two images of one shape were one component;

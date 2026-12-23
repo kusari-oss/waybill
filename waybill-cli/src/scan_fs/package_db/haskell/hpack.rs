@@ -738,6 +738,7 @@ fn lower(m: HpackManifest) -> CabalManifest {
         hpack_generated: false,
         skipped_entries: 0,
         origin: ManifestOrigin::Hpack,
+        partly_read: false,
     }
 }
 

@@ -709,4 +709,7 @@ fn split_on_single_package_falls_back_to_one_sbom() {
         !out_path.join("split-manifest.json").exists(),
         "manifest MUST NOT be written on zero-boundary fallback"
     );
+    // Spec 1994 (#1876): the one SBOM is in `--output-dir`, not in the
+    // working directory (this helper's is the repository root).
+    assert!(out_path.join("waybill.cdx.json").is_file(), "the fallback SBOM is not in --output-dir");
 }

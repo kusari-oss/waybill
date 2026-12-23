@@ -1074,6 +1074,10 @@ pub fn annotate_document(
     for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC) {
         push(&mut out, row.key, row.value);
     }
+    // Spec 1994 (#1978): C347, the opkg reader's scan ambiguity.
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::opkg::SCAN_AMBIGUITY_DOC) {
+        push(&mut out, row.key, row.value);
+    }
     // Spec 1958 (#1836): C326, the imported cataloger documents.
     for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC) {
         push(&mut out, row.key, row.value);

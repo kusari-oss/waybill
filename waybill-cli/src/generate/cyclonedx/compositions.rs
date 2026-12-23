@@ -186,6 +186,8 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             // whole inventory (a binary's BuildInfo).
             ReasonCode::TransitiveEdgesUnresolvable { inventory, .. } => s.named.extend(inventory.iter().cloned()),
             ReasonCode::ManifestUnread { ecosystem, .. } => s.named.extend(ecosystem.split(", ").map(str::to_string)),
+            // Spec 1994 (#1339): so may a manifest read partly.
+            ReasonCode::ManifestPartial { ecosystem, .. } => s.named.extend(ecosystem.split(", ").map(str::to_string)),
             // Spec 1981: a declaration not read is a component missing from
             // that reader's ecosystem (Gradle's components are `pkg:maven`).
             ReasonCode::DeclarationsUnread { counts } => {
@@ -215,7 +217,9 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             // cataloger covers out of the document. Spec 1703: so does a
             // deselection, the operator's own known gap (FR-009a).
             ReasonCode::CatalogerInputUnsupported { ecosystems, .. }
-            | ReasonCode::CatalogerDeselected { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
+            | ReasonCode::CatalogerDeselected { ecosystems, .. }
+            // Spec 1994 (#1864): so does a part of an input lost.
+            | ReasonCode::CatalogerInputPartial { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
             // A failure: what is missing is not known.
             ReasonCode::CatalogerFailed { ecosystems, .. }
             // Spec 1693: so is a cataloger that ran without an input.
@@ -256,7 +260,8 @@ pub(crate) fn root_loss(failures: &[crate::scan_fs::catalog::failures::CatalogFa
         match Loss::of(f.reason) {
             Loss::Failure | Loss::InputUnavailable => return Some(Aggregate::Unknown),
             // Spec 1703: a deselection is a known gap (FR-009a).
-            Loss::KnownGap | Loss::Chosen => loss = Some(Aggregate::Incomplete),
+            // Spec 1994 (#1864): so does a part of an input lost.
+            Loss::KnownGap | Loss::Chosen | Loss::Partial => loss = Some(Aggregate::Incomplete),
             // Spec 1703 (FR-009): lowers nothing on its own account.
             Loss::InputChosen => {}
         }
@@ -399,7 +404,7 @@ pub(crate) fn degraded_ecosystems(
             // the disagreement this function's doc comment exists to
             // prevent. An enum allowlist falling out of date has bitten
             // this repository before (#892, ~2 years undetected).
-            ReasonCode::ManifestUnread { ecosystem, .. } => {
+            ReasonCode::ManifestUnread { ecosystem, .. } | ReasonCode::ManifestPartial { ecosystem, .. } => {
                 degraded.extend(ecosystem.split(", ").map(str::to_string));
             }
             // Spec 1652 (FR-005) — an ecosystem `--project-discovery` dropped
@@ -431,7 +436,8 @@ pub(crate) fn degraded_ecosystems(
             ReasonCode::CatalogerInputUnsupported { ecosystems, .. }
             | ReasonCode::CatalogerFailed { ecosystems, .. }
             | ReasonCode::CatalogerInputUnavailable { ecosystems, .. }
-            | ReasonCode::CatalogerDeselected { ecosystems, .. } => {
+            | ReasonCode::CatalogerDeselected { ecosystems, .. }
+            | ReasonCode::CatalogerInputPartial { ecosystems, .. } => {
                 degraded.extend(ecosystems.iter().cloned());
             }
             _ => {}

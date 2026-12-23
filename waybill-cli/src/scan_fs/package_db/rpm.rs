@@ -85,7 +85,7 @@ pub fn read(
     _include_dev: bool,
     distro_version: Option<&str>,
 ) -> Vec<PackageDbEntry> {
-    try_read(rootfs, distro_version).unwrap_or_default()
+    try_read(rootfs, distro_version).map(|(entries, _)| entries).unwrap_or_default()
 }
 
 /// Why the rpm database gave no package (spec 1696).
@@ -98,13 +98,27 @@ pub(crate) enum RpmDbLoss {
     Unreadable(std::path::PathBuf, String),
 }
 
-/// The rpm database's packages. A database that gave nothing is returned
-/// to the caller, whose cataloger records it. An absent database is `Ok`
-/// and empty.
-pub(crate) fn try_read(rootfs: &Path, distro_version: Option<&str>) -> Result<Vec<PackageDbEntry>, RpmDbLoss> {
+/// Spec 1994 (#1864): a part of the rpm database the read did not reach.
+/// The packages read are kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum RpmPartial {
+    /// The read stopped part-way, at its time budget or an error; the
+    /// later records are missing. Names the database.
+    Incomplete(std::path::PathBuf),
+    /// A non-empty `-wal` file, which the reader does not apply. Names it.
+    WalUnread(std::path::PathBuf),
+}
+
+/// The rpm database's packages, and the parts of it the read did not
+/// reach. A database that gave nothing is returned to the caller, whose
+/// cataloger records it. An absent database is `Ok` and empty.
+pub(crate) fn try_read(
+    rootfs: &Path,
+    distro_version: Option<&str>,
+) -> Result<(Vec<PackageDbEntry>, Vec<RpmPartial>), RpmDbLoss> {
     let mut out: Vec<PackageDbEntry> = Vec::new();
-    iter_rpmdb(rootfs, distro_version, |entry, _files| out.push(entry))?;
-    Ok(out)
+    let partial = iter_rpmdb(rootfs, distro_version, |entry, _files| out.push(entry))?;
+    Ok((out, partial))
 }
 
 /// One rpm file-list entry as exposed to the deep-hash path:
@@ -205,10 +219,25 @@ pub fn collect_claimed_paths(
 /// with the decoded `PackageDbEntry` and its files (path + optional
 /// upstream FILEDIGESTS cross-ref). Files are empty for
 /// fixture-shaped rows that carry no file list.
-fn iter_rpmdb<F>(rootfs: &Path, distro_version: Option<&str>, mut visitor: F) -> Result<(), RpmDbLoss>
+fn iter_rpmdb<F>(rootfs: &Path, distro_version: Option<&str>, visitor: F) -> Result<Vec<RpmPartial>, RpmDbLoss>
 where
     F: FnMut(PackageDbEntry, Vec<RpmFileEntry>),
 {
+    iter_rpmdb_within(rootfs, distro_version, ITERATION_BUDGET, visitor)
+}
+
+/// [`iter_rpmdb`] with the iteration budget as a parameter, so a test can
+/// reach it.
+fn iter_rpmdb_within<F>(
+    rootfs: &Path,
+    distro_version: Option<&str>,
+    budget: Duration,
+    mut visitor: F,
+) -> Result<Vec<RpmPartial>, RpmDbLoss>
+where
+    F: FnMut(PackageDbEntry, Vec<RpmFileEntry>),
+{
+    let mut partial = Vec::new();
     // v7 Phase H: try each candidate rpmdb location in order. Fedora ≥34
     // and RHEL ≥9.4 moved to `/usr/lib/sysimage/rpm/`; older distros
     // still use `/var/lib/rpm/`.
@@ -225,7 +254,7 @@ where
                 );
                 return Err(RpmDbLoss::UnsupportedFormat(bdb_path));
             }
-            return Ok(());
+            return Ok(partial);
         }
     };
 
@@ -264,6 +293,11 @@ where
              merge WAL frames into the main file. Full WAL-merge support is future work.",
         );
     }
+    // Spec 1994 (#1864): an empty `-wal` holds nothing unread; one with
+    // content holds records the read below does not see.
+    if std::fs::metadata(&wal_path).is_ok_and(|m| m.len() > 0) {
+        partial.push(RpmPartial::WalUnread(wal_path.clone()));
+    }
 
     let db = match SqliteFile::open(&sqlite_path, MAX_RPMDB_BYTES) {
         Ok(db) => db,
@@ -281,9 +315,11 @@ where
     let source_path = sqlite_path.to_string_lossy().into_owned();
     let start = Instant::now();
     let mut row_count: usize = 0;
+    let mut cut = false;
 
     let iter_result = db.iter_table_blobs("Packages", |values, blob| {
-        if start.elapsed() > ITERATION_BUDGET {
+        if cut || start.elapsed() > budget {
+            cut = true;
             return;
         }
         if let Some((entry, files)) =
@@ -293,20 +329,23 @@ where
             visitor(entry, files);
         }
     });
-    if start.elapsed() > ITERATION_BUDGET {
+    if cut {
         tracing::warn!(
             path = %sqlite_path.display(),
             rows_collected = row_count,
             "rpmdb.sqlite iteration exceeded budget — returning partial result",
         );
     }
-    if let Err(e) = iter_result {
+    if let Err(e) = &iter_result {
         tracing::warn!(
             path = %sqlite_path.display(),
             error = %e,
             rows_collected = row_count,
             "rpmdb.sqlite iteration error — returning partial result",
         );
+    }
+    if cut || iter_result.is_err() {
+        partial.push(RpmPartial::Incomplete(sqlite_path.clone()));
     }
     if row_count > 0 {
         tracing::info!(
@@ -315,7 +354,7 @@ where
             "rpmdb.sqlite parsed",
         );
     }
-    Ok(())
+    Ok(partial)
 }
 
 /// Convert a Packages table row into a `PackageDbEntry` plus its
@@ -821,7 +860,7 @@ impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
         // nothing is recorded: a Berkeley DB database as a known gap, a
         // file that is not a sqlite database as a failure (spec 1696,
         // FR-017, FR-017a).
-        let entries = try_read(ctx.root, ctx.distro_version).map_err(|loss| match loss {
+        let (entries, partial) = try_read(ctx.root, ctx.distro_version).map_err(|loss| match loss {
             RpmDbLoss::UnsupportedFormat(path) => crate::scan_fs::catalog::CatalogError::recoverable(
                 crate::scan_fs::catalog::Reason::UnsupportedDatabaseFormat,
                 "the rpm database is in the Berkeley DB format, which is not read",
@@ -840,7 +879,19 @@ impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims);
+        // Spec 1994 (#1864): what the read did not reach.
+        for loss in partial {
+            output = match loss {
+                RpmPartial::Incomplete(path) => {
+                    output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::ITERATION_INCOMPLETE, path)
+                }
+                RpmPartial::WalUnread(path) => {
+                    output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::WAL_UNREAD, path)
+                }
+            };
+        }
+        Ok(output)
     }
 }
 
@@ -859,6 +910,67 @@ mod tests {
         std::fs::create_dir_all(&etc).unwrap();
         std::fs::write(etc.join("os-release"), format!("ID=\"{os_id}\"\n")).unwrap();
         dir.to_path_buf()
+    }
+
+    /// The bench fixtures' 11-package database (the fixtures cache).
+    fn fixture_rootfs(dir: &Path) -> Option<PathBuf> {
+        let db = PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("rpm/rhel-image/var/lib/rpm/rpmdb.sqlite");
+        let bytes = std::fs::read(&db).ok()?;
+        Some(synth_rootfs_with_rpmdb(dir, "rhel", &bytes))
+    }
+
+    /// Spec 1994 (#1864): a read cut short by its budget keeps what it read
+    /// and says so.
+    #[test]
+    fn s1994_a_read_past_its_budget_is_incomplete() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(root) = fixture_rootfs(dir.path()) else {
+            eprintln!("skipping: the fixtures cache has no rpm database");
+            return;
+        };
+        let db = root.join("var/lib/rpm/rpmdb.sqlite");
+        let mut n = 0;
+        let partial = iter_rpmdb_within(&root, None, Duration::ZERO, |_, _| n += 1).unwrap();
+        assert_eq!(partial, vec![RpmPartial::Incomplete(db)]);
+        assert!(n < 11, "{n} rows visited past a zero budget");
+        let mut all = 0;
+        let whole = iter_rpmdb_within(&root, None, ITERATION_BUDGET, |_, _| all += 1).unwrap();
+        assert!(whole.is_empty(), "{whole:?}");
+        assert_eq!(all, 11);
+    }
+
+    /// Spec 1994 (#1864): a read that stops at an error (here, pages past
+    /// the end of a truncated file) keeps what it read and says so.
+    #[test]
+    fn s1994_a_read_stopped_by_an_error_is_incomplete() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(root) = fixture_rootfs(dir.path()) else {
+            eprintln!("skipping: the fixtures cache has no rpm database");
+            return;
+        };
+        let db = root.join("var/lib/rpm/rpmdb.sqlite");
+        let bytes = std::fs::read(&db).unwrap();
+        std::fs::write(&db, &bytes[..bytes.len() / 2]).unwrap();
+        let (entries, partial) = try_read(&root, None).unwrap();
+        assert_eq!(partial, vec![RpmPartial::Incomplete(db)]);
+        assert!(entries.len() < 11, "{}", entries.len());
+    }
+
+    /// Spec 1994 (#1864): a non-empty `-wal` is unread; an empty one is not.
+    #[test]
+    fn s1994_only_a_non_empty_wal_is_unread() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(root) = fixture_rootfs(dir.path()) else {
+            eprintln!("skipping: the fixtures cache has no rpm database");
+            return;
+        };
+        let wal = root.join("var/lib/rpm/rpmdb.sqlite-wal");
+        std::fs::write(&wal, b"").unwrap();
+        assert_eq!(try_read(&root, None).unwrap().1, vec![]);
+        std::fs::write(&wal, b"waybill-fixture-wal-frames").unwrap();
+        let (entries, partial) = try_read(&root, None).unwrap();
+        assert_eq!(partial, vec![RpmPartial::WalUnread(wal)]);
+        assert_eq!(entries.len(), 11);
     }
 
     #[test]

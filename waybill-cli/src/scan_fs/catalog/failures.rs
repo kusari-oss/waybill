@@ -104,6 +104,9 @@ pub(crate) enum Loss {
     /// In the document, produced without a deselected cataloger's output.
     /// Lowers nothing on its own account (spec 1703, FR-009).
     InputChosen,
+    /// Spec 1994 (#1864): in the document, but part of an input the
+    /// cataloger read is not.
+    Partial,
 }
 
 impl Loss {
@@ -116,6 +119,9 @@ impl Loss {
             Reason::InputUnavailable => Loss::InputUnavailable,
             Reason::Deselected => Loss::Chosen,
             Reason::InputDeselected => Loss::InputChosen,
+            Reason::UnreadableEntry | Reason::IterationIncomplete | Reason::WalUnread | Reason::RenderFailed => {
+                Loss::Partial
+            }
         }
     }
 }
@@ -141,6 +147,22 @@ pub(crate) fn ecosystems_of(failures: &[CatalogFailure], loss: Loss) -> Vec<Stri
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1994 (#1864): every partial-loss constant is a partial loss,
+    /// so `with_partial_loss` can never record a whole one.
+    #[test]
+    fn s1994_each_partial_loss_is_partial() {
+        use crate::scan_fs::catalog::PartialLoss;
+        for (loss, wire) in [
+            (PartialLoss::UNREADABLE_ENTRY, "unreadable-entry"),
+            (PartialLoss::ITERATION_INCOMPLETE, "iteration-incomplete"),
+            (PartialLoss::WAL_UNREAD, "wal-unread"),
+            (PartialLoss::RENDER_FAILED, "render-failed"),
+        ] {
+            assert_eq!(Loss::of(loss.reason()), Loss::Partial, "{wire}");
+            assert_eq!(loss.reason().wire(), wire);
+        }
+    }
 
     fn failure(cataloger: &'static str, reason: Reason, file: Option<&str>) -> CatalogFailure {
         CatalogFailure { cataloger, reason, file: file.map(str::to_string), input: None, ecosystems: vec!["npm"] }

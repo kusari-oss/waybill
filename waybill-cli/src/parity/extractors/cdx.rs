@@ -1658,3 +1658,6 @@ mod tests {
         assert!(cdx_dev_deps(&d).is_empty());
     }
 }
+
+// Spec 1994 (#1978): C347, the opkg reader's scan ambiguity.
+cdx_anno!(c347_cdx, "waybill:scan-ambiguity", document);

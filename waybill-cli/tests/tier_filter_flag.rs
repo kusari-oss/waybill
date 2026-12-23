@@ -180,18 +180,26 @@ fn tier_design_only_drops_all_source_tier_components() {
 // FR-005 — source-and-binary path (US3)
 // -----------------------------------------------------------
 
+/// Spec 1994 (#1982): the m230 fixture with a binary added. Its source-tier
+/// PURLs survive, and so does the binary (`analyzed`), as under `all`.
+#[cfg(unix)]
 #[test]
-fn tier_source_and_binary_keeps_source_only_when_no_binary() {
-    // The m230 fixture has no binary-tier components, so
-    // --tier=source-and-binary degenerates to source-only output.
-    // FR-005's "binary retention" clause is exercised at the unit
-    // level via `apply_tier_filter_source_and_binary_keeps_both`
-    // in cli::scan_cmd::tests (see analyze-report F2 note).
-    let all_out = run_scan_with(&fixture("packages_lock_present"), &[]);
-    let sb_out = run_scan_with(
-        &fixture("packages_lock_present"),
-        &["--tier=source-and-binary"],
-    );
+fn tier_source_and_binary_keeps_source_and_the_binary() {
+    let tree = tempfile::tempdir().expect("tree tempdir");
+    let src = fixture("packages_lock_present");
+    for e in std::fs::read_dir(&src).expect("fixture dir") {
+        let e = e.expect("entry");
+        if e.file_type().expect("type").is_file() {
+            std::fs::copy(e.path(), tree.path().join(e.file_name())).expect("copy");
+        }
+    }
+    std::fs::create_dir_all(tree.path().join("bin")).expect("bin dir");
+    std::fs::copy("/bin/ls", tree.path().join("bin/waybill-fixture-tool")).expect("binary");
+    let all_out = run_scan_with(tree.path(), &[]);
+    let sb_out = run_scan_with(tree.path(), &["--tier=source-and-binary"]);
+    let names_binary = |json: &serde_json::Value| json.to_string().contains("waybill-fixture-tool");
+    assert!(names_binary(&all_out.json), "control: the binary is in the unfiltered scan");
+    assert!(names_binary(&sb_out.json), "the analyzed binary is kept");
     // Same source-tier PURLs survive both scans.
     let all_purls: std::collections::BTreeSet<_> =
         nuget_purls(&all_out.json).into_iter().collect();

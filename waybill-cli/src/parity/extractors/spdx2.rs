@@ -1063,3 +1063,6 @@ pub(super) fn g1_spdx23(doc: &Value) -> BTreeSet<String> {
         })
         .unwrap_or_default()
 }
+
+// Spec 1994 (#1978): C347, the opkg reader's scan ambiguity.
+spdx23_anno!(c347_spdx23, "waybill:scan-ambiguity", document);

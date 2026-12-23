@@ -566,6 +566,17 @@ pub fn apply_cataloger_failures(
             result.value = GraphCompletenessValue::Partial;
         }
     }
+    // Spec 1994 (#1864): parts of inputs lost; the output is there.
+    let partial = catalogers_of(failures, Loss::Partial);
+    if !partial.is_empty() {
+        result.reason_codes.push(ReasonCode::CatalogerInputPartial {
+            catalogers: partial,
+            ecosystems: ecosystems_of(failures, Loss::Partial),
+        });
+        if result.value == GraphCompletenessValue::Complete {
+            result.value = GraphCompletenessValue::Partial;
+        }
+    }
     if !failed.is_empty() {
         result.reason_codes.push(ReasonCode::CatalogerFailed {
             catalogers: failed,
@@ -726,6 +737,25 @@ fn classify_boot_library_edges_incomplete(components: &[ResolvedComponent]) -> O
         }
     }
     (incomplete + unknown > 0).then_some(ReasonCode::BootLibraryEdgesIncomplete { incomplete, unknown })
+}
+
+/// Spec 1994 (#1339): manifests a reader read only partly lower a
+/// `complete` verdict to `partial` and add `manifest-partial`. Appended after
+/// the classifier's own codes; an `unknown` verdict stays `unknown`.
+pub fn apply_partial_manifests(mut result: GraphCompletenessResult, partial: UnreadManifests<'_>) -> GraphCompletenessResult {
+    let mut named: Vec<(&str, usize)> = partial.iter().copied().filter(|(_, n)| *n > 0).collect();
+    if named.is_empty() {
+        return result;
+    }
+    named.sort_by(|a, b| a.0.cmp(b.0));
+    result.reason_codes.push(ReasonCode::ManifestPartial {
+        ecosystem: named.iter().map(|(e, _)| *e).collect::<Vec<_>>().join(", "),
+        count: named.iter().map(|(_, n)| *n).sum(),
+    });
+    if result.value == GraphCompletenessValue::Complete {
+        result.value = GraphCompletenessValue::Partial;
+    }
+    result
 }
 
 /// Milestone 1273 FR-005 — one reason code for every unread manifest.
@@ -1074,6 +1104,39 @@ pub fn anchor_retained_mainmod_edges(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1994 (#1339): a partly read manifest lowers `complete` to
+    /// `partial` and says how many; zero counts add nothing.
+    #[test]
+    fn s1994_a_partly_read_manifest_lowers_complete_only() {
+        let lowered = apply_partial_manifests(GraphCompletenessResult::trivially_complete(), &[("haskell", 1)]);
+        assert_eq!(lowered.value, GraphCompletenessValue::Partial);
+        assert_eq!(join_reason_codes(&lowered.reason_codes), "manifest-partial: 1 haskell manifest(s) partly read");
+        let none = apply_partial_manifests(GraphCompletenessResult::trivially_complete(), &[("haskell", 0)]);
+        assert_eq!((none.value, none.reason_codes.len()), (GraphCompletenessValue::Complete, 0));
+        let unknown = GraphCompletenessResult { value: GraphCompletenessValue::Unknown, ..GraphCompletenessResult::trivially_complete() };
+        assert_eq!(apply_partial_manifests(unknown, &[("haskell", 2)]).value, GraphCompletenessValue::Unknown);
+    }
+
+    /// Spec 1994 (#1864): a partial loss lowers `complete` to `partial`,
+    /// names its cataloger, and never raises `unknown`.
+    #[test]
+    fn s1994_a_partial_loss_lowers_complete_only() {
+        use crate::scan_fs::catalog::failures::CatalogFailure;
+        let loss = CatalogFailure {
+            cataloger: "brew",
+            reason: crate::scan_fs::catalog::Reason::UnreadableEntry,
+            file: Some("Cellar/x/1/INSTALL_RECEIPT.json".to_string()),
+            input: None,
+            ecosystems: vec!["brew"],
+        };
+        let lowered = apply_cataloger_failures(GraphCompletenessResult::trivially_complete(), std::slice::from_ref(&loss));
+        assert_eq!(lowered.value, GraphCompletenessValue::Partial);
+        assert_eq!(join_reason_codes(&lowered.reason_codes), "cataloger-input-partial: brew");
+        let unknown = GraphCompletenessResult { value: GraphCompletenessValue::Unknown, ..GraphCompletenessResult::trivially_complete() };
+        assert_eq!(apply_cataloger_failures(unknown, &[loss]).value, GraphCompletenessValue::Unknown);
+        assert_eq!(apply_cataloger_failures(GraphCompletenessResult::trivially_complete(), &[]).value, GraphCompletenessValue::Complete);
+    }
 
     fn rel(from: &str, to: &str) -> Relationship {
         Relationship {

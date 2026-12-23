@@ -768,6 +768,12 @@ impl CycloneDxBuilder {
             .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
             .map(|s| vec![("haskell", s.hpack_unread)])
             .unwrap_or_default();
+        // Spec 1994 (#1339): manifests a reader read only partly.
+        let partial_manifests: Vec<(&str, usize)> = self
+            .document_facts
+            .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
+            .map(|s| vec![("haskell", s.hpack_partial)])
+            .unwrap_or_default();
         // Spec 1541 (#1593): the main-module drop, root selection, graph root
         // and anchoring rewrites, prepared once for every format and for the
         // orphan classifier.
@@ -786,6 +792,7 @@ impl CycloneDxBuilder {
                 repository: crate::scan_fs::repository::subject_of(&self.document_facts),
             },
             &m1273_unread,
+            &partial_manifests,
             &unread_declarations,
             self.project_discovery_dropped.as_ref(),
             // Spec 1656 (#1720): the predicate the root claim below uses.

@@ -73,6 +73,8 @@ pub fn for_document(
     relationships: &[Relationship],
     subject: &DocumentSubject<'_>,
     unread_manifests: UnreadManifests<'_>,
+    // Spec 1994 (#1339): manifests read only partly.
+    partial_manifests: UnreadManifests<'_>,
     // Spec 1981 (FR-014): declarations readers saw and could not read.
     unread_declarations: UnreadManifests<'_>,
     scope_drop: Option<&crate::generate::project_discovery::ProjectDiscoveryDrop>,
@@ -136,14 +138,17 @@ pub fn for_document(
         super::apply_scope_drop(
             super::apply_unresolved_declarations(
                 super::apply_unread_declarations(
-                    compute_graph_completeness(
-                        effective_components,
-                        &relationships,
-                        &selection,
-                        &target_ref,
-                        unread_manifests,
-                        subject.root_anchors,
-                        attaches_graph_tops,
+                    super::apply_partial_manifests(
+                        compute_graph_completeness(
+                            effective_components,
+                            &relationships,
+                            &selection,
+                            &target_ref,
+                            unread_manifests,
+                            subject.root_anchors,
+                            attaches_graph_tops,
+                        ),
+                        partial_manifests,
                     ),
                     unread_declarations,
                 ),

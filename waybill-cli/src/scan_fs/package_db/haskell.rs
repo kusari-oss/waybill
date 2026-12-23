@@ -494,6 +494,10 @@ struct CabalManifest {
     /// not be read. Carried on the manifest so the per-file figure survives
     /// to the scan-wide total without a side channel.
     skipped_entries: usize,
+    /// Spec 1994 (#1339): a `package.yaml` read partly (a construct outside
+    /// the modelled subset), so its declared dependencies may not all be in
+    /// the document.
+    partly_read: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -866,6 +870,10 @@ pub struct HaskellParseSummary {
     /// from the rendered value because the completeness pass needs the fact
     /// rather than the prose.
     pub hpack_unread: usize,
+    /// Spec 1994 (#1339): how many `package.yaml` files were read partly.
+    /// Carried as `hpack_unread` is, for C105 `manifest-partial`. Never
+    /// rendered on its own.
+    pub hpack_partial: usize,
     /// Spec 1652 (FR-003): the package directories a scan-root `cabal.project`
     /// or `stack.yaml` declares in `packages:` — scan-root-relative,
     /// `/`-separated, `.` for the root, sorted and unique. `--project-discovery
@@ -1286,6 +1294,7 @@ fn finalize(
         hpack_outcome.includes.extend(includes);
         match read {
             Ok((mut manifest, unmodelled)) => {
+                manifest.partly_read = !unmodelled.is_empty();
                 for c in unmodelled {
                     // FR-001b — a knowably partial answer that says so.
                     tracing::warn!(
@@ -1467,7 +1476,12 @@ fn finalize(
             .into_iter()
             .map(|(dep, _scope)| dep.name.clone())
             .collect::<Vec<_>>();
-        if let Some(main) = build_main_module(manifest, cabal_path, &union_dep_names) {
+        if let Some(mut main) = build_main_module(manifest, cabal_path, &union_dep_names) {
+            // Spec 1994 (#1339): a partly read manifest's project cannot claim
+            // its dependencies complete.
+            if manifest.partly_read {
+                crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut main.extra_annotations);
+            }
             let purl_key = main.purl.as_str().to_string();
             if seen_purls.insert(purl_key) {
                 out.push(main);
@@ -1568,6 +1582,7 @@ fn finalize(
                 Some(hpack_outcome.to_document_value(&[&canonical, rootfs]))
             },
             hpack_unread: hpack_outcome.unreadable.len(),
+            hpack_partial: hpack_outcome.partial.iter().map(|(p, _)| p).collect::<std::collections::BTreeSet<_>>().len(),
             root_declared_member_dirs,
         }),
     )
@@ -2120,6 +2135,7 @@ fn parse_cabal_manifest(path: &Path) -> anyhow::Result<CabalManifest> {
         hpack_generated,
         origin: ManifestOrigin::Cabal,
         skipped_entries,
+        partly_read: false,
     })
 }
 
@@ -3653,6 +3669,7 @@ version: 0.1.0
                 },
             ],
             hpack_generated: false,
+            partly_read: false,
             origin: ManifestOrigin::Cabal,
             skipped_entries: 0,
         };
@@ -3829,6 +3846,7 @@ version: 0.1.0
                 default_buildable: true,
             }],
             hpack_generated: false,
+            partly_read: false,
             origin: ManifestOrigin::Cabal,
             skipped_entries: 0,
         }
@@ -3992,6 +4010,7 @@ executable slack-web-cli
             license: None,
             stanzas,
             hpack_generated: false,
+            partly_read: false,
             origin: ManifestOrigin::Cabal,
             skipped_entries: skipped,
         }

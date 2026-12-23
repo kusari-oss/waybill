@@ -806,8 +806,9 @@ pub(crate) fn own_directory(
 fn unseen_project(failure: &crate::scan_fs::catalog::failures::CatalogFailure) -> Option<Option<String>> {
     use crate::scan_fs::catalog::failures::Loss;
     match Loss::of(failure.reason) {
-        // The reader ran and its results are in the document.
-        Loss::InputUnavailable => None,
+        // The reader ran and its results are in the document; spec 1994: a
+        // part of an input it read is not a project unseen.
+        Loss::InputUnavailable | Loss::Partial => None,
         // Spec 1703: the operator chose not to look. The root is inferred
         // from what ran, as for a tree without those projects.
         Loss::Chosen | Loss::InputChosen => None,
