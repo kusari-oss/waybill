@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A Helm subchart is read as the chart it is (#2154, #1870, #1869, #1871).**
+  - **Before:** a packaged subchart (`charts/<name>-<version>.tgz`) was also reported as `pkg:npm/<name>@<version>`, readable or not; its files were recorded under the host's temporary directory, so two scans of one chart differed; a subchart present as a directory was not read; no subchart's template images were read; an unreadable template was a warning only.
+  - **Now:** a subchart archive is the Helm reader's alone; its files are named `charts/<file>.tgz!/<dir>/<member>`; directory subcharts and every subchart's images (unrendered mode) are read; an unreadable template is a C255 `unreadable-entry` record (#2156's Helm slice).
+
 - **A completeness claim covers every component (#2146, #1207, #1584, #2126).**
   - **Before:** a gem naming a dependency its lock lacks, and a source scan's scripts that the graph relates to nothing, left C104 `complete`; a `vcpkg.json` or Conan manifest beside another ecosystem's project was orphaned instead of being that project's dependency; the corpus check read a pip `declarations-unread` gap as the ecosystem `pip`.
   - **Now:** C105 counts gem names in `declared-dependencies-unresolved` (as npm's), and the new `file-components-unattached: <n>` counts file-tier components with no edge; either makes C104 `partial`. vcpkg ports and Conan requirements are direct dependencies of the project in their directory. The corpus check reads the producer's reader-to-ecosystem table. pypi, deb and opkg C115 are not counted yet: their names include marker-excluded and virtual dependencies (#2157).

@@ -469,6 +469,12 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
 
     // Artifact-file walk — confidence 0.70, carries a real SHA-256.
     for artifact in artifacts {
+        // Spec 1996 (#2154, #1870): a packaged Helm subchart is the Helm
+        // reader's, not an npm cache blob of the same `<name>-<version>.tgz`
+        // shape; the binary walker skips it the same way.
+        if package_db::helm::is_subchart_archive(&artifact.path) {
+            continue;
+        }
         let path_str = artifact.path.to_string_lossy();
         let Some(purl) = resolve_path_with_context(&path_str, deb_codename) else {
             continue;

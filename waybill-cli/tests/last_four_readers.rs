@@ -516,9 +516,10 @@ fn a_helm_chart_is_unchanged() {
 
     let subs = case("helm-chart-subcharts", helm_chart_with_subcharts_tree);
     assert!(purls(&subs.cdx).iter().any(|p| p.contains("waybill-fixture-packed")), "{:?}", purls(&subs.cdx));
-    // Measured at the base commit: a subchart that is a directory under
-    // `charts/` is not read; only a packaged one is.
-    assert!(!purls(&subs.cdx).iter().any(|p| p.contains("waybill-fixture-unpacked")), "{:?}", purls(&subs.cdx));
+    // Spec 1996 (#1871): a subchart that is a directory under `charts/` is
+    // read, as a packaged one is; (#1870) neither is an npm package.
+    assert!(purls(&subs.cdx).iter().any(|p| p.contains("waybill-fixture-unpacked")), "{:?}", purls(&subs.cdx));
+    assert!(!purls(&subs.cdx).iter().any(|p| p.starts_with("pkg:npm/")), "{:?}", purls(&subs.cdx));
     assert!(purls(&subs.cdx).iter().any(|p| p.contains("waybill-fixture-dep@4.5.9")), "the lock's version: {:?}", purls(&subs.cdx));
 }
 
