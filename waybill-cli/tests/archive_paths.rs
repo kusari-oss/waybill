@@ -42,6 +42,7 @@ fn property(doc: &Value, key: &str) -> Option<String> {
 }
 
 /// Every component's `waybill:workspace-member`, by package URL.
+#[cfg(unix)]
 fn members(doc: &Value, purl_part: &str) -> Vec<(String, Option<String>)> {
     let mut out = Vec::new();
     let mut stack = vec![doc.clone()];
@@ -62,7 +63,9 @@ fn members(doc: &Value, purl_part: &str) -> Vec<(String, Option<String>)> {
     out
 }
 
+#[cfg(unix)]
 const CRATE_A: &[u8] = b"[package]\nname = \"waybill-fixture-twin\"\nversion = \"0.1.0\"\nedition = \"2021\"\n";
+#[cfg(unix)]
 const CRATE_B: &[u8] = b"[package]\nname = \"waybill-fixture-twin\"\nversion = \"0.2.0\"\nedition = \"2021\"\n";
 
 /// #1977: an archive member's crates are workspace members whether the
