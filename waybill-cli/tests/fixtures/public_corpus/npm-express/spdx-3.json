@@ -1474,7 +1474,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-2TLHXFR32FOM5NRF",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-55SMBBISMHB24WUN",
       "type": "Annotation"
     },
@@ -1578,7 +1578,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-44ECA2XDKKKOTEB6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6WLGBZ673WJ626LY",
       "type": "Annotation"
     },
@@ -1618,7 +1618,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-4F7GO5OOXPGZNPHC",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MAO25EE2MP4ZWZT4",
       "type": "Annotation"
     },
@@ -1634,7 +1634,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-4ND44LNIYYJNF5BR",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-J56OFZR7X3LOTPFQ",
       "type": "Annotation"
     },
@@ -1650,7 +1650,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-4OTIANKQQ73HCYXE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DY73CFBGG2JGASDL",
       "type": "Annotation"
     },
@@ -1666,7 +1666,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-4Y4MQCDTE22D4CML",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4HF7HLHPRWZ2IWAY",
       "type": "Annotation"
     },
@@ -1770,7 +1770,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-6LK56PFJP26PQTST",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECGQZR3GRZKIF7S4",
       "type": "Annotation"
     },
@@ -1842,7 +1842,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-7KGZLEAHGY3ZW5NB",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SJYUFAJC7A7BC5VN",
       "type": "Annotation"
     },
@@ -1922,7 +1922,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ACFS76OVK2DJLEJ3",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UTE4UKXXRMQVTQA4",
       "type": "Annotation"
     },
@@ -2018,7 +2018,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-BTNTCOOA4TQWWFR4",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2MS3NG2C452NN3U6",
       "type": "Annotation"
     },
@@ -2338,7 +2338,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ENJ7WGZC5KAALKOF",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-45N3B6YELW5SKXKX",
       "type": "Annotation"
     },
@@ -2394,7 +2394,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-F43RYM4YHSGEWELS",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3IBFZRVANJN55E27",
       "type": "Annotation"
     },
@@ -2666,7 +2666,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-JDZILIXGFWMZ52ZJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X2LXHETLVJ3HA52F",
       "type": "Annotation"
     },
@@ -2706,7 +2706,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-JM34QM3AOM3DBG3G",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-Y3E7WH75FYVEF6SG",
       "type": "Annotation"
     },
@@ -2722,7 +2722,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-JQKBLA5JKBNFFO3L",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2HTCLH45EWSFAZEO",
       "type": "Annotation"
     },
@@ -2730,7 +2730,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-JVVUSX2SJP5K3YAB",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4F2QXGZ6ZTV66L7Y",
       "type": "Annotation"
     },
@@ -2778,7 +2778,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-L2TKPIHJI27BSJK5",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NNTJTIRQP6653EDU",
       "type": "Annotation"
     },
@@ -2786,7 +2786,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-L7V5JBL7KWJ5TPHM",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VKS2RJ7ARM2QAFWL",
       "type": "Annotation"
     },
@@ -2810,7 +2810,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LFNITAC5J6DAP3MD",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HDI56MTGBYCG5UFG",
       "type": "Annotation"
     },
@@ -2898,7 +2898,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MGMM5W6GNZTOB7JC",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HOKVCNCHKUR5WWT2",
       "type": "Annotation"
     },
@@ -3010,7 +3010,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-NHZBIYOI77JNKLJD",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3BREVMADWPTX7WIV",
       "type": "Annotation"
     },
@@ -3162,7 +3162,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-OMEEVY2TULOIOBK6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FUERGAXN34DI32MK",
       "type": "Annotation"
     },
@@ -3226,7 +3226,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PKJWQJM2F2U4QAOD",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IUX32CMBBJR3QHMV",
       "type": "Annotation"
     },
@@ -3234,7 +3234,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PU5OFFESAXCCCFH3",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HQRBEZSO2XWOFSQV",
       "type": "Annotation"
     },
@@ -3282,7 +3282,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-QZABV6OCTSAXDRQX",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PMIJNJ426COTKKA7",
       "type": "Annotation"
     },
@@ -3314,7 +3314,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-RGXGEOS3Q5XWVQXW",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UYWA52OHBPXZ5TQX",
       "type": "Annotation"
     },
@@ -3378,7 +3378,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-S2SCZYZHAC3V7CAA",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GV2BRZXEPPAKRAY6",
       "type": "Annotation"
     },
@@ -3386,7 +3386,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-S6FWZEKS475VS2UV",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EW76R4JFQOKKLSDA",
       "type": "Annotation"
     },
@@ -3466,7 +3466,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-SRIDKAY7QHGEGP5T",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZZYAO6S234B6PTIC",
       "type": "Annotation"
     },
@@ -3594,7 +3594,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-U3U7JCCIGFDKLUQB",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-U7XNJNHJHAOPSZXA",
       "type": "Annotation"
     },
@@ -3618,7 +3618,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UDTFZV54D3E2KPUE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6YTSUH6GDTIADQI4",
       "type": "Annotation"
     },
@@ -3634,7 +3634,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UG3EMMCYY4UZXYUM",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JJWYLNL6RRZZEFVP",
       "type": "Annotation"
     },
@@ -3642,7 +3642,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UJIEVBAFUOML5O4X",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3EQD7TR3IUKCIT3S",
       "type": "Annotation"
     },
@@ -3682,7 +3682,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-UXP433HXHKNNMTQJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JEAP4K4E5R24MGKR",
       "type": "Annotation"
     },
@@ -3714,7 +3714,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-V6FQGKQ44AMRBGFC",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-RBIGIVLNYSOJQ2LB",
       "type": "Annotation"
     },
@@ -3754,7 +3754,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VTSERCMZ2KOPGSZA",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-I64ZUDO2KUOUSCN3",
       "type": "Annotation"
     },
@@ -3770,7 +3770,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-W6TIDHWAANK3GJDV",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LLZ5ZDLIZYRRBQ3Q",
       "type": "Annotation"
     },
@@ -3778,7 +3778,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-W6UCP5EGZYTQIWON",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KSIM2PN5ZPJQCWU6",
       "type": "Annotation"
     },
@@ -3818,7 +3818,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-WHYAZI4ZGND6FMPJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BNKU45GWQFQ3WHMP",
       "type": "Annotation"
     },
@@ -3882,7 +3882,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-XBYE6QJG52OXA3GC",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XG46J7WEWFF7TF3X",
       "type": "Annotation"
     },
@@ -4010,7 +4010,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-YUBITK24KFHRZYSY",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DLVIIVJZZ4ULHZAY",
       "type": "Annotation"
     },
@@ -4106,7 +4106,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ZJ2KROVYXCYFLDCU",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DUNJKY2WOMDUAVQB",
       "type": "Annotation"
     },
@@ -4122,7 +4122,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ZVEWJDPTEW5QJTKJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UCSM3P4Z5OJCHGU2",
       "type": "Annotation"
     },

@@ -32,7 +32,6 @@ use super::super::PackageDbEntry;
 
 pub(super) fn read_yarn_lock(
     rootfs: &Path,
-    _include_dev: bool,
     // Milestone 1271 T022 (FR-011): member discovery expands the root
     // manifest's `workspaces` patterns, which accept `**`, so it walks
     // the tree. The operator's `--exclude-path` set reached only
@@ -2448,7 +2447,6 @@ __metadata:
     fn m1271_read(name: &str) -> Vec<PackageDbEntry> {
         read_yarn_lock(
             &m1271_fixture(name),
-            true,
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
         )
         .unwrap_or_else(|| panic!("fixture {name} must parse"))
@@ -2635,7 +2633,7 @@ __metadata:
     ) {
         let dir = m1271_fixture_copy(fixture);
         let sink = diagnostic_sink_install(dir.path());
-        let entries = read_yarn_lock(dir.path(), true, exclude_set);
+        let entries = read_yarn_lock(dir.path(), exclude_set);
         (entries, sink, dir)
     }
 
@@ -3150,7 +3148,6 @@ __metadata:
         .expect("copy lockfile");
         let entries = read_yarn_lock(
             dir.path(),
-            true,
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
         )
         .expect("the lockfile alone must still parse");
