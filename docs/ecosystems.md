@@ -2047,6 +2047,15 @@ the scan is read as usual, and the document names each such lockfile in
 #1848). Until then one v1 lockfile anywhere in a tree left the document
 with no npm package at all.
 
+One lockfile is read per project directory: the first of
+`package-lock.json`, `pnpm-lock.yaml`, `bun.lock`, `yarn.lock`. Each other
+one present is named in `waybill:cataloger-failures` as
+`lockfile-not-read`, and the document does not state npm complete (spec
+1998, #2031). An exact alias (`"x": "npm:y@1.0.0"`) is versioned as an
+exact declaration is (`pkg:npm/y@1.0.0`, #2147); a standalone project's
+unlocked dependency's `waybill:unresolved-reason` says
+`standalone project; …`, a workspace member's `workspace member; …` (#2151).
+
 A `pnpm-lock.yaml` written as a multi-document YAML stream (pnpm 12,
 observed at 12.18.0) is read too (#1582). pnpm's own package-manager
 document, whose importers hold only `configDependencies` and

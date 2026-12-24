@@ -477,7 +477,6 @@ fn bun_optional_scopes(
 /// marker.
 pub(super) fn read_bun_lock(
     rootfs: &Path,
-    _include_dev: bool,
 ) -> Option<Vec<PackageDbEntry>> {
     let path = rootfs.join("bun.lock");
     let text = std::fs::read_to_string(&path).ok()?;
@@ -2041,7 +2040,7 @@ mod tests {
     /// 1269's pass, deliberately not duplicated in the reader.
     #[test]
     fn m1271_us1_bun_seeds_dev_only_declarations() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"))
             .expect("fixture must parse");
         assert!(
             m1271_is_dev(&entries, "waybill-fixture-devtool"),
@@ -2066,7 +2065,7 @@ mod tests {
     /// from the development set.
     #[test]
     fn m1271_us1_bun_declared_in_both_sections_is_not_development() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"))
             .expect("fixture must parse");
         assert!(
             !m1271_is_dev(&entries, "waybill-fixture-both"),
@@ -2079,7 +2078,7 @@ mod tests {
     /// optional declaration does not become Development.
     #[test]
     fn m1271_us1_bun_optional_is_never_demoted_to_development() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"))
             .expect("fixture must parse");
         assert!(
             !m1271_is_dev(&entries, "waybill-fixture-optional"),
@@ -2093,7 +2092,7 @@ mod tests {
     /// committed bun fixture is version 1.
     #[test]
     fn m1271_us1_bun_lockfile_version_2_with_config_version_is_read() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_single"))
             .expect("a lockfileVersion 2 file with configVersion MUST parse");
         assert!(
             entries.len() >= 6,
@@ -2106,7 +2105,7 @@ mod tests {
     /// tool, member-b needs it at runtime. Runtime wins globally.
     #[test]
     fn m1271_us1_bun_runtime_in_one_workspace_beats_dev_in_another() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_monorepo"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_monorepo"))
             .expect("fixture must parse");
         assert!(
             !m1271_is_dev(&entries, "waybill-fixture-contested"),
@@ -2118,7 +2117,7 @@ mod tests {
     /// member is honoured, keyed by that member's workspace path.
     #[test]
     fn m1271_us1_bun_member_only_dev_declaration_is_seeded() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_monorepo"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_monorepo"))
             .expect("fixture must parse");
         assert!(
             m1271_is_dev(&entries, "waybill-fixture-devonly"),
@@ -2138,7 +2137,7 @@ mod tests {
     /// shape is the one that would reach a classifier guard at all.
     #[test]
     fn m1271_us1_bun_workspace_member_is_never_a_dev_seed() {
-        let entries = read_bun_lock(&m1271_fixture("dev_scope_monorepo"), true)
+        let entries = read_bun_lock(&m1271_fixture("dev_scope_monorepo"))
             .expect("fixture must parse");
         for member in ["waybill-fixture-member-a", "waybill-fixture-member-b"] {
             assert!(
@@ -2208,7 +2207,7 @@ mod tests {
                 "{fixture}: the scratch copy must hold the lockfile alone, or this \
                  test proves nothing"
             );
-            let entries = read_bun_lock(&dir, true).expect("fixture must parse");
+            let entries = read_bun_lock(&dir).expect("fixture must parse");
             assert!(
                 entries.iter().any(|e| matches!(
                     e.lifecycle_scope,
@@ -2238,7 +2237,7 @@ mod tests {
         )
         .expect("copy lockfile");
         let sink = crate::scan_fs::package_db::npm::yarn_lock::diagnostic_sink_install(dir.path());
-        let entries = read_bun_lock(dir.path(), true).expect("fixture must parse");
+        let entries = read_bun_lock(dir.path()).expect("fixture must parse");
         assert_eq!(
             sink.records(),
             Vec::new(),

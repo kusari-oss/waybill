@@ -12,7 +12,7 @@
 //!    Confidence 0.85, tier `deployed`.
 //! 3. **Root `package.json` fallback** (FR-007a): when neither lockfile
 //!    nor `node_modules/` is present, parse the root manifest's
-//!    `dependencies` (and `devDependencies` when `--include-dev` is set).
+//!    `dependencies` and `devDependencies`.
 //!    Confidence 0.70, tier `design`.
 //!
 //! Drift rule (research R8): when a lockfile and `node_modules/` disagree
@@ -177,8 +177,8 @@ impl crate::scan_fs::catalog::Cataloger for NpmCataloger {
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         use crate::scan_fs::catalog::{CatalogOutput, KnownGap};
-        let NpmRead { entries, skipped_v1, project_manifests } =
-            finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.scan_mode, ctx.exclude_set);
+        let NpmRead { entries, skipped_v1, passed_over, project_manifests } =
+            finalize(extract_paths(registration), ctx.root, ctx.scan_mode, ctx.exclude_set);
         let mut output = CatalogOutput::from_entries(entries);
         if !project_manifests.is_empty() {
             output = output.with_fact(&PROJECT_MANIFESTS, project_manifests);
@@ -191,6 +191,15 @@ impl crate::scan_fs::catalog::Cataloger for NpmCataloger {
                 "npm package-lock.json v1 unsupported; this lockfile was not read and its project is read as one without it. Regenerate with npm >= 7 to include the project's locked npm dependencies"
             );
             output = output.with_known_gap(KnownGap::UNSUPPORTED_LOCKFILE_VERSION, path);
+        }
+        // Spec 1998 (#2031): a lockfile beside the one read is a statement
+        // the document did not read.
+        for path in passed_over {
+            tracing::warn!(
+                path = %path.display(),
+                "npm: a second lockfile in this project's directory was not read; only the first of package-lock.json, pnpm-lock.yaml, bun.lock, yarn.lock is"
+            );
+            output = output.with_known_gap(KnownGap::LOCKFILE_NOT_READ, path);
         }
         Ok(output)
     }
@@ -239,7 +248,6 @@ fn extract_paths(registration: &ReaderRegistration) -> NpmDiscoveredPaths {
 #[allow(dead_code)]
 pub(crate) fn build_and_run(
     rootfs: &Path,
-    include_dev: bool,
     scan_mode: crate::scan_fs::ScanMode,
     exclude_set: &super::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
@@ -266,7 +274,7 @@ pub(crate) fn build_and_run(
         .find(|r| r.reader_id == ReaderId::NPM)
         .expect("npm registration must be present");
     let paths = extract_paths(npm_reg);
-    finalize(paths, rootfs, include_dev, scan_mode, exclude_set).entries
+    finalize(paths, rootfs, scan_mode, exclude_set).entries
 }
 
 /// Spec 1992: a project manifest's `name` and `version` (empty when absent).
@@ -316,6 +324,9 @@ pub(crate) struct NpmRead {
     /// Each `package-lock.json` at `lockfileVersion` 1, in project order.
     /// None was read; its project was read as one without it.
     pub(crate) skipped_v1: Vec<PathBuf>,
+    /// Spec 1998 (#2031): each npm-family lockfile in a project's directory
+    /// beside the one read, not counting a v1 lockfile.
+    pub(crate) passed_over: Vec<PathBuf>,
     /// Spec 1992 (#1875): each project's `package.json`, scan-root-relative.
     pub(crate) project_manifests: Vec<PathBuf>,
 }
@@ -354,7 +365,6 @@ fn package_lock_is_v1(project_root: &Path) -> Option<PathBuf> {
 #[allow(dead_code)]
 pub fn read(
     rootfs: &Path,
-    include_dev: bool,
     scan_mode: crate::scan_fs::ScanMode,
     exclude_set: &super::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
@@ -363,7 +373,7 @@ pub fn read(
             .into_iter()
             .collect(),
     };
-    finalize(paths, rootfs, include_dev, scan_mode, exclude_set).entries
+    finalize(paths, rootfs, scan_mode, exclude_set).entries
 }
 
 /// Post-walker entry — takes precomputed project_roots and runs the
@@ -371,7 +381,6 @@ pub fn read(
 fn finalize(
     paths: NpmDiscoveredPaths,
     rootfs: &Path,
-    include_dev: bool,
     scan_mode: crate::scan_fs::ScanMode,
     exclude_set: &super::exclude_path::ExclusionSet,
 ) -> NpmRead {
@@ -383,6 +392,7 @@ fn finalize(
 
     let mut entries: Vec<PackageDbEntry> = Vec::new();
     let mut skipped_v1: Vec<PathBuf> = Vec::new();
+    let mut passed_over: Vec<PathBuf> = Vec::new();
     let mut seen_purls: std::collections::HashSet<String> = std::collections::HashSet::new();
     // Milestone 163 (T012, closes #498): per-workspace-peer accumulators
     // collected at Tier C time; used to stamp the peer's main-module
@@ -412,29 +422,46 @@ fn finalize(
         let v1_lock = package_lock_is_v1(project_root);
         let package_lock_entries = match &v1_lock {
             Some(_) => None,
-            None => package_lock::read_package_lock(project_root, include_dev),
+            None => package_lock::read_package_lock(project_root),
         };
         skipped_v1.extend(v1_lock);
 
         let mut project_entries: Vec<PackageDbEntry> = Vec::new();
 
-        // Tier A: lockfile (authoritative).
+        // Tier A: lockfile (authoritative). Spec 1998: which one was read.
+        let mut read_lock: Option<&str> = None;
         if let Some(lockfile_entries) = package_lock_entries {
             project_entries.extend(lockfile_entries);
-        } else if let Some(pnpm_entries) = pnpm_lock::read_pnpm_lock(project_root, include_dev) {
+            read_lock = Some("package-lock.json");
+        } else if let Some(pnpm_entries) = pnpm_lock::read_pnpm_lock(project_root) {
             project_entries.extend(pnpm_entries);
-        } else if let Some(bun_entries) = bun_lock::read_bun_lock(project_root, include_dev) {
+            read_lock = Some("pnpm-lock.yaml");
+        } else if let Some(bun_entries) = bun_lock::read_bun_lock(project_root) {
+            read_lock = Some("bun.lock");
             // Milestone 106 US2 (issue #278): Bun support. Same
             // tier-A authority as package-lock / pnpm-lock. The
             // legacy binary `bun.lockb` format is out of scope.
             project_entries.extend(bun_entries);
         } else if let Some(yarn_entries) =
-            yarn_lock::read_yarn_lock(project_root, include_dev, exclude_set)
+            yarn_lock::read_yarn_lock(project_root, exclude_set)
         {
             // Milestone 106 US5 (issue #274): Yarn support. Handles
             // both v1 (Classic) and Berry (v2+) formats, auto-
             // detected via the `__metadata:` block sentinel.
             project_entries.extend(yarn_entries);
+            read_lock = Some("yarn.lock");
+        }
+        // Spec 1998 (#2031): beside the lockfile read, every other one here
+        // was not read. With none read (each empty or unparsable) nothing is
+        // beside one; a v1 `package-lock.json` is recorded as unsupported
+        // instead (spec 1698).
+        if let Some(read_lock) = read_lock {
+            for name in ["package-lock.json", "pnpm-lock.yaml", "bun.lock", "yarn.lock"] {
+                let path = project_root.join(name);
+                if name != read_lock && path.is_file() && !skipped_v1.contains(&path) {
+                    passed_over.push(path);
+                }
+            }
         }
 
         // Post-Tier-A author enrichment: lockfiles (v2/v3 and
@@ -517,6 +544,8 @@ fn finalize(
     }
     for (project_root, role) in roles {
         let mut project_entries: Vec<PackageDbEntry> = Vec::new();
+        // Spec 1998 (#2151): the project's role names its dependencies' reason.
+        let member = matches!(role, workspace_members::ProjectRole::Member { .. });
         let index = match role {
             workspace_members::ProjectRole::Member { root } => root_entries
                 .get(&root)
@@ -534,7 +563,7 @@ fn finalize(
             _ => None,
         };
         let ctx = index.as_ref().map(|index| walk::CrossWorkspaceContext { peer_root: project_root, index });
-        if let Some((fb_entries, acc)) = walk::read_root_package_json(project_root, include_dev, ctx.as_ref()) {
+        if let Some((fb_entries, acc)) = walk::read_root_package_json(project_root, member, ctx.as_ref()) {
             project_entries.extend(fb_entries);
             ms163_resolved_total += acc.resolved_deps.len();
             ms163_unresolved_total += acc.unresolved_deps.len();
@@ -690,7 +719,7 @@ fn finalize(
     // catalog row needed today; row C45 / milestone 061's annotation
     // infrastructure is the natural place to extend if we want
     // cross-format parity guarantees on source-manifest.
-    apply_nameless_secondary_umbrella(rootfs, include_dev, &mut entries, exclude_set, &project_roots, &main_module_roots);
+    apply_nameless_secondary_umbrella(rootfs, &mut entries, exclude_set, &project_roots, &main_module_roots);
 
     // Milestone 194 US2 (issue #572) — synthesize a nested mainmod
     // for each nameless `package.json` that has an adjacent
@@ -746,7 +775,7 @@ fn finalize(
         .filter(|m| m.is_file())
         .filter_map(|m| m.strip_prefix(rootfs).ok().map(Path::to_path_buf))
         .collect();
-    NpmRead { entries, skipped_v1, project_manifests }
+    NpmRead { entries, skipped_v1, passed_over, project_manifests }
 }
 
 /// Milestone 194 US2 (issue #572) — synthesize a mainmod component
@@ -991,7 +1020,7 @@ fn synthesize_nameless_nested_mainmods(
 
 /// Issue #256: for each nameless secondary `package.json` (one
 /// missing the `name` field), merge its declared `dependencies[]`
-/// (and `devDependencies[]` when `include_dev`) into the closest
+/// (and `devDependencies[]`) into the closest
 /// enclosing primary main-module's `.depends`, and tag each merged
 /// dep's component with a `waybill:source-manifest: <relative-path>`
 /// annotation.
@@ -1010,7 +1039,6 @@ fn synthesize_nameless_nested_mainmods(
 /// for this fix.
 fn apply_nameless_secondary_umbrella(
     rootfs: &Path,
-    include_dev: bool,
     entries: &mut [PackageDbEntry],
     exclude_set: &super::exclude_path::ExclusionSet,
     project_roots: &[PathBuf],
@@ -1069,16 +1097,15 @@ fn apply_nameless_secondary_umbrella(
             continue;
         }
         // Collect declared dep names. dependencies +
-        // optionalDependencies are always emitted; devDependencies
-        // only when include_dev (same pattern as
-        // parse_root_package_json). `peerDependencies` is
+        // optionalDependencies and devDependencies are always
+        // emitted (spec 1998, #1323). `peerDependencies` is
         // intentionally skipped — declarative-not-install
         // relationship (matches Tier A / Tier B walkers + trivy/
         // syft).
         let mut declared_dep_names: Vec<String> = Vec::new();
         let sections: &[(&str, bool)] = &[
             ("dependencies", true),
-            ("devDependencies", include_dev),
+            ("devDependencies", true),
             ("optionalDependencies", true),
         ];
         for (section, gate) in sections {
@@ -1406,7 +1433,6 @@ mod tests {
         finalize(
             NpmDiscoveredPaths { project_roots },
             root,
-            false,
             crate::scan_fs::ScanMode::Path,
             &Default::default(),
         )
@@ -1602,7 +1628,7 @@ mod tests {
             "lockfileVersion: '6.0'\npackages:\n  /b@2.0.0:\n    dev: false\n",
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert!(out.iter().any(|e| e.name == "a"));
         assert!(
             !out.iter().any(|e| e.name == "b"),
@@ -1620,7 +1646,7 @@ mod tests {
             r#"{"name":"foo","version":"1.2.3","license":"MIT"}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "foo");
         assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
@@ -1640,7 +1666,7 @@ mod tests {
             r#"{"name":"express","version":"4.18.2","license":"MIT"}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1, "expected 1 entry from image-mode walk");
         assert_eq!(out[0].name, "express");
         assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
@@ -1661,7 +1687,7 @@ mod tests {
             r#"{"name":"npm","version":"10.2.4","license":"Artistic-2.0"}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Image, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Image, &Default::default());
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "npm");
         assert_eq!(out[0].npm_role.as_deref(), Some("internal"));
@@ -1712,7 +1738,7 @@ mod tests {
             .unwrap();
         }
 
-        let out = read(root, false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(root, crate::scan_fs::ScanMode::Path, &Default::default());
         let names: Vec<&str> = out.iter().map(|e| e.name.as_str()).collect();
 
         // (1) Root lockfile entry preserved.
@@ -1785,7 +1811,7 @@ mod tests {
         )
         .unwrap();
 
-        let out = read(root, false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(root, crate::scan_fs::ScanMode::Path, &Default::default());
         assert!(
             !out.iter().any(|e| e.name == "should-not-resurface"),
             "descent into node_modules must not create bogus project roots"
@@ -1806,7 +1832,7 @@ mod tests {
             )
             .unwrap();
         }
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1, "duplicate PURLs must be deduped");
         assert_eq!(out[0].name, "lodash");
     }
@@ -1819,7 +1845,7 @@ mod tests {
             r#"{"dependencies":{"lodash":"^4.0"}}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "lodash");
         assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
@@ -1848,7 +1874,7 @@ mod tests {
             r#"{"name":"npm","version":"10.2.4"}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert!(
             out.iter().all(|e| e.name != "@npmcli/arborist"),
             "arborist should not appear in --path-mode output; got {:?}",
@@ -1881,7 +1907,7 @@ mod tests {
             r#"{"name":"npm","version":"10.2.4"}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Image, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Image, &Default::default());
         let arborist = out
             .iter()
             .find(|e| e.name == "@npmcli/arborist")
@@ -1931,7 +1957,7 @@ mod tests {
         )
         .unwrap();
 
-        let out = read(root, false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(root, crate::scan_fs::ScanMode::Path, &Default::default());
 
         // schemalint emitted as a component.
         let schemalint = out
@@ -2007,7 +2033,7 @@ mod tests {
         )
         .unwrap();
 
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         // axios is emitted but has no source-manifest annotation
         // (because no anchor existed to attach it to).
         let axios = out
@@ -2058,7 +2084,7 @@ mod tests {
         )
         .unwrap();
 
-        let out = read(root, false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(root, crate::scan_fs::ScanMode::Path, &Default::default());
         let schemalint = out
             .iter()
             .find(|e| e.name == "schemalint")
@@ -2131,7 +2157,7 @@ mod tests {
         )
         .unwrap();
 
-        let out = read(root, false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(root, crate::scan_fs::ScanMode::Path, &Default::default());
 
         // Verify all four components emitted.
         let names: Vec<&str> = out.iter().map(|e| e.name.as_str()).collect();
@@ -2207,7 +2233,7 @@ mod tests {
         )
         .unwrap();
 
-        let out = read(root, false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(root, crate::scan_fs::ScanMode::Path, &Default::default());
 
         // pg gets emitted via Tier B walk.
         assert!(
@@ -2283,7 +2309,7 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
 
         // Both pathes emitted as components.
         let pathe_versions: Vec<&str> = out
@@ -2397,7 +2423,7 @@ snapshots:
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
         let mut emitted = Vec::new();
         let logs = logs_from(|| {
-            emitted = super::pnpm_lock::parse_pnpm_lock(&root, "/t.yaml", true);
+            emitted = super::pnpm_lock::parse_pnpm_lock(&root, "/t.yaml");
         });
         assert_names_version(&logs, "99.0", "pnpm");
         assert_eq!(emitted.len(), 1, "pnpm: the scan MUST NOT fail (SC-008)");
@@ -2466,7 +2492,7 @@ packages:
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
         let logs = logs_from(|| {
-            let _ = super::pnpm_lock::parse_pnpm_lock(&root, "/t.yaml", true);
+            let _ = super::pnpm_lock::parse_pnpm_lock(&root, "/t.yaml");
         });
         assert!(
             !logs.contains("may be incomplete"),

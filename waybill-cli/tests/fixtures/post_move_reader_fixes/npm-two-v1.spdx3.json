@@ -270,7 +270,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-DQNIM7PW2I4NRXT5",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MD5TVHOFL4P3DRSL",
       "type": "Annotation"
     },
@@ -422,7 +422,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PXUIO2S5MHV5ZLN6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"workspace member; no lockfile-resolved version\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"standalone project; no lockfile-resolved version\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MG5BBDNSBY6KZAZX",
       "type": "Annotation"
     },

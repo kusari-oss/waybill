@@ -351,12 +351,12 @@ fn v9_importer_scopes(
 // End of importer-scope helper. Lockfile parsing and emission follow.
 // -----------------------------------------------------------------------
 
-pub(super) fn read_pnpm_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<PackageDbEntry>> {
+pub(super) fn read_pnpm_lock(rootfs: &Path) -> Option<Vec<PackageDbEntry>> {
     let path = rootfs.join("pnpm-lock.yaml");
     let text = std::fs::read_to_string(&path).ok()?;
     let source_path = path.to_string_lossy().into_owned();
     let parsed = project_lockfile_document(&text, &source_path)?;
-    let out = parse_pnpm_lock(&parsed, &source_path, include_dev);
+    let out = parse_pnpm_lock(&parsed, &source_path);
     if out.is_empty() { None } else { Some(out) }
 }
 
@@ -449,7 +449,6 @@ fn is_package_manager_document(doc: &serde_yaml::Value) -> bool {
 pub(crate) fn parse_pnpm_lock(
     root: &serde_yaml::Value,
     source_path: &str,
-    include_dev: bool,
 ) -> Vec<PackageDbEntry> {
     let mut out = Vec::new();
     let mut fell_back_count: usize = 0;
@@ -607,9 +606,6 @@ pub(crate) fn parse_pnpm_lock(
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false)
         };
-        if !include_dev && (is_dev || is_optional) {
-            continue;
-        }
 
         // Spec 1978 (#2037): the key's version says where the entry came
         // from (a codeload URL for a git dependency, `file:` for a local
@@ -886,7 +882,7 @@ mod tests {
             "../../../../tests/fixtures/pnpm_v9_scope/pnpm-lock.yaml"
         ))
         .unwrap();
-        let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml", true);
+        let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml");
         use waybill_common::resolution::LifecycleScope;
         assert_eq!(
             entry_by_name(&entries, "wrap-ansi")
@@ -944,7 +940,7 @@ snapshots:
 "#,
         )
         .unwrap();
-        let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml", true);
+        let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml");
         let development: Vec<_> = entries
             .iter()
             .filter(|entry| {
@@ -1005,7 +1001,7 @@ snapshots:
                         .collect(),
                 );
             }
-            let entries = parse_pnpm_lock(&ordered, "/pnpm-lock.yaml", true);
+            let entries = parse_pnpm_lock(&ordered, "/pnpm-lock.yaml");
             use waybill_common::resolution::LifecycleScope;
             assert_eq!(
                 entry_by_name(&entries, "@scope/waybill-fixture-shared")
@@ -1048,13 +1044,11 @@ snapshots:
 "#,
         )
         .unwrap();
-        let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml", false);
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].name, "waybill-fixture-runtime");
-        assert_eq!(
-            entries[0].lifecycle_scope,
-            Some(waybill_common::resolution::LifecycleScope::Runtime)
-        );
+        let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml");
+        // Spec 1998 (#1323): the dev entry is read too.
+        assert_eq!(entries.len(), 2);
+        let runtime = entries.iter().find(|e| e.name == "waybill-fixture-runtime").expect("runtime");
+        assert_eq!(runtime.lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Runtime));
     }
 
     #[test]
@@ -1070,10 +1064,11 @@ packages:
     dev: true
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
-        assert_eq!(out.len(), 1);
-        assert_eq!(out[0].name, "lodash");
-        assert_eq!(out[0].version, "4.17.21");
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
+        // Spec 1998 (#1323): the dev entry is read too.
+        assert_eq!(out.len(), 2);
+        let lodash = out.iter().find(|e| e.name == "lodash").expect("lodash");
+        assert_eq!(lodash.version, "4.17.21");
     }
 
     #[test]
@@ -1086,7 +1081,7 @@ packages:
     dev: false
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "@angular/core");
         assert_eq!(out[0].version, "16.0.0");
@@ -1133,7 +1128,7 @@ snapshots:
   bar@2.0.0: {}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         // Milestone 164 (T003): v9 depends now carry version-qualified
         // disambiguation form so the downstream `name_to_purl` lookup
@@ -1155,7 +1150,7 @@ snapshots:
   foo@1.0.0: {}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         assert!(foo.depends.is_empty(), "leaf node MUST have empty depends; got {:?}", foo.depends);
     }
@@ -1180,7 +1175,7 @@ snapshots:
   baz@3.0.0: {}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         // Identity peer-suffix stripped from PURL.
         assert_eq!(foo.purl.as_str(), "pkg:npm/foo@1.0.0");
@@ -1203,7 +1198,7 @@ snapshots:
       bar: 2.0.0
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         assert!(out.is_empty(), "orphan snapshot MUST NOT emit; got {:?}", out);
     }
 
@@ -1238,7 +1233,7 @@ snapshots:
       c: 3.0.0
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         // Sorted + deduped union (shared@5.0.0 appears once). Milestone
         // 164 (T003): v9 depends carry version-qualified form.
@@ -1266,7 +1261,7 @@ packages:
       c: 3.0.0
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         assert_eq!(foo.depends, vec!["a", "b", "c"]);
     }
@@ -1298,7 +1293,7 @@ snapshots:
       only-snapshots: 2.0.0
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         assert_eq!(
             foo.depends,
@@ -1340,7 +1335,7 @@ packages:
     resolution: {integrity: sha512-bbbb}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/pnpm-lock.yaml");
         assert_eq!(out.len(), 2);
         for entry in &out {
             assert!(
@@ -1396,7 +1391,7 @@ snapshots:
   strip-ansi@6.0.1: {}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/test.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/test.yaml");
 
         // Aliased-canonical components MUST be emitted.
         let by_name: std::collections::HashMap<String, &PackageDbEntry> =
@@ -1477,7 +1472,7 @@ snapshots:
     resolution: {integrity: sha512-cccc}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/test.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/test.yaml");
         let by_name: std::collections::HashMap<String, &PackageDbEntry> =
             out.iter().map(|e| (e.name.clone(), e)).collect();
         let helmet = by_name["@slorber/react-helmet-async"];
@@ -1508,7 +1503,7 @@ snapshots:
   bar@2.0.0: {}
 "#;
         let parsed: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&parsed, "/no-alias.yaml", false);
+        let out = parse_pnpm_lock(&parsed, "/no-alias.yaml");
         for entry in &out {
             assert!(
                 !entry.extra_annotations.contains_key("waybill:pnpm-alias"),
@@ -1657,7 +1652,7 @@ snapshots:
       foo: 2.0.0
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", false);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         // (a) both foo@1.0.0 AND foo@2.0.0 emitted
         let foo_versions: Vec<&str> = out
             .iter()
@@ -1691,7 +1686,7 @@ snapshots:
   bar@2.0.0: {}
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", false);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         for entry in &out {
             assert!(
                 !entry.purl.as_str().contains('('),
@@ -1721,7 +1716,7 @@ snapshots:
   peer-dep@2.0.0: {}
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", false);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         // Per milestone 157 Q1, peerDependencies is part of the union;
         // milestone 164 preserves that behavior AND applies the new
@@ -1752,7 +1747,7 @@ packages:
       opt: 5.0.0
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", false);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         let foo = entry_by_name(&out, "foo").expect("foo emitted");
         // Pre-164 bare-name form preserved for v6/v7 lockfiles.
         assert_eq!(
@@ -1798,7 +1793,7 @@ snapshots:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         let fsevents =
             entry_by_name(&out, "waybill-fixture-optional").expect("optional pkg emitted");
         assert_eq!(
@@ -1829,7 +1824,7 @@ packages:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         let entry = entry_by_name(&out, "some-dev-opt").expect("entry emitted");
         assert_eq!(
             entry.lifecycle_scope,
@@ -1864,7 +1859,7 @@ packages:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         let react = entry_by_name(&out, "react").expect("react emitted");
         assert_ne!(
             react.lifecycle_scope,
@@ -1913,7 +1908,7 @@ snapshots:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         use waybill_common::resolution::LifecycleScope;
         let child = entry_by_name(&out, "waybill-fixture-child").expect("child emitted");
         assert_eq!(
@@ -1956,7 +1951,7 @@ snapshots:
   waybill-fixture-contested@3.0.0: {}
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         use waybill_common::resolution::LifecycleScope;
         let contested =
             entry_by_name(&out, "waybill-fixture-contested").expect("contested emitted");
@@ -2009,7 +2004,7 @@ snapshots:
         ] {
             let root: serde_yaml::Value = serde_yaml::from_str(yaml)
                 .unwrap_or_else(|e| panic!("{label}: fixture must parse: {e}"));
-            let out = parse_pnpm_lock(&root, "/test.yaml", true);
+            let out = parse_pnpm_lock(&root, "/test.yaml");
             use waybill_common::resolution::LifecycleScope;
             let multi = entry_by_name(&out, "waybill-fixture-multi")
                 .unwrap_or_else(|| panic!("{label}: multi emitted"));
@@ -2035,7 +2030,7 @@ snapshots:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(all_optional).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         use waybill_common::resolution::LifecycleScope;
         assert_eq!(
             entry_by_name(&out, "waybill-fixture-multi")
@@ -2079,7 +2074,7 @@ snapshots:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         use waybill_common::resolution::LifecycleScope;
         let peerish =
             entry_by_name(&out, "waybill-fixture-peerish").expect("peerish emitted");
@@ -2121,7 +2116,7 @@ packages:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         use waybill_common::resolution::LifecycleScope;
         assert_eq!(
             entry_by_name(&out, "waybill-fixture-legacy")
@@ -2145,7 +2140,7 @@ snapshots:
     optional: true
 "#;
         let root: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-        let out = parse_pnpm_lock(&root, "/test.yaml", true);
+        let out = parse_pnpm_lock(&root, "/test.yaml");
         use waybill_common::resolution::LifecycleScope;
         assert_eq!(
             entry_by_name(&out, "waybill-fixture-future")
@@ -2166,7 +2161,7 @@ snapshots:
     fn read(text: &str) -> Option<Vec<String>> {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("pnpm-lock.yaml"), text).unwrap();
-        read_pnpm_lock(dir.path(), true).map(|v| {
+        read_pnpm_lock(dir.path()).map(|v| {
             let mut p: Vec<String> = v.iter().map(|e| e.purl.as_str().to_string()).collect();
             p.sort();
             p
