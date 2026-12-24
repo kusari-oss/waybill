@@ -242,6 +242,24 @@ pub fn compute_graph_completeness(
         })
         .cloned()
         .collect();
+    // Spec 2000 (#2149): the selection indexes the unfiltered list, so a
+    // file-tier component sorting before the subject would shift it onto
+    // another component. Re-find the subject, by package URL, in the list
+    // the counts use.
+    let reindexed;
+    let selection = match &selection.subject {
+        crate::generate::root_selector::ResolvedRootSubject::MainModule(i) => {
+            let purl = components.get(*i).map(|c| c.purl.as_str());
+            let mut fresh = selection.clone();
+            fresh.subject = match non_file_tier.iter().position(|c| Some(c.purl.as_str()) == purl) {
+                Some(j) => crate::generate::root_selector::ResolvedRootSubject::MainModule(j),
+                None => crate::generate::root_selector::ResolvedRootSubject::MainModule(usize::MAX),
+            };
+            reindexed = fresh;
+            &reindexed
+        }
+        _ => selection,
+    };
     let components: &[ResolvedComponent] = non_file_tier.as_slice();
     let total_count = components.len();
 
@@ -1367,6 +1385,29 @@ mod tests {
         assert_eq!((none.value, none.reason_codes.len()), (GraphCompletenessValue::Complete, 0));
         let unknown = GraphCompletenessResult { value: GraphCompletenessValue::Unknown, ..GraphCompletenessResult::trivially_complete() };
         assert_eq!(apply_unattached_files(unknown, 3).value, GraphCompletenessValue::Unknown);
+    }
+
+    /// Spec 2000 (#2149): the selection indexes the list with its file-tier
+    /// components; one that sorts before the subject must not shift the
+    /// seed onto the next component (here an archive, which then read as
+    /// reachable and lost its orphan reason).
+    #[test]
+    fn s2000_a_file_tier_component_before_the_subject_does_not_shift_it() {
+        let mut file = mk_component("pkg:generic/file-tier?content-sha256=00");
+        file.extra_annotations.insert(
+            crate::scan_fs::file_tier::COMPONENT_TIER_KEY.to_string(),
+            serde_json::json!(crate::scan_fs::file_tier::COMPONENT_TIER_FILE_VALUE),
+        );
+        let components = vec![
+            file,
+            mk_main_module("pkg:generic/waybill-fixture-a@1.0.0"),
+            mk_component("pkg:generic/waybill-fixture-b-2.0.0.tar.gz"),
+        ];
+        // `MainModule(1)` against the list above: the main module.
+        let result = compute_graph_completeness(&components, &[], &selection_with_main_module(1), "", &[], &[], false);
+        assert!(result.reachable_set.contains("pkg:generic/waybill-fixture-a@1.0.0"), "{:?}", result.reachable_set);
+        assert!(!result.reachable_set.contains("pkg:generic/waybill-fixture-b-2.0.0.tar.gz"), "{:?}", result.reachable_set);
+        assert_eq!(result.orphan_count, 1);
     }
 
     #[test]
