@@ -140,16 +140,19 @@ fn a_project_under_a_skipped_directory_is_named() {
     assert_eq!(row3(&s, C104).as_deref(), Some("complete"), "control");
 }
 
-/// FR-003: beside a project that was read, the skipped one makes the
-/// document `partial`; npm's own claim is withdrawn.
+/// FR-003, D4: beside a project that was read, the skipped one makes the
+/// document `partial` and withdraws the root's own claim; the subject stays
+/// the project that was read; `--fail-on-lost-reader` does not count it.
 #[test]
 fn a_skipped_project_beside_a_read_one_is_partial() {
     let t = tempfile::tempdir().unwrap();
-    npm(t.path(), ".");
+    npm(t.path(), "app");
     put(t.path(), "dist/other/requirements.txt", "requests==2.32.3\n");
-    let s = scan(t.path(), &[]);
+    let s = scan(t.path(), &["--fail-on-lost-reader"]);
     assert_eq!(row3(&s, C104).as_deref(), Some("partial"));
     assert!(row3(&s, C105).unwrap().contains("inputs-in-skipped-directories: pip"), "{:?}", row3(&s, C105));
+    assert_eq!(s.cdx["metadata"]["component"]["purl"], "pkg:npm/waybill-fixture-app@1.0.0", "the subject");
+    assert_eq!(root_claim(&s.cdx), "incomplete");
 }
 
 /// D7: a CMake build tree and a cargo target directory are output, and their
