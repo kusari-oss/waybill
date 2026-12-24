@@ -1,0 +1,112 @@
+== npm-bun-broken (exit 0)
+  subject: pkg:npm/waybill-fixture-app@1.0.0
+  components: ['pkg:npm/is-number@7.0.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: npm
+  WARN waybill::scan_fs::package_db::npm::bun_lock: bun.lock JSONC parse failed; skipping (FR-010 warn-and-continue) path=<path>
+== npm-pnpm-broken (exit 0)
+  subject: pkg:npm/waybill-fixture-app@1.0.0
+  components: ['pkg:npm/is-number@7.0.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: npm
+  WARN waybill::scan_fs::package_db::npm::pnpm_lock: pnpm: pnpm-lock.yaml could not be parsed; no version is read from it path=<path>
+== npm-yarn-berry-broken (exit 0)
+  subject: pkg:npm/waybill-fixture-app@1.0.0
+  components: ['pkg:npm/is-number@7.0.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: npm
+  WARN waybill::scan_fs::package_db::npm::yarn_lock: failed to parse Berry-format yarn.lock (skipping; FR-015) path=<path>
+== npm-alias-broken (exit 0)
+  subject: pkg:npm/waybill-fixture-app@1.0.0
+  components: ['pkg:npm/waybill-fixture-x']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: npm
+== pip-uvlock-broken (exit 0)
+  subject: pkg:pypi/waybill-fixture-app@0.1.0
+  components: ['pkg:pypi/requests@2.32.3']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: pypi
+  WARN waybill::scan_fs::package_db::pip::uv_lock: uv.lock parse failed; skipping (FR-010 warn-and-continue) path=<path>
+== pip-uvlock-entry-noname (exit 0)
+  subject: pkg:pypi/waybill-fixture-app@0.1.0
+  components: ['pkg:pypi/requests@2.32.3']
+  graph-completeness=complete
+  WARN waybill::scan_fs::package_db::pip::uv_lock: uv.lock entry has no `name` field; skipping source_path=<path>
+== pip-dynamic-missing (exit 0)
+  subject: pkg:pypi/waybill-fixture-app@0.1.0
+  components: []
+  graph-completeness=complete
+  WARN waybill::scan_fs::package_db::pip: pip: [tool.setuptools.dynamic] references a requirements file that could not be read path=<path>
+  WARN waybill::scan_fs::package_db::pip: pip: [project].dynamic declares dependencies but none could be resolved; the main module will emit no dependency ed
+== gradle-lock-badlines (exit 0)
+  subject: pkg:generic/gradle-lock-badlines@0.0.0
+  components: ['pkg:generic/gradle-lock-badlines', 'pkg:maven/com.example/waybill-fixture-a@1.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: maven
+  WARN waybill::scan_fs::package_db::gradle::lockfile: Gradle lockfile line missing `=` separator; skipping path=<path>
+  WARN waybill::scan_fs::package_db::gradle::lockfile: Gradle lockfile entry has fewer than 3 colon-separated segments; skipping path=<path>
+== nuget-csproj-broken (exit 0)
+  subject: pkg:generic/app@0.0.0
+  components: ['pkg:nuget/Newtonsoft.Json@13.0.3']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: nuget
+== nuget-pkglock-broken (exit 0)
+  subject: pkg:generic/app@0.0.0
+  components: ['pkg:nuget/Newtonsoft.Json@13.0.3']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: nuget
+  WARN waybill::scan_fs::package_db::nuget::packages_lock: failed to parse packages.lock.json (skipping; FR-015) path=<path>
+== nuget-noinclude (exit 0)
+  subject: pkg:generic/app@0.0.0
+  components: ['pkg:nuget/Newtonsoft.Json@13.0.3']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: nuget
+  WARN waybill::scan_fs::package_db::nuget: <PackageReference> missing Include attribute; skipping path=<path>
+== nuget-depsjson-broken (exit 0)
+  subject: pkg:generic/nuget-depsjson-broken@0.0.0
+  components: []
+  graph-completeness=complete
+  WARN waybill::scan_fs::package_db::nuget::deps_json: failed to parse .deps.json; skipping path=<path>
+== composer-json-broken (exit 0)
+  subject: pkg:generic/composer-json-broken@0.0.0
+  components: []
+  graph-completeness=complete
+  WARN waybill::scan_fs::package_db::composer: composer: failed to parse composer.json; skipping project path=<path>
+== composer-lock-broken (exit 0)
+  subject: pkg:composer/waybill-fixture/app
+  components: ['pkg:composer/psr/log']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: composer
+  WARN waybill::scan_fs::package_db::composer: composer: failed to parse composer.lock, falling back to design-tier from composer.json path=/private/tmp/clau
+== composer-installed-broken (exit 0)
+  subject: pkg:composer/waybill-fixture/app
+  components: ['pkg:composer/psr/log']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: composer
+  WARN waybill::scan_fs::package_db::composer: composer: failed to parse installed.json; skipping file path=<path>
+== cocoapods-lock-broken (exit 0)
+  subject: pkg:cocoapods/App
+  components: ['pkg:cocoapods/Alamofire@5.8.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: cocoapods
+  WARN waybill::scan_fs::package_db::cocoapods: cocoapods: failed to parse Podfile.lock; skipping project path=<path>
+== cocoapods-lock-badentry (exit 0)
+  subject: pkg:cocoapods/cocoapods-lock-badentry
+  components: ['pkg:cocoapods/Alamofire@5.8.0']
+  graph-completeness=complete
+  WARN waybill::scan_fs::package_db::cocoapods: cocoapods: skipping malformed PODS entry path=<path>
+== dart-pubspec-broken (exit 0)
+  subject: pkg:generic/dart-pubspec-broken@0.0.0
+  components: []
+  graph-completeness=complete
+  WARN waybill::scan_fs::package_db::dart: dart: failed to parse pubspec.yaml; skipping project path=<path>
+== dart-lock-broken (exit 0)
+  subject: pkg:pub/waybill_fixture_app@1.0.0
+  components: ['pkg:pub/path']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: pub
+  WARN waybill::scan_fs::package_db::dart: dart: failed to parse pubspec.lock, falling back to design-tier from pubspec.yaml path=<path>
+== ctl-npm-ok (exit 0)
+  subject: pkg:npm/waybill-fixture-app@1.0.0
+  components: ['pkg:npm/is-number@7.0.0']
+  graph-completeness=complete

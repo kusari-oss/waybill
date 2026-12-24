@@ -251,6 +251,8 @@ pub(super) fn read_uv_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<Packa
     let parsed: toml::Value = match toml::from_str(&text) {
         Ok(v) => v,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, &path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,
@@ -287,6 +289,8 @@ pub(crate) fn parse_uv_lock_bytes(
     let text = std::str::from_utf8(bytes).ok()?;
     let parsed: toml::Value = toml::from_str(text)
         .map_err(|e| {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, std::path::Path::new(source_path));
             tracing::warn!(
                 source_path = %source_path,
                 error = %e,
@@ -651,6 +655,8 @@ pub(crate) fn parse_uv_lock_with_flags(
         if name.is_empty() {
             // Per spec edge case "source-only entry": uv.lock entries
             // without a top-level `name` are unresolvable. Warn and skip.
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, std::path::Path::new(source_path));
             tracing::warn!(
                 source_path = %source_path,
                 "uv.lock entry has no `name` field; skipping"
@@ -668,6 +674,8 @@ pub(crate) fn parse_uv_lock_with_flags(
             // Source-only entry (e.g. git source without resolved version
             // at lockfile-write time). Warn and skip per spec US1
             // scenario 4 + FR-010.
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, std::path::Path::new(source_path));
             tracing::warn!(
                 package = %name,
                 source_path = %source_path,
@@ -755,6 +763,8 @@ pub(crate) fn parse_uv_lock_with_flags(
         let version = if project_without_version { DYNAMIC_VERSION_PLACEHOLDER } else { version };
         let purl_str = entry_purl_str(name, version, source_tbl, source_path);
         let Ok(purl) = Purl::new(&purl_str) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PIP, &format!("{name} {version}"), std::path::Path::new(source_path));
             tracing::warn!(
                 package = %name,
                 version = %version,
@@ -1020,6 +1030,8 @@ fn detect_workspace(rootfs: &Path) -> Option<WorkspaceInfo> {
         let member_text = match std::fs::read_to_string(&member_pyproject) {
             Ok(s) => s,
             Err(e) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, &member_pyproject);
                 tracing::warn!(
                     member = %rel,
                     path = %member_pyproject.display(),
@@ -1032,6 +1044,8 @@ fn detect_workspace(rootfs: &Path) -> Option<WorkspaceInfo> {
         let member_parsed: toml::Value = match toml::from_str(&member_text) {
             Ok(v) => v,
             Err(e) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, &member_pyproject);
                 tracing::warn!(
                     member = %rel,
                     error = %e,

@@ -175,6 +175,8 @@ fn parse_berry(
     let parsed: serde_yaml::Value = match serde_yaml::from_str(text) {
         Ok(v) => v,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
             tracing::warn!(
                 path = %source_path,
                 error = %e,
@@ -1406,7 +1408,7 @@ fn yarn_excluded_prefix(
 /// semantics: `literal_separator` makes `packages/*` name direct
 /// children only, which is what yarn means by it. Returns `None` when
 /// no pattern compiles.
-pub(super) fn yarn_member_pattern_set(patterns: &[String]) -> Option<globset::GlobSet> {
+pub(super) fn yarn_member_pattern_set(patterns: &[String], manifest: &Path) -> Option<globset::GlobSet> {
     let mut builder = globset::GlobSetBuilder::new();
     let mut any = false;
     for pattern in patterns {
@@ -1418,11 +1420,15 @@ pub(super) fn yarn_member_pattern_set(patterns: &[String]) -> Option<globset::Gl
                 builder.add(glob);
                 any = true;
             }
-            Err(e) => tracing::warn!(
-                pattern = %pattern,
-                error = %e,
-                "yarn.lock: unparseable workspaces pattern (skipping this pattern)"
-            ),
+            Err(e) => {
+                // Spec 2005 (#2156): the members it would match are not read.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, manifest);
+                tracing::warn!(
+                    pattern = %pattern,
+                    error = %e,
+                    "yarn.lock: unparseable workspaces pattern (skipping this pattern)"
+                )
+            }
         }
     }
     if !any {
@@ -1442,7 +1448,7 @@ pub(super) fn yarn_member_pattern_set(patterns: &[String]) -> Option<globset::Gl
 /// already uses, not from a promise. Consulting `ExclusionSet::matches`
 /// alone would satisfy neither.
 fn yarn_v1_member_dirs(rootfs: &Path, patterns: &[String]) -> Vec<std::path::PathBuf> {
-    let Some(set) = yarn_member_pattern_set(patterns) else {
+    let Some(set) = yarn_member_pattern_set(patterns, &rootfs.join("package.json")) else {
         return Vec::new();
     };
     let should_skip = |candidate: &Path, _rootfs: &Path| {
@@ -3082,7 +3088,7 @@ __metadata:
         let set = yarn_member_pattern_set(&[
             "packages/*".to_string(),
             "linked/**".to_string(),
-        ])
+        ], std::path::Path::new("package.json"))
         .expect("both patterns must compile");
         assert!(set.is_match(std::path::Path::new("packages/member")));
         assert!(

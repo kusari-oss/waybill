@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A reader that skips part of an input says so, for npm, pip, gradle, nuget, composer, cocoapods and dart (#2156, in part).**
+  - **Before:** these readers logged a warning and went on when they could not read part of an input, and the document did not say so. Some documents said `complete`: a `uv.lock` entry with no name, a missing dynamic requirements file, a `.deps.json`, `composer.json` or `pubspec.yaml` that does not parse, a malformed `Podfile.lock` entry. The rest were `partial` for another reason, with the lost file named nowhere.
+  - **Now:** a file or entry not read is a C255 `unreadable-entry` naming the file, including a lockfile that fails to parse where the reader falls back to the manifest; a declaration whose name cannot be a package URL is a C341 item, `name-not-a-purl`. Such a document is never `complete`. The other readers follow in a later spec.
+
 - **A scan says what it passed over (#2040, #2077, #2164).**
   - **Before:** a project under a `build`, `dist`, `target` or `out` directory was skipped, and the document said `complete` with only a bare count (C168); an input no reader reads (`deno.json`, a packaging `setup.py`, a lone `Pipfile`, a conda `environment.yml`, `configure.ac`, a compose file) was not mentioned, and the document said `complete`; `-e git+https://…#egg=x` in a requirements file was skipped.
   - **Now:** a reader's file under one of those four skipped directories is a C255 `directory-skipped` entry naming the reader (a CMake build tree or a directory with a `CACHEDIR.TAG` is output and is not looked into); an input no reader reads is listed in the new C348 `waybill:inputs-without-reader`, by kind, with one WARN per kind. Either lowers C104 (`partial`, or `unknown` when nothing else was read) with its own C105 code, and withdraws the root's own dependency claim. `-e` before a VCS or URL reference is read as the line without it. The skip rule is unchanged: no component is added or removed by the two records.

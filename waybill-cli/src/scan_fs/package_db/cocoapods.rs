@@ -309,6 +309,8 @@ fn finalize(
             Ok(d) => d,
             Err(err) => {
                 warned += 1;
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &lockfile_path);
                 tracing::warn!(
                     path = %lockfile_path.display(),
                     error = %err,
@@ -388,6 +390,8 @@ fn finalize(
             Ok(d) => d,
             Err(err) => {
                 warned += 1;
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &manifest_path);
                 tracing::warn!(
                     path = %manifest_path.display(),
                     error = %err,
@@ -446,6 +450,8 @@ fn finalize(
             Ok(info) => info,
             Err(err) => {
                 warned += 1;
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &podfile_path);
                 tracing::warn!(
                     path = %podfile_path.display(),
                     error = %err,
@@ -750,6 +756,8 @@ fn emit_lockfile_components(
     let source_path = source_path_buf.to_string_lossy().into_owned();
     for value in &doc.pods {
         let Some(entry) = parse_pods_entry(value) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, source_path_buf);
             tracing::warn!(
                 path = %source_path_buf.display(),
                 "cocoapods: skipping malformed PODS entry",
@@ -764,6 +772,8 @@ fn emit_lockfile_components(
         ) {
             Ok(p) => p,
             Err(err) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &entry.name, source_path_buf);
                 tracing::warn!(
                     name = %entry.name,
                     path = %source_path_buf.display(),
@@ -866,6 +876,8 @@ fn emit_design_tier_components(
             None => format!("pkg:cocoapods/{}", decl.name),
         };
         let Ok(purl) = Purl::new(&purl_str) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &format!("{} {}", decl.name, constraint), podfile_path);
             tracing::warn!(
                 name = %decl.name,
                 constraint = %constraint,

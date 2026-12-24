@@ -317,6 +317,8 @@ fn finalize(
             Ok(m) => m,
             Err(err) => {
                 warnings_emitted += 1;
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &composer_json_path);
                 tracing::warn!(
                     path = %composer_json_path.display(),
                     error = %err,
@@ -336,6 +338,8 @@ fn finalize(
                 Ok(lock) => Some(lock),
                 Err(err) => {
                     warnings_emitted += 1;
+                    // Spec 2005 (#2156): the document says so.
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &lockfile_path);
                     tracing::warn!(
                         path = %lockfile_path.display(),
                         error = %err,
@@ -397,6 +401,8 @@ fn finalize(
             Ok(p) => p,
             Err(err) => {
                 warnings_emitted += 1;
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &installed_json_path);
                 tracing::warn!(
                     path = %installed_json_path.display(),
                     error = %err,
@@ -569,6 +575,8 @@ fn emit_main_module(
     };
     let name = manifest.name.as_deref()?;
     if name.is_empty() || !name.contains('/') {
+        // Spec 2005 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, composer_json_path);
         tracing::warn!(
             path = %composer_json_path.display(),
             "composer: composer.json `name:` field missing or malformed; skipping main-module",
@@ -759,6 +767,8 @@ fn build_entry_from_lockfile_package(
     let purl = match build_purl_for_package(pkg, source_path) {
         Ok(p) => p,
         Err(err) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &pkg.name, std::path::Path::new(source_path));
             tracing::warn!(
                 name = %pkg.name,
                 path = %source_path,
@@ -864,6 +874,8 @@ fn emit_design_tier_components(
             None => format!("pkg:composer/{lc_name}"),
         };
         let Ok(purl) = Purl::new(&purl_str) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &format!("{name} {constraint}"), composer_json_path);
             tracing::warn!(
                 name = %name,
                 constraint = %constraint,

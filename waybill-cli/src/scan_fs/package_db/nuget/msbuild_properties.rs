@@ -63,6 +63,8 @@ pub(super) fn parse_properties_file(path: &Path) -> PropertyMap {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,
@@ -125,6 +127,8 @@ pub(super) fn parse_properties(bytes: &[u8], path: &Path) -> PropertyMap {
                 // anyone).
             }
             Err(e) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %e,

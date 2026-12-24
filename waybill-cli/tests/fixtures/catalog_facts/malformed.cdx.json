@@ -57,9 +57,6 @@
       "aggregate": "complete",
       "assemblies": [
         "pkg:hackage/waybill-fixture-hs"
-      ],
-      "dependencies": [
-        "pkg:hackage/waybill-fixture-hs"
       ]
     },
     {
@@ -75,7 +72,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "pkg:hackage/waybill-fixture-hs"
       ]
@@ -176,6 +173,10 @@
         "value": "{\"addressable_without_cpe\":1,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"gradle\",\"file\":\"jvmapp/gradle.lockfile\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"pip\",\"file\":\"3rdparty/python/default.lock\",\"reason\":\"unreadable-entry\"}]"
+      },
+      {
         "name": "waybill:os-release-missing-fields",
         "value": "[\"ID\",\"VERSION_ID\"]"
       },
@@ -201,7 +202,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; manifest-unread: 1 haskell manifest(s) found but not read"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; manifest-unread: 1 haskell manifest(s) found but not read; cataloger-input-partial: gradle, pip"
       },
       {
         "name": "waybill:workspaces-detected",

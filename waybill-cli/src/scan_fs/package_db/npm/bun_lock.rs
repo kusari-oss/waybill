@@ -484,6 +484,8 @@ pub(super) fn read_bun_lock(
     let parsed: serde_json::Value = match serde_json::from_str(&stripped) {
         Ok(v) => v,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, &path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,
@@ -590,6 +592,8 @@ pub(crate) fn parse_bun_lock(
                 .unwrap_or_default();
 
             let Some(purl) = build_npm_purl(&member_name, &version) else {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NPM, &member_name, std::path::Path::new(source_path));
                 tracing::warn!(
                     workspace_member = %member_name,
                     "bun workspace member produced invalid PURL; skipping"
@@ -754,6 +758,8 @@ pub(crate) fn parse_bun_lock(
             // where the entry came from, not its version.
             let source = super::source::classify(source_spec);
             let Some(named) = super::source::name_entry(name, &resolved_version, &source, source_path) else {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NPM, &format!("{name}@{resolved_version}"), std::path::Path::new(source_path));
                 tracing::warn!(
                     package = %name,
                     version = %resolved_version,
@@ -915,6 +921,8 @@ pub(crate) fn parse_bun_lock(
             let metadata = match value.as_array().and_then(|a| a.get(2)) {
                 Some(serde_json::Value::Object(m)) => m,
                 Some(_) => {
+                    // Spec 2005 (#2156): the document says so.
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
                     tracing::warn!(
                         parent = %parent_key,
                         reason = "metadata_malformed",

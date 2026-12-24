@@ -54,6 +54,9 @@ pub(crate) enum UnnamedReason {
     /// Spec 1993 (#2107): a `Chart.yaml` dependency entry that cannot be
     /// read (no `name`, or not a mapping); the rest of the chart is read.
     HelmDependencyUnreadable,
+    /// Spec 2005 (#2156): a declaration whose name or coordinate cannot be a
+    /// package URL, so the reader (named) emitted nothing for it.
+    NameNotAPurl { reader: &'static str },
 }
 
 impl UnnamedReason {
@@ -71,6 +74,7 @@ impl UnnamedReason {
             Self::SwiftResolvedAbsent => "swift-resolved-absent",
             Self::HelmImageTemplated => "helm-image-templated",
             Self::HelmDependencyUnreadable => "helm-dependency-unreadable",
+            Self::NameNotAPurl { .. } => "name-not-a-purl",
         }
     }
 
@@ -89,6 +93,7 @@ impl UnnamedReason {
             Self::GemLockAbsent => Some("gem"),
             Self::SwiftResolvedAbsent => Some("swift"),
             Self::HelmImageTemplated | Self::HelmDependencyUnreadable => Some("helm"),
+            Self::NameNotAPurl { reader } => Some(reader),
         }
     }
 }

@@ -148,6 +148,49 @@ impl CatalogOutputs {
         }
     }
 
+    /// Spec 2005 (#2156): what the readers recorded while the pilot ran
+    /// (`losses`). A file or entry not read is a C255 `unreadable-entry`
+    /// for its reader; a declaration it could not name joins its C341 fact.
+    /// Nothing is attached to a cataloger whose whole output was lost: its
+    /// own record already says so.
+    pub(crate) fn attach(&mut self, sink: super::losses::Sink, root: &std::path::Path) {
+        use crate::scan_fs::package_db::identity_records::{UnnamedDeclaration, UnnamedReason, UNNAMED_DECLARATIONS};
+        let kept = |statuses: &BTreeMap<CatalogerId, CatalogerStatus>, id: &CatalogerId| {
+            statuses.get(id).is_none_or(|s| *s != CatalogerStatus::Lost)
+        };
+        let covers = |id: CatalogerId| -> Vec<&'static str> {
+            super::builtin::ALL_CATALOGERS.iter().find(|c| c.id() == id).map(|c| c.covers().to_vec()).unwrap_or_default()
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        for (id, file) in sink.unreadable {
+            let rel = super::failures::relative_file(root, &file).unwrap_or_else(|| file.to_string_lossy().into_owned());
+            if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone())) {
+                continue;
+            }
+            self.failures.push(CatalogFailure {
+                cataloger: id.as_str(),
+                reason: Reason::UnreadableEntry,
+                file: Some(rel),
+                input: None,
+                ecosystems: covers(id),
+            });
+        }
+        for (id, declaration, file) in sink.unnamed {
+            if !kept(&self.statuses, &id) {
+                continue;
+            }
+            let item = UnnamedDeclaration {
+                file: super::failures::relative_file(root, &file).unwrap_or_else(|| file.to_string_lossy().into_owned()),
+                declaration,
+                reason: UnnamedReason::NameNotAPurl { reader: id.as_str() },
+            };
+            match self.outputs.iter_mut().find(|(i, _)| *i == id) {
+                Some((_, output)) => output.append_unnamed(&UNNAMED_DECLARATIONS, item),
+                None => self.outputs.push((id, CatalogOutput::from_entries(Vec::new()).with_fact(&UNNAMED_DECLARATIONS, vec![item]))),
+            }
+        }
+    }
+
     /// Spec 2004: the output of a shared-walk registration that is not a
     /// cataloger (`passed-over`). It has no status, so no document (spec
     /// 1957), C255 record or selection names it; its facts are read with

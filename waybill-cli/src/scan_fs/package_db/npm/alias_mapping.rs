@@ -210,6 +210,8 @@ pub(crate) fn detect_pnpm_alias(
     let Some((aliased_name, aliased_version, pnpm_peer_suffix)) = split_pnpm_value(raw_value)
     else {
         // Genuinely malformed alias-shaped value → FR-010 warn.
+        // Spec 2005 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
         tracing::warn!(
             lockfile = %source_path,
             local_name = %local_name,
@@ -305,6 +307,8 @@ pub(crate) fn detect_yarn_v1_alias(
         }
         if let Some(rest) = ver.strip_prefix("npm:") {
             if rest.is_empty() {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
                 tracing::warn!(
                     lockfile = %source_path,
                     local_name = %local,
@@ -336,6 +340,8 @@ pub(crate) fn detect_yarn_v1_alias(
     let local_name = local_name?;
     let aliased_name = aliased_name?;
     if resolved_version.is_empty() {
+        // Spec 2005 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
         tracing::warn!(
             lockfile = %source_path,
             local_name = %local_name,

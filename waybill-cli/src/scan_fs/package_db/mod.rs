@@ -2883,20 +2883,33 @@ fn run_shared_walker_pilot(
         }
     };
 
-    let mut walker = SharedWalker::new(rootfs, &registry, exclude_set).with_max_depth(16);
-    walker.run();
-    let mut per_reader = walker.finish();
-    let passed_over = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == crate::scan_fs::walk_registry::ReaderId::PASSED_OVER)
-        .map(|r| crate::scan_fs::passed_over::extract(r, rootfs, &registry.reader_ids()));
-
-    // Spec 1689: every cataloger finalizes here, in list order.
-    // Spec 1692: a fatal error ends the scan here; recoverable losses are
+    // Spec 2005 (#2156): what the readers skip while the walk and their
+    // finalize run is recorded in one sink, attached after `finalize_all`.
+    let (walked, sink) = crate::scan_fs::catalog::losses::during(|| {
+        let mut walker = SharedWalker::new(rootfs, &registry, exclude_set).with_max_depth(16);
+        walker.run();
+        let mut per_reader = walker.finish();
+        let passed_over = registry
+            .registrations()
+            .iter()
+            .find(|r| r.reader_id == crate::scan_fs::walk_registry::ReaderId::PASSED_OVER)
+            .map(|r| crate::scan_fs::passed_over::extract(r, rootfs, &registry.reader_ids()));
+        let catalog = crate::scan_fs::catalog::dispatch::finalize_all(
+            catalogers,
+            &registry,
+            ctx,
+            declared_facts,
+            &rejected_ids,
+            &mut per_reader,
+        );
+        (catalog, passed_over)
+    });
+    let (catalog, passed_over) = walked;
+    let mut catalog = catalog?;
+    catalog.attach(sink, rootfs);
+    // Spec 1689: every cataloger finalized above, in list order.
+    // Spec 1692: a fatal error ended the scan there; recoverable losses are
     // collected, with the registrations that could not be built.
-    let mut catalog =
-        crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
     // Spec 2004: what the walk passed over, as a fact in the catalog.
