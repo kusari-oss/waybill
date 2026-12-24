@@ -457,6 +457,9 @@ pub(crate) enum Reason {
     /// Spec 1994 (#1864): a requested `--helm-render` failed and the chart
     /// was read unrendered.
     RenderFailed,
+    /// Spec 2004 (#2040): a file the cataloger reads, under a `build`,
+    /// `dist`, `target` or `out` directory the scan's skip set did not enter.
+    DirectorySkipped,
 }
 
 impl Reason {
@@ -477,6 +480,7 @@ impl Reason {
             Reason::IterationIncomplete => "iteration-incomplete",
             Reason::WalUnread => "wal-unread",
             Reason::RenderFailed => "render-failed",
+            Reason::DirectorySkipped => "directory-skipped",
         }
     }
 }

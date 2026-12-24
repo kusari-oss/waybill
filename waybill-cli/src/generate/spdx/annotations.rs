@@ -1102,6 +1102,10 @@ pub fn annotate_document(
     for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::identity_records::TEMPLATE_MANIFESTS_DOC) {
         push(&mut out, row.key, row.value);
     }
+    // Spec 2004 (#2077): C348, the inputs no reader reads.
+    for row in artifacts.document_facts.rows(&crate::scan_fs::passed_over::INPUTS_WITHOUT_READER_DOC) {
+        push(&mut out, row.key, row.value);
+    }
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {
         push(&mut out, row.key, row.value);

@@ -958,6 +958,8 @@ pub fn classify_orphans_pre_emit(
         &[],
         // Spec 1981: nor do unread declarations.
         &[],
+        // Spec 2004: nor do inputs no reader reads.
+        &[],
         // Spec 1652: a scope drop changes reason codes, never the reachable
         // set, so per-component orphan status does not depend on it.
         None,

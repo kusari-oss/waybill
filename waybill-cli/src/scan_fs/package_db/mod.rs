@@ -2288,6 +2288,10 @@ fn read_all_with(
             document_facts.insert(&identity_records::TEMPLATE_MANIFESTS_DOC, v);
         }
     }
+    // Spec 2004: what the walk passed over, for `pass:passed-over-inputs`.
+    if let Some(found) = shared_pilot.catalog.resolve(&crate::scan_fs::passed_over::FOUND) {
+        document_facts.insert(&crate::scan_fs::passed_over::FOUND_DOC, found);
+    }
     // Spec 1978: C341, every reader's declarations no rule could name.
     if let Some(v) = shared_pilot.catalog.resolve(&identity_records::UNNAMED_DECLARATIONS) {
         let v = identity_records::normalised(v);
@@ -2736,6 +2740,15 @@ fn build_pilot_registry(
         }
     }
 
+    // Spec 2004 (#2040, #2077): what a `--path` scan passes over, collected
+    // in this walk. Infrastructure, not a cataloger, so no `--catalogers`
+    // term selects or deselects it.
+    if ctx.scan_mode == crate::scan_fs::ScanMode::Path {
+        if let Some(r) = register("passed-over", crate::scan_fs::passed_over::registration()) {
+            builder = builder.register(r);
+        }
+    }
+
     let registry = builder.build()?;
     Ok((registry, failed.into_inner()))
 }
@@ -2873,6 +2886,11 @@ fn run_shared_walker_pilot(
     let mut walker = SharedWalker::new(rootfs, &registry, exclude_set).with_max_depth(16);
     walker.run();
     let mut per_reader = walker.finish();
+    let passed_over = registry
+        .registrations()
+        .iter()
+        .find(|r| r.reader_id == crate::scan_fs::walk_registry::ReaderId::PASSED_OVER)
+        .map(|r| crate::scan_fs::passed_over::extract(r, rootfs, &registry.reader_ids()));
 
     // Spec 1689: every cataloger finalizes here, in list order.
     // Spec 1692: a fatal error ends the scan here; recoverable losses are
@@ -2881,6 +2899,14 @@ fn run_shared_walker_pilot(
         crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
+    // Spec 2004: what the walk passed over, as a fact in the catalog.
+    if let Some(found) = passed_over {
+        catalog.add_walk_output(
+            crate::scan_fs::walk_registry::ReaderId::PASSED_OVER,
+            crate::scan_fs::catalog::CatalogOutput::from_entries(Vec::new())
+                .with_fact(&crate::scan_fs::passed_over::FOUND, found),
+        );
+    }
     // Spec 1957: each cataloger's document, now that its records are final.
     if let Some(sink) = ctx.dump {
         catalog.dump(sink);

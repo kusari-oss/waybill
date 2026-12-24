@@ -117,11 +117,12 @@ impl Census {
         entry.filenames.insert(file_name.to_string());
 
         // Filename-pattern claims only. A content probe that matches `**/*`
-        // is not a claim (see the type docs).
+        // is not a claim (see the type docs), and neither is spec 2004's
+        // `passed-over`, which collects names to say they were not read.
         let claimed_by: Vec<ReaderId> = claimed_by
             .iter()
             .copied()
-            .filter(|id| !self.catch_all.contains(id))
+            .filter(|id| !self.catch_all.contains(id) && *id != ReaderId::PASSED_OVER)
             .collect();
         let claimed_by = claimed_by.as_slice();
 

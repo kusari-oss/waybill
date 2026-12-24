@@ -222,7 +222,12 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             ReasonCode::CatalogerInputUnsupported { ecosystems, .. }
             | ReasonCode::CatalogerDeselected { ecosystems, .. }
             // Spec 1994 (#1864): so does a part of an input lost.
-            | ReasonCode::CatalogerInputPartial { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
+            | ReasonCode::CatalogerInputPartial { ecosystems, .. }
+            // Spec 2004 (#2040): and a file under a skipped directory.
+            | ReasonCode::InputsInSkippedDirectories { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
+            // Spec 2004 (#2077): an input no reader reads leaves out what it
+            // declares, in the ecosystem its kind's packages are named in.
+            ReasonCode::InputsWithoutReader { kinds } => s.named.extend(kinds.iter().filter_map(|k| kind_ecosystem(k)).map(str::to_string)),
             // A failure: what is missing is not known.
             ReasonCode::CatalogerFailed { ecosystems, .. }
             // Spec 1693: so is a cataloger that ran without an input.
@@ -264,7 +269,8 @@ pub(crate) fn root_loss(failures: &[crate::scan_fs::catalog::failures::CatalogFa
             Loss::Failure | Loss::InputUnavailable => return Some(Aggregate::Unknown),
             // Spec 1703: a deselection is a known gap (FR-009a).
             // Spec 1994 (#1864): so does a part of an input lost.
-            Loss::KnownGap | Loss::Chosen | Loss::Partial => loss = Some(Aggregate::Incomplete),
+            // Spec 2004 (#2040): and a file under a skipped directory.
+            Loss::KnownGap | Loss::Chosen | Loss::Partial | Loss::Skipped => loss = Some(Aggregate::Incomplete),
             // Spec 1703 (FR-009): lowers nothing on its own account.
             Loss::InputChosen => {}
         }
@@ -298,6 +304,17 @@ pub(crate) fn coverage(
 ) -> Coverage {
     let signal = graph.map(inventory_signal).unwrap_or_default();
     let degraded = graph.map(degraded_ecosystems).unwrap_or_default();
+    // Spec 2004 (#2077): an input no reader reads may declare the root's own
+    // dependencies, so the root's list is not proven complete.
+    let root_lowered = root_lowered.or_else(|| {
+        graph
+            .filter(|g| {
+                g.reason_codes
+                    .iter()
+                    .any(|c| matches!(c, crate::generate::graph_completeness::ReasonCode::InputsWithoutReader { .. }))
+            })
+            .map(|_| Aggregate::Incomplete)
+    });
     let reached = |c: &ResolvedComponent| match graph {
         // Spec 1541: reachability is keyed by component, not PURL.
         Some(g) => g.reachable_set.contains(&crate::generate::graph_completeness::node_key(c)),
@@ -371,6 +388,17 @@ pub(crate) fn coverage(
 /// Milestone 866 (#871) — ecosystems whose resolution did not actually
 /// complete, derived from the completeness reason codes so the native fields
 /// and `waybill:graph-completeness` cannot disagree.
+/// Spec 2004 (#2077): the purl ecosystem the packages an input of this C348
+/// kind declares are named in, where waybill would name them in one.
+fn kind_ecosystem(kind: &str) -> Option<&'static str> {
+    match kind {
+        "deno" => Some("npm"),
+        "python-pipenv" | "python-pixi" | "python-setuptools" | "python-conda" => Some("pypi"),
+        "compose" => Some("docker"),
+        _ => None,
+    }
+}
+
 /// Spec 1981: the purl ecosystem of a reader named in `declarations-unread`.
 /// Spec 1995 (#2126): the table is `waybill_common`'s, which the corpus
 /// check reads too.
@@ -437,8 +465,14 @@ pub(crate) fn degraded_ecosystems(
             | ReasonCode::CatalogerFailed { ecosystems, .. }
             | ReasonCode::CatalogerInputUnavailable { ecosystems, .. }
             | ReasonCode::CatalogerDeselected { ecosystems, .. }
-            | ReasonCode::CatalogerInputPartial { ecosystems, .. } => {
+            | ReasonCode::CatalogerInputPartial { ecosystems, .. }
+            // Spec 2004 (#2040). Explicit for the reason above.
+            | ReasonCode::InputsInSkippedDirectories { ecosystems, .. } => {
                 degraded.extend(ecosystems.iter().cloned());
+            }
+            // Spec 2004 (#2077). Explicit for the reason above.
+            ReasonCode::InputsWithoutReader { kinds } => {
+                degraded.extend(kinds.iter().filter_map(|k| kind_ecosystem(k)).map(str::to_string));
             }
             _ => {}
         }

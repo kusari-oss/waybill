@@ -362,6 +362,7 @@ mod pants_split_identity_formats;
 mod pants_split_resolve;
 mod parity_cmd;
 mod parity_synthetic_drift;
+mod passed_over_inputs;
 mod path_target_name;
 mod perf_walk_dispatch;
 mod pip_truth_ii;

@@ -875,6 +875,9 @@ fn unseen_project(failure: &crate::scan_fs::catalog::failures::CatalogFailure) -
         // Spec 1703: the operator chose not to look. The root is inferred
         // from what ran, as for a tree without those projects.
         Loss::Chosen | Loss::InputChosen => None,
+        // Spec 2004 (#2040): the skip set chose not to look, as an operator
+        // does; nothing a reader read is missing.
+        Loss::Skipped => None,
         // What was lost is not known, so neither is where.
         Loss::Failure => Some(None),
         Loss::KnownGap => Some(failure.file.as_deref().map(|file| {
@@ -2344,6 +2347,18 @@ mod tests {
 
         fn dir_of(c: &ResolvedComponent) -> Option<String> {
             own_directory(c, &[std::path::PathBuf::from(SCAN)], ScanMode::Path)
+        }
+
+        /// Spec 2004 (D4): a file under a skipped directory is not a project
+        /// a reader lost, so it marks no main module; a known gap at the
+        /// same file does (the control).
+        #[test]
+        fn s2004_a_skipped_file_marks_no_main_module() {
+            let app = || vec![module("app", "app/package.json")];
+            let skipped = failure("npm", Reason::DirectorySkipped, Some("dist/x/package.json"));
+            assert!(marked(app(), &[skipped]).iter().all(|c| mark(c).is_empty()));
+            let lost = failure("npm", Reason::UnsupportedLockfileVersion, Some("dist/x/package.json"));
+            assert!(marked(app(), &[lost]).iter().any(|c| !mark(c).is_empty()), "control");
         }
 
         #[test]

@@ -1791,8 +1791,41 @@ pub(crate) static PRE_JOIN_PASSES: &[Step<PreJoinState>] = &[
     Step::Pass(&CLOSURE_BACKPORT_IDENTITIES),
     Step::Pass(&CLOSURE_GRAPH_EDGES),
     Step::Pass(&CLOSURE_ROOT_HEURISTIC_WARNING),
+    Step::Pass(&PASSED_OVER_INPUTS),
     Step::Point(FixedPoint::ClosureJoin),
 ];
+
+/// Spec 2004 (#2040, #2077): what a `--path` scan passed over, once the
+/// components are final: files a reader reads under the skipped `build`,
+/// `dist`, `target` and `out` directories (C255 `directory-skipped`), and
+/// inputs no reader reads (C348), as the shared walk collected them. A file
+/// a component lists is read, and is never reported.
+static PASSED_OVER_INPUTS: Simple = Simple {
+    id: "pass:passed-over-inputs",
+    reads: &[Components, Root],
+    writes: &[Failures, DocumentFactsRes],
+    after: &[],
+    before: &[],
+    run: |s| {
+        // Collected in the shared walk, on a `--path` scan only (D6).
+        let Some(found) = s.document_facts.get(&crate::scan_fs::passed_over::FOUND_DOC).cloned() else {
+            return Ok(());
+        };
+        let roots = [s.root_path.clone(), std::fs::canonicalize(&s.root_path).unwrap_or_else(|_| s.root_path.clone())];
+        let read: BTreeSet<String> = s
+            .components
+            .iter()
+            .flat_map(|c| crate::scan_fs::sbom_path::emitted_source_files(&c.evidence.source_file_paths, &roots))
+            .collect();
+        let found = crate::scan_fs::passed_over::unread(&found, &read);
+        crate::scan_fs::passed_over::warn(&found);
+        s.failures.extend(crate::scan_fs::passed_over::skipped_failures(&found.skipped));
+        if !found.without_reader.is_empty() {
+            s.document_facts.insert(&crate::scan_fs::passed_over::INPUTS_WITHOUT_READER_DOC, found.without_reader);
+        }
+        Ok(())
+    },
+};
 
 #[cfg(test)]
 thread_local! {
@@ -1942,6 +1975,7 @@ mod tests {
                 "pass:closure-backport-identities",
                 "pass:closure-graph-edges",
                 "pass:closure-root-heuristic-warning",
+                "pass:passed-over-inputs",
                 "ClosureJoin",
             ]
         );

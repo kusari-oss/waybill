@@ -1,0 +1,71 @@
+== skip-build-npm (exit 0)
+  subject: pkg:generic/skip-build-npm@0.0.0
+  components: []
+  graph-completeness=complete
+  file-inventory-skipped-build-dirs=1
+== skip-dist-pip (exit 0)
+  subject: pkg:generic/skip-dist-pip@0.0.0
+  components: []
+  graph-completeness=complete
+  file-inventory-skipped-build-dirs=1
+== skip-target-pip (exit 0)
+  subject: pkg:generic/skip-target-pip@0.0.0
+  components: []
+  graph-completeness=complete
+  file-inventory-skipped-build-dirs=1
+== ctl-tools-npm (exit 0)
+  subject: pkg:npm/waybill-fixture-app@1.0.0
+  components: ['pkg:npm/is-number@7.0.0']
+  graph-completeness=complete
+== ctl-build-cargo (exit 0)
+  subject: pkg:generic/ctl-build-cargo@0.0.0
+  components: []
+  graph-completeness=complete
+  file-inventory-skipped-build-dirs=1
+== nr-deno (exit 0)
+  subject: pkg:generic/nr-deno@0.0.0
+  components: []
+  graph-completeness=complete
+== nr-conda (exit 0)
+  subject: pkg:generic/nr-conda@0.0.0
+  components: ['pkg:pypi/requests@2.32.3']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: pypi
+== nr-setuppy (exit 0)
+  subject: pkg:generic/nr-setuppy@0.0.0
+  components: []
+  graph-completeness=complete
+== nr-pipfile (exit 0)
+  subject: pkg:generic/nr-pipfile@0.0.0
+  components: []
+  graph-completeness=complete
+== nr-autotools (exit 0)
+  subject: pkg:generic/nr-autotools@0.0.0
+  components: []
+  graph-completeness=complete
+== nr-compose (exit 0)
+  subject: pkg:generic/nr-compose@0.0.0
+  components: []
+  graph-completeness=complete
+== pip-e-vcs (exit 0)
+  subject: pkg:generic/pip-e-vcs@0.0.0
+  components: ['pkg:pypi/requests@2.32.3']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: pypi
+== pip-plain-vcs (exit 0)
+  subject: pkg:generic/pip-plain-vcs@0.0.0
+  components: ['pkg:pypi/requests@2.32.3', 'pkg:pypi/waybill-fixture-vcs?vcs_url=git+https://github.com/example/waybill-fixture-vcs.git']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: pypi
+== helm-unreadable (exit 0)
+  subject: pkg:generic/helm-unreadable@0.0.0
+  components: ['pkg:helm/local/waybill-fixture-chart@0.1.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: helm; cataloger-input-partial: helm
+  cataloger-failures=[{"cataloger":"helm","file":"templates/pod.yaml","reason":"unreadable-entry"}]
+  WARN[0m [2mwaybill::scan_fs::package_db::helm[0m[2m:[0m helm template file unreadable; skipping [3mpath[0m[2m=[0m<path>
+== helm-readable (exit 0)
+  subject: pkg:generic/helm-readable@0.0.0
+  components: ['pkg:docker/docker.io/library/busybox@1.36', 'pkg:helm/local/waybill-fixture-chart@0.1.0']
+  graph-completeness=partial
+  graph-completeness-reason=transitive-edges-unresolvable: docker, helm

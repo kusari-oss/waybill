@@ -8009,7 +8009,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "hpack-ogmios@435189a"
       ]
@@ -8675,7 +8675,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage; file-components-unattached: 6"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage; file-components-unattached: 6; inputs-without-reader: compose"
       },
       {
         "name": "waybill:workspaces-detected",
@@ -8692,6 +8692,10 @@
       {
         "name": "waybill:hpack-read-outcome",
         "value": "{\"generated-cabal-suppressed\":[\"server/modules/contra-tracers/contra-tracers.cabal\",\"server/modules/fast-bech32/fast-bech32.cabal\",\"server/modules/git-th/git-th.cabal\",\"server/modules/hspec-json-schema/hspec-json-schema.cabal\",\"server/modules/json-rpc/json-rpc.cabal\",\"server/modules/ouroboros-network-ogmios/ouroboros-network-ogmios.cabal\",\"server/ogmios.cabal\"],\"includes-resolved\":[{\"file\":\"server/modules/contra-tracers/package.yaml\",\"include\":\"../../.hpack.config.yaml\",\"manifest\":\"server/modules/contra-tracers/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/modules/contra-tracers/package.yaml\"},{\"file\":\"server/modules/fast-bech32/package.yaml\",\"include\":\"../../.hpack.config.yaml\",\"manifest\":\"server/modules/fast-bech32/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/modules/fast-bech32/package.yaml\"},{\"file\":\"server/modules/git-th/package.yaml\",\"include\":\"../../.hpack.config.yaml\",\"manifest\":\"server/modules/git-th/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/modules/git-th/package.yaml\"},{\"file\":\"server/modules/hspec-json-schema/package.yaml\",\"include\":\"../../.hpack.config.yaml\",\"manifest\":\"server/modules/hspec-json-schema/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/modules/hspec-json-schema/package.yaml\"},{\"file\":\"server/modules/json-rpc/package.yaml\",\"include\":\"../../.hpack.config.yaml\",\"manifest\":\"server/modules/json-rpc/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/modules/json-rpc/package.yaml\"},{\"file\":\"server/modules/ouroboros-network-ogmios/package.yaml\",\"include\":\"../../.hpack.config.yaml\",\"manifest\":\"server/modules/ouroboros-network-ogmios/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/modules/ouroboros-network-ogmios/package.yaml\"},{\"file\":\"server/package.yaml\",\"include\":\".hpack.config.yaml\",\"manifest\":\"server/package.yaml\"},{\"file\":\"server/.hpack.config.yaml\",\"include\":\".stylish-haskell.yaml\",\"manifest\":\"server/package.yaml\"}],\"manifests-partial\":[],\"manifests-read\":[\"server/modules/contra-tracers/package.yaml\",\"server/modules/fast-bech32/package.yaml\",\"server/modules/git-th/package.yaml\",\"server/modules/hspec-json-schema/package.yaml\",\"server/modules/json-rpc/package.yaml\",\"server/modules/ouroboros-network-ogmios/package.yaml\",\"server/package.yaml\"],\"manifests-seen\":[\"server/modules/contra-tracers/package.yaml\",\"server/modules/fast-bech32/package.yaml\",\"server/modules/git-th/package.yaml\",\"server/modules/hspec-json-schema/package.yaml\",\"server/modules/json-rpc/package.yaml\",\"server/modules/ouroboros-network-ogmios/package.yaml\",\"server/package.yaml\"],\"manifests-unread\":[]}"
+      },
+      {
+        "name": "waybill:inputs-without-reader",
+        "value": "[{\"file\":\"clients/TypeScript/docker-compose.yml\",\"kind\":\"compose\"},{\"file\":\"docker-compose.yml\",\"kind\":\"compose\"}]"
       }
     ],
     "supplier": {

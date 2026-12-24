@@ -5891,7 +5891,9 @@ fn lost_reader_status(
         // Spec 1994 (#1864): a part of a reader's input lost is a loss too.
         Loss::Failure | Loss::KnownGap | Loss::Partial => true,
         // Spec 1703: an operator's choice loses nothing.
-        Loss::InputUnavailable | Loss::Chosen | Loss::InputChosen => false,
+        // Spec 2004 (#2040): nor does the default skip set: no reader lost
+        // anything it read.
+        Loss::InputUnavailable | Loss::Chosen | Loss::InputChosen | Loss::Skipped => false,
     });
     if fail_on_lost_reader && lost {
         EXIT_LOST_READER

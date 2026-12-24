@@ -36,6 +36,7 @@ pub mod root_access;
 pub(crate) mod library_identity;
 pub(crate) mod inventory_evidence;
 pub(crate) mod lock_scope;
+pub(crate) mod passed_over;
 #[cfg(feature = "oci-registry")]
 pub mod oci_pull;
 pub mod os_release;

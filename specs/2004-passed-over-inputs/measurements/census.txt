@@ -1,0 +1,44 @@
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 435189aea2d9a047dc395a6f1cdef737d52f1cbe/prepared-no-generated-cabal/clients/TypeScript/docker-compose.yml 435189aea2d9a047dc395a6f1cdef737d52f1cbe/prepared-no-generated-cabal/docker-compose.yml 435189aea2d9a047dc395a6f1cdef737d52f1cbe/repo/clients/TypeScript/docker-compose.yml 435189aea2d9a047dc395
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 25f5b2d65744af384e06f61040e5c037d7cb8db9/repo/examples/hw-kafka-client-example/docker-compose.yaml 25f5b2d65744af384e06f61040e5c037d7cb8db9/repo/examples/otlp-demo/docker-compose.yml 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+corpus/<cache> skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/cmake-nlohmann-json [cmake-nlohmann-json] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/cpp-mongo [cpp-mongo] skipdir-manifests=29 editable-vcs=0 no-reader: 41a5752480dd/buildfarm/docker-compose.yml 41a5752480dd/src/third_party/boost/libs/config/tools/configure.in 41a5752480dd/src/third_party/cares/dist/configure.ac 41a5752480dd/src/third_party/gperftools/dist/configure.ac 41a5752480dd/src/third_party/grpc/dist/setup.py 41a5752480dd/src/third_party/unwi
+quality-corpus/cpp-mongo-41a5752480dd.broken-1580 [mongo] skipdir-manifests=29 editable-vcs=0 no-reader: buildfarm/docker-compose.yml src/third_party/boost/libs/config/tools/configure.in src/third_party/cares/dist/configure.ac src/third_party/gperftools/dist/configure.ac src/third_party/grpc/dist/setup.py src/third_party/unwind/dist/configure.ac src/third_party/wiredtiger/test/3rdparty/concurrencytest-
+quality-corpus/go-cobra [go-cobra] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/go-kubernetes [go-kubernetes] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/gradle-apache-solr [gradle-apache-solr] skipdir-manifests=0 editable-vcs=0 no-reader: 28c1bc1f9394/solr/docker/example/docker-compose.yml 
+quality-corpus/gradle-bitwarden-android [gradle-bitwarden-android] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/maven-guice [maven-guice] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/npm-express [npm-express] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/pants-backend-ai [pants-backend-ai] skipdir-manifests=0 editable-vcs=0 no-reader: 809fcd394dd8/docker-compose.halfstack-ha.yml 809fcd394dd8/docker-compose.halfstack-main.yml 809fcd394dd8/src/ai/backend/accelerator/ipu/setup.py 809fcd394dd8/src/ai/backend/appproxy/worker/api/setup.py 
+quality-corpus/pnpm-vue-core [pnpm-vue-core] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/python-ansible [python-ansible] skipdir-manifests=0 editable-vcs=0 no-reader: 6e7ec0333c89/lib/ansible/modules/setup.py 6e7ec0333c89/test/integration/targets/pip/files/setup.py 
+quality-corpus/python-flask [python-flask] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/python-pytorch [python-pytorch] skipdir-manifests=0 editable-vcs=0 no-reader: 2b3ec3482903/benchmarks/instruction_counts/definitions/setup.py 2b3ec3482903/benchmarks/operator_benchmark/pt_extension/setup.py 2b3ec3482903/setup.py 2b3ec3482903/test/cpp_extensions/libtorch_agn_2_10_extension/setup.py 2b3ec3482903/test/cpp_extensions/libtorch_agn_2_11_extension/setup.py 2b3ec3482
+quality-corpus/ruby-rails [ruby-rails] skipdir-manifests=0 editable-vcs=0 no-reader: 90588c218944/.devcontainer/compose.yaml 90588c218944/railties/test/fixtures/.devcontainer/compose.yaml 
+quality-corpus/rust-ripgrep [rust-ripgrep] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/rust-zizmor [rust-zizmor] skipdir-manifests=0 editable-vcs=0 no-reader: 
+quality-corpus/uv-meilisearch-python [uv-meilisearch-python] skipdir-manifests=0 editable-vcs=0 no-reader: 8147a9dcff97/Pipfile 8147a9dcff97/setup.py 
+quality-corpus/yarn-guac-visualizer [yarn-guac-visualizer] skipdir-manifests=0 editable-vcs=0 no-reader: 

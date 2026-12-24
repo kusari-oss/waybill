@@ -794,6 +794,8 @@ impl CycloneDxBuilder {
             &m1273_unread,
             &partial_manifests,
             &unread_declarations,
+            // Spec 2004 (#2077): inputs no reader reads.
+            &crate::scan_fs::passed_over::kinds(self.document_facts.get(&crate::scan_fs::passed_over::INPUTS_WITHOUT_READER_DOC)),
             self.project_discovery_dropped.as_ref(),
             // Spec 1656 (#1720): the predicate the root claim below uses.
             Some(&crate::generate::graph_completeness::closure_read_gaps(

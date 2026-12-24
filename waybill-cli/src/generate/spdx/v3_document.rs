@@ -720,6 +720,8 @@ pub fn build_document(
         &m1273_unread,
         &partial_manifests,
         &unread_declarations,
+        // Spec 2004 (#2077): inputs no reader reads.
+        &crate::scan_fs::passed_over::kinds(scan.document_facts.get(&crate::scan_fs::passed_over::INPUTS_WITHOUT_READER_DOC)),
         scan.project_discovery_dropped,
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&scan.closure_read_gaps()),
