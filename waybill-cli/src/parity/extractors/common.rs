@@ -360,7 +360,9 @@ pub fn walk_spdx3_packages(doc: &Value) -> Vec<&Value> {
         .iter()
         .filter(|el| {
             let t = el.get("type").and_then(|v| v.as_str());
-            t == Some("software_Package") || t == Some("software_File")
+            // Spec 2002 (#1653, #1854): a declared dataset is a CycloneDX
+            // `data` component and an SPDX 3 `dataset_DatasetPackage`.
+            t == Some("software_Package") || t == Some("software_File") || t == Some("dataset_DatasetPackage")
         })
         .filter(|el| {
             !el.get("spdxId")

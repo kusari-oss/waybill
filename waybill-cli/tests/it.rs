@@ -186,6 +186,7 @@ mod fingerprint_symbol_sets;
 mod fingerprints_v2_schema;
 mod five_readers;
 mod format_dispatch;
+mod format_parity;
 mod framework_library_scope;
 mod gemfile_main_module;
 mod git_submodule_reader;

@@ -343,6 +343,21 @@ pub(super) fn spdx3_supplier(doc: &Value) -> BTreeSet<String> {
 // Section B — Graph structure (B1-B4)
 // ============================================================
 
+/// Spec 2002 (#1854): the IRIs of packages annotated
+/// `waybill:lifecycle-scope: optional` (the annotation envelope's `field`).
+fn optional_iris(graph: &[Value]) -> std::collections::BTreeSet<String> {
+    graph
+        .iter()
+        .filter(|el| el.get("type").and_then(|v| v.as_str()) == Some("Annotation"))
+        .filter_map(|el| {
+            let statement: Value = serde_json::from_str(el.get("statement")?.as_str()?).ok()?;
+            (statement.get("field")?.as_str()? == "waybill:lifecycle-scope" && statement.get("value")?.as_str()? == "optional")
+                .then(|| el.get("subject")?.as_str().map(str::to_string))
+                .flatten()
+        })
+        .collect()
+}
+
 pub(super) fn spdx3_runtime_deps(doc: &Value) -> BTreeSet<String> {
     // Milestone 085: SPDX 3 puts lifecycle classification on the
     // Relationship itself via the `scope` parameter (per milestone
@@ -362,7 +377,7 @@ pub(super) fn spdx3_runtime_deps(doc: &Value) -> BTreeSet<String> {
     let mut purl_by_iri: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
     for el in graph {
-        if el.get("type").and_then(|v| v.as_str()) == Some("software_Package") {
+        if matches!(el.get("type").and_then(|v| v.as_str()), Some("software_Package") | Some("dataset_DatasetPackage")) {
             if let (Some(iri), Some(purl)) = (
                 el.get("spdxId").and_then(|v| v.as_str()),
                 el.get("software_packageUrl").and_then(|v| v.as_str()),
@@ -371,6 +386,7 @@ pub(super) fn spdx3_runtime_deps(doc: &Value) -> BTreeSet<String> {
             }
         }
     }
+    let optional = optional_iris(graph);
     let mut out = BTreeSet::new();
     for el in graph {
         let el_type = el.get("type").and_then(|v| v.as_str());
@@ -384,6 +400,7 @@ pub(super) fn spdx3_runtime_deps(doc: &Value) -> BTreeSet<String> {
         if matches!(scope, Some("development") | Some("build") | Some("test")) {
             continue;
         }
+
         let Some(from_iri) = el.get("from").and_then(|v| v.as_str()) else {
             continue;
         };
@@ -395,6 +412,9 @@ pub(super) fn spdx3_runtime_deps(doc: &Value) -> BTreeSet<String> {
         };
         for t in to_arr {
             if let Some(t_iri) = t.as_str() {
+                if optional.contains(t_iri) {
+                    continue;
+                }
                 if let Some(to_purl) = purl_by_iri.get(t_iri) {
                     out.insert(format!("{from_purl}->{to_purl}"));
                 }
@@ -422,7 +442,7 @@ pub(super) fn spdx3_dev_deps(doc: &Value) -> BTreeSet<String> {
     let mut purl_by_iri: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
     for el in graph {
-        if el.get("type").and_then(|v| v.as_str()) == Some("software_Package") {
+        if matches!(el.get("type").and_then(|v| v.as_str()), Some("software_Package") | Some("dataset_DatasetPackage")) {
             if let (Some(iri), Some(purl)) = (
                 el.get("spdxId").and_then(|v| v.as_str()),
                 el.get("software_packageUrl").and_then(|v| v.as_str()),
@@ -431,6 +451,7 @@ pub(super) fn spdx3_dev_deps(doc: &Value) -> BTreeSet<String> {
             }
         }
     }
+    let optional = optional_iris(graph);
     let mut out = BTreeSet::new();
     for el in graph {
         let el_type = el.get("type").and_then(|v| v.as_str());
@@ -441,9 +462,10 @@ pub(super) fn spdx3_dev_deps(doc: &Value) -> BTreeSet<String> {
             continue;
         }
         let scope = el.get("scope").and_then(|v| v.as_str());
-        if !matches!(scope, Some("development") | Some("build") | Some("test")) {
-            continue;
-        }
+        // Spec 2002 (#1854): SPDX 3 has no optional scope. Each target of a
+        // runtime-typed edge that is annotated `waybill:lifecycle-scope:
+        // optional` is B2 here and not B1 (`optional_iris`).
+        let dev_scoped = matches!(scope, Some("development") | Some("build") | Some("test"));
         let Some(from_iri) = el.get("from").and_then(|v| v.as_str()) else {
             continue;
         };
@@ -455,6 +477,9 @@ pub(super) fn spdx3_dev_deps(doc: &Value) -> BTreeSet<String> {
         };
         for t in to_arr {
             if let Some(t_iri) = t.as_str() {
+                if !dev_scoped && !optional.contains(t_iri) {
+                    continue;
+                }
                 if let Some(to_purl) = purl_by_iri.get(t_iri) {
                     out.insert(format!("{from_purl}->{to_purl}"));
                 }
@@ -480,7 +505,7 @@ pub(super) fn spdx3_root(doc: &Value) -> BTreeSet<String> {
     let mut purl_by_iri: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
     for el in graph {
-        if el.get("type").and_then(|v| v.as_str()) == Some("software_Package") {
+        if matches!(el.get("type").and_then(|v| v.as_str()), Some("software_Package") | Some("dataset_DatasetPackage")) {
             if let (Some(iri), Some(purl)) = (
                 el.get("spdxId").and_then(|v| v.as_str()),
                 el.get("software_packageUrl").and_then(|v| v.as_str()),

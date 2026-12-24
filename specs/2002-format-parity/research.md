@@ -1,0 +1,7 @@
+# Research: format parity (spec 2002)
+
+- **R1 (#1653, #1854):** `parity/extractors/common.rs:355` `walk_spdx3_packages` keeps `software_Package` and `software_File`. The SPDX 3 `runtime_deps`, `dev_deps` and `provides` maps key `software_Package` only. **Decision:** both include `dataset_DatasetPackage`.
+- **R2 (#1854):** CycloneDX classifies an edge by its target's `scope` (spec 1654 R4a), and the guarded fetch is `excluded`. SPDX 2.3's dev list lacked `OPTIONAL_DEPENDENCY_OF`. SPDX 3 writes the edge as an untyped `dependsOn`, and the package carries `waybill:lifecycle-scope: optional` (Annotation). **Decision:** add `OPTIONAL_DEPENDENCY_OF` to SPDX 2.3's B2 list. For SPDX 3, `optional_iris` reads those annotations, and each such target of a runtime-typed edge is B2, not B1. The first version required every target of one `dependsOn` to be optional; the root lists both fetches in one relationship, so that matched nothing.
+- **R3 (#1984):** `v3_annotations::build_supplement_service_annotations` wrote only the role and tier. `v3_packages::supplement_service_to_v3_package` writes `description` natively, and `software_homePage` only for exactly one endpoint. **Decision:** write both annotations as `spdx/packages.rs` does.
+- **R4 (#1844, #1775):** spec 1992 made `d1_cdx` main-module-inclusive. Measured D1 `pass` for the versionless cabal tree, the dependency-free cargo tree and a dependency-free `pyproject.toml`.
+- **R5 (#1788):** measured A7 failing (2 / 2 / 2 values). Out of scope here (`spec.md`).

@@ -135,15 +135,9 @@ fn parity(s: &Scan) {
             .unwrap_or_else(|| panic!("no extractor for {row}"));
         let (a, b, c) = ((e.cdx)(&s.cdx), (e.spdx23)(&s.spdx23), (e.spdx3)(&s.spdx3));
         assert_eq!(a, b, "{row}: CycloneDX and SPDX 2.3 disagree");
-        // #1653: the SPDX 3 walker skips `dataset_DatasetPackage`, so a
-        // dataset's PURL is compared with SPDX 2.3 only.
-        let datasets: std::collections::BTreeSet<String> = cdx_components(&s.cdx)
-            .into_iter()
-            .filter(|c| c["type"] == "data")
-            .filter_map(|c| c["purl"].as_str().map(str::to_string))
-            .collect();
-        let a3: std::collections::BTreeSet<String> = if *row == "A1" { a.difference(&datasets).cloned().collect() } else { a.clone() };
-        assert_eq!(a3, c, "{row}: CycloneDX and SPDX 3 disagree");
+        // Spec 2002 (#1653): the SPDX 3 walker reads `dataset_DatasetPackage`,
+        // so a dataset is compared in all three formats.
+        assert_eq!(a, c, "{row}: CycloneDX and SPDX 3 disagree");
     }
     let errors = common::cdx_schema::cdx_validation_errors(&s.cdx);
     assert!(errors.is_empty(), "CycloneDX schema errors: {errors:?}");
