@@ -370,10 +370,7 @@ fn the_go_reader_reads_no_flag_set_option() {
 
 /// Spec 1693, 1694 and 1696 (SC-003): what the pilot carries is the
 /// catalog and nothing by hand (18 fields before spec 1693, 10 before
-/// spec 1694, 3 before spec 1696). Spec 2004 adds one, deliberately: what
-/// the walk passed over comes from a registration that is not a cataloger
-/// (no `--catalogers` term may deselect it), so it has no catalog channel.
-/// A reader still has no field of its own.
+/// spec 1694, 3 before spec 1696).
 #[test]
 fn the_pilot_output_has_one_field() {
     let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
@@ -384,7 +381,7 @@ fn the_pilot_output_has_one_field() {
         .filter(|l| !l.starts_with("//") && l.contains(": ") && l.ends_with(','))
         .filter_map(|l| l.split(':').next())
         .collect();
-    assert_eq!(fields, ["catalog", "passed_over"]);
+    assert_eq!(fields, ["catalog"]);
 }
 
 /// Spec 1693: the CMake reader takes `--include-vendored` from the

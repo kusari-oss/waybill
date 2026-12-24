@@ -229,3 +229,77 @@ fn an_excluded_input_is_not_listed() {
     let s = scan(t.path(), &["--exclude-path", "drop"]);
     assert_eq!(row3(&s, C348).as_deref(), Some(r#"[{"file":"keep/deno.json","kind":"deno"}]"#));
 }
+
+/// D4: a skipped file never withdraws the subject. With two projects
+/// (`app/` and `app/sub/`) the subject is chosen by the longest common
+/// prefix, the root selection a lost project withdraws (spec 1695); a file
+/// under `dist/` outside `app/` leaves it.
+#[test]
+fn a_skipped_file_does_not_withdraw_the_subject() {
+    let t = tempfile::tempdir().unwrap();
+    npm(t.path(), "app");
+    put(t.path(), "app/sub/pyproject.toml", "[project]\nname = \"waybill-fixture-sub\"\nversion = \"0.1.0\"\ndependencies = []\n");
+    let control = scan(t.path(), &[]);
+    put(t.path(), "dist/other/requirements.txt", "requests==2.32.3\n");
+    let s = scan(t.path(), &[]);
+    assert!(row3(&s, C105).unwrap().contains("inputs-in-skipped-directories: pip"), "{:?}", row3(&s, C105));
+    assert_eq!(s.cdx["metadata"]["component"]["purl"], control.cdx["metadata"]["component"]["purl"], "the subject");
+    assert_eq!(s.cdx["metadata"]["component"]["purl"], "pkg:npm/waybill-fixture-app@1.0.0", "control: chosen, not the placeholder");
+}
+
+/// A docker-save tarball with one layer holding these files.
+fn image(files: &[(&str, &str)]) -> (std::path::PathBuf, tempfile::TempDir) {
+    use std::io::Write;
+    let tar_of = |entries: &[(&str, &[u8])]| -> Vec<u8> {
+        let mut bytes = Vec::new();
+        {
+            let mut t = tar::Builder::new(&mut bytes);
+            for (path, body) in entries {
+                let mut h = tar::Header::new_ustar();
+                h.set_path(path).unwrap();
+                h.set_size(body.len() as u64);
+                h.set_mode(0o644);
+                h.set_cksum();
+                t.append(&h, *body).unwrap();
+            }
+            t.finish().unwrap();
+        }
+        bytes
+    };
+    let layer_entries: Vec<(&str, &[u8])> = files.iter().map(|(p, b)| (*p, b.as_bytes())).collect();
+    let layer = tar_of(&layer_entries);
+    let manifest = r#"[{"Config":"config.json","RepoTags":["docker.io/example/waybill-fixture-image:v1"],"Layers":["layer0/layer.tar"]}]"#;
+    let outer = tar_of(&[("manifest.json", manifest.as_bytes()), ("layer0/layer.tar", layer.as_slice())]);
+    let td = tempfile::tempdir().unwrap();
+    let path = td.path().join("img.tar");
+    std::fs::File::create(&path).unwrap().write_all(&outer).unwrap();
+    (path, td)
+}
+
+/// D6: an image scan lists neither record: it applies no skip set, and its
+/// files are installed packages, not a project's inputs.
+#[test]
+fn an_image_scan_lists_neither_record() {
+    let (img, _t) = image(&[
+        ("etc/os-release", "NAME=\"Debian\"\nID=debian\nVERSION_ID=\"12\"\n"),
+        ("opt/app/deno.json", "{}"),
+        ("opt/app/docker-compose.yml", "services: {}\n"),
+        ("srv/build/app/Cargo.toml", "[package]\nname = \"waybill-fixture-x\"\nversion = \"0.1.0\"\n"),
+    ]);
+    let d = tempfile::tempdir().unwrap();
+    let out = d.path().join("o.cdx.json");
+    let o = Command::new(common::bin())
+        .env("HOME", d.path())
+        .arg("--offline")
+        .args(["sbom", "scan", "--image"])
+        .arg(&img)
+        .args(["--no-deep-hash", "--format", "cyclonedx-json", "--output"])
+        .arg(format!("cyclonedx-json={}", out.display()))
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let cdx: Value = serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
+    assert_eq!(row(&cdx, C348), None);
+    assert!(!row(&cdx, C255).unwrap_or_default().contains("directory-skipped"), "{:?}", row(&cdx, C255));
+}
+

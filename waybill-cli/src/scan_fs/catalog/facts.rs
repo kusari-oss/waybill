@@ -82,6 +82,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "opkg-scan-ambiguity",
     "pants-go-build-files",
     "pants-resolve-part",
+    "passed-over-found",
     "pip-record-owners",
 ];
 
@@ -738,6 +739,8 @@ mod tests {
         // and the crypto coverage, which reaches documents as C331.
         assert!(go_binary::LINKED_CRYPTO.to_json.is_none());
         assert!(crate::scan_fs::package_db::go_crypto::COVERAGE.to_json.is_none());
+        // Spec 2004: what the walk passed over, for the pass that filters it.
+        assert!(crate::scan_fs::passed_over::FOUND.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -776,6 +779,7 @@ mod tests {
             crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS.id,
             crate::scan_fs::package_db::name_validation::REJECTED_TEMPLATES.id,
             crate::scan_fs::package_db::npm::PROJECT_MANIFESTS.id,
+            crate::scan_fs::passed_over::FOUND.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

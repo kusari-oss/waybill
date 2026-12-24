@@ -9,7 +9,8 @@
 //! The files are collected during the shared walk ([`registration`]: its
 //! `descend_into` opens the four names and the dot-directories the manifest
 //! readers enter, with dispatch under them to this registration alone), and
-//! classified after it ([`extract`]). `pass:passed-over-inputs` then drops
+//! classified after it ([`extract`]), and reach the catalog as the fact
+//! [`FOUND`]. `pass:passed-over-inputs` then drops
 //! every file a component lists as read. Contents are read only to tell a
 //! packaging `setup.py` or a conda `environment.yml` from a file of the same
 //! name that is neither; a symlinked file is not read or listed.
@@ -309,7 +310,13 @@ fn classify(root: &Path, files: Vec<std::path::PathBuf>, ran: &BTreeSet<&str>) -
     out
 }
 
-/// Spec 2004: what the shared walk found, from [`extract`] to
+/// Spec 2004: what the shared walk found, from [`extract`] into the catalog
+/// (`CatalogOutputs::add_walk_output`), the same way a cataloger's facts
+/// reach it. Internal: never serialised.
+pub(crate) static FOUND: crate::scan_fs::catalog::facts::FactDecl<PassedOver> =
+    crate::scan_fs::catalog::facts::FactDecl { id: "passed-over-found", rule: crate::scan_fs::catalog::facts::Rule::KeepFirst, to_json: None };
+
+/// Spec 2004: [`FOUND`] in the scan's document facts, for
 /// `pass:passed-over-inputs`. No row of its own; a member scan's is dropped
 /// (its paths are the member's, and the parent records its own).
 pub(crate) static FOUND_DOC: DocumentFact<PassedOver> = DocumentFact {

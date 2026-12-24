@@ -148,6 +148,15 @@ impl CatalogOutputs {
         }
     }
 
+    /// Spec 2004: the output of a shared-walk registration that is not a
+    /// cataloger (`passed-over`). It has no status, so no document (spec
+    /// 1957), C255 record or selection names it; its facts are read with
+    /// [`Self::resolve`], as a cataloger's are.
+    pub(crate) fn add_walk_output(&mut self, id: CatalogerId, output: CatalogOutput) {
+        debug_assert!(self.outputs.iter().all(|(i, _)| *i != id), "{} has an output already", id.as_str());
+        self.outputs.push((id, output));
+    }
+
     pub(crate) fn add_failures(&mut self, more: Vec<CatalogFailure>) {
         self.failures.extend(more);
     }

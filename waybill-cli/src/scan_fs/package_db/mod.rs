@@ -2289,7 +2289,7 @@ fn read_all_with(
         }
     }
     // Spec 2004: what the walk passed over, for `pass:passed-over-inputs`.
-    if let Some(found) = shared_pilot.passed_over.take() {
+    if let Some(found) = shared_pilot.catalog.resolve(&crate::scan_fs::passed_over::FOUND) {
         document_facts.insert(&crate::scan_fs::passed_over::FOUND_DOC, found);
     }
     // Spec 1978: C341, every reader's declarations no rule could name.
@@ -2531,8 +2531,6 @@ struct SharedPilotOutput {
     /// Spec 1689: the output of every reader that runs through the
     /// `Cataloger` trait, stamped with its cataloger.
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
-    /// Spec 2004: what the walk passed over (`None` when it did not run).
-    passed_over: Option<crate::scan_fs::passed_over::PassedOver>,
 }
 
 /// Every shared-walker registration of a scan: the existing readers in
@@ -2881,7 +2879,7 @@ fn run_shared_walker_pilot(
                     ));
                 }
             }
-            return Ok(SharedPilotOutput { catalog, passed_over: None });
+            return Ok(SharedPilotOutput { catalog });
         }
     };
 
@@ -2901,12 +2899,20 @@ fn run_shared_walker_pilot(
         crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
+    // Spec 2004: what the walk passed over, as a fact in the catalog.
+    if let Some(found) = passed_over {
+        catalog.add_walk_output(
+            crate::scan_fs::walk_registry::ReaderId::PASSED_OVER,
+            crate::scan_fs::catalog::CatalogOutput::from_entries(Vec::new())
+                .with_fact(&crate::scan_fs::passed_over::FOUND, found),
+        );
+    }
     // Spec 1957: each cataloger's document, now that its records are final.
     if let Some(sink) = ctx.dump {
         catalog.dump(sink);
     }
 
-    Ok(SharedPilotOutput { catalog, passed_over })
+    Ok(SharedPilotOutput { catalog })
 }
 
 /// Milestone 169 T030 (US4 FR-016): partition emissions by
