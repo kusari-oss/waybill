@@ -399,7 +399,7 @@ pub(crate) fn read_with_downloads(
             .partition(|s| decls.fetch_purls.contains_key(&s.name.to_lowercase()));
         for s in paired {
             let purl = decls.fetch_purls[&s.name.to_lowercase()].clone();
-            fetches.search_evidence.push((purl, s.source_path));
+            fetches.search_evidence.push((purl, s.source_path, s.requirement));
             fetches.finds.paired_fetch += 1;
         }
         decls.searches = rest;
@@ -419,7 +419,7 @@ pub(crate) fn read_with_downloads(
             .into_iter()
             .partition(|d| decls.fetch_purls.contains_key(&d.name));
         for d in claimed {
-            fetches.search_evidence.push((decls.fetch_purls[&d.name].clone(), d.source_path));
+            fetches.search_evidence.push((decls.fetch_purls[&d.name].clone(), d.source_path, None));
         }
         project_entries = projects::entries(&unclaimed, scan_root);
         for s in &decls.searches {

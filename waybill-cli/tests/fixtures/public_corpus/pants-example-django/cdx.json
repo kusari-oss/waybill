@@ -117,6 +117,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"ansicolors>=1.0.2\"]"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\".\",\"lockfiles\"]"
         }
@@ -508,6 +512,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"django-debug-toolbar>=3.8.0,<4\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.7"
         },
@@ -650,6 +658,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"django-stubs~=4.2.7\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.8"
         },
@@ -725,6 +737,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"django>=3.2.13,<4\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.6"
         },
@@ -794,6 +810,10 @@
         {
           "name": "waybill:pants-resolve-namespace",
           "value": "python"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"gunicorn>=20.1.0\"]"
         },
         {
           "name": "waybill:requires-python",
@@ -1610,6 +1630,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"protobuf>=3.11.3\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.9"
         },
@@ -1752,6 +1776,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"pytest-django>=4,<5\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.8"
         },
@@ -1821,6 +1849,10 @@
         {
           "name": "waybill:pants-resolve-namespace",
           "value": "python"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"pytest>=6.0.1\"]"
         },
         {
           "name": "waybill:requires-python",
@@ -1965,6 +1997,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"requests>=2.25.1\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.9"
         },
@@ -2034,6 +2070,10 @@
         {
           "name": "waybill:pants-resolve-namespace",
           "value": "python"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"setuptools>=42.0.0\"]"
         },
         {
           "name": "waybill:requires-python",
@@ -2176,6 +2216,10 @@
         {
           "name": "waybill:pants-resolve-namespace",
           "value": "python"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"translate>=3.2.1\"]"
         },
         {
           "name": "waybill:workspace-member",
@@ -2385,6 +2429,10 @@
         {
           "name": "waybill:pants-resolve-namespace",
           "value": "python"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"types-requests>=2.25.1\"]"
         },
         {
           "name": "waybill:requires-python",
