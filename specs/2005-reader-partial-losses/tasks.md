@@ -14,6 +14,6 @@
 - [X] T010 Probe on the head: `$M/after.md`.
 - [X] T011 Local corpus diff and quality: `$M/quality.md`, against T006.
 - [X] T012 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
-- [ ] T013 Close-out: the Constitution Check and each `[X]` task's files against the diff; `swansong pr review --no-push`, fixing what it finds.
-- [ ] T014 Commit; mutations (`$M/mutations/`); push; PR with "Decisions for review".
+- [X] T013 Close-out: the Constitution Check and each `[X]` task's files against the diff; `swansong pr review --no-push`, fixing what it finds.
+- [X] T014 Commit; mutations (`$M/mutations/`); push; PR with "Decisions for review".
 - [ ] T015 Regen run, goldens installed if any, `corpus-regen-matches.sh` OK in the PR.
