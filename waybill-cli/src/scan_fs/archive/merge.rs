@@ -298,6 +298,8 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     pc.link_outside += c.link_outside;
     pc.test_input_skipped += c.test_input_skipped;
     pc.summaries_not_merged += c.summaries_not_merged + not_merged;
+    // Spec 2003 (#1880): the member's file-tier skips, nested ones included.
+    into.member_file_inventory.add_skips(&archives.member_file_inventory);
 }
 
 #[cfg(test)]

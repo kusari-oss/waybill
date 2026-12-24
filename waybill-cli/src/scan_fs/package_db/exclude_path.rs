@@ -142,6 +142,19 @@ impl Clone for ExclusionSet {
 }
 
 impl ExclusionSet {
+    /// Spec 2003 (#1881): the set an opened archive's member is scanned
+    /// with: the patterns, which are relative and position-independent, and
+    /// none of the literals, which name paths relative to the scan root and
+    /// so nothing inside an archive.
+    pub fn patterns_only(&self) -> Self {
+        Self {
+            entries: self.entries.iter().filter(|e| matches!(e, ExclusionEntry::Pattern { .. })).cloned().collect(),
+            pattern_set: self.pattern_set.clone(),
+            literal_paths: Vec::new(),
+            suppressed_dirs: std::sync::atomic::AtomicUsize::new(0),
+        }
+    }
+
     /// Empty set — the default. Walkers receiving this borrow
     /// produce pre-feature output (FR-003). Equivalent to
     /// `ExclusionSet::default()`.

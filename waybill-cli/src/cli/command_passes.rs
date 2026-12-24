@@ -109,6 +109,9 @@ pub(crate) struct CommandState {
     pub(crate) closure_scope_method: Option<scan_fs::package_db::nix::closure::runtime::ScopeMethodRecord>,
     pub(crate) security: Option<scan_fs::package_db::nix::declarations::NixpkgsSecuritySummary>,
     pub(crate) file_inventory_stats: Option<scan_fs::file_tier::walker::WalkerStats>,
+    /// Spec 2003 (#1880): what the file tier skipped inside opened archives,
+    /// added to the scan's own counters.
+    pub(crate) archive_file_inventory: scan_fs::file_tier::walker::WalkerStats,
     pub(crate) test_scope_coverage: Option<String>,
     pub(crate) root_override: Option<RootComponentOverride>,
 }
@@ -764,7 +767,8 @@ fn resolved_phase(
         };
         scan_fs::catalog::dispatch::run_resolved(catalogers, &ctx).map_err(|e| PassError::fatal(e.to_string()))?
     };
-    if let Some(stats) = outputs.resolve(&scan_fs::file_tier::WALKER_STATS) {
+    if let Some(mut stats) = outputs.resolve(&scan_fs::file_tier::WALKER_STATS) {
+        stats.add_skips(&s.archive_file_inventory);
         s.file_inventory_stats = Some(stats);
     }
     s.failures.extend(outputs.take_failures());
@@ -1130,6 +1134,7 @@ mod tests {
             closure_scope_method: None,
             security: None,
             file_inventory_stats: None,
+            archive_file_inventory: Default::default(),
             test_scope_coverage: None,
             root_override: None,
         }

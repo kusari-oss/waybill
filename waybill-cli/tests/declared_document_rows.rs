@@ -379,6 +379,39 @@ fn s1723_cmake_coverages_reach_every_format() {
     save_docs("cmake-coverages", &run, &m);
 }
 
+/// Spec 2003 (#1979): an opened archive's member, whose scan inherits
+/// `--cmake-build-tree`'s variable, doesn't read the operator's build tree
+/// again, so C246 counts it once, as without the member.
+#[test]
+fn s2003_a_member_does_not_read_the_operators_build_tree() {
+    let dir = tempfile::tempdir().unwrap();
+    let (src, build, prefix, deps) = (
+        dir.path().join("waybill-fixture-root"),
+        dir.path().join("build"),
+        dir.path().join("prefix"),
+        dir.path().join("deps"),
+    );
+    let s = |p: &Path| p.to_string_lossy().replace('\\', "/");
+    let (s_src, s_build, s_prefix, s_deps) = (s(&src), s(&build), s(&prefix), s(&deps));
+    let subst =
+        move |t: &str| t.replace("@SRC@", &s_src).replace("@BUILD@", &s_build).replace("@PREFIX@", &s_prefix).replace("@DEPS@", &s_deps);
+    let fixture = cmake_bt_harness::fixture_dir("fetch");
+    cmake_bt_harness::copy_tree(&fixture.join("source"), &src, &subst);
+    cmake_bt_harness::copy_tree(&fixture.join("build"), &build, &subst);
+    std::fs::create_dir_all(&prefix).unwrap();
+    std::fs::create_dir_all(&deps).unwrap();
+    let count = |run: &Run| -> serde_json::Value {
+        let v: serde_json::Value = serde_json::from_str(property(cdx(run), "waybill:cmake-build-tree-coverage").unwrap()).unwrap();
+        v["build-trees"].clone()
+    };
+    let without = scan(&src, &["--cmake-build-tree", build.to_str().unwrap()], &[], true);
+    let members = [file("CMakeLists.txt", b"cmake_minimum_required(VERSION 3.20)\nproject(waybill_fixture_member)\n")];
+    std::fs::write(src.join("waybill-fixture-member.tar"), tar(&members)).unwrap();
+    let with = scan(&src, &["--cmake-build-tree", build.to_str().unwrap()], &[], true);
+    assert_eq!(count(&without), serde_json::json!(1));
+    assert_eq!(count(&with), count(&without), "the member read the build tree again");
+}
+
 /// The member's files sit at the tar's root. The count is
 /// `measurements/paths.md`'s, recorded at the base from the merge's DEBUG
 /// lines (`archive sub-scan value not merged`).
@@ -412,17 +445,14 @@ fn s1723_archive_members_combine_as_today() {
     assert!(toolchains.contains("waybill-fixture-member.tar!/goroot"), "{toolchains}");
 }
 
-/// `summaries_not_merged` on the archive case at the base (T002), 8:
-/// - seven parent-only values the member produced, each named by a DEBUG
-///   line: the Go transitive coverage, fallback count, cache warming,
-///   `go mod why` status and workspace mode, Helm's mode, and the Maven
-///   coordinate;
-/// - the CMake find coverage (C237), which `sum_counts` cannot add because
-///   its wire form holds an array (`in-tree`), so the parent's is kept and
-///   the member's counted, with no DEBUG line.
+/// `summaries_not_merged` on the archive case, 7: the seven parent-only
+/// values the member produced, each named by a DEBUG line: the Go transitive
+/// coverage, fallback count, cache warming, `go mod why` status and
+/// workspace mode, Helm's mode, and the Maven coordinate. Spec 2003 (#1979):
+/// the CMake find coverage (C237), the eighth at spec 1723, now sums.
 ///
 /// The member's os-release fields are dropped without being counted.
-const MEMBER_PARENT_ONLY: usize = 8;
+const MEMBER_PARENT_ONLY: usize = 7;
 
 #[test]
 fn s1723_a_scan_target_jar_is_the_document_root() {

@@ -940,7 +940,8 @@ static WORKSPACE_MEMBER: Simple = Simple {
     before: &[],
     run: |s| {
         let canonical_root = std::fs::canonicalize(&s.root_path).unwrap_or_else(|_| s.root_path.clone());
-        scan_fs::tag_components_with_workspace_member(&mut s.components, &canonical_root, s.scan_mode);
+        let given = (canonical_root != s.root_path).then_some(s.root_path.as_path());
+        scan_fs::tag_components_with_workspace_member(&mut s.components, &canonical_root, given, s.scan_mode);
         Ok(())
     },
 };
