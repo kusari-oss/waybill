@@ -14,3 +14,7 @@ macOS arm64, 2026-12-23, the branch's work tree on main `a1e1f7d`.
 
   The miss: T005 predicted from the targets that are npm projects, not from every target holding a standalone `package.json` (a nested one in a C++, Ruby or pnpm repository). The cause is the one predicted; the population was too small.
 - **Bench:** no fixture holds two npm lockfiles in one directory (T003). The added work is at most four file-existence checks per npm project that read a lockfile. Prediction, not measured: no timing change outside noise.
+
+## CI regeneration
+
+`public-corpus.yml` `regen_goldens`, run 51474886545, `scanned commit: 1b57820abb30a279faf0bfd513554529360ef385`, `corpus targets: ran=28 ignored=0`, `test result: ok. 45 passed; 0 failed`. Changed: `npm-express` cdx, spdx-2.3, spdx-3 only. Each has 43 lines each way, 129 in all, and every one is the reason string `workspace member` → `standalone project`, as predicted. Every other regenerated golden is byte-identical to the committed one.
