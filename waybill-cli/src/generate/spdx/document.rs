@@ -496,17 +496,9 @@ pub fn build_document(
     //      module is the BOM subject by design). Multiple main-
     //      modules (go.work monorepo) → synthesize a super-root that
     //      DESCRIBES each one (case 3 fall-through with synthesis).
-    //   1. If a top-level component (no parent_purl) carries a PURL
-    //      whose name matches `artifacts.target_name`, use that.
-    //   2. Else if exactly one top-level component exists, use it.
-    //   3. Else synthesize a root package and prepend it.
-    let top_level: Vec<usize> = artifacts
-        .components
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| c.parent_purl.is_none())
-        .map(|(i, _)| i)
-        .collect();
+    //   Otherwise synthesize a root package and prepend it (spec 2001:
+    //   no component is taken for the root by its name, and since spec
+    //   1654 none for being the only top-level one).
 
     // Milestone 127 — delegate BOM-subject selection to the central
     // `generate::root_selector::select_root` ladder. The selector
@@ -517,9 +509,7 @@ pub fn build_document(
     // picked one), emit a single `documentDescribes` ID for it. When
     // the result names an `OperatorOverride`, synthesize a root using
     // the milestone-077 override values. Otherwise (Maven coord OR
-    // synthetic placeholder), fall back to the existing top-level
-    // selection (a top-level component whose name matches the scan
-    // target, else synthesize).
+    // synthetic placeholder), synthesize the placeholder.
     let selection = crate::generate::root_selector::select_root(
         artifacts.components,
         &artifacts.root_override,
@@ -585,29 +575,15 @@ pub fn build_document(
             }
             (vec![id], Some(root))
         }
-        _ => match top_level.len() {
-            0 => {
-                let (id, root) = synthesize_root(artifacts.target_name, &namespace);
-                (vec![id], Some(root))
-            }
-            // Spec 1654 (#1695, R8): one top-level component takes the same
-            // path as several: the target-named one, else a synthetic root.
-            // A `1 =>` arm made a lone component the root, which CycloneDX
-            // and SPDX 3 never do; SPDX 2.3 alone then lacked the
-            // root -> component edge.
-            _ => {
-                if let Some(idx) = top_level
-                    .iter()
-                    .find(|&&i| artifacts.components[i].name == artifacts.target_name)
-                {
-                    let purl = &artifacts.components[*idx].purl;
-                    (vec![SpdxId::for_purl(purl)], None)
-                } else {
-                    let (id, root) = synthesize_root(artifacts.target_name, &namespace);
-                    (vec![id], Some(root))
-                }
-            }
-        },
+        // Spec 2001 (#1634, #1507): the selector's placeholder, as CycloneDX
+        // describes it. Spec 1654 removed a `1 =>` arm that made a lone
+        // component the root; a component that merely shares the target's
+        // name (a `find_package(ZLIB)` requirement in a directory named
+        // `zlib`) was still taken for it, here and in SPDX 3.
+        _ => {
+            let (id, root) = synthesize_root(artifacts.target_name, &namespace);
+            (vec![id], Some(root))
+        }
     };
 
     // Spec 1491 (FR-001, FR-007) — a synthetic subject's `--root-cpe`
@@ -1712,23 +1688,30 @@ mod tests {
         assert_eq!(edges.len(), 1, "the root must depend on the lone component: {rels:#?}");
     }
 
-    /// The lone component named after the target is still the root, as in
-    /// SPDX 3's target-name match.
+    /// Spec 2001 (#1634, #1507): a lone component named after the target is
+    /// not the root either. CycloneDX never took one (`cyclonedx/metadata.rs`
+    /// synthesizes the placeholder; spec 1654's research R8 said otherwise),
+    /// and SPDX 3's target-name match is gone, so all three formats describe
+    /// the placeholder, which depends on the component.
     #[test]
-    fn s1654_lone_component_named_after_the_target_is_the_root() {
+    fn s2001_a_component_named_after_the_target_is_not_the_root() {
         let integ = empty_integrity();
         let comps = vec![mk_component("pkg:generic/waybill-fixture-root@1.0", "waybill-fixture-root", "1.0")];
         let arts = mk_artifacts("waybill-fixture-root", &comps, &[], &integ);
         let doc = build_doc_value(&arts);
-        let described: Vec<&str> = doc["relationships"]
-            .as_array()
-            .unwrap()
+        let rels = doc["relationships"].as_array().unwrap();
+        let described: Vec<&str> = rels
             .iter()
             .filter(|r| r["relationshipType"].as_str() == Some("DESCRIBES"))
             .filter_map(|r| r["relatedSpdxElement"].as_str())
             .collect();
         assert_eq!(described.len(), 1, "{described:?}");
-        assert!(!described[0].starts_with("SPDXRef-DocumentRoot-"), "{described:?}");
+        assert!(described[0].starts_with("SPDXRef-DocumentRoot-"), "{described:?}");
+        let edges = rels
+            .iter()
+            .filter(|r| r["spdxElementId"].as_str() == Some(described[0]) && r["relationshipType"].as_str() == Some("DEPENDS_ON"))
+            .count();
+        assert_eq!(edges, 1, "the root must depend on the component: {rels:#?}");
     }
 
     #[test]

@@ -181,9 +181,22 @@ fn repository_name(scan: &ScanArtifacts<'_>) -> Option<String> {
     candidates.sort();
     let (_, missing_revision, name) = candidates.into_iter().next()?;
     if missing_revision {
+        // Spec 2001 (#2060): a clean checkout's commit, which the scan read
+        // itself, when the document's subject is that repository.
+        // The identity is the URL's path (`owner/repo`); the subject's
+        // package URL has the same namespace and name.
+        if let Some(repo) = crate::scan_fs::repository::subject_of(scan.document_facts) {
+            let same = match repo.purl.namespace() {
+                Some(ns) => name == format!("{ns}/{}", repo.purl.name()) || name.ends_with(&format!("/{ns}/{}", repo.purl.name())),
+                None => name == repo.purl.name() || name.ends_with(&format!("/{}", repo.purl.name())),
+            };
+            if same && !repo.version.is_empty() {
+                return Some(format!("{name} {}", repo.version));
+            }
+        }
         tracing::warn!(
             "SPDX document name uses repository identity without a revision; \
-             supply --git-ref to identify the scanned ref"
+             supply --repo and --git-ref to identify the scanned ref"
         );
     }
     Some(name)

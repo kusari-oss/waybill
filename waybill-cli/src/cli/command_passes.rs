@@ -961,6 +961,30 @@ static REPOSITORY_SUBJECT: Simple = Simple {
     },
 };
 
+/// Spec 2001 (#2059): the root-heuristic warning for a `--path` scan whose
+/// placeholder the repository subject may replace, decided once that
+/// subject is known. Not logged when the repository is the subject.
+static REPOSITORY_ROOT_WARNING: Simple = Simple {
+    id: "pass:repository-root-warning",
+    reads: &[Components, RootConfigRes, ScanTarget, DocumentFactsRes],
+    writes: &[],
+    // Listed right after `pass:repository-subject` in the step list.
+    after: &[],
+    before: &[],
+    run: |s| {
+        super::scan_cmd::warn_if_root_heuristic_outranked(
+            &s.root_config,
+            &s.components,
+            s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
+            &s.target_name,
+            s.scan_target_kind,
+            crate::scan_fs::repository::subject_of(&s.document_facts),
+            super::scan_cmd::RootWarningStage::AfterRepository,
+        );
+        Ok(())
+    },
+};
+
 /// Milestone 167: `waybill:orphan-reason` on what the emitted graph leaves
 /// unreachable, from the root the emitters use (spec 1541), which it builds
 /// and keeps for them. Last.
@@ -1037,6 +1061,7 @@ pub(crate) static COMMAND_PASSES: &[Step<CommandState>] = &[
     Step::Pass(&TIER_FILTER),
     Step::Pass(&EXCLUDE_SCOPE_FILTER),
     Step::Pass(&REPOSITORY_SUBJECT),
+    Step::Pass(&REPOSITORY_ROOT_WARNING),
     Step::Pass(&ORPHAN_REASONS),
 ];
 
@@ -1162,10 +1187,11 @@ mod tests {
             "pass:tier-filter",
             "pass:exclude-scope-filter",
             "pass:repository-subject",
+            "pass:repository-root-warning",
             "pass:orphan-reasons",
         ];
         assert_eq!(ids(&admit(&list()).unwrap()), want);
-        assert_eq!(passes().len(), 26);
+        assert_eq!(passes().len(), 27);
     }
 
     /// T008 (research R5, R6): no pass may fail and continue, and none
