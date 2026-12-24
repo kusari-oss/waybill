@@ -89,7 +89,9 @@ fn an_optional_edge_is_b2_everywhere() {
 }
 
 /// US3 (#1984): a supplement service's endpoints and description reach SPDX
-/// 3, as they reach SPDX 2.3.
+/// 3, as they reach SPDX 2.3: the endpoints as `waybill:service-endpoints`,
+/// the description in SPDX 3's native `description` and not again as
+/// `waybill:description` (Principle V).
 #[test]
 fn a_supplement_service_keeps_its_endpoints_and_description_in_spdx3() {
     let dir = tempfile::tempdir().unwrap();
@@ -101,26 +103,19 @@ fn a_supplement_service_keeps_its_endpoints_and_description_in_spdx3() {
     )
     .unwrap();
     let s = scan(dir.path(), &["--supplement-cdx", supp.to_str().unwrap()]);
-    let fields = |doc: &Value| -> Vec<(String, Value)> {
-        let text = serde_json::to_string(doc).unwrap();
-        let mut out = Vec::new();
-        for key in ["waybill:service-endpoints", "waybill:description"] {
-            if text.contains(key) {
-                out.push((key.to_string(), Value::Null));
-            }
-        }
-        out
-    };
-    assert_eq!(fields(&s.spdx3).len(), 2, "SPDX 3 lacks a service field");
-    assert_eq!(fields(&s.spdx2).len(), 2, "SPDX 2.3 lacks a service field");
-    let statements: Vec<Value> = s.spdx3["@graph"]
-        .as_array()
-        .unwrap()
+    let spdx2 = serde_json::to_string(&s.spdx2).unwrap();
+    for key in ["waybill:service-endpoints", "waybill:description"] {
+        assert!(spdx2.contains(key), "SPDX 2.3 lacks {key}");
+    }
+    let graph = s.spdx3["@graph"].as_array().unwrap();
+    let statements: Vec<Value> = graph
         .iter()
         .filter(|e| e["type"] == "Annotation")
         .filter_map(|e| serde_json::from_str::<Value>(e["statement"].as_str()?).ok())
         .collect();
     let value = |f: &str| statements.iter().find(|s| s["field"] == f).map(|s| s["value"].clone());
     assert_eq!(value("waybill:service-endpoints"), Some(serde_json::json!(["https://a.waybill-fixture.invalid", "https://b.waybill-fixture.invalid"])));
-    assert_eq!(value("waybill:description"), Some(serde_json::json!("a fixture service")));
+    assert_eq!(value("waybill:description"), None, "SPDX 3 repeats its native description");
+    let service = graph.iter().find(|e| e["name"] == "waybill-fixture-service").unwrap();
+    assert_eq!(service["description"], "a fixture service");
 }

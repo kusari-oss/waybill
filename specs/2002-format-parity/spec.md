@@ -29,7 +29,7 @@ Decided by default (agent), for review in the PR:
   - SPDX 3, which has no optional scope, moves each target annotated `waybill:lifecycle-scope: optional` from B1 to B2.
 
   Extractor only; no document changes (FR-002).
-- **D3 (#1984):** SPDX 3 writes `waybill:service-endpoints` and `waybill:description` on a supplement service's package, as SPDX 2.3 does, keeping its native `description` and `software_homePage` (FR-003). The rows' move to `SymmetricEqual` needs the CycloneDX extractors to read `services[]`, and is filed as #2170.
+- **D3 (#1984):** SPDX 3 writes `waybill:service-endpoints` on a supplement service's package, as SPDX 2.3 does, beside its native `software_homePage`, which holds one endpoint (FR-003). Principle V audit: SPDX 3 has no slot for several endpoints, so the annotation carries what the format cannot; it has a native `description`, so the description is written there only and not as `waybill:description`. SPDX 2.3's service writer keeps its `waybill:description` (unchanged here). Revised after the review of #2168, which raised Principle V for that spec's key. The rows' move to `SymmetricEqual` needs the CycloneDX extractors to read `services[]`, and is filed as #2170.
 
 ## Requirements
 
