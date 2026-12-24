@@ -324,6 +324,7 @@ mod offline_cache_reads;
 mod offline_mode_audit_ecosystem_106;
 mod offline_mode_audit_ecosystem_107;
 mod offline_mode_audit_identity;
+mod one_subject;
 mod openvex_sidecar;
 mod openvex_sidecar_path;
 mod operator_cpe;

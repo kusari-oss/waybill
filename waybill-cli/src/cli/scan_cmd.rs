@@ -4217,10 +4217,12 @@ pub async fn execute(
                 scan_fs::docker_image::ExtractMode::Full
             };
             let extracted = scan_fs::docker_image::extract(&archive_path, extract_mode)?;
-            let target = extracted
-                .repo_tag
-                .clone()
-                .unwrap_or_else(|| format!("image@sha256:{}", extracted.manifest_digest));
+            // Spec 2001 (#1804): an image with no `RepoTags` is named by the
+            // reference it was asked for (a registry pull by digest, say),
+            // not by the hash of the `manifest.json` waybill wrote while
+            // saving it. A local tarball keeps its own manifest's hash.
+            let reference = (!archive.is_file()).then(|| archive.to_str().map(str::to_string)).flatten();
+            let target = image_target_name(extracted.repo_tag.as_deref(), reference.as_deref(), &extracted.manifest_digest);
             let rootfs = extracted.rootfs.clone();
             let codename = extracted.distro_codename.clone();
             if let Some(ref c) = codename {
@@ -6874,12 +6876,34 @@ fn path_scan_target_name(path: &Path) -> String {
 /// known: a `--nix-closure` scan learns its subject only once the closure
 /// resolves, and a warning computed before that would name losers of a
 /// selection the evaluated-package rung then overrides.
+/// Spec 2001 (#1804): an image's target name: its `RepoTags` entry, else
+/// the reference it was asked for, else (a local tarball with neither) its
+/// own `manifest.json` hash.
+pub(super) fn image_target_name(repo_tag: Option<&str>, reference: Option<&str>, manifest_digest: &str) -> String {
+    repo_tag
+        .or(reference)
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("image@sha256:{manifest_digest}"))
+}
+
+/// Spec 2001 (#2059): when the warning is decided. A `--path` scan's
+/// placeholder may yet be replaced by the repository at its commit
+/// (`pass:repository-subject`), so before that subject is known the warning
+/// defers exactly that case, and after it, decides only that case.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum RootWarningStage {
+    BeforeRepository,
+    AfterRepository,
+}
+
 pub(super) fn warn_if_root_heuristic_outranked(
     root: &super::command_passes::RootConfig,
     components: &[waybill_common::resolution::ResolvedComponent],
     scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
     target_name: &str,
     scan_target_kind: crate::generate::root_selector::ScanTargetKind,
+    repository: Option<&crate::scan_fs::repository::RepositorySubject>,
+    stage: RootWarningStage,
 ) {
     let root_override_tmp = crate::generate::RootComponentOverride {
         name: root.root_name.clone(),
@@ -6902,8 +6926,21 @@ pub(super) fn warn_if_root_heuristic_outranked(
         target_name,
         "0.0.0",
         scan_target_kind,
-        None,
+        repository,
     );
+    // The repository is the subject: its identity is the checkout's, so
+    // there is nothing to override. A deferred placeholder is decided once.
+    let deferred = scan_target_kind == crate::generate::root_selector::ScanTargetKind::Path
+        && matches!(
+            selection.subject,
+            crate::generate::root_selector::ResolvedRootSubject::SyntheticPlaceholder { .. }
+                | crate::generate::root_selector::ResolvedRootSubject::Repository(_)
+        );
+    if deferred != (stage == RootWarningStage::AfterRepository)
+        || matches!(selection.subject, crate::generate::root_selector::ResolvedRootSubject::Repository(_))
+    {
+        return;
+    }
     if let Some(h) = selection.heuristic {
         if !selection.losers.is_empty() {
             let loser_strs: Vec<String> = selection
@@ -7406,6 +7443,16 @@ fn write_bytes_to(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+    /// Spec 2001 (#1804): a registry pull is named by its reference, not by
+    /// the hash of the `manifest.json` waybill wrote saving it.
+    #[test]
+    fn s2001_an_untagged_image_is_named_by_its_reference() {
+        let r = "docker.io/library/waybill-fixture@sha256:4c9405bd";
+        assert_eq!(super::image_target_name(None, Some(r), "5016977a"), r);
+        assert_eq!(super::image_target_name(Some("waybill-fixture:1"), Some(r), "5016977a"), "waybill-fixture:1");
+        assert_eq!(super::image_target_name(None, None, "5016977a"), "image@sha256:5016977a");
+    }
+
     /// Spec 1956 (FR-006): C153's catalog row lists exactly the values the
     /// flag emits, in both directions.
     #[test]

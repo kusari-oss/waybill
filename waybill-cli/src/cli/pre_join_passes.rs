@@ -429,6 +429,8 @@ static ROOT_HEURISTIC_WARNING: Simple = Simple {
                 s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
                 &s.target_name,
                 s.scan_target_kind,
+                None,
+                super::scan_cmd::RootWarningStage::BeforeRepository,
             );
         }
         Ok(())
@@ -1745,6 +1747,8 @@ static CLOSURE_ROOT_HEURISTIC_WARNING: Simple = Simple {
                 s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
                 &s.target_name,
                 s.scan_target_kind,
+                None,
+                super::scan_cmd::RootWarningStage::BeforeRepository,
             );
         }
         Ok(())
