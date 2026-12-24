@@ -445,8 +445,8 @@ a checkbox for this.
   refresh every golden in one pass — it runs the workspace test
   suite under all three `WAYBILL_UPDATE_*` env vars at once, which
   covers per-test pinned goldens outside the three main regression
-  targets. Narrowing cargo to `--test cdx_regression --test
-  spdx_regression --test spdx3_regression` silently skips those.
+  targets. Narrowing cargo to the `cdx_regression::`,
+  `spdx_regression::` and `spdx3_regression::` tests silently skips those.
 
 ## Reporting issues + security
 
