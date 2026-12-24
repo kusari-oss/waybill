@@ -2225,6 +2225,22 @@ mod tests {
         c
     }
 
+    /// Spec 2000 (#1867): a component's own directory is the one
+    /// `waybill:workspace-member` records; with two, or none, there is no
+    /// one directory and the LCP rule keeps its manifest-parent fallback.
+    #[test]
+    fn s2000_own_workspace_dir_needs_exactly_one() {
+        let with = |v: serde_json::Value| {
+            let mut c = make_library("pkg:pypi/waybill-fixture-py@1.0.0");
+            c.extra_annotations.insert("waybill:workspace-member".to_string(), v);
+            c
+        };
+        assert_eq!(own_workspace_dir(&with(serde_json::json!("[\"x/py\"]"))), Some(PathBuf::from("x/py")));
+        assert_eq!(own_workspace_dir(&with(serde_json::json!("[\".\"]"))), Some(PathBuf::new()));
+        assert_eq!(own_workspace_dir(&with(serde_json::json!("[\"a\",\"b\"]"))), None);
+        assert_eq!(own_workspace_dir(&make_library("pkg:pypi/waybill-fixture-py@1.0.0")), None);
+    }
+
     /// Spec 1713 (FR-013): one tagged release is the subject, over other
     /// main modules; two (or none) fall through to the ladder.
     #[test]

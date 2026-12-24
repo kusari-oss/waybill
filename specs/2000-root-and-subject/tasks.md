@@ -33,6 +33,6 @@
 - [X] T015 Comment #1585's remaining half (the `tools/` case) for the maintainer.
 - [X] T016 Gate.
 - [ ] T017 Commit, push, PR with "Decisions for review"; every CI job.
-- [ ] T018 Mutations (`$M/mutations/`), reverted with a copy.
+- [X] T018 Mutations (`$M/mutations/`), reverted with a copy.
 - [ ] T019 `swansong pr review` on the final head.
 - [ ] T020 The final read-only corpus run on the PR's head, in the PR description. Stays unticked.
