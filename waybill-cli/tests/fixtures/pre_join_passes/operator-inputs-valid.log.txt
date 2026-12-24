@@ -27,7 +27,7 @@ INFO waybill::generate::root_selector: override is set; retaining 1 manifest-der
 INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
 INFO waybill::generate::spdx::document: root component override active (SPDX 2.3): name='waybill-fixture-root', version='1' name="waybill-fixture-root" version="1"
 INFO waybill::generate::spdx::v3_document: root component override active (SPDX 3): name='waybill-fixture-root', version='1' name="waybill-fixture-root" version="1"
-INFO waybill::generate::spdx::v3_document: spdx3 document emitted graph_element_count=39 spdx3_annotation_duplicates_dropped=0
+INFO waybill::generate::spdx::v3_document: spdx3 document emitted graph_element_count=40 spdx3_annotation_duplicates_dropped=0
 INFO waybill::resolve::reconciler: reconcile_design_source_tiers: reconciled N design-tier components into source-tier siblings; K standalone design-tier components emitted reconciled=0 standalone=1
 INFO waybill::resolve::reconciler: reconcile_design_source_tiers: reconciled N design-tier components into source-tier siblings; K standalone design-tier components emitted reconciled=0 standalone=1
 INFO waybill::resolve::scope_propagation: non-runtime lifecycle scope propagation assigned nothing immune=1 immune_by_added_seeds=0 immune_by_root_anchors=0 immune_by_shipped_files=0 seeded_from=0 skipped_unrooted_ecosystem=0 rooted_ecosystems=["cargo"]
