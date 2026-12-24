@@ -8,7 +8,8 @@ technologies each spec used and what each one changed, by file and function.
 Search it (`grep -n '<spec number>' docs/development/spec-notes.md`) rather
 than reading it whole. It was this file's "Active Technologies" and "Recent
 Changes" sections, 374 KB of 388 KB, which every session loaded before
-doing anything. Add a spec's note at the top of its "Recent Changes".
+doing anything. Add a spec's note at the top of its "Recent Changes",
+except in a stack of PRs (below).
 
 In a stack of PRs (each branch merging the one below it, each landing by
 squash), notes added next to each other conflict after every land, which puts
