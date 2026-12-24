@@ -1918,4 +1918,33 @@ mod tests {
             assert_eq!(failures.iter().map(|f| (f.cataloger, f.reason)).collect::<Vec<_>>(), [("file", Reason::RegistrationFailed)]);
         }
     }
+
+    /// Spec 2005 (D3): `attach` names each lost file once per reader, adds
+    /// nothing for a cataloger whose whole output was lost, and appends a
+    /// name it could not form to that reader's C341 fact.
+    #[test]
+    fn s2005_attach_records_what_was_skipped() {
+        use crate::scan_fs::catalog::losses::Sink;
+        use crate::scan_fs::package_db::identity_records::{UnnamedReason, UNNAMED_DECLARATIONS};
+        use crate::scan_fs::walk_registry::ReaderId;
+        let root = std::path::Path::new("/scan");
+        let mut out = CatalogOutputs::default();
+        out.outputs.push((ReaderId::NUGET, CatalogOutput::from_entries(Vec::new())));
+        out.statuses.insert(ReaderId::GEM, CatalogerStatus::Lost);
+        let sink = Sink {
+            unreadable: vec![
+                (ReaderId::PIP, root.join("uv.lock")),
+                (ReaderId::PIP, root.join("uv.lock")),
+                (ReaderId::GEM, root.join("Gemfile.lock")),
+            ],
+            unnamed: vec![(ReaderId::NUGET, "<PackageReference>".to_string(), root.join("app.csproj"))],
+        };
+        out.attach(sink, root);
+        let lost: Vec<(&str, Option<&str>)> = out.failures.iter().map(|f| (f.cataloger, f.file.as_deref())).collect();
+        assert_eq!(lost, [("pip", Some("uv.lock"))], "once, and nothing for the lost gem reader");
+        assert!(out.failures.iter().all(|f| f.reason == Reason::UnreadableEntry));
+        let unnamed = out.resolve(&UNNAMED_DECLARATIONS).unwrap();
+        assert_eq!(unnamed.len(), 1);
+        assert_eq!((unnamed[0].file.as_str(), unnamed[0].reason), ("app.csproj", UnnamedReason::NameNotAPurl { reader: "nuget" }));
+    }
 }
