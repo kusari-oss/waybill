@@ -2730,10 +2730,11 @@ mod tests {
             spec1983_record(p, 0.8, Design, None, &[(SPEC1983_C151, "declared in build.gradle")]),
         ]);
         assert!(!source_first[0].extra_annotations.contains_key(SPEC1983_C151), "whichever record survives");
-        // A record can carry C151 at the merged tier already: the pip
-        // reader's unnamed VCS line is source tier with C151 (spec 1978). A
-        // merge of two such lines adds no contradiction, and keeps it, as
-        // one line does.
+        // A record can carry C151 at the merged tier already. The pip
+        // reader's unnamed VCS line was source tier with C151 (spec 1978)
+        // until spec 1999 made it design tier; no reader now emits this
+        // shape. A merge of two such records adds no contradiction, and
+        // keeps it, as one does.
         let vcs = "pkg:github/example/repo@v1.0";
         let reason = "distribution name not in the requirement";
         let two_files = deduplicate(vec![

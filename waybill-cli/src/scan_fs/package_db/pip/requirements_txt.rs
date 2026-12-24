@@ -736,7 +736,10 @@ impl RequirementsTxtEntry {
         // but have no resolved version. A project that exclusively
         // pins its deps is authoritative for the pypi ecosystem —
         // `complete_ecosystems` keys off this.
-        let tier = if named.version.is_empty() {
+        // Spec 1999 (#2103): an entry whose identity is unresolved (an
+        // unnamed VCS line, even at a ref) is design tier, as the named
+        // VCS form is, so C151 is only ever on design tier.
+        let tier = if named.version.is_empty() || named.unresolved.is_some() {
             waybill_common::types::vocab::SbomTier::Design
         } else {
             waybill_common::types::vocab::SbomTier::Source
@@ -781,10 +784,6 @@ impl RequirementsTxtEntry {
                 "waybill:unresolved-reason".to_string(),
                 serde_json::Value::String(reason.to_string()),
             );
-        } else if let Some(r) = named.unresolved {
-            // An unnamed VCS line at a ref is versioned (its repository at
-            // that ref), and still names no distribution (spec 1978 FR-004).
-            extra_annotations.insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(r.to_string()));
         }
         // Spec 1978 (FR-003): an archive line's URL is its download
         // location, carried as the uv reader's recorded artifact URL is.
@@ -913,6 +912,16 @@ pub(crate) fn parse_requirements(text: &str) -> ParsedRequirements {
             Some((before, _)) => before.trim(),
             None => line,
         };
+        // Spec 1999 (#2110): an editable install of a local path is read
+        // as the plain path line is; an editable VCS or URL line is not.
+        if let Some(target) = editable_path(line) {
+            if let Line::Entry(entry) = parse_requirements_line(target) {
+                if matches!(entry.reference, Some(super::direct_reference::Reference::Path(_))) {
+                    out.entries.push(*entry);
+                }
+            }
+            continue;
+        }
         // Skip `-r`, `-c`, `--index-url`, etc. lines — meta-commands.
         if line.starts_with('-') {
             continue;
@@ -925,6 +934,15 @@ pub(crate) fn parse_requirements(text: &str) -> ParsedRequirements {
         }
     }
     out
+}
+
+/// Spec 1999 (#2110): the target of `-e <target>`, `--editable <target>` or
+/// `--editable=<target>`.
+fn editable_path(line: &str) -> Option<&str> {
+    let rest = line
+        .strip_prefix("--editable=")
+        .or_else(|| line.strip_prefix("--editable ").or_else(|| line.strip_prefix("-e ")))?;
+    Some(rest.trim()).filter(|t| !t.is_empty())
 }
 
 enum Line {

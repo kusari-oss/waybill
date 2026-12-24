@@ -262,7 +262,8 @@ in C103 when it differs.
   already represents is not a second component; its file joins that
   component's evidence:
   1. a fetch declaring the name (the "try the system first" half of a
-     fallback pair);
+     fallback pair). Since spec 1999 (#1551) the search's version
+     requirement joins the fetch's `waybill:requirement-ranges`;
   2. an installed-library record (spec 1531) of the name. The record is
      Optional only when every search for it and every link to it (C235) is
      conditional, and nothing else requires it. Searches never make
@@ -2371,7 +2372,7 @@ name (lowercase, runs of non-alphanum collapsed to `-`).
 
 ---
 
-**Requirements not named** (C341 `waybill:unnamed-declarations`): a local path that is no Python project (`path-not-a-project`), a path outside the scan root (`path-outside-scan-root`, never read) and a URL that is no wheel or sdist (`url-not-a-distribution`). Since spec 1984 (#2093) each one counts in C105 `declarations-unread: <n> pip`, so C104 is `partial` and CycloneDX `compositions` does not claim pypi complete. Before, a document said `complete` while listing them.
+**Requirements not named** (C341 `waybill:unnamed-declarations`): a local path that is no Python project (`path-not-a-project`), a path outside the scan root (`path-outside-scan-root`, never read) and a URL that is no wheel or sdist (`url-not-a-distribution`). An editable line (`-e`, `--editable`) whose target is a local path is read as that path line (spec 1999, #2110). An editable VCS or URL line is not read. An unnamed VCS requirement (`git+https://…/repo.git[@ref]`) is its repository's PURL at the ref, design tier, with C151 `distribution name not in the requirement` (#2103). Since spec 1984 (#2093) each one counts in C105 `declarations-unread: <n> pip`, so C104 is `partial` and CycloneDX `compositions` does not claim pypi complete. Before, a document said `complete` while listing them.
 
 > **Design-tier fallback**: Yes — automatic when a `requirements.txt` declaration has no matching resolved lockfile (`uv.lock` / `pip-tools` / `poetry.lock`), or when extras cause an unresolved constraint. See [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
 

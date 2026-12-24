@@ -60,6 +60,11 @@ struct ReconcilerAccumulator {
     /// Workspace-relative manifest paths, one per matched design-tier
     /// hit. Sorted lex + reordered 1:1 with ranges at finalize time.
     manifests: Vec<String>,
+    /// Spec 1999 (#1551): each matched design-tier hit, its manifest (when
+    /// it carries one) with its ranges, kept together so that a hit with no
+    /// manifest keeps its ranges. `ranges` and `manifests` are filled from
+    /// these at finalize time.
+    hits: Vec<(Option<String>, Vec<String>)>,
     /// npm alias names (E1 data-model). Deduped + sorted lex at finalize
     /// time — alias-count is not provenance.
     declared_as: BTreeSet<String>,
@@ -69,16 +74,14 @@ struct ReconcilerAccumulator {
 }
 
 fn finalize_accumulator(mut acc: ReconcilerAccumulator) -> ReconcilerAccumulator {
-    // Sort manifests lex-ascending and reorder ranges to match (FR-003).
-    // We build (manifest, range) pairs, sort, then split back.
-    let mut pairs: Vec<(String, String)> = acc
-        .manifests
-        .into_iter()
-        .zip(acc.ranges)
-        .collect();
-    pairs.sort();
-    acc.manifests = pairs.iter().map(|(m, _)| m.clone()).collect();
-    acc.ranges = pairs.into_iter().map(|(_, r)| r).collect();
+    // Sort hits by manifest lex-ascending, ranges following (FR-003). A
+    // hit without a manifest keeps its ranges (spec 1999, #1551); until
+    // then a zip of manifests with ranges dropped them.
+    acc.hits.sort();
+    for (manifest, ranges) in std::mem::take(&mut acc.hits) {
+        acc.manifests.extend(manifest);
+        acc.ranges.extend(ranges);
+    }
     // BTreeSet<declared_as> is already sorted + deduped by construction.
     acc
 }
@@ -194,12 +197,7 @@ pub fn reconcile_design_source_tiers(
             // Push every requirement range from the design-tier's vec
             // (typically 1-element per design-tier; N-element only in
             // the exotic case where a reader itself aggregated ranges).
-            for r in &design.requirement_ranges {
-                acc.ranges.push(r.clone());
-            }
-            if let Some(mp) = &design_manifest {
-                acc.manifests.push(mp.clone());
-            }
+            acc.hits.push((design_manifest.clone(), design.requirement_ranges.clone()));
             for alias in &design_declared_as {
                 acc.declared_as.insert(alias.clone());
             }
@@ -628,6 +626,39 @@ mod tests {
             &serde_json::json!(["package.json"]),
             "source-manifests must be 1-element array in single-manifest case"
         );
+    }
+
+    /// Spec 1999 (#1551): a design-tier hit with no `waybill:source-manifests`
+    /// keeps its range; one with a manifest beside it keeps both, as before.
+    #[test]
+    fn s1999_a_hit_without_a_manifest_keeps_its_range() {
+        let unlisted = |c: ResolvedComponent| {
+            let mut c = c;
+            c.extra_annotations.remove("waybill:source-manifests");
+            c
+        };
+        let out = reconcile_design_source_tiers(
+            vec![
+                unlisted(mk_component("waybill-fixture-pad", "", "pkg:pypi/waybill-fixture-pad", Some("design"), Some("requirements.txt"), Some(">=1.0"))),
+                unlisted(mk_component("waybill-fixture-pad", "1.2.0", "pkg:pypi/waybill-fixture-pad@1.2.0", Some("source"), Some("requirements.txt"), None)),
+            ],
+            &mut Vec::new(),
+        );
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].extra_annotations.get("waybill:requirement-ranges"), Some(&serde_json::json!([">=1.0"])));
+        assert_eq!(out[0].extra_annotations.get("waybill:source-manifests"), None);
+
+        let out = reconcile_design_source_tiers(
+            vec![
+                unlisted(mk_component("commander", "", "pkg:npm/commander", Some("design"), Some("package.json"), Some("^11.0.0"))),
+                mk_component("commander", "", "pkg:npm/commander", Some("design"), Some("package.json"), Some("^11.1.0")),
+                mk_component("commander", "11.1.0", "pkg:npm/commander@11.1.0", Some("source"), Some("package.json"), None),
+            ],
+            &mut Vec::new(),
+        );
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].extra_annotations.get("waybill:requirement-ranges"), Some(&serde_json::json!(["^11.0.0", "^11.1.0"])));
+        assert_eq!(out[0].extra_annotations.get("waybill:source-manifests"), Some(&serde_json::json!(["package.json"])));
     }
 
     #[test]

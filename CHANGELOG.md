@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **pip's document says what its requirements say, II (#2103, #2110, #1551).**
+  - **Before:** an unnamed VCS requirement at a ref (`git+https://…/repo.git@v1.0`) was source tier while carrying C151, which is reserved for design tier; `-e ../path` outside the scan root was neither recorded nor counted, though the same path without `-e` was; a declared range was dropped when the reconciler merged a design-tier requirement into its locked package without a source manifest (every reader but npm: Pants requirements among them), and when the CMake reader paired a versioned `find_package` into the same-named fetch.
+  - **Now:** an unnamed VCS requirement is design tier, as the named form is; an editable local path is read as the path line is (an editable VCS or URL line is still unread); both merges keep the range in `waybill:requirement-ranges`.
+
 - **Erlang and Elixir projects are where they are, with what they declare (#1873, #1298, #1299).**
   - **Before:** an Erlang project was named by its `src/` directory in `waybill:workspaces-detected`, `waybill:workspace-member` and a `--split` manifest's `source_dir`; a `mix.lock` entry's own dependencies were not edges, and every lock entry `mix.exs` did not declare was `runtime`, so a dev-only dependency's transitives read as shipped; with a `rebar.lock`, a dependency `rebar.config` declares under a profile (rebar3 locks the default profile only) was dropped and C104 could still read `complete`.
   - **Now:** the project's directory is the parent of `src/`; `mix.lock` dependency lists are edges (a non-optional dependency the lock lacks is a C115 name, an optional one is not), and a transitive entry's scope is left to propagation; a profile dependency the lock lacks is emitted as it is without a lock.
