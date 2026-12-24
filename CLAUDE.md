@@ -214,6 +214,14 @@ it could not scan are listed as NOT COVERED; only CI checks them. It does not
 replace the CI corpus run, and nothing it writes is committed: goldens are
 regenerated only by `public-corpus.yml`'s `regen_goldens`.
 
+A dispatched CI corpus run skips the three Haskell nix-closure targets,
+13 of its 18 minutes, unless the branch changes Nix or Haskell reader code
+or the corpus harness (`-f nix_closures=always` forces them; the nightly
+run always has them). One regeneration run is a change's corpus evidence
+when `scripts/corpus-regen-matches.sh <run-id>` passes on the head (see
+`docs/development/refreshing-corpus-goldens.md`, "A change's own goldens,
+in one run").
+
 ### Run the gate in the configuration that can fail
 
 `--features ebpf-tracing` passing is not evidence about the default

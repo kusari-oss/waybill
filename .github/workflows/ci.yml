@@ -897,41 +897,11 @@ jobs:
       - name: Smoke test (blocking — milestone 101)
         run: cargo test --test scan_windows_smoke
 
-      # Milestone 100 ships build correctness (clippy `-D warnings`
-      # above) + SBOM emission with forward-slash paths + a Windows
-      # release artifact. The milestone-101 smoke step (above) gates
-      # the headline runtime-regression class. Full `cargo test
-      # --workspace` parity on Windows is tracked in follow-up issue
-      # #210: the Linux-first test suite has hundreds of tests baking
-      # POSIX assumptions (HOME env var, /var/lib/dpkg paths,
-      # forward-slash substring matchers in production code, OCI
-      # cache atomic-rename) that need either #[cfg(unix)] gates or
-      # Windows-portable rewrites. This step's per-test backlog
-      # surfaces in CI logs without blocking the MVP. When #210
-      # closes, drop the `continue-on-error` line.
-      # Spec 1658 (#1718): tests run under cargo-nextest, which runs test
-      # binaries in parallel. A prebuilt, checksum-verified binary; the action
-      # is SHA-pinned and the tool version pinned.
-      - name: Install cargo-nextest
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
-        with:
-          tool: cargo-nextest@0.9.152
-
-      # #1952: not on pull requests. A PR waits for `ci-ok`, which needs this
-      # job, and this step can never fail it (`continue-on-error`): in #1959's
-      # run it was 1,210 s of a 26-minute Windows lane, the slowest lane once
-      # #1957 was fixed. It still runs, informationally, on every push to main
-      # and on a manual dispatch. Clippy and the blocking smoke test above run
-      # on every PR.
-      - name: Tests (non-blocking, see issue #210)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
-        run: cargo nextest run --workspace --no-fail-fast --color never
-
-      - name: Doctests (non-blocking, see issue #210)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
-        run: cargo test --workspace --doc
+      # The full workspace suite on Windows (non-blocking, #210, #1961) runs
+      # nightly in `windows-tests.yml`, not here. It took 1,408 s of this
+      # job's 29 minutes on main (run 51496099334) and can never fail it
+      # (`continue-on-error`). Since #1952 it did not run on pull requests;
+      # now it does not run on every push to main either.
 
   # Opt-in eBPF lane. Pays the nightly + bpf-linker + xtask ebpf cost
   # so the user-space eBPF integration (waybill-cli/src/trace/* +
