@@ -20,7 +20,8 @@ fn a_panic_backtrace_names_this_file_and_line() {
         panic!("backtrace probe");
     }
     let out = Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "a_panic_backtrace_names_this_file_and_line", "--nocapture"])
+        // Its name in the `it` binary: `<module>::<test>` (#1714).
+        .args(["--exact", "backtrace_resolves_source::a_panic_backtrace_names_this_file_and_line", "--nocapture"])
         .env(CHILD, "1")
         .env("RUST_BACKTRACE", "1")
         .output()

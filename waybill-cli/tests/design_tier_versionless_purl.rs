@@ -16,7 +16,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-mod common;
+use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
 use common::workspace_root;

@@ -7,8 +7,8 @@
 # env var by writing its own pinned golden in place; everything else
 # just runs normally.
 #
-# Why workspace-wide instead of `--test cdx_regression --test
-# spdx_regression --test spdx3_regression`:
+# Why workspace-wide instead of only the `cdx_regression::`,
+# `spdx_regression::` and `spdx3_regression::` tests:
 #
 #   The three regression suites cover the main `tests/fixtures/golden/`
 #   tree, but per-test pinned goldens elsewhere (e.g.

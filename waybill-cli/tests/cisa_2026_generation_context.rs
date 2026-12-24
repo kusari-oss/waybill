@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::{bin, workspace_root};
 
 fn scan_target() -> PathBuf {

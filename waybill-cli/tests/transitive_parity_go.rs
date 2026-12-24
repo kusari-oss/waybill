@@ -4,7 +4,7 @@
 //! Manifest + lockfile only per spec FR-002 + Q1. go.mod + go.sum
 //! committed at the tagged release.
 
-mod transitive_parity_common;
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;

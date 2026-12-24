@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
 

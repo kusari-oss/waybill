@@ -4,7 +4,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use common::installed_lib::{component, components, elf_shared_lib, prop, scan, source_files, write};
 use serde_json::Value;

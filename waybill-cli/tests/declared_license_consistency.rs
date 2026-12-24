@@ -14,7 +14,7 @@
 //! a second copy of the corpus suite, and would go stale for reasons unrelated to
 //! licensing.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::process::Command;

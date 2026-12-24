@@ -15,7 +15,7 @@
 //! So every assertion here reads emitted output, and the lockfile case is a
 //! first-class scenario rather than an afterthought.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::process::Command;

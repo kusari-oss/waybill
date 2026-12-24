@@ -1,4 +1,7 @@
 [package]
+# The integration tests are listed below, not discovered: `tests/it.rs` holds
+# all but the few CI runs by name (#1714).
+autotests = false
 name = "waybill"
 version.workspace = true
 edition.workspace = true
@@ -17,6 +20,34 @@ path = "src/main.rs"
 # library-public — the binary remains the canonical surface for
 # every other module (cli, generate, resolve, etc.) per the
 # three-crate architecture (Constitution Principle VI).
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[[test]]
+name = "public_corpus"
+path = "tests/public_corpus.rs"
+
+[[test]]
+name = "ghc_boot_libraries_db"
+path = "tests/ghc_boot_libraries_db.rs"
+
+[[test]]
+name = "scan_windows_smoke"
+path = "tests/scan_windows_smoke.rs"
+
+[[test]]
+name = "cisa_2026_signing"
+path = "tests/cisa_2026_signing.rs"
+
+[[test]]
+name = "triple_format_perf"
+path = "tests/triple_format_perf.rs"
+
+[[test]]
+name = "dual_format_perf"
+path = "tests/dual_format_perf.rs"
+
 [lib]
 name = "waybill"
 path = "src/lib.rs"

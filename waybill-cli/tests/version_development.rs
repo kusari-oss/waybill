@@ -4,7 +4,7 @@
 //! the file under test is the file `build.rs` runs.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 #[path = "../build_version.rs"]
 mod build_version;

@@ -24,7 +24,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 
-mod common;
+use crate::common;
 use common::normalize::apply_fake_home_env;
 use common::{case_fixture_path, EcosystemCase, CASES};
 

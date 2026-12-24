@@ -16,7 +16,7 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 
-mod common;
+use crate::common;
 use common::{case_fixture_path, EcosystemCase, CASES};
 
 fn schema_path() -> PathBuf {

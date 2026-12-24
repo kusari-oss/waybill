@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 ///
 /// Run locally:
 /// ```sh
-/// WAYBILL_PERF_TEST_ENABLED=1 cargo test --release --test perf_walk_dispatch -- sc005
+/// WAYBILL_PERF_TEST_ENABLED=1 cargo test --release --test it -- perf_walk_dispatch::sc005
 /// ```
 #[test]
 fn sc005_synthetic_10k_file_tree_p95_dispatch_overhead() {
@@ -176,7 +176,7 @@ fn sc005_synthetic_10k_file_tree_p95_dispatch_overhead() {
 /// Run locally:
 /// ```sh
 /// git clone --depth=1 https://github.com/ansible/ansible.git /tmp/ansible
-/// WAYBILL_PERF_ANSIBLE_DIR=/tmp/ansible cargo test --release --test perf_walk_dispatch -- us1_ansible_wall_time
+/// WAYBILL_PERF_ANSIBLE_DIR=/tmp/ansible cargo test --release --test it -- perf_walk_dispatch::us1_ansible_wall_time
 /// ```
 ///
 /// Note the `--release` — the wall-clock target is anchored on release-
@@ -210,8 +210,8 @@ fn us1_ansible_wall_time() {
     if !is_release {
         eprintln!(
             "us1_ansible_wall_time: skipping — binary at {:?} appears to be a \
-             debug build. Re-run with `cargo test --release --test perf_walk_dispatch \
-             -- us1_ansible_wall_time` to measure the audit-anchored ≤ 3.5s target.",
+             debug build. Re-run with `cargo test --release --test it \
+             -- perf_walk_dispatch::us1_ansible_wall_time` to measure the audit-anchored ≤ 3.5s target.",
             bin_path,
         );
         return;
@@ -289,7 +289,7 @@ fn us1_ansible_wall_time() {
 /// Run locally:
 /// ```sh
 /// git clone --depth=1 https://github.com/pytorch/pytorch.git /tmp/pytorch
-/// WAYBILL_PERF_PYTORCH_DIR=/tmp/pytorch cargo test --release --test perf_walk_dispatch -- us2_pytorch_wall_time
+/// WAYBILL_PERF_PYTORCH_DIR=/tmp/pytorch cargo test --release --test it -- perf_walk_dispatch::us2_pytorch_wall_time
 /// ```
 ///
 /// Note the `--release` — the wall-clock target is anchored on release-
@@ -325,8 +325,8 @@ fn us2_pytorch_wall_time() {
     if !is_release {
         eprintln!(
             "us2_pytorch_wall_time: skipping — binary at {:?} appears to be a \
-             debug build. Re-run with `cargo test --release --test perf_walk_dispatch \
-             -- us2_pytorch_wall_time` to measure the SC-002 ≤ 1.5s target.",
+             debug build. Re-run with `cargo test --release --test it \
+             -- perf_walk_dispatch::us2_pytorch_wall_time` to measure the SC-002 ≤ 1.5s target.",
             bin_path,
         );
         return;
@@ -399,7 +399,7 @@ fn us2_pytorch_wall_time() {
 /// Run locally:
 /// ```sh
 /// git clone --depth=1 https://github.com/mongodb/mongo.git /tmp/mongo
-/// WAYBILL_PERF_MONGO_DIR=/tmp/mongo cargo test --release --test perf_walk_dispatch -- us2_mongo_wall_time
+/// WAYBILL_PERF_MONGO_DIR=/tmp/mongo cargo test --release --test it -- perf_walk_dispatch::us2_mongo_wall_time
 /// ```
 ///
 /// **Placed in `perf_walk_dispatch.rs` (not `walk_registry_integration.rs`
@@ -430,8 +430,8 @@ fn us2_mongo_wall_time() {
     if !is_release {
         eprintln!(
             "us2_mongo_wall_time: skipping — binary at {:?} appears to be a \
-             debug build. Re-run with `cargo test --release --test perf_walk_dispatch \
-             -- us2_mongo_wall_time` to measure the SC-003 ≤ 3.0s target.",
+             debug build. Re-run with `cargo test --release --test it \
+             -- perf_walk_dispatch::us2_mongo_wall_time` to measure the SC-003 ≤ 3.0s target.",
             bin_path,
         );
         return;
@@ -514,7 +514,7 @@ fn us2_mongo_wall_time() {
 /// Run locally:
 /// ```sh
 /// git clone --depth=1 https://github.com/mongodb/mongo.git /tmp/mongo
-/// WAYBILL_PERF_MONGO_DIR=/tmp/mongo cargo test --release --test perf_walk_dispatch -- us1_mongo_no_binary_scan
+/// WAYBILL_PERF_MONGO_DIR=/tmp/mongo cargo test --release --test it -- perf_walk_dispatch::us1_mongo_no_binary_scan
 /// ```
 #[test]
 fn us1_mongo_no_binary_scan() {
@@ -540,8 +540,8 @@ fn us1_mongo_no_binary_scan() {
     if !is_release {
         eprintln!(
             "us1_mongo_no_binary_scan: skipping — binary at {:?} appears to be a \
-             debug build. Re-run with `cargo test --release --test perf_walk_dispatch \
-             -- us1_mongo_no_binary_scan` to measure the SC-001 ≤ 700 ms target.",
+             debug build. Re-run with `cargo test --release --test it \
+             -- perf_walk_dispatch::us1_mongo_no_binary_scan` to measure the SC-001 ≤ 700 ms target.",
             bin_path,
         );
         return;
@@ -627,7 +627,7 @@ fn us1_mongo_no_binary_scan() {
 /// Run locally:
 /// ```sh
 /// git clone --depth=1 https://github.com/pytorch/pytorch.git /tmp/pytorch
-/// WAYBILL_PERF_PYTORCH_DIR=/tmp/pytorch cargo test --release --test perf_walk_dispatch -- us1_pytorch_no_binary_scan
+/// WAYBILL_PERF_PYTORCH_DIR=/tmp/pytorch cargo test --release --test it -- perf_walk_dispatch::us1_pytorch_no_binary_scan
 /// ```
 #[test]
 fn us1_pytorch_no_binary_scan() {
@@ -653,8 +653,8 @@ fn us1_pytorch_no_binary_scan() {
     if !is_release {
         eprintln!(
             "us1_pytorch_no_binary_scan: skipping — binary at {:?} appears to be a \
-             debug build. Re-run with `cargo test --release --test perf_walk_dispatch \
-             -- us1_pytorch_no_binary_scan` to measure the SC-002 ≤ 400 ms target.",
+             debug build. Re-run with `cargo test --release --test it \
+             -- perf_walk_dispatch::us1_pytorch_no_binary_scan` to measure the SC-002 ≤ 400 ms target.",
             bin_path,
         );
         return;
@@ -736,7 +736,7 @@ fn us1_pytorch_no_binary_scan() {
 /// Run locally:
 /// ```sh
 /// git clone --depth=1 https://github.com/ansible/ansible.git /tmp/ansible
-/// WAYBILL_PERF_ANSIBLE_DIR=/tmp/ansible cargo test --release --test perf_walk_dispatch -- us1_ansible_no_binary_scan
+/// WAYBILL_PERF_ANSIBLE_DIR=/tmp/ansible cargo test --release --test it -- perf_walk_dispatch::us1_ansible_no_binary_scan
 /// ```
 #[test]
 fn us1_ansible_no_binary_scan() {
@@ -762,8 +762,8 @@ fn us1_ansible_no_binary_scan() {
     if !is_release {
         eprintln!(
             "us1_ansible_no_binary_scan: skipping — binary at {:?} appears to be a \
-             debug build. Re-run with `cargo test --release --test perf_walk_dispatch \
-             -- us1_ansible_no_binary_scan` to measure the SC-003 ≤ 300 ms target.",
+             debug build. Re-run with `cargo test --release --test it \
+             -- perf_walk_dispatch::us1_ansible_no_binary_scan` to measure the SC-003 ≤ 300 ms target.",
             bin_path,
         );
         return;

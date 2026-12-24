@@ -15,7 +15,7 @@ use std::process::Command;
 use serde_json::Value;
 use tempfile::TempDir;
 
-mod common;
+use crate::common;
 use common::fixture_path;
 
 fn binary_path() -> &'static str {

@@ -17,7 +17,7 @@
 
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::bin;
 
 /// Build a CDX target SBOM with one component carrying a weak

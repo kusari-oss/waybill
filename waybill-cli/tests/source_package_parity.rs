@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::normalize::apply_fake_home_env;
 
 /// Synthetic coordinates throughout, per

@@ -24,7 +24,7 @@
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::bin;
 
 /// Load-bearing stable substring per FR-003 + contracts/reason-code-wire-format.md.

@@ -25,7 +25,7 @@ use sigstore::crypto::SigningScheme;
 
 
 
-mod common;
+use crate::common;
 use common::bin;
 fn sample_witness_statement() -> WitnessStatement {
     let mut material: MaterialAttestation = std::collections::BTreeMap::new();

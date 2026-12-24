@@ -8,7 +8,7 @@
 //! document run as a plugin is in `plugin_runs.rs`.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

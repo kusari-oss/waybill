@@ -11,7 +11,7 @@
 //! a fresh directory and `CARGO_HOME` and `XDG_CACHE_HOME` removed or set.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

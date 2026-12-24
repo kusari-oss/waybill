@@ -30,7 +30,7 @@
 
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::bin;
 
 const PURL: &str = "pkg:golang/golang.org/x/net@v0.28.0";

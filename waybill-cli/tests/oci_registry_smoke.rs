@@ -25,13 +25,13 @@
 //!
 //! ```sh
 //! WAYBILL_OCI_NETWORK_TESTS=1 cargo test \
-//!     -p waybill --features oci-registry --test oci_registry_smoke
+//!     -p waybill --features oci-registry --test it -- oci_registry_smoke::
 //!
 //! WAYBILL_OCI_NETWORK_TESTS=1 \
 //! WAYBILL_OCI_AUTH_TESTS=1 \
 //! WAYBILL_OCI_AUTH_PRIVATE_IMAGE_REF=ghcr.io/<you>/<priv>:tag \
 //!     cargo test \
-//!     -p waybill --features oci-registry --test oci_registry_smoke
+//!     -p waybill --features oci-registry --test it -- oci_registry_smoke::
 //! ```
 
 #![cfg(feature = "oci-registry")]

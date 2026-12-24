@@ -14,9 +14,8 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
+use crate::common;
+use crate::corpus_harness_195;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

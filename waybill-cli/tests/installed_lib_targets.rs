@@ -4,7 +4,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use common::installed_lib::{components, elf_shared_lib, scan};
 use sha2::{Digest, Sha256};
