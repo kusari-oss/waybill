@@ -29,7 +29,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cmake-find-coverage\",\"value\":\"{\\\"components\\\":1,\\\"conditional\\\":0,\\\"in-tree\\\":[],\\\"in-tree-declarations\\\":0,\\\"paired\\\":{\\\"fetch\\\":0,\\\"installed\\\":0,\\\"submodule\\\":0},\\\"read\\\":1,\\\"test\\\":0,\\\"tools\\\":0,\\\"unresolved\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cmake-find-coverage\",\"value\":\"{\\\"components\\\":2,\\\"conditional\\\":0,\\\"in-tree\\\":[],\\\"in-tree-declarations\\\":0,\\\"paired\\\":{\\\"fetch\\\":0,\\\"installed\\\":0,\\\"submodule\\\":0},\\\"read\\\":2,\\\"test\\\":0,\\\"tools\\\":0,\\\"unresolved\\\":0}\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-inventory-skipped-build-dirs\",\"value\":\"1\"}"
     },
     {
       "annotationDate": "<masked>",

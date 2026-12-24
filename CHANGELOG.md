@@ -57,6 +57,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
     - `--include-legacy-rpmdb` is an error naming its removal (exit 2); a set `WAYBILL_INCLUDE_LEGACY_RPMDB` logs one warning that it is ignored;
     - the ambiguity is C347 `waybill:scan-ambiguity` in all three formats.
 
+- **Archives and paths: a member's scan follows the scan's exclusions and counts, and paths are the scan root's (#1881, #1880, #1979, #1977, #1856).**
+  - **Before:**
+    - an opened archive's member was scanned with no `--exclude-path` patterns, so `**/vendor-tools` removed the tree's directory and kept the archive's;
+    - a member's file-tier skips were dropped, so C168 `file-inventory-skipped-build-dirs` (and C93–C95) counted the scan's own walk only;
+    - C237 `cmake-find-coverage` kept the parent's value and counted the member's as not merged, and a member re-read the operator's `--cmake-build-tree` trees;
+    - under a linked scan root (macOS's temporary directory is one), an archive member's crates lost `waybill:workspace-member`;
+    - `waybill:bbappend-applied` named each append by its absolute path.
+  - **Now:** a member is scanned with the patterns (a literal names a path relative to the scan root, so it stays the scan's); C93–C95 and C168 add the members' skips; C237 adds the members' searches and the build trees are read by the scan only; the workspace member is found from the canonical root or the given one; appends are named relative to the scan root.
+
 - **A document names each component by what its manifest, lockfile or archive says, and records what it could not read (#2109, #2107, #1211, #1781, #1829).**
   - **Before:**
     - a Helm template image holding `{{ … }}` was a component named `pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__…`, and two images of one shape were one component;

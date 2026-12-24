@@ -4399,6 +4399,7 @@ pub async fn execute(
     // flags except that the archive is not the subject (no scan-target
     // name) and `--exclude-path` patterns, relative to the scan root, have
     // nothing inside it to match.
+    let member_exclude_set = exclude_set.patterns_only();
     let scan_result = scan_fs::scan(&scan_fs::ScanRequest {
         root: &root_path,
         deb_codename: effective_codename,
@@ -4421,6 +4422,7 @@ pub async fn execute(
         max_rpm_bytes: args.max_rpm_bytes,
         rpm_distro: args.rpm_distro.as_deref(),
         exclude_set: &exclude_set,
+        member_exclude_set: &member_exclude_set,
         no_binary_scan: args.no_binary_scan,
         flags,
         dump: dump_sink.as_deref(),
@@ -4470,6 +4472,7 @@ pub async fn execute(
     }
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
+    let archive_file_inventory = archive_findings.member_file_inventory.clone();
     // Spec 1713 (C264): licence files not attached, and Homebrew's counts.
     let licence_coverage = licence_coverage.wire();
 
@@ -4816,6 +4819,7 @@ pub async fn execute(
         closure_scope_method: None,
         security: None,
         file_inventory_stats: None,
+        archive_file_inventory,
         test_scope_coverage: None,
         root_override: None,
     };

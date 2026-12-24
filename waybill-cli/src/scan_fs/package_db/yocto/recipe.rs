@@ -181,6 +181,7 @@ pub fn read(
         })
         .collect();
     super::bbappend::finalize_orphans(&mut bbappend_idx, &recipe_keys);
+    let canonical_root = std::fs::canonicalize(rootfs).unwrap_or_else(|_| rootfs.to_path_buf());
     for entry in out.iter_mut() {
         let role = waybill_common::types::vocab::source_mechanism(&entry.extra_annotations);
         if role != Some(waybill_common::types::vocab::SourceMechanism::BitbakeRecipe) {
@@ -200,9 +201,18 @@ pub fn read(
             .unwrap_or_else(|| entry.version.clone());
         let appends = bbappend_idx.appends_for(&name, &version);
         if !appends.is_empty() {
+            // Spec 2003 (#1856): scan-root-relative, `/`-separated, as every
+            // other path in the document; never the scanning host's.
             let arr: Vec<serde_json::Value> = appends
                 .iter()
-                .map(|p| serde_json::Value::String(p.to_string_lossy().into_owned()))
+                .map(|p| {
+                    let shown = p
+                        .to_str()
+                        .and_then(|s| crate::scan_fs::declared_attach::relative(s, rootfs, &canonical_root))
+                        .map(|r| r.to_string_lossy().replace('\\', "/"))
+                        .unwrap_or_else(|| p.to_string_lossy().into_owned());
+                    serde_json::Value::String(shown)
+                })
                 .collect();
             entry.extra_annotations.insert(
                 "waybill:bbappend-applied".to_string(),

@@ -52,12 +52,31 @@ pub(crate) static FIND_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFac
         rebase: None,
     };
 
-/// The archive merge's rule, kept (spec 1723, measured at T002): it added
-/// two find coverages with `sum_counts` over their wire forms, which never
-/// adds them, because the wire form holds an array (`in-tree`). So the
-/// parent's value is kept and the member's counted as not merged.
-fn sum_find_coverage(_parent: &FindCoverage, _member: &FindCoverage) -> Option<FindCoverage> {
-    None
+/// The archive merge's rule. Spec 1723 kept the old one, which added two
+/// find coverages with `sum_counts` over their wire forms and so never
+/// added them (the wire form holds an array, `in-tree`). Spec 2003 (#1979):
+/// typed, the counts add and the name sets and per-name counts combine, so
+/// C237 counts a member's searches too.
+fn sum_find_coverage(parent: &FindCoverage, member: &FindCoverage) -> Option<FindCoverage> {
+    let mut out = parent.clone();
+    out.read += member.read;
+    out.unresolved += member.unresolved;
+    out.tools += member.tools;
+    out.paired_fetch += member.paired_fetch;
+    out.paired_installed += member.paired_installed;
+    out.paired_submodule += member.paired_submodule;
+    out.paired_project += member.paired_project;
+    out.in_tree.extend(member.in_tree.iter().cloned());
+    out.in_tree_declarations += member.in_tree_declarations;
+    out.components += member.components;
+    out.conditional += member.conditional;
+    out.test += member.test;
+    for (name, n) in &member.declarations {
+        *out.declarations.entry(name.clone()).or_default() += n;
+    }
+    out.built_in_tree.extend(member.built_in_tree.iter().cloned());
+    out.searched.extend(member.searched.iter().cloned());
+    Some(out)
 }
 
 /// What C237 accounts for (data-model "FindCoverage"). Counts by
@@ -463,22 +482,23 @@ mod tests {
         assert!(facts.rows(&FIND_COVERAGE_DOC).is_empty());
     }
 
-    /// Spec 1723: the typed sum gives what the merge's `sum_counts` gave
-    /// over the wire forms: nothing, for any two coverages, in-tree names or
-    /// none.
+    /// Spec 2003 (#1979): the typed sum adds a member's searches to the
+    /// parent's (spec 1723 kept a sum that never added: `sum_counts` over the
+    /// wire forms, which hold an array). Counts add; names combine.
     #[test]
-    fn s1723_the_find_coverage_sum_matches_sum_counts_over_the_wire() {
+    fn s2003_the_find_coverage_sum_adds() {
         let cov = |read: usize, in_tree: &[&str]| FindCoverage {
             read,
             components: read,
             paired_fetch: read / 2,
             in_tree: in_tree.iter().map(|s| s.to_string()).collect(),
+            declarations: [("zlib".to_string(), read)].into_iter().collect(),
             ..Default::default()
         };
-        for (a, b) in [(cov(1, &[]), cov(2, &[])), (cov(3, &["x"]), cov(1, &[])), (cov(5, &["x"]), cov(5, &["x", "y"]))] {
-            assert_eq!(crate::scan_fs::archive::merge::sum_counts(&a.wire().unwrap(), &b.wire().unwrap()), None);
-            assert_eq!(sum_find_coverage(&a, &b), None);
-        }
+        let sum = sum_find_coverage(&cov(5, &["x"]), &cov(4, &["x", "y"])).unwrap();
+        assert_eq!((sum.read, sum.components, sum.paired_fetch), (9, 9, 4));
+        assert_eq!(sum.in_tree.iter().map(String::as_str).collect::<Vec<_>>(), ["x", "y"]);
+        assert_eq!(sum.declarations.get("zlib"), Some(&9));
     }
     use crate::scan_fs::package_db::installed_lib::cmake_version::{commands_checked, strip_comments};
 

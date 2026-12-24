@@ -600,17 +600,22 @@ fn an_archive_members_file_tier_runs_against_the_members_own_components() {
     assert!(!off.iter().any(|n| n.contains("waybill-fixture-inner-run")), "{off:?}");
 }
 
-/// An archive member is scanned without the scan's `--exclude-path`
-/// patterns (spec 1683, research R8; `ScanRequest::for_member`): a pattern
-/// that removes the scan's own `bin/` leaves the member's. Found, not
-/// changed (spec 1700, research R7); this pins today's behaviour.
+/// Spec 2003 (#1881): an archive member is scanned with the scan's
+/// `--exclude-path` patterns (`ScanRequest::for_member`,
+/// `ExclusionSet::patterns_only`): a pattern that removes the scan's own
+/// `bin/` removes the member's too. A literal names a path relative to the
+/// scan root, which is nothing inside an archive, so it stays the scan's.
+/// Until then a member was scanned with no exclusions (spec 1683, R8).
 #[test]
-fn an_archive_members_scan_has_no_exclusions() {
+fn an_archive_members_scan_applies_exclusion_patterns() {
     let (_d, root) = tree(tar_members_tree);
     let run = scan(Target::Path(&root), with(&["--file-inventory", "orphan", "--exclude-path", "**/bin"]));
     let names = file_tier_names(&run.cdx);
-    assert!(names.iter().any(|n| n.contains("waybill-fixture-inner-run")), "the member's bin/ was excluded: {names:?}");
-    assert!(!names.iter().any(|n| n == "waybill-fixture-run"), "control: the scan's own bin/ is excluded: {names:?}");
+    assert!(!names.iter().any(|n| n.contains("waybill-fixture-inner-run")), "the member's bin/ was kept: {names:?}");
+    assert!(!names.iter().any(|n| n == "waybill-fixture-run"), "the scan's own bin/ was kept: {names:?}");
+    let literal = scan(Target::Path(&root), with(&["--file-inventory", "orphan", "--exclude-path", "bin"]));
+    let names = file_tier_names(&literal.cdx);
+    assert!(names.iter().any(|n| n.contains("waybill-fixture-inner-run")), "a root-relative literal reached the member: {names:?}");
 }
 
 /// A JAR whose artifact is named like the scan target, outside and inside

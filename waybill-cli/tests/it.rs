@@ -22,6 +22,7 @@ mod alpm_derivative_distros;
 mod alpm_edge_cases;
 mod alpm_file_claim_dedupe;
 mod also_detected_via;
+mod archive_paths;
 mod archives;
 mod artifact_contents;
 mod authors_and_suppliers;

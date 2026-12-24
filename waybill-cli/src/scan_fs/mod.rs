@@ -281,6 +281,10 @@ pub struct ScanRequest<'a> {
     pub max_rpm_bytes: Option<u64>,
     pub rpm_distro: Option<&'a str>,
     pub exclude_set: &'a package_db::exclude_path::ExclusionSet,
+    /// Spec 2003 (#1881): what an archive member's scan excludes: the
+    /// operator's patterns, without the root-relative literals
+    /// (`ExclusionSet::patterns_only`).
+    pub member_exclude_set: &'a package_db::exclude_path::ExclusionSet,
     pub no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
     /// Spec 1718: the scan's flags, for what they keep out.
     pub(crate) flags: catalog::selection::FlagState,
@@ -305,10 +309,6 @@ pub struct ScanRequest<'a> {
     pub cargo: &'a package_db::cargo::configured::CargoOptions,
 }
 
-/// The empty exclusion set of an archive member's scan.
-static NO_EXCLUSIONS: std::sync::LazyLock<package_db::exclude_path::ExclusionSet> =
-    std::sync::LazyLock::new(package_db::exclude_path::ExclusionSet::default);
-
 impl ScanResult {
     /// Spec 1992: the paths accounted for without a component (the file
     /// tier's `ResolvedSet::accounted`): the skipped test binaries (#1524)
@@ -320,9 +320,10 @@ impl ScanResult {
 
 impl<'a> ScanRequest<'a> {
     /// The scan of an opened archive's directory (spec 1683, research R8):
-    /// the archive is not the subject, so there is no scan-target name, and
-    /// `--exclude-path` patterns, relative to the scan root, have nothing
-    /// inside it to match. Every other flag is the parent's.
+    /// the archive is not the subject, so there is no scan-target name.
+    /// Spec 2003 (#1881): `--exclude-path` patterns apply inside it, and its
+    /// root-relative literals, which can name nothing there, do not. Every
+    /// other flag is the parent's.
     /// Spec 1701: and the closure is not read: it has only ever been read
     /// for the scan, and `nix` is not run for a member. Spec 1957: and its
     /// catalogers are not dumped; only the scan's own runs are.
@@ -330,7 +331,7 @@ impl<'a> ScanRequest<'a> {
         ScanRequest {
             root: dir,
             scan_target_name: None,
-            exclude_set: &NO_EXCLUSIONS,
+            exclude_set: self.member_exclude_set,
             nix_closure: package_db::nix::closure::ClosureOptions::off(),
             dump: None,
             imports: &[],
@@ -399,9 +400,12 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
         catalog::dispatch::run_resolved(catalog::builtin::RESOLVED_CATALOGERS, &ctx)
             .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?
     };
-    // D3: the scan's file-inventory counters count the scan's own walk;
-    // a member's are dropped, as they always were.
-    let _ = outputs.resolve(&file_tier::WALKER_STATS);
+    // Spec 2003 (#1880): a member's file-inventory counters are kept, and
+    // the merge adds them to the parent's archive findings (spec 1700's D3
+    // dropped them).
+    if let Some(stats) = outputs.resolve(&file_tier::WALKER_STATS) {
+        result.archives.member_file_inventory.add_skips(&stats);
+    }
     result.cataloger_failures.extend(outputs.take_failures());
     let rest = outputs.finish();
     result.components.extend(rest.components);
@@ -1926,9 +1930,14 @@ pub fn tag_components_with_layer_digest(
 /// every component (both root-relative filesystem paths for
 /// manifest-derived components and `path+file://<abs>` URI-shape
 /// paths for pip/cargo/npm main-modules).
+/// `also_root` is the scan root as given, when that differs from
+/// `scan_root_abs` (canonical). Spec 2003 (#1977): the archive merge places a
+/// member's paths under the root as given, so a root reached through a link
+/// is spelled both ways in one scan.
 pub fn tag_components_with_workspace_member(
     components: &mut [waybill_common::resolution::ResolvedComponent],
     scan_root_abs: &Path,
+    also_root: Option<&Path>,
     mode: ScanMode,
 ) {
     for c in components.iter_mut() {
@@ -1967,7 +1976,10 @@ pub fn tag_components_with_workspace_member(
             .evidence
             .source_file_paths
             .iter()
-            .filter_map(|p| workspace_root::derive_workspace_root(p, scan_root_abs, mode))
+            .filter_map(|p| {
+                workspace_root::derive_workspace_root(p, scan_root_abs, mode)
+                    .or_else(|| also_root.and_then(|r| workspace_root::derive_workspace_root(p, r, mode)))
+            })
             .collect();
         if workspaces.is_empty() {
             continue;
@@ -4318,6 +4330,7 @@ mod workspace_member_tagging_759 {
         tag_components_with_workspace_member(
             &mut components,
             std::path::Path::new("/scan/root"),
+            None,
             ScanMode::Path,
         );
         components[0]
