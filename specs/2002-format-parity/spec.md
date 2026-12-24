@@ -35,7 +35,7 @@ Decided by default (agent), for review in the PR:
 
 - **FR-001**: Every parity row that walks SPDX 3 packages MUST count datasets.
 - **FR-002**: An optional dependency edge MUST be B2, and MUST NOT be B1, in every format.
-- **FR-003**: A supplement service's endpoints and description MUST be in SPDX 3.
+- **FR-003**: A supplement service's endpoints and description MUST be in SPDX 3. Principle V audit (D3): SPDX 3's native `description` holds the description, so no `waybill:description` is written; its native `software_homePage` holds one endpoint and nothing holds several, so the existing `waybill:service-endpoints` (C310) carries the list, as in SPDX 2.3.
 - **FR-004**: No other document MAY change, except as predicted.
 
 ## Success Criteria
