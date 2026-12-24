@@ -8574,7 +8574,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "hpack-hs-opentelemetry-no-generated-cabal@25f5b2d"
       ]
@@ -9713,7 +9713,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: hackage; file-components-unattached: 6"
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: hackage; file-components-unattached: 6; inputs-without-reader: compose"
       },
       {
         "name": "waybill:workspaces-detected",
@@ -9730,6 +9730,10 @@
       {
         "name": "waybill:hpack-read-outcome",
         "value": "{\"generated-cabal-suppressed\":[],\"includes-resolved\":[{\"file\":\"api/package.yaml\",\"include\":\"../package-common.yaml\",\"manifest\":\"api/package.yaml\"},{\"file\":\"instrumentation/amazonka/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/amazonka/package.yaml\"},{\"file\":\"instrumentation/cloudflare/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/cloudflare/package.yaml\"},{\"file\":\"instrumentation/conduit/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/conduit/package.yaml\"},{\"file\":\"instrumentation/gogol/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/gogol/package.yaml\"},{\"file\":\"instrumentation/hspec/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/hspec/package.yaml\"},{\"file\":\"instrumentation/http-client/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/http-client/package.yaml\"},{\"file\":\"instrumentation/persistent/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/persistent/package.yaml\"},{\"file\":\"instrumentation/postgresql-simple/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/postgresql-simple/package.yaml\"},{\"file\":\"instrumentation/wai/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/wai/package.yaml\"},{\"file\":\"instrumentation/yesod/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"instrumentation/yesod/package.yaml\"},{\"file\":\"otlp/package.yaml\",\"include\":\"../package-common.yaml\",\"manifest\":\"otlp/package.yaml\"},{\"file\":\"propagators/w3c/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"propagators/w3c/package.yaml\"},{\"file\":\"sdk/package.yaml\",\"include\":\"../package-common.yaml\",\"manifest\":\"sdk/package.yaml\"},{\"file\":\"utils/exceptions/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"utils/exceptions/package.yaml\"},{\"file\":\"vendors/honeycomb/package.yaml\",\"include\":\"../../package-common.yaml\",\"manifest\":\"vendors/honeycomb/package.yaml\"}],\"manifests-partial\":[],\"manifests-read\":[\"api/package.yaml\",\"examples/hspec/package.yaml\",\"examples/otlp-demo/package.yaml\",\"examples/yesod-minimal/package.yaml\",\"exporters/handle/package.yaml\",\"exporters/in-memory/package.yaml\",\"exporters/otlp/package.yaml\",\"exporters/prometheus/package.yaml\",\"instrumentation/amazonka/package.yaml\",\"instrumentation/cloudflare/package.yaml\",\"instrumentation/conduit/package.yaml\",\"instrumentation/gogol/package.yaml\",\"instrumentation/hspec/package.yaml\",\"instrumentation/http-client/package.yaml\",\"instrumentation/persistent/package.yaml\",\"instrumentation/postgresql-simple/package.yaml\",\"instrumentation/wai/package.yaml\",\"instrumentation/yesod/package.yaml\",\"otlp/package.yaml\",\"propagators/b3/package.yaml\",\"propagators/w3c/package.yaml\",\"sdk/package.yaml\",\"utils/exceptions/package.yaml\",\"vendors/honeycomb/package.yaml\"],\"manifests-seen\":[\"api/package.yaml\",\"examples/hspec/package.yaml\",\"examples/otlp-demo/package.yaml\",\"examples/yesod-minimal/package.yaml\",\"exporters/handle/package.yaml\",\"exporters/in-memory/package.yaml\",\"exporters/otlp/package.yaml\",\"exporters/prometheus/package.yaml\",\"instrumentation/amazonka/package.yaml\",\"instrumentation/cloudflare/package.yaml\",\"instrumentation/conduit/package.yaml\",\"instrumentation/gogol/package.yaml\",\"instrumentation/hspec/package.yaml\",\"instrumentation/http-client/package.yaml\",\"instrumentation/persistent/package.yaml\",\"instrumentation/postgresql-simple/package.yaml\",\"instrumentation/wai/package.yaml\",\"instrumentation/yesod/package.yaml\",\"otlp/package.yaml\",\"propagators/b3/package.yaml\",\"propagators/w3c/package.yaml\",\"sdk/package.yaml\",\"utils/exceptions/package.yaml\",\"vendors/honeycomb/package.yaml\"],\"manifests-unread\":[]}"
+      },
+      {
+        "name": "waybill:inputs-without-reader",
+        "value": "[{\"file\":\"examples/hw-kafka-client-example/docker-compose.yaml\",\"kind\":\"compose\"},{\"file\":\"examples/otlp-demo/docker-compose.yml\",\"kind\":\"compose\"}]"
       }
     ],
     "supplier": {

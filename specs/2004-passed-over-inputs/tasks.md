@@ -16,4 +16,4 @@
 - [X] T012 Gate with the SPDX 3 validator required (`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1`), recorded in `$M/after.md`.
 - [X] T013 Close-out check: the plan's Constitution Check against the diff (every new key), each `[X]` task's files in the diff; then `swansong pr review --no-push` and fix what it finds.
 - [X] T014 Commit; mutations (`$M/mutations/`, 18 of 18 killed; L2 and I1 survived the first run and got tests); push; PR #2176 with "Decisions for review".
-- [ ] T015 Regen run, goldens installed, `corpus-regen-matches.sh` OK in the PR.
+- [X] T015 Regen run 51664370925 on `0566f86`: the 12 predicted goldens changed (4 compose targets × 3 formats), installed as the artifact holds them; `corpus-regen-matches.sh` OK in the PR.
