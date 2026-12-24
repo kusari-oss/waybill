@@ -11,9 +11,9 @@
 - [X] T007 `waybill-cli/tests/reader_partial_losses.rs` (its `mod` line in `tests/it.rs`): each class, for each reader that has it.
 - [X] T008 Full suite against T006: 2 baselines changed, both of the malformed trees, regenerated and read (`$M/predictions.md`).
 - [X] T009 [P] Docs: `CHANGELOG.md`, `docs/development/spec-notes.md`, `docs/reference/sbom-format-mapping.md` C255 (`unreadable-entry`'s readers) and C341 (`name-not-a-purl`).
-- [ ] T010 Probe on the head: `$M/after.md`.
-- [ ] T011 Local corpus diff and quality: `$M/quality.md`, against T006.
-- [ ] T012 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
+- [X] T010 Probe on the head: `$M/after.md`.
+- [X] T011 Local corpus diff and quality: `$M/quality.md`, against T006.
+- [X] T012 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
 - [ ] T013 Close-out: the Constitution Check and each `[X]` task's files against the diff; `swansong pr review --no-push`, fixing what it finds.
 - [ ] T014 Commit; mutations (`$M/mutations/`); push; PR with "Decisions for review".
 - [ ] T015 Regen run, goldens installed if any, `corpus-regen-matches.sh` OK in the PR.

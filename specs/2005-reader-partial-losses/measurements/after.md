@@ -1,5 +1,11 @@
 # Probe on the head
 
+## Gate
+
+With the SPDX 3 validator required (`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`, CONTRIBUTING.md; `spdx3-validate` 0.0.5 in `.venv/spdx3-validate`) on the tree committed as `4f7ec201c`: `GATE_RESULT=pass`, `>>> all pre-PR checks passed.`, `Summary [ 206.245s] 11695 tests run: 11695 passed, 63 skipped`.
+
+## Probe
+
 `measurements/probe.sh target/debug/waybill <work>` on the uncommitted head, WARN lines removed. Against `base.txt`:
 
 - The six trees that said `complete` with a part lost are `partial`, each naming its file in C255 (`unreadable-entry`).
