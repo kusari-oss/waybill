@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **pip's document says what its requirements say, II (#2103, #2110, #1551).**
+  - **Before:** an unnamed VCS requirement at a ref (`git+https://…/repo.git@v1.0`) was source tier while carrying C151, which is reserved for design tier; `-e ../path` outside the scan root was neither recorded nor counted, though the same path without `-e` was; a declared range was dropped when the reconciler merged a design-tier requirement into its locked package without a source manifest (every reader but npm: Pants requirements among them), and when the CMake reader paired a versioned `find_package` into the same-named fetch.
+  - **Now:** an unnamed VCS requirement is design tier, as the named form is; an editable local path is read as the path line is (an editable VCS or URL line is still unread); both merges keep the range in `waybill:requirement-ranges`.
+
 - **npm's document says what its manifests and lockfiles say, II (#2151, #2147, #2031, #1323).**
   - **Before:** a standalone project's unlocked dependency was given the reason `workspace member; no lockfile-resolved version`; an `npm:<name>@<exact>` alias was versionless though an exact plain declaration is versioned; with two lockfiles in one project directory (say `package-lock.json` and `yarn.lock`) the first was read, the other ignored without a record, and C104 could read `complete`; the npm readers took an `include_dev` parameter every caller set to `true`.
   - **Now:** the reason is `standalone project; no lockfile-resolved version` for a standalone project; an exact alias is `pkg:npm/<name>@<exact>`; each lockfile passed over is a C255 `lockfile-not-read` entry naming it, a known gap (C104 `partial`, npm's `complete` compositions withdrawn); the readers' parameter and its dead gates are gone (no document changes from that; `--exclude-scope` is the filter).

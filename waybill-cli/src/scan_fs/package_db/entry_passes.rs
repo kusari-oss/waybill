@@ -315,10 +315,18 @@ impl Pass<EntryPassState> for CmakeSearchEvidence {
         &[Entries, CmakeFetches]
     }
     fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
-        for (purl, file) in std::mem::take(&mut s.cmake_fetches.search_evidence) {
+        for (purl, file, requirement) in std::mem::take(&mut s.cmake_fetches.search_evidence) {
             if let Some(e) = s.entries.iter_mut().find(|e| e.purl.as_str() == purl) {
                 if e.source_path != file && !e.extra_source_paths.contains(&file) {
                     e.extra_source_paths.push(file);
+                }
+                // Spec 1999 (#1551): the search's requirement is the fetch's
+                // too, sorted and once each, as a search's own ranges are.
+                if let Some(r) = requirement {
+                    if !e.requirement_ranges.contains(&r) {
+                        e.requirement_ranges.push(r);
+                        e.requirement_ranges.sort();
+                    }
                 }
             }
         }

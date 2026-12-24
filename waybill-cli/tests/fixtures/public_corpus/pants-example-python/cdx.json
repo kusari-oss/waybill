@@ -638,6 +638,10 @@
           "value": "python"
         },
         {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"setuptools>=56.2.0,<57\"]"
+        },
+        {
           "name": "waybill:requires-python",
           "value": ">=3.6"
         },
@@ -810,6 +814,10 @@
         {
           "name": "waybill:pants-resolve-namespace",
           "value": "python"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"types-setuptools>=56.2.0,<58\"]"
         },
         {
           "name": "waybill:workspace-member",
