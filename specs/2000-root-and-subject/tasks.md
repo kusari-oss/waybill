@@ -28,7 +28,7 @@
 
 - [X] T011 Full suite against T005; regenerate only the predicted goldens; check each changed line.
 - [X] T012 Probe on the head: `$M/after.md`.
-- [X] T013 [P] Docs: `docs/ecosystems.md`, `CHANGELOG.md`, `docs/development/spec-notes.md`.
+- [X] T013 [P] Docs: `CHANGELOG.md`, `docs/development/spec-notes.md`, and `docs/reference/sbom-format-mapping.md` C69, where the subject rules are (first named here as `docs/ecosystems.md`, which has none; C69 was updated after the land).
 - [X] T014 Corpus diff, quality, bench: `$M/quality-bench.md`.
 - [X] T015 Comment #1585's remaining half (the `tools/` case) for the maintainer.
 - [X] T016 Gate.

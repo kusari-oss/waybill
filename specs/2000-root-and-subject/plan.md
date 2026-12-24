@@ -38,7 +38,7 @@
 | I. Pure Rust, statically linked | no new dependencies | Pass |
 | II/III. Trace mode | out of scope | N/A |
 | IV. Type-driven, no production `.unwrap()` | no new unwraps; paths are built by joining, not string-spliced | Pass |
-| V. Specification compliance | no new `waybill:*` field or value | Pass |
+| V. Specification compliance | one new key, `waybill:root-in-submodule`, internal and withheld from every document; its audit is FR-005's. No emitted field or value is added | Pass |
 | VI. Three-crate architecture | all in `waybill-cli` | Pass |
 | VII. Test isolation | the suite scans synthetic trees `--offline` with a fresh `HOME` | Pass |
 | VIII. Completeness | an orphan is counted as one | Pass, strengthened |
