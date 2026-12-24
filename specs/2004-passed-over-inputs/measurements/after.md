@@ -2,7 +2,7 @@
 
 ## Gate
 
-With the SPDX 3 validator required (`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`, CONTRIBUTING.md; `spdx3-validate` 0.0.5 in `.venv/spdx3-validate`) on the tree committed as this spec's first commit: `GATE_RESULT=pass`, `>>> all pre-PR checks passed.`, `Summary [ 174.998s] 11682 tests run: 11682 passed, 63 skipped`.
+With the SPDX 3 validator required (`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`, CONTRIBUTING.md; `spdx3-validate` 0.0.5 in `.venv/spdx3-validate`) on `7a45bdb`, a clean tree: `GATE_RESULT=pass`, `>>> all pre-PR checks passed.`, `Summary [ 183.824s] 11685 tests run: 11685 passed, 63 skipped`.
 
 ## Probe
 
