@@ -14,5 +14,5 @@
 - [X] T010 Probe on the head: `$M/after.md`.
 - [X] T011 Local corpus diff, quality: `$M/quality.md`.
 - [X] T012 Gate.
-- [ ] T013 Commit; mutations (`$M/mutations/`); push; PR with "Decisions for review".
+- [X] T013 Commit; mutations (`$M/mutations/`); push; PR with "Decisions for review".
 - [ ] T014 Regen run, goldens installed, `corpus-regen-matches.sh` OK in the PR.
