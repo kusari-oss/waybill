@@ -2349,6 +2349,18 @@ mod tests {
             own_directory(c, &[std::path::PathBuf::from(SCAN)], ScanMode::Path)
         }
 
+        /// Spec 2004 (D4): a file under a skipped directory is not a project
+        /// a reader lost, so it marks no main module; a known gap at the
+        /// same file does (the control).
+        #[test]
+        fn s2004_a_skipped_file_marks_no_main_module() {
+            let app = || vec![module("app", "app/package.json")];
+            let skipped = failure("npm", Reason::DirectorySkipped, Some("dist/x/package.json"));
+            assert!(marked(app(), &[skipped]).iter().all(|c| mark(c).is_empty()));
+            let lost = failure("npm", Reason::UnsupportedLockfileVersion, Some("dist/x/package.json"));
+            assert!(marked(app(), &[lost]).iter().any(|c| !mark(c).is_empty()), "control");
+        }
+
         #[test]
         fn a_projects_own_directory_is_derived_from_what_its_reader_recorded() {
             assert_eq!(dir_of(&module("a", "sub/proj/go.mod")).as_deref(), Some("sub/proj"));

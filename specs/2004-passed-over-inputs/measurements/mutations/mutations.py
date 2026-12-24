@@ -10,7 +10,7 @@ GC = "waybill-cli/src/generate/graph_completeness/mod.rs"
 DB = "waybill-cli/src/scan_fs/package_db/mod.rs"
 CE = "waybill-cli/src/report/census.rs"
 A = ["--lib", "--bins", "--test", "it", "-E",
-     "test(/passed_over/) | test(/^pip_truth_ii::/) | test(/requirements_txt::/) | test(/^repo_report/) | test(/census::/)"]
+     "test(/passed_over/) | test(/^pip_truth_ii::/) | test(/requirements_txt::/) | test(/^repo_report/) | test(/census::/) | test(/root_selector::/)"]
 M = [
     ("E1 -e before a VCS line is skipped again", RQ,
      "let line = editable_target(line).unwrap_or(line);",
