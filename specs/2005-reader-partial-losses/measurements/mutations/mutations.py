@@ -12,7 +12,7 @@ M = [
     ("A1 attach records no lost file", D, "            self.failures.push(CatalogFailure {\n                cataloger: id.as_str(),\n                reason: Reason::UnreadableEntry,",
      "            let _ = &rel;\n            #[allow(unreachable_code)]\n            if true { continue; }\n            self.failures.push(CatalogFailure {\n                cataloger: id.as_str(),\n                reason: Reason::UnreadableEntry,", A),
     ("A2 attach records for a lost cataloger", D, "if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone())) {", "if !seen.insert((id, rel.clone())) {", A),
-    ("A3 attach names a file twice", D, "if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone())) {", "if !kept(&self.statuses, &id) {", A),
+    ("A3 attach names a file twice", D, "if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone())) {", "if !kept(&self.statuses, &id) || (!seen.insert((id, rel.clone())) && false) {", A),
     ("A4 attach drops the unnamed", D, "                Some((_, output)) => output.append_unnamed(&UNNAMED_DECLARATIONS, item),", "                Some(_) => {}", A),
     ("S1 npm bun.lock", P + "npm/bun_lock.rs", *drop(U + "NPM, &path);"), A),
     ("S2 pip uv.lock", P + "pip/uv_lock.rs", *drop(U + "PIP, &path);"), A),

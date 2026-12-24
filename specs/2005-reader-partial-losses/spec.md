@@ -55,6 +55,7 @@ Each reader falls back to its manifest, so `transitive-edges-unresolvable` is th
   - Go's sites in this census are tooling or environment, not inputs: `go-mod-why` budgets and memory, the proxy HTTP client, `$GOPROXY`, `$GOPRIVATE`. Go has nothing to record here.
   - nuget's assembly licence canonicalisation (`pe_clr.rs:1234`) drops a licence, not a component, so it is spec 1979's concern.
   - pip's `[tool.setuptools.dynamic]` file outside the project root is already the C341 reason `path-outside-scan-root`; it is recorded there.
+  - gradle's `--gradle-resolve` tier: a line of `gradle dependencies` output it cannot parse (`subprocess.rs:351`) comes from gradle's own output, not an input file, so there is no file to name. The subprocess tier's own outcome records belong to its spec (m235).
 - **D3, how a loss reaches the document:** a reader records it where it skips, `catalog::losses::record(…)`, beside its `warn!`. The dispatcher opens a sink around each cataloger's finalize and adds what was recorded to that cataloger's output, as `with_partial_loss` and C341 items. Finalize runs one cataloger at a time, on one thread (archive member scans nest on it), so a thread-local stack of sinks is exact. A record made outside any sink is a bug, and debug builds assert it.
 - **D4, a declaration with no name:** nuget's `<PackageReference>` with no `Include` is N, not E. It is a declared dependency the reader cannot name.
 
@@ -64,7 +65,7 @@ Each reader falls back to its manifest, so `transitive-edges-unresolvable` is th
 | composer | `composer.json` (320), `composer.lock` (339), `installed.json` (400) | the project's `name` (572) | a lock entry (762), a manifest entry (867) | |
 | dart | `pubspec.yaml` (268); `pubspec.lock` (288); a `pubspec.yaml` with no `name` (261) | | a lock entry (508), a manifest entry (633) | |
 | golang | | | | all (D2) |
-| gradle | a lockfile not readable (76) | a line with no `=` (101), fewer than 3 segments (114), an empty part (126), a `dependencies` output line (subprocess 351) | a coordinate (135) | |
+| gradle | a lockfile not readable (76) | a line with no `=` (101), fewer than 3 segments (114), an empty part (126) | a coordinate (135) | a `--gradle-resolve` output line (`subprocess` 351, D2) |
 | npm | `bun.lock` (487), `pnpm-lock.yaml` (390), Berry `yarn.lock` (178) | an alias (`alias_mapping` 213, 308, 339), a `bun.lock` edge (918), a workspaces pattern (`yarn_lock` 1421) | a bun workspace member (593), a bun package (757) | |
 | nuget | a project file (`csproj` 51, 127), `.deps.json` (143, 154), `Directory.Packages.props` (29, 73), an MSBuild property file (66, 128), `packages.lock.json` (49, 60), an assembly (`pe_clr` 78) | a `.deps.json` library of unknown type (179), an assembly's package (`pe_clr` 1169) | a `.deps.json` library (200), a reference (`mod` 536), a `<PackageReference>` with no `Include` (`mod` 398, D4) | licence (`pe_clr` 1234) |
 | pip | a `uv.lock` (254, 290), a uv member's `pyproject.toml` (1023, 1035), a dynamic requirements file (`mod` 1024), a `pyproject.toml` whose name fails PEP 508 (`mod` 907) | a `uv.lock` entry with no `name` (654), no `version` (671) | a `uv.lock` entry (758) | outside the root (`mod` 1016, already C341) |
