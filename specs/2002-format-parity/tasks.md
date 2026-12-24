@@ -33,6 +33,6 @@
 - [X] T015 File the follow-up: C279/C310 symmetric parity (#2170).
 - [X] T016 Gate.
 - [ ] T017 Commit, push, PR with "Decisions for review"; every CI job.
-- [ ] T018 Mutations (`$M/mutations/`), reverted with a copy.
+- [X] T018 Mutations (`$M/mutations/`), reverted with a copy.
 - [ ] T019 `swansong pr review` on the final head.
 - [ ] T020 The final read-only corpus run on the PR's head, in the PR description. Stays unticked.
