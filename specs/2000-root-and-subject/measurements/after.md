@@ -42,3 +42,5 @@ No committed document or golden changed, as predicted.
 ## Gate (T016)
 
 `./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` on this layer over #2167's `8cd9bd5`: `GATE_RESULT=pass`, `Summary [ 166.243s] 11659 tests run: 11659 passed, 63 skipped`.
+
+With the SPDX 3 validator required (`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/pre-pr.sh`, CONTRIBUTING.md; `spdx3-validate` 0.0.5 in `.venv/spdx3-validate`) on `65ec1e7`: `GATE_RESULT=pass`, `Summary [ 176.259s] 11660 tests run: 11660 passed, 63 skipped`. The validator was installed for the run above as well; the variable makes its absence a failure.

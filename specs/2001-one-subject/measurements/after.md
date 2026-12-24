@@ -43,3 +43,5 @@ After the new tests, the full suite passed: `11664 tests run: 11664 passed, 63 s
 ## Gate (T016)
 
 `./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`: `GATE_RESULT=pass`, `Summary [ 170.767s] 11664 tests run: 11664 passed, 63 skipped`.
+
+With the SPDX 3 validator required (`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/pre-pr.sh`, CONTRIBUTING.md; `spdx3-validate` 0.0.5 in `.venv/spdx3-validate`) on `a70fdcc`: `GATE_RESULT=pass`, `Summary [ 166.333s] 11664 tests run: 11664 passed, 63 skipped`. The validator was installed for the run above as well; the variable makes its absence a failure.

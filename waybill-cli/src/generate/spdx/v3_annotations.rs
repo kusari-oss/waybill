@@ -134,7 +134,7 @@ fn push_m158_graph_completeness_annotations(
 /// two Annotations: `waybill:component-role = "saas-service"` (C40
 /// fallback per research Decision 4) and `waybill:source-tier =
 /// "declared"` (C65 marker); spec 2002 (#1984): and, as in SPDX 2.3,
-/// `waybill:service-endpoints` and `waybill:description` when present.
+/// `waybill:service-endpoints` when present.
 pub fn build_supplement_service_annotations(
     doc_iri: &str,
     creation_info_id: &str,
@@ -160,13 +160,11 @@ pub fn build_supplement_service_annotations(
             json!("declared"),
         ));
         // Spec 2002 (#1984): as the SPDX 2.3 writer does. The SPDX 3
-        // Package also carries the description natively and one endpoint as
-        // `software_homePage`, but has no slot for several.
+        // Package carries one endpoint as `software_homePage` but has no slot
+        // for several. Its description is native, so no `waybill:description`
+        // (Principle V).
         if let Some(endpoints) = svc.endpoints.as_ref().filter(|e| !e.is_empty()) {
             out.push(build_annotation(&pkg_iri, doc_iri, creation_info_id, "waybill:service-endpoints", json!(endpoints)));
-        }
-        if let Some(desc) = &svc.description {
-            out.push(build_annotation(&pkg_iri, doc_iri, creation_info_id, "waybill:description", json!(desc)));
         }
     }
     sort_by_spdx_id(&mut out);
