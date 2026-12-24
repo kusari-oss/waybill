@@ -23,6 +23,11 @@ on:
         description: 'Scan each target this many times and fail on any difference between scans (spec 1542, #1600).'
         type: string
         default: '1'
+      nix_closures:
+        description: 'The three Haskell nix-closure targets: auto (when the branch changes Nix or Haskell code; always on the nightly run) or always.'
+        type: choice
+        options: [auto, always]
+        default: auto
 
 concurrency:
   group: public-corpus-${{ github.ref }}
@@ -101,6 +106,51 @@ jobs:
       - name: Install nix (for the resolution oracle and the closure target)
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
+      # The three Haskell nix-closure targets (openai, slacklinker,
+      # slack-web) are 13 of the lane's ~18 minutes: their `nix build`
+      # prewarms download about 20 GB of store paths (run 51494996964:
+      # a 21 GB store, 1.0 GB of it built on the runner). Measured on run
+      # 51478616982: 713, 522 and 252 s of prewarm; every other target
+      # finished in seconds. So they run on the nightly schedule, on
+      # `nix_closures: always`, and when the scanned branch changes the
+      # code that reads them. Otherwise they are filtered out with
+      # libtest's `--skip`, which reports them as filtered, never as
+      # passed. A change elsewhere that moves their documents is caught by
+      # the next nightly run on main.
+      - name: Choose the targets
+        id: targets
+        env:
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.nix_closures || 'auto' }}
+        run: |
+          set -euo pipefail
+          heavy="corpus_nix_closure_openai corpus_nix_closure_slacklinker corpus_nix_closure_slack_web"
+          run_heavy=no
+          if [ "$EVENT" = schedule ] || [ "$MODE" = always ]; then
+            run_heavy=yes
+            why="event ${EVENT}, nix_closures ${MODE}"
+          elif ! base=$(git merge-base HEAD origin/main 2>/dev/null); then
+            run_heavy=yes
+            why="no merge base with origin/main, so every target runs"
+          else
+            touched=$(git diff --name-only "$base" HEAD \
+              | grep -E '^(waybill-cli/src/scan_fs/package_db/(nix|haskell)(/|\.rs$)|waybill-cli/tests/corpus_harness_195/|waybill-cli/tests/public_corpus\.rs$|waybill-cli/tests/fixtures/public_corpus/nix-closure-|\.github/workflows/public-corpus\.yml$)' || true)
+            if [ -n "$touched" ]; then
+              run_heavy=yes
+              why="the branch changes $(echo "$touched" | wc -l | tr -d ' ') Nix/Haskell/harness path(s) since $(git rev-parse --short "$base")"
+            else
+              why="the branch changes no Nix/Haskell/harness path since $(git rev-parse --short "$base")"
+            fi
+          fi
+          skip=""
+          if [ "$run_heavy" = no ]; then
+            for t in $heavy; do skip="$skip --skip $t"; done
+          fi
+          echo "run_heavy=${run_heavy}" >> "$GITHUB_OUTPUT"
+          echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+          echo "heavy nix-closure targets: ${run_heavy} (${why})"
+          echo "Heavy nix-closure targets: **${run_heavy}** (${why})" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Run public corpus
         env:
           WAYBILL_RUN_PUBLIC_CORPUS: '1'
@@ -111,13 +161,16 @@ jobs:
           WAYBILL_UPDATE_PUBLIC_CORPUS_GOLDENS: ${{ inputs.regen_goldens == true && '1' || '' }}
           # Spec 1542 (#1600): repeat-and-compare, off by default (1).
           WAYBILL_CORPUS_REPEAT: ${{ inputs.repeat || '1' }}
+          SKIP: ${{ steps.targets.outputs.skip }}
         run: |
           set -o pipefail
           mkdir -p corpus-artifacts
           # --include-ignored: the corpus targets are #[ignore]d so a local
           # `cargo test` reports them as ignored rather than as passing
           # tests that silently skipped (#918). CI opts back in.
-          cargo test --test public_corpus --release -- --nocapture --include-ignored --test-threads=3 \
+          # $SKIP is empty or `--skip <test>` words, so it is left unquoted.
+          # shellcheck disable=SC2086
+          cargo test --test public_corpus --release -- --nocapture --include-ignored --test-threads=3 $SKIP \
             2>&1 | tee corpus-artifacts/corpus-run.log
 
       # Milestone 966 (#966, FR-004) — the GHC boot-library table against
@@ -134,7 +187,9 @@ jobs:
       - name: GHC boot-library table check
         if: always()
         env:
-          WAYBILL_REQUIRE_GHC_PACKAGE_DB: '1'
+          # The GHCs it checks are realised by the heavy nix-closure targets;
+          # without them it runs, but finding none is not a failure.
+          WAYBILL_REQUIRE_GHC_PACKAGE_DB: ${{ steps.targets.outputs.run_heavy == 'yes' && '1' || '' }}
         run: |
           set -o pipefail
           cargo test --test ghc_boot_libraries_db --release -- --nocapture \

@@ -8,6 +8,39 @@ procedure for replacing those files, and the sibling of
 Budget an afternoon. A lane run takes 2–5 minutes warm and up to ~15
 cold, and this procedure needs at least four of them.
 
+## A change's own goldens, in one run
+
+This document is the procedure for refreshing the goldens wholesale. A
+change that moves some goldens on purpose (a spec, a fix) takes a shorter
+path, and one corpus run is its evidence:
+
+1. Push the branch and dispatch the regeneration:
+   `gh workflow run public-corpus.yml -f branch=<branch> -f regen_goldens=true`.
+2. Read every changed golden against the change's predictions (steps 3
+   and 4 below).
+3. Install exactly that run's goldens (step 8), and commit them, with
+   nothing else but `specs/` files.
+4. `scripts/corpus-regen-matches.sh <run-id>` on that head. It exits 0
+   with `corpus-regen-matches: OK HEAD=… run=… scanned=… files=…` only if
+   HEAD is the commit the run scanned plus that run's goldens and
+   `specs/` files, byte for byte. Quote that line in the PR. No read-only
+   run follows.
+
+Any other commit after the regeneration (a fix, a review change, a merge
+of main) makes that check fail, and then the head needs its own run:
+another regeneration if goldens may move, or a read-only dispatch if not.
+Reproducibility (step 7) is then shown by the next nightly run on main,
+which compares a fresh scan with the committed goldens.
+
+The three Haskell nix-closure targets (openai, slacklinker, slack-web)
+run on the nightly schedule, with `-f nix_closures=always`, and when the
+branch changes `scan_fs/package_db/{nix,haskell}`, the corpus harness or
+their goldens. Otherwise a dispatch filters them out (`Choose the targets`
+in the run's summary says which), and their goldens are neither
+regenerated nor compared. A change elsewhere that moves their documents
+fails the next nightly run on main; dispatch with
+`-f nix_closures=always` when a change might.
+
 ## Before you start
 
 - `gh` authenticated, with permission to dispatch workflows on this repo.
