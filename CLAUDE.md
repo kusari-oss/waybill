@@ -10,6 +10,15 @@ than reading it whole. It was this file's "Active Technologies" and "Recent
 Changes" sections, 374 KB of 388 KB, which every session loaded before
 doing anything. Add a spec's note at the top of its "Recent Changes".
 
+In a stack of PRs (each branch merging the one below it, each landing by
+squash), notes added next to each other conflict after every land, which puts
+each later PR out of date and costs it a merge and a CI cycle (tested
+2026-12-24: notes at the top made the second and third layers out of date).
+So in a stack, each layer's note sits two of main's entries below the previous
+layer's note, and one PR after the stack lands puts the notes back in order.
+The rules a review is held to are main's, never the PR's own copy, so a change
+to this rule lands before the stack it is for.
+
 ## Feature flags
 
 - **`ebpf-tracing`** (off by default; milestone 020): gates the user-space
