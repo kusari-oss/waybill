@@ -418,6 +418,9 @@ pub(crate) enum ErrorKind {
 pub(crate) enum Reason {
     /// A lockfile's format version is one the reader does not read.
     UnsupportedLockfileVersion,
+    /// Spec 1998 (#2031): a lockfile beside the one the reader read, in the
+    /// same project directory, that it did not read.
+    LockfileNotRead,
     /// The output carried a fact no declaration lists (spec 1690).
     UndeclaredFact,
     /// The shared-walker registration could not be built, or the cataloger
@@ -461,6 +464,7 @@ impl Reason {
     pub(crate) fn wire(self) -> &'static str {
         match self {
             Reason::UnsupportedLockfileVersion => "unsupported-lockfile-version",
+            Reason::LockfileNotRead => "lockfile-not-read",
             Reason::UndeclaredFact => "undeclared-fact",
             Reason::RegistrationFailed => "registration-failed",
             Reason::InputUnavailable => "input-unavailable",
@@ -486,6 +490,8 @@ pub(crate) struct KnownGap(Reason);
 impl KnownGap {
     /// A lockfile at a format version the reader does not read.
     pub(crate) const UNSUPPORTED_LOCKFILE_VERSION: KnownGap = KnownGap(Reason::UnsupportedLockfileVersion);
+    /// Spec 1998 (#2031): a second lockfile in a project's directory.
+    pub(crate) const LOCKFILE_NOT_READ: KnownGap = KnownGap(Reason::LockfileNotRead);
 
     pub(crate) fn reason(self) -> Reason {
         self.0

@@ -6,12 +6,12 @@ use std::path::Path;
 use super::super::PackageDbEntry;
 use super::NpmIntegrity;
 
-pub(super) fn read_package_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<PackageDbEntry>> {
+pub(super) fn read_package_lock(rootfs: &Path) -> Option<Vec<PackageDbEntry>> {
     let path = rootfs.join("package-lock.json");
     let text = std::fs::read_to_string(&path).ok()?;
     let parsed: serde_json::Value = serde_json::from_str(&text).ok()?;
     let source_path = path.to_string_lossy().into_owned();
-    let out = parse_package_lock(&parsed, &source_path, include_dev);
+    let out = parse_package_lock(&parsed, &source_path);
     if out.is_empty() { None } else { Some(out) }
 }
 
@@ -21,7 +21,6 @@ pub(super) fn read_package_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<
 pub(crate) fn parse_package_lock(
     root: &serde_json::Value,
     source_path: &str,
-    include_dev: bool,
 ) -> Vec<PackageDbEntry> {
     let mut out = Vec::new();
     let Some(packages) = root.get("packages").and_then(|v| v.as_object()) else {
@@ -54,17 +53,6 @@ pub(crate) fn parse_package_lock(
             continue;
         };
         if entry.get("link").and_then(|v| v.as_bool()) == Some(true) {
-            continue;
-        }
-        let entry_is_dev = entry
-            .get("dev")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        let entry_is_optional = entry
-            .get("optional")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        if !include_dev && (entry_is_dev || entry_is_optional) {
             continue;
         }
         if let Some(v) = entry.get("version").and_then(|x| x.as_str()) {
@@ -113,9 +101,6 @@ pub(crate) fn parse_package_lock(
             .get("peer")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        if !include_dev && (is_dev || is_optional) {
-            continue;
-        }
 
         // Version is required.
         let version = tbl
@@ -551,25 +536,26 @@ mod tests {
                 }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", false);
-        assert_eq!(out.len(), 1, "dev entry filtered by default");
-        assert_eq!(out[0].name, "lodash");
-        assert_eq!(out[0].version, "4.17.21");
-        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
-        assert_eq!(out[0].lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Runtime));
+        let out = parse_package_lock(&src, "/package-lock.json");
+        // Spec 1998 (#1323): the dev entry is read too.
+        assert_eq!(out.len(), 2);
+        let lodash = out.iter().find(|e| e.name == "lodash").expect("lodash");
+        assert_eq!(lodash.version, "4.17.21");
+        assert_eq!(lodash.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
+        assert_eq!(lodash.lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Runtime));
         // Hash extraction is covered by `integrity_round_trips_to_content_hash`;
         // once PackageDbEntry gains a hashes field we re-assert here.
     }
 
     #[test]
-    fn package_lock_v3_include_dev_surfaces_dev_packages() {
+    fn package_lock_v3_surfaces_dev_packages() {
         let src = serde_json::json!({
             "lockfileVersion": 3,
             "packages": {
                 "node_modules/eslint": { "version": "8.0.0", "dev": true }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", true);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Development));
     }
@@ -582,7 +568,7 @@ mod tests {
                 "node_modules/my-workspace": { "resolved": "../my-workspace", "link": true }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", true);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert!(out.is_empty());
     }
 
@@ -594,23 +580,22 @@ mod tests {
                 "node_modules/@angular/core": { "version": "16.0.0", "license": "MIT" }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", false);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].purl.as_str(), "pkg:npm/%40angular/core@16.0.0");
     }
 
     #[test]
-    fn package_lock_skips_optional_by_default() {
+    fn package_lock_reads_optional_entries() {
+        // Spec 1998 (#1323): no reader parameter drops an optional entry;
+        // `--exclude-scope` filters after resolution.
         let src = serde_json::json!({
             "lockfileVersion": 3,
             "packages": {
                 "node_modules/fsevents": { "version": "2.3.0", "optional": true }
             }
         });
-        let out_default = parse_package_lock(&src, "/p.json", false);
-        assert!(out_default.is_empty());
-        let out_all = parse_package_lock(&src, "/p.json", true);
-        assert_eq!(out_all.len(), 1);
+        assert_eq!(parse_package_lock(&src, "/p.json").len(), 1);
     }
 
     /// Spec 1698 (#1848): a v1 lockfile is not read, and is no error.
@@ -622,7 +607,7 @@ mod tests {
             r#"{"name":"old","lockfileVersion":1,"dependencies":{"waybill-fixture-old":{"version":"1.0.4"}}}"#,
         )
         .unwrap();
-        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
         assert!(out.is_empty(), "{:?}", out.iter().map(|e| e.purl.as_str().to_string()).collect::<Vec<_>>());
     }
 
@@ -662,7 +647,7 @@ mod tests {
                 "node_modules/mlly/node_modules/pathe": { "version": "2.0.3" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let mlly = entries
             .iter()
             .find(|e| e.name == "mlly" && e.version == "1.0.0")
@@ -696,7 +681,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let mlly = entries.iter().find(|e| e.name == "mlly").expect("mlly");
         assert_eq!(
             mlly.depends,
@@ -721,7 +706,7 @@ mod tests {
                 "node_modules/some-tool/node_modules/@types/node": { "version": "18.16.0" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let some_tool = entries.iter().find(|e| e.name == "some-tool").expect("some-tool");
         assert_eq!(
             some_tool.depends,
@@ -746,7 +731,7 @@ mod tests {
                 "node_modules/foo/node_modules/b": { "version": "3.4.0" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let foo = entries.iter().find(|e| e.name == "foo").expect("foo");
         let mut sorted = foo.depends.clone();
         sorted.sort();
@@ -772,7 +757,7 @@ mod tests {
                 "node_modules/foo/node_modules/a": { "version": "2.5.0" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let foo = entries.iter().find(|e| e.name == "foo").expect("foo");
         let mut sorted = foo.depends.clone();
         sorted.sort();
@@ -809,7 +794,7 @@ mod tests {
                 "node_modules/mlly/node_modules/pathe": { "version": "2.0.3" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let mlly = entries.iter().find(|e| e.name == "mlly").expect("mlly");
         assert_eq!(
             mlly.depends,
@@ -836,7 +821,7 @@ mod tests {
                 // No node_modules/pathe entry — unmet peer.
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let mlly = entries.iter().find(|e| e.name == "mlly").expect("mlly");
         assert!(
             mlly.depends.is_empty()
@@ -869,7 +854,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let parent = entries.iter().find(|e| e.name == "parent").expect("parent");
         let foo_edges: Vec<&String> =
             parent.depends.iter().filter(|d| d.contains("foo")).collect();
@@ -902,7 +887,7 @@ mod tests {
                 "node_modules/mlly/node_modules/pathe": { "version": "2.0.3" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let mlly = entries.iter().find(|e| e.name == "mlly").expect("mlly");
         let anno = mlly
             .extra_annotations
@@ -930,7 +915,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let parent = entries.iter().find(|e| e.name == "parent").expect("parent");
         assert!(
             !parent.extra_annotations.contains_key("waybill:peer-edge-targets"),
@@ -960,7 +945,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let parent = entries.iter().find(|e| e.name == "parent").expect("parent");
         assert_eq!(
             parent
@@ -990,7 +975,7 @@ mod tests {
                 "node_modules/chokidar/node_modules/fsevents": { "version": "2.3.3" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let chokidar = entries.iter().find(|e| e.name == "chokidar").expect("chokidar");
         assert!(
             chokidar.depends.contains(&"fsevents 2.3.3".to_string()),
@@ -1016,7 +1001,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", true);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let mocha = entries.iter().find(|e| e.name == "mocha").expect("mocha");
         assert!(
             mocha.depends.contains(&"jest-helper 2.5.0".to_string()),
@@ -1044,7 +1029,7 @@ mod tests {
                 "node_modules/foo/node_modules/bar": { "version": "1.5.0" }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
         let foo = entries.iter().find(|e| e.name == "foo").expect("foo");
         assert_eq!(
             foo.depends,
@@ -1081,7 +1066,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
 
         let d3 = entries.iter().find(|e| e.name == "d3-dsv").expect("d3-dsv");
         assert_eq!(
@@ -1126,7 +1111,7 @@ mod tests {
                 }
             }
         });
-        let entries = parse_package_lock(&lockfile, "/tmp/lock.json", false);
+        let entries = parse_package_lock(&lockfile, "/tmp/lock.json");
 
         let a = entries.iter().find(|e| e.name == "pkg-a").expect("pkg-a");
         assert_eq!(a.depends, vec!["pkg-b 2.0.0".to_string()]);
@@ -1169,7 +1154,7 @@ mod tests {
                 }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", true);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert_eq!(out.len(), 1);
         let fsevents = &out[0];
         assert_eq!(fsevents.name, "fsevents");
@@ -1202,7 +1187,7 @@ mod tests {
                 }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", true);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert_eq!(out.len(), 1);
         let entry = &out[0];
         assert_eq!(
@@ -1239,7 +1224,7 @@ mod tests {
                 }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", true);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert_eq!(out.len(), 1);
         let react = &out[0];
         assert_ne!(
@@ -1273,7 +1258,7 @@ mod tests {
                 }
             }
         });
-        let out = parse_package_lock(&src, "/package-lock.json", true);
+        let out = parse_package_lock(&src, "/package-lock.json");
         assert_eq!(out.len(), 1);
         assert_eq!(
             out[0].lifecycle_scope,

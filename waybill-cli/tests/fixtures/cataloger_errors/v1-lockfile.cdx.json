@@ -251,7 +251,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "workspace member; no lockfile-resolved version"
+          "value": "standalone project; no lockfile-resolved version"
         },
         {
           "name": "waybill:workspace-member",

@@ -318,7 +318,7 @@ fn walk_node_modules(
 /// `node_modules/`. Silent no-op when the tree isn't present; only
 pub(super) fn read_root_package_json(
     rootfs: &Path,
-    include_dev: bool,
+    member: bool,
     cross_workspace_ctx: Option<&CrossWorkspaceContext<'_>>,
 ) -> Option<(Vec<PackageDbEntry>, WorkspacePeerAccumulator)> {
     let path = rootfs.join("package.json");
@@ -329,7 +329,7 @@ pub(super) fn read_root_package_json(
     let parsed: serde_json::Value = serde_json::from_str(&text).ok()?;
     let source_path = path.to_string_lossy().into_owned();
     let (entries, acc) =
-        parse_root_package_json(&parsed, &source_path, include_dev, cross_workspace_ctx);
+        parse_root_package_json(&parsed, &source_path, member, cross_workspace_ctx);
     if entries.is_empty() && acc.resolved_deps.is_empty() && acc.unresolved_deps.is_empty() {
         None
     } else {
@@ -337,7 +337,7 @@ pub(super) fn read_root_package_json(
     }
 }
 
-/// Parse `dependencies` (always) + `devDependencies` (when include_dev).
+/// Parse `dependencies` and `devDependencies`.
 ///
 /// **Pre-163 behavior (when `cross_workspace_ctx = None`)**: each declared
 /// dep becomes a design-tier component with empty version + range spec
@@ -361,18 +361,19 @@ pub(super) fn read_root_package_json(
 /// Guarantees SC-004: zero empty-version PURLs enter the graph when
 /// `cross_workspace_ctx.is_some()`. Guarantees SC-002: zero phantom
 /// edges (unresolved deps produce annotations, not edges).
+/// `member` is whether the project is a declared workspace member (spec
+/// 1998, #2151): its dependencies' reason says which.
 pub(crate) fn parse_root_package_json(
     root: &serde_json::Value,
     source_path: &str,
-    include_dev: bool,
+    member: bool,
     cross_workspace_ctx: Option<&CrossWorkspaceContext<'_>>,
 ) -> (Vec<PackageDbEntry>, WorkspacePeerAccumulator) {
     let mut out = Vec::new();
     let mut acc = WorkspacePeerAccumulator::default();
+    // Spec 1998 (#1323): `devDependencies` are always read; scope filtering
+    // is `--exclude-scope`'s, after resolution.
     for (section, is_dev) in [("dependencies", false), ("devDependencies", true)] {
-        if is_dev && !include_dev {
-            continue;
-        }
         let Some(obj) = root.get(section).and_then(|v| v.as_object()) else {
             continue;
         };
@@ -418,13 +419,17 @@ pub(crate) fn parse_root_package_json(
                 None => (name.to_string(), range.clone(), None),
             };
             // Spec 1992 (#2111): an exact declaration is the version, as for
-            // the readers of spec 1984; an alias keeps its pre-1992 path.
+            // the readers of spec 1984. Spec 1998 (#2147): so is an alias's
+            // own exact version (`npm:y@1.0.0`).
             let version = match &alias {
                 None => super::super::version_requirement::exact(
                     super::super::version_requirement::Grammar::Npm,
                     &emit_range,
                 ),
-                Some(_) => None,
+                Some(a) => super::super::version_requirement::exact(
+                    super::super::version_requirement::Grammar::Npm,
+                    &a.aliased_version,
+                ),
             }
             .unwrap_or_default();
             let Some(purl) = build_npm_purl(&emit_name, &version) else {
@@ -443,11 +448,13 @@ pub(crate) fn parse_root_package_json(
             // Milestone 236 (C151): universalize `waybill:unresolved-reason`
             // on design-tier components. This code path always emits
             // design-tier (see sbom_tier below); the component came from
-            // a workspace-member package.json without a lockfile hit.
+            // a workspace-member package.json without a lockfile hit, or
+            // (spec 1998, #2151) a standalone project's, which says so.
             extra_annotations.insert(
                 "waybill:unresolved-reason".to_string(),
                 serde_json::Value::String(
-                    "workspace member; no lockfile-resolved version".to_string(),
+                    if member { "workspace member; no lockfile-resolved version" } else { "standalone project; no lockfile-resolved version" }
+                        .to_string(),
                 ),
             );
             out.push(PackageDbEntry {
@@ -787,7 +794,7 @@ fn classify_npm_source(range: &str) -> Option<String> {
 mod tests {
     use super::*;
     #[test]
-    fn root_pkgjson_fallback_emits_design_tier_deps_only_by_default() {
+    fn root_pkgjson_fallback_emits_design_tier_deps() {
         let src = serde_json::json!({
             "name": "myapp",
             "version": "0.1.0",
@@ -795,7 +802,8 @@ mod tests {
             "devDependencies": { "jest": "^29.0" }
         });
         let (out, _acc) = parse_root_package_json(&src, "/package.json", false, None);
-        assert_eq!(out.len(), 2);
+        // Spec 1998 (#1323): `devDependencies` are always read.
+        assert_eq!(out.len(), 3);
         for c in &out {
             assert_eq!(c.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
             assert!(!c.requirement_ranges.is_empty());
@@ -804,7 +812,7 @@ mod tests {
     }
 
     #[test]
-    fn root_pkgjson_fallback_include_dev_adds_devdeps() {
+    fn root_pkgjson_fallback_dev_deps_are_development() {
         let src = serde_json::json!({
             "dependencies": { "foo": "^1.0" },
             "devDependencies": { "jest": "^29.0" }
@@ -1045,7 +1053,7 @@ mod tests {
             peer_root: tmp.path(),
             index: &index,
         };
-        // include_dev = true; devDependencies must be processed.
+        // A member; devDependencies are processed too.
         let (out, acc) = parse_root_package_json(&src, "/peer/package.json", true, Some(&ctx));
         assert_eq!(out.len(), 0, "no phantom entries in workspace-peer mode");
         assert_eq!(
@@ -1108,17 +1116,36 @@ mod tests {
                 "waybill-fixture-npm": "^1.0.0"
             }
         });
+        // Spec 1998 (#2151): the reason names the project's role.
+        for (member, want) in [
+            (true, "workspace member; no lockfile-resolved version"),
+            (false, "standalone project; no lockfile-resolved version"),
+        ] {
+            let (out, _acc) = parse_root_package_json(&src, "/pkg/package.json", member, None);
+            assert_eq!(out.len(), 1);
+            assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
+            let reason = out[0]
+                .extra_annotations
+                .get("waybill:unresolved-reason")
+                .expect("C151 annotation present on design-tier npm/walk component");
+            assert_eq!(reason.as_str().unwrap(), want);
+        }
+    }
+
+    /// Spec 1998 (#2147): an alias's own exact version is the version; a
+    /// ranged alias stays versionless.
+    #[test]
+    fn s1998_an_exact_alias_is_versioned() {
+        let src = serde_json::json!({
+            "dependencies": {
+                "waybill-fixture-x": "npm:waybill-fixture-y@1.0.0",
+                "waybill-fixture-r": "npm:waybill-fixture-z@^2.0.0"
+            }
+        });
         let (out, _acc) = parse_root_package_json(&src, "/pkg/package.json", false, None);
-        assert_eq!(out.len(), 1);
-        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
-        let reason = out[0]
-            .extra_annotations
-            .get("waybill:unresolved-reason")
-            .expect("C151 annotation present on design-tier npm/walk component");
-        assert_eq!(
-            reason.as_str().unwrap(),
-            "workspace member; no lockfile-resolved version",
-        );
+        let version = |n: &str| out.iter().find(|c| c.name == n).map(|c| c.version.clone());
+        assert_eq!(version("waybill-fixture-y").as_deref(), Some("1.0.0"));
+        assert_eq!(version("waybill-fixture-z").as_deref(), Some(""));
     }
 
     // T027: verify the wire-shape helper used by npm::read() — bare
