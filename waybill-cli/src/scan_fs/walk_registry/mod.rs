@@ -248,6 +248,10 @@ impl ReaderId {
     /// Spec 1713 (#1900): licence files in `<P>/share/doc/<name>/`.
     pub const LICENCE_FILES: ReaderId = ReaderId::new("licence_files");
 
+    /// Spec 2004 (#2040, #2077): what a `--path` scan passes over. A
+    /// registration, not a cataloger (`scan_fs::passed_over`).
+    pub const PASSED_OVER: ReaderId = ReaderId::new("passed-over");
+
     /// Spec 1961 (#1810): cryptographic assets in Go source and binaries,
     /// with `--cbom`.
     pub const GO_CRYPTO: ReaderId = ReaderId::new("go_crypto");

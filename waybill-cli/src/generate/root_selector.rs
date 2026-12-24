@@ -875,6 +875,9 @@ fn unseen_project(failure: &crate::scan_fs::catalog::failures::CatalogFailure) -
         // Spec 1703: the operator chose not to look. The root is inferred
         // from what ran, as for a tree without those projects.
         Loss::Chosen | Loss::InputChosen => None,
+        // Spec 2004 (#2040): the skip set chose not to look, as an operator
+        // does; nothing a reader read is missing.
+        Loss::Skipped => None,
         // What was lost is not known, so neither is where.
         Loss::Failure => Some(None),
         Loss::KnownGap => Some(failure.file.as_deref().map(|file| {

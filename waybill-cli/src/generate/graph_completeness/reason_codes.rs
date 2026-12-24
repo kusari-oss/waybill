@@ -143,6 +143,12 @@ pub enum ReasonCode {
     DeclarationsUnread {
         counts: Vec<(String, usize)>,
     },
+    /// Spec 2004 (#2077) — inputs no reader reads, by kind, sorted (C348
+    /// `waybill:inputs-without-reader` names each file). The dependencies
+    /// they declare are not in the document.
+    InputsWithoutReader {
+        kinds: Vec<String>,
+    },
     /// Spec 1992 (FR-004, research R4) — declared dependency names that
     /// resolved to no component, counted from each component's own C115
     /// `waybill:unresolved-declared-dep`. `counts` holds `(ecosystem, n)`
@@ -200,6 +206,14 @@ pub enum ReasonCode {
     /// of an input it could not read (C255 says which file and why). The
     /// document's completeness is `partial`. Same detail as the code above.
     CatalogerInputPartial {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
+    /// Spec 2004 (#2040) — files catalogers read, under `build`, `dist`,
+    /// `target` or `out` directories the skip set did not enter (C255
+    /// `directory-skipped` names each). Completeness is `partial`. Same
+    /// detail as the code above.
+    InputsInSkippedDirectories {
         catalogers: Vec<String>,
         ecosystems: Vec<String>,
     },
@@ -298,6 +312,10 @@ impl ReasonCode {
             }
             Self::CatalogerFailed { catalogers, .. } => {
                 format!("cataloger-failed: {}", catalogers.join(", "))
+            }
+            Self::InputsWithoutReader { kinds } => format!("inputs-without-reader: {}", kinds.join(", ")),
+            Self::InputsInSkippedDirectories { catalogers, .. } => {
+                format!("inputs-in-skipped-directories: {}", catalogers.join(", "))
             }
             Self::CatalogerInputUnavailable { catalogers, .. } => {
                 format!("cataloger-input-unavailable: {}", catalogers.join(", "))

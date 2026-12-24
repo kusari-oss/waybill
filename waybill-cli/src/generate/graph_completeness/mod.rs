@@ -614,6 +614,22 @@ pub fn apply_cataloger_failures(
             result.value = GraphCompletenessValue::Partial;
         }
     }
+    // Spec 2004 (#2040): a file a reader reads, under a directory the skip
+    // set did not enter: a known gap, named under its own code.
+    let skipped = catalogers_of(failures, Loss::Skipped);
+    if !skipped.is_empty() {
+        result.reason_codes.push(ReasonCode::InputsInSkippedDirectories {
+            catalogers: skipped,
+            ecosystems: ecosystems_of(failures, Loss::Skipped),
+        });
+        // As for unread declarations: an empty document is not a complete
+        // graph when inputs went unread.
+        result.value = if result.total_count == 0 || result.value == GraphCompletenessValue::Unknown {
+            GraphCompletenessValue::Unknown
+        } else {
+            GraphCompletenessValue::Partial
+        };
+    }
     // Spec 1693: a cataloger that ran without an input did not fail, so it
     // is named under its own code. What its results lack is not known.
     if !ran_without.is_empty() {
@@ -654,6 +670,22 @@ pub fn apply_unread_declarations(
     result.reason_codes.push(ReasonCode::DeclarationsUnread {
         counts: counts.into_iter().map(|(r, n)| (r.to_string(), n)).collect(),
     });
+    result.value = if result.total_count == 0 || result.value == GraphCompletenessValue::Unknown {
+        GraphCompletenessValue::Unknown
+    } else {
+        GraphCompletenessValue::Partial
+    };
+    result
+}
+
+/// Spec 2004 (#2077) — inputs no reader reads (C348), by kind. Any makes a
+/// non-empty document `partial` and an empty one `unknown`, as
+/// [`apply_unread_declarations`] does.
+pub fn apply_inputs_without_reader(mut result: GraphCompletenessResult, kinds: &[String]) -> GraphCompletenessResult {
+    if kinds.is_empty() {
+        return result;
+    }
+    result.reason_codes.push(ReasonCode::InputsWithoutReader { kinds: kinds.to_vec() });
     result.value = if result.total_count == 0 || result.value == GraphCompletenessValue::Unknown {
         GraphCompletenessValue::Unknown
     } else {

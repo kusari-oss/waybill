@@ -1661,3 +1661,5 @@ mod tests {
 
 // Spec 1994 (#1978): C347, the opkg reader's scan ambiguity.
 cdx_anno!(c347_cdx, "waybill:scan-ambiguity", document);
+// Spec 2004 (#2077).
+cdx_anno!(c348_cdx, "waybill:inputs-without-reader", document);

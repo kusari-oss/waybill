@@ -2288,6 +2288,10 @@ fn read_all_with(
             document_facts.insert(&identity_records::TEMPLATE_MANIFESTS_DOC, v);
         }
     }
+    // Spec 2004: what the walk passed over, for `pass:passed-over-inputs`.
+    if let Some(found) = shared_pilot.passed_over.take() {
+        document_facts.insert(&crate::scan_fs::passed_over::FOUND_DOC, found);
+    }
     // Spec 1978: C341, every reader's declarations no rule could name.
     if let Some(v) = shared_pilot.catalog.resolve(&identity_records::UNNAMED_DECLARATIONS) {
         let v = identity_records::normalised(v);
@@ -2527,6 +2531,8 @@ struct SharedPilotOutput {
     /// Spec 1689: the output of every reader that runs through the
     /// `Cataloger` trait, stamped with its cataloger.
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
+    /// Spec 2004: what the walk passed over (`None` when it did not run).
+    passed_over: Option<crate::scan_fs::passed_over::PassedOver>,
 }
 
 /// Every shared-walker registration of a scan: the existing readers in
@@ -2736,6 +2742,15 @@ fn build_pilot_registry(
         }
     }
 
+    // Spec 2004 (#2040, #2077): what a `--path` scan passes over, collected
+    // in this walk. Infrastructure, not a cataloger, so no `--catalogers`
+    // term selects or deselects it.
+    if ctx.scan_mode == crate::scan_fs::ScanMode::Path {
+        if let Some(r) = register("passed-over", crate::scan_fs::passed_over::registration()) {
+            builder = builder.register(r);
+        }
+    }
+
     let registry = builder.build()?;
     Ok((registry, failed.into_inner()))
 }
@@ -2866,13 +2881,18 @@ fn run_shared_walker_pilot(
                     ));
                 }
             }
-            return Ok(SharedPilotOutput { catalog });
+            return Ok(SharedPilotOutput { catalog, passed_over: None });
         }
     };
 
     let mut walker = SharedWalker::new(rootfs, &registry, exclude_set).with_max_depth(16);
     walker.run();
     let mut per_reader = walker.finish();
+    let passed_over = registry
+        .registrations()
+        .iter()
+        .find(|r| r.reader_id == crate::scan_fs::walk_registry::ReaderId::PASSED_OVER)
+        .map(|r| crate::scan_fs::passed_over::extract(r, rootfs, &registry.reader_ids()));
 
     // Spec 1689: every cataloger finalizes here, in list order.
     // Spec 1692: a fatal error ends the scan here; recoverable losses are
@@ -2886,7 +2906,7 @@ fn run_shared_walker_pilot(
         catalog.dump(sink);
     }
 
-    Ok(SharedPilotOutput { catalog })
+    Ok(SharedPilotOutput { catalog, passed_over })
 }
 
 /// Milestone 169 T030 (US4 FR-016): partition emissions by

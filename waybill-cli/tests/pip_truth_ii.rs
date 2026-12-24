@@ -229,7 +229,8 @@ fn an_editable_path_outside_the_root_is_recorded() {
 }
 
 /// US2: inside the root, `-e .` is nothing, `-e ./sub` is the edge `./sub`
-/// gives, `--editable=` is read, and an editable VCS line is not.
+/// gives, and `--editable=` is read. Since spec 2004 (#2164) an editable VCS
+/// line is read as the line without `-e` is.
 #[test]
 fn editable_lines_inside_the_root_read_as_paths() {
     let work = fresh();
@@ -237,7 +238,10 @@ fn editable_lines_inside_the_root_read_as_paths() {
     let want = r#"[{"declaration":"../elsewhere","file":"requirements.txt","reason":"path-outside-scan-root"}]"#;
     assert_eq!(row(&s.cdx, C341).as_deref(), Some(want));
     let purls: Vec<String> = components(&s.cdx).iter().map(|c| c["purl"].as_str().unwrap().to_string()).collect();
-    assert!(!purls.iter().any(|p| p.contains("waybill-fixture-vcs")), "{purls:?}");
+    assert!(
+        purls.iter().any(|p| p == "pkg:pypi/waybill-fixture-vcs?vcs_url=git+https://github.com/example/waybill-fixture-vcs.git"),
+        "{purls:?}"
+    );
     let app = s.cdx["dependencies"]
         .as_array()
         .unwrap()
@@ -245,7 +249,14 @@ fn editable_lines_inside_the_root_read_as_paths() {
         .find(|d| d["ref"] == "pkg:pypi/waybill-fixture-app@0.1.0")
         .unwrap()["dependsOn"]
         .clone();
-    assert_eq!(app, serde_json::json!(["pkg:pypi/waybill-fixture-sub@0.1.0"]), "no self-edge, one edge to sub");
+    assert_eq!(
+        app,
+        serde_json::json!([
+            "pkg:pypi/waybill-fixture-sub@0.1.0",
+            "pkg:pypi/waybill-fixture-vcs?vcs_url=git+https://github.com/example/waybill-fixture-vcs.git"
+        ]),
+        "no self-edge; an edge to sub, and to the editable VCS requirement"
+    );
 }
 
 /// US3 (#1551, D4): a `find_package` paired into a fetch gives the fetch its

@@ -207,6 +207,8 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::binary::identity::record::CORPUS_DOC,
     &crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS_DOC,
     &crate::scan_fs::package_db::identity_records::TEMPLATE_MANIFESTS_DOC,
+    &crate::scan_fs::passed_over::INPUTS_WITHOUT_READER_DOC,
+    &crate::scan_fs::passed_over::FOUND_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.

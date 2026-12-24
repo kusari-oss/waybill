@@ -912,16 +912,10 @@ pub(crate) fn parse_requirements(text: &str) -> ParsedRequirements {
             Some((before, _)) => before.trim(),
             None => line,
         };
-        // Spec 1999 (#2110): an editable install of a local path is read
-        // as the plain path line is; an editable VCS or URL line is not.
-        if let Some(target) = editable_path(line) {
-            if let Line::Entry(entry) = parse_requirements_line(target) {
-                if matches!(entry.reference, Some(super::direct_reference::Reference::Path(_))) {
-                    out.entries.push(*entry);
-                }
-            }
-            continue;
-        }
+        // Spec 1999 (#2110) and spec 2004 (#2164): `-e` says how a target is
+        // installed, not what it is, so the target is read as the same line
+        // without `-e`: a local path, a VCS reference or a URL.
+        let line = editable_target(line).unwrap_or(line);
         // Skip `-r`, `-c`, `--index-url`, etc. lines — meta-commands.
         if line.starts_with('-') {
             continue;
@@ -938,7 +932,7 @@ pub(crate) fn parse_requirements(text: &str) -> ParsedRequirements {
 
 /// Spec 1999 (#2110): the target of `-e <target>`, `--editable <target>` or
 /// `--editable=<target>`.
-fn editable_path(line: &str) -> Option<&str> {
+fn editable_target(line: &str) -> Option<&str> {
     let rest = line
         .strip_prefix("--editable=")
         .or_else(|| line.strip_prefix("--editable ").or_else(|| line.strip_prefix("-e ")))?;
@@ -2041,5 +2035,23 @@ urllib3>=2 \\
         assert_eq!(scope("/w/docs/p/x/requirements.txt", "/w"), Some("docs"));
         assert_eq!(scope("/home/tests/p/x/requirements.txt", "/elsewhere"), None, "outside the root: no docs/test names");
         assert_eq!(scope("/home/.ci/p/x/requirements.txt", "/elsewhere"), Some("ci"), "outside the root: dot-directories as before");
+    }
+
+    /// Spec 2004 (#2164): `-e`, `--editable ` and `--editable=` before a VCS
+    /// or URL reference give the entry the same line gives without them.
+    #[test]
+    fn s2004_an_editable_reference_reads_as_the_plain_line() {
+        let vcs = "git+https://github.com/example/waybill-fixture-vcs.git#egg=waybill-fixture-vcs";
+        let url = "waybill-fixture-url @ https://example.com/waybill-fixture-url-1.0.tar.gz";
+        for target in [vcs, url] {
+            let plain = parse_requirements(target).entries;
+            assert_eq!(plain.len(), 1, "control: {target}");
+            for line in [format!("-e {target}"), format!("--editable {target}"), format!("--editable={target}")] {
+                let got = parse_requirements(&line).entries;
+                assert_eq!(got.len(), 1, "{line}");
+                assert_eq!((&got[0].name, &got[0].source_type), (&plain[0].name, &plain[0].source_type), "{line}");
+            }
+        }
+        assert!(parse_requirements("-e").entries.is_empty(), "no target");
     }
 }

@@ -77,6 +77,8 @@ pub fn for_document(
     partial_manifests: UnreadManifests<'_>,
     // Spec 1981 (FR-014): declarations readers saw and could not read.
     unread_declarations: UnreadManifests<'_>,
+    // Spec 2004 (#2077): the kinds of inputs no reader reads (C348).
+    inputs_without_reader: &[String],
     scope_drop: Option<&crate::generate::project_discovery::ProjectDiscoveryDrop>,
     // Spec 1656 (#1720): a partial closure read, appended after the scope
     // drop. `None` from a caller that needs only the reachable set.
@@ -137,7 +139,7 @@ pub fn for_document(
     let completeness = super::apply_cataloger_failures(super::apply_closure_read(
         super::apply_scope_drop(
             super::apply_unresolved_declarations(
-                super::apply_unread_declarations(
+                super::apply_inputs_without_reader(super::apply_unread_declarations(
                     super::apply_partial_manifests(
                         super::apply_unattached_files(
                             compute_graph_completeness(
@@ -162,7 +164,7 @@ pub fn for_document(
                         partial_manifests,
                     ),
                     unread_declarations,
-                ),
+                ), inputs_without_reader),
                 super::unresolved_declared_counts(effective_components),
             ),
             scope_drop,

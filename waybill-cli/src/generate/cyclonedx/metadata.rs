@@ -1127,6 +1127,11 @@ pub fn build_metadata(
         &mut properties,
         document_facts.rows(&crate::scan_fs::package_db::identity_records::TEMPLATE_MANIFESTS_DOC),
     );
+    // Spec 2004 (#2077): C348, the inputs no reader reads.
+    crate::scan_fs::catalog::facts::Row::push_cdx(
+        &mut properties,
+        document_facts.rows(&crate::scan_fs::passed_over::INPUTS_WITHOUT_READER_DOC),
+    );
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC));
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, crate::scan_fs::catalog::import::plugin_fact_rows(document_facts));

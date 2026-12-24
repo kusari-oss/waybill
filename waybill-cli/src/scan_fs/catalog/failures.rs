@@ -107,6 +107,10 @@ pub(crate) enum Loss {
     /// Spec 1994 (#1864): in the document, but part of an input the
     /// cataloger read is not.
     Partial,
+    /// Spec 2004 (#2040): the cataloger ran, and a file it reads was under a
+    /// directory the skip set did not enter. A known gap, as `Chosen` is,
+    /// but the scan's default chose it, not the operator.
+    Skipped,
 }
 
 impl Loss {
@@ -122,6 +126,7 @@ impl Loss {
             Reason::UnreadableEntry | Reason::IterationIncomplete | Reason::WalUnread | Reason::RenderFailed => {
                 Loss::Partial
             }
+            Reason::DirectorySkipped => Loss::Skipped,
         }
     }
 }
