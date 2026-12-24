@@ -569,12 +569,49 @@ fn infer_root(
 /// project under a test or example directory is never the subject. Every
 /// other main module is a candidate, as before.
 pub fn root_candidates(components: &[ResolvedComponent], main_modules: Vec<usize>) -> Vec<usize> {
+    // Spec 2000 (#1585): a project inside a git submodule is vendored code,
+    // never the subject of the tree that vendors it.
+    let main_modules: Vec<usize> =
+        main_modules.into_iter().filter(|&i| !components[i].extra_annotations.contains_key(IN_SUBMODULE_KEY)).collect();
     let is_cmake = |i: usize| crate::scan_fs::package_db::cmake::projects::is_cmake_project(&components[i]);
     let others = main_modules.iter().any(|&i| !is_cmake(i));
     main_modules
         .into_iter()
         .filter(|&i| !is_cmake(i) || (!others && components[i].lifecycle_scope.is_none()))
         .collect()
+}
+
+/// Spec 2000 (#1585): a main module whose directory is inside a declared git
+/// submodule. Never emitted.
+pub const IN_SUBMODULE_KEY: &str = "waybill:root-in-submodule";
+
+/// Spec 2000 (#1585): mark each main module whose own directory
+/// ([`own_directory`], as spec 1695 derives it) lies inside one of
+/// `submodule_dirs` (absolute, canonical). [`root_candidates`] leaves marked
+/// ones out.
+pub(crate) fn mark_in_submodule(
+    components: &mut [ResolvedComponent],
+    submodule_dirs: &std::collections::BTreeMap<PathBuf, String>,
+    scan_root: &std::path::Path,
+    mode: crate::scan_fs::ScanMode,
+) {
+    use crate::scan_fs::declared_attach::relative;
+    let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
+    let subs: Vec<PathBuf> = submodule_dirs
+        .keys()
+        .filter_map(|d| d.to_str().and_then(|s| relative(s, scan_root, &canonical_root)))
+        .collect();
+    for c in components.iter_mut() {
+        c.extra_annotations.remove(IN_SUBMODULE_KEY);
+        if subs.is_empty() || !is_main_module(c) {
+            continue;
+        }
+        let roots = [scan_root.to_path_buf(), canonical_root.clone()];
+        let Some(dir) = own_directory(c, &roots, mode) else { continue };
+        if subs.iter().any(|s| !s.as_os_str().is_empty() && std::path::Path::new(&dir).starts_with(s)) {
+            c.extra_annotations.insert(IN_SUBMODULE_KEY.to_string(), serde_json::Value::Bool(true));
+        }
+    }
 }
 
 /// Milestone 1377 — the index of the evaluated Nix package, when the
@@ -660,6 +697,22 @@ fn pick_by_ecosystem(
     candidates.first().copied()
 }
 
+/// Spec 2000 (#1867): the one directory `waybill:workspace-member` records
+/// for a component (a JSON array encoded as a string), `.` as the empty path.
+fn own_workspace_dir(c: &ResolvedComponent) -> Option<PathBuf> {
+    let raw = c.extra_annotations.get("waybill:workspace-member")?;
+    let dirs: Vec<String> = match raw {
+        serde_json::Value::String(s) => serde_json::from_str(s).ok()?,
+        serde_json::Value::Array(a) => a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
+        _ => return None,
+    };
+    match dirs.as_slice() {
+        [one] if one == "." => Some(PathBuf::new()),
+        [one] => Some(PathBuf::from(one)),
+        _ => None,
+    }
+}
+
 /// FR-004 — pick by longest common path prefix of main-module manifest
 /// paths. Returns `Some(idx)` when exactly one main-module's manifest
 /// path equals the LCP. Returns `None` when zero or multiple
@@ -705,13 +758,23 @@ fn pick_by_lcp(
         return None;
     }
 
-    // Compute LCP component-wise over the manifest paths' PARENT
-    // directories (the manifest itself is e.g. `/p/sub/go.mod`, the
-    // module's directory is `/p/sub/`).
-    let dirs: Vec<PathBuf> = manifest_paths
+    // Spec 2000 (#1867): each project's directory as the scan derived it
+    // (`waybill:workspace-member`, from `workspace_root::derive_workspace_root`,
+    // which reads a manifest file and a directory marker alike), when every
+    // candidate has exactly one. The parent of a pip, npm or maven project's
+    // recorded path is its parent directory, not its own.
+    let derived: Option<Vec<PathBuf>> = manifest_paths
         .iter()
-        .map(|(_, p)| p.parent().map(|d| d.to_path_buf()).unwrap_or_default())
+        .map(|(i, _)| own_workspace_dir(&components[*i]))
         .collect();
+    // Otherwise the manifest paths' PARENT directories (the manifest itself
+    // is e.g. `/p/sub/go.mod`, the module's directory is `/p/sub/`).
+    let dirs: Vec<PathBuf> = derived.unwrap_or_else(|| {
+        manifest_paths
+            .iter()
+            .map(|(_, p)| p.parent().map(|d| d.to_path_buf()).unwrap_or_default())
+            .collect()
+    });
 
     let lcp = longest_common_path_prefix(&dirs);
 
@@ -1183,7 +1246,9 @@ mod tests {
         // (read by `compositions` and the completeness classifier). Spec 1988
         // added a crate's manifest authors (read by the three writers' author
         // fields, A5). Spec 1990 added what `cargo metadata` told the cargo
-        // reader (read by the scope derivation, to record it in C345).
+        // reader (read by the scope derivation, to record it in C345). Spec
+        // 2000 added the mark of a main module inside a git submodule (read
+        // by `root_candidates`).
         assert_eq!(
             added,
             vec![
@@ -1196,6 +1261,7 @@ mod tests {
                 "waybill:manifest-authors",
                 "waybill:nested-licenses",
                 "waybill:nix-lock-referenced",
+                "waybill:root-in-submodule",
                 "waybill:symbol-evidence",
             ]
         );

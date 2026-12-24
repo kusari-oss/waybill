@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **The document's subject and its completeness are chosen from the right components (#2149, #1867, #1585).**
+  - **Before:** the completeness calculation dropped file-tier components and then used a root index computed with them, so a file-tier component sorting before the subject seeded the next component instead (an unowned archive then read as reachable and lost its orphan reason); the longest-common-prefix tiebreaker took a pip, npm or maven project's directory as the parent of its own, so a project under another's directory never won; and a lone main module inside a git submodule became the subject of the tree that vendors it.
+  - **Now:** the seed is found by package URL; the tiebreaker reads each project's directory as the scan derived it (`waybill:workspace-member`); a main module inside a declared submodule is not a root candidate. A lone nested main module outside a submodule (a `tools/` manifest) is still the subject, as before (#1585 stays open for it).
+
 - **pip's document says what its requirements say, II (#2103, #2110, #1551).**
   - **Before:** an unnamed VCS requirement at a ref (`git+https://…/repo.git@v1.0`) was source tier while carrying C151, which is reserved for design tier; `-e ../path` outside the scan root was neither recorded nor counted, though the same path without `-e` was; a declared range was dropped when the reconciler merged a design-tier requirement into its locked package without a source manifest (every reader but npm: Pants requirements among them), and when the CMake reader paired a versioned `find_package` into the same-named fetch.
   - **Now:** an unnamed VCS requirement is design tier, as the named form is; an editable local path is read as the path line is (an editable VCS or URL line is still unread); both merges keep the range in `waybill:requirement-ranges`.

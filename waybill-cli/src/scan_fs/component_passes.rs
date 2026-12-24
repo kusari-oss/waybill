@@ -163,6 +163,15 @@ static CMAKE_MARK_VENDORED: Simple = Simple {
     run: |s| package_db::cmake::projects::mark_vendored(&mut s.components, &s.submodule_dirs, &s.root),
 };
 
+/// Spec 2000 (#1585): a main module inside a git submodule is not a root
+/// candidate.
+static MARK_IN_SUBMODULE: Simple = Simple {
+    id: "pass:mark-in-submodule",
+    reads: &[Components, SubmoduleDirs, Root, Resource::ScanMode],
+    writes: &[Components],
+    run: |s| crate::generate::root_selector::mark_in_submodule(&mut s.components, &s.submodule_dirs, &s.root, s.scan_mode),
+};
+
 /// The owner-edge block (research R2): declared, fetch, compile, link and
 /// search-pair edges, project enclosure, and the scopes they decide. One
 /// pass: its steps share one owner index and a snapshot taken before the
@@ -408,6 +417,7 @@ pub(crate) static COMPONENT_PASSES: &[Step<ComponentPassState>] = &[
     Step::Pass(&GO_CACHE_ZIP_FILTER),
     Step::Pass(&CMAKE_SEARCH_PAIR),
     Step::Pass(&CMAKE_MARK_VENDORED),
+    Step::Pass(&MARK_IN_SUBMODULE),
     Step::Pass(&NIX_FLAKE_INPUTS),
     Step::Pass(&OWNER_EDGES),
     Step::Pass(&CARGO_SCOPES),
@@ -463,6 +473,7 @@ mod tests {
                 "pass:go-cache-zip-filter",
                 "pass:cmake-search-pair",
                 "pass:cmake-mark-vendored",
+                "pass:mark-in-submodule",
                 "pass:nix-flake-inputs",
                 "pass:owner-edges",
                 // Spec 1976: cargo scopes, before edge typing reads them.

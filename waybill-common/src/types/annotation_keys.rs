@@ -225,6 +225,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:resolver-step", Component),
     ("waybill:resolver-tier", Component),
     ("waybill:retiered-from", Component),
+    ("waybill:root-in-submodule", Internal),
     ("waybill:root-uncontained-losses", Internal),
     ("waybill:sbom-tier", Component),
     ("waybill:scala-version-source", Component),

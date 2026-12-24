@@ -397,6 +397,7 @@ mod repo_report_schema;
 mod repository_document;
 mod requirements_owner;
 mod rocm_versions_graph;
+mod root_and_subject;
 mod root_override_subject_alias;
 mod root_purl_flag;
 mod root_selection_integration;
