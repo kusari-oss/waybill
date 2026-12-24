@@ -1,6 +1,7 @@
 //! Milestone 1071 US1 — `waybill sbom edit` filtering, against the
 //! `tests/fixtures/sbom_edit/` scan outputs and one public-corpus golden.
 
+#[cfg(unix)] // its one use, `common::nix_stub`, is in a unix-only test
 use crate::common;
 use crate::sbom_edit_support;
 
