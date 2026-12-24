@@ -7,7 +7,7 @@
 //! `HOME`, and runs with spec 1975's check that the scan root is unchanged.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

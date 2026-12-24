@@ -10,11 +10,9 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
-#[path = "cmake_bt_harness/mod.rs"]
-mod cmake_bt_harness;
+use crate::common;
+use crate::corpus_harness_195;
+use crate::cmake_bt_harness;
 
 use std::path::{Path, PathBuf};
 

@@ -14,7 +14,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::bin;
 
 fn scan(fixture_root: &Path, extra_args: &[&str]) -> serde_json::Value {

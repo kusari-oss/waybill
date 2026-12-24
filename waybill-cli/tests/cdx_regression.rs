@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 
-mod common;
+use crate::common;
 use common::normalize::{apply_fake_home_env, apply_placeholder_version, normalize_cdx_for_golden};
 use common::{case_fixture_path, workspace_root, EcosystemCase, CASES};
 
@@ -136,7 +136,7 @@ fn assert_or_update_golden(label: &str, normalized: &str) {
             "CDX regression for ecosystem {label}: output differs from \
              pinned golden.\n  golden: {}\n  actual: {}\nTo accept the \
              change, run: WAYBILL_UPDATE_CDX_GOLDENS=1 cargo test \
-             --test cdx_regression",
+             --test it -- cdx_regression::",
             path.display(),
             actual.display()
         );

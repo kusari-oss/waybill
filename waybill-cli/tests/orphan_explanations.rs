@@ -6,9 +6,8 @@
 //! corpus harness's own I7 predicates, never a re-derived walk.
 #![allow(clippy::unwrap_used)]
 
-mod common;
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
+use crate::common;
+use crate::corpus_harness_195;
 
 use std::path::Path;
 

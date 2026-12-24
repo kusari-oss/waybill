@@ -12,7 +12,7 @@
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::bin;
 
 fn scan_cdx(path: &Path) -> serde_json::Value {

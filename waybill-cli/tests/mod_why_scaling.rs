@@ -17,7 +17,6 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-mod common;
 
 /// Absolute path to the m771 synthetic fixture. Uses `CARGO_MANIFEST_DIR`
 /// (waybill-cli crate root) — the fixture is crate-local under

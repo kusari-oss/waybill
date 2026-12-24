@@ -6,7 +6,7 @@
 //! `PATH`; without it they print `S1961-GO-TOOLCHAIN-ABSENT` and return.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 

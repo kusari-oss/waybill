@@ -27,7 +27,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-mod common;
+use crate::common;
 use common::workspace_root;
 
 fn goldens_dir() -> PathBuf {

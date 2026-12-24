@@ -35,7 +35,7 @@ use sigstore::crypto::SigningScheme;
 
 
 
-mod common;
+use crate::common;
 use common::bin;
 fn minimal_statement() -> InTotoStatement {
     let mut digest = std::collections::BTreeMap::new();

@@ -31,7 +31,7 @@
 use std::collections::HashSet;
 use std::process::Command;
 
-mod common;
+use crate::common;
 use common::normalize::apply_fake_home_env;
 use common::fixture_path;
 

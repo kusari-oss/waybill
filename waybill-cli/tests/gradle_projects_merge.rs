@@ -7,7 +7,7 @@
 //! `waybill-fixture-*` names. Scans are offline with an empty `HOME`.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};

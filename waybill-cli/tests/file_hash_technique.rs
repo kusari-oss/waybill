@@ -6,7 +6,7 @@
 //! The tree is built at test time with synthetic `waybill-fixture-*` names.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

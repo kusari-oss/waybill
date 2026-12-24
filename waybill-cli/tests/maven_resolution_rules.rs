@@ -8,7 +8,7 @@
 //! with an empty `HOME`, offline unless the test says otherwise.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io::Write as _;

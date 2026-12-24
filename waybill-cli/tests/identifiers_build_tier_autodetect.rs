@@ -42,7 +42,7 @@ use std::process::Command;
 use waybill::binding::identifiers::auto_detect::auto_detect_build_tier_identifiers;
 use waybill::binding::identifiers::IdentifierKind;
 
-mod common;
+use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
 

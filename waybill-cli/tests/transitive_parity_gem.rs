@@ -5,7 +5,7 @@
 //! sidestepping the bundle-lock-needs-Ruby-3+ issue we hit with
 //! rubocop on the macOS dev box.
 
-mod transitive_parity_common;
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;

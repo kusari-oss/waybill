@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
-mod common;
+use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
 
@@ -189,7 +189,7 @@ fn t021_us1_offline_inhibited_mode() {
 /// modules to fetch. The scan is NOT offline; warming runs
 /// against the operator's actual `$GOPROXY`. Network is required
 /// — the test is `#[ignore]` by default; run via
-/// `cargo test -p waybill --test warm_go_cache -- --ignored
+/// `cargo test -p waybill --test it -- warm_go_cache:: --ignored
 /// t021_us1_per_workspace_mode_annotation_present`.
 #[test]
 #[ignore = "requires network to fetch modules via $GOPROXY"]
@@ -411,7 +411,7 @@ fn scan_with_empty_path(
 /// workspace + a `subcommand-failed` reason class.
 ///
 /// Uses network. Marked `#[ignore]` — run via
-/// `cargo test -p waybill --test warm_go_cache -- --ignored
+/// `cargo test -p waybill --test it -- warm_go_cache:: --ignored
 /// t030_us3_unreachable_module_records_failure`.
 #[test]
 #[ignore = "requires network + guaranteed proxy 404 for the fake module path"]

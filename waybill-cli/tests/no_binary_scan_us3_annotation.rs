@@ -22,7 +22,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-mod common;
+use crate::common;
 
 #[derive(Debug)]
 struct EmittedSboms {

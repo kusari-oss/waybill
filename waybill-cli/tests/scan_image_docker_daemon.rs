@@ -26,7 +26,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-mod common;
+use crate::common;
 
 /// Compose the runtime gates: returns `true` when this test should
 /// skip (docker missing or daemon unreachable). Centralized here so

@@ -14,7 +14,7 @@
 //! than per format — the #1000 / #1009 lesson that each emitter has to
 //! be checked independently.
 
-mod common;
+use crate::common;
 
 use std::process::Command;
 

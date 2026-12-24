@@ -8,7 +8,7 @@
 //! syft 1.27.0. Per research §5: graceful-skip when external tools
 //! are missing unless `WAYBILL_REQUIRE_TRANSITIVE_PARITY=1` is set.
 
-mod transitive_parity_common;
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;

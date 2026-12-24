@@ -6,9 +6,8 @@
 //! binary tier's size floor, so each case reaches a parser.
 #![allow(clippy::unwrap_used)]
 
-mod common;
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
+use crate::common;
+use crate::corpus_harness_195;
 
 use std::path::Path;
 use std::process::Command;

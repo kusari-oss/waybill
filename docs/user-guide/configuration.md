@@ -86,8 +86,8 @@ To regenerate every golden the workspace can produce in one pass, run
 [`./scripts/regen-goldens.sh`](https://github.com/kusari-oss/waybill/blob/main/scripts/regen-goldens.sh).
 The wrapper sets all three env vars and runs `cargo test --workspace`, so
 per-test pinned goldens outside the three main regression targets are
-covered. Do NOT narrow cargo to `--test cdx_regression --test
-spdx_regression --test spdx3_regression`; that silently skips the
+covered. Do NOT narrow cargo to the `cdx_regression::`,
+`spdx_regression::` and `spdx3_regression::` tests; that silently skips the
 per-test pinned goldens (see
 [issue #361](https://github.com/kusari-oss/waybill/issues/361)).
 

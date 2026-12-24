@@ -4,7 +4,7 @@
 //! Manifest + lockfile only per spec FR-002 + Q1. Self-hosting case
 //! per research §2 (poetry's own pyproject.toml + poetry.lock).
 
-mod transitive_parity_common;
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;

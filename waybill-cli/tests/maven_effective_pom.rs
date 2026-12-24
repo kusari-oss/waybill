@@ -7,7 +7,7 @@
 //! empty `HOME`, so no local repository is read.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

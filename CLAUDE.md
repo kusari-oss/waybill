@@ -180,6 +180,23 @@ status of a script that compares content is exactly right; that is
 what a gate is. Checking a status when nothing compared content is
 not a check at all.
 
+### Integration tests are one binary (#1714)
+
+`waybill-cli/tests/it.rs` compiles every `tests/*.rs` file as a module of one
+test binary, `it`. Built as 523 binaries, each test shard linked waybill 523
+times; one binary built in 66–68 s against 116–117 s on the same machine. A
+new test file needs a `mod <file>;` line in `it.rs`:
+`it::every_test_file_is_compiled` fails until it has one. Shared helpers are
+declared once there, so a file writes `use crate::common;`, not `mod common;`.
+The binaries CI runs by name (`public_corpus`, `ghc_boot_libraries_db`,
+`scan_windows_smoke`, `cisa_2026_signing`, `triple_format_perf`,
+`dual_format_perf`) are separate `[[test]]` targets in `waybill-cli/Cargo.toml`.
+
+One file's tests: `cargo nextest run -p waybill --test it -E 'test(/^npm_truth_ii::/)'`.
+A test's ID is `waybill::it <file>::<test>`. Run the suite with nextest, which
+gives each test its own process; `cargo test` would run all of them as threads
+of one process.
+
 ### `.cargo/config.toml`: macOS debug-info packing (spec 1661)
 
 On macOS, cargo's default `split-debuginfo = "unpacked"` left about 31,100 new

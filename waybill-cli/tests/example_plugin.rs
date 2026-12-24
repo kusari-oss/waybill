@@ -6,7 +6,7 @@
 //! committed copy byte for byte, so the two cannot drift apart.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 use std::process::Command;

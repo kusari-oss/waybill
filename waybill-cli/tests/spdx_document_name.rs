@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_json::{json, Value};
 
-mod common;
+use crate::common;
 
 const REPO_ARGS: &[&str] = &[
     "--repo",

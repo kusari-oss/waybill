@@ -2,8 +2,7 @@
 //! `tests/fixtures/sbom_edit/` scan outputs. The original values are the
 //! ones the fixture README lists.
 
-mod common;
-mod sbom_edit_support;
+use crate::sbom_edit_support;
 
 use std::collections::BTreeSet;
 
