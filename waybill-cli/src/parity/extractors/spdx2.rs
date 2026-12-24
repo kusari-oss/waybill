@@ -340,7 +340,9 @@ pub(super) fn spdx23_dev_deps(doc: &Value) -> BTreeSet<String> {
     // counted maven test deps because junit→demo-app emits as
     // TEST_DEPENDENCY_OF, not DEV_DEPENDENCY_OF.
     let mut out = BTreeSet::new();
-    for rel_type in &["DEV_DEPENDENCY_OF", "BUILD_DEPENDENCY_OF", "TEST_DEPENDENCY_OF"] {
+    // Spec 2002 (#1854): an optional dependency is not runtime either;
+    // CycloneDX counts it here by its target's `scope: excluded`.
+    for rel_type in &["DEV_DEPENDENCY_OF", "BUILD_DEPENDENCY_OF", "TEST_DEPENDENCY_OF", "OPTIONAL_DEPENDENCY_OF"] {
         let raw = spdx_relationship_edges(doc, rel_type, "");
         for s in raw {
             let parts: Vec<&str> = s.splitn(2, "->").collect();

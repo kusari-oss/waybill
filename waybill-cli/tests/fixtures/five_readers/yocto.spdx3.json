@@ -482,7 +482,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-TKJBURXSSN6URZWO",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:bbappend-applied\",\"value\":[\"<root>/meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_%.bbappend\"]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:bbappend-applied\",\"value\":[\"meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_%.bbappend\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NPFFUA5W2FWZQFHY",
       "type": "Annotation"
     },

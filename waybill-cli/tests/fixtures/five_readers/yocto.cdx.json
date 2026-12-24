@@ -112,7 +112,7 @@
         },
         {
           "name": "waybill:bbappend-applied",
-          "value": "[\"<root>/meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_%.bbappend\"]"
+          "value": "[\"meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_%.bbappend\"]"
         },
         {
           "name": "waybill:cpe-candidates",

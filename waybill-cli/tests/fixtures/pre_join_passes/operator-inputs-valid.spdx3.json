@@ -164,6 +164,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-HW25I6K4INDGA4U7",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:service-endpoints\",\"value\":[\"https://waybill-fixture.invalid\"]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AI43NW5SJSMWKP3F",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-I2SLAOK4BU56NHQW",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:generation-context\",\"value\":\"filesystem-scan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",

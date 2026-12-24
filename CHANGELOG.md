@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **The document's subject and its completeness are chosen from the right components (#2149, #1867, #1585).**
+  - **Before:** the completeness calculation dropped file-tier components and then used a root index computed with them, so a file-tier component sorting before the subject seeded the next component instead (an unowned archive then read as reachable and lost its orphan reason); the longest-common-prefix tiebreaker took a pip, npm or maven project's directory as the parent of its own, so a project under another's directory never won; and a lone main module inside a git submodule became the subject of the tree that vendors it.
+  - **Now:** the seed is found by package URL; the tiebreaker reads each project's directory as the scan derived it (`waybill:workspace-member`); a main module inside a declared submodule is not a root candidate. A lone nested main module outside a submodule (a `tools/` manifest) is still the subject, as before (#1585 stays open for it).
+
 - **pip's document says what its requirements say, II (#2103, #2110, #1551).**
   - **Before:** an unnamed VCS requirement at a ref (`git+https://…/repo.git@v1.0`) was source tier while carrying C151, which is reserved for design tier; `-e ../path` outside the scan root was neither recorded nor counted, though the same path without `-e` was; a declared range was dropped when the reconciler merged a design-tier requirement into its locked package without a source manifest (every reader but npm: Pants requirements among them), and when the CMake reader paired a versioned `find_package` into the same-named fetch.
   - **Now:** an unnamed VCS requirement is design tier, as the named form is; an editable local path is read as the path line is (an editable VCS or URL line is still unread); both merges keep the range in `waybill:requirement-ranges`.
@@ -17,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **Before:** a standalone project's unlocked dependency was given the reason `workspace member; no lockfile-resolved version`; an `npm:<name>@<exact>` alias was versionless though an exact plain declaration is versioned; with two lockfiles in one project directory (say `package-lock.json` and `yarn.lock`) the first was read, the other ignored without a record, and C104 could read `complete`; the npm readers took an `include_dev` parameter every caller set to `true`.
   - **Now:** the reason is `standalone project; no lockfile-resolved version` for a standalone project; an exact alias is `pkg:npm/<name>@<exact>`; each lockfile passed over is a C255 `lockfile-not-read` entry naming it, a known gap (C104 `partial`, npm's `complete` compositions withdrawn); the readers' parameter and its dead gates are gone (no document changes from that; `--exclude-scope` is the filter).
 
+- **One subject across formats, and its name and warnings agree with it (#1634, #1507, #2059, #2060, #1804).**
+  - **Before:** where the subject is the placeholder, SPDX 2.3 and SPDX 3 took a top-level component that merely shared the target's name (a `find_package(ZLIB)` requirement in a directory named `zlib`) for the subject, while CycloneDX described the placeholder; a clean checkout's scan warned that its root was `pkg:generic/<directory>@0.0.0` when the document's subject was the repository, and its SPDX document name left out the commit the scan had read, with a warning whose advice (`--git-ref`) is refused without `--repo`; an image pulled by digest with no `RepoTags` was named after the hash of the `manifest.json` waybill wrote saving it.
+  - **Now:** all three formats describe the selector's placeholder; the heuristic warning is decided once the repository subject is known and is not logged for it; the SPDX name carries the checkout's commit, and the warning, where it still applies, names `--repo` and `--git-ref`; an untagged image is named by the reference it was asked for (a local tarball keeps its own manifest's hash).
+
 - **Erlang and Elixir projects are where they are, with what they declare (#1873, #1298, #1299).**
   - **Before:** an Erlang project was named by its `src/` directory in `waybill:workspaces-detected`, `waybill:workspace-member` and a `--split` manifest's `source_dir`; a `mix.lock` entry's own dependencies were not edges, and every lock entry `mix.exs` did not declare was `runtime`, so a dev-only dependency's transitives read as shipped; with a `rebar.lock`, a dependency `rebar.config` declares under a profile (rebar3 locks the default profile only) was dropped and C104 could still read `complete`.
   - **Now:** the project's directory is the parent of `src/`; `mix.lock` dependency lists are edges (a non-optional dependency the lock lacks is a C115 name, an optional one is not), and a transitive entry's scope is left to propagation; a profile dependency the lock lacks is emitted as it is without a lock.
@@ -24,6 +32,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 - **A Helm subchart is read as the chart it is (#2154, #1870, #1869, #1871).**
   - **Before:** a packaged subchart (`charts/<name>-<version>.tgz`) was also reported as `pkg:npm/<name>@<version>`, readable or not; its files were recorded under the host's temporary directory, so two scans of one chart differed; a subchart present as a directory was not read; no subchart's template images were read; an unreadable template was a warning only.
   - **Now:** a subchart archive is the Helm reader's alone; its files are named `charts/<file>.tgz!/<dir>/<member>`; directory subcharts and every subchart's images (unrendered mode) are read; an unreadable template is a C255 `unreadable-entry` record (#2156's Helm slice).
+
+- **The three formats agree on datasets, optional edges and supplement services (#1653, #1854, #1984).**
+  - **Before:** `waybill sbom parity-check` and every test that compares formats left SPDX 3's `dataset_DatasetPackage` elements out, so a declared dataset's PURL, name and hashes read as missing from SPDX 3; an optional dependency (a guarded `FetchContent_Declare`) was a non-runtime edge in CycloneDX, no edge row at all in SPDX 2.3 (`OPTIONAL_DEPENDENCY_OF`) and a runtime edge in SPDX 3; and SPDX 3 left out a supplement service's `waybill:service-endpoints`, which SPDX 2.3 carries.
+  - **Now:** the parity readers count datasets in SPDX 3 and an optional edge as non-runtime (B2) in every format; SPDX 3 writes the endpoints annotation, beside its native `software_homePage`, which holds one. A service's description stays in SPDX 3's native `description` only.
 
 - **A completeness claim covers every component (#2146, #1207, #1584, #2126).**
   - **Before:** a gem naming a dependency its lock lacks, and a source scan's scripts that the graph relates to nothing, left C104 `complete`; a `vcpkg.json` or Conan manifest beside another ecosystem's project was orphaned instead of being that project's dependency; the corpus check read a pip `declarations-unread` gap as the ecosystem `pip`.
@@ -44,6 +56,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
     - the fallback document is written into `--output-dir`, with no `split-manifest.json`;
     - `--include-legacy-rpmdb` is an error naming its removal (exit 2); a set `WAYBILL_INCLUDE_LEGACY_RPMDB` logs one warning that it is ignored;
     - the ambiguity is C347 `waybill:scan-ambiguity` in all three formats.
+
+- **Archives and paths: a member's scan follows the scan's exclusions and counts, and paths are the scan root's (#1881, #1880, #1979, #1977, #1856).**
+  - **Before:**
+    - an opened archive's member was scanned with no `--exclude-path` patterns, so `**/vendor-tools` removed the tree's directory and kept the archive's;
+    - a member's file-tier skips were dropped, so C168 `file-inventory-skipped-build-dirs` (and C93–C95) counted the scan's own walk only;
+    - C237 `cmake-find-coverage` kept the parent's value and counted the member's as not merged, and a member re-read the operator's `--cmake-build-tree` trees;
+    - under a linked scan root (macOS's temporary directory is one), an archive member's crates lost `waybill:workspace-member`;
+    - `waybill:bbappend-applied` named each append by its absolute path.
+  - **Now:** a member is scanned with the patterns (a literal names a path relative to the scan root, so it stays the scan's); C93–C95 and C168 add the members' skips; C237 adds the members' searches and the build trees are read by the scan only; the workspace member is found from the canonical root or the given one; appends are named relative to the scan root.
 
 - **A document names each component by what its manifest, lockfile or archive says, and records what it could not read (#2109, #2107, #1211, #1781, #1829).**
   - **Before:**

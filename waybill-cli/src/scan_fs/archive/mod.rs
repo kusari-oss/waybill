@@ -135,6 +135,10 @@ pub struct ArchiveFindings {
     /// so that passes over those (the installed-library resolver's
     /// embedded-path count) do not see them; `scan_path` adds them after.
     pub(crate) components: Vec<crate::scan_fs::package_db::PackageDbEntry>,
+    /// Spec 2003 (#1880): what the file tier skipped inside the opened
+    /// archives (their members' file-inventory counters), summed over every
+    /// level. The scan's own walk is counted separately.
+    pub(crate) member_file_inventory: crate::scan_fs::file_tier::walker::WalkerStats,
 }
 
 /// A scan of one directory with the parent scan's flags (research R8):

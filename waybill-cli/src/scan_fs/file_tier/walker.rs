@@ -162,6 +162,18 @@ pub(crate) struct WalkerStats {
     pub build_dir_skipped: usize,
 }
 
+impl WalkerStats {
+    /// Spec 2003 (#1880): add the counters the file-inventory rows report
+    /// (C93–C95, C168) from an archive member's walk. The dedupe, shape and
+    /// emitted counts describe one walk and are not added.
+    pub(crate) fn add_skips(&mut self, other: &WalkerStats) {
+        self.oversize_skipped += other.oversize_skipped;
+        self.special_skipped += other.special_skipped;
+        self.unreadable_skipped += other.unreadable_skipped;
+        self.build_dir_skipped += other.build_dir_skipped;
+    }
+}
+
 /// Walk the rootfs, classify + hash + dedupe each file, and return
 /// per-unique-hash [`FileTierEntry`] records plus diagnostic stats.
 ///

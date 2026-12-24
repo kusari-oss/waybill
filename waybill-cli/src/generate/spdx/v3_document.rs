@@ -1221,11 +1221,9 @@ fn pick_root_iri(
         return (vec![iri], true);
     }
 
-    if let Some(c) = components.iter().find(|c| c.name == scan.target_name) {
-        if let Some(iri) = package_iri_by_purl.get(c.purl.as_str()) {
-            return (vec![iri.clone()], false);
-        }
-    }
+    // Spec 2001 (#1634, #1507): no component is taken for the root because
+    // it shares the target's name; the placeholder is synthesized, as in
+    // CycloneDX and SPDX 2.3.
 
     // Synthesize a root Package. Mirrors the SPDX 2.3 emitter's
     // synthesize_root behavior — preserves sbomqs scoring parity

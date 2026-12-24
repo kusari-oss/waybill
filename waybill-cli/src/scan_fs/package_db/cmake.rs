@@ -279,7 +279,10 @@ fn finalize(
         return (Vec::new(), Default::default(), Default::default());
     }
     // Spec 1653: build trees named with `--cmake-build-tree`, read once.
-    let build_tree = build_tree::BuildEvidence::from_env(scan_root).map(|mut ev| {
+    // Spec 2003 (#1979): by the scan, not again by each opened archive's
+    // member, whose scan inherits the variable and whose C246 the merge adds.
+    let is_member = crate::scan_fs::archive::member_name(scan_root).is_some();
+    let build_tree = (!is_member).then(|| build_tree::BuildEvidence::from_env(scan_root)).flatten().map(|mut ev| {
         ev.submodules = submodules.clone();
         ev
     });
