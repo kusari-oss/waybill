@@ -659,6 +659,17 @@ mod tests {
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].extra_annotations.get("waybill:requirement-ranges"), Some(&serde_json::json!(["^11.0.0", "^11.1.0"])));
         assert_eq!(out[0].extra_annotations.get("waybill:source-manifests"), Some(&serde_json::json!(["package.json"])));
+
+        // Hits are sorted (milestone 199 FR-003), whatever order they came in.
+        let out = reconcile_design_source_tiers(
+            vec![
+                mk_component("commander", "", "pkg:npm/commander", Some("design"), Some("package.json"), Some("^11.1.0")),
+                mk_component("commander", "", "pkg:npm/commander", Some("design"), Some("package.json"), Some("^11.0.0")),
+                mk_component("commander", "11.1.0", "pkg:npm/commander@11.1.0", Some("source"), Some("package.json"), None),
+            ],
+            &mut Vec::new(),
+        );
+        assert_eq!(out[0].extra_annotations.get("waybill:requirement-ranges"), Some(&serde_json::json!(["^11.0.0", "^11.1.0"])));
     }
 
     #[test]

@@ -7,3 +7,7 @@ macOS arm64, 2026-12-23, the branch's work tree on main `a1e1f7d`. Predicted (`p
   - **pants-backend-ai:** 122 `waybill:requirement-ranges` added, its own requirements' ranges (`attrs>=25.3`, `janus~=2.0`, …).
   - **python-pytorch:** 1 added (`librosa>=0.6.2 ; …`).
 - **Bench:** the bench fixtures (`benchmark/` at `tests/fixtures.rev`) hold no requirements file and no CMake fetch. Predicted (not measured): no change.
+
+## CI regeneration
+
+`public-corpus.yml` `regen_goldens`, run 51490652348, `scanned commit: 4dbe311920b4490d6f18633889b6ca241f0ebd40`, `corpus targets: ran=28 ignored=0`, `test result: ok. 45 passed; 0 failed`. Changed: pants-example-django and pants-example-python, all three formats, as the local diff showed. 252 lines added, 0 removed, all of them `waybill:requirement-ranges` entries: 12 and 2 components in CycloneDX, the same counts as locally. Every other regenerated golden is byte-identical to the committed one.
