@@ -34,8 +34,7 @@ Decided by default (agent), for review in the PR:
 - **FR-002**: The LCP rule MUST compare projects' own directories.
 - **FR-003**: A main module inside a git submodule MUST NOT be the subject by inference.
 - **FR-004**: No other document MAY change, except as predicted before the change ran.
-
-The one new key, `waybill:root-in-submodule`, is internal: it is never emitted, and is registered as internal in the key list (spec 1955).
+- **FR-005**: The one new key, `waybill:root-in-submodule`, MUST stay internal: registered as internal in the key list (spec 1955) and withheld from every document. Principle V audit: CycloneDX 1.6, SPDX 2.3 and SPDX 3 all carry the fact this key decides — which component is the document's subject — in their native subject field, and waybill writes it there. The key itself records only an input to that choice, which no format emits, so there is no native construct for it to duplicate or displace.
 
 ## Success Criteria
 
