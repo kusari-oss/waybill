@@ -72,6 +72,7 @@
         }
       ],
       "name": "pants-example-jvm",
+      "software_downloadLocation": "git+https://github.com/kusari-sandbox/example-jvm.git@675ee75d36f2c1b096b0def51efcfffd02bd1251",
       "software_packageUrl": "pkg:generic/pants-example-jvm@675ee75",
       "software_packageVersion": "675ee75",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-ILXAHBXGCVK7VOJM",
@@ -1576,6 +1577,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-2QYRNDBOWW6YKF3M",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"3rdparty/jvm/default.lock\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2EKPG74AJAAWRIR6",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"675ee75d36f2c1b096b0def51efcfffd02bd1251\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

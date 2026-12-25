@@ -28308,6 +28308,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/haskell/haskell-language-server"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/haskell/haskell-language-server.git@1b4b3c6bdd2bf8d1e1182e2e770f5dea9198db80"
         }
       ],
       "name": "haskell-language-server",
@@ -28406,6 +28411,10 @@
       {
         "name": "waybill:cabal-entries-skipped",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"1b4b3c6bdd2bf8d1e1182e2e770f5dea9198db80\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

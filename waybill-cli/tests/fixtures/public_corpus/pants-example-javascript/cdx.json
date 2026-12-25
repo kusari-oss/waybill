@@ -21911,6 +21911,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/kusari-sandbox/example-javascript"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/kusari-sandbox/example-javascript.git@da76d5dbb407d82c136cfe8f18dc06f3c8a440e5"
         }
       ],
       "name": "pants-example-javascript",
@@ -21982,6 +21987,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"da76d5dbb407d82c136cfe8f18dc06f3c8a440e5\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

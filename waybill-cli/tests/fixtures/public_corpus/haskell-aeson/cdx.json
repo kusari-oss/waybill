@@ -4290,6 +4290,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/haskell/aeson"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/haskell/aeson.git@682162c66d26a770fbfb6271c797e646bc5c4f2e"
         }
       ],
       "name": "haskell-aeson",
@@ -4368,6 +4373,10 @@
       {
         "name": "waybill:cabal-entries-skipped",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"682162c66d26a770fbfb6271c797e646bc5c4f2e\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

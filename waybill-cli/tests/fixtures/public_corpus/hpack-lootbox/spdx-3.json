@@ -42,6 +42,7 @@
         }
       ],
       "name": "hpack-lootbox",
+      "software_downloadLocation": "git+https://github.com/serokell/lootbox.git@2cd7b1e0fde3888593404d1e1842d45e1b62bb6c",
       "software_packageUrl": "pkg:generic/hpack-lootbox@2cd7b1e",
       "software_packageVersion": "2cd7b1e",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-QGFZ3UHRQK7DPUSR",
@@ -1602,6 +1603,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3AOHG36BBXCP3KRY",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"code/crypto/package.yaml\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N2I3CZR66I5736ZX",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"2cd7b1e0fde3888593404d1e1842d45e1b62bb6c\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

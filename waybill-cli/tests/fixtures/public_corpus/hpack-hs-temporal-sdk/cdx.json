@@ -5773,6 +5773,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/mercury/hs-temporal-sdk"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/mercury/hs-temporal-sdk.git@d24313e37a009cc4121012e509e16a3e749811d3"
         }
       ],
       "name": "hpack-hs-temporal-sdk",
@@ -5867,6 +5872,10 @@
       {
         "name": "waybill:hpack-read-outcome",
         "value": "{\"generated-cabal-suppressed\":[\"codec-encryption/temporal-codec-encryption.cabal\",\"codec-server/temporal-sdk-codec-server.cabal\",\"core/temporal-sdk-core.cabal\",\"optimal-codec/temporal-sdk-optimal-codec.cabal\",\"protos/temporal-api-protos.cabal\",\"sdk/temporal-sdk.cabal\",\"tools/tix-to-markdown/tix-to-markdown.cabal\"],\"includes-resolved\":[{\"file\":\"codec-encryption/package.yaml\",\"include\":\"../hpack-defaults.yaml\",\"manifest\":\"codec-encryption/package.yaml\"},{\"file\":\"codec-server/package.yaml\",\"include\":\"../hpack-defaults.yaml\",\"manifest\":\"codec-server/package.yaml\"},{\"file\":\"core/package.yaml\",\"include\":\"../hpack-defaults.yaml\",\"manifest\":\"core/package.yaml\"},{\"file\":\"optimal-codec/package.yaml\",\"include\":\"../hpack-defaults.yaml\",\"manifest\":\"optimal-codec/package.yaml\"},{\"file\":\"sdk/package.yaml\",\"include\":\"../hpack-defaults.yaml\",\"manifest\":\"sdk/package.yaml\"},{\"file\":\"tools/tix-to-markdown/package.yaml\",\"include\":\"../../hpack-defaults.yaml\",\"manifest\":\"tools/tix-to-markdown/package.yaml\"}],\"manifests-partial\":[],\"manifests-read\":[\"codec-encryption/package.yaml\",\"codec-server/package.yaml\",\"core/package.yaml\",\"optimal-codec/package.yaml\",\"protos/package.yaml\",\"sdk/package.yaml\",\"tools/tix-to-markdown/package.yaml\"],\"manifests-seen\":[\"codec-encryption/package.yaml\",\"codec-server/package.yaml\",\"core/package.yaml\",\"optimal-codec/package.yaml\",\"protos/package.yaml\",\"sdk/package.yaml\",\"tools/tix-to-markdown/package.yaml\"],\"manifests-unread\":[]}"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"d24313e37a009cc4121012e509e16a3e749811d3\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

@@ -42,6 +42,7 @@
         }
       ],
       "name": "hpack-hs-temporal-sdk",
+      "software_downloadLocation": "git+https://github.com/mercury/hs-temporal-sdk.git@d24313e37a009cc4121012e509e16a3e749811d3",
       "software_packageUrl": "pkg:generic/hpack-hs-temporal-sdk@d24313e",
       "software_packageVersion": "d24313e",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-QUV7KOXCNDQMAWF3",
@@ -1511,6 +1512,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3B2KEJVOXA63D7AL",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UYVEY7DDE5244QDF",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"d24313e37a009cc4121012e509e16a3e749811d3\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

@@ -95,6 +95,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"048c22e53f0fac68a4b1d49e1c99b8ce6746cf0a\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
@@ -132,7 +138,7 @@
   "packages": [
     {
       "SPDXID": "SPDXRef-DocumentRoot-<masked>",
-      "downloadLocation": "NOASSERTION",
+      "downloadLocation": "git+https://github.com/kusari-sandbox/example-golang.git@048c22e53f0fac68a4b1d49e1c99b8ce6746cf0a",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",

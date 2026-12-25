@@ -42,6 +42,7 @@
         }
       ],
       "name": "hpack-hs-opentelemetry",
+      "software_downloadLocation": "git+https://github.com/iand675/hs-opentelemetry.git@25f5b2d65744af384e06f61040e5c037d7cb8db9",
       "software_packageUrl": "pkg:generic/hpack-hs-opentelemetry@25f5b2d",
       "software_packageVersion": "25f5b2d",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-IOPX4OGGZHTNRFTN",
@@ -3475,6 +3476,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3AK7HFNXP37NN3FQ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"instrumentation/postgresql-simple/package.yaml\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NSSCTBDAMQXE3K5J",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"25f5b2d65744af384e06f61040e5c037d7cb8db9\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

@@ -72,6 +72,7 @@
         }
       ],
       "name": "go-opentelemetry",
+      "software_downloadLocation": "git+https://github.com/open-telemetry/opentelemetry-go.git@55899e389dcbc559393069a2a46dac41a88b0772",
       "software_packageUrl": "pkg:generic/go-opentelemetry@55899e3",
       "software_packageVersion": "55899e3",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-VWR3CVC4N3NLO2YY",
@@ -17180,6 +17181,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BMSEWJ46VZIWCWK",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:build-inclusion\",\"value\":\"unknown\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JSJXMGINHR6KAYD2",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"55899e389dcbc559393069a2a46dac41a88b0772\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

@@ -107,6 +107,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"25f5b2d65744af384e06f61040e5c037d7cb8db9\",\"differences\":{\"deleted\":24},\"state\":\"modified\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:inputs-without-reader\",\"value\":[{\"file\":\"examples/hw-kafka-client-example/docker-compose.yaml\",\"kind\":\"compose\"},{\"file\":\"examples/otlp-demo/docker-compose.yml\",\"kind\":\"compose\"}]}"
     },
     {

@@ -53,3 +53,10 @@ The three nix-closure targets must run in the regen run (`-f nix_closures=always
 - **Locally,** every state is `modified`: `untracked` 3 to 6, from earlier runs' `emitted/` files (predicted). The two `-no-generated-cabal` variants have `deleted` counts (predicted).
 - **Not predicted correctly:** the five `nix-closure-*` targets are unchanged. They scan with `--nix-closure`, which the repository rule does not consider. The prediction said every path target gains C339.
 - **Not covered locally,** as always: three hpack targets and three nix closures. The regen run still uses `-f nix_closures=always`, so a stale golden cannot remain.
+
+## Observed: the regen run
+
+Run 51836353427, with `nix_closures=always`, changed 66 golden files, 22 targets in three formats. Each CycloneDX document differs only in `waybill:source-checkout` and the subject's new `vcs` reference:
+- 19 path targets: C339 `clean`, with the pinned commit, and `git+https://github.com/<owner>/<repo>.git@<commit>` (predicted);
+- the three `-no-generated-cabal` variants: `modified`, `deleted` 7, 8 and 24, with no native commit (predicted);
+- unchanged: `image-postgres16` (predicted) and the five `nix-closure-*` targets (the local run's correction).

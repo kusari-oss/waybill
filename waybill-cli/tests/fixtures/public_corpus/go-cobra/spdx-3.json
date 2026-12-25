@@ -72,6 +72,7 @@
         }
       ],
       "name": "go-cobra",
+      "software_downloadLocation": "git+https://github.com/spf13/cobra.git@40b5bc1437a564fc795d388b23835e84f54cd1d1",
       "software_packageUrl": "pkg:generic/go-cobra@a655097",
       "software_packageVersion": "a655097",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-4WCHNPQW2C3NPYG2",
@@ -520,6 +521,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-37YYAMBY6RTMQTBV",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:resolver-step\",\"value\":\"go-sum-fallback\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DJ3ZIKWTNBYO26BT",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"40b5bc1437a564fc795d388b23835e84f54cd1d1\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

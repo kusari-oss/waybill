@@ -4690,6 +4690,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/serokell/lootbox"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/serokell/lootbox.git@2cd7b1e0fde3888593404d1e1842d45e1b62bb6c"
         }
       ],
       "name": "hpack-lootbox",
@@ -4780,6 +4785,10 @@
       {
         "name": "waybill:hpack-read-outcome",
         "value": "{\"generated-cabal-suppressed\":[\"code/base/loot-base.cabal\",\"code/config/loot-config.cabal\",\"code/crypto/loot-crypto.cabal\",\"code/demo/loot-demo.cabal\",\"code/log/loot-log.cabal\",\"code/network/loot-network.cabal\",\"code/prelude/loot-prelude.cabal\"],\"includes-resolved\":[{\"file\":\"code/base/package.yaml\",\"include\":\"hpack/lib.yaml\",\"manifest\":\"code/base/package.yaml\"},{\"file\":\"code/base/hpack/lib.yaml\",\"include\":\"definitions.yaml\",\"manifest\":\"code/base/package.yaml\"},{\"file\":\"code/config/package.yaml\",\"include\":\"../base/hpack/lib.yaml\",\"manifest\":\"code/config/package.yaml\"},{\"file\":\"code/base/hpack/lib.yaml\",\"include\":\"definitions.yaml\",\"manifest\":\"code/config/package.yaml\"},{\"file\":\"code/crypto/package.yaml\",\"include\":\"../base/hpack/lib.yaml\",\"manifest\":\"code/crypto/package.yaml\"},{\"file\":\"code/base/hpack/lib.yaml\",\"include\":\"definitions.yaml\",\"manifest\":\"code/crypto/package.yaml\"},{\"file\":\"code/log/package.yaml\",\"include\":\"../base/hpack/lib.yaml\",\"manifest\":\"code/log/package.yaml\"},{\"file\":\"code/base/hpack/lib.yaml\",\"include\":\"definitions.yaml\",\"manifest\":\"code/log/package.yaml\"},{\"file\":\"code/network/package.yaml\",\"include\":\"../base/hpack/lib.yaml\",\"manifest\":\"code/network/package.yaml\"},{\"file\":\"code/base/hpack/lib.yaml\",\"include\":\"definitions.yaml\",\"manifest\":\"code/network/package.yaml\"},{\"file\":\"code/prelude/package.yaml\",\"include\":\"../base/hpack/definitions.yaml\",\"manifest\":\"code/prelude/package.yaml\"}],\"manifests-partial\":[],\"manifests-read\":[\"code/base/package.yaml\",\"code/config/package.yaml\",\"code/crypto/package.yaml\",\"code/demo/package.yaml\",\"code/log/package.yaml\",\"code/network/package.yaml\",\"code/prelude/package.yaml\"],\"manifests-seen\":[\"code/base/package.yaml\",\"code/config/package.yaml\",\"code/crypto/package.yaml\",\"code/demo/package.yaml\",\"code/log/package.yaml\",\"code/network/package.yaml\",\"code/prelude/package.yaml\"],\"manifests-unread\":[]}"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"2cd7b1e0fde3888593404d1e1842d45e1b62bb6c\",\"state\":\"clean\"}"
       },
       {
         "name": "waybill:unnamed-declarations",

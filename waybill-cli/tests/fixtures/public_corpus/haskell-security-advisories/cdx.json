@@ -17226,6 +17226,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/haskell/security-advisories"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/haskell/security-advisories.git@4dc0b9b921bd71688388b1cd8486c26fde568b76"
         }
       ],
       "name": "haskell-security-advisories",
@@ -17320,6 +17325,10 @@
       {
         "name": "waybill:cabal-entries-skipped",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"4dc0b9b921bd71688388b1cd8486c26fde568b76\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

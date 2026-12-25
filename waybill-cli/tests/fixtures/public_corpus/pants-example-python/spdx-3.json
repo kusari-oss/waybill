@@ -72,6 +72,7 @@
         }
       ],
       "name": "pants-example-python",
+      "software_downloadLocation": "git+https://github.com/kusari-sandbox/example-python.git@e8cfd79b5e2670b242d2e680515473fa48a2b6b2",
       "software_packageUrl": "pkg:generic/pants-example-python@e8cfd79",
       "software_packageVersion": "e8cfd79",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-NG6B7GSBT6JOMDJN",
@@ -646,6 +647,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-33GAJ74FALUWR2IH",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2H6CQOJKUCAKBXV2",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"e8cfd79b5e2670b242d2e680515473fa48a2b6b2\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

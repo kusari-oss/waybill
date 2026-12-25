@@ -77,6 +77,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"435189aea2d9a047dc395a6f1cdef737d52f1cbe\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:inputs-without-reader\",\"value\":[{\"file\":\"clients/TypeScript/docker-compose.yml\",\"kind\":\"compose\"},{\"file\":\"docker-compose.yml\",\"kind\":\"compose\"}]}"
     },
     {
@@ -120,7 +126,7 @@
   "packages": [
     {
       "SPDXID": "SPDXRef-DocumentRoot-<masked>",
-      "downloadLocation": "NOASSERTION",
+      "downloadLocation": "git+https://github.com/CardanoSolutions/ogmios.git@435189aea2d9a047dc395a6f1cdef737d52f1cbe",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",

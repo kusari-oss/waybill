@@ -72,6 +72,7 @@
         }
       ],
       "name": "python-flask",
+      "software_downloadLocation": "git+https://github.com/pallets/flask.git@2c1b30d0503cfb064f1cb252e6614a06915a362a",
       "software_packageUrl": "pkg:generic/python-flask@80be49b",
       "software_packageVersion": "80be49b",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-C7X75Z2INLBXFHDF",
@@ -7960,6 +7961,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3B5LJFH5FVRQQ4YA",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NTQOZ7VZTQI4DH24",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"2c1b30d0503cfb064f1cb252e6614a06915a362a\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {
