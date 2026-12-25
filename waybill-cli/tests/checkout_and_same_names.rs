@@ -168,6 +168,16 @@ fn s2010_a_remote_with_credentials_is_named_without_them() {
     }
     let (spdx, _) = download_locations(&d);
     assert!(spdx.starts_with("git+https://github.com/waybill-fixture/waybill-fixture-app.git@"), "{spdx}");
+    // A host that is not a forge keeps its URL as given, so only the
+    // credential removal keeps the token out.
+    let fx = GitFixture::new();
+    let dir = checkout(&fx, &[("pyproject.toml", PYPROJECT)], "https://waybill-fixture:secret-token@git.example.invalid/waybill-fixture/app.git");
+    let d = scan(&dir, &fx.home(), &[]);
+    for doc in [&d.cdx, &d.spdx, &d.spdx3] {
+        assert!(!doc.to_string().contains("secret-token"), "a credential reached the document");
+    }
+    let (spdx, _) = download_locations(&d);
+    assert!(spdx.starts_with("git+https://git.example.invalid/waybill-fixture/app.git@"), "{spdx}");
 }
 
 /// Controls: no checkout, no record; the repository subject as before.
@@ -222,12 +232,59 @@ fn s2010_npm_keeps_both_projects() {
     assert_eq!(deps, ["pkg:npm/waybill-fixture-x@1.0.0", "pkg:npm/waybill-fixture-y@1.0.0"]);
 }
 
+/// With a lock each: the lock entries and the main modules all share one
+/// package URL, and both directories are kept.
+#[test]
+fn s2010_npm_with_locks_keeps_both_projects() {
+    let (files, deps, _) = same_named(|dir, d| {
+        put(dir, "package.json", &format!(r#"{{"name":"waybill-fixture-app","version":"1.0.0","dependencies":{{"waybill-fixture-{d}":"1.0.0"}}}}"#));
+        put(
+            dir,
+            "package-lock.json",
+            &format!(r#"{{"name":"waybill-fixture-app","version":"1.0.0","lockfileVersion":3,"packages":{{"":{{"name":"waybill-fixture-app","version":"1.0.0","dependencies":{{"waybill-fixture-{d}":"1.0.0"}}}},"node_modules/waybill-fixture-{d}":{{"version":"1.0.0"}}}}}}"#),
+        );
+    });
+    assert!(files.contains(&"x/app".to_string()) && files.contains(&"y/app".to_string()), "{files:?}");
+    for d in ["x", "y"] {
+        assert!(deps.contains(&format!("pkg:npm/waybill-fixture-{d}@1.0.0")), "{deps:?}");
+    }
+}
+
 #[test]
 fn s2010_gem_keeps_both_projects() {
     let (files, _, docs) = same_named(|dir, d| put(dir, "Gemfile", &format!("source 'https://rubygems.org'\ngem 'waybill-fixture-{d}', '1.0.0'\n")));
     assert_eq!(files, ["x/app", "y/app"]);
     let unnamed = prop(&docs.cdx["metadata"], "waybill:unnamed-declarations").unwrap();
     assert!(unnamed.contains("x/app/Gemfile") && unnamed.contains("y/app/Gemfile"), "{unnamed}");
+}
+
+/// With a lock each, the second Gemfile's locked gems are kept: gem's dedup
+/// folds them in.
+#[test]
+fn s2010_gem_with_locks_keeps_both_projects_dependencies() {
+    let (files, deps, _) = same_named(|dir, d| {
+        put(dir, "Gemfile", &format!("source 'https://rubygems.org'\ngem 'waybill-fixture-{d}', '1.0.0'\n"));
+        put(
+            dir,
+            "Gemfile.lock",
+            &format!("GEM\n  remote: https://rubygems.org/\n  specs:\n    waybill-fixture-{d} (1.0.0)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  waybill-fixture-{d} (= 1.0.0)\n\nBUNDLED WITH\n   2.5.0\n"),
+        );
+    });
+    assert_eq!(files, ["x/app", "y/app"]);
+    for d in ["x", "y"] {
+        assert!(deps.iter().any(|p| p.contains(&format!("waybill-fixture-{d}@1.0.0"))), "{deps:?}");
+    }
+}
+
+/// Two projects, each with its own lock: the entry is the lock's, whose
+/// paths already name each project, so no manifest directory is added.
+#[test]
+fn s2010_cargo_with_a_lock_each_lists_the_locks() {
+    let (files, _, _) = same_named(|dir, _| {
+        put(dir, "Cargo.toml", "[package]\nname = \"waybill-fixture-app\"\nversion = \"1.0.0\"\n");
+        put(dir, "Cargo.lock", "version = 3\n\n[[package]]\nname = \"waybill-fixture-app\"\nversion = \"1.0.0\"\n");
+    });
+    assert_eq!(files, ["x/app/Cargo.lock", "y/app/Cargo.lock"]);
 }
 
 #[test]
