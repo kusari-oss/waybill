@@ -49,3 +49,10 @@
 | `control-pex` | complete → complete | none |
 
 42 of 42 trees that lose something record it, each under its own reader; on the base, 1 did, under pip. `control-pex` records nothing and stays `complete`.
+
+## Gate
+
+`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` on the tree committed next:
+- `Summary [ 204.542s] 11724 tests run: 11724 passed, 63 skipped`;
+- three doctest suites `ok`, none failed;
+- `>>> all pre-PR checks passed.`, `GATE_RESULT=pass`.

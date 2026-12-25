@@ -173,6 +173,20 @@ fn a_pants_lockfile_that_does_not_parse_is_named_by_pants() {
     );
 }
 
+/// D3: what pip's uv parser records about a pants lockfile is pants's, also
+/// when the parse succeeds and only an entry is lost.
+#[test]
+fn a_pants_lockfile_read_as_uv_names_pants_for_its_lost_entry() {
+    let uv = "version = 1\nrequires-python = \">=3.9\"\n\n[[package]]\nname = \"waybill-fixture-core\"\nversion = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n\n[[package]]\nversion = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n";
+    assert_lost(
+        &scanned(|t| {
+            put(t, "pants.toml", PANTS_TOML);
+            put(t, LOCK, uv);
+        }),
+        &[("pants", "unreadable-entry", LOCK)],
+    );
+}
+
 /// FR-006: a broken `pants.toml` is named by the readers that found inputs
 /// of their own, and by no other.
 #[test]
@@ -189,6 +203,11 @@ fn a_broken_pants_toml_is_named_by_readers_with_inputs() {
     let mut readers: Vec<String> = c255(&both).into_iter().filter(|(_, _, f)| f == "pants.toml").map(|(c, _, _)| c).collect();
     readers.sort();
     assert_eq!(readers, ["pants", "pants_jvm"]);
+    let jvm_only = scanned(|t| {
+        put(t, "pants.toml", "not = valid = toml =\n");
+        put(t, JVM_LOCK, jvm_lock("1.0.0", "[]", 1));
+    });
+    assert_lost(&jvm_only, &[("pants_jvm", "unreadable-entry", "pants.toml")]);
 }
 
 // ---------------------------------------------------------------------------
