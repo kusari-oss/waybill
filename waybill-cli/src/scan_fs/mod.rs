@@ -1480,7 +1480,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                     data_type: PROVIDES_EDGE.to_string(),
                 },
             };
-            let edges_start = relationships.len();
             for dep_name in &entry.depends {
                 if let Some(exact) = resolve_exact_purl_dep(dep_name, &emitted_purls) {
                     if exact != purl_str {
@@ -1644,23 +1643,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 }
                 if !satisfied {
                     unresolved_here.push(group.join(" | "));
-                }
-            }
-            // An edge a provided name or a later alternative found is dropped
-            // when this entry already has an edge to the same component.
-            {
-                let mut seen: std::collections::HashSet<String> = relationships[edges_start..]
-                    .iter()
-                    .filter(|r| r.provenance.data_type != PROVIDES_EDGE)
-                    .map(|r| r.to.clone())
-                    .collect();
-                let mut i = edges_start;
-                while i < relationships.len() {
-                    if relationships[i].provenance.data_type == PROVIDES_EDGE && !seen.insert(relationships[i].to.clone()) {
-                        relationships.remove(i);
-                    } else {
-                        i += 1;
-                    }
                 }
             }
             // Spec 2006 (#2157, FR-001): a marker-gated requirement that

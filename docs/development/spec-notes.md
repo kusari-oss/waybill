@@ -20,7 +20,6 @@ which then belongs here.
     - The scoped/lock/flat lookup is one closure, `lookup`.
     - A `provides_to_purls` index answers after it misses, with edges marked `PROVIDES_EDGE`.
     - Groups are handled after the names. An opkg group's later members are looked up only when its first missed. An unsatisfied group is one C115 entry, `a | b`.
-    - A provider edge that repeats one of the entry's edges is dropped.
     - A marker-gated miss goes to C349.
   - **Elsewhere:**
     - `graph_completeness/mod.rs`: `UNRESOLVED_COUNTED` gains deb, opkg and pypi.

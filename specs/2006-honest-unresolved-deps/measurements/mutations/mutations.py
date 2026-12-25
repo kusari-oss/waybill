@@ -13,7 +13,6 @@ M = [
     ("L5 a group's members stay in C115", L, "                        unresolved_here.remove(i);", "                        let _ = i;", A),
     ("L6 an unsatisfied group is not named", L, "                    unresolved_here.push(group.join(\" | \"));", "                    let _ = &group;", A),
     ("L7 an unsatisfied group is written as a list", L, "group.join(\" | \")", "group.join(\", \")", A),
-    ("L8 a repeated provider edge is kept", L, "if relationships[i].provenance.data_type == PROVIDES_EDGE && !seen.insert(", "if false && !seen.insert(", A),
     ("L9 a marker-gated miss stays in C115", L, "match package_db::dependency_hints::marker_gated(&entry.extra_annotations, name) {", "match { let _ = name; None::<&str> } {", A),
     ("E1 an extra counts as an environment marker", P + "pip/extras.rs", "r#\"extra\\s*==\\s*[\"'][^\"']+[\"']|\\band\\b|\\bor\\b|[()\\s]\"#", "r#\"\\band\\b|\\bor\\b|[()\\s]\"#", A),
     ("E2 no marker is an environment marker", P + "pip/extras.rs", "req.split_once(';').is_some_and(|(_, marker)|", "req.is_empty() && req.split_once(';').is_some_and(|(_, marker)|", A),

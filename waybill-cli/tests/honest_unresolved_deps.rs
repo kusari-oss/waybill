@@ -260,8 +260,8 @@ fn opkg(stanzas: &[(&str, &str)]) -> Scan {
 fn a_provided_deb_name_is_an_edge_to_each_provider() {
     let s = deb(&[
         ("waybill-fixture-app", "Depends: waybill-fixture-virtual, waybill-fixture-versioned (>= 1.0)"),
-        ("waybill-fixture-p1", "Provides: waybill-fixture-virtual"),
-        ("waybill-fixture-p2", "Provides: waybill-fixture-virtual, waybill-fixture-versioned (= 2.0)"),
+        ("waybill-fixture-p1", "Provides: waybill-fixture-virtual, waybill-fixture-versioned (= 2.0)"),
+        ("waybill-fixture-p2", "Provides: waybill-fixture-virtual"),
     ]);
     assert_eq!(deps(&s.cdx, "waybill-fixture-app"), ["waybill-fixture-p1", "waybill-fixture-p2"]);
     assert!(all_c115(&s.cdx).is_empty(), "{:?}", all_c115(&s.cdx));

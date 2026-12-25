@@ -27,3 +27,8 @@
 - `Summary [ 210.333s] 11710 tests run: 11710 passed, 63 skipped`;
 - three doctest suites `ok`, none failed;
 - `>>> all pre-PR checks passed.`, `GATE_RESULT=pass`.
+
+After the mutations removed the unobservable de-dup block and fixed the L2 test gap, the gate was run again on the tree committed next:
+- `Summary [ 207.722s] 11710 tests run: 11710 passed, 63 skipped`;
+- three doctest suites `ok`;
+- `>>> all pre-PR checks passed.`, `GATE_RESULT=pass`.
