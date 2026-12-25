@@ -46,3 +46,10 @@ The three nix-closure targets must run in the regen run (`-f nix_closures=always
   - **#2150's fold:** `component_passes` (`pants_go`, 3 modes: the merged module's requirements and occurrences, 4 new edges, and SPDX 3's completeness relationship with them), `cataloger_errors/divergent` (the mirror's directory and its two lockless declarations; `waybill:duplicate-purl-divergent` is unchanged) and `document_facts/archive-members` (source files).
   - **The predictions:** these were predicted as "baselines that scan a changed fixture directory" and "tests that build a checkout", both marked inference. The four controls were not named.
 - **2 tests asserted spec 1977's rule**, `repository_document::us1_the_rule_applies_only_where_the_placeholder_would` and `us2_a_project_subject_keeps_its_own_licence_and_a_dirty_tree_none`: no C339 for a project or an operator-named subject. **Not predicted.** They now assert the new rule (FR-001, D1): C339 `clean`, with no `licence-files`.
+
+## Observed: the local corpus diff
+
+`scripts/corpus-diff-local.sh origin/main` at `fe79dc171`: 19 targets differ, in 57 files. Each CycloneDX document was compared whole, and each differs only in `waybill:source-checkout`. Components, dependencies, compositions and the subject are unchanged, so #2150 does not reach the corpus.
+- **Locally,** every state is `modified`: `untracked` 3 to 6, from earlier runs' `emitted/` files (predicted). The two `-no-generated-cabal` variants have `deleted` counts (predicted).
+- **Not predicted correctly:** the five `nix-closure-*` targets are unchanged. They scan with `--nix-closure`, which the repository rule does not consider. The prediction said every path target gains C339.
+- **Not covered locally,** as always: three hpack targets and three nix closures. The regen run still uses `-f nix_closures=always`, so a stale golden cannot remain.

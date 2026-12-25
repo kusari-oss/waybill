@@ -16,3 +16,10 @@
 | `same-name-cargo` | `x/app` → `x/app`, `y/app` | none (no lock); both manifests in C341, `y`'s new |
 | `same-name-go` | `x/app/go.mod` → both `go.mod` | `x`'s and `y`'s requirements; `y`'s new |
 | `same-name-pip`, `same-name-maven` | both, unchanged | both, unchanged |
+
+## Gate
+
+`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`:
+- `Summary [ 210.461s] 11751 tests run: 11751 passed, 63 skipped`;
+- three doctest suites `ok`, none failed;
+- `>>> all pre-PR checks passed.`, `GATE_EXIT=0`, `GATE_RESULT=pass`.
