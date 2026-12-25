@@ -58,7 +58,7 @@ Spec 1995 read the pants targets' `python-default.lock` and found `colorama`, `t
 - **FR-003**: A deb or opkg alternative group with a member installed or provided MUST NOT add any name to C115.
 - **FR-004**: An alternative group with no member installed or provided MUST be one C115 entry, written `a | b` with the members' names in declared order.
 - **FR-005**: pypi, deb and opkg MUST join `UNRESOLVED_COUNTED`; a document whose remaining C115 names one of them is `partial` (C104 `declared-dependencies-unresolved`), as gem and npm are.
-- **FR-006**: C349 MUST be emitted in CycloneDX, SPDX 2.3 and SPDX 3, listed in `docs/reference/sbom-format-mapping.md`, and read by the parity extractors.
+- **FR-006**: C349 MUST be emitted in CycloneDX, SPDX 2.3 and SPDX 3, listed in `docs/reference/sbom-format-mapping.md`, and read by the parity extractors. Principle V audit: CycloneDX 1.6 `dependencies[]` and SPDX 2.3/3.0.1 relationships name only components present in the document, and no format has a field for a declared requirement that an environment excludes, so C349 is a `waybill:` key (KEEP-NO-NATIVE, as C115).
 - **FR-007**: No other document MAY change, except as predicted before the suite and the corpus run.
 
 ## Success Criteria

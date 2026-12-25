@@ -118,10 +118,16 @@ pub(crate) fn gating_extras(marker: &str) -> BTreeSet<String> {
 /// Spec 2006 (#2157, D1): whether a PEP 508 requirement's marker has a
 /// clause other than `extra == …`, which only the resolution's environment
 /// decides. Markers are not evaluated.
+/// Should the pattern not compile, no requirement is marker-gated, so a miss
+/// stays in C115, where it is seen.
 pub(crate) fn has_environment_marker(req: &str) -> bool {
-    static EXTRA: OnceLock<regex::Regex> = OnceLock::new();
-    #[allow(clippy::unwrap_used)] // literal pattern
-    let re = EXTRA.get_or_init(|| regex::Regex::new(r#"extra\s*==\s*["'][^"']+["']|\band\b|\bor\b|[()\s]"#).unwrap());
+    static EXTRA: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    let Some(re) = EXTRA
+        .get_or_init(|| regex::Regex::new(r#"extra\s*==\s*["'][^"']+["']|\band\b|\bor\b|[()\s]"#).ok())
+        .as_ref()
+    else {
+        return false;
+    };
     req.split_once(';').is_some_and(|(_, marker)| !re.replace_all(marker, "").is_empty())
 }
 
