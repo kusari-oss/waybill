@@ -70,3 +70,7 @@ No measurable change *(inference, not measured)*. The added work is a lookup per
 ## The full suite, against these predictions
 
 `cargo nextest run --workspace --no-fail-fast` on the branch: `Summary [ 217.736s] 11710 tests run: 11709 passed, 1 failed, 63 skipped`. The one failure was `cataloger_pass_hooks::s1704_dedup_without_the_opkg_reader`, as predicted. Regenerated alone (`WAYBILL_UPDATE_CATALOGER_PASS_HOOKS=1`, that test only). In all three formats the only change is C105 gaining `declared-dependencies-unresolved: 2 opkg`. The three rewritten tests pass.
+
+## Missed
+
+`waybill:unresolved-declared-dep-count` (milestone 867's document-scope count of C115 names) was not named above. It changes wherever C115 does, in the corpus and in `pants-backend-ai` (`quality.md`).

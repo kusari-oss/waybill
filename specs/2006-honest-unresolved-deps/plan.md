@@ -33,8 +33,8 @@ They do it through internal annotations, as the cargo reader passes its dependen
 | Groups | the edge loop, after the names | a group resolves when any member does. A missed member of a resolved group leaves C115. An opkg group's later members are looked up only when its first missed, and the first that resolves gets the edge (D5). A group none of whose members resolve is one C115 entry, `a \| b` (FR-004) |
 | C349 | the edge loop | a missed name in `waybill:marker-gated-depends` goes to `waybill:marker-excluded-deps`, the requirements as written, sorted; the same value shape as C115 (a string for one, a JSON-encoded array for several) |
 | Counted | `generate/graph_completeness/mod.rs` | `UNRESOLVED_COUNTED = ["deb", "gem", "npm", "opkg", "pypi"]` |
-| Keys | `generate/root_selector.rs` `COMPONENT_KEYS` | the three internal keys as `Internal`, C349 as emitted |
-| Mapping | `docs/reference/sbom-format-mapping.md`; `parity/extractors/{cdx,spdx2,spdx3,mod}.rs` | a C349 row and its extractors, as C115's; C115's and C104's rows name the new rules |
+| Keys | `waybill-common` `annotation_keys.rs` `COMPONENT_KEYS` (and `root_selector.rs`'s test list) | the three internal keys as `Internal`, C349 as emitted |
+| Mapping | `docs/reference/sbom-format-mapping.md`; `parity/extractors/{cdx,spdx2,spdx3,mod}.rs` | a C349 row and its extractors, as C115's; C115's and C105's rows name the new rules |
 
 ## Constitution Check
 

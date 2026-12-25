@@ -20,3 +20,10 @@
 | `opkg-alt-provided` | complete | none | none | waybill-fixture-app -> waybill-fixture-provider | yes |
 | `pypi-lock-extra-and-env` | complete | none | none | waybill-fixture-app -> waybill-fixture-leaf | yes |
 | `control-deb` | complete | none | none | waybill-fixture-app -> waybill-fixture-leaf | yes |
+
+## Gate
+
+`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` on the tree of `7e0f2d192`:
+- `Summary [ 210.333s] 11710 tests run: 11710 passed, 63 skipped`;
+- three doctest suites `ok`, none failed;
+- `>>> all pre-PR checks passed.`, `GATE_RESULT=pass`.
