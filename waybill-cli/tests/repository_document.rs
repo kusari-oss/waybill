@@ -243,19 +243,21 @@ fn us1_the_rule_applies_only_where_the_placeholder_would() {
     assert_eq!(subject(&d), "pkg:generic/sub@0.0.0");
     assert_eq!(c339(&d), None);
 
-    // One project: it is the subject.
+    // One project: it is the subject. Spec 2010 (#2073): C339 still says
+    // which commit was scanned, with no root licence files.
     let one = fx.path("one");
     crate_at(&one, ".", "waybill-fixture-one");
     commit(&fx, &one, None);
+    let head = fx.git(&one, &["rev-parse", "HEAD"]);
     let d = scan(&fx, &one);
     assert_eq!(subject(&d), "pkg:cargo/waybill-fixture-one@0.1.0");
-    assert_eq!(c339(&d), None);
+    assert_eq!(c339(&d), Some(serde_json::json!({"commit": head, "state": "clean"})));
 
-    // An operator-named subject wins.
+    // An operator-named subject wins, and C339 is written for it too.
     let named = two_crates(&fx, "named", None);
     let d = scan_with(&fx, &named, &["--root-name", "waybill-fixture-x", "--root-version", "9"], &[]);
     assert_eq!(subject(&d), "pkg:generic/waybill-fixture-x@9");
-    assert_eq!(c339(&d), None);
+    assert_eq!(c339(&d).unwrap()["state"], "clean");
 }
 
 #[test]
@@ -409,7 +411,11 @@ fn us2_a_project_subject_keeps_its_own_licence_and_a_dirty_tree_none() {
     let d = scan(&fx, &one);
     assert_eq!(subject(&d), "pkg:cargo/waybill-fixture-one@0.1.0");
     assert_eq!(subject_licences(&d)[1].as_deref(), Some("ISC"));
-    assert_eq!(c339(&d), None);
+    // Spec 2010 (#2073, D1): the checkout is recorded, its licence files only
+    // where the repository would be the subject.
+    let c = c339(&d).unwrap();
+    assert_eq!(c["state"], "clean");
+    assert!(c.get("licence-files").is_none(), "{c}");
 
     // Modified: the placeholder, no licence, the file still listed.
     let root = licensed(&fx, "dirty", &[("LICENSE", APACHE)]);

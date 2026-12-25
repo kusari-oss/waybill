@@ -299,6 +299,16 @@ pub fn build_document(
         &mut packages,
         scan.components,
     );
+    // Spec 2010 (#2073): a clean checkout's commit is the subject's download
+    // location when the repository is not the subject, as in SPDX 2.3.
+    if let Some(location) = crate::scan_fs::repository::checkout_location_of(scan.document_facts) {
+        for p in packages.iter_mut() {
+            let is_root = p["spdxId"].as_str().is_some_and(|id| root_iris.iter().any(|r| r == id));
+            if is_root && p.get("software_downloadLocation").is_none() {
+                p["software_downloadLocation"] = serde_json::json!(location);
+            }
+        }
+    }
 
     // Issue #229: when --root-name produced a synthesized root, alias
     // every dropped main-module PURL → synthesized root IRI so dep

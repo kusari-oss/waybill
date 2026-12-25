@@ -3549,6 +3549,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/google/guice"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/google/guice.git@b0e1d0fab0167cd555ab8d262333c1a32db7d492"
         }
       ],
       "name": "maven-guice",
@@ -3620,6 +3625,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"b0e1d0fab0167cd555ab8d262333c1a32db7d492\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

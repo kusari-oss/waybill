@@ -73,6 +73,7 @@
         }
       ],
       "name": "npm-express",
+      "software_downloadLocation": "git+https://github.com/expressjs/express.git@cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
       "software_packageUrl": "pkg:generic/npm-express@e996498",
       "software_packageVersion": "e996498",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-Y4N3PES5J4AVOXJL",
@@ -1508,6 +1509,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-33DZXE4PJ6QEAH6J",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X2LXHETLVJ3HA52F",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

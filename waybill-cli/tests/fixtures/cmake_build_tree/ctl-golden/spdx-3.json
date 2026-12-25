@@ -382,6 +382,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa\",\"differences\":{\"untracked\":2},\"state\":\"modified\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3C43NYYDUHAFMKQ6",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"CMakeLists.txt\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CU3OHZAB2MOB2M3J",

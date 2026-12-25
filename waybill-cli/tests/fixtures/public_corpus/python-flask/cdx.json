@@ -11071,6 +11071,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/pallets/flask"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/pallets/flask.git@2c1b30d0503cfb064f1cb252e6614a06915a362a"
         }
       ],
       "name": "python-flask",
@@ -11138,6 +11143,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"2c1b30d0503cfb064f1cb252e6614a06915a362a\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

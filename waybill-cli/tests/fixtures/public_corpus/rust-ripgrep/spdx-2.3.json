@@ -59,6 +59,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"4649aa9700619f94cf9c66876e9549d83420e16c\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
@@ -96,7 +102,7 @@
   "packages": [
     {
       "SPDXID": "SPDXRef-DocumentRoot-<masked>",
-      "downloadLocation": "NOASSERTION",
+      "downloadLocation": "git+https://github.com/BurntSushi/ripgrep.git@4649aa9700619f94cf9c66876e9549d83420e16c",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",

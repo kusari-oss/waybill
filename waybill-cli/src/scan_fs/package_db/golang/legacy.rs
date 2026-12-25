@@ -2612,10 +2612,18 @@ fn read_with_options(
             // `waybill:orphan-reason: flat-attached-fallback` annotation
             // no longer fires — there is nothing flat-attached to mark.
             let purl_key = main_entry.purl.as_str().to_string();
-            if let std::collections::hash_map::Entry::Vacant(slot) = seen_purls.entry(purl_key) {
-                slot.insert(out.len());
-                out.push(main_entry);
-                main_module_emitted += 1;
+            match seen_purls.entry(purl_key) {
+                std::collections::hash_map::Entry::Vacant(slot) => {
+                    slot.insert(out.len());
+                    out.push(main_entry);
+                    main_module_emitted += 1;
+                }
+                // Spec 2010 (#2150): a second `go.mod` with this module path
+                // is one component with the first, keeping its file and its
+                // requirements.
+                std::collections::hash_map::Entry::Occupied(slot) => {
+                    merge_shared_module_entry(&mut out[*slot.get()], main_entry);
+                }
             }
         }
         // Milestone 774: `collect_production_imports` +

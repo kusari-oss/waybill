@@ -1024,6 +1024,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/kusari-sandbox/example-python"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/kusari-sandbox/example-python.git@e8cfd79b5e2670b242d2e680515473fa48a2b6b2"
         }
       ],
       "name": "pants-example-python",
@@ -1095,6 +1100,10 @@
       {
         "name": "waybill:resolve-ownership",
         "value": "{\"declared\":[\"python:python-default\"],\"discovered\":[],\"unanchored_lockfiles\":0,\"weak_classification\":1}"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"e8cfd79b5e2670b242d2e680515473fa48a2b6b2\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

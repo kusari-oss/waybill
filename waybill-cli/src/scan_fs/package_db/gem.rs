@@ -1733,7 +1733,7 @@ pub(crate) fn dedup_gem_main_modules_by_purl(
     entries: &mut Vec<PackageDbEntry>,
 ) -> Vec<GemDroppedDuplicate> {
     let mut dropped: Vec<GemDroppedDuplicate> = Vec::new();
-    let mut seen: HashMap<String, String> = HashMap::new();
+    let mut seen: HashMap<String, (usize, String)> = HashMap::new();
     let mut keep: Vec<PackageDbEntry> = Vec::with_capacity(entries.len());
     for entry in std::mem::take(entries) {
         let is_main = entry
@@ -1746,14 +1746,16 @@ pub(crate) fn dedup_gem_main_modules_by_purl(
             continue;
         }
         let purl = entry.purl.as_str().to_string();
-        if let Some(kept_path) = seen.get(&purl) {
+        if let Some((at, kept_path)) = seen.get(&purl) {
+            // Spec 2010 (#2150): folded into the first, not dropped.
+            super::fold_same_purl_project(&mut keep[*at], &entry);
             dropped.push(GemDroppedDuplicate {
                 purl: purl.clone(),
                 kept_path: kept_path.clone(),
                 dropped_path: entry.source_path.clone(),
             });
         } else {
-            seen.insert(purl, entry.source_path.clone());
+            seen.insert(purl, (keep.len(), entry.source_path.clone()));
             keep.push(entry);
         }
     }

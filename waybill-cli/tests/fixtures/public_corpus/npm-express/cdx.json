@@ -2801,6 +2801,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/expressjs/express"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/expressjs/express.git@cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4"
         }
       ],
       "name": "npm-express",
@@ -2875,6 +2880,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

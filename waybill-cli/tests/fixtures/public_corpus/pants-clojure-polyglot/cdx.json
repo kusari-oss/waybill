@@ -4487,6 +4487,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/enragedginger/pants_backend_clojure"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/enragedginger/pants_backend_clojure.git@e068ffbaa61c83973ddad5c65a2002fde3025dfe"
         }
       ],
       "name": "pants-clojure-polyglot",
@@ -4558,6 +4563,10 @@
       {
         "name": "waybill:resolve-ownership",
         "value": "{\"declared\":[\"jvm:java17\",\"jvm:java21\",\"python:pants-2.30\",\"python:pants-2.31\"],\"discovered\":[],\"unanchored_lockfiles\":0,\"weak_classification\":4}"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"e068ffbaa61c83973ddad5c65a2002fde3025dfe\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

@@ -353,6 +353,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"4558795b6c4b1bfafd91214c2bcc5ef3811b0b5b\",\"differences\":{\"untracked\":3},\"state\":\"modified\"}"
       }
     ],
     "supplier": {

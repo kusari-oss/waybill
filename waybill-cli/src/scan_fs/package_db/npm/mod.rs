@@ -669,6 +669,9 @@ fn finalize(
                     existing.depends.push(d.clone());
                 }
             }
+            // Spec 2010 (#2150): a second project with this package URL is
+            // one component with the first, and keeps its directory.
+            crate::scan_fs::package_db::fold_same_purl_project(existing, &synthesized);
             // Mark as top-level — main-modules are linker roots,
             // never children of another component.
             existing.parent_purl = None;

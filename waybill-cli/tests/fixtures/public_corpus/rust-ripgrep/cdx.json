@@ -4710,6 +4710,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/BurntSushi/ripgrep"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/BurntSushi/ripgrep.git@4649aa9700619f94cf9c66876e9549d83420e16c"
         }
       ],
       "name": "rust-ripgrep",
@@ -4781,6 +4786,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"4649aa9700619f94cf9c66876e9549d83420e16c\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

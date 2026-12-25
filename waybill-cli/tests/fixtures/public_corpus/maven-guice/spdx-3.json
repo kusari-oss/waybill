@@ -72,6 +72,7 @@
         }
       ],
       "name": "maven-guice",
+      "software_downloadLocation": "git+https://github.com/google/guice.git@b0e1d0fab0167cd555ab8d262333c1a32db7d492",
       "software_packageUrl": "pkg:generic/maven-guice@b0e1d0f",
       "software_packageVersion": "b0e1d0f",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-TYTY3SYKEXP5G4HR",
@@ -2683,6 +2684,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-37ATAVRGYEFF6G2X",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/publish-latest-docs.sh\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5O2KW2F6AR24Q226",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"b0e1d0fab0167cd555ab8d262333c1a32db7d492\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

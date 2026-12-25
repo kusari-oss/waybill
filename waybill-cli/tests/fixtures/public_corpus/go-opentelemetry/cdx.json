@@ -28301,6 +28301,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/open-telemetry/opentelemetry-go"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/open-telemetry/opentelemetry-go.git@55899e389dcbc559393069a2a46dac41a88b0772"
         }
       ],
       "name": "go-opentelemetry",
@@ -28396,6 +28401,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"55899e389dcbc559393069a2a46dac41a88b0772\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

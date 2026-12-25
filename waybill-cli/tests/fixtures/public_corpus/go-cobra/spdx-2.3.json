@@ -95,6 +95,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"40b5bc1437a564fc795d388b23835e84f54cd1d1\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
@@ -139,7 +145,7 @@
   "packages": [
     {
       "SPDXID": "SPDXRef-DocumentRoot-<masked>",
-      "downloadLocation": "NOASSERTION",
+      "downloadLocation": "git+https://github.com/spf13/cobra.git@40b5bc1437a564fc795d388b23835e84f54cd1d1",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",

@@ -294,6 +294,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"292df059b60e3973479a3f3ab14fde4931b6f9e3\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

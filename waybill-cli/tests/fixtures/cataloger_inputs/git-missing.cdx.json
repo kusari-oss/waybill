@@ -630,6 +630,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"reason\":\"git-not-found\",\"state\":\"unverified\"}"
       }
     ],
     "supplier": {

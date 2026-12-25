@@ -59,6 +59,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"675ee75d36f2c1b096b0def51efcfffd02bd1251\",\"state\":\"clean\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
@@ -96,7 +102,7 @@
   "packages": [
     {
       "SPDXID": "SPDXRef-DocumentRoot-<masked>",
-      "downloadLocation": "NOASSERTION",
+      "downloadLocation": "git+https://github.com/kusari-sandbox/example-jvm.git@675ee75d36f2c1b096b0def51efcfffd02bd1251",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",

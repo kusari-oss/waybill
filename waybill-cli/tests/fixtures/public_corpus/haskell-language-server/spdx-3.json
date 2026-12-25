@@ -73,6 +73,7 @@
         }
       ],
       "name": "haskell-language-server",
+      "software_downloadLocation": "git+https://github.com/haskell/haskell-language-server.git@1b4b3c6bdd2bf8d1e1182e2e770f5dea9198db80",
       "software_packageUrl": "pkg:generic/haskell-language-server@1b4b3c6",
       "software_packageVersion": "1b4b3c6",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-JEGALSO5Z2NE2WYG",
@@ -19018,6 +19019,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3B7GLAZDTFVL27A3",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DRAZARMLBZE3NQTT",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"1b4b3c6bdd2bf8d1e1182e2e770f5dea9198db80\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

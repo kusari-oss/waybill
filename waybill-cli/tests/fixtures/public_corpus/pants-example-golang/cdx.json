@@ -460,6 +460,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/kusari-sandbox/example-golang"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/kusari-sandbox/example-golang.git@048c22e53f0fac68a4b1d49e1c99b8ce6746cf0a"
         }
       ],
       "name": "pants-example-golang",
@@ -555,6 +560,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"048c22e53f0fac68a4b1d49e1c99b8ce6746cf0a\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

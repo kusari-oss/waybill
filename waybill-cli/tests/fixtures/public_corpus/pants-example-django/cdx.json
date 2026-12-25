@@ -2977,6 +2977,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/kusari-sandbox/example-django"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/kusari-sandbox/example-django.git@7da716ffb9af72c9ab5d10d43c221ae7d6469ad9"
         }
       ],
       "name": "pants-example-django",
@@ -3048,6 +3053,10 @@
       {
         "name": "waybill:resolve-ownership",
         "value": "{\"declared\":[\"python:python-default\"],\"discovered\":[],\"unanchored_lockfiles\":0,\"weak_classification\":1}"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"7da716ffb9af72c9ab5d10d43c221ae7d6469ad9\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

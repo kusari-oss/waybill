@@ -165,6 +165,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"292df059b60e3973479a3f3ab14fde4931b6f9e3\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3OKH43FK7PLZBNAY",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:management-source\",\"value\":[{\"decided\":[\"dependencies\"],\"from\":\"cache/download/example.com/waybill-fixture-dep/@v/v1.0.0.mod\",\"source\":\"go-module-cache\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DWTT6DZERITBDD2S",

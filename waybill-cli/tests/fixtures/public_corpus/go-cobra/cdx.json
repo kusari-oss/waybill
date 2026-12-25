@@ -653,6 +653,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/spf13/cobra"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/spf13/cobra.git@40b5bc1437a564fc795d388b23835e84f54cd1d1"
         }
       ],
       "name": "go-cobra",
@@ -748,6 +753,10 @@
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"40b5bc1437a564fc795d388b23835e84f54cd1d1\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

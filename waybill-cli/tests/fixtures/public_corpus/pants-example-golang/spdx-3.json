@@ -72,6 +72,7 @@
         }
       ],
       "name": "pants-example-golang",
+      "software_downloadLocation": "git+https://github.com/kusari-sandbox/example-golang.git@048c22e53f0fac68a4b1d49e1c99b8ce6746cf0a",
       "software_packageUrl": "pkg:generic/pants-example-golang@048c22e",
       "software_packageVersion": "048c22e",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-QQJDP5GTSS5SKNDE",
@@ -347,6 +348,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-25CQL337S53HA5UL",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:github.com\\\\/pantsbuild\\\\/example-golang:github.com\\\\/pantsbuild\\\\/example-golang:048c22e:*:*:*:*:*:*:*\",\"cpe:2.3:a:github.com\\\\/pantsbuild:github.com\\\\/pantsbuild\\\\/example-golang:048c22e:*:*:*:*:*:*:*\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NKO3SR2JA2FXUXXS",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"048c22e53f0fac68a4b1d49e1c99b8ce6746cf0a\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

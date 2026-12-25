@@ -73,6 +73,7 @@
         }
       ],
       "name": "haskell-aeson",
+      "software_downloadLocation": "git+https://github.com/haskell/aeson.git@682162c66d26a770fbfb6271c797e646bc5c4f2e",
       "software_packageUrl": "pkg:generic/haskell-aeson@682162c",
       "software_packageVersion": "682162c",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-SITETERXEB4LBSZF",
@@ -2087,6 +2088,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3A4WCTL4HV3DQDXR",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; no cabal.project.freeze fallback\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6QWPEZAAEUBBUPY4",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"682162c66d26a770fbfb6271c797e646bc5c4f2e\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

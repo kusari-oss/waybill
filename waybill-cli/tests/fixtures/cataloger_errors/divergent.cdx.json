@@ -168,11 +168,11 @@
         },
         {
           "name": "waybill:source-files",
-          "value": "[\"crates/waybill-fixture-twin\"]"
+          "value": "[\"crates/waybill-fixture-twin\",\"mirrors/waybill-fixture-twin\"]"
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"crates/waybill-fixture-twin\"]"
+          "value": "[\"crates/waybill-fixture-twin\",\"mirrors/waybill-fixture-twin\"]"
         },
         {
           "name": "waybill:duplicate-purl-divergent",
@@ -242,11 +242,11 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "file-components-unattached: 2; declarations-unread: 1 cargo"
+        "value": "file-components-unattached: 2; declarations-unread: 3 cargo"
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"crates/waybill-fixture-twin\"]"
+        "value": "[\"crates/waybill-fixture-twin\",\"mirrors/waybill-fixture-twin\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
@@ -254,7 +254,7 @@
       },
       {
         "name": "waybill:unnamed-declarations",
-        "value": "[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]"
+        "value": "[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-other = \\\"1\\\"\",\"file\":\"mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]"
       }
     ],
     "supplier": {

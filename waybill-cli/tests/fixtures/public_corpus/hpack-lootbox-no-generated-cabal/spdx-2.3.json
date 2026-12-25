@@ -83,6 +83,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"2cd7b1e0fde3888593404d1e1842d45e1b62bb6c\",\"differences\":{\"deleted\":7},\"state\":\"modified\"}}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unnamed-declarations\",\"value\":[{\"declaration\":\"https://github.com/int-index/caps\",\"file\":\"stack.yaml.lock\",\"reason\":\"form-not-read\"},{\"declaration\":\"https://github.com/serokell/base-noprelude.git\",\"file\":\"stack.yaml.lock\",\"reason\":\"form-not-read\"},{\"declaration\":\"https://github.com/serokell/zeromq-haskell\",\"file\":\"stack.yaml.lock\",\"reason\":\"form-not-read\"}]}"
     },
     {

@@ -2171,6 +2171,11 @@
           "comment": "auto-detected from git remote `origin`",
           "type": "vcs",
           "url": "https://github.com/kusari-sandbox/example-jvm"
+        },
+        {
+          "comment": "the commit scanned",
+          "type": "vcs",
+          "url": "git+https://github.com/kusari-sandbox/example-jvm.git@675ee75d36f2c1b096b0def51efcfffd02bd1251"
         }
       ],
       "name": "pants-example-jvm",
@@ -2242,6 +2247,10 @@
       {
         "name": "waybill:resolve-ownership",
         "value": "{\"declared\":[\"jvm:jvm-default\"],\"discovered\":[],\"unanchored_lockfiles\":0,\"weak_classification\":1}"
+      },
+      {
+        "name": "waybill:source-checkout",
+        "value": "{\"commit\":\"675ee75d36f2c1b096b0def51efcfffd02bd1251\",\"state\":\"clean\"}"
       }
     ],
     "supplier": {

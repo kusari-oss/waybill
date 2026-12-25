@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A scan of a checkout says which commit it scanned, whatever the subject (#2073).**
+  - **Before:** C339 `waybill:source-checkout` was written only when the subject would otherwise have been the placeholder, and never with `--root-name`. A package subject's document did not say which commit was scanned.
+  - **Now:** every `--path` scan of a checkout's top level writes C339. A clean checkout with a remote whose subject is a package names the commit natively: a CycloneDX `vcs` reference `git+<url>@<commit>` and the SPDX download location. A `dynamic` version stays `0.0.0-unknown`.
+  - **Cost:** reading the checkout hashes the tree's files: 0.9 s for pytorch, 1.4 s for kubernetes (median of 3).
+- **Projects with the same package URL keep both projects' evidence (#2150).** npm, gem, cargo and Go kept only the first project's directory. Cargo also dropped the second's lockless declarations, and Go its requirements. They are one component, as before, and now list both directories and both projects' dependencies and declarations, as pip and Maven already did.
 - **The last of #2156's readers say what they skip (#2180, #2181).**
   - **scala:** a lock entry whose package URL cannot be built is C341 `name-not-a-purl` in its own lockfile. It no longer becomes a `pkg:maven/unknown/unknown@unknown` component. A declared dependency's record names the file that declares it, `build.sbt` or `project/Dependencies.scala`.
   - **cmake:** a CMake file that does not read, or ends inside an open command, is C255 `unreadable-entry`, beside its C231 count.

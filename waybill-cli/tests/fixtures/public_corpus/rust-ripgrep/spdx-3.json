@@ -72,6 +72,7 @@
         }
       ],
       "name": "rust-ripgrep",
+      "software_downloadLocation": "git+https://github.com/BurntSushi/ripgrep.git@4649aa9700619f94cf9c66876e9549d83420e16c",
       "software_packageUrl": "pkg:generic/rust-ripgrep@0e8390a",
       "software_packageVersion": "0e8390a",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-XF3YGJCDYHYQ2KLC",
@@ -2859,6 +2860,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BHTCU4TU22B445E",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"Cargo.lock\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QFUT2QD55GU3MDVW",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"4649aa9700619f94cf9c66876e9549d83420e16c\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

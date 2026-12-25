@@ -1320,7 +1320,7 @@ pub(crate) fn dedup_main_modules_by_purl(
     entries: &mut Vec<PackageDbEntry>,
 ) -> Vec<DroppedDuplicate> {
     let mut dropped: Vec<DroppedDuplicate> = Vec::new();
-    let mut seen: HashMap<String, String> = HashMap::new();
+    let mut seen: HashMap<String, (usize, String)> = HashMap::new();
     let mut keep: Vec<PackageDbEntry> = Vec::with_capacity(entries.len());
     for entry in std::mem::take(entries) {
         let is_main = entry
@@ -1333,14 +1333,16 @@ pub(crate) fn dedup_main_modules_by_purl(
             continue;
         }
         let purl = entry.purl.as_str().to_string();
-        if let Some(kept_path) = seen.get(&purl) {
+        if let Some((at, kept_path)) = seen.get(&purl) {
+            // Spec 2010 (#2150): folded into the first, not dropped.
+            super::fold_same_purl_project(&mut keep[*at], &entry);
             dropped.push(DroppedDuplicate {
                 purl: purl.clone(),
                 kept_path: kept_path.clone(),
                 dropped_path: entry.source_path.clone(),
             });
         } else {
-            seen.insert(purl, entry.source_path.clone());
+            seen.insert(purl, (keep.len(), entry.source_path.clone()));
             keep.push(entry);
         }
     }
@@ -2608,6 +2610,12 @@ fn finalize(
     // the dedup step can compute divergence records.
     let mut candidates_by_entry_source: HashMap<String, CargoManifestCandidate> =
         HashMap::new();
+    // Spec 2010 (#2150): the package URLs a `Cargo.toml` in this loop made or
+    // augmented, so a second manifest with one is told from a lock entry it
+    // augments. `true` when the entry was made from the manifest, so its
+    // paths are manifest directories; a lock entry's are its locks', which
+    // already name each project.
+    let mut manifest_purls: HashMap<String, bool> = HashMap::new();
     for manifest_path in &all_manifests {
         let Some(mut synthesized) =
             build_cargo_main_module_entry(manifest_path, &workspace_ctx)
@@ -2661,6 +2669,31 @@ fn finalize(
 
         let purl_key = synthesized.purl.as_str().to_string();
         if let Some(existing) = out.iter_mut().find(|e| e.purl.as_str() == purl_key) {
+            // Spec 2010 (#2150): a second `Cargo.toml` with this package URL,
+            // not a lock entry: one component with the first, keeping its
+            // manifest and, with no lock governing it, its declarations.
+            let first = manifest_purls.get(&purl_key).copied();
+            manifest_purls.entry(purl_key.clone()).or_insert(false);
+            if let Some(from_manifest) = first {
+                if from_manifest {
+                    crate::scan_fs::package_db::fold_same_purl_project(existing, &synthesized);
+                } else {
+                    for d in &synthesized.depends {
+                        if !existing.depends.contains(d) {
+                            existing.depends.push(d.clone());
+                        }
+                    }
+                }
+                if !governed.contains(&canon(manifest_path)) {
+                    let declared = declarations_as_written(manifest_path, include_dev);
+                    let file = crate::scan_fs::package_db::go_crypto::relative(manifest_path, rootfs);
+                    unnamed.extend(declared.into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                        file: file.clone(),
+                        declaration,
+                        reason: crate::scan_fs::package_db::identity_records::UnnamedReason::CargoLockAbsent,
+                    }));
+                }
+            }
             // (a) augment in-place with C40 + sbom_tier:source
             for (k, v) in synthesized.extra_annotations.iter() {
                 existing
@@ -2702,7 +2735,8 @@ fn finalize(
                 existing.licenses = std::mem::take(&mut synthesized.licenses);
             }
             main_modules_emitted += 1;
-        } else if seen_purls.insert(purl_key) {
+        } else if seen_purls.insert(purl_key.clone()) {
+            manifest_purls.insert(purl_key, true);
             // (b) net-new main-module (no lockfile entry collided)
             mark_member_kinds(&mut synthesized, member_sections.as_ref(), manifest_path);
             // Spec 1986 (US2, research R5): no lock governs this manifest, so

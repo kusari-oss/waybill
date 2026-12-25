@@ -73,6 +73,7 @@
         }
       ],
       "name": "haskell-security-advisories",
+      "software_downloadLocation": "git+https://github.com/haskell/security-advisories.git@4dc0b9b921bd71688388b1cd8486c26fde568b76",
       "software_packageUrl": "pkg:generic/haskell-security-advisories@4dc0b9b",
       "software_packageVersion": "4dc0b9b",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-NA3EUTRYZH6TYKQL",
@@ -12335,6 +12336,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3B2KEJVOXA63D7AL",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"compiler-supplied\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UYVEY7DDE5244QDF",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"4dc0b9b921bd71688388b1cd8486c26fde568b76\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

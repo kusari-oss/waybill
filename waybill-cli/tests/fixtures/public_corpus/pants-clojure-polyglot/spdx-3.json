@@ -72,6 +72,7 @@
         }
       ],
       "name": "pants-clojure-polyglot",
+      "software_downloadLocation": "git+https://github.com/enragedginger/pants_backend_clojure.git@e068ffbaa61c83973ddad5c65a2002fde3025dfe",
       "software_packageUrl": "pkg:generic/pants-clojure-polyglot@e068ffb",
       "software_packageVersion": "e068ffb",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-SVMR7YFXKP4LQHAK",
@@ -2810,6 +2811,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-37E2LGPYGQKNDIZV",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:resolve-classification-source\",\"value\":\"heuristic-or-default\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-B46YCN4GJECDHCMD",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-3BNTOGFWCMTXTJ6I",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-checkout\",\"value\":{\"commit\":\"e068ffbaa61c83973ddad5c65a2002fde3025dfe\",\"state\":\"clean\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {
