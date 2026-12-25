@@ -65,6 +65,10 @@ pub(crate) struct JoinedEntryState {
     pub(crate) archives: ArchiveFindings,
     pub(crate) archive_entries: Vec<PackageDbEntry>,
     pub(crate) installed_lib_coverage: Option<package_db::installed_lib::resolve::Coverage>,
+    /// Spec 2008 (#2156): what `pass:installed-lib-resolve` recorded as lost.
+    /// It runs after the pilot's sink was attached, so `scan_path` attaches
+    /// this one after the passes.
+    pub(crate) installed_lib_losses: crate::scan_fs::catalog::losses::Sink,
     pub(crate) file_attributions: BTreeMap<String, BTreeSet<String>>,
     pub(crate) test_declarations: TestDeclarations,
     pub(crate) file_owners: FilePackageOwners,
@@ -110,6 +114,7 @@ impl JoinedEntryState {
             archives: ArchiveFindings::default(),
             archive_entries: Vec::new(),
             installed_lib_coverage: None,
+            installed_lib_losses: crate::scan_fs::catalog::losses::Sink::default(),
             file_attributions: BTreeMap::new(),
             test_declarations: TestDeclarations::default(),
             file_owners: FilePackageOwners::new(),
@@ -258,15 +263,18 @@ static INSTALLED_LIB_RESOLVE: Simple = Simple {
         let records = std::mem::take(&mut s.installed_lib_records);
         let records =
             if s.readable(ReaderId::INSTALLED_LIB) { records } else { package_db::installed_lib::Phase1::default() };
-        let resolved = package_db::installed_lib::resolve::resolve(
-            records,
-            &s.root,
-            &s.os_claims(),
-            &s.entries[s.binary_start..],
-            &s.embedded_findings,
-            s.identity,
-        );
+        let (resolved, losses) = crate::scan_fs::catalog::losses::during(|| {
+            package_db::installed_lib::resolve::resolve(
+                records,
+                &s.root,
+                &s.os_claims(),
+                &s.entries[s.binary_start..],
+                &s.embedded_findings,
+                s.identity,
+            )
+        });
         s.installed_lib_coverage = resolved.coverage;
+        s.installed_lib_losses = losses;
         s.entries.splice(s.binary_start..s.binary_start, resolved.entries);
         s.file_attributions = resolved.file_attributions;
         s.test_declarations = resolved.tests;

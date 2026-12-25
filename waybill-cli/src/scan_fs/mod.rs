@@ -758,6 +758,19 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         let order = catalog::passes::admit(&joined_entry_passes::list())
             .unwrap_or_else(|e| panic!("the built-in entries-stage passes are refused (a test guards this): {e}"));
         catalog::passes::run_passes(&order, &mut stage, &mut cataloger_failures).map_err(package_db::PackageDbError::from)?;
+        // Spec 2008 (#2156): what installed-lib's post-pass lost, attached as
+        // the pilot's sink was.
+        {
+            use package_db::identity_records::{normalised, UNNAMED_DECLARATIONS_DOC};
+            let sink = std::mem::take(&mut stage.installed_lib_losses);
+            let (failures, unnamed) = catalog::dispatch::sink_records(sink, root, &cataloger_statuses);
+            cataloger_failures.extend(failures);
+            if !unnamed.is_empty() {
+                let mut items = document_facts.remove(&UNNAMED_DECLARATIONS_DOC).unwrap_or_default();
+                items.extend(unnamed.into_iter().map(|(_, item)| item));
+                document_facts.insert(&UNNAMED_DECLARATIONS_DOC, normalised(items));
+            }
+        }
         // Spec 1718 (clarification 2): summaries of the finished state.
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {

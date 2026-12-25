@@ -9,6 +9,14 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **The installed, image and repository readers say what they skip (#2156, in part).** git-submodule, installed-lib, ipk, therock and yocto are covered; Homebrew has recorded its skips since spec 1994.
+  - **Before:** none of 24 probe trees that lose something recorded it. git-submodule's and installed-lib's own counts (C222, C225) did not make a document `partial`.
+  - **Now:**
+    - A file or entry not read is C255 `unreadable-entry`, under its own reader. That includes an `.ipk` salvaged from its file name and a yocto recipe emitted from its file name, both still emitted.
+    - A limit is C255 `limit-reached`: an installed-lib file over 1 MiB, an `.ipk` control archive over 16 MiB, a yocto include past depth 8.
+    - A version or pin in a form not read is C341 `form-not-read`, and so is an unsafe submodule path or URL. A gitlink or TheRock submodule with no package URL is `name-not-a-purl`.
+    - Skips the readers make on purpose, such as an OS-owned library or a submodule with no gitlink, stay counts only.
+    - Such a document is never `complete`.
 - **The source and lock readers say what they skip (#2156, in part).** The pants readers, haskell, scala, erlang, elixir, swift, kotlin-dsl, bazel, helm, vcpkg and maven are covered.
   - **Before:** these readers logged a warning and went on when they could not read part of an input, and 26 of 42 probe trees said `complete`. A pants lockfile that does not parse was recorded under pip.
   - **Now:**

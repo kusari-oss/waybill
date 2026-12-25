@@ -1,0 +1,49 @@
+brew.rs:389	"brew: failed to read Cellar/ directory, skipping prefix", );
+brew.rs:430	"brew: failed to read INSTALL_RECEIPT.json, skipping formula", );
+brew.rs:440	"brew: failed to parse INSTALL_RECEIPT.json, skipping formula", );
+brew.rs:450	"brew: failed to construct PURL for formula, skipping", );
+brew.rs:526	"brew: failed to read cask metadata, skipping cask", );
+brew.rs:536	"brew: failed to parse cask metadata, skipping cask", );
+brew.rs:548	?
+brew.rs:597	?
+ipk_file.rs:88	"skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention" );
+ipk_file.rs:95	"salvaging .ipk via filename fallback" );
+ipk_file.rs:103	"skipping .ipk file: parse failed and filename fallback unavailable" );
+ipk_file.rs:202	"ipk_file: registration() failed — falling back to empty output", );
+ipk_file.rs:212	"ipk_file: ReaderRegistryBuilder::build() failed — falling back to empty output", );
+ipk_file.rs:482	?
+ipk_file.rs:504	"skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention" );
+ipk_file.rs:516	"salvaging .ipk via filename fallback" );
+ipk_file.rs:524	"skipping .ipk file: parse failed and filename fallback unavailable" );
+ipk_file.rs:824	"control file present but Package/Version/Architecture fields missing" .to_string(), ) })}/// Milestone 187 (#543) — walk an inner tar (op
+git_submodule/gitmodules.rs:41	"submodule section has no `path`; ignored", );
+git_submodule/gitmodules.rs:50	", file = %declared_in.display(), submodule = %name, "submodule path or URL is unsafe (absolute, `..`, control character, or an option-like 
+git_submodule/mod.rs:331	"could not read .gitmodules");
+git_submodule/mod.rs:350	"two .gitmodules files give different URLs for one path; the first is used", );
+git_submodule/mod.rs:366	"no repository data for this .gitmodules; its submodules have no pinned commit");
+git_submodule/mod.rs:370	"dubious ownership\");
+git_submodule/mod.rs:390	"git is unavailable; no submodule is pinned");
+git_submodule/mod.rs:395	"git could not read the repository");
+git_submodule/mod.rs:425	"declared submodule has no gitlink; skipped");
+git_submodule/mod.rs:436	"could not form a PURL for this gitlink; skipped");
+git_submodule/mod.rs:440	"gitlink has no .gitmodules entry; emitted without a URL");
+git_submodule/mod.rs:444	"credentials stripped from a submodule URL", );
+git_submodule/mod.rs:469	"submodule checkout differs from the commit the super-project pins; the pinned commit is used", );
+installed_lib/resolve.rs:362	"installed-library file skipped" );
+installed_lib/resolve.rs:378	"unparseable PURL");
+installed_lib/resolve.rs:406	"unparseable PURL");
+installed_lib/resolve.rs:1209	"Requires names no single module in the scan" );
+therock/mod.rs:174	"TheRock manifest skipped");
+therock/mod.rs:182	"TheRock submodule pin is not a commit; skipped");
+therock/mod.rs:204	"TheRock commit is not a commit; TheRock component skipped");
+therock/mod.rs:236	"TheRock release is not a PURL version; no release root");
+yocto/bbappend.rs:31	?
+yocto/bbappend.rs:141	?
+yocto/bbappend.rs:159	?
+yocto/layer_conf.rs:47	"Milestone 128 FR-006: could not read conf/layer.conf; skipping" );
+yocto/manifest.rs:91	"failed to read Yocto image manifest (skipping; FR-012)" );
+yocto/manifest.rs:112	?
+yocto/recipe.rs:15	"^(?P<name>[a-zA-Z0-9_\-\+\.]+)_(?P<version>[a-zA-Z0-9_\-\+\.\~]+)\.bb$";/// Walk the scan target for `.bb` recipe files and emit one/// `Pa
+yocto/recipe.rs:438	"BitBake recipe filename contains unexpanded variable; skipping per FR-008" );
+yocto/recipe.rs:490	"Milestone 128 FR-018: recipe PV is git/AUTOINC but SRCREV is absent or malformed; skipping" );
+yocto/recipe.rs:640	"Milestone 128 FR-006: recipe has no ancestor conf/layer.conf; layer attribution skipped" );

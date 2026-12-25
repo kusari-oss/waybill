@@ -93,6 +93,7 @@ fn parse_manifest_file(path: &Path) -> Vec<PackageDbEntry> {
                 error = %e,
                 "failed to read Yocto image manifest (skipping; FR-012)"
             );
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST, path);
             return Vec::new();
         }
     };
@@ -115,6 +116,7 @@ fn parse_manifest(text: &str, source_path: &str) -> Vec<PackageDbEntry> {
                 content = %raw_line,
                 "Yocto manifest line has wrong token count (expected 3); skipping"
             );
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST, Path::new(source_path));
             continue;
         }
         let name = tokens[0];

@@ -10,6 +10,18 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2008-installed-reader-losses: #2156 for git-submodule, installed-lib, ipk, therock and yocto. Measured first (`specs/2008-installed-reader-losses/measurements/`):
+  - **`probe.py`:** 31 trees, one per (reader, class), the C trees and a control per reader.
+  - **Census:** `warns.txt`, every `warn!` in the six readers; `classify.md`, read, not run, adds `recipe_body.rs`'s silent sites.
+  - **`fixture-diff.py`:** base and head over 685 fixture directories.
+
+  **`catalog/dispatch.rs`:** `attach`'s mapping is `sink_records(sink, root, statuses)`, so a sink opened outside the pilot is attached by the same rules.
+
+  **installed-lib:** `pass:installed-lib-resolve` (`joined_entry_passes.rs`) runs `resolve` inside `losses::during`, and keeps the sink on the stage (`installed_lib_losses`). `scan_path` (`scan_fs/mod.rs`) adds its C255 entries to `cataloger_failures` and its C341 items to `UNNAMED_DECLARATIONS_DOC` after the passes. `resolve.rs` `record_skip` maps each `SkipReason` (D2).
+
+  **Sites:** `git_submodule/{gitmodules,mod}.rs`; `ipk_file.rs` `on_ipk_file` (`ControlOversize` is `Lost::Limit`); `therock/mod.rs`; `yocto/{layer_conf,manifest,recipe,recipe_body}.rs`.
+
+  **Tests:** `tests/installed_reader_losses.rs`.
 - 2007-source-reader-losses: #2156 for the source and lock readers. Measured first (`specs/2007-source-reader-losses/measurements/`):
   - **`probe.py`:** 43 trees, one per (reader, class).
   - **Census:** `sites.txt`, regenerated on main.

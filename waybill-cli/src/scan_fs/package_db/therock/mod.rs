@@ -172,6 +172,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
         Ok(m) => m,
         Err(e) => {
             tracing::warn!(reader = "therock", path = %path.display(), error = %e, "TheRock manifest skipped");
+            crate::scan_fs::catalog::losses::unreadable(ReaderId::THEROCK, path);
             return;
         }
     };
@@ -180,6 +181,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
     for s in &manifest.submodules {
         if !is_commit(&s.pin_sha) {
             tracing::warn!(reader = "therock", submodule = %s.submodule_name, pin = %s.pin_sha, "TheRock submodule pin is not a commit; skipped");
+            crate::scan_fs::catalog::losses::form_not_read(ReaderId::THEROCK, &format!("{} {}", s.submodule_name, s.pin_sha), path);
             continue;
         }
         let Some(id) = super::git_submodule::identity::identity(
@@ -188,6 +190,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
             Path::new(&s.submodule_path),
             &s.pin_sha,
         ) else {
+            crate::scan_fs::catalog::losses::unnamed(ReaderId::THEROCK, &s.submodule_path, path);
             continue;
         };
         paths.insert(s.submodule_path.trim_matches('/').to_string());
@@ -202,6 +205,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
     }
     if !is_commit(&manifest.the_rock_commit) {
         tracing::warn!(reader = "therock", commit = %manifest.the_rock_commit, "TheRock commit is not a commit; TheRock component skipped");
+        crate::scan_fs::catalog::losses::form_not_read(ReaderId::THEROCK, &format!("the_rock_commit {}", manifest.the_rock_commit), path);
         return;
     }
     let Some(id) =

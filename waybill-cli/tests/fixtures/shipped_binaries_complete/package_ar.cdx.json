@@ -66,7 +66,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "waybill-fixture-root@0.0.0"
       ]
@@ -118,6 +118,10 @@
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"ipk_file\",\"file\":\"opt/waybill-fixture/pkgs/waybill-fixture.ipk\",\"reason\":\"unreadable-entry\"}]"
+      },
+      {
         "name": "waybill:os-release-missing-fields",
         "value": "[\"ID\",\"VERSION_ID\"]"
       },
@@ -139,7 +143,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "cataloger-input-partial: ipk_file"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

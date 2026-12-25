@@ -1,0 +1,6 @@
+# Spec 2008 census: the cached corpus checkouts with a .gitmodules, scanned with main's binary.
+# Warnings from git_submodule, installed_lib, therock, ipk_file or yocto: 0 in each.
+d9c6a84c45464c5f/repo 0
+486dfb97f96284d2/prepared-no-generated-cabal 0
+486dfb97f96284d2/repo 0
+ac3746a76d11c911/repo 0

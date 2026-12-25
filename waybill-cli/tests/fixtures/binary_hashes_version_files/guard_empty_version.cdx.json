@@ -170,11 +170,15 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic"
+        "value": "transitive-edges-unresolvable: generic; declarations-unread: 1 installed-lib"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
         "value": "0"
+      },
+      {
+        "name": "waybill:unnamed-declarations",
+        "value": "[{\"declaration\":\"waybill-fixture-m\",\"file\":\"opt/waybill-fixture/lib/cmake/waybill-fixture-m/waybill-fixture-m-config-version.cmake\",\"reason\":\"form-not-read\"}]"
       }
     ],
     "supplier": {

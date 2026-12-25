@@ -44,6 +44,7 @@ pub(crate) fn parse(text: &str, declared_in: &Path) -> Parsed {
                 submodule = %name,
                 "submodule section has no `path`; ignored",
             );
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE, declared_in);
             return;
         };
         if !path_is_safe(&path) || url.as_deref().is_some_and(|u| !url_is_safe(u)) {
@@ -54,6 +55,8 @@ pub(crate) fn parse(text: &str, declared_in: &Path) -> Parsed {
                 "submodule path or URL is unsafe (absolute, `..`, control character, or an option-like URL); skipped",
             );
             out.unsafe_entries += 1;
+            // Spec 2008 (#2156): counted (C222) and also recorded, by section.
+            crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE, &format!("submodule \"{name}\""), declared_in);
             return;
         }
         out.declarations.push(SubmoduleDeclaration {

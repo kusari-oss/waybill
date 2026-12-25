@@ -1,0 +1,158 @@
+== gitsub-nopath
+  WARN waybill::scan_fs::package_db::git_submodule::gitmodules: submodule section has no `path`; ignored reader="git-submodule" file=<t>/.gitmodules submodul
+  C104 partial (cataloger-input-partial: git-submodule)
+  C255 git-submodule unreadable-entry .gitmodules
+  git-submodule-coverage {"pinned":1,"skipped":{"git-refused":0,"git-unavailable":0,"no-gitlink":0,"no-repository-data":0,"no-url":0,"unsafe-path-or-url":0}}
+  components 1
+== gitsub-unreadable
+  WARN waybill::scan_fs::package_db::git_submodule: could not read .gitmodules reader="git-submodule" file=<t>/.gitmodules
+  C104 partial (cataloger-input-partial: git-submodule)
+  C255 git-submodule unreadable-entry .gitmodules
+  git-submodule-coverage {"pinned":0,"skipped":{"git-refused":0,"git-unavailable":0,"no-gitlink":0,"no-repository-data":0,"no-url":0,"unsafe-path-or-url":0}}
+  components 0
+== gitsub-unsafe
+  WARN waybill::scan_fs::package_db::git_submodule::gitmodules: submodule path or URL is unsafe (absolute, `..`, control character, or an option-like URL); s
+  C104 partial (declarations-unread: 1 git-submodule)
+  C341 form-not-read "submodule \"a\"" .gitmodules
+  git-submodule-coverage {"pinned":1,"skipped":{"git-refused":0,"git-unavailable":0,"no-gitlink":0,"no-repository-data":0,"no-url":0,"unsafe-path-or-url":1}}
+  components 1
+== gitsub-nogitlink
+  WARN waybill::scan_fs::package_db::git_submodule: declared submodule has no gitlink; skipped reader="git-submodule" file=<t>/.gitmodules path=waybill-fixtu
+  C104 complete ()
+  git-submodule-coverage {"pinned":1,"skipped":{"git-refused":0,"git-unavailable":0,"no-gitlink":1,"no-repository-data":0,"no-url":0,"unsafe-path-or-url":0}}
+  components 1
+== gitsub-norepo
+  WARN waybill::scan_fs::package_db::git_submodule: no repository data for this .gitmodules; its submodules have no pinned commit reader="git-submodule" file
+  C104 complete ()
+  git-submodule-coverage {"pinned":0,"skipped":{"git-refused":0,"git-unavailable":0,"no-gitlink":0,"no-repository-data":1,"no-url":0,"unsafe-path-or-url":0}}
+  components 0
+== gitsub-badpurl
+  WARN waybill::scan_fs::package_db::git_submodule: could not form a PURL for this gitlink; skipped reader="git-submodule" path=waybill-fixture-a
+  C104 unknown (declarations-unread: 1 git-submodule)
+  C341 name-not-a-purl "waybill-fixture-a" .gitmodules
+  git-submodule-coverage {"pinned":0,"skipped":{"git-refused":0,"git-unavailable":0,"no-gitlink":0,"no-repository-data":0,"no-url":0,"unsafe-path-or-url":0}}
+  components 0
+== il-unresolved
+  WARN waybill::scan_fs::package_db::installed_lib::resolve: installed-library file skipped reader="installed-lib" path=<t>/lib/pkgconfig/waybill-fixture-a.p
+  C104 partial (declarations-unread: 1 installed-lib)
+  C341 form-not-read "waybill-fixture-a" lib/pkgconfig/waybill-fixture-a.pc
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":0},"pkg-config":{"emitted":1,"read":2},"skipped":{"computed-version":0,"malformed":0,"no-version":0,"owned-by-os-package":0,"unrecognised-location":0,"unresolved-version":1},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== il-noversion
+  WARN waybill::scan_fs::package_db::installed_lib::resolve: installed-library file skipped reader="installed-lib" path=<t>/lib/pkgconfig/waybill-fixture-a.p
+  C104 partial (declarations-unread: 1 installed-lib)
+  C341 form-not-read "waybill-fixture-a" lib/pkgconfig/waybill-fixture-a.pc
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":0},"pkg-config":{"emitted":1,"read":2},"skipped":{"computed-version":0,"malformed":0,"no-version":1,"owned-by-os-package":0,"unrecognised-location":0,"unresolved-version":0},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== il-computed
+  WARN waybill::scan_fs::package_db::installed_lib::resolve: installed-library file skipped reader="installed-lib" path=<t>/lib/cmake/WaybillFixtureB/Waybill
+  C104 partial (declarations-unread: 1 installed-lib)
+  C341 form-not-read "WaybillFixtureB" lib/cmake/WaybillFixtureB/WaybillFixtureBConfigVersion.cmake
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":1},"pkg-config":{"emitted":1,"read":1},"skipped":{"computed-version":1,"malformed":0,"no-version":0,"owned-by-os-package":0,"unrecognised-location":0,"unresolved-version":0},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== il-malformed
+  WARN waybill::scan_fs::package_db::installed_lib::resolve: installed-library file skipped reader="installed-lib" path=<t>/lib/pkgconfig/waybill-fixture-a.p
+  C104 partial (cataloger-input-partial: installed-lib)
+  C255 installed-lib unreadable-entry lib/pkgconfig/waybill-fixture-a.pc
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":0},"pkg-config":{"emitted":1,"read":2},"skipped":{"computed-version":0,"malformed":1,"no-version":0,"owned-by-os-package":0,"unrecognised-location":0,"unresolved-version":0},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== il-oversize
+  WARN waybill::scan_fs::package_db::installed_lib::resolve: installed-library file skipped reader="installed-lib" path=<t>/lib/pkgconfig/waybill-fixture-a.p
+  C104 partial (cataloger-input-partial: installed-lib)
+  C255 installed-lib limit-reached lib/pkgconfig/waybill-fixture-a.pc
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":0},"pkg-config":{"emitted":1,"read":2},"skipped":{"computed-version":0,"malformed":1,"no-version":0,"owned-by-os-package":0,"unrecognised-location":0,"unresolved-version":0},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== il-owned-control
+  C104 complete ()
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":0},"pkg-config":{"emitted":1,"read":1},"skipped":{"computed-version":0,"malformed":0,"no-version":0,"owned-by-os-package":0,"unrecognised-location":0,"unresolved-version":0},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== il-unrecognised
+  WARN waybill::scan_fs::package_db::installed_lib::resolve: installed-library file skipped reader="installed-lib" path=<t>/waybill-fixture-x/waybill-fixture
+  C104 complete ()
+  installed-library-coverage {"cmake-version":{"emitted":0,"read":0},"pkg-config":{"emitted":1,"read":2},"skipped":{"computed-version":0,"malformed":0,"no-version":0,"owned-by-os-package":0,"unrecognised-location":1,"unresolved-version":0},"unresolved-requires":0,"version-disagreements":0}
+  components 1
+== ipk-salvaged
+  WARN waybill::scan_fs: waybill: 3 declared dependency name(s) resolved to no component in this scan and were dropped; see `waybill:unresolved-declared-dep`
+  WARN waybill::scan_fs::package_db::ipk_file: salvaging .ipk via filename fallback path=<t>/pkgs/waybill-fixture-a_1.0.0_all.ipk reason=pre-2015 gzip(tar) o
+  C104 partial (transitive-edges-unresolvable: opkg; declared-dependencies-unresolved: 3 opkg; cataloger-input-partial: ipk_file)
+  C255 ipk_file unreadable-entry pkgs/waybill-fixture-a_1.0.0_all.ipk
+  components 2
+== ipk-unsalvageable
+  WARN waybill::scan_fs: waybill: 3 declared dependency name(s) resolved to no component in this scan and were dropped; see `waybill:unresolved-declared-dep`
+  WARN waybill::scan_fs::package_db::ipk_file: skipping .ipk file: parse failed and filename fallback unavailable path=<t>/pkgs/waybill-fixture-garbage.ipk r
+  C104 partial (transitive-edges-unresolvable: opkg; declared-dependencies-unresolved: 3 opkg; cataloger-input-partial: ipk_file)
+  C255 ipk_file unreadable-entry pkgs/waybill-fixture-garbage.ipk
+  components 2
+== ipk-control
+  WARN waybill::scan_fs: waybill: 3 declared dependency name(s) resolved to no component in this scan and were dropped; see `waybill:unresolved-declared-dep`
+  C104 partial (transitive-edges-unresolvable: opkg; declared-dependencies-unresolved: 3 opkg)
+  components 1
+== ipk-oversize
+  WARN waybill::scan_fs: waybill: 3 declared dependency name(s) resolved to no component in this scan and were dropped; see `waybill:unresolved-declared-dep`
+  WARN waybill::scan_fs::package_db::ipk_file: salvaging .ipk via filename fallback path=<t>/pkgs/waybill-fixture-big_1.0.0_all.ipk reason=control.tar.gz unc
+  C104 partial (transitive-edges-unresolvable: opkg; declared-dependencies-unresolved: 3 opkg; cataloger-input-partial: ipk_file)
+  C255 ipk_file limit-reached pkgs/waybill-fixture-big_1.0.0_all.ipk
+  components 2
+== therock-bad
+  WARN waybill::scan_fs::package_db::therock: TheRock manifest skipped reader="therock" path=<t>/share/therock/therock_manifest.json error=EOF while parsing 
+  C104 partial (cataloger-input-partial: therock)
+  C255 therock unreadable-entry share/therock/therock_manifest.json
+  components 0
+== therock-pin
+  WARN waybill::scan_fs::package_db::therock: TheRock submodule pin is not a commit; skipped reader="therock" submodule=waybill-fixture-sub pin=main
+  C104 partial (declarations-unread: 1 therock)
+  C341 form-not-read "waybill-fixture-sub main" share/therock/therock_manifest.json
+  components 1
+== therock-commit
+  WARN waybill::scan_fs::package_db::therock: TheRock commit is not a commit; TheRock component skipped reader="therock" commit=main
+  C104 partial (declarations-unread: 1 therock)
+  C341 form-not-read "the_rock_commit main" share/therock/therock_manifest.json
+  components 1
+== therock-control
+  C104 complete ()
+  components 2
+== therock-badpurl
+  C104 partial (declarations-unread: 1 therock)
+  C341 name-not-a-purl "waybill-fixture-sub" share/therock/therock_manifest.json
+  components 1
+== yocto-manifest-bad
+  WARN waybill::scan_fs::package_db::yocto::manifest: failed to read Yocto image manifest (skipping; FR-012) path=<t>/build/tmp/deploy/images/qemux86-64/core
+  C104 partial (cataloger-input-partial: yocto_manifest)
+  C255 yocto_manifest unreadable-entry build/tmp/deploy/images/qemux86-64/core-image-minimal.manifest
+  components 0
+== yocto-manifest-line
+  WARN waybill::scan_fs::package_db::yocto::manifest: Yocto manifest line has wrong token count (expected 3); skipping path=<t>/build/tmp/deploy/images/qemux
+  C104 partial (cataloger-input-partial: yocto_manifest)
+  C255 yocto_manifest unreadable-entry build/tmp/deploy/images/qemux86-64/core-image-minimal.manifest
+  components 1
+== yocto-recipe-var
+  WARN waybill::scan_fs::package_db::yocto::recipe: BitBake recipe filename contains unexpanded variable; skipping per FR-008 path=<t>/meta-waybill/recipes-x
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic; declarations-unread: 1 yocto_layers)
+  C341 form-not-read "waybill-fixture-${PN}_1.0.bb" meta-waybill/recipes-x/a/waybill-fixture-${PN}_1.0.bb
+  components 1
+== yocto-recipe-git
+  WARN waybill::scan_fs::package_db::yocto::recipe: Milestone 128 FR-018: recipe PV is git/AUTOINC but SRCREV is absent or malformed; skipping path=<t>/meta-
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic; declarations-unread: 1 yocto_layers)
+  C341 form-not-read "waybill-fixture-a_git.bb" meta-waybill/recipes-x/a/waybill-fixture-a_git.bb
+  components 1
+== yocto-layerconf-bad
+  WARN waybill::scan_fs::package_db::yocto::layer_conf: Milestone 128 FR-006: could not read conf/layer.conf; skipping path=<t>/meta-waybill/conf/layer.conf 
+  WARN waybill::scan_fs::package_db::yocto::recipe: Milestone 128 FR-006: recipe has no ancestor conf/layer.conf; layer attribution skipped recipe=<t>/meta-w
+  C104 partial (transitive-edges-unresolvable: generic; cataloger-input-partial: yocto_layers)
+  C255 yocto_layers unreadable-entry meta-waybill/conf/layer.conf
+  components 1
+== yocto-body-bad
+  C104 partial (orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: generic; cataloger-input-partial: yocto_layers)
+  C255 yocto_layers unreadable-entry meta-waybill/recipes-x/a/waybill-fixture-a_1.0.bb
+  components 2
+== yocto-include-bad
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic; cataloger-input-partial: yocto_layers)
+  C255 yocto_layers unreadable-entry meta-waybill/recipes-x/a/waybill-fixture-a.inc
+  components 1
+== yocto-include-depth
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic; cataloger-input-partial: yocto_layers)
+  C255 yocto_layers limit-reached meta-waybill/recipes-x/a/waybill-fixture-8.inc
+  components 1
+== yocto-control
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic)
+  components 1

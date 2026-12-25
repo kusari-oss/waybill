@@ -90,23 +90,32 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
                     "skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention"
                 );
             }
-            other => match filename_fallback_entry(path, distro_tag_ref) {
-                Some(entry) => {
-                    tracing::warn!(
-                        path = %path.display(),
-                        reason = %other,
-                        "salvaging .ipk via filename fallback"
-                    );
-                    ctx.push(ReaderId::IPK_FILE, entry);
+            other => {
+                // Spec 2008 (#2156): the archive was not read, whether or not
+                // its file name names the component.
+                let why = match other {
+                    IpkParseError::ControlOversize { .. } => crate::scan_fs::catalog::losses::Lost::Limit,
+                    _ => crate::scan_fs::catalog::losses::Lost::Unreadable,
+                };
+                crate::scan_fs::catalog::losses::lost(ReaderId::IPK_FILE, path, why);
+                match filename_fallback_entry(path, distro_tag_ref) {
+                    Some(entry) => {
+                        tracing::warn!(
+                            path = %path.display(),
+                            reason = %other,
+                            "salvaging .ipk via filename fallback"
+                        );
+                        ctx.push(ReaderId::IPK_FILE, entry);
+                    }
+                    None => {
+                        tracing::warn!(
+                            path = %path.display(),
+                            reason = %other,
+                            "skipping .ipk file: parse failed and filename fallback unavailable"
+                        );
+                    }
                 }
-                None => {
-                    tracing::warn!(
-                        path = %path.display(),
-                        reason = %other,
-                        "skipping .ipk file: parse failed and filename fallback unavailable"
-                    );
-                }
-            },
+            }
         },
     }
 }
