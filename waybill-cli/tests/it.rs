@@ -256,6 +256,7 @@ mod installed_lib_targets;
 mod installed_lib_us1;
 mod installed_lib_us2;
 mod installed_lib_us3;
+mod installed_reader_losses;
 mod installed_record_scope;
 mod installed_test_scope;
 mod installed_tree_licences;

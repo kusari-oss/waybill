@@ -49,6 +49,7 @@ pub(crate) fn parse(path: &Path) -> Vec<LayerConf> {
                 error = %e,
                 "Milestone 128 FR-006: could not read conf/layer.conf; skipping"
             );
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, path);
             return Vec::new();
         }
     };

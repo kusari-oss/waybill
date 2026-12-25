@@ -1,0 +1,1 @@
+# Spec 2008 census: 18 quality targets, main's binary. 590 warnings; none from git_submodule, installed_lib, therock, ipk_file or yocto.

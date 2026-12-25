@@ -311,6 +311,32 @@ pub(crate) fn versioned_names(phase1: &Phase1, scan_root: &Path, claims: &OsClai
 }
 
 /// Phase 2. `binaries` are the binary scan's entries.
+/// Spec 2008 (#2156, D2): a skipped file the document says was lost. A file
+/// an OS package owns, or one outside every prefix, is skipped on purpose and
+/// only counted (C225). A version the file gives in a form that is not read is
+/// C341 `form-not-read`, under the library's name. A `malformed` file was not
+/// read: C255 `limit-reached` when it is over [`super::MAX_FILE_BYTES`], else
+/// `unreadable-entry`.
+fn record_skip(record: &Record, why: SkipReason) {
+    use crate::scan_fs::catalog::losses;
+    use crate::scan_fs::walk_registry::ReaderId;
+    match why {
+        SkipReason::OwnedByOsPackage | SkipReason::UnrecognisedLocation => {}
+        SkipReason::UnresolvedVersion | SkipReason::NoVersion | SkipReason::ComputedVersion => {
+            losses::form_not_read(ReaderId::INSTALLED_LIB, &record.name, &record.path);
+        }
+        SkipReason::Malformed => {
+            let over = record
+                .resolved
+                .as_deref()
+                .and_then(|p| std::fs::metadata(p).ok())
+                .is_some_and(|m| m.is_file() && m.len() > super::MAX_FILE_BYTES);
+            let why = if over { losses::Lost::Limit } else { losses::Lost::Unreadable };
+            losses::lost(ReaderId::INSTALLED_LIB, &record.path, why);
+        }
+    }
+}
+
 pub(crate) fn resolve(
     phase1: Phase1,
     scan_root: &Path,
@@ -366,6 +392,7 @@ pub(crate) fn resolve(
                     "installed-library file skipped"
                 );
                 cov.skip(r);
+                record_skip(&record, r);
                 continue;
             }
         };

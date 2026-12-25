@@ -329,6 +329,7 @@ fn finalize(
     for file in &files {
         let Ok(text) = std::fs::read_to_string(file) else {
             tracing::warn!(reader = "git-submodule", file = %file.display(), "could not read .gitmodules");
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE, file);
             continue;
         };
         let parsed = gitmodules::parse(&text, file);
@@ -434,6 +435,11 @@ fn finalize(
             let decl = decls.by_path.get(path);
             let Some(id) = identity::identity(decl.and_then(|d| d.url.as_deref()), origin.as_deref(), path, commit) else {
                 tracing::warn!(reader = "git-submodule", path = %path.display(), "could not form a PURL for this gitlink; skipped");
+                // Spec 2008 (#2156, D7): a gitlink with no declaration always
+                // has a package URL (its directory name), so this has one.
+                if let Some(d) = decl {
+                    crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE, &path.to_string_lossy(), &d.declared_in);
+                }
                 continue;
             };
             if decl.is_none() {

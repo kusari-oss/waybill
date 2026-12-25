@@ -133,7 +133,11 @@ pub(crate) fn parse_recipe_file(
         ..Default::default()
     };
     let mut in_progress: BTreeSet<PathBuf> = BTreeSet::new();
-    parse_into(path, &mut metadata, &mut in_progress, 0).ok()?;
+    if parse_into(path, &mut metadata, &mut in_progress, 0).is_err() {
+        // Spec 2008 (#2156, D5): the recipe is emitted from its file name.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, path);
+        return None;
+    }
     Some(metadata)
 }
 
@@ -158,6 +162,7 @@ fn parse_into(
             depth = depth,
             "Milestone 128 FR-004: include depth limit reached; dropping deeper include"
         );
+        crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, path, crate::scan_fs::catalog::losses::Lost::Limit);
         return Ok(());
     }
     let canonical_path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
@@ -247,7 +252,9 @@ fn resolve_include(
         .map(|p| p.join(include_str))
         .unwrap_or_else(|| PathBuf::from(include_str));
     if candidate.exists() {
-        let _ = parse_into(&candidate, metadata, in_progress, depth);
+        if parse_into(&candidate, metadata, in_progress, depth).is_err() {
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, &candidate);
+        }
         return;
     }
     // Walk parents looking for a top-level Yocto layer dir + recipes-* subtree match.
@@ -259,7 +266,9 @@ fn resolve_include(
         if let Some(a) = ancestor {
             let try_path = a.join(include_str);
             if try_path.exists() {
-                let _ = parse_into(&try_path, metadata, in_progress, depth);
+                if parse_into(&try_path, metadata, in_progress, depth).is_err() {
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, &try_path);
+                }
                 return;
             }
             ancestor = a.parent();

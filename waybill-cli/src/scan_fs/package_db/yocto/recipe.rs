@@ -439,6 +439,7 @@ fn process_recipe(
             path = %path.display(),
             "BitBake recipe filename contains unexpanded variable; skipping per FR-008"
         );
+        crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, filename, path);
         return None;
     }
 
@@ -492,6 +493,7 @@ fn process_recipe(
                         pv = %version,
                         "Milestone 128 FR-018: recipe PV is git/AUTOINC but SRCREV is absent or malformed; skipping"
                     );
+                    crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, filename, path);
                     return None;
                 }
             }

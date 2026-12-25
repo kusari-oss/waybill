@@ -14,6 +14,62 @@ use super::{
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{ReaderRegistration, ReaderRegistry};
 
+/// Spec 2005 (#2156), spec 2008: a sink's records as C255 entries and C341
+/// items, each for its reader. A record of a cataloger whose whole output was
+/// lost is dropped, and a file is named once per (reader, reason). Used by
+/// [`CatalogOutputs::attach`] and, for installed-lib's post-pass, by
+/// `scan_path`.
+pub(crate) fn sink_records(
+    sink: super::losses::Sink,
+    root: &std::path::Path,
+    statuses: &BTreeMap<CatalogerId, CatalogerStatus>,
+) -> (Vec<CatalogFailure>, Vec<(CatalogerId, crate::scan_fs::package_db::identity_records::UnnamedDeclaration)>) {
+    use super::losses::{Lost, Unnamed};
+    use crate::scan_fs::package_db::identity_records::{UnnamedDeclaration, UnnamedReason};
+    let kept = |id: &CatalogerId| statuses.get(id).is_none_or(|s| *s != CatalogerStatus::Lost);
+    let covers = |id: CatalogerId| -> Vec<&'static str> {
+        super::builtin::ALL_CATALOGERS.iter().find(|c| c.id() == id).map(|c| c.covers().to_vec()).unwrap_or_default()
+    };
+    let rel = |file: &std::path::Path| relative_file(root, file).unwrap_or_else(|| file.to_string_lossy().into_owned());
+    let mut seen = std::collections::BTreeSet::new();
+    let mut failures = Vec::new();
+    for (id, file, why) in sink.unreadable {
+        let rel = rel(&file);
+        if !kept(&id) || !seen.insert((id, rel.clone(), why)) {
+            continue;
+        }
+        failures.push(CatalogFailure {
+            cataloger: id.as_str(),
+            reason: match why {
+                Lost::Unreadable => Reason::UnreadableEntry,
+                Lost::Limit => Reason::LimitReached,
+                Lost::NotRead => Reason::LockfileNotRead,
+                Lost::UnsupportedVersion => Reason::UnsupportedLockfileVersion,
+            },
+            file: Some(rel),
+            input: None,
+            ecosystems: covers(id),
+        });
+    }
+    let unnamed = sink
+        .unnamed
+        .into_iter()
+        .filter(|(id, ..)| kept(id))
+        .map(|(id, declaration, file, why)| {
+            let item = UnnamedDeclaration {
+                file: rel(&file),
+                declaration,
+                reason: match why {
+                    Unnamed::NotAPurl => UnnamedReason::NameNotAPurl { reader: id.as_str() },
+                    Unnamed::FormNotRead => UnnamedReason::FormNotRead { reader: id.as_str() },
+                },
+            };
+            (id, item)
+        })
+        .collect();
+    (failures, unnamed)
+}
+
 /// The registration of the cataloger `id`, for a caller that registers it
 /// at a pinned position. `None` when `id` is not in `catalogers`.
 pub(crate) fn registration_of(
@@ -149,50 +205,15 @@ impl CatalogOutputs {
     }
 
     /// Spec 2005 (#2156): what the readers recorded while the pilot ran
-    /// (`losses`). A file or entry not read is a C255 `unreadable-entry`
-    /// for its reader; a declaration it could not name joins its C341 fact.
-    /// Nothing is attached to a cataloger whose whole output was lost: its
-    /// own record already says so.
+    /// (`losses`). A file or entry not read is a C255 entry for its reader; a
+    /// declaration it could not name joins its C341 fact. Nothing is attached
+    /// to a cataloger whose whole output was lost: its own record already
+    /// says so.
     pub(crate) fn attach(&mut self, sink: super::losses::Sink, root: &std::path::Path) {
-        use crate::scan_fs::package_db::identity_records::{UnnamedDeclaration, UnnamedReason, UNNAMED_DECLARATIONS};
-        let kept = |statuses: &BTreeMap<CatalogerId, CatalogerStatus>, id: &CatalogerId| {
-            statuses.get(id).is_none_or(|s| *s != CatalogerStatus::Lost)
-        };
-        let covers = |id: CatalogerId| -> Vec<&'static str> {
-            super::builtin::ALL_CATALOGERS.iter().find(|c| c.id() == id).map(|c| c.covers().to_vec()).unwrap_or_default()
-        };
-        let mut seen = std::collections::BTreeSet::new();
-        for (id, file, why) in sink.unreadable {
-            use super::losses::Lost;
-            let rel = super::failures::relative_file(root, &file).unwrap_or_else(|| file.to_string_lossy().into_owned());
-            if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone(), why)) {
-                continue;
-            }
-            self.failures.push(CatalogFailure {
-                cataloger: id.as_str(),
-                reason: match why {
-                    Lost::Unreadable => Reason::UnreadableEntry,
-                    Lost::Limit => Reason::LimitReached,
-                    Lost::NotRead => Reason::LockfileNotRead,
-                    Lost::UnsupportedVersion => Reason::UnsupportedLockfileVersion,
-                },
-                file: Some(rel),
-                input: None,
-                ecosystems: covers(id),
-            });
-        }
-        for (id, declaration, file, why) in sink.unnamed {
-            if !kept(&self.statuses, &id) {
-                continue;
-            }
-            let item = UnnamedDeclaration {
-                file: super::failures::relative_file(root, &file).unwrap_or_else(|| file.to_string_lossy().into_owned()),
-                declaration,
-                reason: match why {
-                    super::losses::Unnamed::NotAPurl => UnnamedReason::NameNotAPurl { reader: id.as_str() },
-                    super::losses::Unnamed::FormNotRead => UnnamedReason::FormNotRead { reader: id.as_str() },
-                },
-            };
+        use crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS;
+        let (failures, unnamed) = sink_records(sink, root, &self.statuses);
+        self.failures.extend(failures);
+        for (id, item) in unnamed {
             match self.outputs.iter_mut().find(|(i, _)| *i == id) {
                 Some((_, output)) => output.append_unnamed(&UNNAMED_DECLARATIONS, item),
                 None => self.outputs.push((id, CatalogOutput::from_entries(Vec::new()).with_fact(&UNNAMED_DECLARATIONS, vec![item]))),
