@@ -10,6 +10,15 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2009-last-reader-losses: #2180 and #2181, the last of #2156. Measured first (`specs/2009-last-reader-losses/measurements/`): `probe.py`, 11 trees; `fixture-diff.py`, 685 directories, none changed; a quality census.
+
+  **Sites:**
+  - `scala.rs`: `lock_data` holds `(lockfile, entry)`, and `build_lockfile_component` returns `Option`, so a failed package URL is recorded and skipped, with no `unknown` component. `DeclaredSbtDep::declared_in` is set after `parse_build_sbt` and `parse_dependencies_scala`, and `build_design_tier_component` records with it.
+  - `cmake.rs` 376 and `cmake/fetches.rs` (both C231 sites).
+  - `opkg.rs` `build_entry`: an absent `Package:` reads as empty.
+
+  **Tests:** `tests/last_reader_losses.rs`.
+
 - 2008-installed-reader-losses: #2156 for git-submodule, installed-lib, ipk, therock and yocto. Measured first (`specs/2008-installed-reader-losses/measurements/`):
   - **`probe.py`:** 31 trees, one per (reader, class), the C trees and a control per reader.
   - **Census:** `warns.txt`, every `warn!` in the six readers; `classify.md`, read, not run, adds `recipe_body.rs`'s silent sites.

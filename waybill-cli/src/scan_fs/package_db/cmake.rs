@@ -375,6 +375,7 @@ pub(crate) fn read_with_downloads(
                     error = %e,
                     "failed to read CMake file (FR-013)"
                 );
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::CMAKE, path);
                 continue;
             }
         };

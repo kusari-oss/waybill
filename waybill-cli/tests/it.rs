@@ -270,6 +270,7 @@ mod jvm_host_reads;
 mod keyless_attribution;
 mod language_ecosystem_path_coverage;
 mod last_four_readers;
+mod last_reader_losses;
 mod library_identity;
 mod license_dedup_integration_md146;
 mod license_emission_1410_1411;

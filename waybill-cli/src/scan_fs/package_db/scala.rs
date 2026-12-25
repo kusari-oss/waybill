@@ -302,6 +302,9 @@ struct DeclaredSbtDep {
     declaration_kind: DeclKind,
     version: String, // raw version string (constraint preserved)
     configuration: Option<String>, // Some("Test") / Some("Provided") / None (Compile default)
+    /// Spec 2009 (#2180): the file it was declared in, `build.sbt` or
+    /// `project/Dependencies.scala`, set once the file is parsed.
+    declared_in: PathBuf,
     subproject: Option<String>,    // owning subproject name (None = root)
 }
 
@@ -408,7 +411,8 @@ fn finalize(
 
     // Phase B — parse all *.sbt.lock candidates (with Q3 content-shape gate).
     // Map: lockfile directory → entries.
-    let mut lock_data: HashMap<PathBuf, Vec<SbtLockEntry>> = HashMap::new();
+    // Spec 2009 (#2180): each entry keeps the lockfile it came from.
+    let mut lock_data: HashMap<PathBuf, Vec<(PathBuf, SbtLockEntry)>> = HashMap::new();
     for path in &lockfile_candidates {
         match parse_sbt_lock(path) {
             Ok(entries) => {
@@ -416,7 +420,7 @@ fn finalize(
                     lock_data
                         .entry(dir.to_path_buf())
                         .or_default()
-                        .extend(entries);
+                        .extend(entries.into_iter().map(|e| (path.clone(), e)));
                 }
             }
             Err(err) => {
@@ -456,8 +460,11 @@ fn finalize(
         HashMap::new();
     for path in &build_sbt_paths {
         match parse_build_sbt(path) {
-            Ok(parsed) => {
-                build_sbt_data.insert(path.clone(), parsed);
+            Ok((main, mut deps)) => {
+                for d in &mut deps {
+                    d.declared_in = path.clone();
+                }
+                build_sbt_data.insert(path.clone(), (main, deps));
             }
             Err(err) => {
                 // Spec 2007 (#2156): the document says so.
@@ -476,7 +483,10 @@ fn finalize(
     let mut deps_scala_data: HashMap<PathBuf, Vec<DeclaredSbtDep>> = HashMap::new();
     for path in &dependencies_scala_paths {
         if let Some(parent) = path.parent().and_then(|p| p.parent()) {
-            let extracted = parse_dependencies_scala(path);
+            let mut extracted = parse_dependencies_scala(path);
+            for d in &mut extracted {
+                d.declared_in = path.clone();
+            }
             if !extracted.is_empty() {
                 deps_scala_data
                     .entry(parent.to_path_buf())
@@ -488,8 +498,12 @@ fn finalize(
 
     // Phase E — emit lockfile-derived components (data-model §3.1).
     for entries in lock_data.values() {
-        for entry in entries {
-            let component = build_lockfile_component(entry);
+        for (lock, entry) in entries {
+            let Some(component) = build_lockfile_component(entry) else {
+                // Spec 2009 (#2180): dropped, not emitted as `unknown`.
+                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::SCALA, &format!("{}:{}:{}", entry.org, entry.name, entry.version), lock);
+                continue;
+            };
             let purl_key = component.purl.as_str().to_string();
             if seen_purls.insert(purl_key) {
                 out.push(component);
@@ -937,6 +951,7 @@ fn build_dep_from_captures(caps: &regex::Captures<'_>) -> Option<DeclaredSbtDep>
         version,
         configuration,
         subproject: None,
+        declared_in: PathBuf::new(),
     })
 }
 
@@ -1072,6 +1087,7 @@ fn parse_dependencies_scala(path: &Path) -> Vec<DeclaredSbtDep> {
             version,
             configuration,
             subproject: None,
+            declared_in: PathBuf::new(),
         });
     }
     out
@@ -1244,7 +1260,7 @@ fn discover_subprojects(
 // Component builders (T011 + T016 + T021)
 // -----------------------------------------------------------------------
 
-fn build_lockfile_component(entry: &SbtLockEntry) -> PackageDbEntry {
+fn build_lockfile_component(entry: &SbtLockEntry) -> Option<PackageDbEntry> {
     // Per FR-002: entry.name ALREADY includes any Scala-version suffix.
     let purl_str = format!(
         "pkg:maven/{org}/{name}@{version}",
@@ -1252,14 +1268,10 @@ fn build_lockfile_component(entry: &SbtLockEntry) -> PackageDbEntry {
         name = entry.name,
         version = entry.version,
     );
-    let purl = Purl::new(&purl_str).unwrap_or_else(|_| {
-        tracing::warn!(
-            purl = %purl_str,
-            "scala: malformed PURL from lockfile entry; falling back to bare",
-        );
-        // Last-resort fallback — this should never happen in practice.
-        Purl::new("pkg:maven/unknown/unknown@unknown").expect("fallback PURL")
-    });
+    let Ok(purl) = Purl::new(&purl_str) else {
+        tracing::warn!(purl = %purl_str, "scala: malformed PURL from lockfile entry; skipping");
+        return None;
+    };
 
     let mut hashes = Vec::new();
     if let Some(sha) = &entry.sha256 {
@@ -1286,7 +1298,7 @@ fn build_lockfile_component(entry: &SbtLockEntry) -> PackageDbEntry {
         LifecycleScope::Runtime
     };
 
-    PackageDbEntry {
+    Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
         purl,
@@ -1318,7 +1330,7 @@ fn build_lockfile_component(entry: &SbtLockEntry) -> PackageDbEntry {
         extra_annotations,
         binary_role: None,
         build_inclusion: None,
-    }
+    })
 }
 
 fn build_main_module_component(
@@ -1477,6 +1489,8 @@ fn build_design_tier_component(
                 error = ?err,
                 "scala: skipping design-tier entry with non-PURL-safe form",
             );
+            // Spec 2009 (#2180): named in the file it was declared in.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::SCALA, &format!("{}:{}:{}", dep.group, dep.artifact, dep.version), &dep.declared_in);
             return None;
         }
     };
@@ -1804,7 +1818,7 @@ object Dependencies {
             configurations: vec!["compile".to_string()],
             sha256: None,
         };
-        let component = build_lockfile_component(&entry);
+        let component = build_lockfile_component(&entry).unwrap();
         assert_eq!(component.purl.as_str(), "pkg:maven/org.typelevel/cats-core_2.13@2.10.0");
     }
 
@@ -1817,7 +1831,7 @@ object Dependencies {
             configurations: vec!["test".to_string()],
             sha256: None,
         };
-        let component = build_lockfile_component(&entry);
+        let component = build_lockfile_component(&entry).unwrap();
         assert_eq!(component.lifecycle_scope, Some(LifecycleScope::Development));
     }
 
@@ -1837,8 +1851,8 @@ object Dependencies {
             configurations: vec![],
             sha256: None,
         };
-        let c1 = build_lockfile_component(&cats_2_13);
-        let c2 = build_lockfile_component(&cats_3);
+        let c1 = build_lockfile_component(&cats_2_13).unwrap();
+        let c2 = build_lockfile_component(&cats_3).unwrap();
         assert_ne!(c1.purl.as_str(), c2.purl.as_str());
     }
 

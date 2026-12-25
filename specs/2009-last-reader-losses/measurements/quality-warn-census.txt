@@ -1,0 +1,1 @@
+# Spec 2009 census: 18 quality targets, main's binary. No warning from package_db::scala, package_db::cmake or package_db::opkg in any target. The filter caught each of three probe trees' warnings.
