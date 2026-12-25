@@ -387,6 +387,8 @@ fn project_lockfile_document(text: &str, source_path: &str) -> Option<serde_yaml
         let value = match serde_yaml::Value::deserialize(document) {
             Ok(v) => v,
             Err(error) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
                 tracing::warn!(
                     path = %source_path,
                     %error,

@@ -258,6 +258,8 @@ fn finalize(
         let pubspec_yaml = match parse_pubspec_yaml(&pubspec_path) {
             Ok(y) if !y.name.is_empty() => y,
             Ok(_) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::DART, &pubspec_path);
                 tracing::warn!(
                     path = %pubspec_path.display(),
                     "dart: pubspec.yaml missing required `name:` field; skipping main-module",
@@ -265,6 +267,8 @@ fn finalize(
                 continue;
             }
             Err(err) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::DART, &pubspec_path);
                 tracing::warn!(
                     path = %pubspec_path.display(),
                     error = %err,
@@ -285,6 +289,8 @@ fn finalize(
                 Ok(lock) => Some(lock),
                 Err(err) => {
                     warned_lockfile_parse_failures += 1;
+                    // Spec 2005 (#2156): the document says so.
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::DART, &lockfile_path);
                     tracing::warn!(
                         path = %lockfile_path.display(),
                         error = %err,
@@ -505,6 +511,8 @@ fn emit_lockfile_entries(
         let purl = match build_purl_for_lockfile_entry(name, entry, &source_path) {
             Ok(p) => p,
             Err(err) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::DART, name, lockfile_path);
                 tracing::warn!(
                     name = %name,
                     path = %lockfile_path.display(),
@@ -630,6 +638,8 @@ fn emit_design_tier_components(
             None => format!("pkg:pub/{name}"),
         };
         let Ok(purl) = Purl::new(&purl_str) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::DART, &format!("{name} {constraint}"), pubspec_path);
             tracing::warn!(
                 name = %name,
                 constraint = %constraint,

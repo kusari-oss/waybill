@@ -172,7 +172,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "waybill-fixture-root@0.0.0"
       ]
@@ -242,6 +242,10 @@
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"composer\",\"file\":\"php/composer.json\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"dart\",\"file\":\"dart/pubspec.yaml\",\"reason\":\"unreadable-entry\"}]"
+      },
+      {
         "name": "waybill:os-release-missing-fields",
         "value": "[\"ID\",\"VERSION_ID\"]"
       },
@@ -271,7 +275,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: hex"
+        "value": "transitive-edges-unresolvable: hex; cataloger-input-partial: composer, dart"
       },
       {
         "name": "waybill:workspaces-detected",

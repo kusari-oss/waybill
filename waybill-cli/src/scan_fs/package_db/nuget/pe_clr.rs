@@ -75,6 +75,8 @@ pub(super) fn finalize(dll_paths: Vec<PathBuf>, _rootfs: &Path) -> Vec<PackageDb
                 // Native (non-managed) DLL — silent skip per FR-022.
             }
             Err(e) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, &path);
                 tracing::warn!(
                     path = %path.display(),
                     err = %e,
@@ -1166,6 +1168,10 @@ impl AssemblyAccumulator {
                 .or_else(|| acc.file_version.clone())
                 .unwrap_or_else(|| acc.representative_version.to_string());
             let Some(purl) = super::build_nuget_purl(&name, &purl_version) else {
+                // Spec 2005 (#2156): the document says so.
+                if let Some(path) = acc.source_paths.iter().next() {
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+                }
                 tracing::warn!(
                     name = %name,
                     version = %purl_version,

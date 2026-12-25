@@ -48,6 +48,8 @@ pub(super) fn parse_project_file(path: &Path) -> Vec<NugetPackageReference> {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,
@@ -124,6 +126,8 @@ fn parse_bytes(bytes: &[u8], path: &Path) -> Vec<NugetPackageReference> {
                 }
             }
             Err(e) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %e,

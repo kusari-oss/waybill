@@ -73,6 +73,8 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
     let text = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,
@@ -98,6 +100,8 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
             continue;
         }
         let Some((coord, configs)) = line.split_once('=') else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
                 path = %path.display(),
                 line = %raw_line,
@@ -111,6 +115,8 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
         // join the leading parts as group and take the last two as
         // name + version.
         if segments.len() < 3 {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
                 path = %path.display(),
                 line = %raw_line,
@@ -123,6 +129,8 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
         let group = segments[..segments.len() - 2].join(":");
         let group = group.trim();
         if group.is_empty() || name.is_empty() || version.is_empty() {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
                 path = %path.display(),
                 line = %raw_line,
@@ -132,6 +140,8 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
         }
 
         let Some(purl) = build_maven_purl(group, name, version) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::GRADLE, raw_line, path);
             tracing::warn!(
                 path = %path.display(),
                 line = %raw_line,

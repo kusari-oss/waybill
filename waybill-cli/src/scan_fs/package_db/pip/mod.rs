@@ -904,6 +904,8 @@ fn filter_project_roots_by_name(project_roots: &[PathBuf]) -> (Vec<PathBuf>, usi
         match validate_pep508_name(&name) {
             Ok(()) => retained.push(project_root.clone()),
             Err(err) => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, &manifest_path);
                 tracing::warn!(
                     manifest = %manifest_path.display(),
                     name = %name,
@@ -1021,6 +1023,8 @@ fn resolve_setuptools_dynamic_depends(
         }
         let abs = project_root.join(candidate);
         let Ok(text) = std::fs::read_to_string(&abs) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, &abs);
             tracing::warn!(
                 path = %abs.display(),
                 "pip: [tool.setuptools.dynamic] references a requirements file that could not be read",

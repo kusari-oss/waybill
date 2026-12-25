@@ -35,6 +35,7 @@ pub(crate) mod facts;
 pub(crate) mod import;
 pub(crate) mod failures;
 pub(crate) mod inputs;
+pub(crate) mod losses;
 pub(crate) mod passes;
 pub(crate) mod plugin;
 pub(crate) mod selection;
@@ -389,6 +390,24 @@ impl CatalogOutput {
     /// Spec 1994 (#1864): "this is my output, and this part of an input I
     /// read is not in it". The output is kept, and the document records the
     /// file under the loss's reason and lowers its completeness. Repeatable.
+    /// Spec 2005: one more item of a `Vec` fact, beside any the cataloger
+    /// returned.
+    /// The fact is rebuilt, so a serialised form stays the value's.
+    pub(crate) fn append_unnamed<T: Send + Sync + 'static>(&mut self, decl: &'static facts::FactDecl<Vec<T>>, item: T) {
+        let mut items = match self.facts.iter().position(|f| f.id == decl.id) {
+            Some(i) => match self.facts.remove(i).value.downcast::<Vec<T>>() {
+                Ok(v) => *v,
+                Err(_) => {
+                    debug_assert!(false, "fact {} read as the wrong type", decl.id);
+                    Vec::new()
+                }
+            },
+            None => Vec::new(),
+        };
+        items.push(item);
+        self.facts.push(facts::Fact::new(decl, items));
+    }
+
     pub(crate) fn with_partial_loss(mut self, loss: PartialLoss, file: impl Into<PathBuf>) -> Self {
         self.partial_losses.push((loss, file.into()));
         self

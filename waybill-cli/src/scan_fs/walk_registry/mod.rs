@@ -431,6 +431,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::NIX_CLOSURE,
     ReaderId::PANTS,
     ReaderId::HELM,
+    ReaderId::PASSED_OVER,
 ];
 
 /// Per-file callback signature. Fires when the shared walker visits a

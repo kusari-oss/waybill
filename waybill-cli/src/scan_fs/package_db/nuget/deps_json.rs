@@ -140,6 +140,8 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
                 path = %path.display(),
                 err = %e,
@@ -151,6 +153,8 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
     let doc: DotnetDepsJsonDocument = match serde_json::from_slice(&bytes) {
         Ok(d) => d,
         Err(e) => {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
                 path = %path.display(),
                 err = %e,
@@ -176,6 +180,8 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
                 continue;
             }
             other => {
+                // Spec 2005 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
                 tracing::warn!(
                     path = %path.display(),
                     key = %key,
@@ -197,6 +203,8 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             }
         };
         let Some(purl) = super::build_nuget_purl(name, version) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NUGET, &format!("{name}/{version}"), path);
             tracing::warn!(
                 path = %path.display(),
                 name = %name,

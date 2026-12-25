@@ -395,6 +395,8 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
     // Step 1: emit one entry per `.csproj` `<PackageReference>`.
     for r in &project_references {
         if r.include.is_empty() {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NUGET, &format!("<PackageReference Version=\"{}\">", r.version.as_deref().unwrap_or("")), project_path);
             tracing::warn!(
                 path = %project_path.display(),
                 "<PackageReference> missing Include attribute; skipping"
@@ -533,6 +535,8 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
     for ((name, version_opt), acc_entry) in acc {
         let version_str = version_opt.as_deref().unwrap_or("");
         let Some(purl) = build_nuget_purl(&name, version_str) else {
+            // Spec 2005 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NUGET, &format!("{name}/{version_str}"), project_path);
             tracing::warn!(
                 package = %name,
                 version = %version_str,

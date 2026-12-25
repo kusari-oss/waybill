@@ -1,0 +1,221 @@
+173 sites in 30 reader modules
+  17 nuget
+  12 pants_shell
+  11 pants
+  10 pip
+  10 npm
+   9 pants_jvm
+   9 golang
+   8 haskell
+   6 cocoapods
+   6 composer
+   6 scala
+   6 helm
+   6 brew
+   6 gradle
+   6 pants_go
+   5 dart
+   5 erlang
+   5 yocto
+   5 git_submodule
+   4 ipk_file
+   4 elixir
+   3 bazel
+   3 therock
+   3 installed_lib
+   2 kotlin_dsl
+   2 swift
+   1 vcpkg
+   1 cargo
+   1 pants_resolve
+   1 nix
+
+dart.rs:261	dart: pubspec.yaml missing required `name:` field; skipping main-module
+dart.rs:268	dart: failed to parse pubspec.yaml; skipping project
+dart.rs:288	dart: failed to parse pubspec.lock, falling back to design-tier from pubspec.yaml
+dart.rs:508	dart: skipping malformed lockfile entry
+dart.rs:633	dart: skipping design-tier entry with non-PURL-safe constraint string
+cocoapods.rs:312	cocoapods: failed to parse Podfile.lock; skipping project
+cocoapods.rs:391	cocoapods: failed to parse Pods/Manifest.lock; skipping
+cocoapods.rs:449	cocoapods: failed to parse Podfile; skipping
+cocoapods.rs:753	cocoapods: skipping malformed PODS entry
+cocoapods.rs:767	cocoapods: skipping malformed lockfile entry
+cocoapods.rs:869	cocoapods: skipping design-tier entry with non-PURL-safe constraint
+vcpkg.rs:275	vcpkg: an overlay port's manifest does not parse; skipped
+composer.rs:320	composer: failed to parse composer.json; skipping project
+composer.rs:339	composer: failed to parse composer.lock, falling back to design-tier from composer.json
+composer.rs:400	composer: failed to parse installed.json; skipping file
+composer.rs:572	composer: composer.json `name:` field missing or malformed; skipping main-module
+composer.rs:762	composer: skipping malformed lockfile entry
+composer.rs:867	composer: skipping design-tier entry with non-PURL-safe constraint
+cargo.rs:1543	Cargo.toml parse failed — skipping dev/build classification \
+                 for this manifest
+erlang.rs:433	erlang: failed to parse rebar.lock; falling back to sibling rebar.config design-tier if present (FR-007)
+erlang.rs:452	erlang: failed to parse rebar.config; skipping (FR-007)
+erlang.rs:467	erlang: failed to parse *.app.src; skipping (FR-007)
+erlang.rs:515	erlang: skipping malformed lockfile entry
+erlang.rs:1871	erlang: skipping design-tier entry with non-PURL-safe form
+pants_resolve.rs:72	resolve membership is plural at a site that expects exactly one — \
+                 entries come from a single lockfile, so this means memb
+scala.rs:423	scala: failed to parse *.sbt.lock; skipping (FR-007)
+scala.rs:456	scala: failed to parse build.sbt; skipping (FR-007)
+scala.rs:1019	scala: failed to read Dependencies.scala; skipping
+scala.rs:1245	scala: malformed PURL from lockfile entry; falling back to bare
+scala.rs:1352	scala: skipping main-module with non-PURL-safe form
+scala.rs:1459	scala: skipping design-tier entry with non-PURL-safe form
+helm.rs:663	failed to parse Chart.lock; falling back to Chart.yaml-only version resolution
+helm.rs:672	failed to read Chart.lock; falling back to Chart.yaml-only version resolution
+helm.rs:831	failed to read subchart directory; parent chart continues
+helm.rs:845	failed to process subchart tarball; parent chart continues
+helm.rs:861	chart-recursion depth cap reached; deeper subcharts skipped
+helm.rs:1100	helm template file unreadable; skipping
+brew.rs:389	brew: failed to read Cellar/ directory, skipping prefix
+brew.rs:430	brew: failed to read INSTALL_RECEIPT.json, skipping formula
+brew.rs:440	brew: failed to parse INSTALL_RECEIPT.json, skipping formula
+brew.rs:450	brew: failed to construct PURL for formula, skipping
+brew.rs:526	brew: failed to read cask metadata, skipping cask
+brew.rs:536	brew: failed to parse cask metadata, skipping cask
+haskell.rs:1185	haskell: failed to parse cabal.project.freeze; falling back to design-tier from sibling *.cabal (FR-009)
+haskell.rs:1227	haskell: failed to parse stack.yaml.lock; falling back per FR-009
+haskell.rs:1255	haskell: multiple *.cabal files in same directory; alphabetically-first wins, this one skipped (FR-013 Edge Case)
+haskell.rs:1267	haskell: failed to parse *.cabal; skipping (FR-009)
+haskell.rs:1378	haskell: package.yaml found but could not be read (FR-003)
+haskell.rs:1541	haskell: {} dependency entr(ies) were not valid cabal package \
+             names and were skipped; their readable siblings are unaffected
+haskell.rs:2038	haskell: skipping git-source stack extra-dep (out of scope for v1; deferred to v1.1)
+haskell.rs:2048	haskell: failed to parse hackage coord
+ipk_file.rs:88	skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention
+ipk_file.rs:103	skipping .ipk file: parse failed and filename fallback unavailable
+ipk_file.rs:504	skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention
+ipk_file.rs:524	skipping .ipk file: parse failed and filename fallback unavailable
+bazel.rs:182	failed to read MODULE.bazel (FR-013)
+bazel.rs:197	failed to compile MODULE.bazel regex
+bazel.rs:216	failed to read WORKSPACE.bazel (FR-013)
+elixir.rs:298	elixir: failed to read mix.lock; skipping
+elixir.rs:384	elixir: failed to parse mix.exs; skipping
+elixir.rs:1242	elixir: skipping malformed lockfile entry
+elixir.rs:1407	elixir: skipping design-tier entry with non-PURL-safe form
+therock/mod.rs:174	therock TheRock manifest skipped
+therock/mod.rs:182	therock TheRock submodule pin is not a commit; skipped
+therock/mod.rs:204	therock TheRock commit is not a commit; TheRock component skipped
+pants_jvm/lockfile.rs:306	pants-coursier-jvm reader: entry has empty group/artifact/version; skipping
+pants_jvm/lockfile.rs:364	pants-coursier-jvm reader: PURL construction failed; skipping entry
+pants_jvm/lockfile.rs:389	pants-coursier-jvm reader: dependency coord string unparseable; dropping edge
+pants_jvm/mod.rs:85	pants-coursier-jvm reader: [jvm.resolves] path does not exist on disk; skipping that resolve
+pants_jvm/mod.rs:112	pants-coursier-jvm reader: pants.toml could not be parsed as TOML; falling back to default glob
+pants_jvm/mod.rs:119	pants-coursier-jvm reader: pants.toml could not be read; falling back to default glob
+pants_jvm/mod.rs:351	pants-coursier-jvm reader: could not read lockfile bytes; skipping
+pants_jvm/mod.rs:371	pants-coursier-jvm reader: Pants metadata invalid; skipping
+pants_jvm/mod.rs:380	pants-coursier-jvm reader: coursier TOML body parse error; skipping
+nix/eval/licenses.rs:294	nix-closure-licenses: could not parse the evaluation output; \
+                 continuing without licenses from this source
+golang/mod_why.rs:1046	go-mod-why analysis skipped (out-of-memory): `go list all` \
+                 preflight ran out of memory; build-inclusion falls back to \
+ 
+golang/mod_why.rs:1056	go-mod-why analysis skipped (unresolvable-packages): `go \
+                 list all` preflight failed — `go mod why` would silently \
+     
+golang/mod_why.rs:1068	go-mod-why analysis skipped (unresolvable-packages): `go \
+                 list all` preflight could not be spawned; build-inclusion \
+    
+golang/mod_why.rs:1078	go-mod-why analysis skipped (unresolvable-packages): `go \
+                 list all` preflight exceeded the shared time budget; \
+         
+golang/mod_why.rs:1138	go-mod-why analysis skipped (budget-exhausted): shared time \
+             budget consumed before preflight; build-inclusion falls back \
+  
+golang/mod_why.rs:1243	go-mod-why analysis skipped (scratch-unavailable): the \
+                     scratch copy that keeps `go`'s writes out of the scanned \
+   
+golang/goprivate.rs:250	$GOPRIVATE entry parses to zero segments; skipped
+golang/graph_resolver.rs:918	failed to build HTTP client for proxy fetch; skipping step 3
+golang/graph_resolver.rs:1236	failed to parse $GOPROXY; using default chain
+yocto/manifest.rs:91	failed to read Yocto image manifest (skipping; FR-012)
+yocto/layer_conf.rs:47	Milestone 128 FR-006: could not read conf/layer.conf; skipping
+yocto/recipe.rs:438	BitBake recipe filename contains unexpanded variable; skipping per FR-008
+yocto/recipe.rs:490	Milestone 128 FR-018: recipe PV is git/AUTOINC but SRCREV is absent or malformed; skipping
+yocto/recipe.rs:640	Milestone 128 FR-006: recipe has no ancestor conf/layer.conf; layer attribution skipped
+git_submodule/gitmodules.rs:41	git-submodule submodule section has no `path`; ignored
+git_submodule/mod.rs:331	git-submodule could not read .gitmodules
+git_submodule/mod.rs:395	git-submodule git could not read the repository
+git_submodule/mod.rs:425	git-submodule declared submodule has no gitlink; skipped
+git_submodule/mod.rs:436	git-submodule could not form a PURL for this gitlink; skipped
+gradle/subprocess.rs:351	waybill::gradle unparseable Gradle coordinate at line {}: {}
+gradle/lockfile.rs:76	failed to read Gradle lockfile (skipping; FR-015)
+gradle/lockfile.rs:101	Gradle lockfile line missing `=` separator; skipping
+gradle/lockfile.rs:114	Gradle lockfile entry has fewer than 3 colon-separated segments; skipping
+gradle/lockfile.rs:126	Gradle lockfile entry has empty group/name/version; skipping
+gradle/lockfile.rs:135	Gradle lockfile coord produced invalid PURL; skipping
+pants/lockfile.rs:304	pants-pex reader: failed to parse Pex lockfile as JSON; skipping
+pants/lockfile.rs:513	pants-pex reader: locked entry has empty project_name; skipping
+pants/lockfile.rs:521	pants-pex reader: locked entry has empty version; skipping
+pants/lockfile.rs:575	pants-pex reader: PURL construction failed; skipping entry
+pants/mod.rs:161	pants-pex reader: `[python.resolves]` entry has non-string value; skipping. m672 v1 supports bare-string values only. File a follow-up issue
+pants/mod.rs:171	pants-pex reader: `[python.resolves]` entry names a path that does not exist on disk; skipping
+pants/mod.rs:186	pants-pex reader: pants.toml could not be parsed as TOML; falling back to default glob
+pants/mod.rs:193	pants-pex reader: pants.toml could not be read; falling back to default glob
+pants/mod.rs:305	pants-pex reader: could not canonicalize discovered lockfile path; skipping
+pants/mod.rs:589	pants-pex reader: could not read lockfile bytes; skipping
+pants/mod.rs:627	pants-pex reader: parse failed for the file above; skipping
+pip/uv_lock.rs:254	uv.lock parse failed; skipping (FR-010 warn-and-continue)
+pip/uv_lock.rs:290	uv.lock (Pants FR-002 fallback) parse failed; skipping
+pip/uv_lock.rs:654	uv.lock entry has no `name` field; skipping
+pip/uv_lock.rs:671	uv.lock entry has no `version`; skipping
+pip/uv_lock.rs:758	uv.lock entry produced invalid PURL; skipping
+pip/uv_lock.rs:1023	uv workspace member's pyproject.toml unreadable; skipping member
+pip/uv_lock.rs:1035	uv workspace member's pyproject.toml malformed; skipping member
+pip/mod.rs:907	empty or whitespace-only pip: pyproject.toml [project].name failed PEP 508 validation; skipping whole manifest
+pip/mod.rs:1016	pip: ignoring [tool.setuptools.dynamic] file outside the project root
+pip/mod.rs:1024	pip: [tool.setuptools.dynamic] references a requirements file that could not be read
+pants_go/mod.rs:242	pants-go reader: pants.toml could not be read; skipping toolchain-pin emission
+pants_go/mod.rs:253	pants-go reader: pants.toml could not be parsed as TOML; skipping toolchain-pin emission
+pants_go/mod.rs:270	pants-go reader: PURL construction failed for [golang] expected_version; skipping
+pants_go/mod.rs:373	pants-go reader: could not read BUILD file; skipping
+pants_go/mod.rs:400	pants-go reader: target parse error; skipping this target
+pants_go/ownership_index.rs:51	pants-go reader: go_binary(main=...) with absolute path is not a legal Pants shape; skipping
+kotlin_dsl/build_script.rs:378	kotlin_dsl: dep declaration could not be resolved; dropping
+kotlin_dsl/mod.rs:370	kotlin_dsl: build.gradle.kts unreadable; skipping
+swift/lockfile.rs:196	swift: pin location unparseable; skipping this entry
+swift/mod.rs:196	swift: Package.resolved parse failed; skipping this file
+nuget/msbuild_properties.rs:66	failed to read MSBuild file for property extraction (skipping; FR-015)
+nuget/msbuild_properties.rs:128	failed to parse MSBuild file for property extraction (returning partial map; FR-015)
+nuget/packages_lock.rs:49	failed to read packages.lock.json (skipping; FR-015)
+nuget/packages_lock.rs:60	failed to parse packages.lock.json (skipping; FR-015)
+nuget/pe_clr.rs:78	managed-assembly parse failed; skipping
+nuget/pe_clr.rs:1169	nuget PURL invalid; skipping
+nuget/pe_clr.rs:1234	fingerprint-matched SPDX id failed try_canonical; skipping
+nuget/deps_json.rs:143	failed to read .deps.json; skipping
+nuget/deps_json.rs:154	failed to parse .deps.json; skipping
+nuget/deps_json.rs:179	unknown .deps.json library type; skipping entry
+nuget/deps_json.rs:200	nuget coord produced invalid PURL; skipping
+nuget/directory_packages_props.rs:29	failed to read Directory.Packages.props (skipping; FR-015)
+nuget/directory_packages_props.rs:73	failed to parse Directory.Packages.props (returning partial map; FR-015)
+nuget/mod.rs:398	<PackageReference> missing Include attribute; skipping
+nuget/mod.rs:536	nuget coord produced invalid PURL; skipping
+nuget/csproj.rs:51	failed to read NuGet project file (skipping; FR-015)
+nuget/csproj.rs:127	failed to parse NuGet project file (skipping; FR-015)
+pants_shell/component_emit.rs:41	pants-shell reader: could not hash file; skipping
+pants_shell/component_emit.rs:53	pants-shell reader: file has no basename; skipping
+pants_shell/component_emit.rs:67	pants-shell reader: PURL construction failed; skipping
+pants_shell/component_emit.rs:150	pants-shell reader: tool pin has empty name/version; skipping
+pants_shell/component_emit.rs:164	pants-shell reader: PURL construction failed for tool pin; skipping
+pants_shell/target_resolver.rs:72	pants-shell reader: invalid glob pattern in sources=[]; skipping
+pants_shell/target_resolver.rs:86	pants-shell reader: failed to build glob set; skipping target
+pants_shell/target_resolver.rs:145	pants-shell reader: source= references a file that does not exist on disk; skipping
+pants_shell/mod.rs:270	pants-shell reader: could not read BUILD file; skipping
+pants_shell/mod.rs:315	pants-shell reader: target parse error; skipping this target
+pants_shell/mod.rs:375	pants-shell reader: pants.toml could not be parsed as TOML; skipping tool-pin extraction
+pants_shell/mod.rs:382	pants-shell reader: pants.toml could not be read; skipping tool-pin extraction
+npm/pnpm_lock.rs:390	pnpm: pnpm-lock.yaml could not be parsed; no version is read from it
+npm/alias_mapping.rs:213	npm-alias parse failed (skipping entry)
+npm/alias_mapping.rs:308	npm-alias parse failed (skipping entry)
+npm/alias_mapping.rs:339	npm-alias parse failed (skipping entry)
+npm/bun_lock.rs:487	bun.lock JSONC parse failed; skipping (FR-010 warn-and-continue)
+npm/bun_lock.rs:593	bun workspace member produced invalid PURL; skipping
+npm/bun_lock.rs:757	bun.lock packages entry produced invalid PURL; skipping
+npm/bun_lock.rs:918	metadata_malformed bun.lock edge dropped
+npm/yarn_lock.rs:178	failed to parse Berry-format yarn.lock (skipping; FR-015)
+npm/yarn_lock.rs:1421	yarn.lock: unparseable workspaces pattern (skipping this pattern)
+installed_lib/resolve.rs:362	installed-lib installed-library file skipped
+installed_lib/resolve.rs:378	installed-lib unparseable PURL
+installed_lib/resolve.rs:406	installed-lib unparseable PURL

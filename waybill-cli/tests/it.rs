@@ -393,6 +393,7 @@ mod propagation_seeds;
 mod python_owned_binaries;
 mod reachability_signal;
 mod read_only_scan;
+mod reader_partial_losses;
 mod release_gates;
 mod repo_report_ambiguity;
 mod repo_report_census;

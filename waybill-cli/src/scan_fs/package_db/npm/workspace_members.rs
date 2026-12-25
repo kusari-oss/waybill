@@ -60,7 +60,7 @@ impl WorkspaceDeclaration {
             .map(|m| super::yarn_lock::yarn_workspace_patterns(&m))
             .map(|ps| ps.iter().map(|p| p.trim_start_matches("./").to_string()).collect::<Vec<_>>())
             .filter(|ps| !ps.is_empty())
-            .and_then(|ps| super::yarn_lock::yarn_member_pattern_set(&ps));
+            .and_then(|ps| super::yarn_lock::yarn_member_pattern_set(&ps, &root.join("package.json")));
         Self { recorded, patterns }
     }
 
