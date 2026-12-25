@@ -40,3 +40,10 @@
 | `yocto-include-bad` | loss | partial | partial | C255 `yocto_layers unreadable-entry meta-waybill/recipes-x/a/waybill-fixture-a.inc` |
 | `yocto-include-depth` | loss | partial | partial | C255 `yocto_layers limit-reached meta-waybill/recipes-x/a/waybill-fixture-8.inc` |
 | `yocto-control` | control | partial | partial | — |
+
+## Gate
+
+`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` at `e7eb82a2f`:
+- `Summary [ 268.386s] 11734 tests run: 11734 passed (1 slow), 63 skipped`;
+- three doctest suites `ok`, none failed;
+- `>>> all pre-PR checks passed.`, `GATE_EXIT=0`, `GATE_RESULT=pass`.
