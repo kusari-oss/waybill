@@ -194,7 +194,8 @@ impl crate::scan_fs::catalog::Cataloger for PantsGoCataloger {
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         let build_files = extract_paths(registration).build_files;
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(read(ctx.root, ctx.exclude_set))
+        let has_go_targets = declares_go_targets(&build_files);
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(read(ctx.root, ctx.exclude_set, has_go_targets))
             .with_fact(&BUILD_FILES, build_files))
     }
 }
@@ -231,7 +232,20 @@ fn extract_paths(registration: &ReaderRegistration) -> PantsGoDiscoveredPaths {
 ///
 /// The `exclude_set` parameter is unused here (kept for API symmetry
 /// with the other Pants-family readers).
-fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
+/// Spec 2007 (#2156, FR-006): whether a BUILD file declares a Go target,
+/// the inputs this reader has besides `pants.toml`.
+fn declares_go_targets(build_files: &[PathBuf]) -> bool {
+    static GO_TARGET: std::sync::OnceLock<Option<regex::Regex>> = std::sync::OnceLock::new();
+    let Some(re) = GO_TARGET
+        .get_or_init(|| regex::Regex::new(r"(?m)(?:^|[^A-Za-z0-9_])go_(?:binary|mod|package|third_party_package)\s*\(").ok())
+        .as_ref()
+    else {
+        return false;
+    };
+    build_files.iter().any(|f| std::fs::read_to_string(f).is_ok_and(|text| re.is_match(&text)))
+}
+
+fn read(scan_root: &Path, _exclude_set: &ExclusionSet, has_go_targets: bool) -> Vec<PackageDbEntry> {
     let pants_toml = scan_root.join("pants.toml");
     if !pants_toml.is_file() {
         return Vec::new();
@@ -239,6 +253,11 @@ fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
     let bytes = match std::fs::read(&pants_toml) {
         Ok(b) => b,
         Err(e) => {
+            // Spec 2007 (#2156, FR-006): the document says so, when this
+            // reader has Go targets to lose a toolchain for.
+            if has_go_targets {
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_GO, &pants_toml);
+            }
             tracing::warn!(
                 pants_toml = %pants_toml.display(),
                 error = %e,
@@ -250,6 +269,10 @@ fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
     let cfg = match config::parse(&bytes) {
         Some(c) => c,
         None => {
+            // Spec 2007 (#2156, FR-006): as above.
+            if has_go_targets {
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_GO, &pants_toml);
+            }
             tracing::warn!(
                 pants_toml = %pants_toml.display(),
                 "pants-go reader: pants.toml could not be parsed as TOML; skipping toolchain-pin emission"
@@ -267,6 +290,8 @@ fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
     let purl = match Purl::new(&purl_str) {
         Ok(p) => p,
         Err(e) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PANTS_GO, &format!("go {version}"), &pants_toml);
             tracing::warn!(
                 version = %version,
                 error = %e,

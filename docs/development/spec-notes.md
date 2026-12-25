@@ -10,6 +10,28 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2007-source-reader-losses: #2156 for the source and lock readers. Measured first (`specs/2007-source-reader-losses/measurements/`):
+  - **`probe.py`:** 43 trees, one per (reader, class).
+  - **Census:** `sites.txt`, regenerated on main.
+  - **Classification:** `classify-*.md`, read, not run.
+  - **`fixture-diff.py`:** base and head over 685 fixture directories.
+  - **Warning censuses:** of the quality targets and the corpus checkouts.
+
+  **`catalog/losses.rs`:**
+  - `Sink` carries a reason per record: `Lost` (Unreadable, Limit, NotRead, UnsupportedVersion) and `Unnamed` (NotAPurl, FormNotRead).
+  - New entry points: `lost(reader, file, why)`, `form_not_read`, and `record_as(reader, sink)`, the last for pants's uv fallback, which runs pip's parser (D3).
+  - `attach` maps the reasons to C255 `unreadable-entry`, `limit-reached`, `lockfile-not-read` and `unsupported-lockfile-version`, and to C341 `name-not-a-purl` and `form-not-read`.
+
+  **`catalog/mod.rs`:** `Reason::LimitReached`, `PartialLoss::LIMIT_REACHED`; `failures.rs` `Loss::of` makes it partial. `identity_records.rs`: `UnnamedReason::FormNotRead { reader }`.
+
+  **Sites:**
+  - `pants/{mod,lockfile}.rs`, `pants_jvm/{mod,lockfile}.rs`, `pants_go/mod.rs` (`declares_go_targets`), `pants_shell/{mod,component_emit,target_resolver}.rs`.
+  - A broken `pants.toml` is held, and recorded only when the reader found its own inputs (FR-006).
+  - `bazel.rs`, `elixir.rs`, `erlang.rs`, `haskell.rs` (the git extra-dep URL through `sanitize_declared_url`), `kotlin_dsl/{mod,build_script}.rs`, `scala.rs`, `swift/{mod,lockfile}.rs`, `vcpkg.rs`.
+  - `helm.rs`: `HelmLoss::LimitReached`, only when the chart at the cap has subcharts.
+  - `maven.rs`: the nested-archive caps and non-zip archives.
+
+  **Tests:** `tests/source_reader_losses.rs`.
 - 2006-honest-unresolved-deps: C115 names only what is missing, for pypi, deb and opkg (#2157). Measured first (`specs/2006-honest-unresolved-deps/measurements/probe.sh`, 16 trees; the corpus targets' own inputs, including the pinned postgres image's dpkg status, in `predictions.md`).
   - **`scan_fs/package_db/dependency_hints.rs`** holds the internal keys `waybill:package-provides`, `waybill:depends-alternatives` and `waybill:marker-gated-depends`, plus C349's key `waybill:marker-excluded-deps`, and the helpers `set_provides`, `provides`, `alternative_groups` (dpkg's key, or opkg/ipk's C116 map) and `set_marker_gated`/`marker_gated`.
   - **The readers:**

@@ -519,6 +519,9 @@ pub(crate) enum HelmLoss {
     UnreadableEntry(String),
     /// A requested `--helm-render` failed and the chart was read unrendered.
     RenderFailed,
+    /// Spec 2007 (#2156): a chart at the subchart depth cap whose own
+    /// subcharts were not read, by its `Chart.yaml`'s scan-root-relative path.
+    LimitReached(String),
 }
 
 /// Spec 1993: what the Helm reader read at a chart: its entries, how its
@@ -595,6 +598,7 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
                     output = match loss {
                         HelmLoss::UnreadableEntry(rel) => output.with_partial_loss(PartialLoss::UNREADABLE_ENTRY, ctx.root.join(rel)),
                         HelmLoss::RenderFailed => output.with_partial_loss(PartialLoss::RENDER_FAILED, ctx.root.join("Chart.yaml")),
+                        HelmLoss::LimitReached(rel) => output.with_partial_loss(PartialLoss::LIMIT_REACHED, ctx.root.join(rel)),
                     };
                 }
                 // Spec 1993: C341, counted by `declarations-unread: N helm`.
@@ -858,6 +862,12 @@ fn read_chart_at(
             }
         }
     } else {
+        // Spec 2007 (#2156, D7): the document says so when this chart has
+        // subcharts, which are then not read.
+        let has_subcharts = std::fs::read_dir(chart_dir.join("charts")).is_ok_and(|mut d| d.next().is_some());
+        if has_subcharts {
+            lost.push(HelmLoss::LimitReached(format!("{origin}Chart.yaml")));
+        }
         tracing::warn!(
             depth = MAX_CHART_RECURSION_DEPTH,
             path = %chart_dir.display(),

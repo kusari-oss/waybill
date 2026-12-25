@@ -57,6 +57,10 @@ pub(crate) enum UnnamedReason {
     /// Spec 2005 (#2156): a declaration whose name or coordinate cannot be a
     /// package URL, so the reader (named) emitted nothing for it.
     NameNotAPurl { reader: &'static str },
+    /// Spec 2007 (#2156): a declaration in a form the reader (named) does not
+    /// read, such as a git-sourced stack extra-dep or a `libs.` alias with
+    /// no catalog, so it emitted nothing for it.
+    FormNotRead { reader: &'static str },
 }
 
 impl UnnamedReason {
@@ -75,6 +79,7 @@ impl UnnamedReason {
             Self::HelmImageTemplated => "helm-image-templated",
             Self::HelmDependencyUnreadable => "helm-dependency-unreadable",
             Self::NameNotAPurl { .. } => "name-not-a-purl",
+            Self::FormNotRead { .. } => "form-not-read",
         }
     }
 
@@ -93,7 +98,7 @@ impl UnnamedReason {
             Self::GemLockAbsent => Some("gem"),
             Self::SwiftResolvedAbsent => Some("swift"),
             Self::HelmImageTemplated | Self::HelmDependencyUnreadable => Some("helm"),
-            Self::NameNotAPurl { reader } => Some(reader),
+            Self::NameNotAPurl { reader } | Self::FormNotRead { reader } => Some(reader),
         }
     }
 }

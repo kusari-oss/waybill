@@ -479,6 +479,10 @@ pub(crate) enum Reason {
     /// Spec 2004 (#2040): a file the cataloger reads, under a `build`,
     /// `dist`, `target` or `out` directory the scan's skip set did not enter.
     DirectorySkipped,
+    /// Spec 2007 (#2156): content the cataloger saw and did not read because
+    /// of a limit it applies: a nested-archive depth or size cap, a subchart
+    /// depth cap.
+    LimitReached,
 }
 
 impl Reason {
@@ -500,6 +504,7 @@ impl Reason {
             Reason::WalUnread => "wal-unread",
             Reason::RenderFailed => "render-failed",
             Reason::DirectorySkipped => "directory-skipped",
+            Reason::LimitReached => "limit-reached",
         }
     }
 }
@@ -532,6 +537,8 @@ impl PartialLoss {
     pub(crate) const ITERATION_INCOMPLETE: PartialLoss = PartialLoss(Reason::IterationIncomplete);
     pub(crate) const WAL_UNREAD: PartialLoss = PartialLoss(Reason::WalUnread);
     pub(crate) const RENDER_FAILED: PartialLoss = PartialLoss(Reason::RenderFailed);
+    /// Spec 2007 (#2156).
+    pub(crate) const LIMIT_REACHED: PartialLoss = PartialLoss(Reason::LimitReached);
 
     pub(crate) fn reason(self) -> Reason {
         self.0

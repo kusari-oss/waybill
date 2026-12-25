@@ -267,6 +267,8 @@ fn finalize(
         let bytes = match std::fs::read(build_file) {
             Ok(b) => b,
             Err(e) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, build_file);
                 tracing::warn!(
                     build_file = %build_file.display(),
                     error = %e,
@@ -312,6 +314,15 @@ fn finalize(
                 }
                 Err(e) => {
                     any_err = true;
+                    // Spec 2007 (#2156): the document says so. A `source=`
+                    // that is not a string literal is a form this reader
+                    // does not evaluate; any other fault, a target not read.
+                    match &e {
+                        TargetParseError::NonStringLiteralSource { snippet, .. } => {
+                            crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, snippet, build_file)
+                        }
+                        _ => crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, build_file),
+                    }
                     tracing::warn!(
                         build_file = %build_file.display(),
                         error = %e,
@@ -372,6 +383,11 @@ fn finalize(
                     emit_tool("shunit2", cfg.shunit2.as_ref());
                 }
                 None => {
+                    // Spec 2007 (#2156, FR-006): the document says so, when
+                    // this reader has shell targets of its own.
+                    if shell_targets_found > 0 {
+                        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, &pants_toml_path);
+                    }
                     tracing::warn!(
                         pants_toml = %pants_toml_path.display(),
                         "pants-shell reader: pants.toml could not be parsed as TOML; skipping tool-pin extraction"
@@ -379,6 +395,10 @@ fn finalize(
                 }
             }
         } else {
+            // Spec 2007 (#2156, FR-006): as above.
+            if shell_targets_found > 0 {
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, &pants_toml_path);
+            }
             tracing::warn!(
                 pants_toml = %pants_toml_path.display(),
                 "pants-shell reader: pants.toml could not be read; skipping tool-pin extraction"

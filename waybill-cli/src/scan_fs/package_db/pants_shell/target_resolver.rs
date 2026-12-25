@@ -69,6 +69,9 @@ fn resolve_globs(build_file_dir: &Path, patterns: &[String]) -> Vec<PathBuf> {
                 any_valid = true;
             }
             Err(e) => {
+                // Spec 2007 (#2156): the document says so, naming the BUILD
+                // file (this reader reads only files named `BUILD`).
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, &build_file_dir.join("BUILD"));
                 tracing::warn!(
                     pattern = %p,
                     error = %e,
@@ -142,6 +145,8 @@ pub(crate) fn resolve_target(
             if candidate.exists() {
                 vec![candidate]
             } else {
+                // Spec 2007 (#2156, D2): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, &candidate);
                 tracing::warn!(
                     target = %address,
                     missing_path = %candidate.display(),

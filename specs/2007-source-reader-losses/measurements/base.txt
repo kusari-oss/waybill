@@ -1,0 +1,178 @@
+== pex-lock-noname
+  WARN waybill::scan_fs::package_db::pants::lockfile: pants-pex reader: locked entry has empty project_name; skipping lockfile=/private/tmp/claude-501/-Users
+  C104 complete ()
+  components 2
+== pex-lock-badpurl
+  WARN waybill::scan_fs::package_db::pants::lockfile: pants-pex reader: PURL construction failed; skipping entry lockfile=/private/tmp/claude-501/-Users-mlie
+  C104 complete ()
+  components 2
+== pex-resolves-table
+  WARN waybill::scan_fs::package_db::pants: pants-pex reader: `[python.resolves]` entry has non-string value; skipping. m672 v1 supports bare-string values o
+  C104 complete ()
+  components 0
+== pex-resolves-missing
+  WARN waybill::scan_fs::package_db::pants: pants-pex reader: `[python.resolves]` entry names a path that does not exist on disk; skipping pants_toml=/privat
+  C104 complete ()
+  components 0
+== pex-toml-broken
+  WARN waybill::scan_fs::package_db::pants: pants-pex reader: pants.toml could not be parsed as TOML; falling back to default glob pants_toml=/private/tmp/cl
+  WARN waybill::scan_fs::package_db::pants_go: pants-go reader: pants.toml could not be parsed as TOML; skipping toolchain-pin emission pants_toml=/private/t
+  WARN waybill::scan_fs::package_db::pants_jvm: pants-coursier-jvm reader: pants.toml could not be parsed as TOML; falling back to default glob pants_toml=/p
+  WARN waybill::scan_fs::package_db::pants_shell: pants-shell reader: pants.toml could not be parsed as TOML; skipping tool-pin extraction pants_toml=/privat
+  C104 complete ()
+  components 1
+== pex-lock-corrupt
+  WARN waybill::scan_fs::package_db::pants: pants-pex reader: parse failed for the file above; skipping lockfile=/private/tmp/claude-501/-Users-mlieberman-Pr
+  WARN waybill::scan_fs::package_db::pants::lockfile: pants-pex reader: failed to parse Pex lockfile as JSON; skipping error=control character (\u0000-\u001F
+  WARN waybill::scan_fs::package_db::pip::uv_lock: uv.lock (Pants FR-002 fallback) parse failed; skipping source_path=/private/tmp/claude-501/-Users-mlieberm
+  C104 partial (cataloger-input-partial: pip)
+  C255 pip unreadable-entry 3rdparty/python/default.lock
+  components 0
+== jvm-lock-emptyver
+  WARN waybill::scan_fs::package_db::pants_jvm::lockfile: pants-coursier-jvm reader: entry has empty group/artifact/version; skipping lockfile=/private/tmp/c
+  C104 complete ()
+  components 0
+== jvm-lock-badpurl
+  WARN waybill::scan_fs::package_db::pants_jvm::lockfile: pants-coursier-jvm reader: PURL construction failed; skipping entry lockfile=/private/tmp/claude-50
+  C104 complete ()
+  components 0
+== jvm-lock-baddep
+  WARN waybill::scan_fs::package_db::pants_jvm::lockfile: pants-coursier-jvm reader: dependency coord string unparseable; dropping edge lockfile=/private/tmp
+  C104 complete ()
+  components 1
+== jvm-lock-corrupt
+  WARN waybill::scan_fs::package_db::pants_jvm: pants-coursier-jvm reader: coursier TOML body parse error; skipping lockfile=/private/tmp/claude-501/-Users-m
+  C104 complete ()
+  components 0
+== jvm-meta-version
+  WARN waybill::scan_fs::package_db::pants_jvm: pants-coursier-jvm reader: Pants metadata invalid; skipping lockfile=/private/tmp/claude-501/-Users-mlieberma
+  C104 complete ()
+  components 0
+== jvm-resolves-missing
+  WARN waybill::scan_fs::package_db::pants_jvm: pants-coursier-jvm reader: [jvm.resolves] path does not exist on disk; skipping that resolve pants_toml=/priv
+  C104 complete ()
+  components 1
+== go-pin-badpurl
+  WARN waybill::scan_fs::package_db::pants_go: pants-go reader: PURL construction failed for [golang] expected_version; skipping version=1.21%ff error=invali
+  C104 complete ()
+  components 1
+== shell-build-unbalanced
+  WARN waybill::scan_fs::package_db::pants_shell: pants-shell reader: target parse error; skipping this target build_file=/private/tmp/claude-501/-Users-mlie
+  C104 complete ()
+  components 3
+== shell-source-variable
+  WARN waybill::scan_fs::package_db::pants_shell: pants-shell reader: target parse error; skipping this target build_file=/private/tmp/claude-501/-Users-mlie
+  C104 complete ()
+  components 1
+== shell-missing-source
+  WARN waybill::scan_fs::package_db::pants_shell::target_resolver: pants-shell reader: source= references a file that does not exist on disk; skipping target
+  C104 complete ()
+  components 1
+== shell-pin-badpurl
+  WARN waybill::scan_fs::package_db::pants_shell::component_emit: pants-shell reader: PURL construction failed for tool pin; skipping tool=shellcheck version
+  C104 complete ()
+  components 1
+== shell-glob-bad
+  WARN waybill::scan_fs::package_db::pants_shell::target_resolver: pants-shell reader: invalid glob pattern in sources=[]; skipping pattern=waybill-fixture-[
+  C104 complete ()
+  components 1
+== bazel-module-bad
+  WARN waybill::scan_fs::package_db::bazel: failed to read MODULE.bazel (FR-013) path=/private/tmp/claude-501/-Users-mlieberman-Projects-mikebom/2a3e8b8d-23e
+  C104 complete ()
+  components 0
+== elixir-lock-bad
+  WARN waybill::scan_fs::package_db::elixir: elixir: failed to read mix.lock; skipping path=/private/tmp/claude-501/-Users-mlieberman-Projects-mikebom/2a3e8b
+  C104 partial (transitive-edges-unresolvable: hex)
+  components 1
+== elixir-lock-emptyname
+  WARN waybill::scan_fs::package_db::elixir: elixir: skipping malformed lockfile entry name= path=/private/tmp/claude-501/-Users-mlieberman-Projects-mikebom/
+  C104 complete ()
+  components 0
+== elixir-exs-giturl
+  WARN waybill::scan_fs::package_db::elixir: elixir: skipping design-tier entry with non-PURL-safe form name=waybill_fixture_dep purl=pkg:generic/waybill_fix
+  C104 partial (transitive-edges-unresolvable: hex)
+  components 0
+== erlang-lock-bad
+  WARN waybill::scan_fs::package_db::erlang: erlang: failed to parse rebar.lock; falling back to sibling rebar.config design-tier if present (FR-007) path=/p
+  C104 partial (transitive-edges-unresolvable: hex)
+  components 2
+== erlang-lock-badver
+  WARN waybill::scan_fs::package_db::erlang: erlang: skipping malformed lockfile entry name=waybill_fixture_dep error=PURL construction failed for pkg:hex/wa
+  C104 partial (transitive-edges-unresolvable: hex)
+  components 1
+== haskell-freeze-bad
+  WARN waybill::scan_fs::package_db::haskell: haskell: failed to parse cabal.project.freeze; falling back to design-tier from sibling *.cabal (FR-009) path=/
+  C104 partial (transitive-edges-unresolvable: hackage)
+  components 1
+== haskell-stacklock-bad
+  WARN waybill::scan_fs::package_db::haskell: haskell: failed to parse stack.yaml.lock; falling back per FR-009 path=/private/tmp/claude-501/-Users-mlieberma
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage)
+  components 2
+== haskell-two-cabal
+  WARN waybill::scan_fs::package_db::haskell: haskell: multiple *.cabal files in same directory; alphabetically-first wins, this one skipped (FR-013 Edge Cas
+  C104 partial (transitive-edges-unresolvable: hackage)
+  components 1
+== haskell-git-extradep
+  WARN waybill::scan_fs::package_db::haskell: haskell: skipping git-source stack extra-dep (out of scope for v1; deferred to v1.1)
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: hackage)
+  components 2
+== haskell-coord-nodash
+  WARN waybill::scan_fs::package_db::haskell: haskell: failed to parse hackage coord coord=waybillfixturedep
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: hackage)
+  components 2
+== kotlin-partial-gav
+  WARN waybill::scan_fs::package_db::kotlin_dsl::build_script: kotlin_dsl: dep declaration could not be resolved; dropping source=/private/tmp/claude-501/-Us
+  C104 partial (transitive-edges-unresolvable: maven)
+  components 1
+== kotlin-bad
+  WARN waybill::scan_fs::package_db::kotlin_dsl: kotlin_dsl: build.gradle.kts unreadable; skipping path=/private/tmp/claude-501/-Users-mlieberman-Projects-mi
+  C104 complete ()
+  components 0
+== scala-lock-bad
+  WARN waybill::scan_fs::package_db::scala: scala: failed to parse *.sbt.lock; skipping (FR-007) path=/private/tmp/claude-501/-Users-mlieberman-Projects-mike
+  C104 partial (orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: maven)
+  components 3
+== scala-build-bad
+  WARN waybill::scan_fs::package_db::scala: scala: failed to parse build.sbt; skipping (FR-007) path=/private/tmp/claude-501/-Users-mlieberman-Projects-mikeb
+  C104 partial (transitive-edges-unresolvable: maven)
+  components 0
+== scala-main-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: skipping main-module with non-PURL-safe form purl=pkg:maven/waybill%ff/waybill-fixture-app_2.13@1.0.0 erro
+  C104 complete ()
+  components 0
+== swift-revision-bad
+  WARN waybill::scan_fs::package_db::swift::lockfile: swift: pin has invalid revision (not 40-char lowercase hex); skipping this entry path=/private/tmp/clau
+  C104 complete ()
+  components 0
+== swift-location-bad
+  WARN waybill::scan_fs::package_db::swift::lockfile: swift: pin location unparseable; skipping this entry path=/private/tmp/claude-501/-Users-mlieberman-Pro
+  C104 complete ()
+  components 0
+== swift-resolved-bad
+  WARN waybill::scan_fs::package_db::swift: swift: Package.resolved parse failed; skipping this file path=/private/tmp/claude-501/-Users-mlieberman-Projects-
+  C104 complete ()
+  components 0
+== swift-version-unknown
+  WARN waybill::scan_fs::package_db::swift: swift: Package.resolved parse failed; skipping this file path=/private/tmp/claude-501/-Users-mlieberman-Projects-
+  C104 complete ()
+  components 0
+== vcpkg-overlay-bad
+  WARN waybill::scan_fs::package_db::vcpkg: failed to parse vcpkg.json (skipping; FR-015) path=/private/tmp/claude-501/-Users-mlieberman-Projects-mikebom/2a3
+  WARN waybill::scan_fs::package_db::vcpkg: vcpkg: an overlay port's manifest does not parse; skipped path=/private/tmp/claude-501/-Users-mlieberman-Projects
+  C104 complete ()
+  components 1
+== helm-depth
+  WARN waybill::scan_fs::package_db::helm: chart-recursion depth cap reached; deeper subcharts skipped depth=12 path=/private/tmp/claude-501/-Users-mlieberma
+  C104 partial (transitive-edges-unresolvable: helm)
+  components 13
+== maven-nested-notzip
+  WARN waybill::scan_fs::package_db::maven: nested archive failed to parse as ZIP; skipping outer=/private/tmp/claude-501/-Users-mlieberman-Projects-mikebom/
+  C104 partial (transitive-edges-unresolvable: maven)
+  components 1
+== maven-nested-depth
+  WARN waybill::scan_fs::package_db::maven: nested-archive depth limit (8) reached; further nesting skipped outer=/private/tmp/claude-501/-Users-mlieberman-P
+  C104 partial (transitive-edges-unresolvable: maven)
+  components 8
+== control-pex
+  C104 complete ()
+  components 2

@@ -174,7 +174,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"gradle\",\"file\":\"jvmapp/gradle.lockfile\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"pip\",\"file\":\"3rdparty/python/default.lock\",\"reason\":\"unreadable-entry\"}]"
+        "value": "[{\"cataloger\":\"gradle\",\"file\":\"jvmapp/gradle.lockfile\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"pants\",\"file\":\"3rdparty/python/default.lock\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"pants\",\"file\":\"pants.toml\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"pants_jvm\",\"file\":\"pants.toml\",\"reason\":\"unreadable-entry\"}]"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -202,7 +202,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; manifest-unread: 1 haskell manifest(s) found but not read; cataloger-input-partial: gradle, pip"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; manifest-unread: 1 haskell manifest(s) found but not read; cataloger-input-partial: gradle, pants, pants_jvm"
       },
       {
         "name": "waybill:workspaces-detected",

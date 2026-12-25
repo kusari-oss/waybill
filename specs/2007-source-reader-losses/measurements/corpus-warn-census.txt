@@ -1,0 +1,7 @@
+486dfb97f96284d2 architectural-decisions,branding,CHANGEL    7 haskell: Hpack-generated *.cabal detected alongside package.yaml — the package.yaml is the source of
+53983fe1021353b3 CHANGELOG.md,default.nix,diagrams,emitte    1 haskell: Hpack-generated *.cabal detected alongside package.yaml — the package.yaml is the source of
+91d6c236aefb8307 AGENTS.md,cabal.project,codec-encryption    7 haskell: Hpack-generated *.cabal detected alongside package.yaml — the package.yaml is the source of
+9c918d0352d929c0 BUILD,cmd,emitted,get-pants.sh,go.mod,go    2 pants-go reader: target parse error; skipping this target build_file=/Users/mlieberman/.cache/waybil
+d9c6a84c45464c5f api,api-types,benchmarks,cabal.project,C   24 haskell: Hpack-generated *.cabal detected alongside package.yaml — the package.yaml is the source of
+e0d1b75bd913f6b4 code,docs,emitted,README.md,shell.nix,sn    7 haskell: Hpack-generated *.cabal detected alongside package.yaml — the package.yaml is the source of
+e0d1b75bd913f6b4 code,docs,emitted,README.md,shell.nix,sn    3 haskell: skipping git-source stack extra-dep (out of scope for v1; deferred to v1.1)

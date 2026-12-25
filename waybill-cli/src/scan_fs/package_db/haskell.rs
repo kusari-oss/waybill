@@ -1143,6 +1143,8 @@ fn finalize(
     for path in &freeze_paths {
         match parse_cabal_freeze(path) {
             Ok(entries) if entries.is_empty() => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::HASKELL, path);
                 tracing::warn!(
                     path = %path.display(),
                     "haskell: cabal.project.freeze parsed but yielded no usable \
@@ -1182,6 +1184,8 @@ fn finalize(
                 freeze_entries.extend(entries);
             }
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::HASKELL, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -1224,6 +1228,8 @@ fn finalize(
                 stack_snapshots.extend(snapshots);
             }
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::HASKELL, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -1252,6 +1258,8 @@ fn finalize(
     for path in &cabal_paths {
         let Some(dir) = path.parent() else { continue };
         if !seen_cabal_dirs.insert(dir.to_path_buf()) {
+            // Spec 2007 (#2156): a file skipped by rule, a known gap.
+            crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::HASKELL, path, crate::scan_fs::catalog::losses::Lost::NotRead);
             tracing::warn!(
                 path = %path.display(),
                 "haskell: multiple *.cabal files in same directory; alphabetically-first wins, this one skipped (FR-013 Edge Case)",
@@ -1264,6 +1272,8 @@ fn finalize(
                 cabal_manifests.push((path.clone(), manifest));
             }
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::HASKELL, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -2034,7 +2044,11 @@ fn parse_stack_lock(
         let Some(orig) = &pkg_yaml.original else {
             continue;
         };
-        if orig.git.is_some() {
+        if let Some(git) = &orig.git {
+            // Spec 2007 (#2156): a form this reader does not read, its URL
+            // without credentials (spec 1640).
+            let manifest = path.display().to_string();
+            crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::HASKELL, &waybill::identifiers::sanitize::sanitize_declared_url(git, &manifest), path);
             tracing::warn!(
                 "haskell: skipping git-source stack extra-dep (out of scope for v1; deferred to v1.1)",
             );
@@ -2045,6 +2059,8 @@ fn parse_stack_lock(
         };
         // Format: "name-version" — split on LAST dash.
         let Some((name, version)) = split_hackage_coord(hackage_coord) else {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::HASKELL, path);
             tracing::warn!(coord = %hackage_coord, "haskell: failed to parse hackage coord");
             continue;
         };

@@ -123,9 +123,11 @@ impl Loss {
             Reason::InputUnavailable => Loss::InputUnavailable,
             Reason::Deselected => Loss::Chosen,
             Reason::InputDeselected => Loss::InputChosen,
-            Reason::UnreadableEntry | Reason::IterationIncomplete | Reason::WalUnread | Reason::RenderFailed => {
-                Loss::Partial
-            }
+            Reason::UnreadableEntry
+            | Reason::IterationIncomplete
+            | Reason::WalUnread
+            | Reason::RenderFailed
+            | Reason::LimitReached => Loss::Partial,
             Reason::DirectorySkipped => Loss::Skipped,
         }
     }
@@ -163,6 +165,7 @@ mod tests {
             (PartialLoss::ITERATION_INCOMPLETE, "iteration-incomplete"),
             (PartialLoss::WAL_UNREAD, "wal-unread"),
             (PartialLoss::RENDER_FAILED, "render-failed"),
+            (PartialLoss::LIMIT_REACHED, "limit-reached"),
         ] {
             assert_eq!(Loss::of(loss.reason()), Loss::Partial, "{wire}");
             assert_eq!(loss.reason().wire(), wire);

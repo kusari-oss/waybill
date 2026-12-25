@@ -75,6 +75,9 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
 
     // pants.toml override: [jvm.resolves].
     let pants_toml = scan_root.join("pants.toml");
+    // Spec 2007 (#2156, FR-006): recorded at the end, only if this reader
+    // found a lockfile of its own.
+    let mut pants_toml_lost = false;
     if pants_toml.exists() {
         match std::fs::read(&pants_toml) {
             Ok(bytes) => match config::parse(&bytes) {
@@ -82,6 +85,8 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                     for (name, rel_path) in &cfg.jvm.resolves {
                         let resolved = scan_root.join(rel_path);
                         if !resolved.exists() {
+                            // Spec 2007 (#2156, D2): the document says so.
+                            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, &resolved);
                             tracing::warn!(
                                 pants_toml = %pants_toml.display(),
                                 resolve = %name,
@@ -109,6 +114,7 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                     }
                 }
                 None => {
+                    pants_toml_lost = true;
                     tracing::warn!(
                         pants_toml = %pants_toml.display(),
                         "pants-coursier-jvm reader: pants.toml could not be parsed as TOML; falling back to default glob"
@@ -116,6 +122,7 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                 }
             },
             Err(e) => {
+                pants_toml_lost = true;
                 tracing::warn!(
                     pants_toml = %pants_toml.display(),
                     error = %e,
@@ -163,6 +170,9 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                 d.declaration = d.declaration.stronger(Declaration::ToolLockfile);
             }
         }
+    }
+    if pants_toml_lost && !out.is_empty() {
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, &pants_toml);
     }
     out
 }
@@ -348,6 +358,8 @@ pub fn read(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<ResolveSummaryPart
         let bytes = match std::fs::read(&candidate.path) {
             Ok(b) => b,
             Err(e) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, &candidate.path);
                 tracing::warn!(
                     lockfile = %candidate.path.display(),
                     error = %e,
@@ -368,6 +380,15 @@ pub fn read(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<ResolveSummaryPart
                 continue;
             }
             Err(SkipReason::MetadataInvalid(msg)) => {
+                // Spec 2007 (#2156, D1): a metadata version this reader
+                // does not read is a known gap; any other metadata fault,
+                // a file not read.
+                let why = if msg.starts_with("unsupported metadata version") {
+                    crate::scan_fs::catalog::losses::Lost::UnsupportedVersion
+                } else {
+                    crate::scan_fs::catalog::losses::Lost::Unreadable
+                };
+                crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, &candidate.path, why);
                 tracing::warn!(
                     lockfile = %candidate.path.display(),
                     error = %msg,
@@ -377,6 +398,8 @@ pub fn read(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<ResolveSummaryPart
                 continue;
             }
             Err(SkipReason::TomlParseError(msg)) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, &candidate.path);
                 tracing::warn!(
                     lockfile = %candidate.path.display(),
                     error = %msg,

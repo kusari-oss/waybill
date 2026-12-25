@@ -4208,7 +4208,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVSJNKJPCFZTHVYE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 12 component(s) not reachable from root; transitive-edges-unresolvable: hackage\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 12 component(s) not reachable from root; transitive-edges-unresolvable: hackage; declarations-unread: 3 haskell\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -4618,6 +4618,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PQGV6CSOHJLHFE2W",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LYM3LPIQOOVL5UQM",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PRDDFXACQ3TYTE7R",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unnamed-declarations\",\"value\":[{\"declaration\":\"https://github.com/int-index/caps\",\"file\":\"stack.yaml.lock\",\"reason\":\"form-not-read\"},{\"declaration\":\"https://github.com/serokell/base-noprelude.git\",\"file\":\"stack.yaml.lock\",\"reason\":\"form-not-read\"},{\"declaration\":\"https://github.com/serokell/zeromq-haskell\",\"file\":\"stack.yaml.lock\",\"reason\":\"form-not-read\"}]}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

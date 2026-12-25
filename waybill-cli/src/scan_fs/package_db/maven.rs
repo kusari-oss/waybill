@@ -2863,6 +2863,8 @@ fn walk_nested_archives_in_jar_file(
             continue;
         }
         if entry.size() > NESTED_ARCHIVE_SIZE_CAP_BYTES {
+            // Spec 2007 (#2156): the document says so, naming the JAR.
+            crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::MAVEN, archive_path, crate::scan_fs::catalog::losses::Lost::Limit);
             tracing::warn!(
                 outer = %archive_path.display(),
                 nested = %name,
@@ -2906,6 +2908,8 @@ fn walk_nested_archives_in_bytes(
     depth: u8,
 ) -> Vec<EmbeddedMavenMeta> {
     if depth > NESTED_ARCHIVE_MAX_DEPTH {
+        // Spec 2007 (#2156): the document says so, naming the JAR on disk.
+        crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url), crate::scan_fs::catalog::losses::Lost::Limit);
         tracing::warn!(
             outer = %outer_path_url,
             depth = depth,
@@ -2915,6 +2919,8 @@ fn walk_nested_archives_in_bytes(
     }
     let cursor = std::io::Cursor::new(bytes);
     let Ok(mut zip) = zip::ZipArchive::new(cursor) else {
+        // Spec 2007 (#2156): the document says so, naming the JAR on disk.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url));
         tracing::warn!(
             outer = %outer_path_url,
             nested = ?nested_stack,
@@ -2964,6 +2970,8 @@ fn extract_nested_meta<R: std::io::Read + std::io::Seek>(
             || lower.ends_with(".ear");
         if is_nested_archive {
             if entry.size() > NESTED_ARCHIVE_SIZE_CAP_BYTES {
+                // Spec 2007 (#2156): the document says so, naming the JAR on disk.
+                crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url), crate::scan_fs::catalog::losses::Lost::Limit);
                 tracing::warn!(
                     outer = %outer_path_url,
                     nested = %name,
