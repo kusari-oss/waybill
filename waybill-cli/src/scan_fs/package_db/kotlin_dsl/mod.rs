@@ -352,6 +352,8 @@ fn finalize_with(
         .filter_map(|p| match version_catalog::parse(p) {
             Ok(c) => Some(c),
             Err(e) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, p);
                 tracing::warn!(
                     path = %p.display(),
                     error = %e,
@@ -367,6 +369,8 @@ fn finalize_with(
 
     for build_path in &build_files {
         let Ok(content) = std::fs::read_to_string(build_path) else {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, build_path);
             tracing::warn!(
                 path = %build_path.display(),
                 "kotlin_dsl: build.gradle.kts unreadable; skipping"

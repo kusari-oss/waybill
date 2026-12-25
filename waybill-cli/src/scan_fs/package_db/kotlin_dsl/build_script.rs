@@ -375,6 +375,13 @@ pub(super) fn resolve_and_emit(
             },
         };
         let Some(dep) = resolved else {
+            // Spec 2007 (#2156): a form this reader does not read, as written.
+            let written = match &entry.raw {
+                KotlinDepRaw::PartialGav { group, name } => format!("{group}:{name}"),
+                KotlinDepRaw::CatalogAlias { alias } => format!("libs.{alias}"),
+                KotlinDepRaw::Gav { group, name, version } => format!("{group}:{name}:{version}"),
+            };
+            crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, &written, source_path);
             tracing::warn!(
                 source = %source_path_str,
                 config = %entry.config,
@@ -390,6 +397,8 @@ pub(super) fn resolve_and_emit(
         let exact = if dep.version.is_empty() { None } else { crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &dep.version) };
         let ranges: Vec<String> = if exact.is_none() && !dep.version.is_empty() { vec![dep.version.clone()] } else { Vec::new() };
         let Some(purl) = build_maven_purl(&dep.group, &dep.name, exact.as_deref().unwrap_or("")) else {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, &format!("{}:{}:{}", dep.group, dep.name, dep.version), source_path);
             tracing::warn!(
                 source = %source_path_str,
                 group = %dep.group,

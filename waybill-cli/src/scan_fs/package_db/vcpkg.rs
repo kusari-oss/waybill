@@ -272,6 +272,8 @@ fn overlay_ports(manifest: &Path, root: &Path) -> std::collections::BTreeMap<Str
             let manifest_path = port_dir.join(VCPKG_MANIFEST);
             let Some(text) = read_json(&manifest_path) else { continue };
             let Ok(m) = serde_json::from_str::<VcpkgManifest>(&text) else {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::VCPKG, &manifest_path);
                 tracing::warn!(path = %manifest_path.display(), "vcpkg: an overlay port's manifest does not parse; skipped");
                 continue;
             };
@@ -332,6 +334,8 @@ fn read_manifest_with(
     let raw = match std::fs::read_to_string(manifest_path) {
         Ok(s) => s,
         Err(e) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::VCPKG, manifest_path);
             tracing::warn!(
                 path = %manifest_path.display(),
                 error = %e,
@@ -343,6 +347,8 @@ fn read_manifest_with(
     let manifest: VcpkgManifest = match serde_json::from_str(&raw) {
         Ok(m) => m,
         Err(e) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::VCPKG, manifest_path);
             tracing::warn!(
                 path = %manifest_path.display(),
                 error = %e,

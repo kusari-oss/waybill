@@ -162,27 +162,36 @@ impl CatalogOutputs {
             super::builtin::ALL_CATALOGERS.iter().find(|c| c.id() == id).map(|c| c.covers().to_vec()).unwrap_or_default()
         };
         let mut seen = std::collections::BTreeSet::new();
-        for (id, file) in sink.unreadable {
+        for (id, file, why) in sink.unreadable {
+            use super::losses::Lost;
             let rel = super::failures::relative_file(root, &file).unwrap_or_else(|| file.to_string_lossy().into_owned());
-            if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone())) {
+            if !kept(&self.statuses, &id) || !seen.insert((id, rel.clone(), why)) {
                 continue;
             }
             self.failures.push(CatalogFailure {
                 cataloger: id.as_str(),
-                reason: Reason::UnreadableEntry,
+                reason: match why {
+                    Lost::Unreadable => Reason::UnreadableEntry,
+                    Lost::Limit => Reason::LimitReached,
+                    Lost::NotRead => Reason::LockfileNotRead,
+                    Lost::UnsupportedVersion => Reason::UnsupportedLockfileVersion,
+                },
                 file: Some(rel),
                 input: None,
                 ecosystems: covers(id),
             });
         }
-        for (id, declaration, file) in sink.unnamed {
+        for (id, declaration, file, why) in sink.unnamed {
             if !kept(&self.statuses, &id) {
                 continue;
             }
             let item = UnnamedDeclaration {
                 file: super::failures::relative_file(root, &file).unwrap_or_else(|| file.to_string_lossy().into_owned()),
                 declaration,
-                reason: UnnamedReason::NameNotAPurl { reader: id.as_str() },
+                reason: match why {
+                    super::losses::Unnamed::NotAPurl => UnnamedReason::NameNotAPurl { reader: id.as_str() },
+                    super::losses::Unnamed::FormNotRead => UnnamedReason::FormNotRead { reader: id.as_str() },
+                },
             };
             match self.outputs.iter_mut().find(|(i, _)| *i == id) {
                 Some((_, output)) => output.append_unnamed(&UNNAMED_DECLARATIONS, item),
@@ -1924,7 +1933,7 @@ mod tests {
     /// name it could not form to that reader's C341 fact.
     #[test]
     fn s2005_attach_records_what_was_skipped() {
-        use crate::scan_fs::catalog::losses::Sink;
+        use crate::scan_fs::catalog::losses::{Lost, Sink, Unnamed};
         use crate::scan_fs::package_db::identity_records::{UnnamedReason, UNNAMED_DECLARATIONS};
         use crate::scan_fs::walk_registry::ReaderId;
         let root = std::path::Path::new("/scan");
@@ -1933,11 +1942,11 @@ mod tests {
         out.statuses.insert(ReaderId::GEM, CatalogerStatus::Lost);
         let sink = Sink {
             unreadable: vec![
-                (ReaderId::PIP, root.join("uv.lock")),
-                (ReaderId::PIP, root.join("uv.lock")),
-                (ReaderId::GEM, root.join("Gemfile.lock")),
+                (ReaderId::PIP, root.join("uv.lock"), Lost::Unreadable),
+                (ReaderId::PIP, root.join("uv.lock"), Lost::Unreadable),
+                (ReaderId::GEM, root.join("Gemfile.lock"), Lost::Unreadable),
             ],
-            unnamed: vec![(ReaderId::NUGET, "<PackageReference>".to_string(), root.join("app.csproj"))],
+            unnamed: vec![(ReaderId::NUGET, "<PackageReference>".to_string(), root.join("app.csproj"), Unnamed::NotAPurl)],
         };
         out.attach(sink, root);
         let lost: Vec<(&str, Option<&str>)> = out.failures.iter().map(|f| (f.cataloger, f.file.as_deref())).collect();
@@ -1946,5 +1955,42 @@ mod tests {
         let unnamed = out.resolve(&UNNAMED_DECLARATIONS).unwrap();
         assert_eq!(unnamed.len(), 1);
         assert_eq!((unnamed[0].file.as_str(), unnamed[0].reason), ("app.csproj", UnnamedReason::NameNotAPurl { reader: "nuget" }));
+    }
+
+    /// Spec 2007 (#2156): each kind of record becomes its own C255 reason or
+    /// C341 reason; the same file twice for one reason is one entry, and for
+    /// two reasons is two.
+    #[test]
+    fn s2007_attach_records_each_reason() {
+        use crate::scan_fs::catalog::losses::{Lost, Sink, Unnamed};
+        use crate::scan_fs::package_db::identity_records::{UnnamedReason, UNNAMED_DECLARATIONS};
+        use crate::scan_fs::walk_registry::ReaderId;
+        let root = std::path::Path::new("/scan");
+        let mut out = CatalogOutputs::default();
+        let sink = Sink {
+            unreadable: vec![
+                (ReaderId::MAVEN, root.join("app.jar"), Lost::Limit),
+                (ReaderId::MAVEN, root.join("app.jar"), Lost::Limit),
+                (ReaderId::MAVEN, root.join("app.jar"), Lost::Unreadable),
+                (ReaderId::HASKELL, root.join("b.cabal"), Lost::NotRead),
+                (ReaderId::SWIFT, root.join("Package.resolved"), Lost::UnsupportedVersion),
+            ],
+            unnamed: vec![(ReaderId::HASKELL, "https://example.invalid/x.git".to_string(), root.join("stack.yaml.lock"), Unnamed::FormNotRead)],
+        };
+        out.attach(sink, root);
+        let lost: Vec<(&str, &str, Option<&str>)> =
+            out.failures.iter().map(|f| (f.cataloger, f.reason.wire(), f.file.as_deref())).collect();
+        assert_eq!(
+            lost,
+            [
+                ("maven", "limit-reached", Some("app.jar")),
+                ("maven", "unreadable-entry", Some("app.jar")),
+                ("haskell", "lockfile-not-read", Some("b.cabal")),
+                ("swift", "unsupported-lockfile-version", Some("Package.resolved")),
+            ]
+        );
+        let unnamed = out.resolve(&UNNAMED_DECLARATIONS).unwrap();
+        assert_eq!(unnamed[0].reason, UnnamedReason::FormNotRead { reader: "haskell" });
+        assert_eq!(unnamed[0].reason.as_str(), "form-not-read");
     }
 }

@@ -17,12 +17,37 @@ use crate::scan_fs::walk_registry::ReaderId;
 /// What the readers recorded while one sink was open.
 #[derive(Debug, Default)]
 pub(crate) struct Sink {
-    /// An input, or an entry of one, the reader could not read: C255
-    /// `unreadable-entry` naming the file.
-    pub(crate) unreadable: Vec<(ReaderId, PathBuf)>,
-    /// A declaration whose name or coordinate cannot be a package URL, as
-    /// written, with its file: a C341 `name-not-a-purl` item.
-    pub(crate) unnamed: Vec<(ReaderId, String, PathBuf)>,
+    /// An input, or part of one, the reader did not read, and why: a C255
+    /// entry naming the file.
+    pub(crate) unreadable: Vec<(ReaderId, PathBuf, Lost)>,
+    /// A declaration the reader could not name, as written, with its file
+    /// and why: a C341 item.
+    pub(crate) unnamed: Vec<(ReaderId, String, PathBuf, Unnamed)>,
+}
+
+/// Spec 2007 (#2156): why a file, or part of one, is not in the document.
+/// Each is a C255 reason.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Lost {
+    /// Not read, or an entry of it not read: `unreadable-entry` (spec 2005).
+    Unreadable,
+    /// Not read because of a limit the reader applies: `limit-reached`.
+    Limit,
+    /// Skipped by a rule, as a second manifest in one directory is:
+    /// `lockfile-not-read`.
+    NotRead,
+    /// At a format version the reader does not read:
+    /// `unsupported-lockfile-version`.
+    UnsupportedVersion,
+}
+
+/// Spec 2007 (#2156): why a declaration names nothing. Each is a C341 reason.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Unnamed {
+    /// `name-not-a-purl` (spec 2005).
+    NotAPurl,
+    /// A form the reader does not read: `form-not-read`.
+    FormNotRead,
 }
 
 thread_local! {
@@ -38,12 +63,33 @@ fn with_open(f: impl FnOnce(&mut Sink)) {
 
 /// `reader` could not read `file`, or an entry of it.
 pub(crate) fn unreadable(reader: ReaderId, file: &Path) {
-    with_open(|s| s.unreadable.push((reader, file.to_path_buf())));
+    lost(reader, file, Lost::Unreadable);
+}
+
+/// Spec 2007 (#2156): `reader` did not read `file`, or part of it, for `why`.
+pub(crate) fn lost(reader: ReaderId, file: &Path, why: Lost) {
+    with_open(|s| s.unreadable.push((reader, file.to_path_buf(), why)));
 }
 
 /// `reader` could not name `declaration`, declared in `file`.
 pub(crate) fn unnamed(reader: ReaderId, declaration: &str, file: &Path) {
-    with_open(|s| s.unnamed.push((reader, declaration.to_string(), file.to_path_buf())));
+    with_open(|s| s.unnamed.push((reader, declaration.to_string(), file.to_path_buf(), Unnamed::NotAPurl)));
+}
+
+/// Spec 2007 (#2156): `declaration`, in `file`, is in a form `reader` does
+/// not read.
+pub(crate) fn form_not_read(reader: ReaderId, declaration: &str, file: &Path) {
+    with_open(|s| s.unnamed.push((reader, declaration.to_string(), file.to_path_buf(), Unnamed::FormNotRead)));
+}
+
+/// Spec 2007 (#2156, D3): records what `sink` holds again, as `reader`'s.
+/// For a reader that ran another reader's parser on an input of its own:
+/// pants's uv fallback runs pip's `uv.lock` parser on a pants lockfile.
+pub(crate) fn record_as(reader: ReaderId, sink: Sink) {
+    with_open(|s| {
+        s.unreadable.extend(sink.unreadable.into_iter().map(|(_, file, why)| (reader, file, why)));
+        s.unnamed.extend(sink.unnamed.into_iter().map(|(_, declaration, file, why)| (reader, declaration, file, why)));
+    });
 }
 
 /// Pops the sink [`during`] pushed, even when `f` panics.

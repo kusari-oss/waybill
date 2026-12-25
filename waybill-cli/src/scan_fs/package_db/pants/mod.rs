@@ -123,6 +123,9 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
 
     // pants.toml override: [python].lockfile.
     let pants_toml = scan_root.join("pants.toml");
+    // Spec 2007 (#2156, FR-006): a `pants.toml` that does not read or parse
+    // is recorded below, only if this reader found a lockfile of its own.
+    let mut pants_toml_lost = false;
     if pants_toml.exists() {
         match std::fs::read(&pants_toml) {
             Ok(bytes) => {
@@ -144,6 +147,8 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                                 });
                             }
                         } else {
+                            // Spec 2007 (#2156, D2): the document says so.
+                            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, &resolved);
                             tracing::warn!(
                                 pants_toml = %pants_toml.display(),
                                 declared_path = %custom_path,
@@ -158,6 +163,8 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                     // entries in the same map remain honored.
                     for (resolve_name, value) in &cfg.python.resolves {
                         let Some(path_str) = value.as_str() else {
+                            // Spec 2007 (#2156): the document says so.
+                            crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::PANTS, &format!("{resolve_name} = {value}"), &pants_toml);
                             tracing::warn!(
                                 pants_toml = %pants_toml.display(),
                                 resolve = %resolve_name,
@@ -168,6 +175,8 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                         };
                         let joined = scan_root.join(path_str);
                         if !joined.exists() {
+                            // Spec 2007 (#2156, D2): the document says so.
+                            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, &joined);
                             tracing::warn!(
                                 pants_toml = %pants_toml.display(),
                                 resolve = %resolve_name,
@@ -183,6 +192,7 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                         });
                     }
                 } else {
+                    pants_toml_lost = true;
                     tracing::warn!(
                         pants_toml = %pants_toml.display(),
                         "pants-pex reader: pants.toml could not be parsed as TOML; falling back to default glob"
@@ -190,6 +200,7 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
                 }
             }
             Err(e) => {
+                pants_toml_lost = true;
                 tracing::warn!(
                     pants_toml = %pants_toml.display(),
                     error = %e,
@@ -273,6 +284,9 @@ fn discover_lockfiles(scan_root: &Path) -> Vec<DiscoveredLockfile> {
     // entry wins (the pants.toml map key is authoritative over
     // file-stem-derived names). Ties within the same origin fall to
     // the lexically-first `resolve_name`.
+    if pants_toml_lost && !out.is_empty() {
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, &pants_toml);
+    }
     dedup_by_canonical_path(out)
 }
 
@@ -302,6 +316,8 @@ fn dedup_by_canonical_path(candidates: Vec<DiscoveredLockfile>) -> Vec<Discovere
         let canonical = match std::fs::canonicalize(&candidate.path) {
             Ok(p) => p,
             Err(e) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, &candidate.path);
                 tracing::warn!(
                     path = %candidate.path.display(),
                     error = %e,
@@ -586,6 +602,8 @@ pub fn read_with_summary(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<Resol
         let bytes = match std::fs::read(&candidate.path) {
             Ok(b) => b,
             Err(e) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, &candidate.path);
                 tracing::warn!(
                     lockfile = %candidate.path.display(),
                     error = %e,
@@ -602,13 +620,18 @@ pub fn read_with_summary(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<Resol
             // generates uv-shape TOML lockfiles at Pants-declared
             // paths. When uv.lock parse succeeds, emit its components
             // with the Pants resolve-name annotation preserved.
-            if let Some(uv_entries) =
+            //
+            // Spec 2007 (#2156, D3): what pip's parser records about this
+            // file is pants's, as the file is.
+            let (uv_parsed, pip_losses) = crate::scan_fs::catalog::losses::during(|| {
                 crate::scan_fs::package_db::pip::uv_lock::parse_uv_lock_bytes(
                     &bytes,
                     &candidate.path.display().to_string(),
                     &candidate.resolve_name,
                 )
-            {
+            });
+            crate::scan_fs::catalog::losses::record_as(crate::scan_fs::walk_registry::ReaderId::PANTS, pip_losses);
+            if let Some(uv_entries) = uv_parsed {
                 let n = uv_entries.len();
                 tracing::info!(
                     lockfile = %candidate.path.display(),
@@ -624,6 +647,8 @@ pub fn read_with_summary(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<Resol
             // already emitted a WARN with the PEX reason;
             // parse_uv_lock_bytes emitted its own WARN (or silent None
             // on non-JSON/TOML). Skip the file.
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, &candidate.path);
             tracing::warn!(
                 lockfile = %candidate.path.display(),
                 "pants-pex reader: parse failed for the file above; skipping"

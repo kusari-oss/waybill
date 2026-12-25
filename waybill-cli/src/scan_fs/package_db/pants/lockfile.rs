@@ -510,6 +510,8 @@ pub(crate) fn locked_req_to_entry(
     active: &HashMap<String, BTreeSet<String>>,
 ) -> Option<PackageDbEntry> {
     if req.project_name.trim().is_empty() {
+        // Spec 2007 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, lockfile_path);
         tracing::warn!(
             lockfile = %lockfile_path.display(),
             resolve = %resolve_name,
@@ -518,6 +520,8 @@ pub(crate) fn locked_req_to_entry(
         return None;
     }
     if req.version.trim().is_empty() {
+        // Spec 2007 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS, lockfile_path);
         tracing::warn!(
             lockfile = %lockfile_path.display(),
             resolve = %resolve_name,
@@ -572,6 +576,8 @@ pub(crate) fn locked_req_to_entry(
     };
     let purl = Purl::new(&purl_str)
         .map_err(|e| {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PANTS, &format!("{} {}", req.project_name, req.version), lockfile_path);
             tracing::warn!(
                 lockfile = %lockfile_path.display(),
                 resolve = %resolve_name,

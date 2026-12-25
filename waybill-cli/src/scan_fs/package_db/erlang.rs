@@ -430,6 +430,8 @@ fn finalize(
                 }
             }
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ERLANG, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -449,6 +451,8 @@ fn finalize(
                 }
             }
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ERLANG, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -464,6 +468,8 @@ fn finalize(
         match parse_app_src(path) {
             Ok(manifest) => app_src_data.push((path.clone(), manifest)),
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ERLANG, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -512,6 +518,8 @@ fn finalize(
             let purl = match build_lock_entry_purl(entry, &lockfile) {
                 Ok(p) => p,
                 Err(err) => {
+                    // Spec 2007 (#2156): the document says so. The reader keeps the name lower-cased.
+                    crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ERLANG, entry.name(), std::path::Path::new(&lockfile));
                     tracing::warn!(
                         name = %entry.name(),
                         error = %err,
@@ -1868,6 +1876,8 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
     let purl = match Purl::new(&purl_str) {
         Ok(p) => p,
         Err(err) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ERLANG, &decl.name, &config_dir.join("rebar.config"));
             tracing::warn!(
                 name = %decl.name,
                 purl = %purl_str,

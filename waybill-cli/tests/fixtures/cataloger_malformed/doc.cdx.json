@@ -243,7 +243,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"composer\",\"file\":\"php/composer.json\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"dart\",\"file\":\"dart/pubspec.yaml\",\"reason\":\"unreadable-entry\"}]"
+        "value": "[{\"cataloger\":\"composer\",\"file\":\"php/composer.json\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"dart\",\"file\":\"dart/pubspec.yaml\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"elixir\",\"file\":\"elixir/mix.lock\",\"reason\":\"unreadable-entry\"}]"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -275,7 +275,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: hex; cataloger-input-partial: composer, dart"
+        "value": "transitive-edges-unresolvable: hex; cataloger-input-partial: composer, dart, elixir"
       },
       {
         "name": "waybill:workspaces-detected",

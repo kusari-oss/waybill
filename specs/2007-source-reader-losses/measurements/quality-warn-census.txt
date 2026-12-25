@@ -1,0 +1,39 @@
+cmake-nlohmann-json    1 swift: Package.swift found without sibling Package.resolved; run `swift package resolve` to lock dependencies.
+cpp-mongo    1 swift: Package.swift found without sibling Package.resolved; run `swift package resolve` to lock dependencies.
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.components.resou
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.components.uiToo
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.desktop.currentO
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.foundation
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.material3
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.materialIconsExt
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.runtime
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.ui
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=compose.uiTest
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=kotlin("test")
+gradle-apache-solr    1 kotlin_dsl: dependency declaration not read file=solr/ui/build.gradle.kts declaration=project.dependencies.pla
+gradle-apache-solr    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=fasterxml-jackson-core-annotations path=/Users
+gradle-apache-solr    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=fasterxml-jackson-core-core path=/Users/mliebe
+gradle-apache-solr    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=fasterxml-jackson-core-databind path=/Users/ml
+gradle-apache-solr    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=fasterxml-jackson-dataformat-cbor path=/Users/
+gradle-apache-solr    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=fasterxml-jackson-dataformat-smile path=/Users
+gradle-bitwarden-android   70 kotlin_dsl: dep declaration could not be resolved; dropping source=/Users/mlieberman/.cache/waybill/quality-co
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-animation path=/Users/mlieber
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-material3 path=/Users/mlieber
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-material3-adaptive path=/User
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-runtime path=/Users/mlieberma
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-ui path=/Users/mlieberman/.ca
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-ui-graphics path=/Users/mlieb
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-ui-test path=/Users/mlieberma
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-ui-test-manifest path=/Users/
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-ui-tooling path=/Users/mliebe
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=androidx-compose-ui-tooling-preview path=/User
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=google-firebase-cloud-messaging path=/Users/ml
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=google-firebase-crashlytics path=/Users/mliebe
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=junit-jupiter path=/Users/mlieberman/.cache/wa
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=junit-platform-launcher path=/Users/mlieberman
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=junit-vintage path=/Users/mlieberman/.cache/wa
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=square-okhttp path=/Users/mlieberman/.cache/wa
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=square-okhttp-logging path=/Users/mlieberman/.
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=square-okhttp-mockwebserver path=/Users/mliebe
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=square-retrofit path=/Users/mlieberman/.cache/
+gradle-bitwarden-android    1 kotlin_dsl: libs.versions.toml entry dropped — see reason alias=square-retrofit-kotlinx-serialization path=/Us

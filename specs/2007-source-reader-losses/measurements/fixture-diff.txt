@@ -1,0 +1,21 @@
+== pants_coursier_jvm/corrupt_lockfile
+  base {"waybill:cataloger-failures": null, "waybill:graph-completeness": "complete", "waybill:graph-completeness-reason": null, "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants_jvm\",\"file\":\"3rdparty/jvm/default.lock\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants_jvm", "waybill:unnamed-declarations": null}
+== pants_coursier_jvm/malformed_pants_toml
+  base {"waybill:cataloger-failures": null, "waybill:graph-completeness": "complete", "waybill:graph-completeness-reason": null, "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants_jvm\",\"file\":\"pants.toml\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants_jvm", "waybill:unnamed-declarations": null}
+== pants_pex/corrupt_lockfile
+  base {"waybill:cataloger-failures": "[{\"cataloger\":\"pip\",\"file\":\"3rdparty/python/default.lock\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pip", "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants\",\"file\":\"3rdparty/python/default.lock\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants", "waybill:unnamed-declarations": null}
+== pants_pex/malformed_pants_toml
+  base {"waybill:cataloger-failures": null, "waybill:graph-completeness": "complete", "waybill:graph-completeness-reason": null, "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants\",\"file\":\"pants.toml\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants", "waybill:unnamed-declarations": null}
+== pants_shell
+  base {"waybill:cataloger-failures": null, "waybill:graph-completeness": "complete", "waybill:graph-completeness-reason": null, "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants_shell\",\"file\":\"malformed_build_partial/scripts/BUILD\",\"reason\":\"unreadable-entry\"},{\"cataloger\":\"pants_shell\",\"file\":\"missing_source_file/scripts/waybill-fixture-nonexistent.sh\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants_shell", "waybill:unnamed-declarations": null}
+== pants_shell/malformed_build_partial
+  base {"waybill:cataloger-failures": null, "waybill:graph-completeness": "complete", "waybill:graph-completeness-reason": null, "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants_shell\",\"file\":\"scripts/BUILD\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants_shell", "waybill:unnamed-declarations": null}
+== pants_shell/missing_source_file
+  base {"waybill:cataloger-failures": null, "waybill:graph-completeness": "complete", "waybill:graph-completeness-reason": null, "waybill:unnamed-declarations": null}
+  head {"waybill:cataloger-failures": "[{\"cataloger\":\"pants_shell\",\"file\":\"scripts/waybill-fixture-nonexistent.sh\",\"reason\":\"unreadable-entry\"}]", "waybill:graph-completeness": "partial", "waybill:graph-completeness-reason": "cataloger-input-partial: pants_shell", "waybill:unnamed-declarations": null}

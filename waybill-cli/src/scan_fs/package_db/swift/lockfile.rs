@@ -178,6 +178,8 @@ fn project_to_package_db_entry(
     let location = waybill::identifiers::sanitize::sanitize_declared_url(&entry.location, &path.display().to_string()).into_owned();
     let entry = SwiftLockfileEntry { location, ..entry };
     if !REVISION_RE.is_match(&entry.revision) {
+        // Spec 2007 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SWIFT, path);
         tracing::warn!(
             path = %path.display(),
             identity = %entry.identity,
@@ -193,6 +195,9 @@ fn project_to_package_db_entry(
     let purl = match project_purl(&entry.location, &version_segment) {
         Ok(p) => p,
         Err(e) => {
+            // Spec 2007 (#2156): the document says so, with the location
+            // as sanitized above.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::SWIFT, &entry.location, path);
             tracing::warn!(
                 path = %path.display(),
                 identity = %entry.identity,

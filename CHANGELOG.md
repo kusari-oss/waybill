@@ -9,6 +9,18 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **The source and lock readers say what they skip (#2156, in part).** The pants readers, haskell, scala, erlang, elixir, swift, kotlin-dsl, bazel, helm, vcpkg and maven are covered.
+  - **Before:** these readers logged a warning and went on when they could not read part of an input, and 26 of 42 probe trees said `complete`. A pants lockfile that does not parse was recorded under pip.
+  - **Now:**
+    - A file or entry not read is C255 `unreadable-entry`, under its own reader.
+    - A name that cannot be a package URL is C341 `name-not-a-purl`.
+    - Two reasons are new:
+      - C255 `limit-reached`: maven's nested-archive depth and 1 GB caps, Helm's subchart depth cap.
+      - C341 `form-not-read`: a haskell git extra-dep, a Kotlin alias no catalog resolves, a table-valued `[python.resolves]`, a non-literal `source=`.
+    - A second `*.cabal` in a directory is C255 `lockfile-not-read`. A coursier lock or `Package.resolved` at a version not read is `unsupported-lockfile-version`.
+    - A broken `pants.toml` is recorded by each pants reader that found inputs of its own.
+    - Such a document is never `complete`.
+
 - **A missing pypi, deb or opkg dependency makes a document `partial`, and only a missing one is called unresolved (#2157).**
   - **Before:** C115 (`waybill:unresolved-declared-dep`) named, as unresolved:
     - a pypi requirement behind an environment marker the resolution excluded (`colorama; platform_system == "Windows"`);

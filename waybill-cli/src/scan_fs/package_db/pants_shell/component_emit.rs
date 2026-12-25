@@ -38,6 +38,8 @@ pub(crate) fn script_to_package_db_entry(
     let digests = match crate::scan_fs::binary::digest_file(file) {
         Ok(d) => d,
         Err(_) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, file);
             tracing::warn!(
                 path = %file.display(),
                 "pants-shell reader: could not hash file; skipping"
@@ -50,6 +52,8 @@ pub(crate) fn script_to_package_db_entry(
         .and_then(|s| s.to_str())
         .unwrap_or("");
     if basename.is_empty() {
+        // Spec 2007 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, &file.to_string_lossy(), file);
         tracing::warn!(
             path = %file.display(),
             "pants-shell reader: file has no basename; skipping"
@@ -64,6 +68,8 @@ pub(crate) fn script_to_package_db_entry(
     );
     let purl = Purl::new(&purl_str)
         .map_err(|e| {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, basename, file);
             tracing::warn!(
                 path = %file.display(),
                 purl_str = %purl_str,
@@ -161,6 +167,8 @@ pub(crate) fn tool_to_package_db_entry(
     );
     let purl = Purl::new(&purl_str)
         .map_err(|e| {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL, &format!("{tool_name} {version}"), pants_toml_path);
             tracing::warn!(
                 tool = %tool_name,
                 version = %version,

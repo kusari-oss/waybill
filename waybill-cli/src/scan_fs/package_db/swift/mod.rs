@@ -193,6 +193,13 @@ fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, V
         match lockfile::read_package_resolved(&lockfile_path) {
             Ok(entries) => out.extend(entries),
             Err(e) => {
+                // Spec 2007 (#2156, D1): a format version this reader does
+                // not read is a known gap; any other fault, a file not read.
+                let why = match &e {
+                    lockfile::SwiftLockfileError::UnknownVersion { version, .. } if *version >= 0 => crate::scan_fs::catalog::losses::Lost::UnsupportedVersion,
+                    _ => crate::scan_fs::catalog::losses::Lost::Unreadable,
+                };
+                crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::SWIFT, &lockfile_path, why);
                 tracing::warn!(
                     path = %lockfile_path.display(),
                     error = %e,

@@ -303,6 +303,8 @@ pub(crate) fn entry_to_package_db_entry(
     let artifact = entry.coord.artifact.trim();
     let version = entry.coord.version.trim();
     if group.is_empty() || artifact.is_empty() || version.is_empty() {
+        // Spec 2007 (#2156): the document says so.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, lockfile_path);
         tracing::warn!(
             lockfile = %lockfile_path.display(),
             resolve = %resolve_name,
@@ -361,6 +363,8 @@ pub(crate) fn entry_to_package_db_entry(
     }
     let purl = Purl::new(&purl_str)
         .map_err(|e| {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, &format!("{group}:{artifact}:{version}"), lockfile_path);
             tracing::warn!(
                 lockfile = %lockfile_path.display(),
                 resolve = %resolve_name,
@@ -386,6 +390,8 @@ pub(crate) fn entry_to_package_db_entry(
             DependencyRef::String(s) => match parse_coord_string(s) {
                 Some(c) => Some(format!("{}:{}", c.group, c.artifact)),
                 None => {
+                    // Spec 2007 (#2156): the document says so.
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, lockfile_path);
                     tracing::warn!(
                         lockfile = %lockfile_path.display(),
                         resolve = %resolve_name,
@@ -397,6 +403,8 @@ pub(crate) fn entry_to_package_db_entry(
             },
             DependencyRef::CoordTable { group, artifact, .. } => {
                 if group.trim().is_empty() || artifact.trim().is_empty() {
+                    // Spec 2007 (#2156): the document says so.
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM, lockfile_path);
                     tracing::warn!(
                         lockfile = %lockfile_path.display(),
                         resolve = %resolve_name,

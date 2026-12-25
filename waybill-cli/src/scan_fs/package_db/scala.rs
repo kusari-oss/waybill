@@ -420,6 +420,13 @@ fn finalize(
                 }
             }
             Err(err) => {
+                // Spec 2007 (#2156, D6): a lock not read or not JSON. One
+                // that fails the content-shape gate is not an sbt lock
+                // (spec 1654), so nothing of the document's is in it.
+                let msg = err.to_string();
+                if msg.starts_with("read failed") || msg.starts_with("JSON parse failed") {
+                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, path);
+                }
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -453,6 +460,8 @@ fn finalize(
                 build_sbt_data.insert(path.clone(), parsed);
             }
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, path);
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -1016,6 +1025,8 @@ fn parse_dependencies_scala(path: &Path) -> Vec<DeclaredSbtDep> {
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(err) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, path);
             tracing::warn!(
                 path = %path.display(),
                 error = %err,
@@ -1349,6 +1360,10 @@ fn build_main_module_component(
     let purl = match Purl::new(&purl_str) {
         Ok(p) => p,
         Err(err) => {
+            // Spec 2007 (#2156, D6): the document says so, as composer's
+            // project name does (spec 2005).
+            let build_sbt = subproj.build_sbt_path.clone().unwrap_or_else(|| subproj.project_dir.join("build.sbt"));
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, &build_sbt);
             tracing::warn!(
                 purl = %purl_str,
                 error = ?err,

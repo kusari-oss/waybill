@@ -179,6 +179,8 @@ fn parse_module_bazel(path: &Path) -> Vec<PackageDbEntry> {
     let content = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::BAZEL, path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,
@@ -213,6 +215,8 @@ fn parse_workspace_bazel(path: &Path) -> Vec<PackageDbEntry> {
     let content = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) => {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::BAZEL, path);
             tracing::warn!(
                 path = %path.display(),
                 error = %e,

@@ -295,6 +295,8 @@ fn finalize(
             Ok(t) => t,
             Err(err) => {
                 warned += 1;
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &lockfile_path);
                 tracing::warn!(
                     path = %lockfile_path.display(),
                     error = %err,
@@ -307,6 +309,8 @@ fn finalize(
         let tokens = tokenize_mix_lock(&text);
         if tokens.is_empty() && !text.trim().is_empty() && !text.trim().starts_with("%{}") {
             warned += 1;
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &lockfile_path);
             tracing::warn!(
                 path = %lockfile_path.display(),
                 "elixir: mix.lock parse yielded zero entries; falling back to sibling mix.exs design-tier if present",
@@ -381,6 +385,8 @@ fn finalize(
             Ok(info) => info,
             Err(err) => {
                 warned += 1;
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &mix_exs_path);
                 tracing::warn!(
                     path = %mix_exs_path.display(),
                     error = %err,
@@ -1239,6 +1245,8 @@ fn emit_lockfile_components(
         let purl = match build_purl_for_lock_entry(entry, &source_path) {
             Ok(p) => p,
             Err(err) => {
+                // Spec 2007 (#2156): the document says so.
+                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ELIXIR, entry.name(), lockfile_path);
                 tracing::warn!(
                     name = %entry.name(),
                     path = %lockfile_path.display(),
@@ -1404,6 +1412,8 @@ fn emit_design_tier_components(
         };
 
         let Ok(purl) = Purl::new(&purl_str) else {
+            // Spec 2007 (#2156): the document says so.
+            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &decl.name, mix_exs_path);
             tracing::warn!(
                 name = %decl.name,
                 purl = %purl_str,

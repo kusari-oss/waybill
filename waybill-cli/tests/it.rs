@@ -479,6 +479,7 @@ mod scope_propagation_ecosystems;
 mod self_scan_guards;
 mod shipped_binaries_complete;
 mod source_package_parity;
+mod source_reader_losses;
 mod spdx23_peer_provided;
 mod spdx23_relationship_determinism;
 mod spdx3_annotation_dedup;
