@@ -697,9 +697,9 @@ pub fn apply_inputs_without_reader(mut result: GraphCompletenessResult, kinds: &
 /// Spec 1992 (FR-004, research R4) — the ecosystems whose declared
 /// dependencies count when they resolve to nothing. Spec 1995 (#2146,
 /// research R1) adds gem, whose C115 names are dependencies the lock lacks.
-/// Not yet pypi, deb or opkg: their C115 names environment-marker
-/// exclusions and virtual packages, which are not missing.
-const UNRESOLVED_COUNTED: &[&str] = &["gem", "npm"];
+/// Spec 2006 (#2157) adds deb, opkg and pypi, once their C115 no longer names
+/// virtual packages, satisfied alternatives or marker-excluded requirements.
+const UNRESOLVED_COUNTED: &[&str] = &["deb", "gem", "npm", "opkg", "pypi"];
 
 /// Spec 1992 (FR-004) — the number of names in each counted ecosystem's C115
 /// (`waybill:unresolved-declared-dep`), read from the components themselves.
@@ -1369,16 +1369,28 @@ mod tests {
         c
     }
 
-    /// Spec 1995 (#2146): gem's C115 names count beside npm's; pypi's do not
-    /// yet (research R1).
+    /// Spec 1995 (#2146) counts gem beside npm; spec 2006 (#2157) adds deb,
+    /// opkg and pypi. Others are not counted.
     #[test]
-    fn s1995_gem_is_counted_and_pypi_is_not() {
+    fn s2006_deb_gem_npm_opkg_pypi_are_counted() {
         let comps = vec![
             unresolved("pkg:gem/waybill-fixture-a@1", &["diff-lcs"]),
             unresolved("pkg:npm/waybill-fixture-b@1", &["x", "y"]),
-            unresolved("pkg:pypi/waybill-fixture-c@1", &["colorama"]),
+            unresolved("pkg:pypi/waybill-fixture-c@1", &["waybill-fixture-gone"]),
+            unresolved("pkg:deb/debian/waybill-fixture-d@1", &["a | b"]),
+            unresolved("pkg:opkg/waybill-fixture-e@1", &["f"]),
+            unresolved("pkg:cargo/waybill-fixture-g@1", &["h"]),
         ];
-        assert_eq!(unresolved_declared_counts(&comps), vec![("gem".to_string(), 1), ("npm".to_string(), 2)]);
+        assert_eq!(
+            unresolved_declared_counts(&comps),
+            vec![
+                ("deb".to_string(), 1),
+                ("gem".to_string(), 1),
+                ("npm".to_string(), 2),
+                ("opkg".to_string(), 1),
+                ("pypi".to_string(), 1)
+            ]
+        );
     }
 
     /// Spec 1995 (#1207): a file-tier component no edge touches is counted;

@@ -2221,6 +2221,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:marker-excluded-deps",
+          "value": "pyyaml-ft>=8.0.0; python_version >= \"3.13\""
+        },
+        {
           "name": "waybill:pants-resolve",
           "value": "[\"pants-2.30\",\"pants-2.31\"]"
         },
@@ -2231,10 +2235,6 @@
         {
           "name": "waybill:requires-python",
           "value": ">=3.9"
-        },
-        {
-          "name": "waybill:unresolved-declared-dep",
-          "value": "pyyaml-ft"
         },
         {
           "name": "waybill:workspace-member",
@@ -3062,6 +3062,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:marker-excluded-deps",
+          "value": "[\"colorama>=0.4; sys_platform == \\\"win32\\\"\",\"exceptiongroup>=1; python_version < \\\"3.11\\\"\",\"tomli>=1; python_version < \\\"3.11\\\"\"]"
+        },
+        {
           "name": "waybill:pants-resolve",
           "value": "[\"pants-2.30\",\"pants-2.31\"]"
         },
@@ -3072,10 +3076,6 @@
         {
           "name": "waybill:requires-python",
           "value": ">=3.9"
-        },
-        {
-          "name": "waybill:unresolved-declared-dep",
-          "value": "[\"colorama\",\"exceptiongroup\",\"tomli\"]"
         },
         {
           "name": "waybill:workspace-member",
@@ -4553,7 +4553,7 @@
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
-        "value": "8"
+        "value": "0"
       },
       {
         "name": "waybill:resolve-ownership",

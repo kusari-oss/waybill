@@ -551,6 +551,10 @@
           "value": "source"
         },
         {
+          "name": "waybill:marker-excluded-deps",
+          "value": "[\"colorama; sys_platform == \\\"win32\\\"\",\"importlib-metadata>=0.12; python_version < \\\"3.8\\\"\"]"
+        },
+        {
           "name": "waybill:pants-resolve",
           "value": "[\"python-default\"]"
         },
@@ -565,10 +569,6 @@
         {
           "name": "waybill:source-mechanism",
           "value": "pip-requirements-txt"
-        },
-        {
-          "name": "waybill:unresolved-declared-dep",
-          "value": "[\"colorama\",\"importlib-metadata\"]"
         },
         {
           "name": "waybill:workspace-member",
@@ -1090,7 +1090,7 @@
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
-        "value": "2"
+        "value": "0"
       },
       {
         "name": "waybill:resolve-ownership",

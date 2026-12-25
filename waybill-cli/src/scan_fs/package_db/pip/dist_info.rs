@@ -326,7 +326,7 @@ impl PipDistInfoEntry {
 
         // Depends: bare names from Requires-Dist (PEP 508 tokenised). #1163:
         // an extras-gated entry is a dependency when its extra is active.
-        let depends = self
+        let kept: Vec<(String, &str)> = self
             .requires_dist
             .iter()
             .filter_map(|raw| match ExtraEdge::from_pep508(raw) {
@@ -334,8 +334,12 @@ impl PipDistInfoEntry {
                     edge.is_active(active).then(|| pep508_name(raw).to_string())
                 }
                 _ => tokenise_requires_dist_name(raw),
-            })
+            }.map(|name| (name, raw.as_str())))
             .collect();
+        let depends: Vec<String> = kept.iter().map(|(n, _)| n.clone()).collect();
+        // Spec 2006 (#2157): a marker-gated requirement that is not installed
+        // was excluded by this environment; the edge loop records it in C349.
+        crate::scan_fs::package_db::dependency_hints::set_marker_gated(&mut extra_annotations, kept);
 
         let licenses = extract_license(&self);
 

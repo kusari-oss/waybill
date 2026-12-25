@@ -9,6 +9,18 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **A missing pypi, deb or opkg dependency makes a document `partial`, and only a missing one is called unresolved (#2157).**
+  - **Before:** C115 (`waybill:unresolved-declared-dep`) named, as unresolved:
+    - a pypi requirement behind an environment marker the resolution excluded (`colorama; platform_system == "Windows"`);
+    - a deb or opkg name another installed package `Provides:`;
+    - every member of a satisfied `a | b` alternative.
+
+    So it did not count in these ecosystems, and a document missing one of their dependencies could say `complete`. opkg lost the edge when a group's first member was absent and a later one installed.
+  - **Now:**
+    - **pypi:** a marker-gated requirement the lock or the installed set leaves out is the new C349, `waybill:marker-excluded-deps`, written with its marker.
+    - **deb and opkg:** a provided name is an edge to each provider, and a group is satisfied by any installed or provided member. A group with none is one C115 entry, `a | b`.
+    - **Counting:** pypi, deb and opkg join gem and npm. A remaining C115 name makes the document `partial`, `declared-dependencies-unresolved: <n> <ecosystem>`.
+
 - **A reader that skips part of an input says so, for npm, pip, gradle, nuget, composer, cocoapods and dart (#2156, in part).**
   - **Before:** these readers logged a warning and went on when they could not read part of an input, and the document did not say so. Some documents said `complete`: a `uv.lock` entry with no name, a missing dynamic requirements file, a `.deps.json`, `composer.json` or `pubspec.yaml` that does not parse, a malformed `Podfile.lock` entry. The rest were `partial` for another reason, with the lost file named nowhere.
   - **Now:** a file or entry not read is a C255 `unreadable-entry` naming the file, including a lockfile that fails to parse where the reader falls back to the manifest; a declaration whose name cannot be a package URL is a C341 item, `name-not-a-purl`. Such a document is never `complete`. The other readers follow in a later spec.

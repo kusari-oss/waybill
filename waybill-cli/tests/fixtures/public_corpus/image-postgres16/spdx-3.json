@@ -13586,14 +13586,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-2OGL3XIECEVSJCAH",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"pinentry\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-HNDJNFYGC4ND27OD",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-2OHRQJIYE7JMGTKJ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-OVEIB7EUKJ6ZHVXC",
@@ -15322,14 +15314,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-6OVERX6FWH6HGAJK",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"[\\\"cdebconf\\\",\\\"debconf-2.0\\\"]\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EBHFAGYNWA6SHUSV",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-6PHEQBUTYFKUFBUA",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"/usr/lib/x86_64-linux-gnu/libaudit.so.1.0.0\",\"md5\":\"<masked-md5>\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"/usr/share/doc/libaudit1/copyright\",\"md5\":\"<masked-md5>\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-S5H64E6SMGRS5AIG",
@@ -15389,14 +15373,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-6TKLPV7YFNPUJVL5",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:github.com\\\\/moby\\\\/sys\\\\/user:github.com\\\\/moby\\\\/sys\\\\/user:v0.1.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:github.com\\\\/moby\\\\/sys:github.com\\\\/moby\\\\/sys\\\\/user:v0.1.0:*:*:*:*:*:*:*\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZKP7NX5RZZAHPQVH",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-6UKKST5HJV7J3E3B",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"[\\\"debconf-2.0\\\",\\\"lsb-base\\\"]\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-W6O3GXC5LNTLYRE4",
       "type": "Annotation"
     },
     {
@@ -17482,14 +17458,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EP4GNSQ3U2NUEKWQ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"debconf-2.0\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-V3L2PN2RAPZQMJ5X",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EQLW6U6K2PJWMLKD",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"var/lib/dpkg/status\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4JDKBRDKRE7BIZXP",
@@ -17533,14 +17501,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EVYJZQYBVMFJS2EI",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CXC3Y5HJLIUG7RZ4",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EWBAHCLNIGSHEPBC",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"debconf-2.0\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G4RJHKO2L3PL5Q7H",
       "type": "Annotation"
     },
     {
@@ -20034,14 +19994,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LJXJQYBKHIHRBKIL",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"debconf-2.0\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4UZMEMJHR3RE4BVI",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-LK2S4PXZI4LNTM63",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"var/lib/dpkg/info/locales.postrm\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BRFJR457JAVPXFHG",
@@ -20365,14 +20317,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MHP2MXCTG6EQEOPT",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:layer-digest\",\"value\":\"sha256:38b0c48689f9f82863a9e82c853364cbd0f90f3139aad0b0f9ef5f0510eff7bb\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FSVWZ5IHYSGSU36H",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MHYKPKUHYKH7NYAE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"perlapi-5.40.0\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SEREV5V34GRGYFAV",
       "type": "Annotation"
     },
     {
@@ -22338,14 +22282,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-RCAW7WLJISSYQPTX",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"[\\\"debconf-2.0\\\",\\\"locales-all\\\"]\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SV6F63CPNQHLI3PZ",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-RCEVLC6V7PUWLMMA",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"deployed\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4NLEOL6U7HRD3LZO",
@@ -24162,14 +24098,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VWDGHUIPLZROQ6KJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"debconf-2.0\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7KN3PVCBQQA6JARK",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VWOZM5TP5FZ7OMHO",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FMKEB4KDWSOIIUYZ",
@@ -25011,7 +24939,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-YCOO3SO2OMBKANG3",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"13\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"0\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -25125,14 +25053,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-YOWNSMSX523424QE",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"var/lib/dpkg/status\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6MSWOAEBXK7HAUU2",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-YPNE2MYF36P2D4JK",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"debconf-2.0\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JANFVAOK2EPEYT6Q",
       "type": "Annotation"
     },
     {
