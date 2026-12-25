@@ -171,6 +171,15 @@ fn a_pants_lockfile_that_does_not_parse_is_named_by_pants() {
         &scanned(|t| copy(&fixture("pants_pex/corrupt_lockfile"), t)),
         &[("pants", "unreadable-entry", LOCK)],
     );
+    // An empty lockfile: pip's parser reads it as TOML of no version and
+    // records nothing, so the record is pants's own.
+    assert_lost(
+        &scanned(|t| {
+            put(t, "pants.toml", PANTS_TOML);
+            put(t, LOCK, "");
+        }),
+        &[("pants", "unreadable-entry", LOCK)],
+    );
 }
 
 /// D3: what pip's uv parser records about a pants lockfile is pants's, also
@@ -443,6 +452,15 @@ fn kotlin_scala_swift_and_vcpkg_name_what_they_did_not_read() {
         &[("vcpkg", "unreadable-entry", "overlays/waybill-fixture-port/vcpkg.json")],
     );
     assert_lost(&scanned(|t| put(t, "vcpkg.json", "{ \"name\": ")), &[("vcpkg", "unreadable-entry", "vcpkg.json")]);
+    // An overlay port under `ports/` is not also read as a project, so only
+    // the overlay reader names it.
+    assert_lost(
+        &scanned(|t| {
+            put(t, "vcpkg.json", "{\"name\":\"waybill-fixture-app\",\"version\":\"1.0.0\",\"dependencies\":[\"waybill-fixture-port\"],\"vcpkg-configuration\":{\"overlay-ports\":[\"./ports/waybill-fixture-port\"]}}");
+            put(t, "ports/waybill-fixture-port/vcpkg.json", "{ \"name\": \"waybill-fixture-port\", ");
+        }),
+        &[("vcpkg", "unreadable-entry", "ports/waybill-fixture-port/vcpkg.json")],
+    );
 }
 
 // ---------------------------------------------------------------------------
