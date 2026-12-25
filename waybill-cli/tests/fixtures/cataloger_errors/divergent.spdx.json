@@ -35,13 +35,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"file-components-unattached: 2; declarations-unread: 1 cargo\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"file-components-unattached: 2; declarations-unread: 3 cargo\"}"
     },
     {
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\"]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\",\\\"mirrors/waybill-fixture-twin\\\"]\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -53,7 +53,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unnamed-declarations\",\"value\":[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unnamed-declarations\",\"value\":[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-other = \\\"1\\\"\",\"file\":\"mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]}"
     },
     {
       "annotationDate": "<masked>",
@@ -113,7 +113,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"crates/waybill-fixture-twin\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"crates/waybill-fixture-twin\",\"mirrors/waybill-fixture-twin\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -137,7 +137,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\"]\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\",\\\"mirrors/waybill-fixture-twin\\\"]\"}"
         }
       ],
       "downloadLocation": "NOASSERTION",

@@ -1866,6 +1866,21 @@ pub fn build_metadata(
         }
     }
 
+    // Spec 2010 (#2073): a clean checkout's commit, on a subject that is not
+    // the repository (whose package URL names the commit already), as the
+    // `vcs` reference TheRock's submodules and git crates use.
+    if let Some(location) = crate::scan_fs::repository::checkout_location_of(document_facts) {
+        if let Some(comp) = metadata.get_mut("component").and_then(|c| c.as_object_mut()) {
+            let entry = json!({"type": "vcs", "url": location, "comment": "the commit scanned"});
+            match comp.get_mut("externalReferences").and_then(|v| v.as_array_mut()) {
+                Some(arr) => arr.push(entry),
+                None => {
+                    comp.insert("externalReferences".to_string(), json!([entry]));
+                }
+            }
+        }
+    }
+
     // Milestone 073 — user-defined identifiers ride a single
     // `metadata.properties[]` entry under `waybill:identifiers`
     // per `contracts/identifiers-annotation.md` C-2 CDX 1.6.

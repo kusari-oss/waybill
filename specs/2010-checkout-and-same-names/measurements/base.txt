@@ -1,0 +1,54 @@
+== pkg-subject-clean
+  subject pkg:pypi/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["."]
+    ref vcs https://github.com/waybill-fixture/waybill-fixture-app.git
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+== pkg-subject-modified
+  subject pkg:pypi/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["."]
+    ref vcs https://github.com/waybill-fixture/waybill-fixture-app.git
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+== pkg-subject-dynamic
+  subject pkg:pypi/waybill-fixture-app@0.0.0-unknown version='0.0.0-unknown' source-files=["."]
+    ref vcs https://github.com/waybill-fixture/waybill-fixture-app.git
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+== pkg-subject-not-a-checkout
+  subject pkg:pypi/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["."]
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+== repo-subject-clean
+  subject pkg:github/waybill-fixture/waybill-fixture-app@de36404a03d8a7d808f03133bf2b43e355d9bc50 version='de36404a03d8a7d808f03133bf2b43e355d9bc50' source-files=None
+    ref vcs https://github.com/waybill-fixture/waybill-fixture-app.git
+  C339 {"commit":"de36404a03d8a7d808f03133bf2b43e355d9bc50","state":"clean"}
+  spdx root waybill-fixture-app downloadLocation=git+https://github.com/waybill-fixture/waybill-fixture-app.git@de36404a03d8a7d808f03133bf2b43e355d9bc50
+== same-name-npm
+  subject pkg:npm/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["x/app"]
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+  app pkg:npm/waybill-fixture-app@1.0.0 files=["x/app"] dependsOn=['pkg:npm/waybill-fixture-x@1.0.0', 'pkg:npm/waybill-fixture-y@1.0.0']
+== same-name-pip
+  subject pkg:pypi/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["x/app","y/app"]
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+  app pkg:pypi/waybill-fixture-app@1.0.0 files=["x/app","y/app"] dependsOn=['pkg:pypi/waybill-fixture-x@1.0.0', 'pkg:pypi/waybill-fixture-y@1.0.0']
+== same-name-gem
+  subject pkg:generic/app@0.0.0-unknown version='0.0.0-unknown' source-files=["x/app"]
+  C339 None
+  spdx root app downloadLocation=NOASSERTION
+  app pkg:generic/app@0.0.0-unknown files=["x/app"] dependsOn=[]
+== same-name-cargo
+  subject pkg:cargo/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["x/app"]
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+  app pkg:cargo/waybill-fixture-app@1.0.0 files=["x/app"] dependsOn=[]
+== same-name-maven
+  subject pkg:maven/org.waybill.fixture/waybill-fixture-app@1.0.0 version='1.0.0' source-files=["x/app","y/app"]
+  C339 None
+  spdx root waybill-fixture-app downloadLocation=NOASSERTION
+  app pkg:maven/org.waybill.fixture/waybill-fixture-app@1.0.0 files=["x/app","y/app"] dependsOn=['pkg:maven/org.waybill.fixture/waybill-fixture-x@1.0.0', 'pkg:maven/org.waybill.fixture/waybill-fixture-y@1.0.0']
+== same-name-go
+  subject pkg:golang/example.invalid/waybill-fixture-app@v0.0.0-unknown version='v0.0.0-unknown' source-files=["x/app/go.mod"]
+  C339 None
+  spdx root example.invalid/waybill-fixture-app downloadLocation=NOASSERTION
+  app pkg:golang/example.invalid/waybill-fixture-app@v0.0.0-unknown files=["x/app/go.mod"] dependsOn=['pkg:golang/example.invalid/waybill-fixture-x@v1.0.0', 'pkg:golang/stdlib@v1.21']

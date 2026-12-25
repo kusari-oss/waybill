@@ -1,0 +1,56 @@
+== cargo_host_reads/cargo-home
+  keys ['metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: True
+== dependency_claims
+  keys ['components', 'compositions', 'metadata']
+  properties ['waybill:graph-completeness-reason', 'waybill:unnamed-declarations']
+  metadata.component differs: False
+== gradle_projects_merge
+  keys ['components']
+  properties []
+  metadata.component differs: False
+== js_lock_truth
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False
+== js_lock_truth/member-npm
+  keys ['metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: True
+== js_lock_truth/workspace
+  keys ['metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: True
+== pants_go
+  keys ['components', 'dependencies', 'metadata']
+  properties ['waybill:graph-completeness-reason']
+  metadata.component differs: False
+== produces_binaries
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False
+== produces_binaries/npm
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False
+== project_discovery_haskell
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False
+== truthful_identities
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False
+== truthful_identities/npm
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False
+== truthful_identities/yarn
+  keys ['components', 'metadata']
+  properties ['waybill:root-selection-heuristic', 'waybill:workspaces-detected']
+  metadata.component differs: False
+== yarn_lock
+  keys ['components', 'metadata']
+  properties ['waybill:workspaces-detected']
+  metadata.component differs: False

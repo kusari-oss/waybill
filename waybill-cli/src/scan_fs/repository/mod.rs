@@ -193,33 +193,46 @@ pub(crate) struct Inputs<'a> {
 }
 
 /// The repository rule (`contracts/repository-subject.md`). `None` when it
-/// does not apply: the subject would not be the placeholder, or the scan
-/// root is not a checkout's top and no `--repo`/`--git-ref` was given.
+/// does not apply: not a `--path` scan, or the scan root is not a checkout's
+/// top and no `--repo`/`--git-ref` was given.
+///
+/// Spec 2010 (#2073): the checkout is read whatever the subject, so C339
+/// says what was scanned. The repository becomes the subject only where the
+/// subject would be the placeholder, as before; elsewhere the record has no
+/// subject and lists no root licence file.
 pub(crate) fn decide(i: &Inputs<'_>) -> Option<RepositoryRecord> {
     use crate::generate::root_selector::{select_root, ResolvedRootSubject, ScanTargetKind};
-    if i.target_kind != ScanTargetKind::Path || i.root_override.is_active() {
+    if i.target_kind != ScanTargetKind::Path {
         return None;
     }
-    let selection = select_root(i.components, i.root_override, i.scan_target_coord, i.target_name, "0.0.0", i.target_kind, None);
-    if !matches!(selection.subject, ResolvedRootSubject::SyntheticPlaceholder { .. }) {
-        return None;
-    }
-    let (subject, checkout) = match (i.repo, i.git_ref) {
-        (Some(url), Some(reference)) => (RepositorySubject::new(Some(url), i.root, reference), SourceCheckout::Operator),
+    let placeholder = !i.root_override.is_active() && {
+        let selection = select_root(i.components, i.root_override, i.scan_target_coord, i.target_name, "0.0.0", i.target_kind, None);
+        matches!(selection.subject, ResolvedRootSubject::SyntheticPlaceholder { .. })
+    };
+    let (subject, checkout, checkout_location) = match (i.repo, i.git_ref) {
+        (Some(url), Some(reference)) => {
+            (placeholder.then(|| RepositorySubject::new(Some(url), i.root, reference)).flatten(), SourceCheckout::Operator, None)
+        }
         _ => {
             let read = read_checkout(i.root)?;
             match read.state {
                 CheckoutState::Clean { commit } => {
                     let url = i.repo.map(str::to_string).or(read.remote);
-                    (RepositorySubject::new(url.as_deref(), i.root, &commit), SourceCheckout::Clean { commit })
+                    let clean_url = url.as_deref().map(|u| waybill::identifiers::sanitize::sanitize_userinfo(u).into_owned());
+                    let location = clean_url.as_deref().and_then(|u| download_location(u, &commit));
+                    let subject = placeholder.then(|| RepositorySubject::new(url.as_deref(), i.root, &commit)).flatten();
+                    (subject, SourceCheckout::Clean { commit }, location)
                 }
-                CheckoutState::Modified { commit, differences } => (None, SourceCheckout::Modified { commit, differences }),
-                CheckoutState::NotVerified(reason) => (None, SourceCheckout::Unverified(reason)),
+                CheckoutState::Modified { commit, differences } => (None, SourceCheckout::Modified { commit, differences }, None),
+                CheckoutState::NotVerified(reason) => (None, SourceCheckout::Unverified(reason), None),
             }
         }
     };
-    let licence_files: Vec<(String, String)> =
-        i.root_licences.iter().map(|f| (f.path.clone(), f.licence.describe())).collect();
+    let licence_files: Vec<(String, String)> = if placeholder {
+        i.root_licences.iter().map(|f| (f.path.clone(), f.licence.describe())).collect()
+    } else {
+        Vec::new()
+    };
     let subject = subject.map(|mut s| {
         // One root licence file is the repository's declared licence; with
         // several there is no evidence how they combine.
@@ -228,7 +241,7 @@ pub(crate) fn decide(i: &Inputs<'_>) -> Option<RepositoryRecord> {
         }
         s
     });
-    Some(RepositoryRecord { subject, checkout, licence_files })
+    Some(RepositoryRecord { subject, checkout, licence_files, checkout_location })
 }
 
 /// The repository subject's declared licence from its one root licence
@@ -273,6 +286,11 @@ pub struct RepositoryRecord {
     pub checkout: SourceCheckout,
     /// Each root licence file and what it gave (`contracts/repository-subject.md`).
     pub licence_files: Vec<(String, String)>,
+    /// Spec 2010 (#2073): where the scanned commit can be fetched,
+    /// `git+<url>@<commit>`, for a clean checkout with a remote. Not part of
+    /// C339's value: the subject carries it natively when the repository is
+    /// not the subject.
+    pub checkout_location: Option<String>,
 }
 
 impl RepositoryRecord {
@@ -328,6 +346,13 @@ pub(crate) static REPOSITORY_SUBJECT_DOC: crate::scan_fs::catalog::facts::Docume
 /// The repository subject recorded in `facts`, if the rule made one.
 pub(crate) fn subject_of(facts: &crate::scan_fs::catalog::facts::DocumentFacts) -> Option<&RepositorySubject> {
     facts.get(&REPOSITORY_SUBJECT_DOC).and_then(|r| r.subject.as_ref())
+}
+
+/// Spec 2010 (#2073): where the scanned commit can be fetched, when the
+/// checkout is clean and the repository is not the subject. The repository
+/// subject carries its own (`RepositorySubject::download_location`).
+pub(crate) fn checkout_location_of(facts: &crate::scan_fs::catalog::facts::DocumentFacts) -> Option<&str> {
+    facts.get(&REPOSITORY_SUBJECT_DOC).filter(|r| r.subject.is_none()).and_then(|r| r.checkout_location.as_deref())
 }
 
 #[cfg(test)]

@@ -109,6 +109,23 @@ use waybill_common::types::hash::ContentHash;
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::Purl;
 
+/// Spec 2010 (#2150): a second project with `kept`'s package URL is one
+/// component with it (one component per package URL), and keeps its
+/// evidence: its manifest paths join `kept`'s, and its dependencies join
+/// `kept`'s. Annotations and the rest stay `kept`'s.
+pub(crate) fn fold_same_purl_project(kept: &mut PackageDbEntry, other: &PackageDbEntry) {
+    for p in std::iter::once(&other.source_path).chain(&other.extra_source_paths) {
+        if !p.is_empty() && *p != kept.source_path && !kept.extra_source_paths.contains(p) {
+            kept.extra_source_paths.push(p.clone());
+        }
+    }
+    for d in &other.depends {
+        if !kept.depends.contains(d) {
+            kept.depends.push(d.clone());
+        }
+    }
+}
+
 /// A parsed row from an OS package database, normalised to the shape
 /// the scan pipeline consumes. `source_path` is the db file we read —
 /// it goes straight into the resulting `ResolutionEvidence.source_file_paths`.

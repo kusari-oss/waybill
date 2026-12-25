@@ -10,6 +10,14 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2010-checkout-and-same-names: #2073 and #2150. Measured first (`specs/2010-checkout-and-same-names/measurements/`): `probe.py`, 11 trees; `fixture-diff.py`, whole documents over 685 directories; `cost.md`; quality and corpus censuses.
+
+  **#2073:** `scan_fs/repository/mod.rs` `decide` reads the checkout for every `--path` scan, root override or not. The repository subject is still made only where the subject would be the placeholder, and `licence-files` only there. `RepositoryRecord::checkout_location` (`git+<url>@<commit>`, credentials removed) is set for a clean checkout with a remote, and `checkout_location_of` gives it when the repository is not the subject. The generators use it: `generate/cyclonedx/metadata.rs` adds a `vcs` reference to `metadata.component`, and `generate/spdx/document.rs` and `v3_document.rs` set the root's download location where it has none.
+
+  **#2150:** `package_db::fold_same_purl_project` unions a second same-PURL project's paths and `depends` into the first. It is used by npm's main-module merge and `dedup_npm_main_modules_by_purl`, by `dedup_gem_main_modules_by_purl`, by `dedup_main_modules_by_purl` (cargo), and by cargo's branch (a) for a second manifest. That last is told from a lock entry by `manifest_purls`, and it records the second manifest's lockless declarations. Go's main-module `Occupied` arm uses `merge_shared_module_entry`.
+
+  **Tests:** `tests/checkout_and_same_names.rs`.
+
 - 2009-last-reader-losses: #2180 and #2181, the last of #2156. Measured first (`specs/2009-last-reader-losses/measurements/`): `probe.py`, 11 trees; `fixture-diff.py`, 685 directories, none changed; a quality census.
 
   **Sites:**

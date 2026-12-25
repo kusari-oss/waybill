@@ -608,6 +608,13 @@ pub fn build_document(
     if let Some(root_pkg) = synthetic_root {
         packages.insert(0, root_pkg);
     }
+    // Spec 2010 (#2073): a clean checkout's commit is the subject's download
+    // location when the repository is not the subject, as it is when it is.
+    if let Some(location) = crate::scan_fs::repository::checkout_location_of(artifacts.document_facts) {
+        for p in packages.iter_mut().filter(|p| root_ids.contains(&p.spdx_id) && p.download_location == "NOASSERTION") {
+            p.download_location = location.to_string();
+        }
+    }
 
     // Issue #229: when override is active, alias every dropped
     // main-module PURL to the synthesized root's SPDXID so dep

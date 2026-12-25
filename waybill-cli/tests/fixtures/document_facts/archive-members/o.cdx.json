@@ -22,7 +22,7 @@
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"waybill-fixture-member.tar!/crates/waybill-fixture-twin\"]"
+          "value": "[\"waybill-fixture-member.tar!/crates/waybill-fixture-twin\",\"waybill-fixture-member.tar!/mirrors/waybill-fixture-twin\"]"
         },
         {
           "name": "waybill:source-type",
@@ -42,7 +42,7 @@
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"waybill-fixture-member.tar!/crates/waybill-fixture-twin\"]"
+          "value": "[\"waybill-fixture-member.tar!/crates/waybill-fixture-twin\",\"waybill-fixture-member.tar!/mirrors/waybill-fixture-twin\"]"
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-twin@1.0.0",
@@ -746,7 +746,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage, maven; file-components-unattached: 1; declarations-unread: 1 cargo"
+        "value": "orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage, maven; file-components-unattached: 1; declarations-unread: 3 cargo"
       },
       {
         "name": "waybill:workspaces-detected",
@@ -758,7 +758,7 @@
       },
       {
         "name": "waybill:unnamed-declarations",
-        "value": "[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"waybill-fixture-member.tar!/crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]"
+        "value": "[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"waybill-fixture-member.tar!/crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"waybill-fixture-member.tar!/mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-other = \\\"1\\\"\",\"file\":\"waybill-fixture-member.tar!/mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]"
       }
     ],
     "supplier": {

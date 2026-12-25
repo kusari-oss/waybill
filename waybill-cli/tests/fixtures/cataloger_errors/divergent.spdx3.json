@@ -166,7 +166,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5EBAC2XVSCT4ZXK2",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\"]\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\",\\\"mirrors/waybill-fixture-twin\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VVU3WQDQBKB4BNIR",
       "type": "Annotation"
     },
@@ -302,7 +302,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVSJNKJPCFZTHVYE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"file-components-unattached: 2; declarations-unread: 1 cargo\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"file-components-unattached: 2; declarations-unread: 3 cargo\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -310,7 +310,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-N5BDGWNY4KTGW55Q",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\"]\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"crates/waybill-fixture-twin\\\",\\\"mirrors/waybill-fixture-twin\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -318,7 +318,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PRDDFXACQ3TYTE7R",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unnamed-declarations\",\"value\":[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unnamed-declarations\",\"value\":[{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"crates/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-dep = \\\"1\\\"\",\"file\":\"mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"},{\"declaration\":\"waybill-fixture-other = \\\"1\\\"\",\"file\":\"mirrors/waybill-fixture-twin/Cargo.toml\",\"reason\":\"cargo-lock-absent\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -326,7 +326,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-SKFJ4C6W3RLQT24H",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"crates/waybill-fixture-twin\"]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"crates/waybill-fixture-twin\",\"mirrors/waybill-fixture-twin\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VVU3WQDQBKB4BNIR",
       "type": "Annotation"
     },

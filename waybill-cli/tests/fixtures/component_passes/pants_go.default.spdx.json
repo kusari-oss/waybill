@@ -53,7 +53,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 5 component(s) not reachable from root; go-transitive-coverage-degraded: 9 transitive edge(s) not populated\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"go-transitive-coverage-degraded: 9 transitive edge(s) not populated\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -369,12 +369,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unresolved-indirect-require\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:pants-target\",\"value\":\"minimal_3rdparty_go/3rdparty/go:mod\"}"
         },
         {
@@ -459,12 +453,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-transitive-source\",\"value\":\"go-sum-fallback\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unresolved-indirect-require\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -928,12 +916,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unresolved-indirect-require\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:pants-target\",\"value\":\"malformed_build_partial/3rdparty/go:mod,malformed_build_partial/3rdparty/go:one\"}"
         },
         {
@@ -1029,12 +1011,6 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unresolved-indirect-require\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:pants-target\",\"value\":\"multi_go_mod_layout/3rdparty/go:root\"}"
         },
         {
@@ -1100,7 +1076,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"explicit_third_party_targets/3rdparty/go/go.mod\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"explicit_third_party_targets/3rdparty/go/go.mod\",\"malformed_build_partial/3rdparty/go/go.mod\",\"minimal_3rdparty_go/3rdparty/go/go.mod\",\"missing_import_path/3rdparty/go/go.mod\",\"multi_go_mod_layout/3rdparty/go/go.mod\",\"with_toolchain_pin/3rdparty/go/go.mod\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -1118,7 +1094,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"explicit_third_party_targets/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"explicit_third_party_targets/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"malformed_build_partial/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"minimal_3rdparty_go/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"missing_import_path/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"multi_go_mod_layout/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"with_toolchain_pin/3rdparty/go/go.mod\",\"sha256\":\"<masked-sha256>\"}]}"
         },
         {
           "annotationDate": "<masked>",
@@ -1136,7 +1112,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"explicit_third_party_targets/3rdparty/go\\\"]\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"explicit_third_party_targets/3rdparty/go\\\",\\\"malformed_build_partial/3rdparty/go\\\",\\\"minimal_3rdparty_go/3rdparty/go\\\",\\\"missing_import_path/3rdparty/go\\\",\\\"multi_go_mod_layout/3rdparty/go\\\",\\\"with_toolchain_pin/3rdparty/go\\\"]\"}"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -1209,12 +1185,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-transitive-source\",\"value\":\"go-sum-fallback\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unresolved-indirect-require\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1362,7 +1332,32 @@
       "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-EUZHEVXGNVEXWOPU",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-HQP76VUIL6B6JO6N",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-MMKBIMT2SRMLEUUX",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-VVBKPKTA24MBHZFA",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-VY3U7TOY3HECPVB5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-WYSTA55HERYWY3VK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-XM5QETR4KOF5RVLO"
     },
