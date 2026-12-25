@@ -10,8 +10,8 @@
 - [X] T006 Full suite against T005; regenerate and read each changed baseline.
 - [X] T007 [P] Docs: `CHANGELOG.md`, `docs/development/spec-notes.md`, `docs/reference/sbom-format-mapping.md`.
 - [X] T008 Probe on the head: `$M/after.md`.
-- [ ] T009 Local corpus diff and quality: `$M/quality.md`, against T005.
-- [ ] T010 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
+- [X] T009 Local corpus diff and quality: `$M/quality.md`, against T005.
+- [X] T010 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
 - [ ] T011 Close-out: the Constitution Check and each `[X]` task's files against the diff; `swansong pr review --no-push`, fixing what it finds.
 - [ ] T012 Commit; push; PR with "Decisions for review"; mutations (`$M/mutations/`).
 - [ ] T013 One regen run; `corpus-regen-matches.sh` OK in the PR.

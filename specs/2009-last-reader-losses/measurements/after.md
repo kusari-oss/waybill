@@ -19,3 +19,10 @@
 | `opkg-nopackage` | loss | complete | partial | `C255 opkg unreadable-entry var/lib/opkg/status` |
 | `opkg-emptypackage` | loss | complete | partial | `C255 opkg unreadable-entry var/lib/opkg/status` |
 | `opkg-control` | control | complete | complete | — |
+
+## Gate
+
+`WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` at `7f8148519`:
+- `Summary [ 315.311s] 11739 tests run: 11739 passed (1 slow), 63 skipped`;
+- three doctest suites `ok`, none failed;
+- `>>> all pre-PR checks passed.`, `GATE_EXIT=0`, `GATE_RESULT=pass`.
