@@ -15,5 +15,5 @@
 - [X] T011 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
 - [ ] T012 Close-out: the Constitution Check and each `[X]` task's files against the diff; `swansong pr review --no-push`, fixing what it finds.
 - [X] T013 Commit; push; PR #2179 with "Decisions for review"; mutations (`$M/mutations/`): 27 of 27 KILLED after two tests added (P6, V1).
-- [ ] T014 One regen corpus run; install its goldens; `corpus-regen-matches.sh` OK in the PR.
-- [ ] T015 File the D5 follow-up (scala 1245, 1459 and the fake component).
+- [X] T014 Regen run 51737031364 on `ce9d18d29`: 6 goldens changed, `hpack-lootbox` and its variant in three formats, each only in C105 and C341; the `hpack-hs-opentelemetry` targets are unchanged; `corpus-regen-matches.sh` OK in the PR.
+- [X] T015 File the D5 follow-up (scala 1245, 1459 and the fake component): #2180.
