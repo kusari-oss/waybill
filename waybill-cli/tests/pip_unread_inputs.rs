@@ -144,7 +144,7 @@ fn an_include_that_cannot_be_read_is_recorded() {
     let t = outer.path().join("proj");
     put(outer.path(), "outside.txt", &format!("{P}-outside==1.0\n"));
     put(outer.path(), "elsewhere/linked.txt", &format!("{P}-linked==1.0\n"));
-    put(&t, "requirements.txt", "-r ../outside.txt\n-r link.txt\n-r https://example.invalid/r.txt\n-r nothere.txt\n");
+    put(&t, "requirements.txt", "-r ../outside.txt\n-r link.txt\n-r https://example.invalid/r.txt\n-r nothere.txt\n-r ../gone.txt\n");
     std::os::unix::fs::symlink(outer.path().join("elsewhere/linked.txt"), t.join("link.txt")).unwrap();
     let doc = scan(&t, &[]);
     assert!(pypi(&doc, "outside").is_none() && pypi(&doc, "linked").is_none(), "nothing outside the scan root is read");
@@ -153,6 +153,10 @@ fn an_include_that_cannot_be_read_is_recorded() {
     assert!(u.contains(&("-r link.txt".into(), "path-outside-scan-root".into())), "a link out: {u:?}");
     assert!(u.contains(&("-r https://example.invalid/r.txt".into(), "form-not-read".into())), "{u:?}");
     assert!(failures(&doc).contains(&("nothere.txt".into(), "unreadable-entry".into())), "{:?}", failures(&doc));
+    // A missing target outside the root is outside, not missing: the document
+    // names no path beyond the scan root.
+    assert!(u.contains(&("-r ../gone.txt".into(), "path-outside-scan-root".into())), "{u:?}");
+    assert_eq!(failures(&doc).len(), 1, "only nothere.txt: {:?}", failures(&doc));
 }
 
 #[test]
