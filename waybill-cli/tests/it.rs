@@ -370,6 +370,7 @@ mod passed_over_inputs;
 mod path_target_name;
 mod perf_walk_dispatch;
 mod pip_truth_ii;
+mod pip_unread_inputs;
 mod pkg_alias_binding_us1;
 mod pkgconfig_name_identity;
 mod plugin_docs_warning;

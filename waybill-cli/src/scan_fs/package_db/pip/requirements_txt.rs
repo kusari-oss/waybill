@@ -37,12 +37,66 @@ pub(crate) enum RequirementsScope {
     Main,
     /// Static scope-name string — one of `"dev"`, `"test"`, `"docs"`, `"ci"`.
     Optional(&'static str),
+    /// Spec 2011 (#2041): a file read only under the newer name rules whose
+    /// name and directories give no scope. C155 `unknown`, no lifecycle scope.
+    Unknown,
+}
+
+/// Spec 2011 (#2041): the C155 value of [`RequirementsScope::Unknown`].
+pub(crate) const SCOPE_UNKNOWN: &str = "unknown";
+
+/// Spec 2011 (D5): the C155 label two merged declarations keep when either is
+/// `unknown`, or `None` when neither is (the older rules apply). A runtime
+/// file's declaration (unset scope, no label) makes the package runtime, and
+/// the label goes; against a scoped file the merged scope is unset and the
+/// label is `unknown`.
+pub(crate) fn merged_unknown_label(
+    a_scope: Option<waybill_common::resolution::LifecycleScope>,
+    a: &BTreeMap<String, serde_json::Value>,
+    b_scope: Option<waybill_common::resolution::LifecycleScope>,
+    b: &BTreeMap<String, serde_json::Value>,
+) -> Option<Option<serde_json::Value>> {
+    use waybill_common::resolution::LifecycleScope;
+    let label = |m: &BTreeMap<String, serde_json::Value>| m.get(ANN_REQ_FILE_SCOPE).and_then(|v| v.as_str()).map(str::to_string);
+    let runtime = |s: Option<LifecycleScope>, m: &BTreeMap<String, serde_json::Value>| {
+        matches!(s, None | Some(LifecycleScope::Runtime)) && label(m).is_none()
+    };
+    let unknown = Some(SCOPE_UNKNOWN.to_string());
+    if label(a) != unknown && label(b) != unknown {
+        return None;
+    }
+    if runtime(a_scope, a) || runtime(b_scope, b) {
+        return Some(None);
+    }
+    Some(Some(serde_json::Value::String(SCOPE_UNKNOWN.to_string())))
+}
+
+/// Applies [`merged_unknown_label`]'s answer.
+pub(crate) fn apply_unknown_label(annotations: &mut BTreeMap<String, serde_json::Value>, decided: Option<Option<serde_json::Value>>) {
+    match decided {
+        Some(Some(v)) => {
+            annotations.insert(ANN_REQ_FILE_SCOPE.to_string(), v);
+        }
+        Some(None) => {
+            annotations.remove(ANN_REQ_FILE_SCOPE);
+        }
+        None => {}
+    }
 }
 
 impl RequirementsScope {
     pub(crate) fn as_optional_name(&self) -> Option<&'static str> {
         match self {
             RequirementsScope::Optional(name) => Some(name),
+            RequirementsScope::Main | RequirementsScope::Unknown => None,
+        }
+    }
+
+    /// The C155 value, where the scope has one.
+    pub(crate) fn label(&self) -> Option<&'static str> {
+        match self {
+            RequirementsScope::Optional(name) => Some(name),
+            RequirementsScope::Unknown => Some(SCOPE_UNKNOWN),
             RequirementsScope::Main => None,
         }
     }
@@ -118,35 +172,78 @@ fn nearest_ancestor_scope(path: &Path, root: &Path) -> Option<&'static str> {
 ///
 /// Spec 1615 (#1614): the same search also takes the nearest `docs`/`doc`/
 /// `documentation` or `test`/`tests` directory ([`nearest_ancestor_scope`]).
+///
+/// Spec 2011 (#2041): a `requirements/<stem>.txt` takes a scope word among
+/// its stem's tokens before the ancestor search, as a file name does, and a
+/// file read only under the newer name rules that nothing scopes is
+/// [`RequirementsScope::Unknown`].
 pub(crate) fn classify_requirements_scope_under(path: &Path, root: &Path) -> RequirementsScope {
     match classify_requirements_scope(path) {
-        RequirementsScope::Main => {
-            nearest_ancestor_scope(path, root).map_or(RequirementsScope::Main, RequirementsScope::Optional)
-        }
-        scoped => scoped,
+        RequirementsScope::Main => {}
+        scoped => return scoped,
     }
+    if let Some(scope) = requirements_dir_stem_scope(path).or_else(|| nearest_ancestor_scope(path, root)) {
+        return RequirementsScope::Optional(scope);
+    }
+    if newly_read(path, Some(root)) { RequirementsScope::Unknown } else { RequirementsScope::Main }
+}
+
+/// Spec 2011 (#2041): whether `path` is a `.txt` directly in a directory
+/// named `requirements`.
+fn in_requirements_dir(path: &Path) -> bool {
+    path.parent().and_then(|p| p.file_name()).and_then(|s| s.to_str()) == Some("requirements")
+}
+
+/// Spec 2011 (#2041): the scope word that is the first token (split on `-`,
+/// `_`, `.`) of a `requirements/<stem>.txt`'s stem, as `requirements-<word>`
+/// is for a file name: `requirements/dev.txt` is `dev`,
+/// `requirements/test-unit.txt` is `test`, and ansible's
+/// `requirements/sanity.ansible-doc.txt` (a command's name) is none.
+fn requirements_dir_stem_scope(path: &Path) -> Option<&'static str> {
+    if !in_requirements_dir(path) {
+        return None;
+    }
+    let stem = path.file_stem()?.to_str()?.to_ascii_lowercase();
+    let first = stem.split(['-', '_', '.']).next()?;
+    SCOPE_WORDS.iter().find(|(_, words)| words.contains(&first)).map(|(scope, _)| *scope)
 }
 
 /// Spec 1613 (#1610, FR-004a): whether the pip reader reads `path` as a
 /// requirements file. Besides `requirements*.txt`, a name the scope
 /// classifier labels (`<scope>-requirements*.txt`), and any
 /// `*requirements*.txt` under a listed CI or docs dot-directory, which the
-/// classifier labels by that directory. Other names (`tox-requirements.txt`)
-/// are not read: nothing would label them, and they would read as runtime.
+/// classifier labels by that directory.
+///
+/// Spec 2011 (#2041): also any other `*requirements*.txt`
+/// (`reuse-requirements.txt`) and any `.txt` directly in a `requirements`
+/// directory, which the classifier labels `unknown` where nothing else
+/// scopes them; but not, among those, a constraints file by name (D4).
 /// With `root` absent, every ancestor counts (discovery, which has no root).
 pub(crate) fn is_requirements_file(path: &Path, root: Option<&Path>) -> bool {
     let Some(name) = path.file_name().and_then(|s| s.to_str()) else { return false };
     if !name.ends_with(".txt") {
         return false;
     }
-    if name.starts_with("requirements") {
+    if read_by_name_before_2011(path, name, root) {
         return true;
     }
-    if name_scope(name).is_some() {
-        return true;
-    }
-    name.to_ascii_lowercase().contains("requirements")
-        && listed_ancestor_class(path, root.unwrap_or(Path::new(""))).is_some()
+    let lower = name.to_ascii_lowercase();
+    (lower.contains("requirements") || in_requirements_dir(path)) && !lower.contains("constraint")
+}
+
+/// The names read before spec 2011, whose reading it leaves unchanged.
+fn read_by_name_before_2011(path: &Path, name: &str, root: Option<&Path>) -> bool {
+    name.starts_with("requirements")
+        || name_scope(name).is_some()
+        || (name.to_ascii_lowercase().contains("requirements")
+            && listed_ancestor_class(path, root.unwrap_or(Path::new(""))).is_some())
+}
+
+/// Spec 2011 (#2041, D4): whether `path` is read only under the newer name
+/// rules.
+pub(crate) fn newly_read(path: &Path, root: Option<&Path>) -> bool {
+    let Some(name) = path.file_name().and_then(|s| s.to_str()) else { return false };
+    is_requirements_file(path, root) && !read_by_name_before_2011(path, name, root)
 }
 
 /// True when `filename` matches `requirements-<scope>*.txt` OR
@@ -181,7 +278,245 @@ pub(crate) const ANN_REQ_FILE_SCOPE: &str = "waybill:python-req-file-scope";
 
 #[cfg(test)]
 pub(super) fn read_requirements_files(rootfs: &Path, scan_root: &Path) -> Option<Vec<PackageDbEntry>> {
-    read_requirements_files_with(rootfs, scan_root, &mut Vec::new(), &mut Vec::new())
+    read_requirements_files_with(rootfs, scan_root, &mut Vec::new(), &mut Vec::new(), &IncludePlan::default())
+}
+
+/// Spec 2011 (#1583): what the `-r` and `-c` lines of the files the reader
+/// reads under their names lead to.
+#[derive(Debug, Default)]
+pub(crate) struct IncludePlan {
+    /// Newly read names left unread (D4): a `-c` target no `-r` line names.
+    skip: std::collections::HashSet<PathBuf>,
+    /// Files read only because a file includes them (D2), by path order.
+    included: Vec<Included>,
+}
+
+#[derive(Debug)]
+struct Included {
+    /// Under the scan root as the walker spells it.
+    path: PathBuf,
+    scope: RequirementsScope,
+    /// Every file that reaches it through `-r` lines, as the walker spells them.
+    includers: Vec<PathBuf>,
+}
+
+impl IncludePlan {
+    fn skips(&self, path: &Path) -> bool {
+        !self.skip.is_empty() && path.canonicalize().is_ok_and(|c| self.skip.contains(&c))
+    }
+}
+
+/// A `-r` or `-c` line's target, as written.
+enum OptionLine<'a> {
+    Requirement(&'a str),
+    Constraint(&'a str),
+}
+
+/// `-r <f>`, `-r<f>`, `--requirement <f>` and `--requirement=<f>`; the same
+/// for `-c` and `--constraint`.
+fn option_line(line: &str) -> Option<OptionLine<'_>> {
+    let value = |short: &str, long: &str| -> Option<&str> {
+        let rest = if let Some(r) = line.strip_prefix(long) {
+            r.strip_prefix('=').or_else(|| r.starts_with(char::is_whitespace).then_some(r))?
+        } else {
+            line.strip_prefix(short).filter(|r| !r.starts_with('-'))?
+        };
+        Some(rest.trim()).filter(|t| !t.is_empty())
+    };
+    value("-r", "--requirement")
+        .map(OptionLine::Requirement)
+        .or_else(|| value("-c", "--constraint").map(OptionLine::Constraint))
+}
+
+/// The option lines of a requirements file, as [`parse_requirements`]
+/// reads its lines (continuations joined, comments removed).
+fn option_lines(text: &str) -> Vec<String> {
+    text.replace("\\\n", " ")
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with('-'))
+        .map(|l| l.split_once(" #").map_or(l, |(before, _)| before.trim()).to_string())
+        .collect()
+}
+
+/// Spec 2011 (#1583, D1 to D4): follow the `-r` lines of every file the
+/// per-directory pass reads under its name, recording each target that
+/// cannot be read (D3) once.
+pub(crate) fn plan_includes(
+    project_roots: &[PathBuf],
+    scan_root: &Path,
+    exclude_set: &super::super::exclude_path::ExclusionSet,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+) -> IncludePlan {
+    use crate::scan_fs::catalog::losses;
+    use crate::scan_fs::package_db::identity_records::{UnnamedDeclaration, UnnamedReason};
+    use crate::scan_fs::walk_registry::ReaderId;
+    use std::collections::{BTreeMap, BTreeSet, HashSet};
+    let root = scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf());
+    let walk_of = |canon: &Path| canon.strip_prefix(&root).map_or_else(|_| canon.to_path_buf(), |r| scan_root.join(r));
+    // Canonical path -> the walker's spelling, for the files read by name.
+    let mut by_name: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
+    for dir in project_roots {
+        let Ok(read) = std::fs::read_dir(dir) else { continue };
+        for p in read.filter_map(|e| e.ok().map(|e| e.path())) {
+            if p.is_file() && is_requirements_file(&p, Some(scan_root)) {
+                if let Ok(c) = p.canonicalize() {
+                    by_name.insert(c, p);
+                }
+            }
+        }
+    }
+    let excluded = |canon: &Path| {
+        canon.strip_prefix(&root).ok().is_some_and(|rel| {
+            rel.ancestors().skip(1).any(|a| !a.as_os_str().is_empty() && exclude_set.matches(&a.to_string_lossy()))
+        })
+    };
+    let mut edges: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut constraint_targets: HashSet<PathBuf> = HashSet::new();
+    let mut required_targets: HashSet<PathBuf> = HashSet::new();
+    let mut seen: BTreeSet<PathBuf> = by_name.keys().cloned().collect();
+    let mut queue: Vec<PathBuf> = by_name.keys().cloned().collect();
+    while let Some(file) = queue.pop() {
+        let Ok(text) = std::fs::read_to_string(&file) else { continue };
+        let file_walk = by_name.get(&file).cloned().unwrap_or_else(|| walk_of(&file));
+        let base = file.parent().unwrap_or(&root).to_path_buf();
+        for line in option_lines(&text) {
+            let Some(option) = option_line(&line) else { continue };
+            let (raw, requirement) = match option {
+                OptionLine::Requirement(r) => (r, true),
+                OptionLine::Constraint(r) => (r, false),
+            };
+            if raw.contains("://") {
+                if requirement {
+                    losses::form_not_read(ReaderId::PIP, &line, &file_walk);
+                }
+                continue;
+            }
+            let outside = |unnamed: &mut Vec<UnnamedDeclaration>| {
+                if requirement {
+                    unnamed.push(UnnamedDeclaration {
+                        file: crate::scan_fs::package_db::go_crypto::relative(&file, &root),
+                        declaration: line.clone(),
+                        reason: UnnamedReason::PathOutsideScanRoot,
+                    });
+                }
+            };
+            let lexical = lexical_join(&base, raw);
+            if !lexical.starts_with(&root) {
+                outside(unnamed);
+                continue;
+            }
+            let target = match lexical.canonicalize() {
+                Ok(t) if !t.starts_with(&root) => {
+                    outside(unnamed);
+                    continue;
+                }
+                Ok(t) if t.is_file() => t,
+                _ => {
+                    if requirement {
+                        losses::unreadable(ReaderId::PIP, &walk_of(&lexical));
+                    }
+                    continue;
+                }
+            };
+            if excluded(&target) {
+                continue;
+            }
+            if !requirement {
+                constraint_targets.insert(target);
+                continue;
+            }
+            required_targets.insert(target.clone());
+            edges.push((file.clone(), target.clone()));
+            if seen.insert(target.clone()) {
+                queue.push(target);
+            }
+        }
+    }
+    let mut skip: HashSet<PathBuf> = by_name
+        .iter()
+        .filter(|(c, walk)| constraint_targets.contains(*c) && !required_targets.contains(*c) && newly_read(walk, Some(scan_root)))
+        .map(|(c, _)| c.clone())
+        .collect();
+    edges.retain(|(from, _)| !skip.contains(from));
+    edges.sort();
+    let own: BTreeMap<PathBuf, RequirementsScope> = by_name
+        .iter()
+        .map(|(c, walk)| (c.clone(), classify_requirements_scope_under(walk, scan_root)))
+        .collect();
+    // D1: a file read by name keeps its own scope, unless that is `unknown`
+    // and a file includes it: then it is scoped as D2 says.
+    let follows = |t: &PathBuf| !by_name.contains_key(t) || (own.get(t) == Some(&RequirementsScope::Unknown) && required_targets.contains(t));
+    // D2: runtime wins, then `unknown`, then the first includer's scope.
+    let rank = |s: RequirementsScope| match s {
+        RequirementsScope::Main => 3,
+        RequirementsScope::Unknown => 2,
+        RequirementsScope::Optional(_) => 1,
+    };
+    let mut scope: BTreeMap<PathBuf, RequirementsScope> = own.iter().filter(|(c, _)| !follows(c)).map(|(c, s)| (c.clone(), *s)).collect();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (from, to) in &edges {
+            if !follows(to) {
+                continue;
+            }
+            let Some(s) = scope.get(from).copied() else { continue };
+            if scope.get(to).is_none_or(|cur| rank(s) > rank(*cur)) {
+                scope.insert(to.clone(), s);
+                changed = true;
+            }
+        }
+    }
+    let mut included = Vec::new();
+    for target in seen.iter().filter(|t| follows(t)) {
+        let Some(s) = scope.get(target).copied() else { continue };
+        // A file read by name is read here instead, once.
+        if by_name.contains_key(target) {
+            skip.insert(target.clone());
+        }
+        let mut includers: BTreeSet<PathBuf> = BTreeSet::new();
+        let mut stack = vec![target.clone()];
+        while let Some(t) = stack.pop() {
+            for (from, _) in edges.iter().filter(|(_, to)| *to == t) {
+                // A file with its own scope declares what it reaches; the
+                // walk back stops there (D1).
+                if from != target && includers.insert(from.clone()) && follows(from) {
+                    stack.push(from.clone());
+                }
+            }
+        }
+        included.push(Included {
+            path: by_name.get(target).cloned().unwrap_or_else(|| walk_of(target)),
+            scope: s,
+            includers: includers.iter().map(|c| by_name.get(c).cloned().unwrap_or_else(|| walk_of(c))).collect(),
+        });
+    }
+    IncludePlan { skip, included }
+}
+
+/// Spec 2011 (#1583, D2): the files read only because a file includes them,
+/// each once, with its includers among its source files.
+pub(crate) fn read_included(
+    plan: &IncludePlan,
+    scan_root: &Path,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    projects: &mut Vec<PathRequirement>,
+) -> Option<Vec<PackageDbEntry>> {
+    let mut out = Vec::new();
+    for inc in &plan.included {
+        let mut entries = read_one_file(&inc.path, inc.scope, scan_root, unnamed, projects);
+        for e in &mut entries {
+            for i in &inc.includers {
+                let i = i.to_string_lossy().into_owned();
+                if e.source_path != i && !e.extra_source_paths.contains(&i) {
+                    e.extra_source_paths.push(i);
+                }
+            }
+        }
+        out.extend(entries);
+    }
+    if out.is_empty() { None } else { Some(out) }
 }
 
 /// Spec 1978 (FR-001): a path line naming a project the scan reads. It is no
@@ -204,6 +539,7 @@ pub(super) fn read_requirements_files_with(
     scan_root: &Path,
     unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
     projects: &mut Vec<PathRequirement>,
+    plan: &IncludePlan,
 ) -> Option<Vec<PackageDbEntry>> {
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(rootfs) else {
@@ -211,70 +547,81 @@ pub(super) fn read_requirements_files_with(
     };
     let mut paths: Vec<PathBuf> = entries
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.is_file() && is_requirements_file(p, Some(scan_root)))
+        .filter(|p| p.is_file() && is_requirements_file(p, Some(scan_root)) && !plan.skips(p))
         .collect();
     paths.sort();
     for path in paths {
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let source_path = path.to_string_lossy().into_owned();
         // Milestone 670 T013 — classify the file's lifecycle scope
         // per FR-005a. All entries parsed from this file share the
         // same scope tag.
         let scope = classify_requirements_scope_under(&path, scan_root);
-        let parsed = parse_requirements(&text);
-        // #1522: `requirements.txt` is also cget's file name. A file most
-        // of whose lines are not PEP 508 is not a pip file; emitting its
-        // few PEP 508-looking lines would fabricate PyPI packages.
-        if parsed.rejected.len() * 2 > parsed.rejected.len() + parsed.entries.len() {
-            tracing::warn!(
-                path = %source_path,
-                rejected = parsed.rejected.len(),
-                accepted = parsed.entries.len(),
-                "pip: most lines are not PEP 508 requirements; not reading this file as pip",
-            );
-            continue;
-        }
-        for line in &parsed.rejected {
-            tracing::debug!(path = %source_path, line = %line, "pip: skipping a line that is not a PEP 508 requirement");
-        }
-        let file_rel = crate::scan_fs::package_db::go_crypto::relative(&path, scan_root);
-        let mut file_entries: Vec<PackageDbEntry> = Vec::new();
-        for mut entry in parsed.entries {
-            if let Some(reason) = name_from_file(&mut entry, &path, scan_root) {
-                if let Unnamed::Project(owner) = reason {
-                    projects.push(PathRequirement { owner, target: entry.name.clone() });
-                    continue;
-                }
-                match reason {
-                    Unnamed::Drop | Unnamed::Project(_) => {}
-                    Unnamed::Record(reason) => unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
-                        file: file_rel.clone(),
-                        declaration: entry.range_spec.clone(),
-                        reason,
-                    }),
-                }
-                continue;
-            }
-            if let Some(e) = entry.into_package_db_entry(&source_path, scope) {
-                file_entries.push(e);
-            }
-        }
-        let via = parse_via(&text);
-        link_via_annotations(&mut file_entries, &via);
-        // Spec 1986 (research R2): a file with no `# via` line is not
-        // compiled, so it records no pin's own dependencies.
-        if !is_compiled(&text) {
-            for e in &mut file_entries {
-                if e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source) {
-                    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut e.extra_annotations);
-                }
-            }
-        }
-        out.extend(file_entries);
+        out.extend(read_one_file(&path, scope, scan_root, unnamed, projects));
     }
     if out.is_empty() { None } else { Some(out) }
+}
+
+/// One requirements file's entries, all with `scope`.
+fn read_one_file(
+    path: &Path,
+    scope: RequirementsScope,
+    scan_root: &Path,
+    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    projects: &mut Vec<PathRequirement>,
+) -> Vec<PackageDbEntry> {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let source_path = path.to_string_lossy().into_owned();
+    let parsed = parse_requirements(&text);
+    // #1522: `requirements.txt` is also cget's file name. A file most
+    // of whose lines are not PEP 508 is not a pip file; emitting its
+    // few PEP 508-looking lines would fabricate PyPI packages.
+    if parsed.rejected.len() * 2 > parsed.rejected.len() + parsed.entries.len() {
+        tracing::warn!(
+            path = %source_path,
+            rejected = parsed.rejected.len(),
+            accepted = parsed.entries.len(),
+            "pip: most lines are not PEP 508 requirements; not reading this file as pip",
+        );
+        return Vec::new();
+    }
+    for line in &parsed.rejected {
+        tracing::debug!(path = %source_path, line = %line, "pip: skipping a line that is not a PEP 508 requirement");
+    }
+    let file_rel = crate::scan_fs::package_db::go_crypto::relative(path, scan_root);
+    let mut file_entries: Vec<PackageDbEntry> = Vec::new();
+    for mut entry in parsed.entries {
+        if let Some(reason) = name_from_file(&mut entry, path, scan_root) {
+            if let Unnamed::Project(owner) = reason {
+                projects.push(PathRequirement { owner, target: entry.name.clone() });
+                continue;
+            }
+            match reason {
+                Unnamed::Drop | Unnamed::Project(_) => {}
+                Unnamed::Record(reason) => unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    file: file_rel.clone(),
+                    declaration: entry.range_spec.clone(),
+                    reason,
+                }),
+            }
+            continue;
+        }
+        if let Some(e) = entry.into_package_db_entry(&source_path, scope) {
+            file_entries.push(e);
+        }
+    }
+    let via = parse_via(&text);
+    link_via_annotations(&mut file_entries, &via);
+    // Spec 1986 (research R2): a file with no `# via` line is not
+    // compiled, so it records no pin's own dependencies.
+    if !is_compiled(&text) {
+        for e in &mut file_entries {
+            if e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source) {
+                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut e.extra_annotations);
+            }
+        }
+    }
+    file_entries
 }
 
 /// What becomes of a line that gives no entry of its own.
@@ -798,7 +1145,7 @@ impl RequirementsTxtEntry {
         // Optional scope (dev/test/docs/ci). Runtime files (bare
         // `requirements.txt` at project-standard locations) omit the
         // annotation. Catalog row C158 registered by T016.
-        if let Some(scope_name) = scope.as_optional_name() {
+        if let Some(scope_name) = scope.label() {
             extra_annotations.insert(
                 ANN_REQ_FILE_SCOPE.to_string(),
                 serde_json::Value::String(scope_name.to_string()),
@@ -833,7 +1180,7 @@ impl RequirementsTxtEntry {
         // cleanly with m183's `is_none()` guard in
         // `apply_optional_derivation_annotation`).
         let lifecycle_scope = match scope {
-            RequirementsScope::Main => None,
+            RequirementsScope::Main | RequirementsScope::Unknown => None,
             RequirementsScope::Optional(_) => {
                 Some(waybill_common::resolution::LifecycleScope::Optional)
             }
@@ -1934,15 +2281,23 @@ urllib3>=2 \\
             ("requirements-dev.txt", true),
             ("dev-requirements.txt", true),
             ("docs-requirements.txt", true),
-            ("tox-requirements.txt", false),
-            ("all_requirements.txt", false),
+            // Spec 2011 (#2041): every `*requirements*.txt`.
+            ("tox-requirements.txt", true),
+            ("all_requirements.txt", true),
             // Spec 1615 research R2: a name the classifier now labels is read.
             ("doc-requirements.txt", true),
             ("development-requirements.txt", true),
             ("testing-requirements.txt", true),
             ("tests-requirements.txt", true),
-            ("docker-requirements.txt", false),
+            ("docker-requirements.txt", true),
             (".ci/all_requirements.txt", true),
+            // Spec 2011 (#2041): a `requirements` directory's `.txt`, but no
+            // constraints file among the newly read names (D4).
+            ("requirements/base.txt", true),
+            ("requirements/constraints.txt", false),
+            ("x/upper-constraints-requirements.txt", false),
+            ("requirements-constraints.txt", true),
+            ("notes/base.txt", false),
             ("x/.github/build_requirements.txt", true),
             (".ci/notes.txt", false),
             ("requirements.in", false),
@@ -1950,10 +2305,13 @@ urllib3>=2 \\
             assert_eq!(is_requirements_file(&root.join(rel), Some(root)), read, "{rel}");
         }
         assert!(
-            !is_requirements_file(Path::new("/r/.ci/all_requirements.txt"), Some(Path::new("/r/.ci"))),
-            "a listed directory above the scan root does not count"
+            !newly_read(Path::new("/r/.ci/all_requirements.txt"), None),
+            "with no root, a listed directory reads the file under spec 1613's rule"
         );
-        assert!(is_requirements_file(Path::new("/r/.ci/all_requirements.txt"), None), "discovery has no root");
+        assert!(
+            newly_read(Path::new("/r/.ci/all_requirements.txt"), Some(Path::new("/r/.ci"))),
+            "a listed directory above the scan root does not count, so the name rule reads it"
+        );
     }
 
     #[test]
@@ -1986,7 +2344,47 @@ urllib3>=2 \\
         assert!(out.iter().all(|e| e.lifecycle_scope.is_some()), "and labelled, so none reads as runtime");
         let top = tempfile::tempdir().unwrap();
         std::fs::write(top.path().join("tox-requirements.txt"), "waybill-fixture-tox==1.0\n").unwrap();
-        assert!(read_requirements_files(top.path(), top.path()).is_none_or(|v| v.is_empty()), "tox-requirements.txt is not read");
+        let out = read_requirements_files(top.path(), top.path()).unwrap();
+        assert_eq!(out.len(), 1, "spec 2011: tox-requirements.txt is read");
+        assert_eq!(out[0].lifecycle_scope, None, "with no lifecycle scope");
+        assert_eq!(out[0].extra_annotations.get(ANN_REQ_FILE_SCOPE), Some(&serde_json::json!("unknown")), "and C155 unknown");
+    }
+
+    /// Spec 2011 (#2041): a `requirements/<stem>.txt` takes a scope word among
+    /// its stem's tokens, before the ancestor search; otherwise `unknown`.
+    #[test]
+    fn s2011_requirements_directory_scopes() {
+        let root = Path::new("/r");
+        for (rel, want) in [
+            ("requirements/dev.txt", Some("dev")),
+            ("requirements/test-unit.txt", Some("test")),
+            ("requirements/docs.txt", Some("docs")),
+            ("requirements/sanity.ansible-doc.txt", Some("unknown")),
+            ("tests/requirements/sanity.ansible-doc.txt", Some("test")),
+            ("docs/requirements/dev.txt", Some("dev")),
+            ("tests/requirements/units.txt", Some("test")),
+            ("requirements/base.txt", Some("unknown")),
+            ("requirements/requirements.txt", None),
+            ("tools/black-requirements.txt", Some("unknown")),
+            ("requirements-3.12.txt", None),
+        ] {
+            assert_eq!(classify_requirements_scope_under(&root.join(rel), root).label(), want, "{rel}");
+        }
+    }
+
+    /// Spec 2011 (#1583): the option-line forms pip accepts.
+    #[test]
+    fn s2011_option_lines() {
+        let text = "-r a.txt\n-rb.txt\n--requirement c.txt\n--requirement=d.txt  # note\n-c e.txt\n--constraint=f.txt\n--require-hashes\n-e .\nx==1\n";
+        let got: Vec<String> = option_lines(text)
+            .iter()
+            .filter_map(|l| match option_line(l) {
+                Some(OptionLine::Requirement(t)) => Some(format!("r {t}")),
+                Some(OptionLine::Constraint(t)) => Some(format!("c {t}")),
+                None => None,
+            })
+            .collect();
+        assert_eq!(got, ["r a.txt", "r b.txt", "r c.txt", "r d.txt", "c e.txt", "c f.txt"]);
     }
 
     /// Spec 1615 (#1614) research R3: the nearest docs or test directory, or

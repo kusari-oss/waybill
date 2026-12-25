@@ -48,7 +48,7 @@ use super::{build_pypi_purl_str, normalize_pypi_name_for_purl};
 /// trigger emission of the `waybill:pypi-source-url` annotation so
 /// downstream consumers can distinguish public-PyPI resolves from
 /// private-mirror resolves.
-const DEFAULT_PYPI_REGISTRY: &str = "https://pypi.org/simple";
+pub(super) const DEFAULT_PYPI_REGISTRY: &str = "https://pypi.org/simple";
 
 /// Milestone 674: parsed representation of the `source = { ... }`
 /// inline table on a uv.lock `[[package]]` entry. Six variants match
@@ -344,7 +344,7 @@ const DYNAMIC_VERSION_PLACEHOLDER: &str = "0.0.0-unknown";
 /// Spec 1981: a uv git source as a purl `vcs_url`: `git+<url>@<rev>`, the
 /// URL without its `?branch=`/`?rev=` query or `#<sha>` fragment, and the
 /// rev from `rev = …`, else the fragment. Credentials are removed.
-fn git_vcs_url(url: &str, rev: &str, source_path: &str) -> String {
+pub(super) fn git_vcs_url(url: &str, rev: &str, source_path: &str) -> String {
     let (base, fragment) = url.split_once('#').unwrap_or((url, ""));
     let base = base.split('?').next().unwrap_or(base);
     let base = waybill::identifiers::sanitize::sanitize_declared_url(base, source_path).into_owned();

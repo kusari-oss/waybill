@@ -10,6 +10,16 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2011-pip-unread-inputs: #1583, #2041 and #2039. Measured first (`specs/2011-pip-unread-inputs/measurements/`): `probe.py`, 22 trees; `fixture-diff.py`, whole documents over 685 directories; quality and corpus censuses.
+
+  **#2041:** `pip/requirements_txt.rs` `is_requirements_file` adds any `*requirements*.txt` and any `.txt` in a `requirements` directory, except a constraints file by name. `read_by_name_before_2011` keeps the older rule, and `newly_read` tells the two apart. `classify_requirements_scope_under` adds `requirements_dir_stem_scope`, then `RequirementsScope::Unknown` (C155 `unknown`, no lifecycle scope). The walker's patterns match a basename, and a pattern claims every file it matches (the repository report), so a `requirements` directory is found by `pip/mod.rs` `on_pip_dir`, a directory callback, and `registration` adds only `**/pylock.toml` and `**/pylock.*.toml`. `merged_unknown_label` and `apply_unknown_label` decide the label in `merge_without_override` and in `resolve/deduplicator.rs`. `scan_fs/ci_scope.rs` R8 keeps `unknown`.
+
+  **#1583:** `plan_includes` runs once in `finalize_with`, before the per-root reads. It follows `-r` lines from every file read by name, records the targets that cannot be read, and computes D2's scopes and includers by a fixpoint. It also decides D4's `-c` skips. `read_included` reads the planned files after the per-root loop; `read_one_file` is the per-file body both use.
+
+  **#2039:** `pip/pylock.rs` (`pylock_files`, `read_pylocks`, `parse_pylock`), called beside `uv_lock::read_uv_lock`. `uv_lock::git_vcs_url` and `DEFAULT_PYPI_REGISTRY` are now `pub(super)`.
+
+  **Tests:** `tests/pip_unread_inputs.rs`.
+
 - 2010-checkout-and-same-names: #2073 and #2150. Measured first (`specs/2010-checkout-and-same-names/measurements/`): `probe.py`, 11 trees; `fixture-diff.py`, whole documents over 685 directories; `cost.md`; quality and corpus censuses.
 
   **#2073:** `scan_fs/repository/mod.rs` `decide` reads the checkout for every `--path` scan, root override or not. The repository subject is still made only where the subject would be the placeholder, and `licence-files` only there. `RepositoryRecord::checkout_location` (`git+<url>@<commit>`, credentials removed) is set for a clean checkout with a remote, and `checkout_location_of` gives it when the repository is not the subject. The generators use it: `generate/cyclonedx/metadata.rs` adds a `vcs` reference to `metadata.component`, and `generate/spdx/document.rs` and `v3_document.rs` set the root's download location where it has none.

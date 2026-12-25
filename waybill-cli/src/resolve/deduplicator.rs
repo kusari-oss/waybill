@@ -413,6 +413,14 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // merger is between `Runtime` and `Development` (since
             // legacy `is_dev: Some(true)` mapped to `Development` in
             // the rename).
+            // Spec 2011 (D5): pip's `unknown` requirements-file label, decided
+            // from both sides before either is merged.
+            let unknown_label = crate::scan_fs::package_db::pip::requirements_txt::merged_unknown_label(
+                best.lifecycle_scope,
+                &best.extra_annotations,
+                other.lifecycle_scope,
+                &other.extra_annotations,
+            );
             best.lifecycle_scope = merge_scope_for(best.purl.ecosystem(), best.lifecycle_scope, other.lifecycle_scope);
             // Union `requirement_ranges` across the group (#936).
             //
@@ -644,6 +652,7 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
                 best.extra_annotations.entry(key).or_insert(value);
             }
             crate::scan_fs::package_db::DependenciesUnread::apply_votes(&mut best.extra_annotations, unread.0, unread.1);
+            crate::scan_fs::package_db::pip::requirements_txt::apply_unknown_label(&mut best.extra_annotations, unknown_label);
             // Spec 1639 S1: after the fold, which may have given a survivor
             // with no C55 this loser's (research R4).
             also_detected::record("S1", best.purl.as_str(), &mut best.extra_annotations, &absorbed);
