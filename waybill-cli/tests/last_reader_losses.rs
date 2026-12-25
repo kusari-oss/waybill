@@ -153,13 +153,13 @@ fn s2009_cmake_records_a_file_not_read() {
         put(t, "sub/CMakeLists.txt", BAD);
     });
     assert_lost(&d, "cmake", "sub/CMakeLists.txt");
-    // Read only by the package-search pass: `cmake/**/vendor/`, which the
-    // walker skips.
+    // Read only by the package-search pass: below `cmake/**/vendor/`, which
+    // the walker skips. (`cmake/vendor/` itself is walked; measured.)
     let d = scanned(|t| {
-        put(t, "CMakeLists.txt", format!("{TOP}include(cmake/vendor/waybill-fixture.cmake)\n"));
-        put(t, "cmake/vendor/waybill-fixture.cmake", BAD);
+        put(t, "CMakeLists.txt", TOP);
+        put(t, "cmake/vendor/x/waybill-fixture.cmake", BAD);
     });
-    assert_lost(&d, "cmake", "cmake/vendor/waybill-fixture.cmake");
+    assert_lost(&d, "cmake", "cmake/vendor/x/waybill-fixture.cmake");
 }
 
 #[test]

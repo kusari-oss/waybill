@@ -13,5 +13,5 @@
 - [X] T009 Local corpus diff and quality: `$M/quality.md`, against T005.
 - [X] T010 Gate with the SPDX 3 validator required, recorded in `$M/after.md`.
 - [ ] T011 Close-out: the Constitution Check and each `[X]` task's files against the diff; `swansong pr review --no-push`, fixing what it finds.
-- [ ] T012 Commit; push; PR with "Decisions for review"; mutations (`$M/mutations/`).
+- [X] T012 Commit; push; PR #2183 with "Decisions for review"; mutations (`$M/mutations/`): 9 of 9 KILLED after one test moved (C1).
 - [ ] T013 One regen run; `corpus-regen-matches.sh` OK in the PR.
