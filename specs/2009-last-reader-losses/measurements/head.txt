@@ -1,0 +1,47 @@
+== scala-lock-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: malformed PURL from lockfile entry; skipping purl=pkg:maven/org.waybill.fixture/waybill-fixture-lib_2.13@1
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; declarations-unread: 1 scala)
+  C341 name-not-a-purl "org.waybill.fixture:waybill-fixture-lib_2.13:1.0.0%ff" build.sbt.lock
+  components 1
+== scala-lock-control
+  C104 partial (orphaned-components-detected: 2 component(s) not reachable from root)
+  components 2
+== scala-depsscala-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: skipping design-tier entry with non-PURL-safe form name=waybill-fixture-a purl=pkg:maven/org.waybill%ff/wa
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: maven; declarations-unread: 1 scala)
+  C341 name-not-a-purl "org.waybill%ff:waybill-fixture-a:1.0.0" project/Dependencies.scala
+  components 1
+== scala-buildsbt-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: skipping design-tier entry with non-PURL-safe form name=waybill-fixture-a purl=pkg:maven/org.waybill%ff/wa
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: maven; declarations-unread: 1 scala)
+  C341 name-not-a-purl "org.waybill%ff:waybill-fixture-a:1.0.0" build.sbt
+  components 1
+== scala-design-control
+  C104 partial (orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: maven)
+  components 2
+== cmake-unreadable
+  WARN waybill::scan_fs::package_db::cmake::fetches: cmake: a CMake file could not be read (spec 1538 C231) path=<t>/sub/CMakeLists.txt
+  C104 partial (cataloger-input-partial: cmake)
+  C255 cmake unreadable-entry sub/CMakeLists.txt
+  components 0
+== cmake-unterminated
+  WARN waybill::scan_fs::package_db::cmake::fetches: cmake: a CMake file ends inside an open command (spec 1538 C231) path=<t>/CMakeLists.txt
+  C104 partial (transitive-edges-unresolvable: generic; cataloger-input-partial: cmake)
+  C255 cmake unreadable-entry CMakeLists.txt
+  components 2
+== cmake-control
+  C104 partial (transitive-edges-unresolvable: generic)
+  components 1
+== opkg-nopackage
+  WARN waybill::scan_fs::package_db::opkg: opkg stanza missing Package: field; skipping source=<t>/var/lib/opkg/status
+  C104 partial (cataloger-input-partial: opkg)
+  C255 opkg unreadable-entry var/lib/opkg/status
+  components 1
+== opkg-emptypackage
+  WARN waybill::scan_fs::package_db::opkg: opkg stanza missing Package: field; skipping source=<t>/var/lib/opkg/status
+  C104 partial (cataloger-input-partial: opkg)
+  C255 opkg unreadable-entry var/lib/opkg/status
+  components 1
+== opkg-control
+  C104 complete ()
+  components 1

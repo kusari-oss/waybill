@@ -1,0 +1,39 @@
+== scala-lock-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: malformed PURL from lockfile entry; falling back to bare purl=pkg:maven/org.waybill.fixture/waybill-fixtur
+  C104 partial (orphaned-components-detected: 2 component(s) not reachable from root)
+  components 2
+== scala-lock-control
+  C104 partial (orphaned-components-detected: 2 component(s) not reachable from root)
+  components 2
+== scala-depsscala-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: skipping design-tier entry with non-PURL-safe form name=waybill-fixture-a purl=pkg:maven/org.waybill%ff/wa
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: maven)
+  components 1
+== scala-buildsbt-badpurl
+  WARN waybill::scan_fs::package_db::scala: scala: skipping design-tier entry with non-PURL-safe form name=waybill-fixture-a purl=pkg:maven/org.waybill%ff/wa
+  C104 partial (orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: maven)
+  components 1
+== scala-design-control
+  C104 partial (orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: maven)
+  components 2
+== cmake-unreadable
+  WARN waybill::scan_fs::package_db::cmake::fetches: cmake: a CMake file could not be read (spec 1538 C231) path=<t>/sub/CMakeLists.txt
+  C104 complete ()
+  components 0
+== cmake-unterminated
+  WARN waybill::scan_fs::package_db::cmake::fetches: cmake: a CMake file ends inside an open command (spec 1538 C231) path=<t>/CMakeLists.txt
+  C104 partial (transitive-edges-unresolvable: generic)
+  components 2
+== cmake-control
+  C104 partial (transitive-edges-unresolvable: generic)
+  components 1
+== opkg-nopackage
+  C104 complete ()
+  components 1
+== opkg-emptypackage
+  WARN waybill::scan_fs::package_db::opkg: opkg stanza missing Package: field; skipping source=<t>/var/lib/opkg/status
+  C104 complete ()
+  components 1
+== opkg-control
+  C104 complete ()
+  components 1

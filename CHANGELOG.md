@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **The last of #2156's readers say what they skip (#2180, #2181).**
+  - **scala:** a lock entry whose package URL cannot be built is C341 `name-not-a-purl` in its own lockfile. It no longer becomes a `pkg:maven/unknown/unknown@unknown` component. A declared dependency's record names the file that declares it, `build.sbt` or `project/Dependencies.scala`.
+  - **cmake:** a CMake file that does not read, or ends inside an open command, is C255 `unreadable-entry`, beside its C231 count.
+  - **opkg:** a stanza with no `Package:` name is C255 `unreadable-entry`. One with no `Package:` field at all was dropped without a warning.
 - **The installed, image and repository readers say what they skip (#2156, in part).** git-submodule, installed-lib, ipk, therock and yocto are covered; Homebrew has recorded its skips since spec 1994.
   - **Before:** none of 24 probe trees that lose something recorded it. git-submodule's and installed-lib's own counts (C222, C225) did not make a document `partial`.
   - **Now:**

@@ -211,11 +211,15 @@ pub(crate) fn read_declarations(
         let Some((cmds, content, unterminated)) = super::reach::parse_commands(path) else {
             tracing::warn!(path = %path.display(), "cmake: a CMake file could not be read (spec 1538 C231)");
             cov.unparseable_files += 1;
+            // Spec 2009 (#2181): counted in C231, and recorded.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::CMAKE, path);
             return;
         };
         if unterminated {
             tracing::warn!(path = %path.display(), "cmake: a CMake file ends inside an open command (spec 1538 C231)");
             cov.unparseable_files += 1;
+            // Spec 2009 (#2181, D2): the open command is not read.
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::CMAKE, path);
         }
         let rel = relative(path, scan_root, &canonical_root);
         let dir = rel.parent().map(Path::to_path_buf).unwrap_or_default();

@@ -1,0 +1,10 @@
+S1	KILLED	S1 a lock entry with no PURL is not recorded	Summary [   9.045s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_scala_drops_and_records_a_lock_entry_with_no_purl	125s
+S2	KILLED	S2 a declared dependency with no PURL is not recorded	Summary [   5.774s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_scala_names_the_file_a_dependency_was_declared_in	82s
+S3	KILLED	S3 build.sbt's declarations carry no file	Summary [   5.847s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_scala_names_the_file_a_dependency_was_declared_in	56s
+S4	KILLED	S4 Dependencies.scala's declarations carry no file	Summary [   5.174s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_scala_names_the_file_a_dependency_was_declared_in	34s
+C1	SURVIVED	C1 cmake's package-search read failure is not recorded	Summary [   5.428s] 46 tests run: 46 passed, 11184 skipped		41s
+C2	KILLED	C2 the fetch pass's read failure is not recorded	Summary [   5.756s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_cmake_records_a_file_not_read	37s
+C3	KILLED	C3 a file ending inside a command is not recorded	Summary [   7.954s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_cmake_records_a_file_that_ends_inside_a_command	37s
+O1	KILLED	O1 an unnamed stanza is not recorded	Summary [   7.613s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_opkg_records_a_stanza_with_no_package_name	59s
+O2	KILLED	O2 an absent Package: is dropped silently again	Summary [   4.471s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_opkg_records_a_stanza_with_no_package_name	42s
+C1	KILLED	C1 cmake's package-search read failure is not recorded	Summary [   4.563s] 46 tests run: 45 passed, 1 failed, 11184 skipped	waybill::it last_reader_losses::s2009_cmake_records_a_file_not_read	35s

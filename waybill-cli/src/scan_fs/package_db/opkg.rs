@@ -213,9 +213,11 @@ fn build_entry(
     ctx: &ScanContext,
     distro_tag: Option<&str>,
 ) -> Option<PackageDbEntry> {
-    let name = stanza.name()?.to_string();
+    let name = stanza.name().unwrap_or_default().to_string();
     if name.is_empty() {
         tracing::warn!(source = %source_path, "opkg stanza missing Package: field; skipping");
+        // Spec 2009 (#2181): absent or empty, the stanza is not read.
+        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::OPKG, Path::new(source_path));
         return None;
     }
     let version_raw = stanza.version().unwrap_or("");
