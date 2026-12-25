@@ -3103,14 +3103,6 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-53C3JGIU2SU7AS7B",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"[\\\"colorama\\\",\\\"exceptiongroup\\\",\\\"tomli\\\"]\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CBHMYQZVIKAPO245",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5432JWOAML6I2DLO",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"3rdparty/python/pants-2.30.lock\",\"3rdparty/python/pants-2.31.lock\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AIWE7CV4M5KVCUQC",
@@ -4031,6 +4023,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EFLKZNUAWQQSPACV",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:marker-excluded-deps\",\"value\":\"pyyaml-ft>=8.0.0; python_version >= \\\"3.13\\\"\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LVIF722J3BLVSBQM",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EFT5RRLOMXBZDOIS",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"locks/jvm/java21.lock.jsonc\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-H4LRNMDK7RJ337OL",
@@ -4162,14 +4162,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-FMEOIKGWJGG3XVEQ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N4EIKGKYSSP63JVH",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-FNPUTTVKQL5FAN66",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep\",\"value\":\"pyyaml-ft\"}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LVIF722J3BLVSBQM",
       "type": "Annotation"
     },
     {
@@ -4674,6 +4666,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-K7SK75KCYHBIKGW3",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:pantsbuild-pants:pantsbuild-pants:2.30.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-pantsbuild-pants:pantsbuild-pants:2.30.0:*:*:*:*:*:*:*\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-65E2RYPK6O4MXR6A",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-KBJRJZAYC4RASDRC",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:marker-excluded-deps\",\"value\":\"[\\\"colorama>=0.4; sys_platform == \\\\\\\"win32\\\\\\\"\\\",\\\"exceptiongroup>=1; python_version < \\\\\\\"3.11\\\\\\\"\\\",\\\"tomli>=1; python_version < \\\\\\\"3.11\\\\\\\"\\\"]\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CBHMYQZVIKAPO245",
       "type": "Annotation"
     },
     {
@@ -6272,7 +6272,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-YCOO3SO2OMBKANG3",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"8\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"0\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
