@@ -50,6 +50,9 @@ pub mod dart;
 pub mod declared_license;
 pub mod nix;
 mod control_file;
+// Spec 2006 (#2157): what a reader tells the edge loop about provided names,
+// alternative groups and marker-gated requirements.
+pub(crate) mod dependency_hints;
 pub mod copyright;
 pub mod dpkg;
 pub mod elixir;

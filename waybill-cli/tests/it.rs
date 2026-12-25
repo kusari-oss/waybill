@@ -233,6 +233,7 @@ mod haskell_unresolved_reason_us4;
 mod helm_reader;
 mod helm_subcharts;
 mod holistic_parity;
+mod honest_unresolved_deps;
 mod hpack_include_merge;
 mod hpack_project_membership;
 mod identifiers_build_tier_autodetect;

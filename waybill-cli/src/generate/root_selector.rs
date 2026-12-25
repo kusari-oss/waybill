@@ -1251,7 +1251,9 @@ mod tests {
         // fields, A5). Spec 1990 added what `cargo metadata` told the cargo
         // reader (read by the scope derivation, to record it in C345). Spec
         // 2000 added the mark of a main module inside a git submodule (read
-        // by `root_candidates`).
+        // by `root_candidates`). Spec 2006 added what the deb, opkg and pypi
+        // readers tell the edge loop: provided names, dpkg's alternative
+        // groups and marker-gated requirements.
         assert_eq!(
             added,
             vec![
@@ -1259,11 +1261,14 @@ mod tests {
                 "waybill:cargo-metadata-facts",
                 "waybill:cargo-proc-macro",
                 "waybill:dependencies-unread",
+                "waybill:depends-alternatives",
                 "waybill:depends-pending",
                 "waybill:go-indirect-require",
                 "waybill:manifest-authors",
+                "waybill:marker-gated-depends",
                 "waybill:nested-licenses",
                 "waybill:nix-lock-referenced",
+                "waybill:package-provides",
                 "waybill:root-in-submodule",
                 "waybill:symbol-evidence",
             ]

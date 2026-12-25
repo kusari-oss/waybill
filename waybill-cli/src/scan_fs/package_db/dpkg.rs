@@ -321,6 +321,18 @@ fn parse_stanza_inner(
     let depends = get("depends")
         .map(parse_depends)
         .unwrap_or_default();
+    // Spec 2006 (#2157): the groups and provided names the edge loop needs
+    // to call a dependency missing only when it is.
+    let groups: Vec<Vec<String>> = get("depends")
+        .map(depends_groups)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|g| g.len() > 1)
+        .collect();
+    if !groups.is_empty() {
+        extra_annotations.insert(super::dependency_hints::ALTERNATIVES_KEY.to_string(), serde_json::json!(groups));
+    }
+    super::dependency_hints::set_provides(&mut extra_annotations, get("provides"));
 
     // CycloneDX `component.supplier.name` is free-form text, so the
     // raw "Name <email>" form is fine and useful — it preserves the
@@ -490,29 +502,28 @@ fn parse_deb_version_with_epoch(raw: &str) -> (Option<u32>, String) {
 /// - "libcurl4 | libcurl3-gnutls" when only libcurl4 is installed → edge
 ///   to libcurl4.
 fn parse_depends(raw: &str) -> Vec<String> {
+    depends_groups(raw).into_iter().flatten().collect()
+}
+
+/// Spec 2006 (#2157): a `Depends:` value as its comma-separated groups, each
+/// group's `|` alternatives in declared order, named as [`parse_depends`]
+/// names them.
+fn depends_groups(raw: &str) -> Vec<Vec<String>> {
     // dpkg field values can span multiple lines via continuation; a
     // newline between commas is equivalent to a space.
     let flattened: String = raw.chars().map(|c| if c == '\n' { ' ' } else { c }).collect();
-    let mut out = Vec::new();
-    for group in flattened.split(',') {
-        for alt in group.split('|') {
-            let name = alt.trim();
-            // Strip version constraint: "name (>= 1.0)" → "name"
-            let name = match name.split_once('(') {
-                Some((before, _)) => before.trim(),
-                None => name,
-            };
-            // Strip architecture qualifier (multiarch): "name:any" → "name"
-            let name = match name.split_once(':') {
-                Some((before, _)) => before.trim(),
-                None => name,
-            };
-            if !name.is_empty() {
-                out.push(name.to_string());
-            }
-        }
-    }
-    out
+    flattened
+        .split(',')
+        .map(|group| {
+            group
+                .split('|')
+                .map(super::dependency_hints::control_name)
+                .filter(|name| !name.is_empty())
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .filter(|g| !g.is_empty())
+        .collect()
 }
 
 /// Spec 1696: the dpkg installed-package database as a cataloger. The one way a scan runs it.

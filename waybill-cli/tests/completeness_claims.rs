@@ -198,14 +198,14 @@ fn s1995_us1_an_unresolved_gem_dependency_is_not_complete() {
     assert!(purls(&s.cdx).iter().any(|p| p.starts_with("pkg:gem/rspec-mocks@")), "{:?}", purls(&s.cdx));
 }
 
-/// pypi's C115 names marker-excluded dependencies today, so it is not
-/// counted (research R1).
+/// Spec 2006 (#2157): pypi is counted once its C115 leaves out
+/// marker-excluded requirements. `uv-c115` declares a dependency with no
+/// marker that the lock lacks, a real miss.
 #[test]
-fn s1995_us1_pypi_is_not_counted() {
+fn s2006_an_unresolved_pypi_dependency_is_not_complete() {
     let w = fresh();
     let s = scan(w.path(), &tree(w.path(), "uv-c115"), &[]);
-    assert_eq!(c104(&s.cdx).0, "complete", "{:?}", c104(&s.cdx));
-    assert!(!c104(&s.cdx).1.contains("declared-dependencies-unresolved"));
+    assert_code_everywhere(&s, "declared-dependencies-unresolved: 1 pypi");
 }
 
 // ---------------------------------------------------------------------------

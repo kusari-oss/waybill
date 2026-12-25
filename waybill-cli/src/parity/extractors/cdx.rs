@@ -1663,3 +1663,5 @@ mod tests {
 cdx_anno!(c347_cdx, "waybill:scan-ambiguity", document);
 // Spec 2004 (#2077).
 cdx_anno!(c348_cdx, "waybill:inputs-without-reader", document);
+// Spec 2006 (#2157).
+cdx_anno!(c349_cdx, "waybill:marker-excluded-deps", component);

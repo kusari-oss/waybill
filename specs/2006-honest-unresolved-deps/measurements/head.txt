@@ -1,0 +1,92 @@
+== pypi-lock-marker-absent
+  C104 complete
+  C349 waybill-fixture-app: ["waybill-fixture-old; python_version < \"3.11\"","waybill-fixture-win; platform_system == \"Windows\""]
+  edge pkg:generic/app -> pkg:pypi/waybill-fixture-app@1.0.0
+  edge pkg:pypi/waybill-fixture-app@1.0.0 -> pkg:pypi/waybill-fixture-leaf@1.0.0
+  edge pypi-lock-marker-absent@0.0.0 -> pkg:generic/app
+  components app pypi-lock-marker-absent waybill-fixture-app waybill-fixture-leaf
+== pypi-lock-missing
+  C104 partial
+  reason declared-dependencies-unresolved: 1 pypi
+  C115 waybill-fixture-app: waybill-fixture-gone
+  edge pkg:generic/app -> pkg:pypi/waybill-fixture-app@1.0.0
+  edge pkg:pypi/waybill-fixture-app@1.0.0 -> pkg:pypi/waybill-fixture-leaf@1.0.0
+  edge pypi-lock-missing@0.0.0 -> pkg:generic/app
+  components app pypi-lock-missing waybill-fixture-app waybill-fixture-leaf
+== pypi-lock-marker-present
+  C104 complete
+  edge pkg:generic/app -> pkg:pypi/waybill-fixture-app@1.0.0
+  edge pkg:pypi/waybill-fixture-app@1.0.0 -> pkg:pypi/waybill-fixture-leaf@1.0.0
+  edge pypi-lock-marker-present@0.0.0 -> pkg:generic/app
+  components app pypi-lock-marker-present waybill-fixture-app waybill-fixture-leaf
+== pypi-distinfo-marker-absent
+  C104 complete
+  C349 waybill-fixture-app: waybill-fixture-win; platform_system == "Windows"
+  edge pkg:pypi/waybill-fixture-app@1.0.0 -> pkg:pypi/waybill-fixture-leaf@1.0.0
+  edge pypi-distinfo-marker-absent@0.0.0 -> pkg:pypi/waybill-fixture-app@1.0.0
+  components pypi-distinfo-marker-absent waybill-fixture-app waybill-fixture-leaf
+== pypi-distinfo-missing
+  C104 partial
+  reason declared-dependencies-unresolved: 1 pypi
+  C115 waybill-fixture-app: waybill-fixture-gone
+  edge pypi-distinfo-missing@0.0.0 -> pkg:pypi/waybill-fixture-app@1.0.0
+  components pypi-distinfo-missing waybill-fixture-app
+== deb-provides
+  C104 complete
+  edge deb-provides@0.0.0 -> pkg:deb/debian/waybill-fixture-app2@1.0-1, pkg:deb/debian/waybill-fixture-app@1.0-1
+  edge pkg:deb/debian/waybill-fixture-app2@1.0-1 -> pkg:deb/debian/waybill-fixture-vprov@1.0-1
+  edge pkg:deb/debian/waybill-fixture-app@1.0-1 -> pkg:deb/debian/waybill-fixture-provider@1.0-1
+  components deb-provides waybill-fixture-app waybill-fixture-app2 waybill-fixture-provider waybill-fixture-vprov
+== deb-alternative
+  C104 complete
+  edge deb-alternative@0.0.0 -> pkg:deb/debian/waybill-fixture-app@1.0-1
+  edge pkg:deb/debian/waybill-fixture-app@1.0-1 -> pkg:deb/debian/waybill-fixture-cur@1.0-1
+  components deb-alternative waybill-fixture-app waybill-fixture-cur
+== deb-missing
+  C104 partial
+  reason declared-dependencies-unresolved: 2 deb
+  C115 waybill-fixture-app: ["waybill-fixture-gone","waybill-fixture-gone2 | waybill-fixture-gone3"]
+  edge deb-missing@0.0.0 -> pkg:deb/debian/waybill-fixture-app@1.0-1
+  components deb-missing waybill-fixture-app
+== opkg-provides
+  C104 complete
+  edge opkg-provides@0.0.0 -> pkg:opkg/waybill-fixture-app@1.0-1
+  edge pkg:opkg/waybill-fixture-app@1.0-1 -> pkg:opkg/waybill-fixture-provider@1.0-1
+  components opkg-provides waybill-fixture-app waybill-fixture-provider
+== opkg-alternative
+  C104 complete
+  edge opkg-alternative@0.0.0 -> pkg:opkg/waybill-fixture-app@1.0-1
+  edge pkg:opkg/waybill-fixture-app@1.0-1 -> pkg:opkg/waybill-fixture-cur@1.0-1
+  components opkg-alternative waybill-fixture-app waybill-fixture-cur
+== opkg-missing
+  C104 partial
+  reason declared-dependencies-unresolved: 1 opkg
+  C115 waybill-fixture-app: waybill-fixture-gone
+  edge opkg-missing@0.0.0 -> pkg:opkg/waybill-fixture-app@1.0-1
+  components opkg-missing waybill-fixture-app
+== deb-two-providers
+  C104 complete
+  edge deb-two-providers@0.0.0 -> pkg:deb/debian/waybill-fixture-app@1.0-1
+  edge pkg:deb/debian/waybill-fixture-app@1.0-1 -> pkg:deb/debian/waybill-fixture-p1@1.0-1, pkg:deb/debian/waybill-fixture-p2@1.0-1
+  components deb-two-providers waybill-fixture-app waybill-fixture-p1 waybill-fixture-p2
+== deb-alt-provided
+  C104 complete
+  edge deb-alt-provided@0.0.0 -> pkg:deb/debian/waybill-fixture-app@1.0-1
+  edge pkg:deb/debian/waybill-fixture-app@1.0-1 -> pkg:deb/debian/waybill-fixture-cur@1.0-1
+  components deb-alt-provided waybill-fixture-app waybill-fixture-cur
+== opkg-alt-provided
+  C104 complete
+  edge opkg-alt-provided@0.0.0 -> pkg:opkg/waybill-fixture-app@1.0-1
+  edge pkg:opkg/waybill-fixture-app@1.0-1 -> pkg:opkg/waybill-fixture-provider@1.0-1
+  components opkg-alt-provided waybill-fixture-app waybill-fixture-provider
+== pypi-lock-extra-and-env
+  C104 complete
+  edge pkg:generic/app -> pkg:pypi/waybill-fixture-app@1.0.0
+  edge pkg:pypi/waybill-fixture-app@1.0.0 -> pkg:pypi/waybill-fixture-leaf@1.0.0
+  edge pypi-lock-extra-and-env@0.0.0 -> pkg:generic/app
+  components app pypi-lock-extra-and-env waybill-fixture-app waybill-fixture-leaf
+== control-deb
+  C104 complete
+  edge control-deb@0.0.0 -> pkg:deb/debian/waybill-fixture-app@1.0-1
+  edge pkg:deb/debian/waybill-fixture-app@1.0-1 -> pkg:deb/debian/waybill-fixture-leaf@1.0-1
+  components control-deb waybill-fixture-app waybill-fixture-leaf

@@ -281,6 +281,9 @@ fn build_entry(
         );
     }
 
+    // Spec 2006 (#2157): the names this package provides, for the edge loop.
+    super::dependency_hints::set_provides(&mut extra_annotations, stanza.get("provides"));
+
     // Milestone 185 US2 (#539) — extract License from the stanza and
     // normalize through the same pipeline the rpm reader uses, PLUS
     // an m185 4th-pass wholesale-wrap fallback (per FR-014 / Q1

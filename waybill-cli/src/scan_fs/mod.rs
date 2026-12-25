@@ -63,6 +63,10 @@ use waybill_common::resolution::{
 use waybill_common::types::hash::ContentHash;
 
 use crate::resolve::deduplicator::deduplicate;
+
+/// Spec 2006 (#2157): the provenance of an edge to a provided name's
+/// provider, or to an opkg group's later member.
+const PROVIDES_EDGE: &str = "package-database-provides";
 use crate::resolve::path_resolver::resolve_path_with_context;
 
 /// Confidence assigned to components discovered by a filesystem walk.
@@ -1132,6 +1136,23 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // collides across namespaces (nested git submodules).
         let emitted_purls: std::collections::HashSet<&str> =
             db_entries.iter().map(|e| e.purl.as_str()).collect();
+        // Spec 2006 (#2157, D3): the packages that provide each name (deb,
+        // opkg `Provides:`), consulted after every other lookup misses.
+        let mut provides_to_purls: std::collections::HashMap<(String, String), Vec<String>> =
+            std::collections::HashMap::new();
+        for e in &db_entries {
+            let ecosystem = e.purl.ecosystem();
+            for name in package_db::dependency_hints::provides(&e.extra_annotations) {
+                provides_to_purls
+                    .entry((ecosystem.to_string(), normalize_dep_name(ecosystem, name)))
+                    .or_default()
+                    .push(e.purl.as_str().to_string());
+            }
+        }
+        for providers in provides_to_purls.values_mut() {
+            providers.sort();
+            providers.dedup();
+        }
         for (entry_idx, entry) in db_entries.iter().enumerate() {
             let purl_str = entry.purl.as_str().to_string();
             let ecosystem = entry.purl.ecosystem().to_string();
@@ -1391,21 +1412,9 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 Some(package_db::cargo::sections::DEV) => RelationshipType::DevDependsOn,
                 _ => RelationshipType::DependsOn,
             };
-            for dep_name in &entry.depends {
-                if let Some(exact) = resolve_exact_purl_dep(dep_name, &emitted_purls) {
-                    if exact != purl_str {
-                        relationships.push(Relationship {
-                            from: purl_str.clone(),
-                            to: exact.to_string(),
-                            relationship_type: edge_type(dep_name),
-                            provenance: EnrichmentProvenance {
-                                source: entry.source_path.clone(),
-                                data_type: "package-database-depends".to_string(),
-                            },
-                        });
-                    }
-                    continue;
-                }
+            // The scoped, lock-scoped and flat lookups of one name, in that
+            // order (spec 2006 runs it for an opkg group's later members too).
+            let lookup = |dep_name: &str| -> Option<&String> {
                 let normalized = normalize_dep_name(dep_ecosystem, dep_name);
                 let key = (dep_ecosystem.to_string(), normalized.clone());
                 // Scope-qualified lookup first, flat index second. The
@@ -1456,10 +1465,41 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                         })
                     })
                 };
+                scoped_hit.or_else(lock_hit).or_else(flat_hit)
+            };
+            // Spec 2006 (#2157, D3): the installed packages providing a name.
+            let providers = |dep_name: &str| {
+                provides_to_purls.get(&(dep_ecosystem.to_string(), normalize_dep_name(dep_ecosystem, dep_name)))
+            };
+            let provides_edge = |to: &String| Relationship {
+                from: purl_str.clone(),
+                to: to.clone(),
+                relationship_type: RelationshipType::DependsOn,
+                provenance: EnrichmentProvenance {
+                    source: entry.source_path.clone(),
+                    data_type: PROVIDES_EDGE.to_string(),
+                },
+            };
+            let edges_start = relationships.len();
+            for dep_name in &entry.depends {
+                if let Some(exact) = resolve_exact_purl_dep(dep_name, &emitted_purls) {
+                    if exact != purl_str {
+                        relationships.push(Relationship {
+                            from: purl_str.clone(),
+                            to: exact.to_string(),
+                            relationship_type: edge_type(dep_name),
+                            provenance: EnrichmentProvenance {
+                                source: entry.source_path.clone(),
+                                data_type: "package-database-depends".to_string(),
+                            },
+                        });
+                    }
+                    continue;
+                }
                 // A name that matches counts as resolved even when the edge
                 // is suppressed as a self-loop: the scan knew what it named.
                 let mut dep_resolved = false;
-                if let Some(to) = scoped_hit.or_else(lock_hit).or_else(flat_hit) {
+                if let Some(to) = lookup(dep_name) {
                     dep_resolved = true;
                     if to != &purl_str {
                         // Skip self-loops (can happen via provides).
@@ -1472,6 +1512,13 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                                 data_type: "package-database-depends".to_string(),
                             },
                         });
+                    }
+                } else if let Some(provided_by) = providers(dep_name) {
+                    // Spec 2006 (#2157, FR-002): a virtual name, an edge to
+                    // each installed provider.
+                    dep_resolved = true;
+                    for to in provided_by.iter().filter(|to| **to != purl_str) {
+                        relationships.push(provides_edge(to));
                     }
                 } else if xeco_enabled && ecosystem == "generic" {
                     // FR-001 cross-ecosystem fallback. Build the
@@ -1565,6 +1612,81 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 if !dep_resolved {
                     unresolved_here.push(dep_name.clone());
                 }
+            }
+            // Spec 2006 (#2157, FR-003, FR-004): an alternative group is one
+            // dependency. One member resolving satisfies it; an opkg group's
+            // later members (C116) are looked up only when its first missed,
+            // and the first that resolves gets the edge (D5). A group none
+            // of whose members resolve is one C115 entry, `a | b`.
+            for group in package_db::dependency_hints::alternative_groups(&entry.extra_annotations) {
+                let declared = |m: &String| entry.depends.contains(m);
+                let mut satisfied = group.iter().any(|m| declared(m) && !unresolved_here.contains(m));
+                if !satisfied {
+                    for member in group.iter().filter(|m| !declared(m)) {
+                        let targets: Vec<&String> = match lookup(member) {
+                            Some(to) => vec![to],
+                            None => providers(member).map(|p| p.iter().collect()).unwrap_or_default(),
+                        };
+                        if targets.is_empty() {
+                            continue;
+                        }
+                        satisfied = true;
+                        for to in targets.into_iter().filter(|to| **to != purl_str) {
+                            relationships.push(provides_edge(to));
+                        }
+                        break;
+                    }
+                }
+                for member in &group {
+                    if let Some(i) = unresolved_here.iter().position(|n| n == member) {
+                        unresolved_here.remove(i);
+                    }
+                }
+                if !satisfied {
+                    unresolved_here.push(group.join(" | "));
+                }
+            }
+            // An edge a provided name or a later alternative found is dropped
+            // when this entry already has an edge to the same component.
+            {
+                let mut seen: std::collections::HashSet<String> = relationships[edges_start..]
+                    .iter()
+                    .filter(|r| r.provenance.data_type != PROVIDES_EDGE)
+                    .map(|r| r.to.clone())
+                    .collect();
+                let mut i = edges_start;
+                while i < relationships.len() {
+                    if relationships[i].provenance.data_type == PROVIDES_EDGE && !seen.insert(relationships[i].to.clone()) {
+                        relationships.remove(i);
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+            // Spec 2006 (#2157, FR-001): a marker-gated requirement that
+            // resolved to nothing was excluded by the resolution's
+            // environment: C349, not C115.
+            let mut marker_excluded: Vec<String> = Vec::new();
+            unresolved_here.retain(|name| {
+                match package_db::dependency_hints::marker_gated(&entry.extra_annotations, name) {
+                    Some(requirement) => {
+                        marker_excluded.push(requirement.to_string());
+                        false
+                    }
+                    None => true,
+                }
+            });
+            if !marker_excluded.is_empty() {
+                marker_excluded.sort();
+                marker_excluded.dedup();
+                let value = if marker_excluded.len() == 1 {
+                    serde_json::Value::String(marker_excluded[0].clone())
+                } else {
+                    serde_json::Value::String(serde_json::to_string(&marker_excluded).unwrap_or_else(|_| "[]".to_string()))
+                };
+                components[this_component_idx]
+                    .extra_annotations
+                    .insert(package_db::dependency_hints::MARKER_EXCLUDED_KEY.to_string(), value);
             }
             if !unresolved_here.is_empty() {
                 unresolved_declared_dep_count += unresolved_here.len();

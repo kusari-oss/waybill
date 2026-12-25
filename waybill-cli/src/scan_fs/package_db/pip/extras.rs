@@ -115,6 +115,16 @@ pub(crate) fn gating_extras(marker: &str) -> BTreeSet<String> {
         .collect()
 }
 
+/// Spec 2006 (#2157, D1): whether a PEP 508 requirement's marker has a
+/// clause other than `extra == …`, which only the resolution's environment
+/// decides. Markers are not evaluated.
+pub(crate) fn has_environment_marker(req: &str) -> bool {
+    static EXTRA: OnceLock<regex::Regex> = OnceLock::new();
+    #[allow(clippy::unwrap_used)] // literal pattern
+    let re = EXTRA.get_or_init(|| regex::Regex::new(r#"extra\s*==\s*["'][^"']+["']|\band\b|\bor\b|[()\s]"#).unwrap());
+    req.split_once(';').is_some_and(|(_, marker)| !re.replace_all(marker, "").is_empty())
+}
+
 /// The extras active on each package, keyed by normalised name.
 ///
 /// `seeds` are the top-level requests the reader knows of (`foo[bar]`).
@@ -194,5 +204,15 @@ mod tests {
         let looped = active_extras([("setuptools".to_string(), names(["core"]))], &g);
         assert_eq!(looped.get("wheel"), Some(&names(["test"])));
         assert_eq!(looped.get("setuptools"), Some(&names(["core"])));
+    }
+
+    #[test]
+    fn s2006_environment_markers_are_the_non_extra_clauses() {
+        assert!(!has_environment_marker("requests>=2"));
+        assert!(!has_environment_marker("pytest; extra == 'dev'"));
+        assert!(!has_environment_marker("a; (extra == \"x\") or extra == \"y\""));
+        assert!(has_environment_marker("colorama; platform_system == \"Windows\""));
+        assert!(has_environment_marker("tomli; extra == \"dev\" and python_version < \"3.11\""));
+        assert!(has_environment_marker("x; sys_platform == \"android\""));
     }
 }

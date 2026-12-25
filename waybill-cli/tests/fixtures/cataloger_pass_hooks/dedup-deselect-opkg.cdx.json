@@ -169,7 +169,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: opkg; cataloger-deselected: opkg"
+        "value": "transitive-edges-unresolvable: opkg; declared-dependencies-unresolved: 2 opkg; cataloger-deselected: opkg"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

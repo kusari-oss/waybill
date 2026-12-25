@@ -587,14 +587,15 @@ pub(crate) fn locked_req_to_entry(
     // behind `extra == "..."` is an edge only when that extra is active;
     // otherwise nobody installing this package gets it.
     let own_extras = active.get(&normalized_name);
-    let depends: Vec<String> = req
+    let kept: Vec<(String, &str)> = req
         .requires_dists
         .iter()
         .filter(|r| ExtraEdge::from_pep508(r).is_some_and(|e| e.is_active(own_extras)))
-        .map(|r| extract_pep508_project_name(r))
-        .filter(|n| !n.is_empty())
-        .map(|n| normalize_pypi_name_for_purl(&n))
+        .map(|r| (extract_pep508_project_name(r), r.as_str()))
+        .filter(|(n, _)| !n.is_empty())
+        .map(|(n, r)| (normalize_pypi_name_for_purl(&n), r))
         .collect();
+    let depends: Vec<String> = kept.iter().map(|(n, _)| n.clone()).collect();
 
     // Emit one ContentHash per artifact. Non-sha256 algorithms are
     // future-proofed via the algorithm's own from-string path — Pex 2.x
@@ -613,6 +614,10 @@ pub(crate) fn locked_req_to_entry(
 
     // Build the annotation bag.
     let mut extra_annotations = std::collections::BTreeMap::new();
+    // Spec 2006 (#2157): a marker-gated requirement the lock omits was
+    // excluded by the resolve's environment, so the edge loop records it in
+    // C349, not C115.
+    super::super::dependency_hints::set_marker_gated(&mut extra_annotations, kept);
     extra_annotations.insert(
         super::super::pants_resolve::ANNOTATION_KEY.to_string(),
         super::super::pants_resolve::write([resolve_name]),

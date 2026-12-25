@@ -1070,3 +1070,5 @@ pub(super) fn g1_spdx23(doc: &Value) -> BTreeSet<String> {
 spdx23_anno!(c347_spdx23, "waybill:scan-ambiguity", document);
 // Spec 2004 (#2077).
 spdx23_anno!(c348_spdx23, "waybill:inputs-without-reader", document);
+// Spec 2006 (#2157).
+spdx23_anno!(c349_spdx23, "waybill:marker-excluded-deps", component);

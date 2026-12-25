@@ -1058,6 +1058,9 @@ fn build_entry_from_control(
         );
     }
 
+    // Spec 2006 (#2157): the names this package provides, for the edge loop.
+    super::dependency_hints::set_provides(&mut extra_annotations, stanza.get("provides"));
+
     // Data-file list feeds FR-011 binary-walker skip-set (US4 T028).
     // For now, store on the entry so the walker helper can consume it;
     // exact wire-up lands with the collect_claimed_paths function.
