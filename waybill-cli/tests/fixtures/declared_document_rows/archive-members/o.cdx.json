@@ -574,7 +574,8 @@
         "pkg:generic/waybill-fixture-member",
         "pkg:generic/waybill-fixture-parent",
         "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0",
-        "pkg:golang/stdlib@v1.22"
+        "pkg:golang/stdlib@v1.22",
+        "pkg:helm/local/waybill-fixture-chart@0.1.0"
       ],
       "ref": "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown"
     },
@@ -727,7 +728,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "multi-ecosystem-partial-root: helm; orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1"
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1"
       },
       {
         "name": "waybill:workspaces-detected",

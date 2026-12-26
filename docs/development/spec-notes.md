@@ -10,6 +10,16 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2013-silent-reader-gaps: #2108, #2123 and #2124's `maven_install.json` half. Measured first (`specs/2013-silent-reader-gaps/measurements/`): `probe.py`, 21 trees; `fixture-diff.py`, 685 directories; `maven-install-census.py`; quality census.
+
+  **Helm (#2108):** `package_db/helm.rs` registers `**/Chart.yaml` (`on_chart_yaml`), and `finalize` adds `with_repository_charts`, which reads each of `repository_chart_dirs` through `read_chart(root, chart_dir, origin, …)` (the old `read`, now taking a chart directory and its origin). `chart_owners` gives each component its declaring chart, and `components_to_package_db_entries` puts the components' package URLs in that chart's `depends`. `HelmLoss::RenderFailed` names its chart. `cli/pre_join_passes.rs` `READER_ROOT_ANCHORS` adds every `pkg:helm/local/` chart no chart depends on to the root anchors.
+
+  **`.deps.json` (#2123):** `nuget/deps_json.rs` reads `targets` loosely; `chosen_target` and `target_dependencies` give each package's `depends`, and the `DependenciesUnread::List` mark stays only where they do not.
+
+  **`maven_install.json` (#2124):** new `package_db/maven_install.rs` (versions 1 to 4, `Key` for the versionless names), run by `bazel.rs`'s cataloger for each `**/maven_install.json`, which now also covers `maven`.
+
+  **Tests:** `tests/silent_reader_gaps.rs`.
+
 - 2012-setuptools-and-pipfile: #2076 and #2125, with setup.cfg. Measured first (`specs/2012-setuptools-and-pipfile/measurements/`): `probe.py`, 18 trees; `fixture-diff.py`, 685 directories; quality census and bands.
 
   **Setuptools:** `pip/setuptools.rs` reads setup.cfg (`meta_from_cfg`) and the literal subset of setup.py (`tokenize`, `bindings`, `meta_from_py`). `manifest_doc` gives the pip reader one PEP 621 table per directory: `pyproject.toml`'s own, a table built from setuptools metadata, or the pyproject's with its dynamic fields filled. `build_pip_main_module_entry`, `pyproject_declared_deps`, `filter_project_roots_by_name` and `optional_deps_from_pyproject` read it. `record_unread` records C341 `form-not-read` once per root. `pip/mod.rs` `declared_entry` and `take_constraint` are the old closures, now shared, and `manifest_reason` names the manifest in reason strings. Walker patterns add `**/setup.py` and `**/Pipfile`; `on_pip_dir` finds a manifest `setup.cfg`.

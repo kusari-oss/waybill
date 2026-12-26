@@ -1,0 +1,49 @@
+== component_names
+  keys ['components', 'compositions', 'dependencies', 'metadata']
+  properties ['waybill:cpe-coverage', 'waybill:graph-completeness-reason', 'waybill:image-extraction-completeness', 'waybill:unnamed-declarations', 'waybill:workspaces-detected']
+  metadata.component differs: False
+== component_names/helm-literal
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== component_names/helm-nover
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== component_names/helm-placeholder
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== component_names/helm-withver
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== declared_ranges
+  keys ['components', 'compositions', 'dependencies', 'metadata']
+  properties ['waybill:cpe-coverage', 'waybill:graph-completeness-reason', 'waybill:image-extraction-completeness', 'waybill:workspaces-detected']
+  metadata.component differs: False
+== declared_ranges/helm
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== dependency_claims
+  keys ['components', 'compositions', 'dependencies', 'metadata']
+  properties ['waybill:cpe-coverage', 'waybill:graph-completeness-reason', 'waybill:image-extraction-completeness', 'waybill:workspaces-detected']
+  metadata.component differs: False
+== dependency_claims/flat-chart-lock
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== truthful_claims
+  keys ['components', 'compositions', 'dependencies', 'metadata']
+  properties ['waybill:cataloger-failures', 'waybill:cpe-coverage', 'waybill:graph-completeness-reason', 'waybill:image-extraction-completeness', 'waybill:workspaces-detected']
+  metadata.component differs: False
+== truthful_claims/helm-lock-bad
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+== truthful_claims/helm-subchart-bad
+  keys ['dependencies']
+  properties []
+  metadata.component differs: False
+685 directories scanned; 12 changed

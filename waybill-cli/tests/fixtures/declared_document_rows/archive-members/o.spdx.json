@@ -53,7 +53,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"multi-ecosystem-partial-root: helm; orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -779,6 +779,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-CTGA4P6IJXSL7KKG",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-6NCARYNFNTMCMKFU"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-E5BJHRFNRTXHDEMS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-6NCARYNFNTMCMKFU"
     },

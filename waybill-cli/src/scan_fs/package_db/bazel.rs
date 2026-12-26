@@ -50,13 +50,16 @@ const FULL_SHA_LEN: usize = 40;
 #[derive(Default, Debug)]
 pub(crate) struct BazelMarkerState {
     pub(crate) seen: bool,
+    /// Spec 2013 (#2124): every `maven_install.json` the walker found.
+    pub(crate) maven_installs: Vec<std::path::PathBuf>,
 }
 
 fn on_bazel_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
         return;
     };
-    if name != MODULE_BAZEL && name != WORKSPACE_BAZEL && name != WORKSPACE {
+    let is_lock = name == super::maven_install::FILE_NAME;
+    if name != MODULE_BAZEL && name != WORKSPACE_BAZEL && name != WORKSPACE && !is_lock {
         return;
     }
     let Some(state) = ctx.state::<Mutex<BazelMarkerState>>(ReaderId::BAZEL) else {
@@ -66,7 +69,11 @@ fn on_bazel_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
         Ok(g) => g,
         Err(poisoned) => poisoned.into_inner(),
     };
-    guard.seen = true;
+    if is_lock {
+        guard.maven_installs.push(path.to_path_buf());
+    } else {
+        guard.seen = true;
+    }
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
@@ -75,15 +82,16 @@ pub(crate) struct BazelCataloger;
 impl crate::scan_fs::catalog::Cataloger for BazelCataloger {
     fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
         use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
-        &[Ecosystem("bazel"), Tier("source"), Evidence("manifest")]
+        &[Ecosystem("bazel"), Ecosystem("maven"), Tier("source"), Evidence("manifest")]
     }
 
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::BAZEL
     }
 
+    /// Spec 2013: `maven_install.json`'s artifacts are Maven's.
     fn covers(&self) -> &'static [&'static str] {
-        &["bazel"]
+        &["bazel", "maven"]
     }
 
     fn registration(
@@ -98,7 +106,15 @@ impl crate::scan_fs::catalog::Cataloger for BazelCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
+        let mut marker = extract_marker(registration);
+        let mut locks = std::mem::take(&mut marker.maven_installs);
+        locks.sort();
+        let mut entries = finalize(marker, ctx.root);
+        // Spec 2013 (#2124): whether or not a Bazel file is at the root.
+        for lock in locks {
+            entries.extend(super::maven_install::read(&lock));
+        }
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries))
     }
 }
 
@@ -107,6 +123,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         "**/MODULE.bazel",
         "**/WORKSPACE.bazel",
         "**/WORKSPACE",
+        "**/maven_install.json",
     ])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::BAZEL,

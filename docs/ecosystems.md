@@ -1144,8 +1144,8 @@ A component's dependencies are claimed `complete` (CycloneDX `compositions[]`, S
 |---|---|---|
 | maven | an in-tree module; a POM in a repository inside the tree, with or without its JAR (spec 1987, #2122); a POM in the host's repository with `--maven-host-repository` (#2121); a JAR's embedded POM; in each case only when every dependency it lists reaches a component; deps.dev's graph online | a `pom.xml` dependency whose POM is not in the tree, or only in the host's repository without the flag; a JAR identified by `pom.properties` or a distribution sidecar |
 | pip | `uv.lock`, `poetry.lock`, Pants locks, a `pylock.toml` table with a `dependencies` key, a requirements file with any `# via` line, an installed `dist-info` | a requirements file with no `# via` line, a `pyproject.toml` pin, `Pipfile.lock`, a `pylock.toml` table with no `dependencies` key |
-| nuget | `packages.lock.json` | a `PackageReference` the lock does not list, a `.deps.json` package, a DLL |
-| bazel | — | every `bazel_dep` and `WORKSPACE` archive |
+| nuget | `packages.lock.json`; a `.deps.json` package its runtime target lists (spec 2013, #2123) | a `PackageReference` the lock does not list, a `.deps.json` package with no target entry or a dependency no `libraries` entry gives, a DLL |
+| bazel | a `maven_install.json` artifact (spec 2013, #2124) | every `bazel_dep` and `WORKSPACE` archive; `MODULE.bazel.lock` records no resolved graph (its `lockFileVersion` 28 lists every version fetched, measured on #2124) |
 | gradle | `--gradle-resolve`, a cached POM (with `--gradle-host-cache`) | `gradle.lockfile`, a cache coordinate whose POM is not cached |
 | dart, conan, haskell, swift | the project's own manifest | `pubspec.lock`, `conan.lock`, `cabal.project.freeze`, `stack.yaml.lock`, `Package.resolved` |
 
@@ -3578,7 +3578,9 @@ both enrichment columns are `—`.
 
 ## helm
 
-**Module:** `waybill-cli/src/scan_fs/package_db/helm.rs`. The chart at the scan root (`Chart.yaml`, `Chart.lock`, packaged subcharts), and the images its templates name, all design tier.
+**Module:** `waybill-cli/src/scan_fs/package_db/helm.rs`. Every chart in the scanned tree (`Chart.yaml`, `Chart.lock`, packaged subcharts), and the images its templates name, all design tier.
+
+**Spec 2013 (#2108):** a chart below the scan root is read as one at the root is, outside the directories every reader skips; a chart's own `charts/` directory is its subcharts. Each chart depends on its declared charts, its subcharts and its images, and the charts no other chart depends on are what the subject depends on (root anchors, as top-level git submodules are), never the subject. A chart below the root that cannot be read is C255 `unreadable-entry` at its `Chart.yaml`, and C123 is `full` only when every chart was rendered. Until then a repository of charts gave no Helm component and could say `complete`, and a chart's dependencies and images were siblings under the subject.
 
 **Spec 1993 (#2107, #2109):**
 - A `Chart.yaml` dependency is read one entry at a time. One without `version` is a versionless `pkg:helm/<repo>/<name>` (Helm 4.3.2 accepts it, measured); one that cannot be read (no `name`) is a C341 `helm-dependency-unreadable` record. Neither costs the rest of the chart, which on main lost every component and read C104 `unknown`.

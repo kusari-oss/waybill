@@ -330,12 +330,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-AAKXXRTU45LI2DQ7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+      "spdxElementId": "SPDXRef-Package-7FURQPYQXCMJ2XAS"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-DVIJMQ6DA3M2GOV6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+      "spdxElementId": "SPDXRef-Package-7FURQPYQXCMJ2XAS"
     }
   ],
   "spdxVersion": "SPDX-2.3"

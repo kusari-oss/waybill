@@ -262,20 +262,6 @@
       "type": "Organization"
     },
     {
-      "completeness": "incomplete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6NCARYNFNTMCMKFU",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-2Y4X222SBF6UVM5V",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CTGA4P6IJXSL7KKG",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IVZL5QBM6L5435R2",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VPDWOFJEVZUKF2RD",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-W57EQHAZDFIOTDB7"
-      ],
-      "type": "Relationship"
-    },
-    {
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "relationshipType": "describes",
@@ -327,6 +313,21 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-ABK4K26IAMLFB6UZ",
       "to": [
         "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "incomplete",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6NCARYNFNTMCMKFU",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-DH24W6UEHK3DDOKB",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CTGA4P6IJXSL7KKG",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-E5BJHRFNRTXHDEMS",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IVZL5QBM6L5435R2",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VPDWOFJEVZUKF2RD",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-W57EQHAZDFIOTDB7"
       ],
       "type": "Relationship"
     },
@@ -894,7 +895,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVSJNKJPCFZTHVYE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"multi-ecosystem-partial-root: helm; orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated; file-components-unattached: 1\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

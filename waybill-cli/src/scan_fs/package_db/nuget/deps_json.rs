@@ -48,7 +48,7 @@ use super::super::PackageDbEntry;
 use crate::scan_fs::walk;
 
 /// Subset of `.deps.json` we deserialize. Unknown top-level fields
-/// (`targets`, `compilationOptions`, etc.) are silently ignored —
+/// (`compilationOptions`, etc.) are silently ignored —
 /// `serde` skips them by default.
 #[derive(Debug, Deserialize)]
 struct DotnetDepsJsonDocument {
@@ -56,6 +56,49 @@ struct DotnetDepsJsonDocument {
     runtime_target: Option<RuntimeTarget>,
     #[serde(default)]
     libraries: BTreeMap<String, LibraryEntry>,
+    /// Spec 2013 (#2123): each target's per-library `dependencies`, read
+    /// loosely by `target_dependencies` so a shape it does not know leaves
+    /// the claim unread rather than the file unreadable.
+    #[serde(default)]
+    targets: serde_json::Value,
+}
+
+/// Spec 2013 (#2123, D4): the target this file's dependencies are read from:
+/// the one `runtimeTarget` names, or the only one when none is named.
+fn chosen_target<'a>(doc: &'a DotnetDepsJsonDocument, runtime_target: Option<&str>) -> Option<&'a serde_json::Map<String, serde_json::Value>> {
+    let targets = doc.targets.as_object()?;
+    let target = match runtime_target {
+        Some(name) => targets.get(name)?,
+        None if targets.len() == 1 => targets.values().next()?,
+        None => return None,
+    };
+    target.as_object()
+}
+
+/// Spec 2013 (D4): a package's edges from its target entry, as package URLs,
+/// or `None` when the entry is missing, malformed, or names a dependency no
+/// `libraries` entry gives. A dependency on a `project` or
+/// `referenceassembly` library is not an edge: neither is emitted.
+fn target_dependencies(
+    target: &serde_json::Map<String, serde_json::Value>,
+    key: &str,
+    libraries: &BTreeMap<String, LibraryEntry>,
+) -> Option<Vec<String>> {
+    let entry = target.get(key)?.as_object()?;
+    let Some(deps) = entry.get("dependencies") else {
+        return Some(Vec::new());
+    };
+    let mut out = Vec::new();
+    for (name, version) in deps.as_object()? {
+        let version = version.as_str()?;
+        let library = libraries.get(&format!("{name}/{version}"))?;
+        match library.ty.as_str() {
+            "package" => out.push(super::build_nuget_purl(name, version)?.as_str().to_string()),
+            "project" | "referenceassembly" => {}
+            _ => return None,
+        }
+    }
+    Some(out)
 }
 
 #[derive(Debug, Deserialize)]
@@ -169,6 +212,7 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
         .map(|rt| rt.name.clone())
         .filter(|s| !s.is_empty());
 
+    let target = chosen_target(&doc, runtime_target_name.as_deref());
     let mut out = Vec::new();
     for (key, entry) in doc.libraries.iter() {
         match entry.ty.as_str() {
@@ -214,9 +258,12 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             continue;
         };
         let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-        // Spec 1986 (research R2): the reader keeps `.deps.json`'s `libraries`, not the `targets` that
-        // record each package's own dependencies.
-        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+        // Spec 2013 (#2123): the package's own dependencies, from its target.
+        // Spec 1986: where the target does not give them, they are unread.
+        let depends = target.and_then(|t| target_dependencies(t, key, &doc.libraries));
+        if depends.is_none() {
+            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+        }
         waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetDepsJson);
         if let Some(rt_name) = runtime_target_name.as_ref() {
             extra_annotations.insert(
@@ -246,7 +293,7 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             version: version.to_string(),
             arch: None,
             source_path: path.to_string_lossy().to_string(),
-            depends: Vec::new(),
+            depends: depends.unwrap_or_default(),
             maintainer: None,
             licenses: Vec::new(),
             lifecycle_scope: None,
