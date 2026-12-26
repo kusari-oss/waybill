@@ -9,4 +9,4 @@
 - [X] T007 Tests: `waybill-cli/tests/deno_reader.rs` and its `mod` line in `it.rs`, the counting tests, and the goldens (C256 `ran`, walker logs) regenerated and checked.
 - [X] T008 Docs: CHANGELOG, spec notes, `docs/ecosystems.md` (matrices and a `## deno` section), README, mapping rows C105, C255, C341 and C348.
 - [ ] T009 `make verify-local`, open the PR, `make verify-pr` (mutations first).
-- [ ] T010 Follow-up issue: the remote modules' per-file hashes (D6).
+- [X] T010 Follow-up issues: the remote modules' per-file hashes (#2200); the Pants `*.lock` claim (#2201).

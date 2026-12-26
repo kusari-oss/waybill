@@ -1,0 +1,42 @@
+"""Spec 2015's mutations: (id, file, old, new, nextest args). Each `old`
+occurs exactly once in its file (scripts/verify/mutate.py checks). Decision points only."""
+D = "waybill-cli/src/scan_fs/package_db/deno.rs"
+P = "waybill-cli/src/scan_fs/passed_over.rs"
+A = ["--lib", "--bins", "--test", "it", "-E",
+     "test(/deno/) | test(/^passed_over_inputs::/) | test(/passed_over/) | test(/^repo_report_ecosystems::/) | test(/^unresolved_reason_universal::/)"]
+M = [
+    ("C1 lock false is ignored", D, "        Some(Value::Bool(false)) => Some(None),", "        Some(Value::Bool(false)) => None,", A),
+    ("C2 an import map outside the root is not recorded", D,
+     '            None => losses::form_not_read(ReaderId::DENO, &format!("importMap: {file}"), path),', "            None => {}", A),
+    ("L1 the nested shape is not read", D, '    let packages = doc.get("packages").unwrap_or(&doc);', "    let packages = &doc;", A),
+    ("L2 any version is read", D, '    if !matches!(version, "2" | "3" | "4" | "5") {', "    if version.is_empty() && false {", A),
+    ("L3 npm keys keep their peer suffix", D, "        let ver = raw.split('_').next().unwrap_or(raw);", "        let ver = raw;", A),
+    ("L4 npm integrity is not a hash", D,
+     "        if let Some(h) = e.get(\"integrity\").and_then(Value::as_str).and_then(super::npm::NpmIntegrity::parse).and_then(|i| i.to_content_hash()) {\n            en.hashes.push(h);",
+     "        if let Some(h) = e.get(\"integrity\").and_then(Value::as_str).and_then(super::npm::NpmIntegrity::parse).and_then(|i| i.to_content_hash()) {\n            let _ = h;", A),
+    ("L5 version 5 specifiers are not resolved", D,
+     '        let target = if to.starts_with("jsr:") || to.starts_with("npm:") {', '        let target = if true {', A),
+    ("L6 an ambiguous bare name takes the first version", D, "                Some([only]) => Some(only.clone()),", "                Some([first, ..]) => Some(first.clone()),", A),
+    ("L7 an unresolved dependency leaves the list claimed", D, "            if unresolved && kind != Kind::Remote {", "            if false && unresolved && kind != Kind::Remote {", A),
+    ("R1 another host's URL is not recorded", D, "        losses::form_not_read(ReaderId::DENO, &group, path);", "        let _ = group;", A),
+    ("R2 a remote module claims its dependencies read", D,
+     "        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut en.extra_annotations);\n        lock.remote.push",
+     "        lock.remote.push", A),
+    ("R3 any deno.land path is a module", D, '(prefix.is_empty() && name != "std")', "false", A),
+    ("R4 remote modules are not the project's", D,
+     "            for p in &l.remote {\n                if !project.depends.contains(p) {\n                    project.depends.push(p.clone());",
+     "            for p in &l.remote {\n                if !project.depends.contains(p) {\n                    let _ = p;", A),
+    ("P1 a named config is not a main module", D,
+     '        e.extra_annotations.insert("waybill:component-role".to_string(), Value::String("main-module".to_string()));', "", A),
+    ("P2 lock false reads the lock beside the config", D, "            used.insert(dir.join(LOCK_NAME));", "            let _ = dir;", A),
+    ("P3 members take the workspace's list", D, "                l.members.get(&rel).cloned().unwrap_or_default()", "                l.direct.clone().unwrap_or_default()", A),
+    ("P4 the workspace does not depend on its members", D,
+     "                if let Some(p) = purl_of.get(m) {\n                    if !project.depends.contains(p) {\n                        project.depends.push(p.clone());",
+     "                if let Some(p) = purl_of.get(m) {\n                    if !project.depends.contains(p) {\n                        let _ = p;", A),
+    ("D1 an unread lock says no lock", D, "            (None, Some(_)) => REASON_LOCK_UNREAD,", "            (None, Some(_)) => REASON_NO_LOCK,", A),
+    ("D2 a declaration loses its range", D, "        e.requirement_ranges = vec![range.to_string()];", "        let _ = range;", A),
+    ("D3 unlocked imports are not declared", D,
+     '        for spec in c.imports.values().filter(|s| s.starts_with("jsr:") || s.starts_with("npm:")) {',
+     '        for spec in c.imports.values().filter(|_| false) {', A),
+    ("K1 a Deno file under a skipped directory is not named", P, '        "deno.json" | "deno.jsonc" | "deno.lock" => R::DENO,\n', "", A),
+]
