@@ -9,5 +9,5 @@
 - [X] T007 Tests: `waybill-cli/tests/silent_reader_gaps.rs` with its `mod` line in `waybill-cli/tests/it.rs`, plus any existing test whose document changes as predicted.
 - [X] T008 Measure after: probe (`after.md`), fixture diff, quality census against the bands, local corpus diff.
 - [X] T009 Docs: CHANGELOG, `docs/development/spec-notes.md`, `docs/ecosystems.md` (Helm, NuGet, Bazel).
-- [X] T010 Gate, open the PR, dry-run review, mutations, then the corpus regeneration run.
+- [ ] T010 Gate, open the PR, dry-run review, mutations, then the corpus regeneration run.
 - [X] T011 Follow-up issue: `maven_install.json` under a custom `lock_file` name (#2194).

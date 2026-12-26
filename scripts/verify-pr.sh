@@ -49,6 +49,10 @@ note head PASS "$branch @ ${head:0:9}"
 # 2. Dry-run review.
 swansong pr review "$pr" --no-push > "$V/review.out" 2>&1 || stop review "see review.out"
 review=$(grep -E 'finding\(s\) over' "$V/review.out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')
+findings=$(echo "$review" | grep -oE '^[0-9]+')
+# A finding is answered by a change, a new commit, so nothing after this step
+# would be evidence for the head that lands.
+[ "${findings:-x}" = 0 ] || stop review "${review:-no findings line; see review.out}"
 note review PASS "$review"
 echo "- **Dry-run review:** $review" >> "$lines"
 
@@ -69,8 +73,8 @@ fi
 
 # 4. Corpus regeneration and quality, on the head.
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-gh workflow run public-corpus.yml --ref "$branch" -f branch="$branch" -f regen_goldens=true > /dev/null || stop corpus "dispatch failed"
-gh workflow run quality-corpus.yml --ref "$branch" -f branch="$branch" > /dev/null || stop quality "dispatch failed"
+gh workflow run public-corpus.yml --ref "$branch" -f branch="$branch" -f regen_goldens=true > "$V/dispatch.log" 2>&1 || stop corpus "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | sed -n 1p | cut -c1-160)"
+gh workflow run quality-corpus.yml --ref "$branch" -f branch="$branch" >> "$V/dispatch.log" 2>&1 || stop quality "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | tail -1 | cut -c1-160)"
 run_of() {
   local wf=$1 id=""
   for _ in $(seq 1 30); do
