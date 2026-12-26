@@ -2,12 +2,14 @@
 .PHONY: verify-local verify-pr mutate
 
 # Before a PR: build base and head, the tests near the change, the gate, the
-# local corpus diff, the fixture and quality diffs, the quality bands.
+# spec's mutations, the local corpus diff, the fixture and quality diffs, the
+# quality bands.
 verify-local:
 	scripts/verify-local.sh $(BASE)
 
-# On an open PR's head: dry-run review, mutations, one corpus regeneration
-# run and one quality run, corpus-regen-matches, the PR's checks.
+# On an open PR's head, after verify-local passed on it: one corpus
+# regeneration run and one quality run, corpus-regen-matches, the PR's checks,
+# then the dry-run review, last.
 verify-pr:
 	@test -n "$(PR)" || { echo "usage: make verify-pr PR=<number>" >&2; exit 2; }
 	scripts/verify-pr.sh $(PR)
