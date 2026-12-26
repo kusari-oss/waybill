@@ -301,6 +301,7 @@ summary below.
 | **golang (bin)**  | —                                   | `runtime/debug.BuildInfo` (Go 1.18+ ELF/Mach-O/PE)                          | Modules only (BuildInfo has no edges) |
 | **maven**         | Fedora sidecar POMs                 | `pom.xml`, embedded `META-INF/maven/`, `~/.m2/`, deps.dev fallback          | Full, 5-layer resolver              |
 | **npm**           | —                                   | `package-lock.json` v2/v3, `pnpm-lock.yaml`, `node_modules/`                | Full. v1 locks refused.             |
+| **deno** *(2015)* | —                                   | `deno.json` / `deno.jsonc`, `deno.lock` v2–v5; JSR as `pkg:jsr`, npm, `deno.land` modules | Full from the lock                  |
 | **pip**           | venv `dist-info/METADATA`           | `poetry.lock`, `Pipfile.lock`, `requirements.txt`                           | Flat venv; tree in locks            |
 | **pants (Python)** *(223)* | —                          | Pex lockfile at `3rdparty/python/*.lock` (default) or `pants.toml`-declared path; multi-resolve scope-tagging via name allowlist (mypy, pytest, black, …) | Full via `requires_dists` (PEP 508) |
 | **pants (JVM)** *(224)* | —                             | Coursier lockfile at `3rdparty/jvm/*.lock` (default) or `pants.toml` `[jvm.resolves]`-declared path; multi-resolve scope-tagging via JVM dev-tool allowlist (junit, scalatest, ktlint, …); Pants-header discriminator vs standalone coursier | Full via `dependencies[]` coord-string edges |

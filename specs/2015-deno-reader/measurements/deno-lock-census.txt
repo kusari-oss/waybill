@@ -1,0 +1,6 @@
+Run 2026-12-26 (scratchpad m2015/dl, 40 files), by the ad-hoc script this one was written from; the same counts, rerun to reproduce:
+version: {'2': 4, '3': 7, '4': 8, '5': 19, 'unparsable': 2}
+place: {'root': 37, 'below the root': 3}
+with remote: 27 remote URLs: 3843 hosts: [('deno.land', 3193), ('esm.sh', 524), ('jspm.dev', 42), ('unpkg.com', 31), ('cdn.skypack.dev', 18), ('cdn.jsdelivr.net', 14), ('edge.netlify.com', 12), ('denopkg.com', 7), ('code4sabae.github.io', 1), ('raw.githubusercontent.com', 1)]
+with workspace.members: 4
+npm dependency forms: {'bare': 2017, 'versioned': 153, 'map (version 3)': 208}

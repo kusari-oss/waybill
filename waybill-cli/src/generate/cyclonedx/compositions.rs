@@ -392,7 +392,6 @@ pub(crate) fn coverage(
 /// kind declares are named in, where waybill would name them in one.
 fn kind_ecosystem(kind: &str) -> Option<&'static str> {
     match kind {
-        "deno" => Some("npm"),
         "python-pipenv" | "python-pixi" | "python-setuptools" | "python-conda" => Some("pypi"),
         "compose" => Some("docker"),
         _ => None,

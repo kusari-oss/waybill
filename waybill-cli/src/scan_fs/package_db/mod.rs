@@ -46,6 +46,7 @@ pub mod git_submodule;
 pub(crate) mod licence_files;
 pub(crate) mod installed_lib;
 pub(crate) mod therock;
+pub(crate) mod deno;
 pub mod dart;
 pub mod declared_license;
 pub mod nix;
@@ -5041,6 +5042,7 @@ mod catalog_tests {
                 "helm",
                 // Spec 1705: new, unpinned.
                 "therock",
+                "deno",
             ]
         );
     }
@@ -5065,6 +5067,7 @@ mod catalog_tests {
             ReaderId::HELM,
             // Spec 1705: new; registered after the pinned ones.
             ReaderId::THEROCK,
+            ReaderId::DENO,
             // Spec 1970: new; registered after the pinned ones.
             ReaderId::GEM_FILE,
             ReaderId::CRATE_FILE,

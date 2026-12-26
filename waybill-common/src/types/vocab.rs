@@ -432,6 +432,9 @@ pub fn reader_ecosystem(reader: &str) -> &str {
     match reader {
         "gradle" => "maven",
         "pip" => "pypi",
+        // Spec 2015: Deno's unnamed declarations are remote URLs and import
+        // maps, which name no package type; remote modules are `generic`.
+        "deno" => "generic",
         other => other,
     }
 }
@@ -448,6 +451,7 @@ mod tests {
         assert_eq!(reader_ecosystem("gradle"), "maven");
         assert_eq!(reader_ecosystem("pip"), "pypi");
         assert_eq!(reader_ecosystem("conan"), "conan");
+        assert_eq!(reader_ecosystem("deno"), "generic");
     }
 
     /// Every value of `T` round-trips through its text, `Display` and serde,

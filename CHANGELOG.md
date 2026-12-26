@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **Deno is read (#2075).**
+  - **Before:** a Deno project gave no component, and its `deno.json` and `deno.lock` were listed under `inputs-without-reader`.
+  - **Now:** a new reader reads `deno.json` or `deno.jsonc`, its import map and its `deno.lock` (versions 2 to 5).
+  - **What it emits:** JSR packages as `pkg:jsr` (the type purl-spec#457 proposes), npm packages, and `deno.land` modules as `pkg:generic`, with the lock's hashes and edges. A project with `name` and `version` is its main module.
+  - **What it records:** an import the lock doesn't resolve is a design-tier declaration, another host's URL imports are C341 `form-not-read`, and an unreadable lock is C255. `ecosystem:npm` now selects the Deno reader too.
 - **Helm charts below the scan root, `.deps.json` targets and `maven_install.json` are read (#2108, #2123, #2124).**
   - **Helm, before:** only a chart at the scan root was read, so a repository of charts gave no Helm component and could say `complete`. A chart's dependencies and images hung off the subject beside it.
   - **Helm, now:** every chart in the tree is read, and each depends on its declared charts, subcharts and images. The charts are what the subject depends on; a chart below the root that cannot be read is C255 `unreadable-entry`.

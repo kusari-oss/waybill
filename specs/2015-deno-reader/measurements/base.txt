@@ -1,0 +1,266 @@
+## v5
+{
+ "subject": "pkg:generic/v5@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## v3-nested
+{
+ "subject": "pkg:generic/v3-nested@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## v4-nested
+{
+ "subject": "pkg:generic/v4-nested@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## v2-remote
+{
+ "subject": "pkg:generic/v2-remote@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## v5-remote
+{
+ "subject": "pkg:generic/v5-remote@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## config-only
+{
+ "subject": "pkg:generic/config-only@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"}]"
+ }
+}
+## jsonc
+{
+ "subject": "pkg:generic/jsonc@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.jsonc\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## lock-elsewhere
+{
+ "subject": "pkg:generic/lock-elsewhere@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"locks/deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## lock-false
+{
+ "subject": "pkg:generic/lock-false@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## import-map
+{
+ "subject": "pkg:generic/import-map@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"}]"
+ }
+}
+## import-map-outside
+{
+ "subject": "pkg:generic/import-map-outside@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"}]"
+ }
+}
+## named
+{
+ "subject": "pkg:generic/named@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## nested
+{
+ "subject": "pkg:generic/nested@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"svc/deno.json\",\"kind\":\"deno\"},{\"file\":\"svc/deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## members
+{
+ "subject": "pkg:generic/members@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"a/deno.json\",\"kind\":\"deno\"},{\"file\":\"b/deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## unknown-version
+{
+ "subject": "pkg:generic/unknown-version@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## unparsable
+{
+ "subject": "pkg:generic/unparsable@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## ambiguous-bare
+{
+ "subject": "pkg:generic/ambiguous-bare@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## import-not-locked
+{
+ "subject": "pkg:generic/import-not-locked@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.json\",\"kind\":\"deno\"},{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}
+## lock-only
+{
+ "subject": "pkg:generic/lock-only@0.0.0",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "unknown",
+  "waybill:graph-completeness-reason": "inputs-without-reader: deno",
+  "waybill:inputs-without-reader": "[{\"file\":\"deno.lock\",\"kind\":\"deno\"}]"
+ }
+}

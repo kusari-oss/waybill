@@ -51,3 +51,5 @@ licence_files	generic	deployed	file	read
 go_crypto	golang	analyzed,source	binary,file	read
 gem_file	gem	analyzed	archive	read
 crate_file	cargo	analyzed	archive	read
+# spec 2015 (#2075): added with the reader (measured, specs/2015-deno-reader/measurements/head.txt)
+deno	jsr,npm,generic	design,source	lockfile,manifest	measured

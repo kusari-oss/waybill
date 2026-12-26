@@ -153,6 +153,7 @@ mod declared_url_credentials;
 mod dedup_precedence_determinism;
 mod defined_symbol_fingerprints;
 mod demote_manifest_mainmod_md149;
+mod deno_reader;
 mod dependency_claims;
 mod design_source_reconcile;
 mod design_tier_advisory;

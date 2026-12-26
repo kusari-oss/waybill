@@ -235,7 +235,7 @@ claimed to *be* Go; ecosystem attribution still requires a marker file.
 
 Two things it is **not**:
 
-- **Not the opposite of a gap.** A directory holding `deno.json` is its own
+- **Not the opposite of a gap.** A directory holding `pixi.toml` is its own
   project root, so it is covered — and it is still a gap. Use
   `ecosystems[].support == "no_reader"` for known gaps, and
   `covered_by == null && ecosystems == []` for genuinely unknown territory.

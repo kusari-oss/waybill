@@ -162,6 +162,10 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "waybill-cli/src/scan_fs/package_db/cmake.rs",
             "find_package() states a requirement; the version found at build time is not in source",
         ),
+        // Spec 2015 (#2075): a Deno config's import the lock does not resolve.
+        ("waybill-cli/src/scan_fs/package_db/deno.rs", "declared in deno.json; not in deno.lock"),
+        ("waybill-cli/src/scan_fs/package_db/deno.rs", "declared in deno.json; no deno.lock"),
+        ("waybill-cli/src/scan_fs/package_db/deno.rs", "declared in deno.json; deno.lock not read"),
     ]
 }
 
@@ -273,12 +277,14 @@ fn m236_scope_matches_q2_clarification() {
     // 17 from milestone 236, plus cmake (#1517, the 2026-11-15 amendment),
     // plus conan and vcpkg (spec 1981: a recipe no lock pins, a floor), plus
     // pip/mod.rs (spec 1993: a pyproject declaration a lockfile beside it
-    // does not lock), plus pip/pipfile.rs (spec 2012: a Pipfile declaration).
+    // does not lock), plus pip/pipfile.rs (spec 2012: a Pipfile declaration),
+    // plus deno.rs (spec 2015: a Deno config's import).
     assert_eq!(
         entries.len(),
-        22,
+        23,
         "m236 covers 17 reader source files (NuGet regression guard + 3 US1 + 5 US2 + 8 US3), \
          plus cmake (#1517), conan and vcpkg (spec 1981), pip/mod.rs (spec 1993), and \
-         pip/pipfile.rs (spec 2012). If this count changes, update contracts/per-reader-strings.md.",
+         pip/pipfile.rs (spec 2012), and deno.rs (spec 2015). If this count changes, update \
+         contracts/per-reader-strings.md.",
     );
 }

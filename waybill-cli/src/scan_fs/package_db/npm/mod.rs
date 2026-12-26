@@ -1357,7 +1357,7 @@ fn base64_decode(input: &str) -> Option<Vec<u8>> {
 mod alias_mapping;
 mod bun_lock;
 mod enrich;
-mod jsonc;
+pub(crate) mod jsonc;
 mod package_lock;
 mod peer_optional;
 mod pnpm_lock;
@@ -1366,7 +1366,7 @@ mod walk;
 mod workspace_members;
 mod yarn_lock;
 
-fn build_npm_purl(name: &str, version: &str) -> Option<Purl> {
+pub(crate) fn build_npm_purl(name: &str, version: &str) -> Option<Purl> {
     // Milestone 191 (#558): when version is empty (design-tier
     // package.json declaration with no resolved lockfile entry —
     // e.g., an `optionalDependencies` entry that failed to install,
