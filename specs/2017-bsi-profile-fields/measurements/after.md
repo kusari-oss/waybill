@@ -34,5 +34,5 @@ The profiled SPDX 3 of every probe tree validates (`scripts/spdx3-validate-offli
     - `annotation_key_audit`: the new key was out of sorted order;
     - spec 1712's "SPDX 2.3 unchanged under the profile" test, which now states spec 2017's rule (only the derived version and C350);
     - spec 1712's schema test, which found D4a.
-- **13 baselines changed:** 11 of spec 1712's and 2 of `installed_tree_licences`. `check_baselines.py` reads 13 with 0 unpredicted changes, each only by the three properties, the pinned `2026-01-01T00:00:00Z` with C350, and SPDX 3's purposes and comment (`baselines-check.txt`).
+- **13 baselines changed:** 11 of spec 1712's and 2 of `installed_tree_licences`. `check_baselines.py` reads 13 with 0 unpredicted changes, each only by the three properties, the pinned `2026-01-01T00:00:00Z` with C350, and SPDX 3's purposes and comment (`baselines-check.txt`, run from the repository root against main `059a74ac6`; the first committed copy was a traceback from the wrong directory, caught by the review).
 - **Corpora:** they scan without the profile, so no change is predicted (checked by `make verify-local` and the CI runs).

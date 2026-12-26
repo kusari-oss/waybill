@@ -1,4 +1,1 @@
-Traceback (most recent call last):
-  File "/Users/mlieberman/Projects/mikebom/waybill-cli/tests/../../specs/2017-bsi-profile-fields/measurements/check_baselines.py", line 57, in <module>
-    head = json.load(open(p))
-FileNotFoundError: [Errno 2] No such file or directory: 'waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.cdx.json'
+13 baselines, 0 with an unpredicted change

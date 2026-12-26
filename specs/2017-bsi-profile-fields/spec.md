@@ -58,6 +58,8 @@
 ## Requirements
 
 - **FR-001 (#1924)**: Under the profile, a component of D2 with no version MUST carry its file's modification time as its version (D3), marked by D4.
+  - **Standards-native audit (Principle V), for C350:** the version itself is written natively (CycloneDX `version`, SPDX 2.3 `versionInfo`, SPDX 3 `software_packageVersion`). No format has a field saying how a version was determined, so the marker is a `waybill:` parity bridge, KEEP-NO-NATIVE. The audit is in `docs/reference/sbom-format-mapping.md`'s C350 row.
+  - **The three properties need no `waybill:` key:** CycloneDX `bsi:component:*` are the guideline's own names (§8.2), and SPDX 3 `software_additionalPurpose` is native.
 - **FR-002 (#1907)**: Under the profile, every component of D5 MUST carry the three properties, in CycloneDX (D5) and SPDX 3 (D6).
 - **FR-003**: Without the profile, no document MAY change.
 - **FR-004**: No other document MAY change, except as predicted before the suite and the corpus run.
