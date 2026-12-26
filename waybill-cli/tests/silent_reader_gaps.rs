@@ -434,3 +434,68 @@ fn classifier_jars_fold_into_their_artifact_unless_alone() {
         }
     }
 }
+
+/// D1: a chart's `charts/` directory is its subcharts, read under the depth
+/// cap (spec 2007), never again as charts of the repository, which would read
+/// past the cap.
+#[test]
+fn subcharts_past_the_depth_cap_are_not_read_as_repository_charts() {
+    let t = tempfile::tempdir().unwrap();
+    let mut dir = String::new();
+    for level in 0..=13 {
+        chart(t.path(), &dir, &format!("waybill-fixture-level{level}"), &[], None);
+        dir = if dir.is_empty() { format!("charts/l{level}") } else { format!("{dir}/charts/l{level}") };
+    }
+    let doc = scan(t.path());
+    let found = purls(&doc);
+    assert!(found.contains(&format!("{CHART}-level12@1.0.0")), "{found:?}");
+    assert!(!found.contains(&format!("{CHART}-level13@1.0.0")), "{found:?}");
+    assert!(records(&doc, "waybill:cataloger-failures", "file").iter().any(|(_, r)| r == "limit-reached"));
+}
+
+/// D3: C123 is `full` only when every chart was rendered. A fake `helm`
+/// renders `a` and fails `b`.
+#[test]
+fn image_extraction_is_full_only_when_every_chart_rendered() {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = tempfile::tempdir().unwrap();
+    let helm = bin.path().join("helm");
+    std::fs::write(
+        &helm,
+        "#!/bin/sh\ncase \"$1\" in\n  version) echo v3.15.0 ;;\n  template) case \"$2\" in */b|*/b/) exit 1 ;; *) echo 'image: registry.example.invalid/waybill-fixture-r:1.0' ;; esac ;;\nesac\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&helm, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let t = tempfile::tempdir().unwrap();
+    chart(t.path(), "a", "waybill-fixture-a", &[], None);
+    chart(t.path(), "b", "waybill-fixture-b", &[], None);
+    let d = tempfile::tempdir().unwrap();
+    let out = d.path().join("o.cdx.json");
+    let o = Command::new(common::bin())
+        .env("HOME", d.path())
+        .env("PATH", format!("{}:/usr/bin:/bin", bin.path().display()))
+        .args(["--offline", "sbom", "scan", "--helm-render", "--path"])
+        .arg(t.path())
+        .args(["--no-deep-hash", "--format", "cyclonedx-json", "--output"])
+        .arg(format!("cyclonedx-json={}", out.display()))
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let doc: Value = serde_json::from_slice(&std::fs::read(out).unwrap()).unwrap();
+    assert_eq!(depends_on(&doc, &format!("{CHART}-a@1.0.0")), ["pkg:docker/registry.example.invalid/waybill-fixture-r@1.0"]);
+    assert_eq!(meta(&doc, "waybill:image-extraction-completeness").as_deref(), Some("partial"));
+    assert_eq!(records(&doc, "waybill:cataloger-failures", "file"), [("b/Chart.yaml".to_string(), "render-failed".to_string())]);
+}
+
+/// D6: a `sources` jar is the artifact's, not a component, even when the
+/// lock lists no plain jar for it.
+#[test]
+fn a_sources_jar_is_not_a_component() {
+    let t = tempfile::tempdir().unwrap();
+    let mut d = v23("2");
+    d["artifacts"]["org.waybill.fixture:s"] = json!({"shasums": {"sources": "22".repeat(32)}, "version": "5.0"});
+    put(t.path(), "maven_install.json", &d.to_string());
+    let found = purls(&scan(t.path()));
+    assert!(found.contains(&"pkg:maven/org.waybill.fixture/s@5.0".to_string()), "{found:?}");
+    assert!(!found.iter().any(|p| p.contains("classifier=sources")), "{found:?}");
+}
