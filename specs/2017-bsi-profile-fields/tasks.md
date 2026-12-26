@@ -6,5 +6,7 @@
 - [X] T004 Writers: CycloneDX `builder.rs`, SPDX 3 `v3_document.rs` and `v3_packages.rs` (D6), SPDX 2.3 version only.
 - [X] T005 Tests: `waybill-cli/tests/bsi_profile_fields.rs` and its `mod` line in `it.rs`; the predicted goldens regenerated and checked.
 - [X] T006 Docs: CHANGELOG, spec notes, the mapping doc's BSI section and C350.
-- [ ] T007 `make verify-local`, open the PR, `make verify-pr`.
+- [X] T007 The pre-PR gate: `make verify-local` on `5045e4912`, every step PASS except the bands, UNMEASURED on this Mac (#2197), with 0 violations. The gate's `Summary [ 229.722s] 11834 tests run: 11834 passed, 63 skipped` is in the PR body.
+- [X] T007a Open the PR (#2204).
+- [ ] T007b `make verify-pr` on the PR's head (dry-run review, mutations, corpus regeneration, quality, checks). It runs after the PR opens, by design (spec 2014), and its results go in the PR body.
 - [X] T008 Follow-up issue: an archive member's header time (#2203).
