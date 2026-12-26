@@ -30,6 +30,8 @@ which then belongs here.
 
   **Tests:** `tests/pip_unread_inputs.rs`.
 
+  **Bands (#2190):** the change moved python-ansible's `pkgs` and `edges` (13 → 78) and cpp-mongo's `edges` (504 → 546) outside their `xtask/corpus/quality-corpus.toml` bands, found by quality run 51881323822 on main. #2190 re-authored them at ±10% of the CI observations. The PR had compared base and head documents per target but not the bands.
+
 - 2010-checkout-and-same-names: #2073 and #2150. Measured first (`specs/2010-checkout-and-same-names/measurements/`): `probe.py`, 11 trees; `fixture-diff.py`, whole documents over 685 directories; `cost.md`; quality and corpus censuses.
 
   **#2073:** `scan_fs/repository/mod.rs` `decide` reads the checkout for every `--path` scan, root override or not. The repository subject is still made only where the subject would be the placeholder, and `licence-files` only there. `RepositoryRecord::checkout_location` (`git+<url>@<commit>`, credentials removed) is set for a clean checkout with a remote, and `checkout_location_of` gives it when the repository is not the subject. The generators use it: `generate/cyclonedx/metadata.rs` adds a `vcs` reference to `metadata.component`, and `generate/spdx/document.rs` and `v3_document.rs` set the root's download location where it has none.
