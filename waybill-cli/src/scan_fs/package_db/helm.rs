@@ -443,6 +443,18 @@ pub(crate) fn read(
     rootfs: &Path,
     options: &HelmOptions,
 ) -> Result<Option<HelmRead>, HelmParseError> {
+    read_chart(rootfs, rootfs, "", options)
+}
+
+/// Spec 2013 (#2108): the chart at `chart_dir`, which is `origin` (`""`, or
+/// `<dir>/` ending in a slash) below the scan root `root`.
+fn read_chart(
+    root: &Path,
+    chart_dir: &Path,
+    origin: &str,
+    options: &HelmOptions,
+) -> Result<Option<HelmRead>, HelmParseError> {
+    let rootfs = chart_dir;
     let chart_yaml_path = rootfs.join("Chart.yaml");
     // Auto-detect gate per research §R1. Non-Helm scans see zero drift
     // (FR-016 / SC-005 byte-identity guarantee).
@@ -456,7 +468,7 @@ pub(crate) fn read(
     // Spec 1996 (D4): the subcharts' own template images, for the
     // unrendered read (`helm template` renders subcharts itself).
     let mut subchart_images = Vec::new();
-    let mut components = read_chart_at(rootfs, rootfs, 0, "", &mut unnamed, &mut lost, &mut subchart_images)?;
+    let mut components = read_chart_at(rootfs, root, 0, origin, &mut unnamed, &mut lost, &mut subchart_images)?;
 
     // Phase B or C — line-based OR rendered image-ref extraction per
     // m188 contracts/extraction-pipeline.md §Phase C flow diagram.
@@ -477,15 +489,15 @@ pub(crate) fn read(
                         "helm-render failed; falling back to unrendered extraction"
                     );
                     // Spec 1994 (#1864): the rendered images are lost.
-                    lost.push(HelmLoss::RenderFailed);
-                    let mut refs = extract_image_refs_unrendered(rootfs, "", &mut lost);
+                    lost.push(HelmLoss::RenderFailed(format!("{origin}Chart.yaml")));
+                    let mut refs = extract_image_refs_unrendered(rootfs, origin, &mut lost);
                     refs.append(&mut subchart_images);
                     (refs, HelmExtractionMode::Unrendered)
                 }
             }
         }
         HelmRenderMode::Off => {
-            let mut refs = extract_image_refs_unrendered(rootfs, "", &mut lost);
+            let mut refs = extract_image_refs_unrendered(rootfs, origin, &mut lost);
             refs.append(&mut subchart_images);
             (refs, HelmExtractionMode::Unrendered)
         }
@@ -507,7 +519,52 @@ pub(crate) fn read(
     // Phase D — the extraction mode travels with the entries; `read_all`
     // copies it to the scan's diagnostics for the document-scope
     // annotation.
-    Ok(Some(HelmRead { entries: components_to_package_db_entries(components), mode: extraction_mode, unnamed, lost }))
+    let owners = chart_owners(&components, origin, root);
+    Ok(Some(HelmRead { entries: components_to_package_db_entries(components, &owners), mode: extraction_mode, unnamed, lost }))
+}
+
+/// Spec 2013 (#2108, D2): for each component, the index of the chart that
+/// declares it: a chart's dependencies (by the directory of the `Chart.yaml`
+/// or `Chart.lock` they came from), its subcharts (the chart whose directory
+/// is the longest one above theirs) and its images (the same, by template
+/// path; a rendered image is the rendered chart's). `None` for the chart
+/// read, which the subject depends on.
+fn chart_owners(components: &[HelmComponent], origin: &str, root: &Path) -> Vec<Option<usize>> {
+    let relative = |p: &str| -> String {
+        let path = Path::new(p);
+        path.strip_prefix(root).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| p.replace('\\', "/"))
+    };
+    let dir_of = |rel: &str| -> String { rel.rfind('/').map(|i| rel[..=i].to_string()).unwrap_or_default() };
+    let charts: Vec<(usize, String)> = components
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| match c {
+            HelmComponent::Chart { source_file, .. } => Some((i, dir_of(&relative(source_file)))),
+            _ => None,
+        })
+        .collect();
+    let top = charts.iter().find(|(_, dir)| dir == origin).map(|(i, _)| *i);
+    let enclosing = |path: &str, strict: bool| -> Option<usize> {
+        charts
+            .iter()
+            .filter(|(_, dir)| path.starts_with(dir.as_str()) && !(strict && dir == path))
+            .max_by_key(|(_, dir)| dir.len())
+            .map(|(i, _)| *i)
+    };
+    components
+        .iter()
+        .enumerate()
+        .map(|(i, c)| match c {
+            HelmComponent::Chart { .. } if Some(i) == top => None,
+            HelmComponent::Chart { source_file, .. } => enclosing(&dir_of(&relative(source_file)), true),
+            HelmComponent::ChartDep { source_file, .. } => {
+                let dir = dir_of(&relative(source_file));
+                charts.iter().find(|(_, d)| *d == dir).map(|(i, _)| *i)
+            }
+            HelmComponent::Image { image_ref } if image_ref.source_path == RENDERED_SOURCE_PATH => top,
+            HelmComponent::Image { image_ref } => enclosing(&image_ref.source_path.replace('\\', "/"), false),
+        })
+        .collect()
 }
 
 /// Spec 1994 (#1864): a part of a chart the read lost; the rest is read.
@@ -517,8 +574,9 @@ pub(crate) enum HelmLoss {
     /// scan-root-relative path (`charts/<name>.tgz!/<dir>/Chart.lock` inside
     /// a subchart).
     UnreadableEntry(String),
-    /// A requested `--helm-render` failed and the chart was read unrendered.
-    RenderFailed,
+    /// A requested `--helm-render` failed and the chart was read unrendered,
+    /// by its `Chart.yaml`'s scan-root-relative path (spec 2013).
+    RenderFailed(String),
     /// Spec 2007 (#2156): a chart at the subchart depth cap whose own
     /// subcharts were not read, by its `Chart.yaml`'s scan-root-relative path.
     LimitReached(String),
@@ -581,15 +639,30 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        // Spec 2013 (#2108, D1): every `Chart.yaml` the walker finds, so the
+        // charts below the scan root are read too.
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration {
+            reader_id: self.id(),
+            patterns: crate::scan_fs::walk_registry::globset_from_patterns(&["**/Chart.yaml"])?,
+            state: Some(std::sync::Arc::new(std::sync::Mutex::new(Vec::<std::path::PathBuf>::new()))),
+            on_file: Some(on_chart_yaml),
+            on_dir: None,
+            descend_into: None,
+        })
     }
 
     fn finalize(
         &self,
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        match read(ctx.root, ctx.helm) {
+        let found = registration
+            .state
+            .as_ref()
+            .and_then(|s| s.downcast_ref::<std::sync::Mutex<Vec<std::path::PathBuf>>>())
+            .map(|m| std::mem::take(&mut *m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)))
+            .unwrap_or_default();
+        match read(ctx.root, ctx.helm).map(|root_chart| with_repository_charts(root_chart, ctx.root, &found, ctx.helm)) {
             Ok(Some(HelmRead { entries, mode, unnamed, lost })) => {
                 let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode);
                 // Spec 1994 (#1864): what the read lost, beside what it read.
@@ -597,7 +670,7 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
                     use crate::scan_fs::catalog::PartialLoss;
                     output = match loss {
                         HelmLoss::UnreadableEntry(rel) => output.with_partial_loss(PartialLoss::UNREADABLE_ENTRY, ctx.root.join(rel)),
-                        HelmLoss::RenderFailed => output.with_partial_loss(PartialLoss::RENDER_FAILED, ctx.root.join("Chart.yaml")),
+                        HelmLoss::RenderFailed(rel) => output.with_partial_loss(PartialLoss::RENDER_FAILED, ctx.root.join(rel)),
                         HelmLoss::LimitReached(rel) => output.with_partial_loss(PartialLoss::LIMIT_REACHED, ctx.root.join(rel)),
                     };
                 }
@@ -628,6 +701,74 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
             }
         }
     }
+}
+
+/// Spec 2013 (D1): the walker's `Chart.yaml` files, collected for `finalize`.
+fn on_chart_yaml(path: &Path, ctx: &crate::scan_fs::walk_registry::SharedWalkerContext<'_>) {
+    if path.file_name().and_then(|n| n.to_str()) != Some("Chart.yaml") {
+        return;
+    }
+    if let Some(state) = ctx.state::<std::sync::Mutex<Vec<std::path::PathBuf>>>(crate::scan_fs::walk_registry::ReaderId::HELM) {
+        state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(path.to_path_buf());
+    }
+}
+
+/// Spec 2013 (#2108, D1): the directories below the scan root holding a
+/// chart of the repository, as `/`-separated relative paths ending in `/`.
+/// A chart's own `charts/` directory holds its subcharts, which its read
+/// reads; a directory outside the scan root is never one.
+fn repository_chart_dirs(root: &Path, found: &[std::path::PathBuf]) -> Vec<String> {
+    let Ok(canonical_root) = std::fs::canonicalize(root) else {
+        return Vec::new();
+    };
+    let mut dirs: Vec<String> = found
+        .iter()
+        .filter_map(|chart_yaml| {
+            let dir = std::fs::canonicalize(chart_yaml.parent()?).ok()?;
+            let rel = dir.strip_prefix(&canonical_root).ok()?;
+            let rel = rel.to_string_lossy().replace('\\', "/");
+            (!rel.is_empty()).then(|| format!("{rel}/"))
+        })
+        .collect();
+    dirs.sort();
+    dirs.dedup();
+    let all = dirs.clone();
+    dirs.retain(|d| {
+        let is_root_subchart = d.starts_with("charts/") && root.join("Chart.yaml").is_file();
+        !is_root_subchart && !all.iter().any(|other| d.starts_with(&format!("{other}charts/")))
+    });
+    dirs
+}
+
+/// Spec 2013 (D1, D3): the root chart's read with each chart below the root
+/// added. A chart below the root that cannot be read is a loss at its
+/// `Chart.yaml`, and the rest are read. The extraction mode is `Rendered`
+/// only when every chart was rendered.
+fn with_repository_charts(root_chart: Option<HelmRead>, root: &Path, found: &[std::path::PathBuf], options: &HelmOptions) -> Option<HelmRead> {
+    let mut all = root_chart;
+    for origin in repository_chart_dirs(root, found) {
+        let chart = match read_chart(root, &root.join(&origin), &origin, options) {
+            Ok(Some(chart)) => chart,
+            Ok(None) => continue,
+            Err(e) => {
+                tracing::warn!(chart = %origin, error = %e, "a Helm chart below the scan root could not be read; the others are read");
+                HelmRead { entries: Vec::new(), mode: HelmExtractionMode::Unrendered, unnamed: Vec::new(), lost: vec![HelmLoss::UnreadableEntry(format!("{origin}Chart.yaml"))] }
+            }
+        };
+        all = Some(match all {
+            None => chart,
+            Some(mut acc) => {
+                acc.entries.extend(chart.entries);
+                acc.unnamed.extend(chart.unnamed);
+                acc.lost.extend(chart.lost);
+                if matches!(chart.mode, HelmExtractionMode::Unrendered) {
+                    acc.mode = HelmExtractionMode::Unrendered;
+                }
+                acc
+            }
+        });
+    }
+    all
 }
 
 // -----------------------------------------------------------------
@@ -1138,9 +1279,13 @@ fn collect_image_refs_recursive(
 // Phase D — HelmComponent → PackageDbEntry conversion.
 // -----------------------------------------------------------------
 
-fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<PackageDbEntry> {
+fn components_to_package_db_entries(components: Vec<HelmComponent>, owners: &[Option<usize>]) -> Vec<PackageDbEntry> {
     let mut out = Vec::new();
+    // Spec 2013 (D2): the entry each component became, if any.
+    let mut entry_of: Vec<Option<usize>> = Vec::new();
     for c in components {
+        entry_of.push(None);
+        let before = out.len();
         match c {
             HelmComponent::Chart {
                 name,
@@ -1224,6 +1369,20 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                     ));
                 }
             }
+        }
+        if out.len() > before {
+            if let Some(slot) = entry_of.last_mut() {
+                *slot = Some(before);
+            }
+        }
+    }
+    for (i, owner) in owners.iter().enumerate() {
+        let (Some(Some(from)), Some(Some(to))) = (owner.map(|o| entry_of.get(o).copied().flatten()), entry_of.get(i).copied()) else {
+            continue;
+        };
+        let purl = out[to].purl.as_str().to_string();
+        if from != to && !out[from].depends.contains(&purl) {
+            out[from].depends.push(purl);
         }
     }
     out

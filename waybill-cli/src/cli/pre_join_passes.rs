@@ -893,6 +893,30 @@ static READER_ROOT_ANCHORS: Simple = Simple {
         let mut anchors: Vec<String> =
             submodules.iter().filter(|p| !nested.contains(*p)).map(|p| p.to_string()).collect();
         let submodule_anchors: BTreeSet<String> = anchors.iter().cloned().collect();
+        // Spec 2013 (#2108, D2): so is every Helm chart of the scanned tree
+        // that no other chart depends on (a subchart is reached through its
+        // parent). A chart is the tree's own, not a main module: it is never
+        // the document's subject.
+        let charts: BTreeSet<&str> = s
+            .components
+            .iter()
+            .filter(|c| {
+                c.purl.as_str().starts_with("pkg:helm/local/")
+                    && waybill_common::types::vocab::source_mechanism(&c.extra_annotations)
+                        == Some(waybill_common::types::vocab::SourceMechanism::HelmChartYaml)
+            })
+            .map(|c| c.purl.as_str())
+            .collect();
+        let subcharts: BTreeSet<&str> = s
+            .relationships
+            .iter()
+            .filter(|r| {
+                r.relationship_type == waybill_common::resolution::RelationshipType::DependsOn
+                    && charts.contains(r.from.as_str())
+            })
+            .map(|r| r.to.as_str())
+            .collect();
+        anchors.extend(charts.iter().filter(|p| !subcharts.contains(*p)).map(|p| p.to_string()));
         anchors.extend(s.declared_root_anchors.iter().cloned());
         anchors.sort();
         anchors.dedup();

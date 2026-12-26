@@ -483,6 +483,7 @@ mod scope_propagation_ecosystems;
 mod self_scan_guards;
 mod setuptools_and_pipfile;
 mod shipped_binaries_complete;
+mod silent_reader_gaps;
 mod source_package_parity;
 mod source_reader_losses;
 mod spdx23_peer_provided;

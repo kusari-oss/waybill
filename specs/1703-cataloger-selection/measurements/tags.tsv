@@ -25,7 +25,8 @@ elixir	hex	design,source	lockfile,manifest	measured+read
 swift	swift	source	lockfile	measured
 vcpkg	vcpkg	design,source	manifest	measured
 conan	conan	design,source	lockfile,manifest	measured
-bazel	bazel	source	manifest	measured
+# spec 2013 (#2124): bazel also emits maven, from maven_install.json (specs/2013-silent-reader-gaps/measurements/head.txt)
+bazel	bazel,maven	source	manifest	measured
 pip	pypi	deployed,design,source	installed-db,lockfile,manifest	measured+read
 git-submodule	bitbucket,codeberg,generic,github,gitlab	source	manifest	read
 installed-lib	generic	deployed	installed-db	read

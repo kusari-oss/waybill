@@ -72,6 +72,7 @@ pub mod ipk_file;
 pub mod kotlin_dsl;
 pub mod maven;
 pub mod maven_sidecar;
+pub(crate) mod maven_install;
 pub(crate) mod maven_requirements;
 pub(crate) mod name_validation;
 pub(crate) mod identity_records;

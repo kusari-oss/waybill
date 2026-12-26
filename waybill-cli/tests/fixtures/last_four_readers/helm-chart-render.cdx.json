@@ -206,13 +206,14 @@
       "ref": "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3",
+        "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6"
+      ],
       "ref": "pkg:helm/local/waybill-fixture-chart@1.2.3"
     },
     {
       "dependsOn": [
-        "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3",
-        "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6",
         "pkg:helm/local/waybill-fixture-chart@1.2.3"
       ],
       "ref": "waybill-fixture-root@1"

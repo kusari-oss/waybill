@@ -1,0 +1,331 @@
+## helm-nested
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## helm-root
+{
+ "purls": [
+  "pkg:docker/registry.example.invalid/waybill-fixture-img@1.0",
+  "pkg:docker/registry.example.invalid/waybill-fixture-subimg@2.0",
+  "pkg:helm/example.invalid/waybill-fixture-dep-r@2.3.4",
+  "pkg:helm/example.invalid/waybill-fixture-dep-sub@2.3.4",
+  "pkg:helm/local/waybill-fixture-root@1.0.0",
+  "pkg:helm/local/waybill-fixture-sub@1.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:docker/registry.example.invalid/waybill-fixture-img@1.0",
+  "SUBJECT -> pkg:docker/registry.example.invalid/waybill-fixture-subimg@2.0",
+  "SUBJECT -> pkg:helm/example.invalid/waybill-fixture-dep-r@2.3.4",
+  "SUBJECT -> pkg:helm/example.invalid/waybill-fixture-dep-sub@2.3.4",
+  "SUBJECT -> pkg:helm/local/waybill-fixture-root@1.0.0",
+  "SUBJECT -> pkg:helm/local/waybill-fixture-sub@1.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:docker/registry.example.invalid/waybill-fixture-img@1.0",
+  "pkg:docker/registry.example.invalid/waybill-fixture-subimg@2.0",
+  "pkg:helm/example.invalid/waybill-fixture-dep-r@2.3.4",
+  "pkg:helm/example.invalid/waybill-fixture-dep-sub@2.3.4",
+  "pkg:helm/local/waybill-fixture-root@1.0.0",
+  "pkg:helm/local/waybill-fixture-sub@1.0.0"
+ ],
+ "dependencies-complete": [
+  "helm-root@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: docker, helm",
+  "waybill:image-extraction-completeness": "partial"
+ }
+}
+## helm-images
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## helm-broken-nested
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## helm-same-name
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## helm-excluded
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## nuget-deps
+{
+ "purls": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-complete": [
+  "nuget-deps@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: nuget"
+ }
+}
+## nuget-missing-lib
+{
+ "purls": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-complete": [
+  "nuget-missing-lib@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: nuget"
+ }
+}
+## nuget-project-dep
+{
+ "purls": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-complete": [
+  "nuget-project-dep@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: nuget"
+ }
+}
+## nuget-no-runtime-two-targets
+{
+ "purls": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-complete": [
+  "nuget-no-runtime-two-targets@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: nuget"
+ }
+}
+## nuget-no-runtime-one-target
+{
+ "purls": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "SUBJECT -> pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:nuget/Waybill.Fixture.A@1.1.0",
+  "pkg:nuget/Waybill.Fixture.B@2.0.0"
+ ],
+ "dependencies-complete": [
+  "nuget-no-runtime-one-target@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: nuget"
+ }
+}
+## maven-v2
+{
+ "purls": [
+  "pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "dependencies-complete": [
+  "maven-v2@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: bazel"
+ }
+}
+## maven-v3
+{
+ "purls": [
+  "pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "dependencies-complete": [
+  "maven-v3@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: bazel"
+ }
+}
+## maven-v1
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## maven-v4
+{
+ "purls": [
+  "pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:bazel/rules_jvm_external@6.0"
+ ],
+ "dependencies-complete": [
+  "maven-v4@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: bazel"
+ }
+}
+## maven-nested-no-bazel-root
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## maven-under-dist
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## maven-unknown-version
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## maven-unparsable
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## maven-bad-key
+{
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [],
+ "dependencies-complete": [],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## bazel-lock
+{
+ "purls": [
+  "pkg:bazel/waybill_fixture_dep@1.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:bazel/waybill_fixture_dep@1.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:bazel/waybill_fixture_dep@1.0.0"
+ ],
+ "dependencies-complete": [
+  "bazel-lock@0.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: bazel"
+ }
+}

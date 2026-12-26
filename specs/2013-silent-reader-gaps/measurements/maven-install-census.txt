@@ -1,0 +1,3 @@
+Run 2026-12-26 (scratchpad m2013/dl/mi, 40 files):
+version: {'1 (dependency_tree)': 1, '2': 18, '3': 20, '4': 1}
+place: {'root': 27, 'below the root': 13}

@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **Helm charts below the scan root, `.deps.json` targets and `maven_install.json` are read (#2108, #2123, #2124).**
+  - **Helm, before:** only a chart at the scan root was read, so a repository of charts gave no Helm component and could say `complete`. A chart's dependencies and images hung off the subject beside it.
+  - **Helm, now:** every chart in the tree is read, and each depends on its declared charts, subcharts and images. The charts are what the subject depends on; a chart below the root that cannot be read is C255 `unreadable-entry`.
+  - **`.deps.json`:** each package's dependencies come from the runtime target, so packages have edges between them and claim their dependencies complete. A package the target does not cover keeps `unknown`.
+  - **`maven_install.json`:** rules_jvm_external's lock (versions 1 to 4) gives its Maven artifacts, with their hashes and the lock's edges. Until now it was ignored with no record. `MODULE.bazel.lock` is still not read: it records no resolved graph.
 - **pip reads setup.py, setup.cfg and a Pipfile (#2076, #2125).**
   - **Before:** a `setup.py` or a `Pipfile` with no lock gave no component, and was listed under `inputs-without-reader`. A `setup.cfg` was not read or recorded, so a project that declared its dependencies there could be `complete` with none of them.
   - **Now:** none of these files is run. Their literal `name`, `version`, `install_requires` and `extras_require` are the project's main module and design-tier declarations, as `pyproject.toml`'s are, and they fill what `[project].dynamic` leaves to setuptools. A value computed in setup.py, or an `attr:` or `file:` value in setup.cfg, is C341 `form-not-read`.
