@@ -132,7 +132,10 @@ fn a_value_setup_py_computes_is_recorded_not_guessed() {
 fn a_setup_py_that_is_not_a_packaging_file_is_not_read() {
     let t = tempfile::tempdir().unwrap();
     put(t.path(), "setup.py", &format!("def setup(**kw):\n    pass\nsetup(name=\"{P}-not\", install_requires=[\"{P}-x\"])\n"));
+    // A requirements file makes the directory a project root anyway.
+    put(t.path(), "requirements.txt", &format!("{P}-req==1.0\n"));
     let doc = scan(t.path());
+    assert!(pypi(&doc, "req").is_some());
     assert!(pypi(&doc, "not").is_none() && pypi(&doc, "x").is_none());
     assert!(unnamed(&doc).is_empty());
 }
@@ -216,7 +219,8 @@ fn a_pipfile_without_its_lock_is_read_by_section() {
     let git = pypi(&doc, "git").unwrap();
     assert_eq!(prop(git, "waybill:source-url").as_deref(), Some("https://example.invalid/x.git@abc"), "credentials removed");
     assert_eq!(prop(pypi(&doc, "path").unwrap(), "waybill:source-type").as_deref(), Some("local"));
-    assert!(pypi(&doc, "python-version").is_none() && pypi(&doc, "pypi").is_none());
+    let purls: Vec<&str> = doc["components"].as_array().unwrap().iter().filter_map(|c| c["purl"].as_str()).collect();
+    assert!(!purls.iter().any(|p| p.contains("python") || p.ends_with("/pypi")), "[requires] and [[source]] are not packages: {purls:?}");
     assert!(meta(&doc, "waybill:graph-completeness-reason").is_none_or(|r| !r.contains("inputs-without-reader")), "D6");
 }
 
@@ -238,4 +242,27 @@ fn a_pipfile_that_does_not_parse_is_recorded() {
     let doc = scan(t.path());
     let f = meta(&doc, "waybill:cataloger-failures").unwrap_or_default();
     assert!(f.contains("\"file\":\"Pipfile\"") && f.contains("unreadable-entry"), "{f}");
+}
+
+/// The maintainer's call (2026-12-25): a `Pipfile.lock` records no graph, so
+/// each of its packages is a direct dependency of the project in its
+/// directory. On the base, the entries the manifest did not name were orphans.
+#[test]
+fn a_pipfile_lock_beside_a_project_is_the_project_s() {
+    let t = tempfile::tempdir().unwrap();
+    put(t.path(), "pyproject.toml", &format!("[project]\nname = \"{P}-proj\"\nversion = \"1.0\"\ndependencies = [\"{P}-direct\"]\n"));
+    put(t.path(), "Pipfile", &format!("[packages]\n{P}-direct = \"*\"\n\n[dev-packages]\n{P}-devtool = \"*\"\n"));
+    put(
+        t.path(),
+        "Pipfile.lock",
+        &format!("{{\"_meta\":{{}},\"default\":{{\"{P}-direct\":{{\"version\":\"==1.0\"}},\"{P}-transitive\":{{\"version\":\"==2.0\"}}}},\"develop\":{{\"{P}-devtool\":{{\"version\":\"==3.0\"}}}}}}"),
+    );
+    let doc = scan(t.path());
+    let proj = subject(&doc);
+    assert_eq!(proj, format!("pkg:pypi/{P}-proj@1.0"));
+    assert_eq!(
+        depends_on(&doc, &proj),
+        [format!("pkg:pypi/{P}-devtool@3.0"), format!("pkg:pypi/{P}-direct@1.0"), format!("pkg:pypi/{P}-transitive@2.0")]
+    );
+    assert!(meta(&doc, "waybill:graph-completeness-reason").is_none_or(|r| !r.contains("orphaned")), "no orphans");
 }

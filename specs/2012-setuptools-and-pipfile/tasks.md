@@ -13,6 +13,6 @@
 - [X] T009 [P] Docs: `CHANGELOG.md`, `docs/development/spec-notes.md`, `docs/ecosystems.md`, `docs/reference/sbom-format-mapping.md` (C122).
 - [X] T010 Quality and corpus: `$M/quality.md`; `xtask/corpus/quality-corpus.toml` (uv-meilisearch-python `flat`).
 - [X] T011 Probe on the head (`$M/after.md`) and the gate with the SPDX 3 validator required.
-- [ ] T012 Close-out; `swansong pr review --no-push` on the head.
-- [ ] T013 Commit; push; PR; mutations (`$M/mutations/`).
+- [X] T012 Close-out; `swansong pr review --no-push` on the head.
+- [X] T013 Commit; push; PR #2191; mutations (`$M/mutations/`): 16 of 17 KILLED, S2 equivalent.
 - [ ] T014 Regen run; `corpus-regen-matches.sh` OK in the PR; a quality dispatch on the branch.
