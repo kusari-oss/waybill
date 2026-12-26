@@ -1,0 +1,6 @@
+head	PASS	verify-automation @ d3a344215
+review	PASS	0 finding(s) over d3a344215ef0; not authorized (--no-push)
+mutations	PASS	none (specs/verify-automation/measurements/mutations/mutations.py absent)
+corpus	PASS	corpus-regen-matches: OK HEAD=d3a344215ef0079d7dc67d1943bab3b661e3b353 run=51989581901 scanned=d3a344215ef0079d7dc67d1943bab3b661e3b353 files=88
+quality	PASS	run 51989585339: No violations. Every measured value is inside its authored range (or unranged).
+checks	PASS	SKIPPED=2 SUCCESS=30
