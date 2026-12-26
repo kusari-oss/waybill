@@ -72,12 +72,29 @@
           "value": "none"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "libwaybill-fixture-a.so.1"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-a.so.1?file-sha256=f615e1f02995f947ee82a7ddc27b03eea75bc917482697a42f5ccc3334b352bb",
-      "type": "library"
+      "type": "library",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/libwaybill-fixture-s.a?file-sha256=b1be616cd3ffb2f7e4121ade63d7ed399c0a58bd2d59dbca4cadd2bdc78c9a3b",
@@ -138,12 +155,29 @@
           "value": "ar"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "libwaybill-fixture-s.a"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-s.a?file-sha256=b1be616cd3ffb2f7e4121ade63d7ed399c0a58bd2d59dbca4cadd2bdc78c9a3b",
-      "type": "library"
+      "type": "library",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/waybill-fixture-b.co?file-sha256=ad3be4b089fefbd4a2f041ae268f2a4e98e94bbcbef3347f75dfcdf38afbe858",
@@ -208,12 +242,29 @@
           "value": "{\"entries\":[\"host-x86_64-unknown-linux-gnu-\",\"hipv4-amdgcn-amd-amdhsa--gfx90a\"],\"kind\":\"offload-bundle\",\"targets\":[\"gfx90a\"]}"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-b.co"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-b.co?file-sha256=ad3be4b089fefbd4a2f041ae268f2a4e98e94bbcbef3347f75dfcdf38afbe858",
-      "type": "file"
+      "type": "file",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/waybill-fixture-d.bc?file-sha256=e4a9772da6d980d20137cd7614ccc1f2a848b27a492c4e471ae4e8521661b622",
@@ -278,12 +329,29 @@
           "value": "{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-d.bc"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-d.bc?file-sha256=e4a9772da6d980d20137cd7614ccc1f2a848b27a492c4e471ae4e8521661b622",
-      "type": "file"
+      "type": "file",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/waybill-fixture-data.tar?file-sha256=0eaa512f2fe6d2639bf713443261ef17dfebbbd18131a35b2b2fc02e5ed048d2",
@@ -348,12 +416,29 @@
           "value": "by-construction"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-data.tar"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-data.tar?file-sha256=0eaa512f2fe6d2639bf713443261ef17dfebbbd18131a35b2b2fc02e5ed048d2",
-      "type": "file"
+      "type": "file",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/waybill-fixture-k.co?file-sha256=8ba83d6d9b1d06f78de6b2237c6847ada8e52b0ec6e99483acd02fb482ef819d",
@@ -426,12 +511,29 @@
           "value": "{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-k.co"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-k.co?file-sha256=8ba83d6d9b1d06f78de6b2237c6847ada8e52b0ec6e99483acd02fb482ef819d",
-      "type": "library"
+      "type": "library",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/waybill-fixture-prog?file-sha256=cbe46b604db21acb9cd2d8fd8bf156beefddffe6ec8d691da848cd2603ad0634",
@@ -504,12 +606,29 @@
           "value": "none"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-prog"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-prog?file-sha256=cbe46b604db21acb9cd2d8fd8bf156beefddffe6ec8d691da848cd2603ad0634",
-      "type": "application"
+      "type": "application",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/file-tier?content-sha256=a65096389a8b0528ca9411fb0a2a69bf9934954d6bf9202856fe06195fc31caf",
@@ -564,12 +683,28 @@
           "value": "[\"opt/waybill-fixture/opt/waybill-fixture-tier\"]"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-tier"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "type": "file",
-      "version": ""
+      "version": "2026-01-01T00:00:00Z"
     }
   ],
   "compositions": [

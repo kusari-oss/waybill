@@ -49,6 +49,7 @@ mod brew_alternate_prefixes;
 mod brew_apple_silicon_baseline;
 mod brew_casks;
 mod brew_edge_cases;
+mod bsi_profile_fields;
 mod bsi_sha512_deployable_hash;
 mod bun_lock_edges_us1;
 mod bundled_fingerprints;

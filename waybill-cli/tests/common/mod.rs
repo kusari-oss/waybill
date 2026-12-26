@@ -177,3 +177,26 @@ pub fn case_fixture_path(case: &EcosystemCase) -> PathBuf {
     fixture_path(case.fixture_subpath)
 }
 pub mod synthetic_image;
+
+/// Spec 2017: sets every regular file under `root` to one modification time,
+/// 2026-01-01T00:00:00Z, so a document that writes a file's time (BSI
+/// TR-03183-2's version of a versionless file, under `--profile
+/// bsi-tr-03183`) is the same on every run. Symbolic links are left alone.
+pub fn pin_mtimes(root: &std::path::Path) {
+    let when = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_767_225_600);
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for e in entries.flatten() {
+            let Ok(meta) = std::fs::symlink_metadata(e.path()) else { continue };
+            if meta.is_dir() {
+                stack.push(e.path());
+            } else if meta.is_file() {
+                // The owner may set a read-only file's times through a read handle.
+                if let Ok(f) = std::fs::File::open(e.path()) {
+                    let _ = f.set_modified(when);
+                }
+            }
+        }
+    }
+}

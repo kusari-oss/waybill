@@ -88,6 +88,147 @@ pub fn deployable(c: &ResolvedComponent) -> Option<Deployable> {
     Some(Deployable { url: iri_path(&path), path, filename, sha512, kind })
 }
 
+/// C350 (spec 2017): where a component's written version came from, when its
+/// producer assigned none. Present only under the profile.
+pub const VERSION_DERIVATION_KEY: &str = "waybill:version-derivation";
+/// C350's value for a version that is the file's modification time (TR
+/// Table 3, "Component version", rule 3).
+pub const VERSION_FROM_FILE_MTIME: &str = "file-mtime";
+
+/// Internal (spec 2017, research R4): set by the file tier on a file whose
+/// first line is `#!`. Never emitted (`root_selector::is_internal_emission_key`).
+pub const INTERPRETED_KEY: &str = "waybill:interpreted-code";
+
+/// Spec 2017 (#1924, D2, D3): a versionless component's file modification
+/// time, as RFC 3339 §5.6 `date-time` in UTC to the second. `None` when the
+/// component has a version or no deployable file, when the file is an
+/// archive member (its header time is not kept), or when its time cannot be
+/// read or is before 1970 or after now.
+pub fn derived_version(c: &ResolvedComponent, scan_roots: &[std::path::PathBuf]) -> Option<String> {
+    if !c.version.is_empty() {
+        return None;
+    }
+    let d = deployable(c)?;
+    if d.path.contains("!/") {
+        return None;
+    }
+    let modified = std::fs::metadata(scan_roots.first()?.join(&d.path)).ok()?.modified().ok()?;
+    if modified > std::time::SystemTime::now() {
+        return None;
+    }
+    let t: chrono::DateTime<chrono::Utc> = modified.into();
+    (t.timestamp() >= 0).then(|| t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+}
+
+/// Spec 2017 (#1924): give each versionless D2 component its derived version
+/// and C350. Only ever called under the profile.
+pub fn apply_derived_versions(components: &mut [ResolvedComponent], scan_roots: &[std::path::PathBuf]) {
+    for c in components.iter_mut() {
+        if let Some(v) = derived_version(c, scan_roots) {
+            c.version = v;
+            c.extra_annotations.insert(VERSION_DERIVATION_KEY.to_string(), serde_json::Value::String(VERSION_FROM_FILE_MTIME.to_string()));
+        }
+    }
+}
+
+/// Spec 2017 (#1907, D5): the TR's three properties of one component.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Properties {
+    pub executable: bool,
+    pub archive: bool,
+    pub structured: bool,
+}
+
+impl Properties {
+    /// CycloneDX property names and values (§8.2).
+    pub fn cyclonedx(self) -> [(&'static str, &'static str); 3] {
+        [
+            ("bsi:component:executable", if self.executable { "executable" } else { "non-executable" }),
+            ("bsi:component:archive", if self.archive { "archive" } else { "no archive" }),
+            ("bsi:component:structured", if self.structured { "structured" } else { "unstructured" }),
+        ]
+    }
+
+    /// SPDX 3 `software_additionalPurpose` values (§8.2): `executable` and
+    /// `archive` only when true; `container` when structured, else `firmware`.
+    pub fn spdx3_purposes(self) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if self.executable {
+            out.push("executable");
+        }
+        if self.archive {
+            out.push("archive");
+        }
+        out.push(if self.structured { "container" } else { "firmware" });
+        out
+    }
+}
+
+/// §8.2's comment on the SPDX 3 file that carries the purposes.
+pub const SPDX3_PURPOSE_COMMENT: &str = "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2";
+
+const SCRIPT_EXTENSIONS: &[&str] = &["sh", "bash", "py", "rb", "pl", "php", "js", "mjs", "cjs", "ts", "lua", "ps1"];
+
+/// Spec 2017 (D5, research R3): the package URLs of the file-level binaries a
+/// package record was read from: a cargo-auditable or ELF-note package nested
+/// under one, or a Go module whose source file is the binary's own path.
+pub fn binaries_with_records(components: &[ResolvedComponent]) -> std::collections::HashSet<String> {
+    use waybill_common::types::vocab::EvidenceKind;
+    let mut out = std::collections::HashSet::new();
+    let mut binary_by_path: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
+    for c in components {
+        if c.purl.as_str().contains("?file-sha256=") {
+            for p in &c.evidence.source_file_paths {
+                binary_by_path.insert(p.as_str(), c.purl.as_str());
+            }
+        }
+    }
+    for c in components {
+        if let (Some(parent), Some(EvidenceKind::CargoAuditable | EvidenceKind::ElfNotePackage)) = (&c.parent_purl, c.evidence_kind) {
+            out.insert(parent.clone());
+        }
+        if c.purl.ecosystem() == "golang" {
+            for p in &c.evidence.source_file_paths {
+                if let Some(binary) = binary_by_path.get(p.as_str()) {
+                    out.insert((*binary).to_string());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Spec 2017 (#1907, D5): the three properties of a component, by kind, from
+/// its deployable form. `None` for a logical component (§8.1.2, §8.1.3): the subject,
+/// a main module, a synthesized project or workspace root.
+pub fn properties(c: &ResolvedComponent, with_records: &std::collections::HashSet<String>) -> Option<Properties> {
+    use waybill_common::resolution::BinaryRole;
+    let role = c.extra_annotations.get(crate::generate::root_selector::COMPONENT_ROLE_KEY).and_then(|v| v.as_str());
+    if matches!(role, Some("main-module" | "workspace-root")) {
+        return None;
+    }
+    let archive = Properties { executable: false, archive: true, structured: true };
+    if matches!(c.binary_role, Some(BinaryRole::Archive | BinaryRole::StaticLibrary))
+        || c.binary_class == Some(waybill_common::types::vocab::BinaryClass::Archive)
+    {
+        // An archive, and a static library (an `ar` archive of objects).
+        return Some(archive);
+    }
+    if c.purl.as_str().contains("?file-sha256=") {
+        return Some(Properties { executable: true, archive: false, structured: with_records.contains(c.purl.as_str()) });
+    }
+    if deployable(c).is_some_and(|d| d.kind == DeployableKind::File) {
+        let by_name = c.evidence.source_file_paths.iter().any(|p| {
+            p.rsplit('.').next().is_some_and(|ext| p.contains('.') && SCRIPT_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+        });
+        let executable = c.extra_annotations.contains_key(INTERPRETED_KEY) || by_name;
+        return Some(Properties { executable, archive: false, structured: false });
+    }
+    // A package (database, lockfile, manifest, artifact file) or a
+    // declaration: its ecosystem's distribution form, as Table 7's rpm example.
+    Some(archive)
+}
+
 /// Percent-encodes what an IRI reference does not allow in a path: space,
 /// control characters, `"<>\^`{|}` and `%` itself. Everything else,
 /// non-ASCII included (IRIs allow it), is kept.

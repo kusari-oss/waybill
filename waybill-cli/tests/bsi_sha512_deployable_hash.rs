@@ -199,6 +199,8 @@ fn tree(build: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf) {
     let root = dir.path().join("waybill-fixture-root");
     std::fs::create_dir_all(&root).unwrap();
     build(&root);
+    // Spec 2017: the profile writes a versionless file's time as its version.
+    common::pin_mtimes(&root);
     (dir, root)
 }
 
@@ -632,6 +634,8 @@ fn s1712_us2_profile_places_each_file_components_hash() {
 
 /// FR-008: SPDX 2.3 gains only the checksum; FR-010: without the profile,
 /// none of the placement and no C262; the profile changes nothing else.
+/// Spec 2017 (#1924): except a versionless file's derived version, marked by
+/// C350, which all three formats carry.
 #[test]
 fn s1712_us2_no_profile_no_placement_and_spdx23_unchanged() {
     let (_d, root) = tree(files_all_kinds_tree);
@@ -645,6 +649,19 @@ fn s1712_us2_no_profile_no_placement_and_spdx23_unchanged() {
         let mut v = mask_nondeterministic(v);
         if let Some(a) = v["annotations"].as_array_mut() {
             a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:profile"));
+        }
+        // Spec 2017: undo a derived version and its C350.
+        for p in v["packages"].as_array_mut().into_iter().flatten() {
+            let derived = p["annotations"].as_array().is_some_and(|a| a.iter().any(|x| x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation")));
+            if derived {
+                if let Some(a) = p["annotations"].as_array_mut() {
+                    a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation"));
+                    if a.is_empty() {
+                        p.as_object_mut().unwrap().remove("annotations");
+                    }
+                }
+                p["versionInfo"] = Value::String("NOASSERTION".into());
+            }
         }
         v
     };

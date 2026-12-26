@@ -70,6 +70,7 @@
       "type": "software_Package"
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "externalIdentifier": [
         {
@@ -79,12 +80,17 @@
         }
       ],
       "name": "waybill-fixture-a",
+      "software_additionalPurpose": [
+        "archive",
+        "container"
+      ],
       "software_packageUrl": "pkg:generic/waybill-fixture-a@1.0.0",
       "software_packageVersion": "1.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2UDKPAJMILDYCVRU",
       "type": "software_Package"
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "externalIdentifier": [
         {
@@ -94,12 +100,17 @@
         }
       ],
       "name": "waybill-fixture-e",
+      "software_additionalPurpose": [
+        "archive",
+        "container"
+      ],
       "software_packageUrl": "pkg:generic/waybill-fixture-e@3.0.0",
       "software_packageVersion": "3.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PT6QDKIKZNZHBEEO",
       "type": "software_Package"
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "externalIdentifier": [
         {
@@ -109,6 +120,10 @@
         }
       ],
       "name": "waybill-fixture-b",
+      "software_additionalPurpose": [
+        "archive",
+        "container"
+      ],
       "software_packageUrl": "pkg:generic/waybill-fixture-b@2.0.0",
       "software_packageVersion": "2.0.0",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WFYLNTQ5WXH6P7F7",

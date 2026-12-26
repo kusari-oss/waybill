@@ -55,6 +55,7 @@
       "type": "software_Sbom"
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "externalIdentifier": [
         {
@@ -69,6 +70,10 @@
         }
       ],
       "name": "waybill-fixture-dep",
+      "software_additionalPurpose": [
+        "archive",
+        "container"
+      ],
       "software_downloadLocation": "https://registry.npmjs.org/waybill-fixture-dep/-/waybill-fixture-dep-1.0.0.tgz",
       "software_packageUrl": "pkg:npm/waybill-fixture-dep@1.0.0",
       "software_packageVersion": "1.0.0",

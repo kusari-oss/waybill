@@ -10,6 +10,14 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2017-bsi-profile-fields: #1924 and #1907, under `--profile bsi-tr-03183`. Measured first (`specs/2017-bsi-profile-fields/measurements/`): `probe.py`, 6 trees with and without the profile; the guideline's clauses in `tr-03183-2-excerpts.md`.
+
+  **Version:** `generate/bsi.rs` `derived_version` and `apply_derived_versions`, called once in `cli/scan_cmd.rs` before the documents are written, so all three formats carry the time and C350 (`waybill:version-derivation`, new row, extractors in `parity/extractors/{cdx,spdx2,spdx3}.rs`). SPDX 3 `v3_packages.rs` writes no version on a file-tier `software_File`.
+
+  **Properties:** `bsi::properties` by kind, `bsi::binaries_with_records` (nested cargo-auditable / ELF-note packages, Go modules by path), the file tier's internal `waybill:interpreted-code` (`#!`). CycloneDX `builder.rs` writes `bsi:component:*`; SPDX 3 `v3_document.rs` writes `software_additionalPurpose` on the distribution file or the component.
+
+  **Tests:** `tests/bsi_profile_fields.rs`; `common::pin_mtimes` makes profile baselines deterministic; 13 `.bsi.` baselines checked by `measurements/check_baselines.py`.
+
 - 2015-deno-reader: #2075. Measured first (`specs/2015-deno-reader/measurements/`): `probe.py`, 19 trees; `deno-lock-census.py`, 40 public locks; corpus census (no Deno file).
 
   **Reader:** new `package_db/deno.rs` (`DenoCataloger`, `ReaderId::DENO`): `read_config` (jsonc via `npm::jsonc::strip_comments`, now `pub(crate)`), `read_lock` (by shape), `remote_module`/`remote_group`, `project_entry` (a JSR main module, or `workspace::synthesize_workspace_root`), `declaration`. Edges are exact package URLs in `depends`. `npm::build_npm_purl` is `pub(crate)`.

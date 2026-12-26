@@ -1283,3 +1283,4 @@ spdx3_anno!(c347_spdx3, "waybill:scan-ambiguity", document);
 spdx3_anno!(c348_spdx3, "waybill:inputs-without-reader", document);
 // Spec 2006 (#2157).
 spdx3_anno!(c349_spdx3, "waybill:marker-excluded-deps", component);
+spdx3_anno!(c350_spdx3, "waybill:version-derivation", component);

@@ -1665,3 +1665,4 @@ cdx_anno!(c347_cdx, "waybill:scan-ambiguity", document);
 cdx_anno!(c348_cdx, "waybill:inputs-without-reader", document);
 // Spec 2006 (#2157).
 cdx_anno!(c349_cdx, "waybill:marker-excluded-deps", component);
+cdx_anno!(c350_cdx, "waybill:version-derivation", component);

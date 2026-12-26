@@ -80,6 +80,7 @@
       ],
       "name": "libwaybill-fixture-c-copy.so.1",
       "software_packageUrl": "pkg:generic/libwaybill-fixture-c-copy.so.1?file-sha256=38c9ff02cc591cd33ce39ccf1cb2e4840494116ef423734f7fe009a2c1a49662",
+      "software_packageVersion": "2026-01-01T00:00:00Z",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CRPSI2XUXHSF3TS5",
       "type": "software_Package",
@@ -97,8 +98,13 @@
       ]
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "name": "libwaybill-fixture-c-copy.so.1",
+      "software_additionalPurpose": [
+        "executable",
+        "firmware"
+      ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/dist-46JK6NJMDHZYTI2P",
       "type": "software_File",
       "verifiedUsing": [
@@ -176,6 +182,14 @@
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-7TSHIPHTPMNWGZ4X",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"false\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CRPSI2XUXHSF3TS5",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-CNFOCEITWQVICECI",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CRPSI2XUXHSF3TS5",
       "type": "Annotation"
     },

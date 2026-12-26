@@ -1675,6 +1675,9 @@ impl CycloneDxBuilder {
         // which carries the ancestor chain, is set when the tree is built.
         let mut entry_purls: Vec<String> = Vec::new();
         let mut entry_nests: Vec<bool> = Vec::new();
+        // Spec 2017 (#1907, research R3): the binaries a package record was
+        // read from, for the profile's structured property.
+        let with_records = if self.config.bsi { crate::generate::bsi::binaries_with_records(components) } else { Default::default() };
 
         for component in components {
             // Milestone 053: skip the Go main-module — it lives in
@@ -1961,6 +1964,14 @@ impl CycloneDxBuilder {
             let mut properties = self.component_properties(component, Some(&mut *match_counts));
             if let Some(d) = &deployable {
                 properties.push(json!({ "name": crate::generate::bsi::FILENAME_PROPERTY, "value": d.filename }));
+            }
+            if self.config.bsi {
+                // Spec 2017 (#1907): the TR's three properties, by kind.
+                if let Some(p) = crate::generate::bsi::properties(component, &with_records) {
+                    for (name, value) in p.cyclonedx() {
+                        properties.push(json!({ "name": name, "value": value }));
+                    }
+                }
             }
 
             if !properties.is_empty() {

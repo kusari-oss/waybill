@@ -80,6 +80,7 @@
       ],
       "name": "waybill-fixture-bundle.tar",
       "software_packageUrl": "pkg:generic/waybill-fixture-bundle.tar?file-sha256=b8f5653aab00f9507bfbc1c0751d606ad4bedf16bc065b8b86b2e7ac39add2de",
+      "software_packageVersion": "2026-01-01T00:00:00Z",
       "software_primaryPurpose": "archive",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AZF5TVVOFFJOI7GJ",
       "type": "software_Package",
@@ -107,6 +108,7 @@
       ],
       "name": "libwaybill-fixture-p%41ct.so.1",
       "software_packageUrl": "pkg:generic/libwaybill-fixture-p%41ct.so.1?file-sha256=55ecbf5c4de217ade5ed56804e3867b64aef0ee96f8c0b23716257e9705ad1fb",
+      "software_packageVersion": "2026-01-01T00:00:00Z",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-O762JZVBPKHPOGZ2",
       "type": "software_Package",
@@ -151,8 +153,13 @@
       ]
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "name": "libwaybill-fixture-inner.so.1",
+      "software_additionalPurpose": [
+        "executable",
+        "firmware"
+      ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/dist-DGFNHDOCBZ7PRJ3O",
       "type": "software_File",
       "verifiedUsing": [
@@ -169,8 +176,13 @@
       ]
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "name": "libwaybill-fixture-p%41ct.so.1",
+      "software_additionalPurpose": [
+        "executable",
+        "firmware"
+      ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/dist-NXSN4X4KJTQDHLKM",
       "type": "software_File",
       "verifiedUsing": [
@@ -187,8 +199,13 @@
       ]
     },
     {
+      "comment": "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2",
       "creationInfo": "<masked>",
       "name": "waybill-fixture-bundle.tar",
+      "software_additionalPurpose": [
+        "archive",
+        "container"
+      ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/dist-6UZP4N765WR6JL7K",
       "type": "software_File",
       "verifiedUsing": [
@@ -297,6 +314,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-7CA3KXLK4XN2SBZU",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"archive\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AZF5TVVOFFJOI7GJ",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-7DBHPIXQLVJM7C2R",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-O762JZVBPKHPOGZ2",
       "type": "Annotation"
     },
     {
@@ -528,6 +553,14 @@
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VQDGGQ5FQN3U5MKU",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AZF5TVVOFFJOI7GJ",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-XTRY55LZFST3JFSJ",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AZF5TVVOFFJOI7GJ",
       "type": "Annotation"
     },
