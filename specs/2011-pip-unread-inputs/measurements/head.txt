@@ -1,0 +1,115 @@
+=== r-include exit=0
+  pkg:pypi/waybill-fixture-base@1.0 scope=- req-scope=- files=['["requirements.txt","requirements/base.txt","requirements/dev.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-dev@2.0 scope=excluded req-scope=dev files=['["requirements/dev.txt"]'] hashes=0 
+  subject=pkg:generic/r-include@0.0.0
+  waybill:graph-completeness=partial
+  edge r-include@0.0.0 -> ['pkg:pypi/waybill-fixture-base@1.0', 'pkg:pypi/waybill-fixture-dev@2.0']
+=== r-include-cycle exit=0
+  pkg:pypi/waybill-fixture-a@1.0 scope=- req-scope=- files=['["requirements.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-b@1.0 scope=- req-scope=- files=['["requirements-b.txt"]'] hashes=0 
+  subject=pkg:generic/r-include-cycle@0.0.0
+  waybill:graph-completeness=partial
+  edge r-include-cycle@0.0.0 -> ['pkg:pypi/waybill-fixture-a@1.0', 'pkg:pypi/waybill-fixture-b@1.0']
+=== r-include-outside exit=0
+  pkg:pypi/waybill-fixture-in@1.0 scope=- req-scope=- files=['["requirements.txt"]'] hashes=0 
+  subject=pkg:generic/proj@0.0.0
+  waybill:graph-completeness=partial
+  waybill:unnamed-declarations=[{"declaration":"-r ../../outside.txt","file":"requirements.txt","reason":"path-outside-scan-root"}]
+  edge proj@0.0.0 -> ['pkg:pypi/waybill-fixture-in@1.0']
+=== r-include-missing exit=0
+  pkg:pypi/waybill-fixture-in@1.0 scope=- req-scope=- files=['["requirements.txt"]'] hashes=0 
+  subject=pkg:generic/r-include-missing@0.0.0
+  waybill:cataloger-failures=[{"cataloger":"pip","file":"nothere.txt","reason":"unreadable-entry"}]
+  waybill:graph-completeness=partial
+  edge r-include-missing@0.0.0 -> ['pkg:pypi/waybill-fixture-in@1.0']
+=== r-include-other-name exit=0
+  pkg:pypi/waybill-fixture-pinned@1.0 scope=- req-scope=- files=['["deps/pinned.txt","requirements.txt"]'] hashes=0 
+  subject=pkg:generic/r-include-other-name@0.0.0
+  waybill:graph-completeness=partial
+  edge r-include-other-name@0.0.0 -> ['pkg:pypi/waybill-fixture-pinned@1.0']
+=== r-include-url exit=0
+  pkg:pypi/waybill-fixture-in@1.0 scope=- req-scope=- files=['["requirements.txt"]'] hashes=0 
+  subject=pkg:generic/r-include-url@0.0.0
+  waybill:graph-completeness=partial
+  waybill:unnamed-declarations=[{"declaration":"-r https://example.invalid/reqs.txt","file":"requirements.txt","reason":"form-not-read"}]
+  edge r-include-url@0.0.0 -> ['pkg:pypi/waybill-fixture-in@1.0']
+=== r-include-shared exit=0
+  pkg:pypi/waybill-fixture-devonly@1.0 scope=excluded req-scope=dev files=['["requirements-dev.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-shared@1.0 scope=- req-scope=- files=['["deps/shared.txt","requirements-dev.txt","requirements.txt"]'] hashes=0 
+  subject=pkg:generic/r-include-shared@0.0.0
+  waybill:graph-completeness=partial
+  edge r-include-shared@0.0.0 -> ['pkg:pypi/waybill-fixture-devonly@1.0', 'pkg:pypi/waybill-fixture-shared@1.0']
+=== names-constraints exit=0
+  pkg:pypi/waybill-fixture-base@1.0 scope=- req-scope=unknown files=['["requirements/base.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-rtest@1.0 scope=excluded req-scope=test files=['["requirements/test.txt"]'] hashes=0 
+  subject=pkg:generic/names-constraints@0.0.0
+  waybill:graph-completeness=partial
+  edge names-constraints@0.0.0 -> ['pkg:pypi/waybill-fixture-base@1.0', 'pkg:pypi/waybill-fixture-rtest@1.0']
+=== unknown-merge exit=0
+  pkg:pypi/waybill-fixture-both-dev@1.0 scope=- req-scope=unknown files=['["requirements-dev.txt","reuse-requirements.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-both-runtime@1.0 scope=- req-scope=- files=['["requirements.txt","reuse-requirements.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-only-unknown@1.0 scope=- req-scope=unknown files=['["reuse-requirements.txt"]'] hashes=0 
+  subject=pkg:generic/unknown-merge@0.0.0
+  waybill:graph-completeness=partial
+  edge unknown-merge@0.0.0 -> ['pkg:pypi/waybill-fixture-both-dev@1.0', 'pkg:pypi/waybill-fixture-both-runtime@1.0', 'pkg:pypi/waybill-fixture-only-unknown@1.0']
+=== pylock-sources exit=0
+  pkg:pypi/waybill-fixture-git@2.0.0?vcs_url=git+https://example.invalid/x.git%40dddddddddddddddddddddddddddddddddddddddd scope=- req-scope=- files=['["pylock.toml"]'] hashes=0 {'waybill:python-lockfile-format': 'pylock', 'waybill:source-type': 'git'}
+  pkg:pypi/waybill-fixture-idx@1.0.0 scope=- req-scope=- files=['["pylock.toml"]'] hashes=1 {'waybill:python-lockfile-format': 'pylock', 'waybill:pypi-source-url': 'https://pypi.example.invalid/simple'}
+  subject=pkg:generic/pylock-sources@0.0.0
+  waybill:graph-completeness=partial
+  edge pkg:pypi/waybill-fixture-idx@1.0.0 -> ['pkg:generic/waybill-fixture-dir']
+  edge pylock-sources@0.0.0 -> ['pkg:generic/waybill-fixture-arch@3.0.0', 'pkg:pypi/waybill-fixture-git@2.0.0?vcs_url=git+https://example.invalid/x.git%40dddddddddddddddddddddddddddddddddddddddd', 'pkg:pypi/waybill-fixture-idx@1.0.0']
+=== pylock-bad-version exit=0
+  subject=pkg:generic/pylock-bad-version@0.0.0
+  waybill:cataloger-failures=[{"cataloger":"pip","file":"pylock.toml","reason":"unsupported-lockfile-version"}]
+  waybill:graph-completeness=partial
+=== pylock-unparseable exit=0
+  subject=pkg:generic/pylock-unparseable@0.0.0
+  waybill:cataloger-failures=[{"cataloger":"pip","file":"pylock.toml","reason":"unreadable-entry"}]
+  waybill:graph-completeness=partial
+=== uv-with-req exit=0
+  pkg:pypi/waybill-fixture-alpha@1.0.0 scope=- req-scope=- files=['["requirements.txt","uv.lock"]'] hashes=0 {'waybill:python-lockfile-format': 'uv'}
+  subject=pkg:generic/uv-with-req@0.0.0
+  waybill:graph-completeness=complete
+  edge uv-with-req@0.0.0 -> ['pkg:generic/file-tier?content-sha256=f1597242ab303618a5262c2c497b9dbb6226ef59cb84b47aee1f5d0b638ebed1', 'pkg:pypi/waybill-fixture-alpha@1.0.0']
+=== names exit=0
+  pkg:pypi/waybill-fixture-dev@1.0 scope=excluded req-scope=dev files=['["requirements-dev.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-fixed@1.0 scope=- req-scope=unknown files=['["fixed-requirements.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-rbase@1.0 scope=- req-scope=unknown files=['["requirements/base.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-rdev@1.0 scope=excluded req-scope=dev files=['["requirements/dev.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-reuse@1.0 scope=- req-scope=unknown files=['["reuse-requirements.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-rprod@1.0 scope=- req-scope=unknown files=['["requirements/prod.txt"]'] hashes=0 
+  pkg:pypi/waybill-fixture-run@1.0 scope=- req-scope=- files=['["requirements.txt"]'] hashes=0 
+  subject=pkg:generic/names@0.0.0
+  waybill:graph-completeness=partial
+  edge names@0.0.0 -> ['pkg:pypi/waybill-fixture-dev@1.0', 'pkg:pypi/waybill-fixture-fixed@1.0', 'pkg:pypi/waybill-fixture-rbase@1.0', 'pkg:pypi/waybill-fixture-rdev@1.0', 'pkg:pypi/waybill-fixture-reuse@1.0', 'pkg:pypi/waybill-fixture-rprod@1.0', 'pkg:pypi/waybill-fixture-run@1.0']
+=== pylock-only exit=0
+  pkg:pypi/waybill-fixture-alpha@1.0.0 scope=- req-scope=- files=['["pylock.toml"]'] hashes=1 {'waybill:python-lockfile-format': 'pylock'}
+  pkg:pypi/waybill-fixture-beta@2.0.0 scope=- req-scope=- files=['["pylock.toml"]'] hashes=1 {'waybill:python-lockfile-format': 'pylock'}
+  subject=pkg:generic/pylock-only@0.0.0
+  waybill:graph-completeness=partial
+  edge pylock-only@0.0.0 -> ['pkg:pypi/waybill-fixture-alpha@1.0.0', 'pkg:pypi/waybill-fixture-beta@2.0.0']
+=== pylock-named exit=0
+  pkg:pypi/waybill-fixture-gamma@3.0.0 scope=- req-scope=- files=['["pylock.docs.toml"]'] hashes=0 {'waybill:python-lockfile-format': 'pylock'}
+  subject=pkg:generic/pylock-named@0.0.0
+  waybill:graph-completeness=partial
+  edge pylock-named@0.0.0 -> ['pkg:pypi/waybill-fixture-gamma@3.0.0']
+=== pylock-with-req exit=0
+  pkg:pypi/waybill-fixture-alpha@1.0.0 scope=- req-scope=- files=['["pylock.toml","requirements.txt"]'] hashes=0 {'waybill:python-lockfile-format': 'pylock'}
+  subject=pkg:generic/pylock-with-req@0.0.0
+  waybill:graph-completeness=partial
+  edge pylock-with-req@0.0.0 -> ['pkg:generic/file-tier?content-sha256=f1597242ab303618a5262c2c497b9dbb6226ef59cb84b47aee1f5d0b638ebed1', 'pkg:pypi/waybill-fixture-alpha@1.0.0']
+=== pipfile-only exit=0
+  subject=pkg:generic/pipfile-only@0.0.0
+  waybill:graph-completeness=unknown
+=== pyproject-case exit=0
+  pkg:pypi/waybill-fixture-flask@1.2.0 scope=- req-scope=- files=['["uv.lock"]'] hashes=0 {'waybill:python-lockfile-format': 'uv'}
+  subject=pkg:pypi/waybill-fixture-app@0.1.0
+  waybill:graph-completeness=complete
+  edge pkg:pypi/waybill-fixture-app@0.1.0 -> ['pkg:pypi/waybill-fixture-flask@1.2.0']
+=== setup-literal exit=0
+  subject=pkg:generic/setup-literal@0.0.0
+  waybill:graph-completeness=unknown
+=== setup-computed exit=0
+  subject=pkg:generic/setup-computed@0.0.0
+  waybill:graph-completeness=unknown

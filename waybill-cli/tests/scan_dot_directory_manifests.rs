@@ -290,16 +290,19 @@ fn d06_d07_d09_caches_test_suites_and_unlabellable_names_stay_out() {
     ] {
         requirements(r, &format!("{dir}/requirements.txt"), &[name]);
     }
+    // Spec 2011 (#2041): a name no rule scopes is read, as C155 `unknown`
+    // (`tests/pip_unread_inputs.rs`), so `tox-requirements.txt` is no longer
+    // kept out.
     requirements(r, "tox-requirements.txt", &["waybill-fixture-toxreq"]);
     let d = scan(r);
     present(&d, "waybill-fixture-root");
+    present(&d, "waybill-fixture-toxreq");
     for name in [
         "waybill-fixture-venv",
         "waybill-fixture-tox-env",
         "waybill-fixture-cache",
         "waybill-fixture-upstream",
         "waybill-fixture-nested-venv",
-        "waybill-fixture-toxreq",
     ] {
         absent(&d, name);
     }

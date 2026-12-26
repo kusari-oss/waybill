@@ -85,6 +85,7 @@ pub(crate) use dist_info::candidate_site_packages_roots;
 pub(crate) mod extras;
 mod pipfile;
 mod poetry;
+mod pylock;
 pub(crate) mod direct_reference;
 pub(crate) mod requirements_txt;
 pub(crate) mod uv_lock;
@@ -196,6 +197,27 @@ fn on_pip_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.project_roots.insert(dir.to_path_buf());
 }
 
+/// Spec 2011 (#2041): a directory named `requirements` holding a file the
+/// reader reads is a project root, as a directory holding a pattern-matched
+/// marker is.
+fn on_pip_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
+    if dir.file_name().and_then(|s| s.to_str()) != Some("requirements") || has_site_packages_ancestor(dir) {
+        return;
+    }
+    let Ok(read) = std::fs::read_dir(dir) else { return };
+    if !read.filter_map(|e| e.ok()).any(|e| requirements_txt::is_requirements_file(&e.path(), None) && e.path().is_file()) {
+        return;
+    }
+    let Some(state) = ctx.state::<Mutex<PipDiscoveredPaths>>(ReaderId::PIP) else {
+        return;
+    };
+    let mut guard = match state.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    guard.project_roots.insert(dir.to_path_buf());
+}
+
 /// Build the `ReaderRegistration` for this reader.
 /// Spec 1693: this reader as a cataloger. The one way a scan runs it.
 pub(crate) struct PipCataloger;
@@ -266,13 +288,18 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         "**/Pipfile.lock",
         "**/uv.lock",
         "**/*requirements*.txt",
+        // Spec 2011 (#2039). A `requirements/<name>.txt` (#2041) is found by
+        // `on_pip_dir`: patterns match a basename, and `**/*.txt` would make
+        // every text file one this reader claims (the repository report).
+        "**/pylock.toml",
+        "**/pylock.*.toml",
     ])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::PIP,
         state: Some(Arc::new(Mutex::new(PipDiscoveredPaths::default()))),
         patterns,
         on_file: Some(on_pip_file),
-        on_dir: None,
+        on_dir: Some(on_pip_dir),
         // Spec 1613 (#1610): CI and docs dot-directories hold requirements files.
         descend_into: Some(super::project_roots::listed_dot_dir_globset()?.into()),
     })
@@ -368,7 +395,7 @@ fn finalize_with(
     rootfs: &Path,
     paths: PipDiscoveredPaths,
     include_dev: bool,
-    _exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &super::exclude_path::ExclusionSet,
     unnamed: &mut Vec<super::identity_records::UnnamedDeclaration>,
     templates: &mut Vec<(PathBuf, &'static str)>,
 ) -> Vec<PackageDbEntry> {
@@ -406,6 +433,9 @@ fn finalize_with(
     // Spec 1642 (research R2): every uv.lock editable or virtual source, by
     // normalized name, for the main-module merge's cross-check.
     let mut editables: Vec<(String, PathBuf)> = Vec::new();
+    // Spec 2011 (#1583): the `-r` lines of every requirements file read by
+    // name, once, before the per-root reads.
+    let include_plan = requirements_txt::plan_includes(&project_roots, rootfs, exclude_set, unnamed);
     for project_root in &project_roots {
         // A project is anything holding a lockfile / requirements /
         // pyproject; track this for the "pyproject.toml only" skip log
@@ -428,11 +458,18 @@ fn finalize_with(
             merge_without_override(&mut entries, lockfile_entries);
             editables.extend(uv_lock::editable_sources(project_root));
         }
+        // Spec 2011 (#2039): PEP 751 locks, read as uv.lock is.
+        if let Some(lockfile_entries) = pylock::read_pylocks(project_root) {
+            merge_without_override(&mut entries, lockfile_entries);
+        }
         if let Some(req_entries) =
-            requirements_txt::read_requirements_files_with(project_root, rootfs, unnamed, &mut path_requirements)
+            requirements_txt::read_requirements_files_with(project_root, rootfs, unnamed, &mut path_requirements, &include_plan)
         {
             merge_without_override(&mut entries, req_entries);
         }
+    }
+    if let Some(req_entries) = requirements_txt::read_included(&include_plan, rootfs, unnamed, &mut path_requirements) {
+        merge_without_override(&mut entries, req_entries);
     }
 
     // Milestone 670 PR-1 T004 — m018 policy reversal. After Tier-1/2/3
@@ -689,6 +726,7 @@ fn has_python_project_marker(dir: &Path) -> bool {
         || dir.join("Pipfile.lock").is_file()
         || dir.join("uv.lock").is_file()
         || dir.join("pyproject.toml").is_file()
+        || !pylock::pylock_files(dir).is_empty()
     {
         return true;
     }
@@ -749,6 +787,9 @@ fn merge_without_override(
                 // `requirements-dev.txt` and in a nested project's unscoped
                 // `requirements.txt` is runtime, as it is when both files
                 // belong to one project and the deduplicator merges them.
+                // Spec 2011 (D5).
+                let label = requirements_txt::merged_unknown_label(kept.lifecycle_scope, &kept.extra_annotations, a.lifecycle_scope, &a.extra_annotations);
+                requirements_txt::apply_unknown_label(&mut kept.extra_annotations, label);
                 kept.lifecycle_scope = crate::resolve::deduplicator::merge_lifecycle_scope(
                     kept.lifecycle_scope,
                     a.lifecycle_scope,

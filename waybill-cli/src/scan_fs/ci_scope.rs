@@ -119,7 +119,9 @@ pub(crate) fn apply(components: &mut [ResolvedComponent], roots: &[PathBuf]) -> 
                 }
             }
         }
+        // Spec 2011 (D5): `unknown` does not contradict an unset scope.
         if matches!(c.lifecycle_scope, None | Some(LifecycleScope::Runtime))
+            && c.extra_annotations.get(ANN_REQ_FILE_SCOPE).and_then(|v| v.as_str()) != Some("unknown")
             && c.extra_annotations.remove(ANN_REQ_FILE_SCOPE).is_some()
         {
             summary.labels_removed += 1;

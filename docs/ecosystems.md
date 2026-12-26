@@ -19,7 +19,7 @@ diving into the [architecture docs](architecture/overview.md).
 | [nix](#nix) | `flake.lock` + `flake.nix`; runtime-closure and `nix eval` tiers behind `--nix-closure` | `flake.lock` node graph (flake inputs). Closure references drive component *roles*, not `dependsOn` edges; a closure member the pinned package set identifies also carries the **declared** Haskell dependencies as `dependsOn` (m1275) | nixpkgs `hackage-packages.nix` SHA-256 **and declared license** (Haskell members, including closure members since m1275) | — / — | Implemented (milestones 925, 926, 1034, 1035, 1050, 1066, 1273, 1275) |
 | [npm](#npm) | `package-lock.json` v2/v3, `pnpm-lock.yaml`, `bun.lock`, `yarn.lock` (v1 + Berry), `node_modules/` | Lockfile (full tree) | Lockfile `integrity` (package-lock / pnpm-lock only) | ✓ / ✓ | Implemented |
 | [nuget](#nuget) | `*.csproj` / `*.vbproj` / `*.fsproj` + `packages.lock.json` + `Directory.Packages.props` | Lockfile (full tree) when present; otherwise direct-deps only | — | ✓ / — | Implemented |
-| [pip](#pip) | venv `dist-info/METADATA` + Poetry/Pipfile + `uv.lock` + `requirements.txt` | Lockfile (Poetry / Pipfile / uv), flat (venv) | `--hash=alg:hex` flags | ✓ / ✓ | Implemented |
+| [pip](#pip) | venv `dist-info/METADATA` + Poetry/Pipfile + `uv.lock` + `pylock.toml` + `requirements.txt` | Lockfile (Poetry / Pipfile / uv / PEP 751), flat (venv) | `--hash=alg:hex` flags | ✓ / ✓ | Implemented |
 | [pants (Python)](#pants-python) | Pex lockfile at `3rdparty/python/*.lock` (default glob) or `pants.toml`-declared path; multi-resolve support | Lockfile (`requires_dists` PEP 508 → `dependsOn`) | Lockfile per-artifact `sha256` | — / ✓ (via `pkg:pypi/`) | Implemented (milestone 223) |
 | [pants (JVM)](#pants-jvm) | Coursier lockfile at `3rdparty/jvm/*.lock` (default glob) or `pants.toml` `[jvm.resolves]`-declared path; multi-resolve support; Pants-header discriminator vs standalone coursier | Lockfile (`dependencies[]` coord strings → `dependsOn`) | Lockfile per-artifact `sha256` | — / ✓ (via `pkg:maven/`) | Implemented (milestone 224) |
 | [pants (shell)](#pants-shell) | `BUILD` files declaring `shell_source` / `shell_sources` / `shunit2_test` / `shunit2_tests` targets under scan root; plus `pants.toml` `[shellcheck]` / `[shfmt]` / `[shunit2]` version pins | File-tier (per-`.sh` component with SHA-256) + design-tier (per-pinned-tool `pkg:generic` component) | Per-file SHA-256 (content-addressed) | — / — | Implemented (milestone 225) |
@@ -1143,7 +1143,7 @@ A component's dependencies are claimed `complete` (CycloneDX `compositions[]`, S
 | Reader | Read | Not read |
 |---|---|---|
 | maven | an in-tree module; a POM in a repository inside the tree, with or without its JAR (spec 1987, #2122); a POM in the host's repository with `--maven-host-repository` (#2121); a JAR's embedded POM; in each case only when every dependency it lists reaches a component; deps.dev's graph online | a `pom.xml` dependency whose POM is not in the tree, or only in the host's repository without the flag; a JAR identified by `pom.properties` or a distribution sidecar |
-| pip | `uv.lock`, `poetry.lock`, Pants locks, a requirements file with any `# via` line, an installed `dist-info` | a requirements file with no `# via` line, a `pyproject.toml` pin, `Pipfile.lock` |
+| pip | `uv.lock`, `poetry.lock`, Pants locks, a `pylock.toml` table with a `dependencies` key, a requirements file with any `# via` line, an installed `dist-info` | a requirements file with no `# via` line, a `pyproject.toml` pin, `Pipfile.lock`, a `pylock.toml` table with no `dependencies` key |
 | nuget | `packages.lock.json` | a `PackageReference` the lock does not list, a `.deps.json` package, a DLL |
 | bazel | — | every `bazel_dep` and `WORKSPACE` archive |
 | gradle | `--gradle-resolve`, a cached POM (with `--gradle-host-cache`) | `gradle.lockfile`, a cache coordinate whose POM is not cached |
@@ -2215,7 +2215,18 @@ yet — tracked as a follow-up.
 **Detection:** three parallel paths:
 1. Installed venvs: walk `<venv>/lib/python*/site-packages/*.dist-info/METADATA`.
 2. Lockfiles: Poetry `pyproject.toml` + `poetry.lock`, Pipfile +
-   `Pipfile.lock`.
+   `Pipfile.lock`, `uv.lock`, and PEP 751's `pylock.toml` and
+   `pylock.<name>.toml` (spec 2011, #2039). A `pylock.toml` is read as
+   `uv.lock` is:
+   - one component per `[[packages]]` table, C157 `pylock`;
+   - its hashes, its artifact URL, a non-PyPI `index`, and its
+     `dependencies` as edges;
+   - a `vcs` git source is `pkg:pypi` with a `vcs_url`, and `directory` and
+     `archive` sources are `pkg:generic`;
+   - an entry with no `version` has none in its PURL.
+
+   Markers and dependency groups are not evaluated. A `lock-version` whose
+   major version is not 1 is C255 `unsupported-lockfile-version`.
 3. Flat declarations: `requirements.txt`. Captures `--hash=alg:hex` flags
    per requirement.
 
@@ -2261,17 +2272,31 @@ says `declared in pyproject.toml; not in <lockfile>`.
     project, and `waybill:source-files` lists every file.
   - **Scope is kept:** `-dev`, `-test`, `-docs` and `-ci` files stay
     optional.
-  - **Not followed:** `-r` and `-c` includes (#1583), so a file reached only
-    through `-r` is not read.
+  - **Includes (spec 2011, #1583):** a `-r`/`--requirement` line is
+    followed, relative to its file.
+    - A target already read under its own name is read once, with its own
+      scope.
+    - Any other target is read once, with the scope of the files that include
+      it: runtime if any is runtime, else `unknown` if any is, else the first
+      one's. Its packages list the files that include it, so their project
+      depends on them. A target whose own scope is `unknown` is treated the
+      same way.
+    - A target outside the scan root, or a link out of it, is not read
+      (C341 `path-outside-scan-root`); a URL is C341 `form-not-read`; a
+      missing file is C255 `unreadable-entry`; a target under an
+      `--exclude-path` directory is not read.
+  - **`-c` constraint lines** add no packages (#2188 tracks using their
+    pins).
 
-**Which requirements files are read** (spec 1613, #1610):
+**Which requirements files are read** (spec 1613, #1610; spec 2011, #2041):
 - `requirements*.txt`.
 - `<word>-requirements*.txt`, for any word the name rule below knows (for
   example `dev-requirements.txt`, `doc-requirements.txt`).
 - Any `*requirements*.txt` inside a CI or docs dot-directory (below).
-
-Another name, such as `tox-requirements.txt` at a project root, is not read:
-nothing would give it a scope, and it would read as a runtime dependency.
+- Since spec 2011, any other `*requirements*.txt` (`tox-requirements.txt`),
+  and any `.txt` directly in a directory named `requirements`. Among these,
+  a constraints file is not read: a name containing `constraint`, or a file
+  that a `-c` line names and no `-r` line does.
 
 **Scope of a requirements file** (C155 `waybill:python-req-file-scope`; the
 packages are `Optional`). The first of these that applies:
@@ -2291,8 +2316,16 @@ packages are `Optional`). The first of these that applies:
    Other directory names, such as `examples`, `benchmarks`, `tools` or
    `test_data`, give no scope: what is in them runs, or is data.
 
+4. A `requirements/<stem>.txt` takes a word of the list above that is the
+   first token of its stem, split on `-`, `_` and `.`
+   (`requirements/dev.txt` and `requirements/test-unit.txt`), as rule 2 takes
+   the word after `requirements-`. This rule comes before rule 3.
+5. A file read only under spec 2011's names that no rule scopes carries C155
+   `unknown`, and its packages have no lifecycle scope (CycloneDX `scope`
+   unset). `unknown` is not a runtime claim.
+
 A package also declared in an unscoped file keeps the runtime scope and
-carries no C155.
+carries no C155. One also declared in a scoped file keeps `unknown`.
 
 ## CI and docs dot-directories
 

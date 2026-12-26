@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **pip reads the requirements files and locks it passed over in silence (#1583, #2041, #2039).**
+  - **Before:** a file reached only through `-r`, a `requirements/<name>.txt`, a `<prefix>-requirements.txt` whose prefix is not a scope word, and a `pylock.toml` gave no components. Nothing recorded them as unread, and the document could say `complete`.
+  - **`-r` includes** are followed. A target read only through an include takes its includers' scope and lists them in `source-files`. A target outside the scan root is C341 `path-outside-scan-root`, a URL is `form-not-read`, and a missing file is C255 `unreadable-entry`. `-c` adds nothing (#2188).
+  - **Names:** every `*requirements*.txt` and every `.txt` in a `requirements` directory is read, except a constraints file. A name that gives no scope carries C155 `unknown` and no CycloneDX `scope`. `requirements/dev.txt` is `dev`.
+  - **`pylock.toml`** (PEP 751) is read as `uv.lock` is, with C157 `pylock`.
 - **A scan of a checkout says which commit it scanned, whatever the subject (#2073).**
   - **Before:** C339 `waybill:source-checkout` was written only when the subject would otherwise have been the placeholder, and never with `--root-name`. A package subject's document did not say which commit was scanned.
   - **Now:** every `--path` scan of a checkout's top level writes C339. A clean checkout with a remote whose subject is a package names the commit natively: a CycloneDX `vcs` reference `git+<url>@<commit>` and the SPDX download location. A `dynamic` version stays `0.0.0-unknown`.
