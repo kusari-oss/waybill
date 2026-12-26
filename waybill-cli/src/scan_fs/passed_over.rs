@@ -134,10 +134,6 @@ fn kind_of(dir: &Path, name: &str) -> Option<String> {
         if eco == "nix" {
             return None;
         }
-        // A `Pipfile.lock` is read; the Pipfile beside it adds nothing.
-        if name == "Pipfile" && dir.join("Pipfile.lock").is_file() {
-            return None;
-        }
         return Some(eco.clone());
     }
     let kind = match name {
@@ -145,7 +141,6 @@ fn kind_of(dir: &Path, name: &str) -> Option<String> {
         "configure.ac" | "configure.in" => "autotools",
         "compose.yml" | "compose.yaml" => "compose",
         _ if name.starts_with("docker-compose") && (name.ends_with(".yml") || name.ends_with(".yaml")) => "compose",
-        "setup.py" if imports_setuptools(&dir.join(name)) => "python-setuptools",
         "environment.yml" | "environment.yaml" if declares_conda_dependencies(&dir.join(name)) => "python-conda",
         _ => return None,
     };
@@ -162,18 +157,6 @@ fn head(path: &Path) -> Option<String> {
     let mut buf = Vec::new();
     std::fs::File::open(path).ok()?.take(1 << 20).read_to_end(&mut buf).ok()?;
     Some(String::from_utf8_lossy(&buf).into_owned())
-}
-
-/// A packaging `setup.py`: one that imports setuptools or distutils. A
-/// module that happens to be named `setup.py` imports neither.
-fn imports_setuptools(path: &Path) -> bool {
-    head(path).is_some_and(|text| {
-        text.lines().map(str::trim_start).any(|l| {
-            ["import setuptools", "from setuptools", "import distutils", "from distutils"]
-                .iter()
-                .any(|p| l.strip_prefix(p).is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '.', ','])))
-        })
-    })
 }
 
 /// A conda environment file: a top-level `dependencies:` key.
@@ -209,7 +192,7 @@ const COLLECTED: &[&str] = &[
     "**/*.cabal", "**/*.csproj", "**/*.fsproj", "**/*.vbproj",
     // C348's kinds (`kind_of`); the no-reader table's names are added below.
     "**/deno.lock", "**/configure.ac", "**/configure.in", "**/compose.yml", "**/compose.yaml",
-    "**/docker-compose*.yml", "**/docker-compose*.yaml", "**/setup.py", "**/environment.yml", "**/environment.yaml",
+    "**/docker-compose*.yml", "**/docker-compose*.yaml", "**/environment.yml", "**/environment.yaml",
 ];
 
 /// What the shared walk handed this registration.
@@ -357,8 +340,6 @@ pub(crate) fn skipped_failures(skipped: &[(&'static str, String)]) -> Vec<Catalo
 fn tracking_issue(kind: &str) -> Option<&'static str> {
     match kind {
         "deno" => Some("#2075"),
-        "python-setuptools" => Some("#2076"),
-        "python-pipenv" => Some("#2125"),
         "python-conda" => Some("#419"),
         _ => None,
     }
@@ -443,7 +424,8 @@ mod tests {
         assert!(without_cargo.skipped.iter().all(|(c, _)| *c == "npm"), "{:?}", without_cargo.skipped);
     }
 
-    /// D3: names and the two content rules; `Pipfile` beside its lock; Nix;
+    /// D3: names and the content rule; Nix; spec 2012: a Pipfile and a
+    /// setup.py have a reader;
     /// a listed dot-directory is entered, so its inputs are C348's.
     #[test]
     fn s2004_the_kinds_of_inputs_without_reader() {
@@ -478,8 +460,6 @@ mod tests {
                 ("deno", "deno/deno.json"),
                 ("deno", "deno/deno.lock"),
                 ("python-conda", "env/environment.yml"),
-                ("python-pipenv", "lonely/Pipfile"),
-                ("python-setuptools", "pkg/setup.py"),
             ]
         );
         assert!(got.skipped.is_empty());
@@ -502,8 +482,8 @@ mod tests {
     #[test]
     fn s2004_the_registration_collects_every_classified_name() {
         let reg = registration().unwrap();
-        for name in ["package.json", "Chart.yaml", "x.gemspec", "x.csproj", "deno.json", "deno.lock", "Pipfile",
-            "setup.py", "environment.yaml", "configure.in", "docker-compose.prod.yml", "compose.yaml", "build.zig"] {
+        for name in ["package.json", "Chart.yaml", "x.gemspec", "x.csproj", "deno.json", "deno.lock",
+            "environment.yaml", "configure.in", "docker-compose.prod.yml", "compose.yaml", "build.zig"] {
             assert!(reg.patterns.is_match(format!("a/{name}")), "{name}");
         }
         let d = reg.descend_into.unwrap();

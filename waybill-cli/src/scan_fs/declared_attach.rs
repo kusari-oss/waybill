@@ -143,6 +143,14 @@ fn is_requirements_file(path: &Path) -> bool {
     crate::scan_fs::package_db::pip::requirements_txt::is_requirements_file(path, None)
 }
 
+/// Spec 2012 (the maintainer, 2026-12-25): a `Pipfile.lock` records no
+/// graph, so each package it lists is a direct dependency of the project in
+/// its directory, as a hand-written requirements file's are. With no project
+/// there, the root takes them, as it did before.
+fn is_flat_lock(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| n == "Pipfile.lock")
+}
+
 /// Spec 1642 (FR-003): a directory whose owner the PURL decides, because the
 /// best candidates tie on rank.
 fn log_purl_ties(all_by_dir: &BTreeMap<PathBuf, Vec<Candidate>>) {
@@ -364,7 +372,7 @@ fn members_by_file(
         }
         for p in &c.evidence.source_file_paths {
             let Some(rel) = relative(p, scan_root, canonical_root) else { continue };
-            if is_requirements_file(&rel) {
+            if is_requirements_file(&rel) || is_flat_lock(&rel) {
                 out.entry(rel).or_default().insert(c.purl.as_str().to_string());
             }
         }
@@ -471,7 +479,10 @@ pub(crate) fn attach(
                 None => {
                     out.root_anchors.insert(c.purl.as_str().to_string());
                     let file = canonical_root.join(&rel);
-                    if crate::scan_fs::package_db::pip::requirements_file_is_runtime(&file, &canonical_root) {
+                    // A lock's own section scopes each entry (`develop`).
+                    let runtime_entry = !is_flat_lock(&rel)
+                        || matches!(c.lifecycle_scope, None | Some(waybill_common::resolution::LifecycleScope::Runtime));
+                    if runtime_entry && crate::scan_fs::package_db::pip::requirements_file_is_runtime(&file, &canonical_root) {
                         out.runtime_root_anchors.insert(c.purl.as_str().to_string());
                     }
                 }

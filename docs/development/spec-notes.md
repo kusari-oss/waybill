@@ -10,6 +10,16 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2012-setuptools-and-pipfile: #2076 and #2125, with setup.cfg. Measured first (`specs/2012-setuptools-and-pipfile/measurements/`): `probe.py`, 18 trees; `fixture-diff.py`, 685 directories; quality census and bands.
+
+  **Setuptools:** `pip/setuptools.rs` reads setup.cfg (`meta_from_cfg`) and the literal subset of setup.py (`tokenize`, `bindings`, `meta_from_py`). `manifest_doc` gives the pip reader one PEP 621 table per directory: `pyproject.toml`'s own, a table built from setuptools metadata, or the pyproject's with its dynamic fields filled. `build_pip_main_module_entry`, `pyproject_declared_deps`, `filter_project_roots_by_name` and `optional_deps_from_pyproject` read it. `record_unread` records C341 `form-not-read` once per root. `pip/mod.rs` `declared_entry` and `take_constraint` are the old closures, now shared, and `manifest_reason` names the manifest in reason strings. Walker patterns add `**/setup.py` and `**/Pipfile`; `on_pip_dir` finds a manifest `setup.cfg`.
+
+  **Pipfile:** `pip/pipfile.rs` `pipfile_declared_deps`, covered by lock names in `finalize_with`'s declaration loop. `scan_fs/declared_attach.rs` `is_flat_lock` makes each `Pipfile.lock` package a member of its file, so the owner index attaches it to the directory's project.
+
+  **Retired:** `passed_over.rs` no longer has `python-setuptools` or `python-pipenv` kinds (`report/ecosystems.data` loses `Pipfile`).
+
+  **Tests:** `tests/setuptools_and_pipfile.rs`.
+
 - 2011-pip-unread-inputs: #1583, #2041 and #2039. Measured first (`specs/2011-pip-unread-inputs/measurements/`): `probe.py`, 22 trees; `fixture-diff.py`, whole documents over 685 directories; quality and corpus censuses.
 
   **#2041:** `pip/requirements_txt.rs` `is_requirements_file` adds any `*requirements*.txt` and any `.txt` in a `requirements` directory, except a constraints file by name. `read_by_name_before_2011` keeps the older rule, and `newly_read` tells the two apart. `classify_requirements_scope_under` adds `requirements_dir_stem_scope`, then `RequirementsScope::Unknown` (C155 `unknown`, no lifecycle scope). The walker's patterns match a basename, and a pattern claims every file it matches (the repository report), so a `requirements` directory is found by `pip/mod.rs` `on_pip_dir`, a directory callback, and `registration` adds only `**/pylock.toml` and `**/pylock.*.toml`. `merged_unknown_label` and `apply_unknown_label` decide the label in `merge_without_override` and in `resolve/deduplicator.rs`. `scan_fs/ci_scope.rs` R8 keeps `unknown`.

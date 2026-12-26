@@ -16,7 +16,8 @@ Locked reason strings per reader. Byte-stable within a waybill build. Display-on
 | **npm/mod** | `no matching entry in package-lock.json / pnpm-lock.yaml / yarn.lock / bun.lock` |
 | **npm/walk** | `workspace member; no lockfile-resolved version` |
 | **pip** | `no version specifier in requirements.txt, and no lockfile in the scan pins it` |
-| **pip/mod** (spec 1993, FR-007) | `declared in pyproject.toml; not in uv.lock` (or `poetry.lock`, `Pipfile.lock`): a lockfile beside the pyproject does not lock the name |
+| **pip/mod** (spec 1993, FR-007) | `declared in pyproject.toml; not in uv.lock` (or `poetry.lock`, `Pipfile.lock`): a lockfile beside the pyproject does not lock the name. Since spec 2012 (D5), a setuptools manifest's declaration names its own file (`declared in setup.py; …`, `declared in setup.cfg; …`) |
+| **pip/pipfile** (spec 2012, #2125) | `declared in Pipfile; no Pipfile.lock`; `declared in Pipfile; not in Pipfile.lock` |
 
 ## US2 — JVM + tool ecosystems (P2)
 

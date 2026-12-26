@@ -18,7 +18,6 @@
 
 deno.json	deno
 deno.jsonc	deno
-Pipfile	python-pipenv
 pixi.toml	python-pixi
 build.zig	zig
 build.zig.zon	zig

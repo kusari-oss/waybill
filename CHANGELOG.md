@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **pip reads setup.py, setup.cfg and a Pipfile (#2076, #2125).**
+  - **Before:** a `setup.py` or a `Pipfile` with no lock gave no component, and was listed under `inputs-without-reader`. A `setup.cfg` was not read or recorded, so a project that declared its dependencies there could be `complete` with none of them.
+  - **Now:** none of these files is run. Their literal `name`, `version`, `install_requires` and `extras_require` are the project's main module and design-tier declarations, as `pyproject.toml`'s are, and they fill what `[project].dynamic` leaves to setuptools. A value computed in setup.py, or an `attr:` or `file:` value in setup.cfg, is C341 `form-not-read`.
+  - **Pipfile:** each section is read with its own scope; a name its `Pipfile.lock` does not lock is named as such.
+  - **Pipfile.lock:** each of its packages is a direct dependency of the project in its directory, as a requirements file's are. A pyproject project beside a `Pipfile.lock` no longer orphans the lock's other entries.
 - **pip reads the requirements files and locks it passed over in silence (#1583, #2041, #2039).**
   - **Before:** a file reached only through `-r`, a `requirements/<name>.txt`, a `<prefix>-requirements.txt` whose prefix is not a scope word, and a `pylock.toml` gave no components. Nothing recorded them as unread, and the document could say `complete`.
   - **`-r` includes** are followed. A target read only through an include takes its includers' scope and lists them in `source-files`. A target outside the scan root is C341 `path-outside-scan-root`, a URL is `form-not-read`, and a missing file is C255 `unreadable-entry`. `-c` adds nothing (#2188).

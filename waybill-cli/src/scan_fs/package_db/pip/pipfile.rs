@@ -25,6 +25,94 @@ pub(super) fn read_pipfile_lock(rootfs: &Path, include_dev: bool) -> Option<Vec<
     Some(parse_pipfile_lock(&parsed, &source_path, include_dev))
 }
 
+/// Spec 2012 (#2125, D4): a `Pipfile`'s declarations, design tier unless a
+/// `==X` pins them, as `pyproject.toml`'s are. `[packages]` is runtime,
+/// `[dev-packages]` development, any other category optional.
+pub(super) fn pipfile_declared_deps(project_root: &Path) -> Vec<PackageDbEntry> {
+    use waybill_common::resolution::LifecycleScope;
+    let path = project_root.join("Pipfile");
+    let Ok(text) = std::fs::read_to_string(&path) else { return Vec::new() };
+    let parsed: toml::Value = match toml::from_str(&text) {
+        Ok(v) => v,
+        Err(e) => {
+            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::PIP, &path);
+            tracing::warn!(path = %path.display(), error = %e, "Pipfile parse failed; skipping");
+            return Vec::new();
+        }
+    };
+    let Some(table) = parsed.as_table() else { return Vec::new() };
+    let reason = if project_root.join("Pipfile.lock").is_file() {
+        "declared in Pipfile; not in Pipfile.lock"
+    } else {
+        "declared in Pipfile; no Pipfile.lock"
+    };
+    let source_path = format!("path+file://{}", project_root.display());
+    let mut out: Vec<PackageDbEntry> = Vec::new();
+    for (section, value) in table {
+        let (scope, derivation) = match section.as_str() {
+            "packages" => (LifecycleScope::Runtime, None),
+            "dev-packages" => (LifecycleScope::Development, None),
+            "source" | "requires" | "pipenv" | "scripts" => continue,
+            other => (LifecycleScope::Optional, Some(format!("pipfile-category:{other}"))),
+        };
+        let Some(packages) = value.as_table() else { continue };
+        for (name, spec) in packages {
+            let (requirement, source) = pipfile_requirement(name, spec);
+            let Some(mut entry) = super::declared_entry(&requirement, scope, derivation.as_deref(), &path, &source_path, reason) else {
+                continue;
+            };
+            if let Some((url, kind)) = source {
+                let url = waybill::identifiers::sanitize::sanitize_declared_url(&url, &path.display().to_string()).into_owned();
+                entry.extra_annotations.insert("waybill:source-url".to_string(), serde_json::Value::String(url));
+                entry.source_type = Some(kind.to_string());
+            }
+            // Runtime wins over another category's declaration of the name.
+            match out.iter_mut().find(|e| e.name == entry.name) {
+                Some(existing) if scope == LifecycleScope::Runtime && existing.lifecycle_scope != Some(LifecycleScope::Runtime) => *existing = entry,
+                Some(_) => {}
+                None => out.push(entry),
+            }
+        }
+    }
+    out
+}
+
+/// A Pipfile entry as a PEP 508 requirement, and its non-index source.
+fn pipfile_requirement(name: &str, spec: &toml::Value) -> (String, Option<(String, &'static str)>) {
+    let version = |v: &str| match v.trim() {
+        "" | "*" => name.to_string(),
+        v => format!("{name}{v}"),
+    };
+    match spec {
+        toml::Value::String(v) => (version(v), None),
+        toml::Value::Table(t) => {
+            let extras = t
+                .get("extras")
+                .and_then(|e| e.as_array())
+                .map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(","))
+                .filter(|e| !e.is_empty());
+            let base = match &extras {
+                Some(e) => format!("{name}[{e}]"),
+                None => name.to_string(),
+            };
+            let req = match t.get("version").and_then(|v| v.as_str()) {
+                Some(v) if !matches!(v.trim(), "" | "*") => format!("{base}{}", v.trim()),
+                _ => base,
+            };
+            let source = if let Some(git) = t.get("git").and_then(|v| v.as_str()) {
+                let r = t.get("ref").and_then(|v| v.as_str()).map(|r| format!("@{r}")).unwrap_or_default();
+                Some((format!("{git}{r}"), "git"))
+            } else if let Some(p) = t.get("path").or(t.get("file")).and_then(|v| v.as_str()) {
+                Some((if p.contains("://") { p.to_string() } else { format!("file://{p}") }, if p.contains("://") { "url" } else { "local" }))
+            } else {
+                None
+            };
+            (req, source)
+        }
+        _ => (name.to_string(), None),
+    }
+}
+
 /// Parse an already-deserialised `Pipfile.lock` JSON document.
 /// Public-in-module for unit testing.
 pub(crate) fn parse_pipfile_lock(

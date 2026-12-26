@@ -86,6 +86,7 @@ pub(crate) mod extras;
 mod pipfile;
 mod poetry;
 mod pylock;
+pub(crate) mod setuptools;
 pub(crate) mod direct_reference;
 pub(crate) mod requirements_txt;
 pub(crate) mod uv_lock;
@@ -183,6 +184,13 @@ fn on_pip_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     {
         return;
     }
+    // Spec 2012 (D6): a `setup.py` that imports neither setuptools nor
+    // distutils is not a packaging file.
+    if path.file_name().is_some_and(|n| n == "setup.py")
+        && !std::fs::read_to_string(path).is_ok_and(|t| setuptools::imports_setuptools(&t))
+    {
+        return;
+    }
     let Some(state) = ctx.state::<Mutex<PipDiscoveredPaths>>(ReaderId::PIP) else {
         return;
     };
@@ -201,11 +209,17 @@ fn on_pip_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// reader reads is a project root, as a directory holding a pattern-matched
 /// marker is.
 fn on_pip_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
-    if dir.file_name().and_then(|s| s.to_str()) != Some("requirements") || has_site_packages_ancestor(dir) {
+    if has_site_packages_ancestor(dir) {
         return;
     }
-    let Ok(read) = std::fs::read_dir(dir) else { return };
-    if !read.filter_map(|e| e.ok()).any(|e| requirements_txt::is_requirements_file(&e.path(), None) && e.path().is_file()) {
+    // Spec 2012 (D3): a `setup.cfg` with `[metadata]` or `[options]`.
+    let setup_cfg = ctx.dir_index().contains(dir, std::ffi::OsStr::new("setup.cfg"))
+        && std::fs::read_to_string(dir.join("setup.cfg")).is_ok_and(|t| setuptools::is_setup_cfg_manifest(&t));
+    let requirements_dir = dir.file_name().and_then(|s| s.to_str()) == Some("requirements")
+        && std::fs::read_dir(dir).is_ok_and(|read| {
+            read.filter_map(|e| e.ok()).any(|e| requirements_txt::is_requirements_file(&e.path(), None) && e.path().is_file())
+        });
+    if !setup_cfg && !requirements_dir {
         return;
     }
     let Some(state) = ctx.state::<Mutex<PipDiscoveredPaths>>(ReaderId::PIP) else {
@@ -293,6 +307,11 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         // every text file one this reader claims (the repository report).
         "**/pylock.toml",
         "**/pylock.*.toml",
+        // Spec 2012 (#2076, #2125). `setup.cfg` is found by `on_pip_dir`:
+        // flake8 and pytest keep settings there, and a pattern claims what it
+        // matches.
+        "**/setup.py",
+        "**/Pipfile",
     ])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::PIP,
@@ -499,7 +518,13 @@ fn finalize_with(
     let mut covered_names: std::collections::HashSet<String> =
         entries.iter().map(|e| normalize_pypi_name_for_purl(&e.name)).collect();
     for project_root in &project_roots {
-        let manifest_entries = pyproject_declared_deps(project_root);
+        // Spec 2012 (FR-004): a setuptools value not read, once per root.
+        setuptools::record_unread(project_root);
+        let manifest_name = setuptools::manifest_doc(project_root).map_or("pyproject.toml", |(_, _, n)| n);
+        let unpinned = manifest_reason(MANIFEST_UNRESOLVED_REASON, manifest_name);
+        let mut manifest_entries = pyproject_declared_deps(project_root);
+        // Spec 2012 (D4): a Pipfile's declarations, covered as a pyproject's.
+        manifest_entries.extend(pipfile::pipfile_declared_deps(project_root));
         let beside = lockfile_beside(project_root);
         for mut entry in manifest_entries {
             if covered_names.insert(normalize_pypi_name_for_purl(&entry.name))
@@ -509,11 +534,11 @@ fn finalize_with(
                 // does not lock the name is named, not denied.
                 if let Some(reason) = beside {
                     if entry.extra_annotations.get("waybill:unresolved-reason").and_then(|v| v.as_str())
-                        == Some(MANIFEST_UNRESOLVED_REASON)
+                        == Some(unpinned.as_str())
                     {
                         entry.extra_annotations.insert(
                             "waybill:unresolved-reason".to_string(),
-                            serde_json::Value::String(reason.to_string()),
+                            serde_json::Value::String(manifest_reason(reason, manifest_name)),
                         );
                     }
                 }
@@ -727,6 +752,8 @@ fn has_python_project_marker(dir: &Path) -> bool {
         || dir.join("uv.lock").is_file()
         || dir.join("pyproject.toml").is_file()
         || !pylock::pylock_files(dir).is_empty()
+        || dir.join("Pipfile").is_file()
+        || setuptools::has_manifest(dir)
     {
         return true;
     }
@@ -923,15 +950,10 @@ fn filter_project_roots_by_name(project_roots: &[PathBuf]) -> (Vec<PathBuf>, usi
     // manifest (C342).
     let mut templates: Vec<(PathBuf, &'static str)> = Vec::new();
     for project_root in project_roots {
-        let manifest_path = project_root.join("pyproject.toml");
-        let Ok(text) = std::fs::read_to_string(&manifest_path) else {
-            // No readable pyproject.toml — existing downstream logic
-            // silently skips the emission; nothing to validate here.
-            retained.push(project_root.clone());
-            continue;
-        };
-        let Ok(parsed) = toml::from_str::<toml::Value>(&text) else {
-            // Unparseable — existing behavior is silent skip. Preserve.
+        // Spec 2012 (D1): `pyproject.toml` or setuptools metadata.
+        let Some((parsed, manifest_path, _)) = setuptools::manifest_doc(project_root) else {
+            // No readable manifest — existing downstream logic silently
+            // skips the emission; nothing to validate here.
             retained.push(project_root.clone());
             continue;
         };
@@ -1124,11 +1146,8 @@ fn pyproject_authors(table: &toml::Value) -> Vec<crate::scan_fs::package_db::aut
 pub(crate) fn build_pip_main_module_entry(
     project_root: &Path,
 ) -> (Option<PackageDbEntry>, bool) {
-    let manifest_path = project_root.join("pyproject.toml");
-    let Ok(text) = std::fs::read_to_string(&manifest_path) else {
-        return (None, false);
-    };
-    let Ok(parsed) = toml::from_str::<toml::Value>(&text) else {
+    // Spec 2012 (D1).
+    let Some((parsed, manifest_path, _)) = setuptools::manifest_doc(project_root) else {
         return (None, false);
     };
     let project_table = parsed.get("project");
@@ -1425,6 +1444,11 @@ fn extract_pip_setupcfg_scripts(project_root: &Path) -> Vec<String> {
 pub(crate) const MANIFEST_UNRESOLVED_REASON: &str =
     "declared in pyproject.toml; no uv.lock / poetry.lock / Pipfile.lock fallback";
 
+/// Spec 2012 (D5): `reason`, naming the manifest a declaration came from.
+pub(crate) fn manifest_reason(reason: &str, manifest_name: &str) -> String {
+    reason.replacen("pyproject.toml", manifest_name, 1)
+}
+
 /// Spec 1993 (FR-007): the reason for a pyproject declaration that a
 /// lockfile beside it does not lock, naming the first of `uv.lock`,
 /// `poetry.lock` and `Pipfile.lock` present there; `None` when there is none.
@@ -1438,6 +1462,130 @@ fn lockfile_beside(project_root: &Path) -> Option<&'static str> {
     .find(|(file, _)| project_root.join(file).is_file())
     .map(|(_, reason)| reason)
 }
+
+/// The raw PEP 508 constraint of a declaration: everything after the name
+/// (and any `[extras]` block) up to a `;` marker. Empty when unpinned.
+fn take_constraint(raw: &str) -> String {
+    let raw = raw.trim();
+    let head = match raw.split_once(';') {
+        Some((h, _marker)) => h.trim(),
+        None => raw,
+    };
+    // Skip past name — first non-name char (mirrors take_first_token
+    // in build_pip_main_module_entry).
+    let name_end = head
+        .find([' ', '\t', '[', '(', '<', '>', '=', '~', '!'])
+        .unwrap_or(head.len());
+    let after_name = &head[name_end..];
+    // Skip past `[extras]` block if present.
+    let after_extras = if let Some(rest) = after_name.trim_start().strip_prefix('[') {
+        if let Some(idx) = rest.find(']') {
+            &rest[idx + 1..]
+        } else {
+            after_name
+        }
+    } else {
+        after_name
+    };
+    after_extras.trim().to_string()
+}
+
+/// One design-tier declaration of a project manifest (spec 670, PR-1), with
+/// `reason` as its `waybill:unresolved-reason` when it pins no version.
+/// Spec 2012: shared by `pyproject.toml`, setuptools metadata and `Pipfile`.
+pub(crate) fn declared_entry(
+    raw_dep: &str,
+    scope: waybill_common::resolution::LifecycleScope,
+    optional_derivation: Option<&str>,
+    manifest_path: &Path,
+    source_path: &str,
+    reason: &str,
+) -> Option<PackageDbEntry> {
+        let name = tokenise_requires_dist_name(raw_dep)?;
+        if name.is_empty() {
+            return None;
+        }
+        // Spec 1640 (#1647, D21): a direct-URL constraint loses its userinfo.
+        let constraint = waybill::identifiers::sanitize::sanitize_declared_text(
+            &take_constraint(raw_dep),
+            &manifest_path.display().to_string(),
+        )
+        .into_owned();
+        // #1767: an exact `==X` pin gives the version, as it does in
+        // requirements.txt. One rule decides for both readers
+        // (`pinned_version_from`, spec 1707, #1898): a wildcard (`==2.*`)
+        // or an `===` names no `==` version and stays unresolved.
+        let pinned = requirements_txt::pinned_version_from(&constraint).filter(|v| !v.is_empty());
+        let version = pinned.clone().unwrap_or_else(|| "unresolved".to_string());
+        let purl_str = build_pypi_purl_str(&name, &version);
+        let purl = waybill_common::types::purl::Purl::new(&purl_str).ok()?;
+        let requirement_ranges = if constraint.is_empty() {
+            Vec::new()
+        } else {
+            vec![constraint.clone()]
+        };
+        let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
+            Default::default();
+        if pinned.is_none() {
+            extra_annotations.insert(
+                "waybill:unresolved-reason".to_string(),
+                serde_json::Value::String(reason.to_string()),
+            );
+        }
+        if !constraint.is_empty() {
+            extra_annotations.insert(
+                "waybill:version-constraint".to_string(),
+                serde_json::Value::String(constraint),
+            );
+        }
+        if let Some(derivation) = optional_derivation {
+            extra_annotations.insert(
+                "waybill:optional-derivation".to_string(),
+                serde_json::Value::String(derivation.to_string()),
+            );
+        }
+        // Spec 1986 (research R2): a pin in `pyproject.toml` records
+        // nothing of the pinned package's own dependencies.
+        if pinned.is_some() {
+            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+        }
+        Some(PackageDbEntry {
+            extra_source_paths: Vec::new(),
+            depends_ecosystem: None,
+            build_inclusion: None,
+            purl,
+            name,
+            version,
+            arch: None,
+            source_path: source_path.to_string(),
+            depends: Vec::new(),
+            maintainer: None,
+            licenses: Vec::new(),
+            lifecycle_scope: Some(scope),
+            requirement_ranges,
+            source_type: None,
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            raw_version: None,
+            parent_purl: None,
+            npm_role: None,
+            co_owned_by: None,
+            hashes: Vec::new(),
+            // `source` when pinned, as requirements.txt does: the manifest
+            // states the version exactly.
+            sbom_tier: Some(if pinned.is_some() { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design }),
+            shade_relocation: None,
+            extra_annotations,
+            binary_role: None,
+        })
+    }
+
 
 /// Milestone 670 PR-1 — emit design-tier `PackageDbEntry` components for
 /// every dependency declared in a `project_root`'s `pyproject.toml`.
@@ -1486,144 +1634,20 @@ fn lockfile_beside(project_root: &Path) -> Option<&'static str> {
 /// wire-in (T004) so lockfile-resolved entries retain priority over
 /// manifest-unresolved ones.
 pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry> {
-    let manifest_path = project_root.join("pyproject.toml");
-    let Ok(text) = std::fs::read_to_string(&manifest_path) else {
+    // Spec 2012 (D1): `pyproject.toml`, or the `[project]` table built from
+    // setuptools metadata.
+    let Some((parsed, manifest_path, manifest_name)) = setuptools::manifest_doc(project_root) else {
         return Vec::new();
     };
-    let Ok(parsed) = toml::from_str::<toml::Value>(&text) else {
-        return Vec::new();
-    };
-
-    // Extract the raw PEP 508 constraint substring — everything after the
-    // name (and any `[extras]` block) up to a `;` marker separator. Empty
-    // string means unpinned (no constraint declared).
-    let take_constraint = |raw: &str| -> String {
-        let raw = raw.trim();
-        let head = match raw.split_once(';') {
-            Some((h, _marker)) => h.trim(),
-            None => raw,
-        };
-        // Skip past name — first non-name char (mirrors take_first_token
-        // in build_pip_main_module_entry).
-        let name_end = head
-            .find([' ', '\t', '[', '(', '<', '>', '=', '~', '!'])
-            .unwrap_or(head.len());
-        let after_name = &head[name_end..];
-        // Skip past `[extras]` block if present.
-        let after_extras = if let Some(rest) = after_name.trim_start().strip_prefix('[') {
-            if let Some(idx) = rest.find(']') {
-                &rest[idx + 1..]
-            } else {
-                after_name
-            }
-        } else {
-            after_name
-        };
-        after_extras.trim().to_string()
-    };
+    let reason = manifest_reason(MANIFEST_UNRESOLVED_REASON, manifest_name);
 
     // Match the m068 main-module convention: `source_path` points at the
-    // PROJECT ROOT directory (URI form), NOT the manifest file. Two reasons:
-    // (a) m176's `derive_workspace_root` at scan_fs/workspace_root.rs:38
-    //     expects the URI-form path to be a directory; passing the manifest
-    //     path would yield `subproject_a/pyproject.toml` as a workspace
-    //     member instead of the intended `subproject_a`, breaking m176's
-    //     `waybill:workspace-member` deduplication (regression caught by
-    //     workspace_visibility::t007). (b) The m068 main-module entry from
-    //     `build_pip_main_module_entry` uses this exact shape, so the m191
-    //     reconciler merges by same source_path when it collides.
+    // PROJECT ROOT directory (URI form), NOT the manifest file (see
+    // `declared_entry`).
     let source_path = format!("path+file://{}", project_root.display());
-
-    // Constructor for one entry — reused across every section below.
-    let build_entry =
-        |raw_dep: &str,
-         scope: waybill_common::resolution::LifecycleScope,
-         optional_derivation: Option<&str>|
-         -> Option<PackageDbEntry> {
-            let name = tokenise_requires_dist_name(raw_dep)?;
-            if name.is_empty() {
-                return None;
-            }
-            // Spec 1640 (#1647, D21): a direct-URL constraint loses its userinfo.
-            let constraint = waybill::identifiers::sanitize::sanitize_declared_text(
-                &take_constraint(raw_dep),
-                &manifest_path.display().to_string(),
-            )
-            .into_owned();
-            // #1767: an exact `==X` pin gives the version, as it does in
-            // requirements.txt. One rule decides for both readers
-            // (`pinned_version_from`, spec 1707, #1898): a wildcard (`==2.*`)
-            // or an `===` names no `==` version and stays unresolved.
-            let pinned = requirements_txt::pinned_version_from(&constraint).filter(|v| !v.is_empty());
-            let version = pinned.clone().unwrap_or_else(|| "unresolved".to_string());
-            let purl_str = build_pypi_purl_str(&name, &version);
-            let purl = waybill_common::types::purl::Purl::new(&purl_str).ok()?;
-            let requirement_ranges = if constraint.is_empty() {
-                Vec::new()
-            } else {
-                vec![constraint.clone()]
-            };
-            let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
-                Default::default();
-            if pinned.is_none() {
-                extra_annotations.insert(
-                    "waybill:unresolved-reason".to_string(),
-                    serde_json::Value::String(MANIFEST_UNRESOLVED_REASON.to_string()),
-                );
-            }
-            if !constraint.is_empty() {
-                extra_annotations.insert(
-                    "waybill:version-constraint".to_string(),
-                    serde_json::Value::String(constraint),
-                );
-            }
-            if let Some(derivation) = optional_derivation {
-                extra_annotations.insert(
-                    "waybill:optional-derivation".to_string(),
-                    serde_json::Value::String(derivation.to_string()),
-                );
-            }
-            // Spec 1986 (research R2): a pin in `pyproject.toml` records
-            // nothing of the pinned package's own dependencies.
-            if pinned.is_some() {
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
-            }
-            Some(PackageDbEntry {
-                extra_source_paths: Vec::new(),
-                depends_ecosystem: None,
-                build_inclusion: None,
-                purl,
-                name,
-                version,
-                arch: None,
-                source_path: source_path.clone(),
-                depends: Vec::new(),
-                maintainer: None,
-                licenses: Vec::new(),
-                lifecycle_scope: Some(scope),
-                requirement_ranges,
-                source_type: None,
-                buildinfo_status: None,
-                evidence_kind: None,
-                binary_class: None,
-                binary_stripped: None,
-                linkage_kind: None,
-                detected_go: None,
-                confidence: None,
-                binary_packed: None,
-                raw_version: None,
-                parent_purl: None,
-                npm_role: None,
-                co_owned_by: None,
-                hashes: Vec::new(),
-                // `source` when pinned, as requirements.txt does: the manifest
-                // states the version exactly.
-                sbom_tier: Some(if pinned.is_some() { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design }),
-                shade_relocation: None,
-                extra_annotations,
-                binary_role: None,
-            })
-        };
+    let build_entry = |raw_dep: &str, scope: waybill_common::resolution::LifecycleScope, optional_derivation: Option<&str>| {
+        declared_entry(raw_dep, scope, optional_derivation, &manifest_path, &source_path, &reason)
+    };
 
     // De-duplicate by name across the whole manifest — Runtime wins over
     // Optional / Development (m183 Decision 3 diamond precedence).
@@ -2020,11 +2044,8 @@ fn marker_probably_matches(marker: &str) -> bool {
 fn optional_deps_from_pyproject(
     project_root: &std::path::Path,
 ) -> std::collections::HashSet<String> {
-    let manifest_path = project_root.join("pyproject.toml");
-    let Ok(text) = std::fs::read_to_string(&manifest_path) else {
-        return std::collections::HashSet::new();
-    };
-    let Ok(parsed) = toml::from_str::<toml::Value>(&text) else {
+    // Spec 2012 (D1).
+    let Some((parsed, _, _)) = setuptools::manifest_doc(project_root) else {
         return std::collections::HashSet::new();
     };
     let Some(project) = parsed.get("project") else {

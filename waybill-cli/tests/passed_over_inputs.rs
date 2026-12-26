@@ -173,7 +173,9 @@ fn a_build_tree_is_not_looked_into() {
 /// FR-002, FR-003: inputs no reader reads are listed by kind in all three
 /// formats; the document is `partial`, and the root's own claim is
 /// withdrawn. A `setup.py` that is not a packaging file and a `Pipfile` with
-/// its lock are not listed.
+/// its lock are not listed, and since spec 2012 (#2076, #2125) neither is a
+/// packaging `setup.py` or a `Pipfile`: the pip reader reads them
+/// (`tests/setuptools_and_pipfile.rs`).
 #[test]
 fn inputs_without_reader_are_listed() {
     let t = tempfile::tempdir().unwrap();
@@ -187,11 +189,11 @@ fn inputs_without_reader_are_listed() {
     let s = scan(t.path(), &[]);
     assert_eq!(
         row3(&s, C348).as_deref(),
-        Some(r#"[{"file":"svc/docker-compose.yml","kind":"compose"},{"file":"web/deno.json","kind":"deno"},{"file":"py/setup.py","kind":"python-setuptools"}]"#)
+        Some(r#"[{"file":"svc/docker-compose.yml","kind":"compose"},{"file":"web/deno.json","kind":"deno"}]"#)
     );
     assert_eq!(row3(&s, C104).as_deref(), Some("partial"));
     assert!(
-        row3(&s, C105).unwrap().contains("inputs-without-reader: compose, deno, python-setuptools"),
+        row3(&s, C105).unwrap().ends_with("inputs-without-reader: compose, deno"),
         "{:?}",
         row3(&s, C105)
     );
