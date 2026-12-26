@@ -176,3 +176,16 @@ fn the_subject_gets_no_properties() {
     assert_eq!(cdx["metadata"]["component"]["purl"], "pkg:cargo/waybill-fixture-app@0.1.0");
     assert!(cdx["metadata"]["component"]["properties"].as_array().into_iter().flatten().all(|p| !p["name"].as_str().unwrap_or("").starts_with("bsi:")));
 }
+
+/// D2: a package with a version and a deployable file (a wheel the scan
+/// identified) keeps its version.
+#[test]
+fn a_versioned_package_file_keeps_its_version() {
+    let t = tempfile::tempdir().unwrap();
+    put(t.path(), "dist/waybill_fixture_py-1.0.0-py3-none-any.whl", &common::archives::zip(&[("waybill_fixture_py/__init__.py", b"")]));
+    let (cdx, _, _) = scan(t.path(), true);
+    let wheel = components(&cdx).into_iter().find(|c| c["purl"].as_str().unwrap_or("").starts_with("pkg:pypi/waybill-fixture-py")).unwrap_or_else(|| panic!("no wheel: {}", cdx["components"]));
+    assert_eq!(wheel["version"], "1.0.0");
+    assert!(prop(wheel, "waybill:version-derivation").is_none());
+    assert!(prop(wheel, "bsi:component:filename").is_some(), "the wheel has a deployable file: {wheel}");
+}

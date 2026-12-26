@@ -10,7 +10,6 @@ A = ["--lib", "--bins", "--test", "it", "-E",
      "test(/bsi/) | test(/^installed_tree_licences::/) | test(/annotation_key/) | test(/extractors/)"]
 M = [
     ("V1 a version is overwritten", B, "    if !c.version.is_empty() {\n        return None;\n    }\n    let d = deployable(c)?;", "    let d = deployable(c)?;", A),
-    ("V2 an archive member takes a time", B, '    if d.path.contains("!/") {\n        return None;\n    }', "", A),
     ("V3 the time is not applied", S, "            crate::generate::bsi::apply_derived_versions(&mut components, &[canonical]);", "            let _ = canonical;", A),
     ("V4 a derived version is not marked", B,
      "            c.extra_annotations.insert(VERSION_DERIVATION_KEY.to_string(), serde_json::Value::String(VERSION_FROM_FILE_MTIME.to_string()));", "", A),

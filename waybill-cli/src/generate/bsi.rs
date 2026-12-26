@@ -101,17 +101,14 @@ pub const INTERPRETED_KEY: &str = "waybill:interpreted-code";
 
 /// Spec 2017 (#1924, D2, D3): a versionless component's file modification
 /// time, as RFC 3339 §5.6 `date-time` in UTC to the second. `None` when the
-/// component has a version or no deployable file, when the file is an
-/// archive member (its header time is not kept), or when its time cannot be
-/// read or is before 1970 or after now.
+/// component has a version or no deployable file, or when the file's time
+/// cannot be read (an archive member's path is not on disk: its header time is
+/// not kept), or is before 1970 or after now.
 pub fn derived_version(c: &ResolvedComponent, scan_roots: &[std::path::PathBuf]) -> Option<String> {
     if !c.version.is_empty() {
         return None;
     }
     let d = deployable(c)?;
-    if d.path.contains("!/") {
-        return None;
-    }
     let modified = std::fs::metadata(scan_roots.first()?.join(&d.path)).ok()?.modified().ok()?;
     if modified > std::time::SystemTime::now() {
         return None;
@@ -252,6 +249,78 @@ pub fn iri_path(path: &str) -> String {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    fn component(purl: &str, paths: &[&str]) -> ResolvedComponent {
+        use waybill_common::resolution::{ResolutionEvidence, ResolutionTechnique};
+        let purl = waybill_common::types::purl::Purl::new(purl).unwrap();
+        ResolvedComponent {
+            build_inclusion: None,
+            artifact_presence: None,
+            scope_evidence: None,
+            name: purl.name().to_string(),
+            version: purl.version().unwrap_or("").to_string(),
+            purl,
+            evidence: ResolutionEvidence {
+                technique: ResolutionTechnique::PackageDatabase,
+                confidence: 0.85,
+                source_connection_ids: vec![],
+                source_file_paths: paths.iter().map(|p| p.to_string()).collect(),
+                deps_dev_match: None,
+                also: Vec::new(),
+            },
+            licenses: vec![],
+            concluded_licenses: Vec::new(),
+            hashes: vec![],
+            supplier: None,
+            cpes: vec![],
+            advisories: vec![],
+            occurrences: vec![],
+            lifecycle_scope: None,
+            requirement_ranges: Vec::new(),
+            source_type: None,
+            sbom_tier: None,
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            npm_role: None,
+            raw_version: None,
+            parent_purl: None,
+            co_owned_by: None,
+            shade_relocation: None,
+            external_references: Vec::new(),
+            extra_annotations: Default::default(),
+            binary_role: None,
+        }
+    }
+
+    /// Spec 2017 (research R3): a Go module whose source file is a binary's
+    /// path, and a cargo-auditable package nested under one, each mark that
+    /// binary as having an embedded record; a binary with neither is not.
+    #[test]
+    fn binaries_with_records_by_path_and_by_nesting() {
+        let go = "pkg:generic/waybill-fixture-go?file-sha256=aa";
+        let rs = "pkg:generic/waybill-fixture-rs?file-sha256=bb";
+        let plain = "pkg:generic/waybill-fixture-c?file-sha256=cc";
+        let mut crate_ = component("pkg:cargo/waybill-fixture-crate@1.0.0", &["bin/rs"]);
+        crate_.parent_purl = Some(rs.to_string());
+        crate_.evidence_kind = Some(waybill_common::types::vocab::EvidenceKind::CargoAuditable);
+        let all = vec![
+            component(go, &["bin/go"]),
+            component("pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0", &["bin/go"]),
+            component(rs, &["bin/rs"]),
+            crate_,
+            component(plain, &["bin/c"]),
+            component("pkg:golang/example.invalid/waybill-fixture-src@v1.0.0", &["src/go.mod"]),
+        ];
+        let got = binaries_with_records(&all);
+        assert!(got.contains(go) && got.contains(rs), "{got:?}");
+        assert!(!got.contains(plain), "{got:?}");
+    }
 
     #[test]
     fn iri_path_encodes_only_what_an_iri_forbids() {
