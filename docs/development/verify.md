@@ -5,7 +5,7 @@ Every spec ran the same checks in the same order, by hand. The scripts here run 
 ## Before the PR: `make verify-local [BASE=<ref>]`
 
 1. Build HEAD's binary, and the merge base's in a worktree. The base builds in `target/verify-base`, kept so its builds stay warm.
-2. Run the tests near the change: each changed test file's module, and each test whose name holds a changed source file's stem.
+2. Run the tests near the change: each changed test file's module, and each test whose name holds a changed source file's stem. `PASS` only when the Summary names at least one passed test; a filter that matched none is `EMPTY`.
 3. The gate: `scripts/gate.sh` with both `--expect` signals, over `scripts/pre-pr.sh`.
 4. The local corpus diff (`scripts/corpus-diff-local.sh`).
 5. The committed fixtures, whole documents, base against head (`scripts/verify/fixture-diff.py`).

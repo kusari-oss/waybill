@@ -70,7 +70,13 @@ if [ "${#filters[@]}" -gt 0 ]; then
   if grep -qE '^ +Summary \[.* [1-9][0-9]* failed' "$V/near.log" || [ -z "$line" ]; then
     stop near-tests "${line:-no Summary line; see near.log}"
   fi
-  note near-tests PASS "$(echo "$line" | sed 's/^ *//')"
+  # A positive signal: the Summary names at least one passed test. A filter
+  # that matched nothing verified nothing, and says so; the gate runs every test.
+  if echo "$line" | grep -qE ' [1-9][0-9]* passed'; then
+    note near-tests PASS "$(echo "$line" | sed 's/^ *//')"
+  else
+    note near-tests EMPTY "the filter matched no test: $(echo "$line" | sed 's/^ *//')"
+  fi
 else
   note near-tests PASS "no changed source or test file"
 fi
@@ -99,18 +105,23 @@ esac
 if wait $fx; then
   changed=$(grep -c '^==' "$V/fixtures/changed.txt" 2>/dev/null)
   changed=${changed:-0}
-  if [ "$changed" -eq 0 ]; then note fixtures PASS "$(cat "$V/fixtures.out"); 0 changed"
+  scanned=$(grep -oE '^[0-9]+ directories scanned' "$V/fixtures.out" | cut -d' ' -f1)
+  if [ "${scanned:-0}" -eq 0 ]; then note fixtures FAIL "no directory scanned; see fixtures.out"; failed=1
+  elif [ "$changed" -eq 0 ]; then note fixtures PASS "$(cat "$V/fixtures.out"); 0 changed"
   else note fixtures DIFFERS "$(cat "$V/fixtures.out"); $changed changed; see fixtures/changed.txt"; fi
 else note fixtures FAIL "see fixtures.out"; failed=1; fi
 if wait $qd; then
   moved=$(grep -c ' DIFFERS' "$V/quality.out")
   moved=${moved:-0}
-  if [ "$moved" -eq 0 ]; then note quality-diff PASS "$(grep -c ' same$' "$V/quality.out") targets, all same"
+  same=$(grep -c ' same$' "$V/quality.out")
+  if [ "${same:-0}" -eq 0 ] && [ "$moved" -eq 0 ]; then note quality-diff FAIL "no target compared; see quality.out"; failed=1
+  elif [ "$moved" -eq 0 ]; then note quality-diff PASS "$same targets, all same"
   else note quality-diff DIFFERS "$moved target(s); see quality.out"; fi
 else note quality-diff FAIL "see quality.out"; failed=1; fi
 
 # 7. The bands.
-if cargo run -q -p xtask -- quality --waybill-bin "$V/head-waybill" --output "$V/bands.md" > "$V/bands.out" 2>&1; then
+if cargo run -q -p xtask -- quality --waybill-bin "$V/head-waybill" --output "$V/bands.md" > "$V/bands.out" 2>&1 \
+    && grep -qE '^No violations' "$V/bands.out"; then
   note bands PASS "$(grep -E '^No violations' "$V/bands.out" | cut -c1-200)"
 else
   violations=$(grep -cE 'expected .* observed' "$V/bands.out")
