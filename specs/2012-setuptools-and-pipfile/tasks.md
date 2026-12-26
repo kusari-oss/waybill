@@ -15,4 +15,4 @@
 - [X] T011 Probe on the head (`$M/after.md`) and the gate with the SPDX 3 validator required.
 - [X] T012 Close-out; `swansong pr review --no-push` on the head.
 - [X] T013 Commit; push; PR #2191; mutations (`$M/mutations/`): 16 of 17 KILLED, S2 equivalent.
-- [ ] T014 Regen run; `corpus-regen-matches.sh` OK in the PR; a quality dispatch on the branch.
+- [X] T014 Regen run 51888588428: no golden changed, as predicted; `corpus-regen-matches.sh` OK in the PR; quality dispatch 51888591219 on the branch.
