@@ -1,0 +1,8 @@
+build	PASS	head 2584fc476, base ca4512ec1
+near-tests	PASS	no changed source or test file
+gate	PASS	Summary [ 208.781s] 11807 tests run: 11807 passed, 63 skipped
+corpus-diff	PASS	no golden differs between HEAD and ca4512ec1
+fixtures	DIFFERS	685 directories scanned; 0
+0 changed; see fixtures/changed.txt
+quality-diff	PASS	18 targets, all same
+bands	FAIL	0 violation(s); see bands.out
