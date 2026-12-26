@@ -367,10 +367,23 @@ ecosystem = "pip"
 #   That was a defect in the feature and is fixed; it is why `flat = false`
 #   stays asserted here.)
 #   Bound +/-10% (min +/-3) of the observed 13.
+# Re-measured 2026-12-26 for spec 2011 (#2041, #2189), CI run 51881323822 @
+# 1c7c43237:
+#   pkgs 13 -> 78, edges 13 -> 78, depth 2, NOT flat, sbomqs 5.63. Spec
+#   2011 reads every `.txt` in a `requirements` directory and every other
+#   `*requirements*.txt`, so ansible-test's own pins
+#   (test/lib/ansible_test/_data/requirements/*.txt, 14 files) and the
+#   code-smell checks' `test/sanity/code-smell/*.requirements.txt` (7) are
+#   read. 66 packages are added, all `test` by their `test/` ancestor
+#   (C155), and the unversioned typing-extensions folds into its pin;
+#   requirements/constraints.txt is not read (a constraints file). Traced in
+#   specs/2011-pip-unread-inputs/measurements/quality.md. The landed PR
+#   compared base and head documents but not these bands.
+#   Bound +/-10% (min +/-3) of the observed 78.
 [targets.expect]
-pkgs      = { min = 8, max = 14 }
+pkgs      = { min = 70, max = 86 }
 files     = { min = 324, max = 396 }
-edges     = { min = 10, max = 16 }
+edges     = { min = 70, max = 86 }
 max_depth = { min = 1, max = 5 }
 sbomqs    = { min = 5.37, max = 6.37 }
 wall_ms   = { min = 5, max = 30000 }
@@ -798,10 +811,20 @@ ecosystem = "bazel/polyglot"
 #   no project of their own (buildscripts/cost_model, two wiredtiger tools,
 #   a query benchmark). 25 of the 33 had no incoming edge at all before.
 #   Bound +/-10% (min +/-3) of the observed 475.
+# Re-measured 2026-12-26 for spec 2011 (#2041, #2189), CI run 51881323822 @
+# 1c7c43237:
+#   edges 504 -> 546 (pkgs 420 -> 421, in band). Spec 2011 reads
+#   `poetry_requirements.txt`, whose pins `poetry.lock` already holds: the
+#   file attaches them to its project, and the orphans fall from 211 to 171.
+#   The one new package is a vendored test tool's
+#   `readthedocs-requirements.txt` (`test` scope). Traced in
+#   specs/2011-pip-unread-inputs/measurements/quality.md. The landed PR
+#   compared base and head documents but not these bands.
+#   Bound +/-10% (min +/-3) of the observed 546.
 [targets.expect]
 pkgs      = { min = 357, max = 437 }
 files     = { min = 277, max = 339 }
-edges     = { min = 427, max = 523 }
+edges     = { min = 491, max = 601 }
 max_depth = { min = 5, max = 10 }
 sbomqs    = { min = 5.89, max = 6.89 }
 wall_ms   = { min = 5, max = 200000 }
