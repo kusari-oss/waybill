@@ -12,7 +12,7 @@ Every spec ran the same checks in the same order, by hand. The scripts here run 
 6. The quality corpus, whole documents, base against head (`scripts/verify/quality-diff.sh`).
 7. The quality bands with HEAD's binary (`xtask quality`, gated).
 
-A failure in step 2 or 3 stops the run. Steps 4 to 7 always run, and 5 and 6 run beside 4. A difference in steps 4 to 6 is reported as `DIFFERS`, not as a failure: whether it was predicted is the spec's question. The bands are a failure.
+A failure in step 2 or 3 stops the run. Steps 4 to 7 always run, and 5 and 6 run beside 4. A difference in steps 4 to 6 is reported as `DIFFERS`, not as a failure: whether it was predicted is the spec's question. The bands are a failure. A target this host could not measure is `UNMEASURED`, also a failure of the run, since the bands were not all checked. CI's quality run measures every target from a fresh clone.
 
 ## On the PR's head: `make verify-pr PR=<n>`
 

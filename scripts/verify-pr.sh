@@ -77,15 +77,18 @@ run_of() {
     id=$(gh run list --workflow "$wf" --branch "$branch" --event workflow_dispatch --json databaseId,createdAt \
       -q "[.[] | select(.createdAt >= \"$since\")] | sort_by(.createdAt) | last | .databaseId // empty")
     [ -n "$id" ] && break
-    sleep 10
+    sleep 20
   done
   echo "$id"
 }
 corpus_run=$(run_of public-corpus.yml)
 quality_run=$(run_of quality-corpus.yml)
 [ -n "$corpus_run" ] && [ -n "$quality_run" ] || stop dispatch "a dispatched run did not appear"
-gh run watch "$corpus_run" --exit-status > /dev/null 2>&1; corpus_rc=$?
-gh run watch "$quality_run" --exit-status > /dev/null 2>&1; quality_rc=$?
+# `gh run watch` polls every 3 s by default, which met GitHub's per-user rate
+# limit (HTTP 403) on 2026-12-26 beside other polling; 60 s is enough for runs
+# that take 10 to 25 minutes.
+gh run watch "$corpus_run" --exit-status --interval 60 > /dev/null 2>&1; corpus_rc=$?
+gh run watch "$quality_run" --exit-status --interval 60 > /dev/null 2>&1; quality_rc=$?
 
 # 5. The regeneration run matches the head.
 matches=$(scripts/corpus-regen-matches.sh "$corpus_run" 2>&1 | grep -E '^corpus-regen-matches:')
@@ -106,7 +109,7 @@ fi
 # 6. The PR's checks, once none is pending.
 for _ in $(seq 1 60); do
   states=$(gh pr checks "$pr" --json state -q '[.[].state] | group_by(.) | map("\(.[0])=\(length)") | join(" ")')
-  case "$states" in *PENDING*|*IN_PROGRESS*|*QUEUED*|"") sleep 60 ;; *) break ;; esac
+  case "$states" in *PENDING*|*IN_PROGRESS*|*QUEUED*|"") sleep 120 ;; *) break ;; esac
 done
 if echo "$states" | grep -qE 'FAILURE|CANCELLED|PENDING|IN_PROGRESS|QUEUED'; then
   note checks FAIL "$states"; failed=1

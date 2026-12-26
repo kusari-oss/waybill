@@ -97,12 +97,14 @@ case $? in
   *) note corpus-diff FAIL "see corpus.out"; failed=1 ;;
 esac
 if wait $fx; then
-  changed=$(grep -c '^==' "$V/fixtures/changed.txt" 2>/dev/null || echo 0)
+  changed=$(grep -c '^==' "$V/fixtures/changed.txt" 2>/dev/null)
+  changed=${changed:-0}
   if [ "$changed" -eq 0 ]; then note fixtures PASS "$(cat "$V/fixtures.out"); 0 changed"
   else note fixtures DIFFERS "$(cat "$V/fixtures.out"); $changed changed; see fixtures/changed.txt"; fi
 else note fixtures FAIL "see fixtures.out"; failed=1; fi
 if wait $qd; then
   moved=$(grep -c ' DIFFERS' "$V/quality.out")
+  moved=${moved:-0}
   if [ "$moved" -eq 0 ]; then note quality-diff PASS "$(grep -c ' same$' "$V/quality.out") targets, all same"
   else note quality-diff DIFFERS "$moved target(s); see quality.out"; fi
 else note quality-diff FAIL "see quality.out"; failed=1; fi
@@ -111,7 +113,15 @@ else note quality-diff FAIL "see quality.out"; failed=1; fi
 if cargo run -q -p xtask -- quality --waybill-bin "$V/head-waybill" --output "$V/bands.md" > "$V/bands.out" 2>&1; then
   note bands PASS "$(grep -E '^No violations' "$V/bands.out" | cut -c1-200)"
 else
-  note bands FAIL "$(grep -cE 'expected .* observed' "$V/bands.out") violation(s); see bands.out"; failed=1
+  violations=$(grep -cE 'expected .* observed' "$V/bands.out")
+  unmeasured=$(grep -c 'UNMEASURABLE' "$V/bands.out")
+  if [ "${violations:-0}" -eq 0 ] && [ "${unmeasured:-0}" -gt 0 ]; then
+    # Not a band failure: a target this host could not measure, which CI's
+    # quality run measures from a fresh clone.
+    note bands UNMEASURED "$unmeasured target(s) not measured here, 0 violations; see bands.out"; failed=1
+  else
+    note bands FAIL "${violations:-0} violation(s); see bands.out"; failed=1
+  fi
 fi
 
 [ "$(git rev-parse HEAD)" = "$head_sha" ] || { note head FAIL "HEAD moved during the run"; failed=1; }
