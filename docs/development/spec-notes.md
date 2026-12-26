@@ -10,6 +10,14 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2015-deno-reader: #2075. Measured first (`specs/2015-deno-reader/measurements/`): `probe.py`, 19 trees; `deno-lock-census.py`, 40 public locks; corpus census (no Deno file).
+
+  **Reader:** new `package_db/deno.rs` (`DenoCataloger`, `ReaderId::DENO`): `read_config` (jsonc via `npm::jsonc::strip_comments`, now `pub(crate)`), `read_lock` (by shape), `remote_module`/`remote_group`, `project_entry` (a JSR main module, or `workspace::synthesize_workspace_root`), `declaration`. Edges are exact package URLs in `depends`. `npm::build_npm_purl` is `pub(crate)`.
+
+  **Registration:** `walk_registry` `ALL_READER_IDS`, `catalog/builtin.rs` (last, unpinned), `vocab::reader_ecosystem` (`deno` → `generic`), spec 1703's `tags.tsv`. `passed_over.rs` and `report/ecosystems.data` retire the `deno` kind; `ecosystems.rs` names `deno`.
+
+  **Tests:** `tests/deno_reader.rs`; 87 documents and 14 walker logs regenerated, checked by `measurements/check_c256.py` and `check_walker_logs.py`.
+
 - 2014-verify-automation (#2198): `make verify-local`, `make verify-pr` and `make mutate` (`Makefile`, `docs/development/verify.md`). `scripts/verify-local.sh` builds the merge base and the head, runs the tests near the change, the gate, `corpus-diff-local.sh`, `scripts/verify/fixture-diff.py`, `scripts/verify/quality-diff.sh` and `xtask quality`, and writes `target/verify/summary.txt`. `scripts/verify-pr.sh` runs the dry-run review, a spec's `mutations.py` through `scripts/verify/mutate.py`, one corpus regeneration run and one quality run, `corpus-regen-matches.sh` and the PR's checks. The shared scripts are what each spec had copied.
 
 - 2013-silent-reader-gaps: #2108, #2123 and #2124's `maven_install.json` half. Measured first (`specs/2013-silent-reader-gaps/measurements/`): `probe.py`, 21 trees; `fixture-diff.py`, 685 directories; `maven-install-census.py`; quality census.

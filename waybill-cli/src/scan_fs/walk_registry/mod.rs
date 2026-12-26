@@ -81,6 +81,8 @@ impl ReaderId {
     pub const GEM_FILE: ReaderId = ReaderId::new("gem_file");
     /// Spec 1970: cached `.crate` archives, read as their packages.
     pub const CRATE_FILE: ReaderId = ReaderId::new("crate_file");
+    /// Spec 2015 (#2075): Deno's `deno.json`, `deno.jsonc` and `deno.lock`.
+    pub const DENO: ReaderId = ReaderId::new("deno");
 
     /// Rpm-file reader — matches `*.rpm` (case-insensitive) with
     /// additional magic-byte check inside the callback. State carries
@@ -432,6 +434,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::PANTS,
     ReaderId::HELM,
     ReaderId::PASSED_OVER,
+    ReaderId::DENO,
 ];
 
 /// Per-file callback signature. Fires when the shared walker visits a

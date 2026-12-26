@@ -11,6 +11,7 @@ diving into the [architecture docs](architecture/overview.md).
 | [apk](#apk) | `/lib/apk/db/installed` | DB (direct `D:` only) | — | — / — | Implemented |
 | [cargo](#cargo) | `Cargo.lock` v1-v4 | Lockfile (full tree) | Lockfile `checksum` / legacy `[metadata]` | ✓ / ✓ | Implemented |
 | conan | `conanfile.txt` / `conanfile.py` + `conan.lock` (Conan 2, version `0.5`) | None (flat): the lock lists packages without edges | — (the recipe revision is the purl's `rrev` qualifier) | — / — | Implemented |
+| [deno](#deno) | `deno.json` / `deno.jsonc`, `deno.lock` v2–v5, import map | Lockfile (jsr and npm `dependencies`) | Lockfile `integrity` (jsr sha256, npm SRI) | — / — | Implemented (spec 2015) |
 | [deb](#deb) | `/var/lib/dpkg/status` + `.list` files | DB (`Depends:`) | Per-file SHA-256 (deep hash) or `.md5sums` fallback | — / Planned | Implemented |
 | [gem](#gem) | `Gemfile.lock` + `specifications/*.gemspec` | Lockfile indent-6 | — | — / ✓ | Implemented |
 | [golang](#golang) | `go.mod` / `go.sum` + module cache; `runtime/debug.BuildInfo` for binaries | Cache walker (source); **none** (binaries) | `go.sum` H1 (Merkle trie, not CDX) | ✓ / ✓ | Implemented |
@@ -468,6 +469,7 @@ attached?
 | [apk](#apk) | No — always source | Installed-DB scan: version is always known. | `pkg:apk/<distro>/<name>@<version>` | N/A |
 | [cargo](#cargo) | Yes — automatic | `Cargo.toml` declares a dep with no matching `Cargo.lock` entry, OR version field is empty. | `pkg:cargo/<name>` (versionless) or `pkg:cargo/<name>@<version>` | No (not yet — universal adoption is [follow-up](#follow-up)) |
 | conan | Yes — automatic | A recipe requirement no `conan.lock` in its directory pins, or a lock in a format other than Conan 2's `0.5` (spec 1981, #2047). A pinned requirement is source tier, at the lock's version, with the recipe revision as `rrev` (and `user`/`channel`); the lock's other packages are emitted too, citing `conan.lock`. An unsupported lock is counted in C341 (`conan-lock-unsupported`) and C105 `declarations-unread`. Since spec 1984 (#2090), `[test_requires]` in `conanfile.txt` and `test_requires = [...]` in `conanfile.py` are read, with test scope, and a `conanfile.py` list element is read whole, so `"r/[>=1.0 <2]"` is a range. | `pkg:conan/<name>` (versionless; a range goes in `waybill:requirement-ranges`) or `pkg:conan/<name>@<version>` | Yes |
+| [deno](#deno) | Yes — automatic | A `jsr:` or `npm:` import the lock does not resolve, or every import when there is no `deno.lock` or it could not be read. | `pkg:jsr/%40<scope>/<name>`, `pkg:npm/<name>` (versionless, range in C20) | Yes: `declared in deno.json; not in deno.lock`, `…; no deno.lock`, `…; deno.lock not read` |
 | [deb](#deb) | No — always source | Installed-DB scan: version is always known. | `pkg:deb/<distro>/<name>@<version>` | N/A |
 | [gem](#gem) | Yes — automatic | Gemfile declaration with no matching `Gemfile.lock` entry (design-tier), OR synthetic Ruby built-in gems (allowlist). | `pkg:gem/<name>` (versionless) | No |
 | [golang](#golang) | Rare | `go.mod` present but no `go.sum` (absent, not empty): each `go.mod` requirement, after `replace`, is a design-tier component with no hash (spec 1974). Ordinarily go.sum is authoritative. | `pkg:golang/<module>@<version>`, the version `go.mod` states | No |
@@ -3575,6 +3577,18 @@ both enrichment columns are `—`.
 > [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
 
 ---
+
+## deno
+
+**Module:** `waybill-cli/src/scan_fs/package_db/deno.rs` (spec 2015, #2075). A directory with `deno.json` or `deno.jsonc` is a Deno project, anywhere in the tree outside the directories every reader skips. `deno.jsonc` and `deno.json` may hold comments and trailing commas.
+
+- **The lock:** `deno.lock` beside the config, the file its `lock` field names inside the scan root, or none for `"lock": false`. A lock with no config is its directory's.
+- **Lock versions:** read by shape. Versions 3 and 4 may nest everything under `packages`; versions 4 and 5 use the top level; version 2 has only `remote`. Another version is C255 `unsupported-lockfile-version`, and a lock that doesn't parse is C255 `unreadable-entry`.
+- **JSR packages** are `pkg:jsr/%40<scope>/<name>@<version>`. That's the type package-url/purl-spec#457 proposes, not yet registered, used by the maintainer's decision as `pkg:helm` is. The lock's `integrity` is the hash, and its `dependencies` are edges through `specifiers`.
+- **npm packages** are `pkg:npm`, as the npm reader names them, without a key's peer suffix. A bare dependency name the lock holds at several versions leaves the package's list claimed `unknown`.
+- **Remote modules:** `https://deno.land/x/<name>@<v>/…` and `https://deno.land/std@<v>/…` are one `pkg:generic/<name>@<v>?download_url=…` per module version, with their own dependencies `unknown`. Another host's URLs are C341 `form-not-read`, one per host and first path segment. The per-file hashes aren't emitted yet.
+- **The project:** a config with `name` and `version` is the JSR main module. One without them is a synthesized `pkg:generic/<directory>` workspace root, as uv's and bun's are, so its packages reach the subject beside other projects. The lock's `workspace.dependencies` is what it depends on, and `workspace.members` gives each member's own list.
+- **Declarations:** an import the lock doesn't resolve is a design-tier declaration with its range. An `importMap` inside the root is read; one outside it is C341 `form-not-read`.
 
 ## helm
 

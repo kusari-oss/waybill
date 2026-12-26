@@ -99,7 +99,7 @@ fn no_table_entry_names_a_marker_a_reader_already_claims_m924() {
 fn three_unsupported_ecosystems_are_all_named_m924() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path();
-    w(root, "tools/codegen/deno.json", b"{}\n");
+    w(root, "tools/codegen/pixi.toml", b"[project]\n");
     w(root, "analysis/Project.toml", b"name = \"X\"\n");
     w(root, "native/build.zig", b"// zig\n");
 
@@ -112,7 +112,7 @@ fn three_unsupported_ecosystems_are_all_named_m924() {
                            e["support"].as_str().unwrap_or("").to_string())))
         .collect();
 
-    for eco in ["deno", "julia", "zig"] {
+    for eco in ["python-pixi", "julia", "zig"] {
         assert_eq!(
             named.get(eco).map(String::as_str), Some("no_reader"),
             "{eco} must be named with an explicit no-reader status; got {named:?}",
@@ -148,6 +148,7 @@ fn supported_and_unsupported_are_distinguishable_m924() {
     w(root, "app/Cargo.toml",
       b"[package]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
     w(root, "tools/deno.json", b"{}\n");
+    w(root, "env/pixi.toml", b"[project]\n");
 
     let rep = run_report(root);
     let mut supports = std::collections::BTreeMap::new();
@@ -161,6 +162,9 @@ fn supported_and_unsupported_are_distinguishable_m924() {
     }
     assert_eq!(supports.get("cargo").map(String::as_str), Some("supported"),
         "a reader exists for cargo: {supports:?}");
-    assert_eq!(supports.get("deno").map(String::as_str), Some("no_reader"),
-        "no reader exists for deno: {supports:?}");
+    // Spec 2015: Deno has a reader.
+    assert_eq!(supports.get("deno").map(String::as_str), Some("supported"),
+        "a reader exists for deno: {supports:?}");
+    assert_eq!(supports.get("python-pixi").map(String::as_str), Some("no_reader"),
+        "no reader exists for pixi: {supports:?}");
 }

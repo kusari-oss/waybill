@@ -125,7 +125,7 @@ pub(crate) struct DirectoryObservation {
     /// | ambiguous — the evidence does not decide | `ambiguity != null` |
     /// | unknown territory — nothing recognised it and nothing owns it | `covered_by == null && ecosystems == []` |
     ///
-    /// A directory holding `deno.json` is its own project root, so it *is*
+    /// A directory holding `pixi.toml` is its own project root, so it *is*
     /// covered, and it is still a gap. Reading `covered_by == null` as "gap"
     /// would miss every ecosystem waybill can name but cannot read — which is
     /// the most actionable category in the report.

@@ -90,6 +90,8 @@ pub(crate) fn ecosystem_for_marker(name: &str) -> &'static str {
         "conanfile.txt" | "conanfile.py" => "conan",
         "vcpkg.json" => "vcpkg",
         "pants.toml" => "pants",
+        // Spec 2015 (#2075).
+        "deno.json" | "deno.jsonc" | "deno.lock" => "deno",
         n if n.ends_with(".cabal") => "haskell",
         n if n.ends_with(".csproj") => "nuget",
         n if n.starts_with("WORKSPACE") || n.starts_with("BUILD") || n.starts_with("MODULE") => "bazel",
@@ -107,7 +109,9 @@ mod tests {
     fn the_table_parses_and_is_not_empty() {
         let t = unsupported_markers();
         assert!(t.len() >= 8, "seeded table should hold the R6 entries: {}", t.len());
-        assert_eq!(t.get("deno.json").map(String::as_str), Some("deno"));
+        assert_eq!(t.get("pixi.toml").map(String::as_str), Some("python-pixi"));
+        // Spec 2015: Deno has a reader, so it left the table.
+        assert_eq!(t.get("deno.json"), None);
         assert_eq!(t.get("Project.toml").map(String::as_str), Some("julia"));
     }
 
@@ -125,22 +129,22 @@ mod tests {
 
     #[test]
     fn an_unsupported_marker_is_named_with_no_reader() {
-        let files: BTreeSet<String> = ["deno.json"].iter().map(|s| s.to_string()).collect();
+        let files: BTreeSet<String> = ["build.zig"].iter().map(|s| s.to_string()).collect();
         let a = attribute(&files, false);
         assert_eq!(a.len(), 1);
-        assert_eq!(a[0].ecosystem, "deno");
+        assert_eq!(a[0].ecosystem, "zig");
         assert_eq!(a[0].support, EcosystemSupport::NoReader);
-        assert_eq!(a[0].evidence_marker, "deno.json");
+        assert_eq!(a[0].evidence_marker, "build.zig");
     }
 
     /// FR-013 — every ecosystem observed, none marked authoritative.
     #[test]
     fn several_markers_yield_several_attributions_none_preferred() {
         let files: BTreeSet<String> =
-            ["deno.json", "Project.toml", "shard.yml"].iter().map(|s| s.to_string()).collect();
+            ["build.zig", "Project.toml", "shard.yml"].iter().map(|s| s.to_string()).collect();
         let a = attribute(&files, false);
         assert_eq!(a.len(), 3, "all three must be named: {a:?}");
         let ecos: BTreeSet<&str> = a.iter().map(|x| x.ecosystem.as_str()).collect();
-        assert!(ecos.contains("deno") && ecos.contains("julia") && ecos.contains("crystal"));
+        assert!(ecos.contains("zig") && ecos.contains("julia") && ecos.contains("crystal"));
     }
 }

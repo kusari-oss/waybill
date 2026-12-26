@@ -118,6 +118,7 @@ fn reader_of(name: &str) -> Option<&'static str> {
         "Chart.yaml" => R::HELM,
         "MODULE.bazel" | "WORKSPACE" | "WORKSPACE.bazel" => R::BAZEL,
         "packages.config" | "packages.lock.json" => R::NUGET,
+        "deno.json" | "deno.jsonc" | "deno.lock" => R::DENO,
         _ if name.ends_with(".gemspec") => R::GEM,
         _ if name.ends_with(".cabal") => R::HASKELL,
         _ if name.ends_with(".csproj") || name.ends_with(".fsproj") || name.ends_with(".vbproj") => R::NUGET,
@@ -137,7 +138,6 @@ fn kind_of(dir: &Path, name: &str) -> Option<String> {
         return Some(eco.clone());
     }
     let kind = match name {
-        "deno.lock" => "deno",
         "configure.ac" | "configure.in" => "autotools",
         "compose.yml" | "compose.yaml" => "compose",
         _ if name.starts_with("docker-compose") && (name.ends_with(".yml") || name.ends_with(".yaml")) => "compose",
@@ -189,9 +189,9 @@ const COLLECTED: &[&str] = &[
     "**/Podfile.lock", "**/build.sbt", "**/stack.yaml", "**/cabal.project", "**/package.yaml", "**/CMakeLists.txt",
     "**/conanfile.txt", "**/conanfile.py", "**/conan.lock", "**/vcpkg.json", "**/Chart.yaml", "**/MODULE.bazel",
     "**/WORKSPACE", "**/WORKSPACE.bazel", "**/packages.config", "**/packages.lock.json", "**/*.gemspec",
-    "**/*.cabal", "**/*.csproj", "**/*.fsproj", "**/*.vbproj",
+    "**/*.cabal", "**/*.csproj", "**/*.fsproj", "**/*.vbproj", "**/deno.json", "**/deno.jsonc", "**/deno.lock",
     // C348's kinds (`kind_of`); the no-reader table's names are added below.
-    "**/deno.lock", "**/configure.ac", "**/configure.in", "**/compose.yml", "**/compose.yaml",
+    "**/configure.ac", "**/configure.in", "**/compose.yml", "**/compose.yaml",
     "**/docker-compose*.yml", "**/docker-compose*.yaml", "**/environment.yml", "**/environment.yaml",
 ];
 
@@ -339,7 +339,6 @@ pub(crate) fn skipped_failures(skipped: &[(&'static str, String)]) -> Vec<Catalo
 /// The issue that tracks a reader for a kind, where one does (D5).
 fn tracking_issue(kind: &str) -> Option<&'static str> {
     match kind {
-        "deno" => Some("#2075"),
         "python-conda" => Some("#419"),
         _ => None,
     }
@@ -425,7 +424,7 @@ mod tests {
     }
 
     /// D3: names and the content rule; Nix; spec 2012: a Pipfile and a
-    /// setup.py have a reader;
+    /// setup.py have a reader; spec 2015: so do Deno's files;
     /// a listed dot-directory is entered, so its inputs are C348's.
     #[test]
     fn s2004_the_kinds_of_inputs_without_reader() {
@@ -457,8 +456,6 @@ mod tests {
                 ("compose", ".devcontainer/compose.yaml"),
                 ("compose", "svc/compose.yaml"),
                 ("compose", "svc/docker-compose.override.yml"),
-                ("deno", "deno/deno.json"),
-                ("deno", "deno/deno.lock"),
                 ("python-conda", "env/environment.yml"),
             ]
         );
@@ -470,9 +467,9 @@ mod tests {
     fn s2004_a_read_file_is_not_reported() {
         let found = PassedOver {
             skipped: vec![("npm", "build/a/package.json".into()), ("npm", "build/b/package.json".into())],
-            without_reader: vec![InputWithoutReader { kind: "deno".into(), file: "deno.json".into() }],
+            without_reader: vec![InputWithoutReader { kind: "compose".into(), file: "compose.yaml".into() }],
         };
-        let read: BTreeSet<String> = ["build/a/package.json".to_string(), "deno.json".to_string()].into();
+        let read: BTreeSet<String> = ["build/a/package.json".to_string(), "compose.yaml".to_string()].into();
         let got = unread(&found, &read);
         assert_eq!(got.skipped, [("npm", "build/b/package.json".to_string())]);
         assert!(got.without_reader.is_empty());

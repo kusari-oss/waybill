@@ -181,7 +181,7 @@ fn inputs_without_reader_are_listed() {
     let t = tempfile::tempdir().unwrap();
     npm(t.path(), ".");
     put(t.path(), "svc/docker-compose.yml", "services:\n  db:\n    image: postgres:16\n");
-    put(t.path(), "web/deno.json", r#"{"imports":{}}"#);
+    put(t.path(), "web/configure.ac", "AC_INIT\n");
     put(t.path(), "py/setup.py", "from setuptools import setup\nsetup(name=\"waybill-fixture-sp\")\n");
     put(t.path(), "lib/modules/setup.py", "def main():\n    pass\n");
     put(t.path(), "locked/Pipfile", "[packages]\n");
@@ -189,11 +189,11 @@ fn inputs_without_reader_are_listed() {
     let s = scan(t.path(), &[]);
     assert_eq!(
         row3(&s, C348).as_deref(),
-        Some(r#"[{"file":"svc/docker-compose.yml","kind":"compose"},{"file":"web/deno.json","kind":"deno"}]"#)
+        Some(r#"[{"file":"web/configure.ac","kind":"autotools"},{"file":"svc/docker-compose.yml","kind":"compose"}]"#)
     );
     assert_eq!(row3(&s, C104).as_deref(), Some("partial"));
     assert!(
-        row3(&s, C105).unwrap().ends_with("inputs-without-reader: compose, deno"),
+        row3(&s, C105).unwrap().ends_with("inputs-without-reader: autotools, compose"),
         "{:?}",
         row3(&s, C105)
     );
@@ -226,10 +226,10 @@ fn the_walk_opens_only_what_it_should() {
 fn an_excluded_input_is_not_listed() {
     let t = tempfile::tempdir().unwrap();
     npm(t.path(), ".");
-    put(t.path(), "keep/deno.json", "{}");
-    put(t.path(), "drop/deno.json", "{}");
+    put(t.path(), "keep/configure.ac", "AC_INIT\n");
+    put(t.path(), "drop/configure.ac", "AC_INIT\n");
     let s = scan(t.path(), &["--exclude-path", "drop"]);
-    assert_eq!(row3(&s, C348).as_deref(), Some(r#"[{"file":"keep/deno.json","kind":"deno"}]"#));
+    assert_eq!(row3(&s, C348).as_deref(), Some(r#"[{"file":"keep/configure.ac","kind":"autotools"}]"#));
 }
 
 /// D4: a skipped file never withdraws the subject. With two projects

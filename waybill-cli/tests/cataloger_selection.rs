@@ -306,7 +306,7 @@ fn s1703_the_listing_names_every_cataloger_once_with_its_measured_tags() {
         })
         .collect();
     assert_eq!(listed, measured_tags(), "the listing's tags are not the measured table");
-    assert_eq!(rows.len(), 48, "spec 1970 added gem_file and crate_file");
+    assert_eq!(rows.len(), 49, "spec 1970 added gem_file and crate_file, spec 2015 deno");
 }
 
 #[test]
@@ -705,13 +705,14 @@ fn s1703_a_selected_scan_records_what_ran_in_all_three_formats() {
     let mut sorted = ran.clone();
     sorted.sort_unstable();
     assert_eq!(ran, sorted);
-    assert_eq!(ran.len(), 45, "47 catalogers, less npm and the closure read: {ran:?}");
+    assert_eq!(ran.len(), 46, "48 catalogers, less npm and the closure read: {ran:?}");
     assert!(!ran.contains(&"npm") && !ran.contains(&"nix_closure"));
 
     let r = record(&selected("ecosystem:pypi", &[])).unwrap();
     assert_eq!(r["ran"], serde_json::json!(["pants", "pip"]));
-    // 44 deselected since spec 1970 added `gem_file` and `crate_file`.
-    assert_eq!(r["deselected"].as_array().unwrap().len(), 44);
+    // 45 deselected since spec 1970 added `gem_file` and `crate_file`, and
+    // spec 2015 `deno`.
+    assert_eq!(r["deselected"].as_array().unwrap().len(), 45);
 
     // The record's keys are sorted, as every JSON row's are.
     let text = doc_string(&run, "waybill:catalogers-selected").unwrap();
@@ -736,8 +737,11 @@ fn s1703_equivalent_selections_give_the_same_record() {
         .collect();
     let replacement = doc_string(&selected(&rest.join(","), &[]), "waybill:catalogers-selected").unwrap();
     assert_eq!(removal, replacement);
+    // Spec 2015: Deno emits npm packages too, so the npm ecosystem's tag
+    // selects both catalogers.
     let by_tag = doc_string(&selected("-ecosystem:npm", &[]), "waybill:catalogers-selected").unwrap();
-    assert_eq!(removal, by_tag);
+    let both = doc_string(&selected("-npm,-deno", &[]), "waybill:catalogers-selected").unwrap();
+    assert_eq!(both, by_tag);
 }
 
 /// The multi-ecosystem tree without the ELF library and the script: a tree

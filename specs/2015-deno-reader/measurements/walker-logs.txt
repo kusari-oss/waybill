@@ -1,0 +1,14 @@
+waybill-cli/tests/fixtures/pre_join_passes/annotator-interleaving.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/bind-to-source-missing.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/closure-deselected.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/closure-hackage-online.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/closure-hackage-opted-out.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/image-bound.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/metadata-file-missing.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/metadata-merge-error.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/nix-eval-system-bad.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/nix-eval.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/operator-inputs-valid.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/pkg-alias-conflict.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/supplement-merge-error.log.txt
+waybill-cli/tests/fixtures/pre_join_passes/supplement-missing.log.txt

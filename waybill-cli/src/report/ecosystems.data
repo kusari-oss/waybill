@@ -16,8 +16,6 @@
 # When a reader lands for an ecosystem below, DELETE its line. The test will
 # tell you, loudly, if you forget.
 
-deno.json	deno
-deno.jsonc	deno
 pixi.toml	python-pixi
 build.zig	zig
 build.zig.zon	zig

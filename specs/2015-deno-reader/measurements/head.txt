@@ -1,0 +1,593 @@
+## v5
+{
+ "subject": "pkg:generic/v5",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/v5",
+  "pkg:generic/v5",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## v3-nested
+{
+ "subject": "pkg:generic/v3-nested",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/v3-nested",
+  "pkg:generic/v3-nested",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## v4-nested
+{
+ "subject": "pkg:generic/v4-nested",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/v4-nested",
+  "pkg:generic/v4-nested",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## v2-remote
+{
+ "subject": "pkg:generic/v2-remote",
+ "purls": [
+  "pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0",
+  "pkg:generic/waybill_fixture_x@v1.4.0?download_url=https://deno.land/x/waybill_fixture_x@v1.4.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0",
+  "SUBJECT -> pkg:generic/waybill_fixture_x@v1.4.0?download_url=https://deno.land/x/waybill_fixture_x@v1.4.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0",
+  "pkg:generic/v2-remote",
+  "pkg:generic/waybill_fixture_x@v1.4.0?download_url=https://deno.land/x/waybill_fixture_x@v1.4.0"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/v2-remote"
+ ],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: generic; declarations-unread: 1 deno",
+  "waybill:unnamed-declarations": "[{\"declaration\":\"esm.sh/waybill-fixture-e@3.0.0\",\"file\":\"deno.lock\",\"reason\":\"form-not-read\"}]"
+ }
+}
+## v5-remote
+{
+ "subject": "pkg:generic/v5-remote",
+ "purls": [
+  "pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0",
+  "pkg:generic/waybill_fixture_x@v1.4.0?download_url=https://deno.land/x/waybill_fixture_x@v1.4.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0",
+  "SUBJECT -> pkg:generic/waybill_fixture_x@v1.4.0?download_url=https://deno.land/x/waybill_fixture_x@v1.4.0",
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0",
+  "pkg:generic/v5-remote",
+  "pkg:generic/waybill_fixture_x@v1.4.0?download_url=https://deno.land/x/waybill_fixture_x@v1.4.0"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/v5-remote",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: generic; declarations-unread: 1 deno",
+  "waybill:unnamed-declarations": "[{\"declaration\":\"esm.sh/waybill-fixture-e@3.0.0\",\"file\":\"deno.lock\",\"reason\":\"form-not-read\"}]"
+ }
+}
+## config-only
+{
+ "subject": "pkg:generic/config-only",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a",
+  "SUBJECT -> pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-unknown": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/config-only",
+  "pkg:generic/config-only"
+ ],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: jsr, npm"
+ }
+}
+## jsonc
+{
+ "subject": "pkg:generic/jsonc",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/jsonc",
+  "pkg:generic/jsonc",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## lock-elsewhere
+{
+ "subject": "pkg:generic/lock-elsewhere",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/lock-elsewhere",
+  "pkg:generic/lock-elsewhere",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## lock-false
+{
+ "subject": "pkg:generic/lock-false",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a",
+  "SUBJECT -> pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-unknown": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/lock-false",
+  "pkg:generic/lock-false"
+ ],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: jsr, npm"
+ }
+}
+## import-map
+{
+ "subject": "pkg:generic/import-map",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a",
+  "SUBJECT -> pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-unknown": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/import-map",
+  "pkg:generic/import-map"
+ ],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: jsr, npm"
+ }
+}
+## import-map-outside
+{
+ "subject": "pkg:generic/import-map-outside",
+ "purls": [],
+ "edges": [],
+ "dependencies-unknown": [
+  "pkg:generic/import-map-outside"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/import-map-outside"
+ ],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "declarations-unread: 1 deno",
+  "waybill:unnamed-declarations": "[{\"declaration\":\"importMap: ../outside.json\",\"file\":\"deno.json\",\"reason\":\"form-not-read\"}]"
+ }
+}
+## named
+{
+ "subject": "pkg:jsr/%40waybill-fixture/app@0.9.0",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/app@0.9.0",
+  "pkg:jsr/%40waybill-fixture/app@0.9.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## nested
+{
+ "subject": "pkg:generic/nested@0.0.0",
+ "purls": [
+  "pkg:generic/svc",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:generic/svc",
+  "pkg:generic/svc -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:generic/svc -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "nested@0.0.0",
+  "pkg:generic/svc",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## members
+{
+ "subject": "pkg:generic/members",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:jsr/%40waybill-fixture/ma@1.0.0",
+  "pkg:jsr/%40waybill-fixture/mb@1.0.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/ma@1.0.0",
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/mb@1.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:jsr/%40waybill-fixture/ma@1.0.0 -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/mb@1.0.0 -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/members",
+  "pkg:generic/members",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:jsr/%40waybill-fixture/ma@1.0.0",
+  "pkg:jsr/%40waybill-fixture/mb@1.0.0",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
+## unknown-version
+{
+ "subject": "pkg:generic/unknown-version",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a",
+  "SUBJECT -> pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-unknown": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: jsr, npm; cataloger-input-unsupported: deno",
+  "waybill:cataloger-failures": "[{\"cataloger\":\"deno\",\"file\":\"deno.lock\",\"reason\":\"unsupported-lockfile-version\"}]"
+ }
+}
+## unparsable
+{
+ "subject": "pkg:generic/unparsable",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a",
+  "SUBJECT -> pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-unknown": [
+  "pkg:jsr/%40waybill-fixture/a",
+  "pkg:npm/waybill-fixture-n"
+ ],
+ "dependencies-complete": [],
+ "hashed": [],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: jsr, npm; cataloger-input-partial: deno",
+  "waybill:cataloger-failures": "[{\"cataloger\":\"deno\",\"file\":\"deno.lock\",\"reason\":\"unreadable-entry\"}]"
+ }
+}
+## ambiguous-bare
+{
+ "subject": "pkg:generic/ambiguous-bare",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-m@1.1.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-m@1.0.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-m@1.1.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1"
+ ],
+ "dependencies-unknown": [
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/ambiguous-bare",
+  "pkg:generic/ambiguous-bare",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-m@1.1.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-m@1.1.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: npm"
+ }
+}
+## import-not-locked
+{
+ "subject": "pkg:generic/import-not-locked",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:jsr/%40waybill-fixture/z",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/z",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:jsr/%40waybill-fixture/z"
+ ],
+ "dependencies-complete": [
+  "pkg:generic/import-not-locked",
+  "pkg:generic/import-not-locked",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "partial",
+  "waybill:graph-completeness-reason": "transitive-edges-unresolvable: jsr"
+ }
+}
+## lock-only
+{
+ "subject": "pkg:generic/lock-only",
+ "purls": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "edges": [
+  "SUBJECT -> pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "SUBJECT -> pkg:npm/waybill-fixture-n@2.0.0",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0 -> pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-n@2.0.0 -> pkg:npm/waybill-fixture-m@1.0.0"
+ ],
+ "dependencies-unknown": [],
+ "dependencies-complete": [
+  "pkg:generic/lock-only",
+  "pkg:generic/lock-only",
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "hashed": [
+  "pkg:jsr/%40waybill-fixture/a@1.2.0",
+  "pkg:jsr/%40waybill-fixture/b@0.3.1",
+  "pkg:npm/waybill-fixture-m@1.0.0",
+  "pkg:npm/waybill-fixture-n@2.0.0"
+ ],
+ "meta": {
+  "waybill:graph-completeness": "complete"
+ }
+}
