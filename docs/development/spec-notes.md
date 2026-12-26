@@ -10,7 +10,7 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
-- verify-automation (#2198, no spec): `make verify-local`, `make verify-pr` and `make mutate` (`Makefile`, `docs/development/verify.md`). `scripts/verify-local.sh` builds the merge base and the head, runs the tests near the change, the gate, `corpus-diff-local.sh`, `scripts/verify/fixture-diff.py`, `scripts/verify/quality-diff.sh` and `xtask quality`, and writes `target/verify/summary.txt`. `scripts/verify-pr.sh` runs the dry-run review, a spec's `mutations.py` through `scripts/verify/mutate.py`, one corpus regeneration run and one quality run, `corpus-regen-matches.sh` and the PR's checks. The shared scripts are what each spec had copied.
+- 2014-verify-automation (#2198): `make verify-local`, `make verify-pr` and `make mutate` (`Makefile`, `docs/development/verify.md`). `scripts/verify-local.sh` builds the merge base and the head, runs the tests near the change, the gate, `corpus-diff-local.sh`, `scripts/verify/fixture-diff.py`, `scripts/verify/quality-diff.sh` and `xtask quality`, and writes `target/verify/summary.txt`. `scripts/verify-pr.sh` runs the dry-run review, a spec's `mutations.py` through `scripts/verify/mutate.py`, one corpus regeneration run and one quality run, `corpus-regen-matches.sh` and the PR's checks. The shared scripts are what each spec had copied.
 
 - 2013-silent-reader-gaps: #2108, #2123 and #2124's `maven_install.json` half. Measured first (`specs/2013-silent-reader-gaps/measurements/`): `probe.py`, 21 trees; `fixture-diff.py`, 685 directories; `maven-install-census.py`; quality census.
 

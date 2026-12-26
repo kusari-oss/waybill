@@ -1,6 +1,6 @@
 # Verifying a change: `make verify-local` and `make verify-pr`
 
-Every spec ran the same checks in the same order, by hand. The scripts here run them unattended and report once, in `target/verify/summary.txt` and `target/verify-pr/summary.txt`, one line per step (`PASS`, `FAIL` or `DIFFERS`). A spec still writes its own probe, its predictions and its `mutations.py`. These scripts only run what every spec runs.
+Every spec ran the same checks in the same order, by hand. The scripts here run them unattended and report once, in `target/verify/summary.txt` and `target/verify-pr/summary.txt`, one line per step (`PASS`, `FAIL` or `DIFFERS`). The spec is `specs/2014-verify-automation/`. A spec still writes its own probe, its predictions and its `mutations.py`. These scripts only run what every spec runs.
 
 ## Before the PR: `make verify-local [BASE=<ref>]`
 
@@ -19,8 +19,8 @@ A failure in step 2 or 3 stops the run. Steps 4 to 7 always run, and 5 and 6 run
 1. The checkout must be the PR's head, with no uncommitted change.
 2. A dry-run review: `swansong pr review <n> --no-push`, which needs no touch.
 3. The spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`), run by `scripts/verify/mutate.py`. A survivor stops the run, because its new test is a commit, and a corpus run is evidence only for the head it scanned.
-4. One corpus regeneration run and one quality run, dispatched on the head with `-f branch=` and watched to the end.
-5. `scripts/corpus-regen-matches.sh <run>`.
+4. One corpus regeneration run and one quality run, dispatched with `-f branch=` and no `--ref`, so main's copy of each workflow runs, watched to the end at one poll a minute.
+5. `scripts/corpus-regen-matches.sh <run>`, and the quality run's `scanned commit:` line, each against the head.
 6. The PR's checks, once none is pending.
 
 `target/verify-pr/pr-lines.md` holds the measured lines for the PR body, each quoting its tool's output. Goldens the regeneration run changed are not installed by the script. `corpus-regen-matches.sh` fails until they are (`refreshing-corpus-goldens.md`), and then the run is repeated.

@@ -1,0 +1,68 @@
+# Feature Specification: `make verify-local` and `make verify-pr` (#2198)
+
+**Feature Branch**: `verify-automation`
+**Created**: 2026-12-26
+**Status**: Draft
+**Input**: The maintainer (2026-12-26): "why like a project like swansong can easily do a make file that automates a lot of the pieces but you seem to not want to do similar."
+
+## The problem, measured
+
+Every spec ran the same checks in the same order, by hand, one command at a time:
+- the gate;
+- the local corpus diff;
+- a fixture diff;
+- a quality diff and the bands;
+- then, on the PR: a dry-run review, mutations, one corpus regeneration run, one quality run, `corpus-regen-matches` and the PR's checks.
+
+The scripts were copied per spec. The mutation runner's docstring names the 30 specs from 1983 to 2013 it was copied through unchanged, and the quality diff lived outside the repository.
+
+Spec 2013's slips were all in that sequencing:
+- **A stale build:** the quality census ran on a build from before the last code change.
+- **Predictable gate failures:** two of its three gates failed on tests a pass over the tests near the change would have found in seconds (saved Helm baselines and the measured tag table).
+
+## Clarifications
+
+### Decided by default (agent), for review in the PR
+
+- **D1, scripts only.** No gate, workflow, threshold or waybill behaviour changes. The scripts run what CLAUDE.md, CONTRIBUTING.md and `refreshing-corpus-goldens.md` already require, in their order.
+- **D2, stop where later steps would measure the wrong thing.**
+  - `verify-local` stops when the tests near the change or the gate fail.
+  - `verify-pr` stops on any review finding, any surviving mutation, and a head that moved. A fix is a new commit, and a corpus run is evidence only for the head it scanned.
+- **D3, report differences, don't judge them.** A corpus, fixture or quality difference is `DIFFERS`. Whether it was predicted is the spec's question, in its `predictions.md`. A band violation is `FAIL`, and a target this host can't measure is `UNMEASURED` (#2197).
+- **D4, dispatch the way the goldens document says:** `-f branch=`, never `--ref`. Main's copy of each workflow runs, and each run is checked against the head by what it scanned.
+- **D5, poll GitHub slowly.** Once each 20 to 120 seconds, and `gh run watch --interval 60`. Faster polling met the per-user rate limit (HTTP 403) twice on 2026-12-26.
+
+## Requirements
+
+- **FR-001**: `make verify-local [BASE=]` MUST run, in order:
+  1. build the base and the head;
+  2. the tests near the change;
+  3. the gate;
+  4. the local corpus diff;
+  5. the fixture diff;
+  6. the quality diff;
+  7. the bands.
+
+  It MUST write one line per step to `target/verify/summary.txt`.
+- **FR-002**: `make verify-pr PR=` MUST run, in order:
+  1. the head check;
+  2. the dry-run review;
+  3. the spec's mutations;
+  4. the corpus regeneration run and the quality run;
+  5. each run's scanned commit checked against the head;
+  6. the PR's checks.
+
+  It MUST write `target/verify-pr/pr-lines.md` with the measured lines.
+- **FR-003**: Each step MUST record its tool's own positive signal (D2, D3), never the absence of an error.
+- **FR-004**: The shared mutation runner, fixture diff and quality diff MUST replace the per-spec copies for new specs.
+
+## Success criteria
+
+- **SC-001**: `make verify-local` on this branch reports every step (`measurements/verify-local-first-run.txt`).
+- **SC-002**: `make verify-pr` on this PR reports every step, or stops at the first that fails with its reason (`measurements/verify-pr.md`).
+- **SC-003**: Spec 2015, the next spec, verifies with the two commands.
+
+## Out of scope
+
+- Landing. That is the maintainer's (kusari-sandbox/swansong#1341 proposes a delegated lane).
+- The `xtask quality` tag-pin bug (#2197).

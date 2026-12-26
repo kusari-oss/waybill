@@ -9,9 +9,10 @@
 #   3. the spec's mutations, `specs/<branch>/measurements/mutations/mutations.py`,
 #      through `scripts/verify/mutate.py`, when the spec has them;
 #   4. one corpus regeneration run (`public-corpus.yml`, `regen_goldens=true`)
-#      and one quality run (`quality-corpus.yml`), both dispatched on the head
-#      and watched to the end;
-#   5. `scripts/corpus-regen-matches.sh <run>`;
+#      and one quality run (`quality-corpus.yml`), both dispatched with
+#      `-f branch=` (main's copy of each workflow) and watched to the end;
+#   5. `scripts/corpus-regen-matches.sh <run>`, and the quality run's
+#      `scanned commit:` line, each against the head;
 #   6. the PR's checks.
 #
 # A surviving mutation stops the run before step 4: its test is a new commit,
@@ -57,7 +58,10 @@ note review PASS "$review"
 echo "- **Dry-run review:** $review" >> "$lines"
 
 # 3. Mutations.
+# The spec's directory is the branch's name, with or without its number
+# (`specs/2014-verify-automation` for branch `verify-automation`).
 mdir=specs/$branch/measurements/mutations
+for d in specs/[0-9]*-"$branch"; do [ -f "$d/measurements/mutations/mutations.py" ] && mdir=$d/measurements/mutations; done
 if [ -f "$mdir/mutations.py" ]; then
   python3 -I scripts/verify/mutate.py "$mdir" "$V/mutations"
   rc=$?
@@ -73,13 +77,17 @@ fi
 
 # 4. Corpus regeneration and quality, on the head.
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-gh workflow run public-corpus.yml --ref "$branch" -f branch="$branch" -f regen_goldens=true > "$V/dispatch.log" 2>&1 || stop corpus "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | sed -n 1p | cut -c1-160)"
-gh workflow run quality-corpus.yml --ref "$branch" -f branch="$branch" >> "$V/dispatch.log" 2>&1 || stop quality "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | tail -1 | cut -c1-160)"
+# `-f branch=` names what is scanned; no `--ref`, so main's copy of the
+# workflow runs (refreshing-corpus-goldens.md), not one the PR can edit.
+gh workflow run public-corpus.yml -f branch="$branch" -f regen_goldens=true > "$V/dispatch.log" 2>&1 || stop corpus "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | sed -n 1p | cut -c1-160)"
+gh workflow run quality-corpus.yml -f branch="$branch" >> "$V/dispatch.log" 2>&1 || stop quality "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | tail -1 | cut -c1-160)"
 run_of() {
   local wf=$1 id=""
   for _ in $(seq 1 30); do
-    id=$(gh run list --workflow "$wf" --branch "$branch" --event workflow_dispatch --json databaseId,createdAt \
-      -q "[.[] | select(.createdAt >= \"$since\")] | sort_by(.createdAt) | last | .databaseId // empty")
+    # Dispatched from main, so the run is listed under main. The first one
+    # since our dispatch is ours; steps 5 check what each actually scanned.
+    id=$(gh run list --workflow "$wf" --event workflow_dispatch --json databaseId,createdAt \
+      -q "[.[] | select(.createdAt >= \"$since\")] | sort_by(.createdAt) | first | .databaseId // empty")
     [ -n "$id" ] && break
     sleep 20
   done
@@ -102,8 +110,12 @@ if [ "$corpus_rc" -eq 0 ] && echo "$matches" | grep -q ': OK '; then
 else
   note corpus FAIL "run $corpus_run exit $corpus_rc; ${matches:-no corpus-regen-matches line}"; failed=1
 fi
-qline=$(gh run view "$quality_run" --log 2>/dev/null | grep -oE 'No violations\. Every measured value is inside its authored range \(or unranged\)\.' | sort -u)
-if [ "$quality_rc" -eq 0 ] && [ -n "$qline" ]; then
+gh run view "$quality_run" --log > "$V/quality.log" 2>/dev/null
+qline=$(grep -oE 'No violations\. Every measured value is inside its authored range \(or unranged\)\.' "$V/quality.log" | sort -u)
+qsha=$(grep -oE 'scanned commit: [0-9a-f]{40}' "$V/quality.log" | sed -n 1p | cut -d' ' -f3)
+if [ "$qsha" != "$head" ]; then
+  note quality FAIL "run $quality_run scanned ${qsha:-an unknown commit}, not ${head:0:9}"; failed=1
+elif [ "$quality_rc" -eq 0 ] && [ -n "$qline" ]; then
   note quality PASS "run $quality_run: $qline"
   echo "- **Quality dispatch:** run $quality_run on \`${head:0:9}\`: \`$qline\`" >> "$lines"
 else
