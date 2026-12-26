@@ -1,0 +1,115 @@
+=== pipfile-only exit=0
+  pkg:pypi/waybill-fixture-any@unresolved scope=- files=["."] role=- tier=design why=declared in Pipfile; no Pipfile.lock deriv=-
+  pkg:pypi/waybill-fixture-git@unresolved scope=- files=["."] role=- tier=design why=declared in Pipfile; no Pipfile.lock deriv=-
+  pkg:pypi/waybill-fixture-path@unresolved scope=- files=["."] role=- tier=design why=declared in Pipfile; no Pipfile.lock deriv=-
+  pkg:pypi/waybill-fixture-pf@1.0 scope=- files=["."] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-pfdev@unresolved scope=excluded files=["."] role=- tier=design why=declared in Pipfile; no Pipfile.lock deriv=-
+  pkg:pypi/waybill-fixture-range@unresolved scope=- files=["."] role=- tier=design why=declared in Pipfile; no Pipfile.lock deriv=-
+  edge pipfile-only@0.0.0 -> ['pkg:pypi/waybill-fixture-any@unresolved', 'pkg:pypi/waybill-fixture-git@unresolved', 'pkg:pypi/waybill-fixture-path@unresolved', 'pkg:pypi/waybill-fixture-pf@1.0', 'pkg:pypi/waybill-fixture-pfdev@unresolved', 'pkg:pypi/waybill-fixture-range@unresolved']
+  subject=pkg:generic/pipfile-only@0.0.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== pipfile-with-lock exit=0
+  pkg:pypi/waybill-fixture-pf@1.0 scope=- files=["Pipfile.lock"] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-pfdev@2.0 scope=excluded files=["Pipfile.lock"] role=- tier=source why=- deriv=-
+  edge pipfile-with-lock@0.0.0 -> ['pkg:pypi/waybill-fixture-pf@1.0', 'pkg:pypi/waybill-fixture-pfdev@2.0']
+  subject=pkg:generic/pipfile-with-lock@0.0.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== pipfile-bad exit=0
+  subject=pkg:generic/pipfile-bad@0.0.0
+  waybill:cataloger-failures=[{"cataloger":"pip","file":"Pipfile","reason":"unreadable-entry"}]
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=cataloger-input-partial: pip
+=== setup-literal exit=0
+  pkg:pypi/waybill-fixture-a@unresolved scope=- files=["."] role=- tier=design why=declared in setup.py; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  pkg:pypi/waybill-fixture-b@2.0 scope=- files=["."] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-t@unresolved scope=excluded files=["."] role=- tier=design why=declared in setup.py; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=pip-pyproject-optional-dependencies:test
+  edge pkg:pypi/waybill-fixture-setup@0.3.0 -> ['pkg:pypi/waybill-fixture-a@unresolved', 'pkg:pypi/waybill-fixture-b@2.0', 'pkg:pypi/waybill-fixture-t@unresolved']
+  subject=pkg:pypi/waybill-fixture-setup@0.3.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-inline exit=0
+  pkg:pypi/waybill-fixture-c@unresolved scope=- files=["."] role=- tier=design why=declared in setup.py; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  edge pkg:pypi/waybill-fixture-inline@1.2 -> ['pkg:pypi/waybill-fixture-c@unresolved']
+  subject=pkg:pypi/waybill-fixture-inline@1.2
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-computed exit=0
+  subject=pkg:pypi/waybill-fixture-comp@0.0.0-unknown
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=declarations-unread: 1 pip
+  waybill:unnamed-declarations=[{"declaration":"install_requires","file":"setup.py","reason":"form-not-read"}]
+=== setup-version-computed exit=0
+  pkg:pypi/waybill-fixture-d@unresolved scope=- files=["."] role=- tier=design why=declared in setup.py; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  edge pkg:pypi/waybill-fixture-vc@0.0.0-unknown -> ['pkg:pypi/waybill-fixture-d@unresolved']
+  subject=pkg:pypi/waybill-fixture-vc@0.0.0-unknown
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi; declarations-unread: 1 pip
+  waybill:unnamed-declarations=[{"declaration":"version","file":"setup.py","reason":"form-not-read"}]
+=== setup-with-pyproject exit=0
+  pkg:pypi/waybill-fixture-f@unresolved scope=- files=["."] role=- tier=design why=declared in pyproject.toml; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  edge pkg:pypi/waybill-fixture-pp@1.0 -> ['pkg:pypi/waybill-fixture-f@unresolved']
+  subject=pkg:pypi/waybill-fixture-pp@1.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-cfg exit=0
+  pkg:pypi/waybill-fixture-ct@unresolved scope=excluded files=["."] role=- tier=design why=declared in setup.cfg; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=pip-pyproject-optional-dependencies:test
+  pkg:pypi/waybill-fixture-g@unresolved scope=- files=["."] role=- tier=design why=declared in setup.cfg; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  pkg:pypi/waybill-fixture-h@unresolved scope=- files=["."] role=- tier=design why=declared in setup.cfg; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  edge pkg:pypi/waybill-fixture-cfg@0.9 -> ['pkg:pypi/waybill-fixture-ct@unresolved', 'pkg:pypi/waybill-fixture-g@unresolved', 'pkg:pypi/waybill-fixture-h@unresolved']
+  subject=pkg:pypi/waybill-fixture-cfg@0.9
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-cfg-only exit=0
+  pkg:pypi/waybill-fixture-x@unresolved scope=- files=["."] role=- tier=design why=declared in setup.cfg; no uv.lock / poetry.lock / Pipfile.lock fallback deriv=-
+  edge pkg:pypi/waybill-fixture-cfgonly@1.0 -> ['pkg:pypi/waybill-fixture-x@unresolved']
+  subject=pkg:pypi/waybill-fixture-cfgonly@1.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-cfg-attr exit=0
+  subject=pkg:pypi/waybill-fixture-attr@0.0.0-unknown
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=declarations-unread: 2 pip
+  waybill:unnamed-declarations=[{"declaration":"install_requires","file":"setup.cfg","reason":"form-not-read"},{"declaration":"version","file":"setup.cfg","reason":"form-not-read"}]
+=== setup-dynamic-pyproject exit=0
+  pkg:pypi/waybill-fixture-dyndep@3.0 scope=- files=["."] role=- tier=source why=- deriv=-
+  edge pkg:pypi/waybill-fixture-dyn@2.0 -> ['pkg:pypi/waybill-fixture-dyndep@3.0']
+  subject=pkg:pypi/waybill-fixture-dyn@2.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-splat exit=0
+  subject=pkg:pypi/waybill-fixture-splat@1
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=declarations-unread: 2 pip
+  waybill:unnamed-declarations=[{"declaration":"extras_require","file":"setup.py","reason":"form-not-read"},{"declaration":"install_requires","file":"setup.py","reason":"form-not-read"}]
+=== setup-rebound exit=0
+  subject=pkg:pypi/waybill-fixture-rebound@1
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=declarations-unread: 1 pip
+  waybill:unnamed-declarations=[{"declaration":"install_requires","file":"setup.py","reason":"form-not-read"}]
+=== pipfile-category exit=0
+  pkg:pypi/waybill-fixture-run@1.0 scope=- files=["."] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-sphinxish@unresolved scope=excluded files=["."] role=- tier=design why=declared in Pipfile; no Pipfile.lock deriv=pipfile-category:docs
+  edge pipfile-category@0.0.0 -> ['pkg:pypi/waybill-fixture-run@1.0', 'pkg:pypi/waybill-fixture-sphinxish@unresolved']
+  subject=pkg:generic/pipfile-category@0.0.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== pipfile-lock-misses exit=0
+  pkg:pypi/waybill-fixture-locked@1.0 scope=- files=["Pipfile.lock"] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-notlocked@unresolved scope=- files=["."] role=- tier=design why=declared in Pipfile; not in Pipfile.lock deriv=-
+  edge pipfile-lock-misses@0.0.0 -> ['pkg:pypi/waybill-fixture-locked@1.0', 'pkg:pypi/waybill-fixture-notlocked@unresolved']
+  subject=pkg:generic/pipfile-lock-misses@0.0.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== pyproject-pipfile-lock exit=0
+  pkg:pypi/waybill-fixture-devtool@3.0 scope=excluded files=["Pipfile.lock"] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-direct@1.0 scope=- files=["Pipfile.lock"] role=- tier=source why=- deriv=-
+  pkg:pypi/waybill-fixture-transitive@2.0 scope=- files=["Pipfile.lock"] role=- tier=source why=- deriv=-
+  edge pkg:pypi/waybill-fixture-proj@1.0 -> ['pkg:pypi/waybill-fixture-devtool@3.0', 'pkg:pypi/waybill-fixture-direct@1.0', 'pkg:pypi/waybill-fixture-transitive@2.0']
+  subject=pkg:pypi/waybill-fixture-proj@1.0
+  waybill:graph-completeness=partial
+  waybill:graph-completeness-reason=transitive-edges-unresolvable: pypi
+=== setup-not-setuptools exit=0
+  subject=pkg:generic/setup-not-setuptools@0.0.0
+  waybill:graph-completeness=complete

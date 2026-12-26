@@ -481,6 +481,7 @@ mod scan_yocto_sysroot;
 mod scope_exemption_record;
 mod scope_propagation_ecosystems;
 mod self_scan_guards;
+mod setuptools_and_pipfile;
 mod shipped_binaries_complete;
 mod source_package_parity;
 mod source_reader_losses;

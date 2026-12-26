@@ -65,6 +65,15 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "waybill-cli/src/scan_fs/package_db/pip/requirements_txt.rs",
             "no version specifier in requirements.txt, and no lockfile in the scan pins it",
         ),
+        // Spec 2012 (#2125): a Pipfile declaration.
+        (
+            "waybill-cli/src/scan_fs/package_db/pip/pipfile.rs",
+            "declared in Pipfile; no Pipfile.lock",
+        ),
+        (
+            "waybill-cli/src/scan_fs/package_db/pip/pipfile.rs",
+            "declared in Pipfile; not in Pipfile.lock",
+        ),
         // US2 (PR #704).
         (
             "waybill-cli/src/scan_fs/package_db/kotlin_dsl/build_script.rs",
@@ -264,12 +273,12 @@ fn m236_scope_matches_q2_clarification() {
     // 17 from milestone 236, plus cmake (#1517, the 2026-11-15 amendment),
     // plus conan and vcpkg (spec 1981: a recipe no lock pins, a floor), plus
     // pip/mod.rs (spec 1993: a pyproject declaration a lockfile beside it
-    // does not lock).
+    // does not lock), plus pip/pipfile.rs (spec 2012: a Pipfile declaration).
     assert_eq!(
         entries.len(),
-        21,
+        22,
         "m236 covers 17 reader source files (NuGet regression guard + 3 US1 + 5 US2 + 8 US3), \
-         plus cmake (#1517), conan and vcpkg (spec 1981), and pip/mod.rs (spec 1993). If this \
-         count changes, update contracts/per-reader-strings.md.",
+         plus cmake (#1517), conan and vcpkg (spec 1981), pip/mod.rs (spec 1993), and \
+         pip/pipfile.rs (spec 2012). If this count changes, update contracts/per-reader-strings.md.",
     );
 }

@@ -2215,7 +2215,9 @@ yet — tracked as a follow-up.
 **Detection:** three parallel paths:
 1. Installed venvs: walk `<venv>/lib/python*/site-packages/*.dist-info/METADATA`.
 2. Lockfiles: Poetry `pyproject.toml` + `poetry.lock`, Pipfile +
-   `Pipfile.lock`, `uv.lock`, and PEP 751's `pylock.toml` and
+   `Pipfile.lock` (each `Pipfile.lock` package is a direct dependency of the
+   project in its directory, or of the root when there is none; spec 2012),
+   `uv.lock`, and PEP 751's `pylock.toml` and
    `pylock.<name>.toml` (spec 2011, #2039). A `pylock.toml` is read as
    `uv.lock` is:
    - one component per `[[packages]]` table, C157 `pylock`;
@@ -2229,6 +2231,28 @@ yet — tracked as a follow-up.
    major version is not 1 is C255 `unsupported-lockfile-version`.
 3. Flat declarations: `requirements.txt`. Captures `--hash=alg:hex` flags
    per requirement.
+4. Manifests (spec 2012, #2076, #2125), none of them run:
+   - **`setup.py`** that imports setuptools or distutils. The first
+     `setup(...)` call's `name`, `version`, `install_requires` and
+     `extras_require` are read when each is a string literal (adjacent
+     literals joined), a list or tuple of them, a dict of them, or a
+     module-level name bound once to one. Any other form (a call, `+`, a
+     comprehension, a name bound twice, `**kwargs`) is C341 `form-not-read`
+     naming the keyword.
+   - **`setup.cfg`** with `[metadata]` or `[options]`: `name`, `version`,
+     `install_requires` and `[options.extras_require]`. An `attr:` or
+     `file:` value is C341 `form-not-read`.
+   - setup.py's keywords override setup.cfg's. Together they are the
+     project's PEP 621 `[project]` table when `pyproject.toml` has none.
+     When it has one, they fill only the fields `[project].dynamic` lists
+     and `[tool.setuptools.dynamic]` does not give. A version not read is
+     `0.0.0-unknown`.
+   - **`Pipfile`**, read by section: `[packages]` is runtime,
+     `[dev-packages]` is development, and another category is optional,
+     with C122 `pipfile-category:<name>`. `"==X"` pins X; other ranges are
+     design tier. Beside a `Pipfile.lock`, a name the lock locks is covered
+     by it, and one it does not lock says `declared in Pipfile; not in
+     Pipfile.lock`.
 
 **PURL format:** `pkg:pypi/<name>@<version>`. Name is PEP 503–normalized
 (lowercase, each run of `-`, `_` and `.` collapsed to one `-`), as the

@@ -530,6 +530,18 @@ ecosystem = "uv"
 # DIVERGENCE: waybill self-reports `complete` while measuring structurally FLAT.
 # One of three such cases; the reason flatness is measured independently
 # (research R3). Fastest target in the corpus.
+#
+# Re-measured 2026-12-26 for spec 2012 (#2076, #2125), local harness with the
+# head binary (`--no-gate`; specs/2012-setuptools-and-pipfile/measurements/
+# quality.md):
+#   pkgs 29 -> 30, edges 30, depth 1 -> 2, NOT flat, sbomqs 6.40 -> 6.75.
+#   The repository's own setup.py (literal name, version and
+#   install_requires) is read, so `meilisearch@0.11.1` is the project in the
+#   scan root, the one new package. The root depends on it, and it depends on
+#   each package of the Pipfile.lock beside it, as a requirements file's
+#   packages are attached (the maintainer's call, 2026-12-25): the same 29
+#   packages, one level down. `flat` asserts the observed truth, so it flips.
+#   The other bounds hold.
 [targets.expect]
 pkgs      = { min = 26, max = 32 }
 files     = { min = 0, max = 4 }
@@ -537,7 +549,7 @@ edges     = { min = 27, max = 33 }
 max_depth = { min = 1, max = 5 }
 sbomqs    = { min = 6.29, max = 7.29 }
 wall_ms   = { min = 5, max = 500 }
-flat      = true
+flat      = false
 
 [[targets]]
 name      = "pants-backend-ai"
