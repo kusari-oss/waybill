@@ -7,3 +7,4 @@
 
    Both are answered in the next commit.
 3. **On `b54b761ac`:** `review FAIL 1 finding(s)`. The near-tests step said `PASS` when its filter matched no test (`0 tests run`), an absence for a signal. It now requires the Summary to name a passed test, and a filter that matched none is `EMPTY`.
+4. **On `43a4593f2`, started straight after the push:** `head FAIL`, because GitHub still reported the PR's previous head. The head check now waits up to two minutes for GitHub to report the pushed commit.

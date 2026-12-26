@@ -41,7 +41,12 @@ note() { echo "$1	$2	$3" | tee -a "$summary"; }
 stop() { note "$1" FAIL "$2"; echo "stopped; see $V" | tee -a "$summary"; exit 1; }
 
 # 1. The head.
-read -r branch head < <(gh pr view "$pr" --json headRefName,headRefOid -q '.headRefName+" "+.headRefOid')
+# Right after a push, GitHub may still report the previous head; wait for it.
+for _ in 1 2 3 4 5 6; do
+  read -r branch head < <(gh pr view "$pr" --json headRefName,headRefOid -q '.headRefName+" "+.headRefOid')
+  [ "${head:-}" = "$(git rev-parse HEAD)" ] && break
+  sleep 20
+done
 [ -n "${head:-}" ] || stop head "PR $pr not found"
 [ "$(git rev-parse HEAD)" = "$head" ] || stop head "local HEAD $(git rev-parse --short HEAD) is not PR $pr's head ${head:0:9}"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || stop head "uncommitted changes"
