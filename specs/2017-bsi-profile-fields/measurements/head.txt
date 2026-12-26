@@ -1,0 +1,170 @@
+## bin-c plain
+[
+ {
+  "purl": "pkg:generic/waybill-fixture-hello?file-sha256=8e7ab42a44731f8a8be7c3dfe05da04e7029b2d57e866b2125e8d4a16cac0c67",
+  "version": null,
+  "bsi": {},
+  "version-absence": null
+ }
+]
+## bin-c profile
+[
+ {
+  "purl": "pkg:generic/waybill-fixture-hello?file-sha256=8e7ab42a44731f8a8be7c3dfe05da04e7029b2d57e866b2125e8d4a16cac0c67",
+  "version": "2026-12-26T22:14:01Z",
+  "bsi": {
+   "filename": "waybill-fixture-hello",
+   "executable": "executable",
+   "archive": "no archive",
+   "structured": "unstructured"
+  },
+  "version-absence": null
+ }
+]
+## bin-go plain
+[
+ {
+  "purl": "pkg:generic/waybill-fixture-gobin?file-sha256=a6067cbe725c5fad1ffb80e0b33b2aaf8a33724a618ec2daa2a945ed23a61648",
+  "version": null,
+  "bsi": {},
+  "version-absence": null
+ },
+ {
+  "purl": "pkg:golang/stdlib@v1.27.5",
+  "version": "v1.27.5",
+  "bsi": {},
+  "version-absence": null
+ }
+]
+## bin-go profile
+[
+ {
+  "purl": "pkg:generic/waybill-fixture-gobin?file-sha256=a6067cbe725c5fad1ffb80e0b33b2aaf8a33724a618ec2daa2a945ed23a61648",
+  "version": "2026-12-26T22:14:02Z",
+  "bsi": {
+   "filename": "waybill-fixture-gobin",
+   "executable": "executable",
+   "archive": "no archive",
+   "structured": "structured"
+  },
+  "version-absence": null
+ },
+ {
+  "purl": "pkg:golang/stdlib@v1.27.5",
+  "version": "v1.27.5",
+  "bsi": {
+   "executable": "non-executable",
+   "archive": "archive",
+   "structured": "structured"
+  },
+  "version-absence": null
+ }
+]
+## archive plain
+[
+ {
+  "purl": "-",
+  "version": "",
+  "bsi": {},
+  "version-absence": null
+ },
+ {
+  "purl": "pkg:generic/waybill-fixture-bundle.tar?file-sha256=5fc714cbf1f7ea4e3b5ec79a624fd3fb0edf6b12ba69b4061da703e610912dcb",
+  "version": null,
+  "bsi": {},
+  "version-absence": "by-construction"
+ }
+]
+## archive profile
+[
+ {
+  "purl": "-",
+  "version": "",
+  "bsi": {
+   "filename": "run.sh",
+   "executable": "executable",
+   "archive": "no archive",
+   "structured": "unstructured"
+  },
+  "version-absence": null
+ },
+ {
+  "purl": "pkg:generic/waybill-fixture-bundle.tar?file-sha256=5fc714cbf1f7ea4e3b5ec79a624fd3fb0edf6b12ba69b4061da703e610912dcb",
+  "version": "2026-12-26T22:14:02Z",
+  "bsi": {
+   "filename": "waybill-fixture-bundle.tar",
+   "executable": "non-executable",
+   "archive": "archive",
+   "structured": "structured"
+  },
+  "version-absence": "by-construction"
+ }
+]
+## files plain
+[
+ {
+  "purl": "-",
+  "version": "",
+  "bsi": {},
+  "version-absence": null
+ }
+]
+## files profile
+[
+ {
+  "purl": "-",
+  "version": "2026-12-26T22:14:02Z",
+  "bsi": {
+   "filename": "waybill-fixture-tool.sh",
+   "executable": "executable",
+   "archive": "no archive",
+   "structured": "unstructured"
+  },
+  "version-absence": null
+ }
+]
+## npm-lock plain
+[
+ {
+  "purl": "pkg:npm/waybill-fixture-dep@1.2.3",
+  "version": "1.2.3",
+  "bsi": {},
+  "version-absence": null
+ }
+]
+## npm-lock profile
+[
+ {
+  "purl": "pkg:npm/waybill-fixture-dep@1.2.3",
+  "version": "1.2.3",
+  "bsi": {
+   "executable": "non-executable",
+   "archive": "archive",
+   "structured": "structured"
+  },
+  "version-absence": null
+ }
+]
+## declaration plain
+[
+ {
+  "purl": "-",
+  "version": "",
+  "bsi": {},
+  "version-absence": null
+ }
+]
+## declaration profile
+[
+ {
+  "purl": "-",
+  "version": "2026-12-26T22:14:02Z",
+  "bsi": {
+   "filename": "Cargo.toml",
+   "executable": "non-executable",
+   "archive": "no archive",
+   "structured": "unstructured"
+  },
+  "version-absence": null
+ }
+]

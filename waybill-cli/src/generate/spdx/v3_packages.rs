@@ -105,7 +105,9 @@ pub fn build_packages(
         pkg.insert("spdxId".to_string(), json!(pkg_iri));
         pkg.insert("creationInfo".to_string(), json!(creation_info_id));
         pkg.insert("name".to_string(), json!(c.name));
-        if !c.version.is_empty() {
+        // A `software_File` has no version property; a file-tier component's
+        // version (spec 2017's profile-derived one) is not written here.
+        if !c.version.is_empty() && !is_file_tier {
             pkg.insert("software_packageVersion".to_string(), json!(c.version));
         }
         if !is_file_tier {

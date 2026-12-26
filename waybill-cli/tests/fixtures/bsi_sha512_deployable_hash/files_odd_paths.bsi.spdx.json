@@ -232,6 +232,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/with space/libwaybill-fixture-p%41ct.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -257,7 +263,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "libwaybill-fixture-p%41ct.so.1",
       "primaryPackagePurpose": "LIBRARY",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-AZF5TVVOFFJOI7GJ",
@@ -297,6 +303,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-absence\",\"value\":\"by-construction\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -322,7 +334,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-bundle.tar",
       "primaryPackagePurpose": "ARCHIVE",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     }
   ],
   "relationships": [

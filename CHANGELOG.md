@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **`--profile bsi-tr-03183` writes BSI TR-03183-2's version rule and its three file properties (#1924, #1907).**
+  - **Version:** a component with no version whose file the scan read takes the file's modification time as its version (RFC 3339, UTC), marked by the new C350 `waybill:version-derivation: file-mtime`.
+  - **Properties:** every component but a logical one gets `bsi:component:executable`, `archive` and `structured` (CycloneDX), or SPDX 3 `software_additionalPurpose`, by its kind.
+  - **Default output is unchanged.**
 - **Deno is read (#2075).**
   - **Before:** a Deno project gave no component, and its `deno.json` and `deno.lock` were listed under `inputs-without-reader`.
   - **Now:** a new reader reads `deno.json` or `deno.jsonc`, its import map and its `deno.lock` (versions 2 to 5).

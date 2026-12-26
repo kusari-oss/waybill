@@ -5165,6 +5165,18 @@ pub async fn execute(
     // This is the only point at which both excluded populations exist:
     // closure members arrived with the closure merge, file-tier entries with
     // the file-inventory extend above.
+    // Spec 2017 (#1924): under `--profile bsi-tr-03183`, a versionless
+    // file's modification time is its version, marked by C350, before any
+    // format is written, so all three agree.
+    let components = match args.profile {
+        Some(crate::generate::bsi::Profile::BsiTr03183) => {
+            let canonical = std::fs::canonicalize(&root_path).unwrap_or_else(|_| root_path.clone());
+            let mut components = components;
+            crate::generate::bsi::apply_derived_versions(&mut components, &[canonical]);
+            components
+        }
+        None => components,
+    };
     let cpe_coverage = cpe_coverage(&components);
     tracing::info!(
         with_candidates = cpe_coverage.with_candidates,

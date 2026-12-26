@@ -1,0 +1,13 @@
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.cdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.spdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_all_kinds.bsi.spdx3.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.bsi.cdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.bsi.spdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_copies.bsi.spdx3.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.bsi.cdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.bsi.spdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/files_odd_paths.bsi.spdx3.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/lockfile_sha512.bsi.cdx.json
+waybill-cli/tests/fixtures/bsi_sha512_deployable_hash/lockfile_sha512.bsi.spdx3.json
+waybill-cli/tests/fixtures/installed_tree_licences/doc_text.bsi.cdx.json
+waybill-cli/tests/fixtures/installed_tree_licences/doc_text.bsi.spdx3.json

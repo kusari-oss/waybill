@@ -33,7 +33,7 @@ use crate::scan_fs::package_db::maven::ScanTargetCoord;
 
 /// Annotation key carrying the main-module role (set by every
 /// per-ecosystem main-module emitter).
-const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
+pub(crate) const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
 const MAIN_MODULE_ROLE: &str = "main-module";
 
 /// Annotation key set by [`crate::scan_fs::scan_path`] after readers
@@ -1216,6 +1216,7 @@ mod tests {
         crate::scan_fs::binary::test_runner::EVIDENCE_KEY,
         NIX_EVALUATED_PACKAGE_KEY,
         crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY,
+        crate::generate::bsi::INTERPRETED_KEY,
         crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY,
         crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY,
         crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY,

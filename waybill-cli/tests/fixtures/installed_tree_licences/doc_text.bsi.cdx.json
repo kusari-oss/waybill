@@ -64,6 +64,18 @@
         {
           "name": "waybill:workspace-member",
           "value": "[\"lib/cmake/waybill-fixture-a\"]"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-a@1.0.0",
@@ -122,6 +134,18 @@
         {
           "name": "waybill:workspace-member",
           "value": "[\"lib/cmake/waybill-fixture-b\"]"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-b@2.0.0",
@@ -180,6 +204,18 @@
         {
           "name": "waybill:workspace-member",
           "value": "[\"lib/cmake/waybill-fixture-e\"]"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-e@3.0.0",

@@ -287,6 +287,43 @@ pub fn build_document(
         }
     }
 
+    // Spec 2017 (#1907, D6): under the profile, the TR's properties as
+    // `software_additionalPurpose`, on each element that is the component
+    // itself: a package with no distribution file, or a file-tier
+    // `software_File`. Appended, so a test-scoped package's first additional
+    // purpose stays its role (A13). A package with a distribution file has
+    // them on that file, below.
+    let bsi_records = if scan.profile == Some(crate::generate::bsi::Profile::BsiTr03183) {
+        crate::generate::bsi::binaries_with_records(scan.components)
+    } else {
+        Default::default()
+    };
+    if scan.profile == Some(crate::generate::bsi::Profile::BsiTr03183) {
+        let index: std::collections::HashMap<String, usize> = packages
+            .iter()
+            .enumerate()
+            .filter_map(|(i, p)| Some((p.get("spdxId")?.as_str()?.to_string(), i)))
+            .collect();
+        for c in scan.components {
+            let Some(props) = crate::generate::bsi::properties(c, &bsi_records) else { continue };
+            if crate::generate::bsi::deployable(c).is_some_and(|d| d.kind == crate::generate::bsi::DeployableKind::Package) {
+                continue;
+            }
+            let Some(&i) = package_iri_by_purl.get(c.purl.as_str()).and_then(|iri| index.get(iri)) else { continue };
+            let element = &mut packages[i];
+            let mut purposes: Vec<Value> = element.get("software_additionalPurpose").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+            for p in props.spdx3_purposes() {
+                if !purposes.contains(&json!(p)) {
+                    purposes.push(json!(p));
+                }
+            }
+            element["software_additionalPurpose"] = json!(purposes);
+            if element.get("comment").is_none() {
+                element["comment"] = json!(crate::generate::bsi::SPDX3_PURPOSE_COMMENT);
+            }
+        }
+    }
+
     // Choose root element. If no Package matches the scan target
     // and the scan is non-empty, fall back to the first Package.
     // Empty-scan case: synthesize a root Package so the document
@@ -902,6 +939,11 @@ pub fn build_document(
                 "creationInfo": CREATION_INFO_ID,
                 "name": d.filename,
             });
+            // Spec 2017 (#1907, D6): the TR's properties on the distribution file.
+            if let Some(props) = crate::generate::bsi::properties(c, &bsi_records) {
+                file["software_additionalPurpose"] = json!(props.spdx3_purposes());
+                file["comment"] = json!(crate::generate::bsi::SPDX3_PURPOSE_COMMENT);
+            }
             if scan.include_hashes {
                 let hashes: Vec<Value> = c
                     .hashes

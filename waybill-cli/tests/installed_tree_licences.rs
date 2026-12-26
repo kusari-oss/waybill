@@ -237,6 +237,8 @@ fn tree(build: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf) {
     let root = dir.path().join("waybill-fixture-root");
     std::fs::create_dir_all(&root).unwrap();
     build(&root);
+    // Spec 2017: the profile writes a versionless file's time as its version.
+    common::pin_mtimes(&root);
     (dir, root)
 }
 

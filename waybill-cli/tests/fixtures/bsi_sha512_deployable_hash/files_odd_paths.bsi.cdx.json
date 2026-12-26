@@ -74,6 +74,18 @@
         {
           "name": "bsi:component:filename",
           "value": "libwaybill-fixture-inner.so.1"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-inner.so.1?file-sha256=267b67e59ce7cd90bc5c0008c0873d479b7c3fc227ad56d5c7044b8c79d7d9f5",
@@ -150,12 +162,29 @@
           "value": "none"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "libwaybill-fixture-p%41ct.so.1"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-p%41ct.so.1?file-sha256=55ecbf5c4de217ade5ed56804e3867b64aef0ee96f8c0b23716257e9705ad1fb",
-      "type": "library"
+      "type": "library",
+      "version": "2026-01-01T00:00:00Z"
     },
     {
       "bom-ref": "pkg:generic/waybill-fixture-bundle.tar?file-sha256=b8f5653aab00f9507bfbc1c0751d606ad4bedf16bc065b8b86b2e7ac39add2de",
@@ -220,12 +249,29 @@
           "value": "by-construction"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "waybill-fixture-bundle.tar"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-bundle.tar?file-sha256=b8f5653aab00f9507bfbc1c0751d606ad4bedf16bc065b8b86b2e7ac39add2de",
-      "type": "file"
+      "type": "file",
+      "version": "2026-01-01T00:00:00Z"
     }
   ],
   "compositions": [

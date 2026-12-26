@@ -155,6 +155,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-a.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -180,7 +186,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "libwaybill-fixture-a.so.1",
       "primaryPackagePurpose": "LIBRARY",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-VX5MHSULVCWDLED4",
@@ -214,6 +220,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-s.a\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -239,7 +251,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "libwaybill-fixture-s.a",
       "primaryPackagePurpose": "LIBRARY",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-ZY2OHT77GD4UE7S7",
@@ -279,6 +291,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"entries\":[\"host-x86_64-unknown-linux-gnu-\",\"hipv4-amdgcn-amd-amdhsa--gfx90a\"],\"kind\":\"offload-bundle\",\"targets\":[\"gfx90a\"]}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -304,7 +322,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-b.co",
       "primaryPackagePurpose": "FILE",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-KIULZ7LFH7OJWFT4",
@@ -344,6 +362,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -369,7 +393,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-d.bc",
       "primaryPackagePurpose": "FILE",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-MJVUIB2IFLYQEGEF",
@@ -409,6 +433,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-absence\",\"value\":\"by-construction\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -434,7 +464,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-data.tar",
       "primaryPackagePurpose": "ARCHIVE",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-AD2N52SPPFJNJB4M",
@@ -486,6 +516,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -511,7 +547,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-k.co",
       "primaryPackagePurpose": "LIBRARY",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-SPRDXO65HKWSC2RK",
@@ -563,6 +599,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/bin/waybill-fixture-prog\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -588,7 +630,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-prog",
       "primaryPackagePurpose": "APPLICATION",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     },
     {
       "SPDXID": "SPDXRef-Package-NCILQUAXFJOTYFAV",
@@ -616,6 +658,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"opt/waybill-fixture/opt/waybill-fixture-tier\"]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:version-derivation\",\"value\":\"file-mtime\"}"
         }
       ],
       "checksums": [
@@ -633,7 +681,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-tier",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2026-01-01T00:00:00Z"
     }
   ],
   "relationships": [

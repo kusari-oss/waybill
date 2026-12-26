@@ -80,12 +80,29 @@
           "value": "none"
         },
         {
+          "name": "waybill:version-derivation",
+          "value": "file-mtime"
+        },
+        {
           "name": "bsi:component:filename",
           "value": "libwaybill-fixture-c-copy.so.1"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "no archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "unstructured"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-c-copy.so.1?file-sha256=38c9ff02cc591cd33ce39ccf1cb2e4840494116ef423734f7fe009a2c1a49662",
-      "type": "library"
+      "type": "library",
+      "version": "2026-01-01T00:00:00Z"
     }
   ],
   "compositions": [

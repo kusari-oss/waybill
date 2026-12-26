@@ -49,6 +49,18 @@
         {
           "name": "waybill:workspace-member",
           "value": "[\"app\"]"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "non-executable"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "archive"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "structured"
         }
       ],
       "purl": "pkg:npm/waybill-fixture-dep@1.0.0",
