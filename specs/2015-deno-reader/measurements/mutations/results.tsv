@@ -1,0 +1,28 @@
+C1	KILLED	C1 lock false is ignored	Summary [   1.292s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::config_forms_and_lock_locations	29s
+C2	KILLED	C2 an import map outside the root is not recorded	Summary [   1.301s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::import_maps	31s
+L1	KILLED	L1 the nested shape is not read	Summary [   1.239s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::nested_locks_are_read_by_shape	32s
+L2	KILLED	L2 any version is read	Summary [   1.242s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::an_unread_lock_is_recorded	31s
+L3	SURVIVED	L3 npm keys keep their peer suffix	Summary [   1.314s] 36 tests run: 36 passed, 11277 skipped		30s
+L4	KILLED	L4 npm integrity is not a hash	Summary [   1.327s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::a_version_5_lock_gives_its_packages_and_edges	26s
+L5	KILLED	L5 version 5 specifiers are not resolved	Summary [   1.269s] 36 tests run: 32 passed, 4 failed, 11277 skipped	waybill::it deno_reader::a_version_5_lock_gives_its_packages_and_edges; waybill::it deno_reader::an_ambiguous_bare_name_leaves_the_list_unread; waybill::it deno_reader::config_forms_and_lock_locations; waybill::it deno_reader::named_projects_and_members	30s
+L6	KILLED	L6 an ambiguous bare name takes the first version	Summary [   1.316s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::an_ambiguous_bare_name_leaves_the_list_unread	29s
+L7	KILLED	L7 an unresolved dependency leaves the list claimed	Summary [   1.279s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::an_ambiguous_bare_name_leaves_the_list_unread	29s
+R1	KILLED	R1 another host's URL is not recorded	Summary [   1.326s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::remote_modules_are_grouped_and_other_hosts_recorded	30s
+R2	SURVIVED	R2 a remote module claims its dependencies read	Summary [   1.294s] 36 tests run: 36 passed, 11277 skipped		27s
+R3	KILLED	R3 any deno.land path is a module	Summary [   1.298s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::bin/waybill scan_fs::package_db::deno::tests::remote_modules_are_named_by_deno_land_paths	31s
+R4	SURVIVED	R4 remote modules are not the project's	Summary [   1.288s] 36 tests run: 36 passed, 11277 skipped		28s
+P1	KILLED	P1 a named config is not a main module	Summary [   1.303s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::named_projects_and_members	31s
+P2	KILLED	P2 lock false reads the lock beside the config	Summary [   1.282s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::config_forms_and_lock_locations	28s
+P3	KILLED	P3 members take the workspace's list	Summary [   1.278s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::named_projects_and_members	30s
+P4	SURVIVED	P4 the workspace does not depend on its members	Summary [   1.282s] 36 tests run: 36 passed, 11277 skipped		27s
+D1	KILLED	D1 an unread lock says no lock	Summary [   1.238s] 36 tests run: 35 passed, 1 failed, 11277 skipped	waybill::it deno_reader::an_unread_lock_is_recorded	26s
+D2	SURVIVED	D2 a declaration loses its range	Summary [   1.289s] 36 tests run: 36 passed, 11277 skipped		31s
+D3	KILLED	D3 unlocked imports are not declared	Summary [   1.220s] 36 tests run: 31 passed, 5 failed, 11277 skipped	waybill::it deno_reader::a_config_without_a_lock_declares_its_imports; waybill::it deno_reader::an_import_the_lock_does_not_resolve_is_declared; waybill::it deno_reader::an_unread_lock_is_recorded; waybill::it deno_reader::config_forms_and_lock_locations; waybill::it deno_reader::import_maps	31s
+K1	SURVIVED	K1 a Deno file under a skipped directory is not named	Summary [   1.291s] 36 tests run: 36 passed, 11277 skipped		31s
+L3	KILLED	L3 npm keys keep their peer suffix	Summary [   1.426s] 41 tests run: 40 passed, 1 failed, 11277 skipped	waybill::it deno_reader::a_peer_suffix_is_not_the_version	32s
+R2	KILLED	R2 a remote module claims its dependencies read	Summary [   1.405s] 41 tests run: 40 passed, 1 failed, 11277 skipped	waybill::it deno_reader::remote_modules_belong_to_their_project_and_claim_unknown	24s
+R4	KILLED	R4 remote modules are not the project's	Summary [   1.419s] 41 tests run: 40 passed, 1 failed, 11277 skipped	waybill::it deno_reader::remote_modules_belong_to_their_project_and_claim_unknown	25s
+P4	SURVIVED	P4 the workspace does not depend on its members	Summary [   1.417s] 41 tests run: 41 passed, 11277 skipped		22s
+D2	KILLED	D2 a declaration loses its range	Summary [   1.708s] 41 tests run: 40 passed, 1 failed, 11277 skipped	waybill::it deno_reader::a_declaration_keeps_its_range	32s
+K1	KILLED	K1 a Deno file under a skipped directory is not named	Summary [   1.449s] 41 tests run: 40 passed, 1 failed, 11277 skipped	waybill::it passed_over_inputs::a_deno_project_under_a_skipped_directory_is_recorded	32s
+P4	KILLED	P4 the workspace does not depend on its members	Summary [   1.431s] 41 tests run: 40 passed, 1 failed, 11277 skipped	waybill::it deno_reader::a_workspace_depends_on_its_members	33s

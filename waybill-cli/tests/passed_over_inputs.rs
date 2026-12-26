@@ -305,3 +305,14 @@ fn an_image_scan_lists_neither_record() {
     assert!(!row(&cdx, C255).unwrap_or_default().contains("directory-skipped"), "{:?}", row(&cdx, C255));
 }
 
+
+/// Spec 2015: a Deno project under a skipped directory is recorded as
+/// skipped, by the reader that would read it.
+#[test]
+fn a_deno_project_under_a_skipped_directory_is_recorded() {
+    let t = tempfile::tempdir().unwrap();
+    npm(t.path(), ".");
+    put(t.path(), "build/app/deno.json", "{}");
+    let s = scan(t.path(), &[]);
+    assert_eq!(row3(&s, C255).as_deref(), Some(r#"[{"cataloger":"deno","file":"build/app/deno.json","reason":"directory-skipped"}]"#));
+}

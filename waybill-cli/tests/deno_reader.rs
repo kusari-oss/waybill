@@ -315,3 +315,62 @@ fn a_lock_without_a_config_is_read() {
     put(t.path(), "deno.lock", &v5().to_string());
     assert_eq!(purls(&scan(t.path())), [A, B, MM, N]);
 }
+
+/// A component property's value.
+fn prop<'a>(doc: &'a Value, purl: &str, name: &str) -> Option<&'a str> {
+    doc["components"].as_array()?.iter().find(|c| c["purl"] == purl)?["properties"]
+        .as_array()?
+        .iter()
+        .find(|p| p["name"] == name)?["value"]
+        .as_str()
+}
+
+/// D4: a key's peer suffix is not part of the package's identity.
+#[test]
+fn a_peer_suffix_is_not_the_version() {
+    let mut lock = v5();
+    let n = lock["npm"]["waybill-fixture-n@2.0.0"].clone();
+    lock["npm"].as_object_mut().unwrap().remove("waybill-fixture-n@2.0.0");
+    lock["npm"]["waybill-fixture-n@2.0.0_waybill-fixture-peer@1.0.0"] = n;
+    lock["specifiers"]["npm:waybill-fixture-n@2.0.0"] = json!("2.0.0_waybill-fixture-peer@1.0.0");
+    let t = project(Some(lock), config());
+    let found = purls(&scan(t.path()));
+    assert!(found.contains(&N.to_string()), "{found:?}");
+    assert!(!found.iter().any(|p| p.contains("peer")), "{found:?}");
+}
+
+/// D6: a remote module claims its own dependencies `unknown`, and a project
+/// below the root depends on its lock's modules.
+#[test]
+fn remote_modules_belong_to_their_project_and_claim_unknown() {
+    let t = tempfile::tempdir().unwrap();
+    put(t.path(), "pyproject.toml", "[project]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\ndependencies = []\n");
+    put(t.path(), "svc/deno.json", &json!({"imports": {}}).to_string());
+    put(t.path(), "svc/deno.lock", &json!({"version": "2", "remote": {"https://deno.land/std@0.200.0/path/mod.ts": sha('1')}}).to_string());
+    let doc = scan(t.path());
+    let std = "pkg:generic/std@0.200.0?download_url=https://deno.land/std@0.200.0";
+    assert_eq!(depends_on(&doc, "pkg:generic/svc"), [std]);
+    assert!(claimed(&doc, "unknown").contains(&std.to_string()), "{}", doc["compositions"]);
+}
+
+/// D2: a workspace's project depends on its members' projects. Below the
+/// root, beside another project, so the edge is the workspace's own and not
+/// the subject's reach of every main module.
+#[test]
+fn a_workspace_depends_on_its_members() {
+    let t = tempfile::tempdir().unwrap();
+    put(t.path(), "pyproject.toml", "[project]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\ndependencies = []\n");
+    put(t.path(), "tools/deno.json", &json!({"workspace": ["./a", "./b"]}).to_string());
+    put(t.path(), "tools/a/deno.json", &json!({"name": "@waybill-fixture/ma", "version": "1.0.0"}).to_string());
+    put(t.path(), "tools/b/deno.json", &json!({"name": "@waybill-fixture/mb", "version": "1.0.0"}).to_string());
+    let doc = scan(t.path());
+    assert_eq!(depends_on(&doc, "pkg:generic/tools"), ["pkg:jsr/%40waybill-fixture/ma@1.0.0", "pkg:jsr/%40waybill-fixture/mb@1.0.0"]);
+}
+
+/// D5: a declaration keeps its range (C20).
+#[test]
+fn a_declaration_keeps_its_range() {
+    let t = project(None, config());
+    let doc = scan(t.path());
+    assert_eq!(prop(&doc, "pkg:jsr/%40waybill-fixture/a", "waybill:requirement-ranges"), Some(r#"["^1"]"#));
+}
