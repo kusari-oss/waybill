@@ -20,7 +20,7 @@ A command pass, `pass:bsi-owned-files`, runs before `pass:resolved-phase` (the f
   - opkg `usr/lib/opkg/info/<name>.list` and `var/lib/opkg/info/<name>.list`;
   - apk `apk::read_file_lists` and rpm `rpm::read_file_lists`, both keyed by name;
   - alpm `var/lib/pacman/local/*/` (`desc` `%NAME%`, `files` `%FILES%`);
-  - pip `RecordOwners` by the component's `.dist-info` directory.
+  - pip: the component's `.dist-info/RECORD`, read directly. The pip reader's owner index (`RecordOwners`) is reachable only through the Cataloger interface (`tests/cataloger_reachability.rs`, spec 1696).
 
   Owners are told apart by PURL type (`deb`, `opkg`, `apk`, `rpm`, `alpm`, `pypi`).
 - **R3, classification:** magic (`\x7fELF`, `MZ`, the Mach-O magics) or `#!`, then D3's extensions. The file tier's own classifier excludes `.py`/`.pl` before content (`content_shape.rs:121`), so it is not reused.

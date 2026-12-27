@@ -91,7 +91,6 @@ fn owner_lists(root: &Path, components: &[ResolvedComponent]) -> Vec<(usize, Vec
     let apk = super::apk::read_file_lists(root);
     let rpm = super::rpm::read_file_lists(root);
     let alpm = alpm_lists(root);
-    let mut pip: Option<super::pip::RecordOwners> = None;
     let mut out = Vec::new();
     for (i, c) in components.iter().enumerate() {
         let name = c.purl.name();
@@ -107,11 +106,7 @@ fn owner_lists(root: &Path, components: &[ResolvedComponent]) -> Vec<(usize, Vec
             "alpm" => alpm.get(name).cloned().unwrap_or_default(),
             "pypi" => {
                 let Some(dist_info) = dist_info_of(root, c) else { continue };
-                let owners = pip.get_or_insert_with(|| super::pip::collect_record_owners(root));
-                owners
-                    .files_of(&dist_info)
-                    .filter_map(|p| p.strip_prefix(root).ok().map(|r| r.to_string_lossy().into_owned()))
-                    .collect()
+                record_files(root, &dist_info)
             }
             _ => continue,
         };
@@ -170,6 +165,42 @@ fn dist_info_of(root: &Path, c: &ResolvedComponent) -> Option<PathBuf> {
         let parent = abs.parent()?;
         parent.extension().is_some_and(|e| e == "dist-info").then(|| parent.to_path_buf())
     })
+}
+
+/// pip: the files a `.dist-info`'s `RECORD` lists, rootfs-relative. Each row
+/// is `path,hash,size`, the path relative to `site-packages` (the
+/// directory's parent), and CSV-quoted when it holds a comma. A row that
+/// leaves the root is dropped. Read here rather than through the pip
+/// reader's owner index, which only the Cataloger interface may reach
+/// (`tests/cataloger_reachability.rs`, spec 1696).
+fn record_files(root: &Path, dist_info: &Path) -> Vec<String> {
+    let Some(site_packages) = dist_info.parent() else { return Vec::new() };
+    let Ok(text) = std::fs::read_to_string(dist_info.join("RECORD")) else { return Vec::new() };
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let field = match line.strip_prefix('"') {
+            Some(rest) => rest.split('"').next().unwrap_or(""),
+            None => line.split(',').next().unwrap_or(""),
+        };
+        if field.is_empty() {
+            continue;
+        }
+        let mut parts: Vec<std::ffi::OsString> = Vec::new();
+        for comp in site_packages.join(field).components() {
+            match comp {
+                std::path::Component::ParentDir => {
+                    parts.pop();
+                }
+                std::path::Component::CurDir => {}
+                other => parts.push(other.as_os_str().to_os_string()),
+            }
+        }
+        let abs: PathBuf = parts.iter().collect();
+        if let Ok(rel) = abs.strip_prefix(root) {
+            out.push(rel.to_string_lossy().into_owned());
+        }
+    }
+    out
 }
 
 /// A path as the database wrote it, rootfs-relative.
@@ -362,6 +393,27 @@ mod tests {
         assert_eq!(classify(b"\x89PNG", Path::new("x/logo.png")), None);
         // Content wins over a misleading extension.
         assert_eq!(classify(b"\x7fELF", Path::new("x/lib.txt")), Some(Executable::Binary));
+    }
+
+    #[test]
+    fn a_record_row_is_read_relative_to_site_packages() {
+        let t = tempfile::tempdir().unwrap();
+        let root = t.path();
+        let di = root.join("usr/lib/python3.12/site-packages/waybill_fixture_py-1.0.0.dist-info");
+        std::fs::create_dir_all(&di).unwrap();
+        std::fs::write(
+            di.join("RECORD"),
+            "waybill_fixture_py/__init__.py,sha256=x,1\n\"waybill_fixture_py/a,b.py\",,\n../../../bin/waybill-fixture,,\n../../../../../../../../outside,,\n",
+        )
+        .unwrap();
+        assert_eq!(
+            record_files(root, &di),
+            vec![
+                "usr/lib/python3.12/site-packages/waybill_fixture_py/__init__.py",
+                "usr/lib/python3.12/site-packages/waybill_fixture_py/a,b.py",
+                "usr/bin/waybill-fixture",
+            ]
+        );
     }
 
     #[test]

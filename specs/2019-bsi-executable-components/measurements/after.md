@@ -26,4 +26,5 @@
 
 - **D1, a virtualenv:** a tree of language packages alone is not an installed tree by waybill's test (an OS database with files, or an installed-library record). So pip files count only inside an OS tree. The spec now says so.
 - **The installed-tree test needs file lists:** a dpkg status file with no `.list` claims nothing, and the tree is not recognised. Real images always have them; the pip test's tree has one.
+- **The pip owner index is the Cataloger's** (found by the full gate, `cataloger_reachability::none_of_the_eight_is_called_around_the_interface`). The pass first called `pip::collect_record_owners` directly. It now reads the component's own `RECORD` (paths relative to `site-packages`; a quoted path, a script outside `site-packages`, and a row leaving the root are unit-tested).
 - **A pass anchored to a fixed point** needs a stated reason (`command_passes::tests::s1719_the_anchors`, FR-010). The pass is placed by its position in the list instead.

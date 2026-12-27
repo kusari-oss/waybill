@@ -76,11 +76,6 @@ impl RecordOwners {
     /// Internal links are matched this way: auditwheel and delocate point a
     /// vendored library at its sibling through an rpath, which the linkage
     /// probe does not follow, and the sibling is always in the same `RECORD`.
-    /// Spec 2019: every file the `RECORD` of `owner` lists, absolute.
-    pub fn files_of<'a>(&'a self, owner: &'a Path) -> impl Iterator<Item = &'a Path> + 'a {
-        self.by_path.iter().filter(move |(_, o)| o.as_path() == owner).map(|(p, _)| p.as_path())
-    }
-
     pub fn owner_lists_file_named(&self, owner: &Path, file_name: &str) -> bool {
         self.files_by_owner.get(owner).is_some_and(|names| names.contains(file_name))
     }
