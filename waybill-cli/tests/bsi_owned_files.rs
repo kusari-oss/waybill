@@ -328,3 +328,21 @@ fn a_multiarch_dpkg_list_is_read() {
     let (cdx, _, _) = scan(t.path(), true);
     assert_eq!(owned(&cdx), vec![(DEB.to_string(), vec!["usr/bin/waybill-fixture-tool".to_string()])]);
 }
+
+/// D5: an owned file whose bytes an earlier pass's component already has (an
+/// unowned copy the binary tier made a file-level component) is not added
+/// again: the two would share the content-keyed PURL.
+#[test]
+fn an_owned_copy_of_an_existing_binary_is_not_a_second_component() {
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    executable(t.path(), "opt/waybill-fixture-free/waybill-fixture-tool", &common::archives::elf());
+    let (cdx, _, _) = scan(t.path(), true);
+    let sha = |c: &Value| c["purl"].as_str().unwrap_or("").split("file-sha256=").nth(1).map(str::to_string);
+    let shas: Vec<String> = all(&cdx).into_iter().filter_map(|(c, _)| sha(c)).collect();
+    let mut unique = shas.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(shas.len(), unique.len(), "one component per content: {shas:?}");
+    assert!(owned(&cdx).iter().all(|(_, p)| !p.contains(&"usr/bin/waybill-fixture-tool".to_string())), "{:?}", owned(&cdx));
+}
