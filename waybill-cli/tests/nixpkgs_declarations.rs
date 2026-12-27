@@ -31,6 +31,13 @@ fn nix_available() -> bool {
 
 /// Returns (emitted CDX bytes, combined stderr+stdout).
 fn run_scan(extra: &[&str]) -> (Vec<u8>, String) {
+    let (bytes, log, _) = run_scan_with_sidecar(extra);
+    (bytes, log)
+}
+
+/// As [`run_scan`], plus the OpenVEX sidecar the scan wrote beside the
+/// document (spec 2018: CycloneDX alone writes it), if any.
+fn run_scan_with_sidecar(extra: &[&str]) -> (Vec<u8>, String, Option<serde_json::Value>) {
     let out_dir = tempdir().expect("output tempdir");
     let home = tempdir().expect("home tempdir");
     let out_path = out_dir.path().join("out.cdx.json");
@@ -69,7 +76,10 @@ fn run_scan(extra: &[&str]) -> (Vec<u8>, String) {
     let mut combined = String::from_utf8_lossy(&output.stderr).to_string();
     combined.push('\n');
     combined.push_str(&String::from_utf8_lossy(&output.stdout));
-    (bytes, combined)
+    let sidecar = std::fs::read(out_dir.path().join("out.openvex.json"))
+        .ok()
+        .map(|b| serde_json::from_slice(&b).expect("sidecar parses"));
+    (bytes, combined, sidecar)
 }
 
 fn parse(bytes: &[u8]) -> serde_json::Value {
@@ -153,34 +163,33 @@ fn with_nix_closure_the_pass_runs_or_degrades_but_never_fails_the_scan() {
 /// The golden check cannot catch this: goldens are generated with the flag
 /// off, and the requirement is about the flag-on path.
 #[test]
-fn every_vulnerabilities_entry_is_a_graded_vex_statement() {
+fn every_sidecar_statement_is_a_graded_vex_statement() {
     if !nix_available() {
         eprintln!("skipping: no `nix` on PATH");
         return;
     }
-    let (bytes, _) = run_scan(&["--nix-closure"]);
+    let (bytes, _, sidecar) = run_scan_with_sidecar(&["--nix-closure"]);
     let cdx = parse(&bytes);
-    let entries = cdx["vulnerabilities"].as_array().cloned().unwrap_or_default();
+    // Spec 2018 (#1921): the statements are in the sidecar only.
+    assert!(cdx.get("vulnerabilities").is_none(), "{}", cdx["vulnerabilities"]);
+    let sidecar = sidecar.expect("a CycloneDX-only scan with statements writes the sidecar");
+    let statements = sidecar["statements"].as_array().cloned().unwrap_or_default();
     // CONTROL: the pinned closure applies CVE-named patches, so there are
     // statements to check. Without this the loop below could pass over an
     // empty array, which is what this test did before #1436.
-    assert!(!entries.is_empty(), "no VEX statement reached vulnerabilities[]");
-    let subject = cdx["metadata"]["component"]["bom-ref"].as_str().unwrap_or_default();
-    for e in &entries {
-        let detail = e["analysis"]["detail"].as_str().unwrap_or_default();
+    assert!(!statements.is_empty(), "no VEX statement reached the sidecar");
+    let subject = cdx["metadata"]["component"]["purl"].as_str().unwrap_or_default();
+    for st in &statements {
+        let note = st["impact_statement"].as_str().unwrap_or_default();
         assert!(
-            detail.contains("filename-derived") || detail.contains("nixpkgs-declared"),
-            "an entry carries no evidence grade, so it is not one of waybill's \
-             VEX statements: {e:#}"
+            note.contains("filename-derived") || note.contains("nixpkgs-declared"),
+            "a statement carries no evidence grade, so it is not one of waybill's \
+             VEX statements: {st:#}"
         );
-        if e["analysis"]["state"] == "not_affected" {
-            let refs: Vec<&str> = e["affects"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|a| a["ref"].as_str())
-                .collect();
-            assert_eq!(refs, vec![subject], "a build claim names the document subject: {e:#}");
+        if st["status"] == "not_affected" {
+            let products: Vec<&str> =
+                st["products"].as_array().into_iter().flatten().filter_map(|p| p["@id"].as_str()).collect();
+            assert_eq!(products, vec![subject], "a build claim names the document subject: {st:#}");
         }
     }
 }

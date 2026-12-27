@@ -736,35 +736,40 @@ opposite directions. So the pair was replaced.
 
 ### Where the VEX appears
 
-The same statements reach both output families (milestone 1068):
+Only in the OpenVEX sidecar, for every format (spec 2018, #1921: BSI
+TR-03183-2 §8.1.14 requires an SBOM not to carry vulnerability information).
+The sidecar is written beside the document and named after it
+(`out.cdx.json` → `out.openvex.json`), and each document references it:
 
-- **CycloneDX**: natively, in `vulnerabilities[]`, whether or not SPDX is
-  also requested.
-  - **Backport.** `fixed` becomes `analysis.state: resolved`, one entry per
-    (component, CVE), with the component's qualified `bom-ref` in
-    `affects[]`. No entry marks a patched component `exploitable` for a CVE
-    its own patches resolve.
-  - **nixpkgs declaration.** `affected` becomes `exploitable`, with the
-    document root in `affects[]` and the declared component in a
-    `waybill:vex-subcomponent` property (see below).
-  - **Evidence grade.** `analysis.detail` carries it. No statement is mapped to
-    `resolved_with_pedigree`: the schema defines it as remediation evidenced
-    by commit history or diffs in the pedigree, and waybill's patch entries
-    carry neither.
-- **SPDX 2.3 and SPDX 3**: in the OpenVEX sidecar the SPDX document
-  references.
+- **CycloneDX**: a top-level `externalReferences[]` entry of type
+  `exploitability-statement`, with the sidecar's relative path and SHA-256.
+  Milestone 1068 also put the statements in `vulnerabilities[]`; that key is
+  no longer written.
+- **SPDX 2.3**: `externalDocumentRefs[]` `DocumentRef-OpenVEX`, with its
+  SHA-256.
+- **SPDX 3**: an `externalRef` of type `vulnerabilityExploitabilityAssessment`
+  on the `SpdxDocument`.
+
+In the sidecar:
+
+- **Backport.** One `fixed` statement per (component, CVE), on the
+  component's qualified PURL. No statement marks a patched component
+  `affected` for a CVE its own patches resolve.
+- **nixpkgs declaration.** `affected`, with the build as the product and the
+  declared component as its subcomponent (see below).
+- **Evidence grade.** `impact_statement` carries it.
 
 A document that does not contain a statement's component (a `--split`
-document, a root override that drops it) does not carry that claim, and
-counts it in `waybill:vex-claims-omitted`. The sidecar still names it by PURL.
+document, a root override that drops it) counts that claim in
+`waybill:vex-claims-omitted`. The sidecar still names it by PURL.
 
 ```sh
-jq -c '.vulnerabilities[] | {id, state: .analysis.state, affects: [.affects[].ref],
-       sub: [.properties[]? | select(.name=="waybill:vex-subcomponent") | .value]}' out.cdx.json
+jq -c '.externalReferences[] | select(.type=="exploitability-statement") | .url' out.cdx.json
+jq -c '.statements[] | {cve: .vulnerability.name, status, products: [.products[]."@id"]}' out.openvex.json
 grype sbom:out.cdx.json --vex out.openvex.json   # backported CVEs drop out
 ```
 
-**An empty `vulnerabilities[]` is not a claim that nothing is vulnerable.**
+**No sidecar is not a claim that nothing is vulnerable.**
 It holds only what waybill could observe at scan time. waybill does not match
 components against advisory databases; run a vulnerability scanner over the
 SBOM for that, and use these statements to filter its findings.

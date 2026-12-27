@@ -18,6 +18,8 @@ pub struct EmittedSboms {
     pub cdx: serde_json::Value,
     pub spdx_2_3: serde_json::Value,
     pub spdx_3: serde_json::Value,
+    /// Spec 2018 — the OpenVEX sidecar, when the scan made VEX statements.
+    pub openvex: Option<serde_json::Value>,
     pub paths: EmittedPaths,
 }
 
@@ -25,6 +27,7 @@ pub struct EmittedPaths {
     pub cdx: PathBuf,
     pub spdx_2_3: PathBuf,
     pub spdx_3: PathBuf,
+    pub openvex: Option<PathBuf>,
 }
 
 // -----------------------------------------------------------------------
@@ -45,6 +48,8 @@ pub enum FailureFormat {
     Cdx,
     Spdx23,
     Spdx3,
+    /// Spec 2018 — the OpenVEX sidecar, a golden only for targets that write one.
+    OpenVex,
     All,
 }
 
@@ -54,6 +59,7 @@ impl std::fmt::Display for FailureFormat {
             FailureFormat::Cdx => "cdx",
             FailureFormat::Spdx23 => "spdx-2.3",
             FailureFormat::Spdx3 => "spdx-3",
+            FailureFormat::OpenVex => "openvex",
             FailureFormat::All => "all",
         })
     }
@@ -338,15 +344,33 @@ pub fn scan_target(target: &CorpusTarget) -> Result<EmittedSboms, CorpusInfraErr
         path: final_spdx3.clone(),
         kind: e.kind(),
     })?;
+    // Spec 2018 — the sidecar lands beside the SPDX 2.3 document, named after
+    // it (`<target>.spdx.json` → `<target>.openvex.json`), when the scan made
+    // VEX statements. A copy left by an earlier run must not stand in for it.
+    let openvex_path = out.path().join(format!("{}.openvex.json", target.name));
+    let final_openvex = persist_dir.join(format!("{}.openvex.json", target.name));
+    let _ = std::fs::remove_file(&final_openvex);
+    let (openvex, final_openvex) = if openvex_path.exists() {
+        let doc = parse_file(&openvex_path, target.name)?;
+        std::fs::copy(&openvex_path, &final_openvex).map_err(|e| CorpusInfraError::CacheIo {
+            path: final_openvex.clone(),
+            kind: e.kind(),
+        })?;
+        (Some(doc), Some(final_openvex))
+    } else {
+        (None, None)
+    };
 
     Ok(EmittedSboms {
         cdx,
         spdx_2_3,
         spdx_3,
+        openvex,
         paths: EmittedPaths {
             cdx: final_cdx,
             spdx_2_3: final_spdx23,
             spdx_3: final_spdx3,
+            openvex: final_openvex,
         },
     })
 }

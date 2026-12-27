@@ -91968,6 +91968,19 @@
       "ref": "pkg:hackage/zlib@0.7.1.1"
     }
   ],
+  "externalReferences": [
+    {
+      "comment": "OpenVEX 0.2.0 sidecar produced by waybill",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "<masked>"
+        }
+      ],
+      "type": "exploitability-statement",
+      "url": "nix-closure-slack-web.openvex.json"
+    }
+  ],
   "metadata": {
     "authors": [
       {
@@ -92134,223 +92147,5 @@
   },
   "serialNumber": "<masked>",
   "specVersion": "1.6",
-  "version": 1,
-  "vulnerabilities": [
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-8139 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2014-8139"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-8140 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2014-8140"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-8141 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2014-8141"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-9636 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2014-9636"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-9913 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2014-9913"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2015-7696 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2015-7696"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2015-7697 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2015-7697"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2016-9844 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2016-9844"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-18384 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2018-18384"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2019-13232 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2019-13232"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2021-4217 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2021-4217"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2022-0529 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2022-0529"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/unzip@6.0?nix_drv=jp6bsbi52wn0clkppl39nxwywchm3dlc"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2022-0530 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2022-0530"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/perl@5.40.0?nix_drv=05spi6nx07w74694n2m5zw1dl4dc4mwq,45844x764im7d8ww3xngmb2qy36bwr5n,ican2csa4q6qd9whyx1a2c838zfmbz7x,xd494aq63ws4ccf7jkks5g6a9jrfv6jb"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2024-56406 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2024-56406"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/perl@5.40.0?nix_drv=05spi6nx07w74694n2m5zw1dl4dc4mwq,45844x764im7d8ww3xngmb2qy36bwr5n,ican2csa4q6qd9whyx1a2c838zfmbz7x,xd494aq63ws4ccf7jkks5g6a9jrfv6jb"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2025-40909 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2025-40909"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/net-tools@2.10?nix_drv=yvpf8z792jly45yka1689w8fs5h0vxzl"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2025-46836 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2025-46836"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/binutils@2.44?nix_drv=8bbzicvx2zg4bcvlad62njwh36f7f09w,nny9jdip1v1803lglmlbpvk3kbvkgl75"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2025-5244 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2025-5244"
-    },
-    {
-      "affects": [
-        {
-          "ref": "pkg:generic/binutils@2.44?nix_drv=8bbzicvx2zg4bcvlad62njwh36f7f09w,nny9jdip1v1803lglmlbpvk3kbvkgl75"
-        }
-      ],
-      "analysis": {
-        "detail": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2025-5245 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
-        "state": "resolved"
-      },
-      "id": "CVE-2025-5245"
-    }
-  ]
+  "version": 1
 }

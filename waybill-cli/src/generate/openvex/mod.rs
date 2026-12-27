@@ -1,16 +1,20 @@
 //! OpenVEX 0.2.0 JSON sidecar emitter (milestone 010).
 //!
-//! Emitted next to the SPDX file when a scan produces VEX statements.
-//! Cross-referenced from the SPDX document via `externalDocumentRefs` with
-//! `SHA256`. Not emitted when the scan produces no VEX statements (FR-016a).
+//! Emitted next to the SBOM when a scan produces VEX statements, whatever
+//! formats were requested: the only place waybill writes them (spec 2018,
+//! BSI TR-03183-2 §8.1.14). Each document references it: SPDX 2.3 by
+//! `externalDocumentRefs` with `SHA256`, SPDX 3 by an `externalRef`,
+//! CycloneDX by an `exploitability-statement` external reference. Not
+//! emitted when the scan produces no VEX statements (FR-016a).
 //!
 //! Statements come from evidence observed at scan time:
 //! - graded nixpkgs backports (milestone 1035): one `fixed` per (component,
 //!   CVE), on the component's build-qualified PURL (milestone 1436);
 //! - nixpkgs' own security declarations (milestone 1050).
 //!
-//! [`vex_statements`] is the single source for this sidecar and for
-//! CycloneDX `vulnerabilities[]` (milestone 1068). waybill does not match
+//! [`vex_statements`] is the single source for this sidecar and for every
+//! format's C193 count. Milestone 1068 also wrote them into CycloneDX
+//! `vulnerabilities[]`; spec 2018 removed that. waybill does not match
 //! components against advisory databases (`docs/architecture/enrichment.md`).
 //! `ResolvedComponent.advisories` has no producer; it is read here only so a
 //! future producer flows through both carriers unchanged.
@@ -45,11 +49,12 @@ pub const OPENVEX_DEFAULT_FILENAME: &str = "waybill.openvex.json";
 pub(crate) const SPDX23_DOCUMENT_REF: &str = "DocumentRef-OpenVEX";
 pub(crate) const CONTENT_TYPE: &str = "application/openvex+json";
 
-/// #1443 — where the sidecar for an SPDX document at `spdx_doc` goes: beside
-/// it, named after it. `out/app.spdx.json` → `out/app.openvex.json`.
+/// #1443 — where the sidecar for a document at `spdx_doc` goes: beside it,
+/// named after it. `out/app.spdx.json` → `out/app.openvex.json`.
 ///
-/// The document's name loses `.json` and then an `.spdx` or `.spdx3` marker,
-/// so the default `waybill.spdx.json` still yields `waybill.openvex.json`.
+/// The document's name loses `.json` and then an `.spdx`, `.spdx3` or (spec
+/// 2018, a CycloneDX-only run) `.cdx` marker, so the defaults
+/// `waybill.spdx.json` and `waybill.cdx.json` yield `waybill.openvex.json`.
 /// Any other name keeps its stem whole: `scan1.json` → `scan1.openvex.json`.
 pub(crate) fn sidecar_path_for(spdx_doc: &std::path::Path) -> PathBuf {
     let name = spdx_doc
@@ -60,6 +65,7 @@ pub(crate) fn sidecar_path_for(spdx_doc: &std::path::Path) -> PathBuf {
     let stem = stem
         .strip_suffix(".spdx3")
         .or_else(|| stem.strip_suffix(".spdx"))
+        .or_else(|| stem.strip_suffix(".cdx"))
         .filter(|s| !s.is_empty())
         .unwrap_or(stem);
     spdx_doc.with_file_name(format!("{stem}.openvex.json"))

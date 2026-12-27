@@ -19,6 +19,7 @@ fn member() -> serde_json::Value {
 fn doc(components: Vec<serde_json::Value>, root_deps: &[&str]) -> EmittedSboms {
     use std::path::PathBuf;
     EmittedSboms {
+        openvex: None,
         cdx: serde_json::json!({
             "bomFormat": "CycloneDX",
             "metadata": {"component": {"bom-ref": "pkg:generic/waybill-fixture-root@0.0.0"}},
@@ -28,6 +29,7 @@ fn doc(components: Vec<serde_json::Value>, root_deps: &[&str]) -> EmittedSboms {
         spdx_2_3: serde_json::json!({}),
         spdx_3: serde_json::json!({}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: PathBuf::new(),
             spdx_2_3: PathBuf::new(),
             spdx_3: PathBuf::new(),

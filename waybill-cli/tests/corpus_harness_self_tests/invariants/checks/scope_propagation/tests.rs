@@ -49,12 +49,14 @@ fn doc_with_compiler_supplied_behind_non_runtime(mark_boot: bool) -> serde_json:
 fn sboms(cdx: serde_json::Value) -> EmittedSboms {
     use std::path::PathBuf;
     EmittedSboms {
+        openvex: None,
         cdx,
         spdx_2_3: serde_json::json!({}),
         spdx_3: serde_json::json!({}),
         // This invariant reads only the CycloneDX document; the paths are
         // part of the struct's shape and nothing here opens them.
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: PathBuf::new(),
             spdx_2_3: PathBuf::new(),
             spdx_3: PathBuf::new(),

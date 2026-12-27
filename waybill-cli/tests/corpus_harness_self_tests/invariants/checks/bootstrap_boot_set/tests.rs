@@ -25,6 +25,7 @@ fn c219(extra: Value) -> Value {
 
 fn paths() -> crate::corpus_harness_195::harness::EmittedPaths {
     crate::corpus_harness_195::harness::EmittedPaths {
+        openvex: None,
         cdx: "cdx.json".into(),
         spdx_2_3: "spdx-2.3.json".into(),
         spdx_3: "spdx-3.json".into(),
@@ -45,6 +46,7 @@ fn sboms(c219_extra: Value, drop: Option<&str>) -> EmittedSboms {
         .map(|p| lib(&p, if p == MTL { "ghc-9.10.3" } else { "ghc-binary-9.8.4" }))
         .collect();
     EmittedSboms {
+        openvex: None,
         cdx: json!({"metadata": {"properties": [c219(c219_extra)]}, "components": comps}),
         spdx_2_3: json!({}),
         spdx_3: json!({}),
@@ -82,6 +84,7 @@ fn not_applicable_cases() {
         assert!(matches!(check(&sboms(extra, Some(CABAL_98))), CellOutcome::NotApplicable { .. }), "{why}");
     }
     let none = EmittedSboms {
+        openvex: None,
         cdx: json!({"metadata": {"properties": []}, "components": []}),
         spdx_2_3: json!({}),
         spdx_3: json!({}),

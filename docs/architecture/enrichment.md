@@ -203,11 +203,13 @@ observed at scan time, and does not match components against advisory
 databases.**
 
 **What is emitted:**
-- graded nixpkgs backports (`affected` for the version, `not_affected` for the
-  build);
+- graded nixpkgs backports (one `fixed` per component and CVE, on the
+  build-qualified PURL, since milestone 1436);
 - nixpkgs' own security declarations.
 
-Both come from one function (`generate/openvex::vex_statements`) and reach CycloneDX `vulnerabilities[]` and the OpenVEX sidecar alike. Each statement carries the grade of the evidence it rests on.
+Both come from one function (`generate/openvex::vex_statements`) and go to the OpenVEX sidecar, which every SBOM format references. Each statement carries the grade of the evidence it rests on.
+
+**Decision (spec 2018, #1921): no SBOM carries the statements.** BSI TR-03183-2 §8.1.14 requires an SBOM not to include vulnerability information, and the reason is this section's: an SBOM records what the artifact is made of, and a vulnerability statement is a claim about it at a point in time. Milestone 1068 had also put them in CycloneDX `vulnerabilities[]`; that key is no longer written. A CycloneDX document references the sidecar with an `exploitability-statement` external reference, as SPDX documents do with theirs.
 
 **Why no matching.** An SBOM is a composition snapshot. A match is a query result against an advisory feed that changes daily. Baked into the document, it is wrong within days, with no way for a reader to tell a stale claim from a current one (the position milestone 1050 took). A VEX statement waybill makes describes the build itself (what was patched, what nixpkgs declared), so it does not go stale when the feed moves.
 
@@ -215,7 +217,7 @@ Both come from one function (`generate/openvex::vex_statements`) and reach Cyclo
 - **Principle XI** asks for VEX as enrichment "when vulnerability context is available". This is that.
 - **Principle XII** says vulnerability databases MAY be used. This decision declines that MAY; it does not contradict a MUST.
 
-**Consequence for readers.** An empty `vulnerabilities[]` means waybill observed nothing to say, not that nothing applies. Run a vulnerability scanner over the SBOM, and use waybill's statements to filter its findings.
+**Consequence for readers.** No sidecar means waybill observed nothing to say, not that nothing applies. Run a vulnerability scanner over the SBOM, and give it the sidecar to filter its findings.
 
 **Revisiting it.** An opt-in advisory source would need its own specification. That specification must start by measuring the source (coverage, identity matching, staleness), per the project's measurement rule. It would also carry the same degradation annotation and offline behaviour as the other network sources here.
 

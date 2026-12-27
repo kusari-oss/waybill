@@ -257,6 +257,16 @@ fn reverse_every_universal_parity_row_has_at_least_one_emitted_value() {
         if row.label.contains("waybill:") {
             continue;
         }
+        // Spec 2018 (#1921, maintainer's decision 2026-12-26): F1 is
+        // conditional too. A CycloneDX document references the OpenVEX
+        // sidecar only when the scan made VEX statements, and none of the 9
+        // fixtures makes any; on main it passed only because every document
+        // carried an empty `vulnerabilities`. The reference is asserted by
+        // the statement-bearing tests (`nix_closure_backport_vex`,
+        // `closure_vex_subject`, `generate::cyclonedx::vex`).
+        if row.id == "F1" {
+            continue;
+        }
         let candidates = extract_cdx_property_names_from_catalog_row(row);
         if candidates.is_empty() {
             continue;

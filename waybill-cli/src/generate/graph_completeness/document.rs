@@ -40,7 +40,6 @@ pub struct DocumentGraph {
     /// The components after the override's main-module drop, when an
     /// override is active. `None` means the input components unchanged.
     effective_components: Option<Vec<ResolvedComponent>>,
-    pub retained_main_module_purls: Vec<String>,
     /// #1626: see `root_selector::DropOrDemoteResult::subject_alias`.
     pub subject_alias: Option<String>,
     /// Spec 1618: the PURL of the main module the selector made the subject,
@@ -174,7 +173,6 @@ pub fn for_document(
 
     DocumentGraph {
         effective_components: effective_components_owned,
-        retained_main_module_purls,
         subject_alias,
         subject_main_module,
         target_ref,

@@ -65,6 +65,7 @@ fn pants_targets_agree_across_formats() {
 #[test]
 fn i3_fires_when_cdx_and_spdx23_disagree() {
     let sboms = EmittedSboms {
+        openvex: None,
         cdx: serde_json::json!({
             "metadata": {"component": {"bom-ref": "root@1"}},
             "components": [{"bom-ref": "pkg:npm/a@1"}],
@@ -81,6 +82,7 @@ fn i3_fires_when_cdx_and_spdx23_disagree() {
         }),
         spdx_3: serde_json::json!({"@graph": []}),
         paths: EmittedPaths {
+            openvex: None,
             cdx: std::path::PathBuf::new(),
             spdx_2_3: std::path::PathBuf::new(),
             spdx_3: std::path::PathBuf::new(),

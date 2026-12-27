@@ -456,6 +456,29 @@ impl SbomAdapter for Cdx {
         }
     }
 
+    /// Spec 2018 — the `exploitability-statement` reference `sbom scan`
+    /// writes for its OpenVEX sidecar (#1921). Other references stay.
+    fn remove_openvex_references(&mut self) -> Vec<String> {
+        let Some(refs) = self.doc.get_mut("externalReferences").and_then(Value::as_array_mut) else {
+            return Vec::new();
+        };
+        let mut removed = Vec::new();
+        refs.retain(|r| {
+            let vex = r.get("type").and_then(Value::as_str)
+                == Some(crate::generate::cyclonedx::vex::EXPLOITABILITY_STATEMENT);
+            if vex {
+                removed.push(r.get("url").and_then(Value::as_str).unwrap_or_default().to_string());
+            }
+            !vex
+        });
+        if refs.is_empty() {
+            if let Some(root) = self.doc.as_object_mut() {
+                root.remove("externalReferences");
+            }
+        }
+        removed
+    }
+
     fn strip_original_signature(&mut self) {
         if let Some(root) = self.doc.as_object_mut() {
             root.remove("signature");

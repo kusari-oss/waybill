@@ -1,0 +1,9 @@
+## head cff375610 + working tree (spec 2018)
+### 1. CycloneDX-only scan, no VEX: the key
+{"has_vulnerabilities":false,"keys":8}
+### 2. --output openvex= with CycloneDX only (no statements, so no sidecar)
+waybill exit=0
+0
+### 3. all three formats, no VEX: sidecar written?
+0
+### 4. statement-bearing scans: the Nix-stub tests (cargo nextest, see after.md)

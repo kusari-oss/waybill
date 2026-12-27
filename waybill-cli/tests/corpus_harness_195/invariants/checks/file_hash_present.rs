@@ -189,10 +189,12 @@ mod tests {
             cdx: json!({"components": [{"purl": purl, "hashes": cdx_hashes}]}),
             spdx_2_3: json!({"packages": [{"externalRefs": [{"referenceType": "purl", "referenceLocator": purl}], "checksums": spdx_sums}]}),
             spdx_3: json!({"@graph": [{"type": "software_Package", "software_packageUrl": purl, "verifiedUsing": spdx3_hashes}]}),
+            openvex: None,
             paths: super::super::super::super::harness::EmittedPaths {
                 cdx: Default::default(),
                 spdx_2_3: Default::default(),
                 spdx_3: Default::default(),
+                openvex: None,
             },
         }
     }

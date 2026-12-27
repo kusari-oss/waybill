@@ -51,6 +51,7 @@ fn sboms(member_scope: Option<&str>, drop: Option<&str>, cabal_scope: Option<&st
         .map(|t| vec![json!({"spdxElementId": "SPDXRef-cabal", "relationshipType": t, "relatedSpdxElement": "SPDXRef-ghc"})])
         .unwrap_or_default();
     EmittedSboms {
+        openvex: None,
         cdx: json!({"metadata": {"properties": [c219()]}, "components": comps}),
         spdx_2_3: json!({
             "packages": [
@@ -61,6 +62,7 @@ fn sboms(member_scope: Option<&str>, drop: Option<&str>, cabal_scope: Option<&st
         }),
         spdx_3: json!({"@graph": [{"spdxId": "cabal", "software_packageUrl": CABAL}]}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: std::path::PathBuf::new(),
             spdx_2_3: std::path::PathBuf::new(),
             spdx_3: std::path::PathBuf::new(),

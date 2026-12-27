@@ -99,23 +99,13 @@ fn openvex_statements(s: &VexScan) -> Vec<Value> {
         .collect()
 }
 
-/// Every CycloneDX `vulnerabilities[]` entry for [`CVE`].
-fn cdx_entries(s: &VexScan) -> Vec<Value> {
-    s.scan.cdx["vulnerabilities"]
-        .as_array()
-        .unwrap_or_else(|| panic!("no vulnerabilities[]: {:#}", s.scan.cdx["vulnerabilities"]))
-        .iter()
-        .filter(|v| v["id"] == CVE)
-        .cloned()
-        .collect()
-}
-
 fn subject_purl(s: &VexScan) -> String {
     s.scan.cdx["metadata"]["component"]["purl"].as_str().unwrap_or_default().to_string()
 }
 
-/// Asserts both carriers make the one backport claim, on the patched
-/// component's qualified PURL, whatever the document's subject is.
+/// Asserts the sidecar makes the one backport claim, on the patched
+/// component's qualified PURL, whatever the document's subject is, and the
+/// CycloneDX document references it.
 fn assert_the_claim_names_the_component(s: &VexScan, expected_subject: &str) {
     // CONTROL: the document's subject is the one this case is about, so the
     // claim below is shown not to depend on it.
@@ -127,14 +117,16 @@ fn assert_the_claim_names_the_component(s: &VexScan, expected_subject: &str) {
     assert_eq!(st[0]["products"][0]["@id"], LIB, "{st:#?}");
     assert!(st[0]["products"][0]["subcomponents"].is_null(), "{st:#?}");
 
-    let v = cdx_entries(s);
-    assert_eq!(v.len(), 1, "one entry for the pair: {v:#?}");
-    assert_eq!(v[0]["analysis"]["state"], "resolved", "{v:#?}");
-    assert_eq!(v[0]["affects"], serde_json::json!([{ "ref": LIB }]), "{v:#?}");
-    assert!(
-        !v[0]["properties"].to_string().contains("waybill:vex-subcomponent"),
-        "{v:#?}"
-    );
+    // Spec 2018 (#1921): CycloneDX carries no statement; it references the
+    // sidecar that does.
+    assert!(s.scan.cdx.get("vulnerabilities").is_none(), "{}", s.scan.cdx["vulnerabilities"]);
+    let refs: Vec<&Value> = s.scan.cdx["externalReferences"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["type"] == "exploitability-statement")
+        .collect();
+    assert_eq!(refs.len(), 1, "{refs:#?}");
 }
 
 /// The issue's case: a wrapper flake has no main module, and its subject is

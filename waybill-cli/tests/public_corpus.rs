@@ -23,7 +23,7 @@ mod corpus_harness_195;
 use corpus_harness_195::harness::{
     env_gate, scan_target, skip_oci_gate, update_goldens_gate, FailureFormat,
 };
-use corpus_harness_195::layer2_golden::compare_golden;
+use corpus_harness_195::layer2_golden::{compare_golden, golden_path};
 use corpus_harness_195::manifest::{Ecosystem, SourceKind, TARGETS};
 
 /// Skeleton test — proves the `public_corpus` test binary compiles
@@ -210,14 +210,19 @@ fn layer2_golden(
     regen: bool,
 ) -> Result<(), String> {
     let mut failures = Vec::new();
-    for fmt in [FailureFormat::Cdx, FailureFormat::Spdx23, FailureFormat::Spdx3] {
+    for fmt in [FailureFormat::Cdx, FailureFormat::Spdx23, FailureFormat::Spdx3, FailureFormat::OpenVex] {
         if let Err(fail) = compare_golden(target_name, fmt, sboms) {
             failures.push(format!("{fail}"));
         }
     }
     if !failures.is_empty() {
+        // Spec 2018: a target with an OpenVEX sidecar (written now, or a
+        // committed golden) compares it as a fourth format.
+        let compared = 3 + usize::from(
+            sboms.openvex.is_some() || golden_path(target_name, FailureFormat::OpenVex).exists(),
+        );
         return Err(format!(
-            "{} of 3 formats drifted for {}:\n\n{}",
+            "{} of {compared} formats drifted for {}:\n\n{}",
             failures.len(),
             target_name,
             failures.join("\n\n"),

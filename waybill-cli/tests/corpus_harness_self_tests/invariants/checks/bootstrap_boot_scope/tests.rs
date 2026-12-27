@@ -18,6 +18,7 @@ fn sboms(scope: Option<&str>, spdx23_rel: &str, spdx3_rel: (&str, Option<&str>))
         rel3["scope"] = json!(s);
     }
     EmittedSboms {
+        openvex: None,
         cdx: json!({"components": [c]}),
         spdx_2_3: json!({
             "packages": [
@@ -38,6 +39,7 @@ fn sboms(scope: Option<&str>, spdx23_rel: &str, spdx3_rel: (&str, Option<&str>))
             rel3
         ]}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: std::path::PathBuf::new(),
             spdx_2_3: std::path::PathBuf::new(),
             spdx_3: std::path::PathBuf::new(),

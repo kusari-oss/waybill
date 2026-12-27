@@ -10,6 +10,16 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2018-vex-sidecar-always: #1921, refs #1903. Measured first (`specs/2018-vex-sidecar-always/measurements/base.txt`).
+
+  **CycloneDX:** `generate/cyclonedx/mod.rs` builds the sidecar (`openvex::serialize_openvex`) and returns it beside the document, which gets `vex::sidecar_reference` (top-level `exploitability-statement`, path from `openvex::sidecar_reference`, SHA-256). `builder.rs` writes no `vulnerabilities`; `vex.rs`'s statement mapping and `BomRefIndex` are gone, and so is `DocumentGraph::retained_main_module_purls`, which only they read. C193 still uses the statements.
+
+  **Dispatch:** `cli/scan_cmd.rs` `OPENVEX_EMITTING_FORMATS` gains `cyclonedx-json` last; the SPDX-only check on `--output openvex=` is gone; `openvex::sidecar_path_for` strips `.cdx`.
+
+  **Readers:** `edit/cdx.rs` `remove_openvex_references`; parity `f1_cdx` reads the reference (or a non-empty `vulnerabilities[]`, as `sbom enrich` writes).
+
+  **Tests and corpus:** `tests/common/nix_stub.rs` `cdx_only`; the backport, subject, declarations, runtime-scope and IFD tests read the sidecar; an ignored control (`WAYBILL_VEX_SIDECAR_MAIN_BIN`) compares main's CycloneDX claims with the head's sidecar. The corpus harness keeps `openvex.json` goldens (`FailureFormat::OpenVex`, `mask_openvex`, the reference's hash masked). 428 committed goldens lost `"vulnerabilities": []`.
+
 - 2014-verify-automation, amended (the linear order): `scripts/verify-local.sh` runs the spec's mutations after the gate (step 4, alone: both they and the corpus diff build `target/debug`; the tree must be unchanged after); `scripts/verify-pr.sh` requires `target/verify/summary.txt` from `verify-local` on the same head, drops its mutations step, and runs the dry-run review last, only when every earlier step passed. `docs/development/verify.md` "The order is linear".
 
 - 2017-bsi-profile-fields: #1924 and #1907, under `--profile bsi-tr-03183`. Measured first (`specs/2017-bsi-profile-fields/measurements/`): `probe.py`, 6 trees with and without the profile; the guideline's clauses in `tr-03183-2-excerpts.md`.

@@ -40,11 +40,20 @@ pub fn load(target: &str) -> Option<EmittedSboms> {
         let bytes = std::fs::read(p).ok()?;
         serde_json::from_slice(&bytes).ok()
     };
+    // Spec 2018: the sidecar golden, for targets that write one.
+    let openvex_path = dir.join("openvex.json");
+    let openvex = read(&openvex_path);
     Some(EmittedSboms {
         cdx: read(&cdx_path)?,
         spdx_2_3: read(&spdx23_path)?,
         spdx_3: read(&spdx3_path)?,
-        paths: EmittedPaths { cdx: cdx_path, spdx_2_3: spdx23_path, spdx_3: spdx3_path },
+        paths: EmittedPaths {
+            cdx: cdx_path,
+            spdx_2_3: spdx23_path,
+            spdx_3: spdx3_path,
+            openvex: openvex.is_some().then_some(openvex_path),
+        },
+        openvex,
     })
 }
 

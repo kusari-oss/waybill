@@ -73,7 +73,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
     fn serialize(
         &self,
         scan: &ScanArtifacts<'_>,
-        _cfg: &OutputConfig,
+        cfg: &OutputConfig,
     ) -> anyhow::Result<Vec<EmittedArtifact>> {
         let cdx_config = CycloneDxConfig {
             include_hashes: scan.include_hashes,
@@ -260,7 +260,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_project_discovery_mode(scan.project_discovery_mode)
             // Spec 1652 — what that mode dropped (C244, completeness).
             .with_project_discovery_dropped(scan.project_discovery_dropped.cloned());
-        let bom = builder.build(
+        let mut bom = builder.build(
             scan.components,
             scan.relationships,
             scan.integrity,
@@ -268,12 +268,31 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             scan.inventory_evidence,
             scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
         )?;
+        // Spec 2018 (#1921): the scan's VEX goes to the OpenVEX sidecar, as
+        // SPDX's does, and the document references it (BSI TR-03183-2
+        // §8.1.14: no vulnerability information in the SBOM).
+        let sidecar = crate::generate::openvex::serialize_openvex(scan, cfg)
+            .context("building OpenVEX sidecar")?;
+        if let Some(ref artifact) = sidecar {
+            let url = crate::generate::openvex::sidecar_reference(
+                &cfg.overrides,
+                &[self.id()],
+                self.default_filename(),
+            );
+            let reference = vex::sidecar_reference(&url, &artifact.bytes);
+            match bom.get_mut("externalReferences").and_then(serde_json::Value::as_array_mut) {
+                Some(refs) => refs.push(reference),
+                None => bom["externalReferences"] = serde_json::Value::Array(vec![reference]),
+            }
+        }
         let json_str = serde_json::to_string_pretty(&bom)
             .context("serializing CycloneDX BOM to JSON")?;
-        Ok(vec![EmittedArtifact {
+        let mut out = vec![EmittedArtifact {
             relative_path: PathBuf::from(self.default_filename()),
             bytes: json_str.into_bytes(),
-        }])
+        }];
+        out.extend(sidecar);
+        Ok(out)
     }
 }
 

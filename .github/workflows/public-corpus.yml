@@ -350,7 +350,8 @@ jobs:
             # miss on the first pattern would silently skip the second.
             grep -oE 'test corpus_[a-z0-9_]+ \.\.\. FAILED' "$log" \
               | sed -E 's/test (corpus_[a-z0-9_]+) \.\.\. FAILED/- \1/' | sort -u || true
-            grep -oE '[0-9]+ of 3 formats drifted for [a-z0-9_-]+' "$log" \
+            # Spec 2018: a target with an OpenVEX sidecar compares 4.
+            grep -oE '[0-9]+ of [34] formats drifted for [a-z0-9_-]+' "$log" \
               | sed -E 's/^/  - /' | sort -u || true
           } > corpus-artifacts/failing.txt || true
           {
@@ -532,5 +533,5 @@ jobs:
 
             ## Reading the per-format count
 
-            - `3 of 3 formats drifted` — broad accumulated drift, usually benign
+            - `3 of 3 formats drifted` — broad accumulated drift, usually benign (a target with an OpenVEX sidecar counts 4: `N of 4`)
             - a single format drifting — narrower, and more suspicious

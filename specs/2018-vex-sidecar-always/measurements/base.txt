@@ -1,0 +1,14 @@
+## main cff375610
+### 1. CycloneDX-only scan, no VEX: the key
+{"vulnerabilities":[],"keys":9}
+### 2. --output openvex= with CycloneDX only
+Error: `--output openvex=<path>` is only valid when an SPDX format is also requested (e.g., --format spdx-2.3-json); it retargets the OpenVEX sidecar that SPDX emission produces when a scan has VEX statements. Requested formats: cyclonedx-json
+waybill exit=1 (measured separately; `tail`'s status was printed here)
+### 3. all three formats, no VEX: sidecar written?
+0
+### 4. corpus goldens (Linux CI, real nix): CycloneDX vulnerabilities, SPDX references
+nix-closure-moat: cdx entries=15 spdx23 DocumentRef-OpenVEX=1 spdx3 vexRef=1 cdx externalReferences-exploitability=0
+nix-closure-openai: cdx entries=22 spdx23 DocumentRef-OpenVEX=1 spdx3 vexRef=1 cdx externalReferences-exploitability=0
+nix-closure-shellcheck: cdx entries=15 spdx23 DocumentRef-OpenVEX=1 spdx3 vexRef=1 cdx externalReferences-exploitability=0
+nix-closure-slack-web: cdx entries=18 spdx23 DocumentRef-OpenVEX=1 spdx3 vexRef=1 cdx externalReferences-exploitability=0
+nix-closure-slacklinker: cdx entries=21 spdx23 DocumentRef-OpenVEX=1 spdx3 vexRef=1 cdx externalReferences-exploitability=0

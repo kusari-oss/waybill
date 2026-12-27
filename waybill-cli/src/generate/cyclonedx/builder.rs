@@ -9,7 +9,6 @@ use super::compositions::build_compositions;
 use super::dependencies::build_dependencies;
 use super::evidence::{build_evidence, evidence_to_properties};
 use super::metadata::{build_metadata, MetadataExtras, MetadataSubject};
-use super::vex::build_vulnerabilities;
 
 /// Configuration for CycloneDX BOM generation.
 #[derive(Clone, Debug)]
@@ -485,7 +484,9 @@ impl CycloneDxBuilder {
         self
     }
 
-    /// m1068 (#1039) — the VEX statements to carry in `vulnerabilities[]`.
+    /// The scan's VEX statements, for C193 (claims whose component this
+    /// document lacks). They are written to the OpenVEX sidecar, not here
+    /// (spec 2018).
     pub fn with_vex_statements(
         mut self,
         statements: Vec<crate::generate::openvex::statements::OpenVexStatement>,
@@ -716,7 +717,7 @@ impl CycloneDxBuilder {
     /// Build a complete CycloneDX 1.6 JSON BOM.
     ///
     /// Assembles all sections: metadata, components, compositions,
-    /// dependencies, and vulnerabilities.
+    /// and dependencies.
     pub fn build(
         &self,
         components: &[ResolvedComponent],
@@ -805,7 +806,6 @@ impl CycloneDxBuilder {
             &self.cataloger_failures,
         );
         let effective_components: &[ResolvedComponent] = document_graph.effective(components);
-        let retained_main_module_purls: Vec<String> = document_graph.retained_main_module_purls.clone();
         let target_ref: String = document_graph.target_ref.clone();
         let graph_completeness = document_graph.completeness.clone();
 
@@ -1030,31 +1030,6 @@ impl CycloneDxBuilder {
             .unwrap_or(relationships);
         let effective_relationships: &[Relationship] = effective_relationships_base;
         let deps = build_dependencies(effective_components, effective_relationships, &target_ref, self.cross_ecosystem_edges_report.as_ref(), Some(&bom_refs), &root_anchors, document_graph.attaches_graph_tops);
-        // m1068 (#1039): the scan's VEX, against this document's `bom-ref`s.
-        let mut vex_refs = super::vex::BomRefIndex::new(
-            metadata
-                .get("component")
-                .and_then(|c| c.get("bom-ref"))
-                .and_then(|v| v.as_str())
-                .unwrap_or(target_ref.as_str())
-                .to_string(),
-        );
-        vex_refs.add_components(cdx_components.as_array().map(Vec::as_slice).unwrap_or(&[]));
-        for purl in retained_main_module_purls.iter().chain(&document_graph.subject_alias) {
-            vex_refs.alias_root(purl);
-        }
-        let (vulnerabilities, vex_carried_omitted) =
-            build_vulnerabilities(&self.vex_statements, &vex_refs);
-        if vex_carried_omitted
-            != vex_claims_omitted.as_deref().and_then(|v| v.parse().ok()).unwrap_or(0)
-        {
-            tracing::warn!(
-                carried_omitted = vex_carried_omitted,
-                counted_omitted = ?vex_claims_omitted,
-                "VEX claims omitted from vulnerabilities[] differ from the C193 count",
-            );
-        }
-
         // Milestone 080 — build CDX 1.6 `bom.annotations[]` for the
         // user-supplied --metadata-comment, --annotator + --annotation-
         // comment pairs, and any 2nd+ Organization creators that don't
@@ -1101,8 +1076,7 @@ impl CycloneDxBuilder {
             "metadata": metadata,
             "components": cdx_components,
             "compositions": compositions,
-            "dependencies": deps,
-            "vulnerabilities": vulnerabilities
+            "dependencies": deps
         });
         // Spec 1961: cryptographic assets, their `provides` and composition.
         super::crypto::extend(&mut bom, &self.crypto_assets, self.config.version);
@@ -2271,7 +2245,8 @@ mod tests {
         assert!(bom["components"].is_array());
         assert!(bom["compositions"].is_array());
         assert!(bom["dependencies"].is_array());
-        assert!(bom["vulnerabilities"].is_array());
+        // Spec 2018 (#1921): VEX goes to the OpenVEX sidecar, never here.
+        assert!(bom.get("vulnerabilities").is_none());
     }
 
     /// Milestone 112 (T016): `BuildInclusion::NotNeeded` emits the
