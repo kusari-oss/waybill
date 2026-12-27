@@ -17,5 +17,6 @@ M = [
     ("S1 symlinks followed", O, "            let Ok(meta) = std::fs::symlink_metadata(&abs) else {", "            let Ok(meta) = std::fs::metadata(&abs) else {", A),
     ("D1 a copy is dropped", O, "        paths.push(rel.to_string());\n        paths.sort();", "        let _ = rel;", A),
     ("D2 an existing component is duplicated", O, "            if have_hashes.contains(&digests.sha256) {", "            if false {", A),
+    ("X2 a symlinked directory is followed out", O, "            if !std::fs::canonicalize(&abs).is_ok_and(|c| c.starts_with(&canonical_root)) {", "            if false {", A),
     ("N1 not nested", O, "        parent_purl: Some(owner.as_str().to_string()),", "        parent_purl: { let _ = owner; None },", A),
 ]

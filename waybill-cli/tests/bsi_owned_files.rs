@@ -346,3 +346,28 @@ fn an_owned_copy_of_an_existing_binary_is_not_a_second_component() {
     assert_eq!(shas.len(), unique.len(), "one component per content: {shas:?}");
     assert!(owned(&cdx).iter().all(|(_, p)| !p.contains(&"usr/bin/waybill-fixture-tool".to_string())), "{:?}", owned(&cdx));
 }
+
+/// Security (SECURITY.md, path traversal): a listed path that leaves the
+/// root, by `..` or through a directory symlink to an outside directory, is
+/// never read, hashed or reported.
+#[test]
+fn a_listed_path_outside_the_root_is_never_read() {
+    let outside = tempfile::tempdir().unwrap();
+    executable(outside.path(), "waybill-fixture-secret", b"#!/bin/sh\necho secret\n");
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    std::os::unix::fs::symlink(outside.path(), t.path().join("usr/lib-escape")).unwrap();
+    let depth = t.path().components().count();
+    let dotdots = "../".repeat(depth);
+    let escape = format!("/{dotdots}{}", outside.path().join("waybill-fixture-secret").display().to_string().trim_start_matches('/'));
+    let list = std::fs::read_to_string(t.path().join("var/lib/dpkg/info/waybill-fixture-deb.list")).unwrap();
+    put(
+        t.path(),
+        "var/lib/dpkg/info/waybill-fixture-deb.list",
+        format!("{list}{escape}\n/usr/lib-escape/waybill-fixture-secret\n").as_bytes(),
+    );
+    let (cdx, _, _) = scan(t.path(), true);
+    assert!(all(&cdx).iter().all(|(c, _)| c["name"] != "waybill-fixture-secret"), "{:?}", owned(&cdx));
+    // CONTROL: the package's own files are still components.
+    assert_eq!(owned(&cdx).len(), 3, "{:?}", owned(&cdx));
+}

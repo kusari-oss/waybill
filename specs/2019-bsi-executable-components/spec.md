@@ -66,7 +66,8 @@ How main builds them today (read from the code; `plan.md` research):
 - **D6, what is skipped:**
   - symlinks and directories;
   - listed files that are not in the tree;
-  - files over the file tier's size limit.
+  - files over the file tier's size limit;
+  - a listed path that leaves the scan root, by a `..` segment or through a directory symlink. An image's absolute symlink would resolve on the host, so such a file is never read (SECURITY.md: path traversal from operator-controlled input).
 
   The scan log reports the skipped counts.
 - **D7, `--fast-container-extract`:** it keeps no file contents, so nothing is added, and the log says so once.

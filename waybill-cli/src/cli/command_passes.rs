@@ -766,6 +766,7 @@ static BSI_OWNED_FILES: Simple = Simple {
             not_regular = k.not_regular,
             too_large = k.too_large,
             unreadable = k.unreadable,
+            outside_root = k.outside_root,
             already_a_component = k.already_a_component,
             another_path = k.another_path,
             "BSI profile: package-owned executable files as components"

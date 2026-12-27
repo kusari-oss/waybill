@@ -509,7 +509,7 @@ The document records the profile as C262 `waybill:profile`.
   - Configuration, data and documentation are not executable.
 - **The component:** a file-level component, `pkg:generic/<name>?file-sha256=<sha>`, with SHA-256 and SHA-512, so the profile's filename, distribution reference, three properties and modification-time version apply.
 - **Copies and links:** a hard link, or the same bytes at another path, is a further path of one component.
-- **Skipped:** symlinks, directories, listed files not in the tree, and files over 256 MiB. A file an earlier pass already made a component, such as a pip-owned binary, is not added again. The scan log counts each kind.
+- **Skipped:** symlinks, directories, listed files not in the tree, files over 256 MiB, and any listed path that leaves the scan root (a `..` segment, or a directory symlink out of it). A file an earlier pass already made a component, such as a pip-owned binary, is not added again. The scan log counts each kind.
 - **Not covered:** gem, npm `node_modules` and Homebrew record no owned files. `--fast-container-extract` keeps no file contents, so nothing is added.
 
 **Licences (spec 1713).** TR-03183-2 defines three kinds of licence (§3.2.8), and §8.1.13 and the §8.2 tables map them onto the formats' declared and concluded fields:

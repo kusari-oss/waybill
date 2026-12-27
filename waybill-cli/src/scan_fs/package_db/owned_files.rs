@@ -69,6 +69,11 @@ pub(crate) struct Skipped {
     pub(crate) not_regular: usize,
     pub(crate) too_large: usize,
     pub(crate) unreadable: usize,
+    /// A listed path that leaves the scan root: a `..` segment, or a
+    /// directory symlink (an image's absolute link resolves on the host).
+    /// Never read (SECURITY.md: path traversal from operator-controlled
+    /// input).
+    pub(crate) outside_root: usize,
     /// A component of an earlier pass already has the path or the bytes.
     pub(crate) already_a_component: usize,
     /// Another path of a file this pass made a component (a hard link, or
@@ -226,6 +231,8 @@ pub(crate) fn components(root: &Path, existing: &[ResolvedComponent]) -> Outcome
     lists.sort_by(|a, b| existing[a.0].purl.as_str().cmp(existing[b.0].purl.as_str()));
 
     let mut out = Outcome::default();
+    // Containment: every file read must resolve under the root.
+    let Ok(canonical_root) = std::fs::canonicalize(root) else { return out };
     // A file this pass made a component, by inode and by SHA-256.
     let mut by_inode: BTreeMap<(u64, u64), usize> = BTreeMap::new();
     let mut by_sha: BTreeMap<String, usize> = BTreeMap::new();
@@ -234,6 +241,10 @@ pub(crate) fn components(root: &Path, existing: &[ResolvedComponent]) -> Outcome
         for listed in paths {
             let rel = relative(&listed).to_string();
             if !seen_paths.insert(rel.clone()) {
+                continue;
+            }
+            if Path::new(&rel).components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+                out.skipped.outside_root += 1;
                 continue;
             }
             let abs = root.join(&rel);
@@ -245,6 +256,12 @@ pub(crate) fn components(root: &Path, existing: &[ResolvedComponent]) -> Outcome
                 if !meta.is_dir() {
                     out.skipped.not_regular += 1;
                 }
+                continue;
+            }
+            // A directory on the way may be a symlink; the file is read only
+            // if it resolves under the root.
+            if !std::fs::canonicalize(&abs).is_ok_and(|c| c.starts_with(&canonical_root)) {
+                out.skipped.outside_root += 1;
                 continue;
             }
             #[cfg(unix)]
