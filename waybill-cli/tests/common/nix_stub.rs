@@ -123,6 +123,9 @@ pub struct NixStub<'a> {
     /// document leaves out the identity-corpus record, as every golden written
     /// with the switch does.
     pub placeholder_version: bool,
+    /// Spec 2018 — scan CycloneDX alone: no SPDX format is requested, and
+    /// [`Scan::spdx23`] and [`Scan::spdx3`] are `null`.
+    pub cdx_only: bool,
 }
 
 impl Default for NixStub<'_> {
@@ -151,6 +154,7 @@ impl Default for NixStub<'_> {
             hackage_url: None,
             bin: None,
             placeholder_version: false,
+            cdx_only: false,
         }
     }
 }
@@ -374,24 +378,18 @@ esac
         if self.placeholder_version {
             cmd.env("WAYBILL_PLACEHOLDER_VERSION", "1");
         }
-        let out = cmd
-            .args(["sbom", "scan", "--path"])
+        cmd.args(["sbom", "scan", "--path"])
             .arg(&self.project)
-            .args([
-                "--no-deep-hash",
-                "--format",
-                "cyclonedx-json",
-                "--format",
-                "spdx-2.3-json",
-                "--format",
-                "spdx-3-json",
-                "--output",
-            ])
-            .arg(format!("cyclonedx-json={}", cdx_path.display()))
+            .args(["--no-deep-hash", "--format", "cyclonedx-json"])
             .arg("--output")
-            .arg(format!("spdx-2.3-json={}", spdx23_path.display()))
-            .arg("--output")
-            .arg(format!("spdx-3-json={}", spdx3_path.display()))
+            .arg(format!("cyclonedx-json={}", cdx_path.display()));
+        if !self.cdx_only {
+            cmd.args(["--format", "spdx-2.3-json", "--format", "spdx-3-json", "--output"])
+                .arg(format!("spdx-2.3-json={}", spdx23_path.display()))
+                .arg("--output")
+                .arg(format!("spdx-3-json={}", spdx3_path.display()));
+        }
+        let out = cmd
             .args(extra)
             .env(
                 "PATH",
@@ -421,8 +419,8 @@ esac
         Scan {
             nix_log,
             cdx: read(&cdx_path),
-            spdx23: read(&spdx23_path),
-            spdx3: read(&spdx3_path),
+            spdx23: if self.cdx_only { Value::Null } else { read(&spdx23_path) },
+            spdx3: if self.cdx_only { Value::Null } else { read(&spdx3_path) },
             stdout,
             stderr,
             _dir: dir,

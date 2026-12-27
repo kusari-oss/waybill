@@ -20,20 +20,21 @@ const DEFAULT_FORMAT: &str = "cyclonedx-json";
 
 /// Pseudo-format override key for the OpenVEX sidecar.
 ///
-/// `openvex` is NOT a real `SbomSerializer` — it's a sidecar the
-/// SPDX 2.3 serializer co-emits when a scan produces VEX statements
-/// (FR-016a). The user cannot request it via `--format`; they can
-/// only retarget its output path via `--output openvex=<path>` when
-/// an SPDX format is also requested. Using it without SPDX, or
-/// naming it in `--format`, is rejected in `resolve_dispatch` with
-/// a clear error.
+/// `openvex` is NOT a real `SbomSerializer` — it's a sidecar every
+/// serializer co-emits when a scan produces VEX statements (FR-016a;
+/// CycloneDX too since spec 2018). The user cannot request it via
+/// `--format`; they can only retarget its output path via
+/// `--output openvex=<path>`. Naming it in `--format` is rejected in
+/// `resolve_dispatch` with a clear error.
 const OPENVEX_PSEUDO_FORMAT: &str = "openvex";
 
 /// Format ids whose serializers co-emit the OpenVEX sidecar, in the order
 /// that picks which document names it (#1443): one sidecar per run, named
-/// after the first of these the run requests. Both SPDX serializers emit it.
+/// after the first of these the run requests. Every serializer emits it; the
+/// SPDX ids come first so a run with SPDX names it as before spec 2018,
+/// which added `cyclonedx-json` for CycloneDX-only runs.
 const OPENVEX_EMITTING_FORMATS: &[&str] =
-    &["spdx-2.3-json", "spdx-3-json", "spdx-3-json-experimental"];
+    &["spdx-2.3-json", "spdx-3-json", "spdx-3-json-experimental", "cyclonedx-json"];
 
 /// Enrichment source identifiers for `--enrich-sources`. Selected via
 /// comma-separated list; when provided, only the listed sources run.
@@ -3035,10 +3036,9 @@ fn resolve_dispatch(
         if f == OPENVEX_PSEUDO_FORMAT {
             anyhow::bail!(
                 "{OPENVEX_PSEUDO_FORMAT:?} is not a selectable --format — \
-                 it is emitted as a sidecar alongside SPDX when a scan \
+                 it is emitted as a sidecar alongside the SBOM when a scan \
                  produces VEX. Retarget its output path with \
-                 `--output {OPENVEX_PSEUDO_FORMAT}=<path>` alongside \
-                 an SPDX `--format`.",
+                 `--output {OPENVEX_PSEUDO_FORMAT}=<path>`.",
             );
         }
         if registry.get(f).is_none() {
@@ -3065,26 +3065,11 @@ fn resolve_dispatch(
                     "--output expects <fmt>=<path> with non-empty parts, got {raw:?}",
                 );
             }
-            // Special case: `openvex` isn't a format, but is a
-            // legal override key when the scan is going to produce
-            // the sidecar (i.e., at least one SPDX format was
-            // requested). Reject `--output openvex=...` without an
-            // SPDX format so typos don't silently no-op.
+            // Special case: `openvex` isn't a format, but is a legal
+            // override key: every format co-emits the sidecar when the
+            // scan has VEX statements (spec 2018; before it, only SPDX did,
+            // and the key was rejected without an SPDX format).
             if fmt == OPENVEX_PSEUDO_FORMAT {
-                let has_spdx = formats
-                    .iter()
-                    .any(|f| OPENVEX_EMITTING_FORMATS.contains(&f.as_str()));
-                if !has_spdx {
-                    anyhow::bail!(
-                        "`--output {OPENVEX_PSEUDO_FORMAT}=<path>` is only \
-                         valid when an SPDX format is also requested \
-                         (e.g., --format spdx-2.3-json); it retargets \
-                         the OpenVEX sidecar that SPDX emission produces \
-                         when a scan has VEX statements. Requested \
-                         formats: {}",
-                        formats.join(", "),
-                    );
-                }
                 if overrides
                     .insert(fmt.to_string(), PathBuf::from(path))
                     .is_some()
@@ -3135,8 +3120,8 @@ fn resolve_dispatch(
         overrides.insert(fmt, path);
     }
 
-    // #1443: without `--output openvex=`, name the sidecar after the SPDX
-    // document it accompanies. A fixed name meant two scans into one
+    // #1443: without `--output openvex=`, name the sidecar after the
+    // document it accompanies (the first SPDX one, else CycloneDX's). A fixed name meant two scans into one
     // directory overwrote each other's. Resolved here, as an override, so
     // the writer, every SPDX document's reference and the collision check
     // below all read the one path.
@@ -7905,24 +7890,22 @@ mod tests {
             .to_string();
         assert!(
             err.contains("not a selectable --format")
-                && err.contains("sidecar alongside SPDX"),
+                && err.contains("sidecar alongside the SBOM"),
             "got: {err}"
         );
     }
 
+    /// Spec 2018 (FR-002) — CycloneDX writes the sidecar too, so the
+    /// override is accepted without an SPDX format. Main rejected it.
     #[test]
-    fn openvex_override_without_spdx_format_rejects() {
-        let err = resolve_dispatch(
+    fn openvex_override_with_cyclonedx_only_is_accepted() {
+        let plan = resolve_dispatch(
             &reg(),
             &["cyclonedx-json".into()],
             &["openvex=/tmp/vex.json".into()],
         )
-        .unwrap_err()
-        .to_string();
-        assert!(
-            err.contains("`--output openvex=<path>` is only valid when an SPDX format"),
-            "got: {err}"
-        );
+        .unwrap();
+        assert_eq!(plan.overrides.get("openvex"), Some(&PathBuf::from("/tmp/vex.json")));
     }
 
     #[test]
@@ -7975,6 +7958,10 @@ mod tests {
             // An explicit openvex path wins.
             (&["spdx-2.3-json"], &["spdx-2.3-json=o/x.spdx.json", "openvex=v.json"], "v.json"),
             (&["spdx-3-json"], &["openvex=v.json"], "v.json"),
+            // Spec 2018: a CycloneDX-only run names it after its document.
+            (&["cyclonedx-json"], &[], "waybill.openvex.json"),
+            (&["cyclonedx-json"], &["out/a.cdx.json"], "out/a.openvex.json"),
+            (&["cyclonedx-json"], &["openvex=v.json"], "v.json"),
         ];
         for (formats, outputs, expected) in cases {
             let formats: Vec<String> = formats.iter().map(|s| s.to_string()).collect();
@@ -7991,9 +7978,10 @@ mod tests {
     }
 
     #[test]
-    fn a_run_without_spdx_has_no_sidecar_path() {
+    fn a_cyclonedx_only_run_has_a_sidecar_path() {
+        // Spec 2018 (FR-002): main gave a run without SPDX no sidecar path.
         let plan = resolve_dispatch(&reg(), &["cyclonedx-json".into()], &["x.cdx.json".into()]).unwrap();
-        assert!(!plan.overrides.contains_key(OPENVEX_PSEUDO_FORMAT), "{:?}", plan.overrides);
+        assert_eq!(plan.overrides.get(OPENVEX_PSEUDO_FORMAT), Some(&PathBuf::from("x.openvex.json")));
     }
 
     /// The derived path is checked for collisions like an explicit one: the

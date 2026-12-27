@@ -2481,8 +2481,10 @@ dependency lists are marked incomplete: a CycloneDX `incomplete` composition,
 SPDX 3 `completeness: incomplete`, and `waybill:graph-completeness` set to
 `unknown` in all three formats.
 
-Vulnerability statements about a dropped component go with it. In CycloneDX,
-its `vulnerabilities[].affects[]` entries and `waybill:vex-subcomponent`
+Vulnerability statements about a dropped component go with it. In a CycloneDX
+document that carries them (one `sbom enrich` wrote, or a scan from before
+spec 2018, which moved scan VEX to the OpenVEX sidecar), its
+`vulnerabilities[].affects[]` entries and `waybill:vex-subcomponent`
 properties are removed, and a vulnerability left with no `affects[]`, or a
 build statement left with no subcomponent, is removed. In SPDX 3, a
 `security_*VulnAssessmentRelationship` whose `to` is emptied or whose
@@ -2904,23 +2906,29 @@ Default is `cyclonedx-json`. Duplicates dedupe silently.
 | `spdx-3-json` | Stable. SPDX 3.0.1 JSON-LD. Production-grade output with native-field + annotation parity vs. CDX and SPDX 2.3. | `waybill.spdx3.json` |
 | `spdx-3-json-experimental` *(deprecated)* | Byte-identical to `spdx-3-json`; emits a stderr deprecation notice. | `waybill.spdx3-experimental.json` |
 
-**OpenVEX sidecar** — when the scan produces VEX statements and an SPDX
-format is requested, waybill writes one OpenVEX 0.2.0 JSON file beside the
-SPDX document, named after it: the SPDX path loses `.json` and then a
-`.spdx` or `.spdx3` marker, and gains `.openvex.json`. So
-`out/app.spdx.json` gets `out/app.openvex.json`, `scan1.json` gets
-`scan1.openvex.json`, and the default `waybill.spdx.json` gets
-`waybill.openvex.json`. When both SPDX formats are requested, the SPDX 2.3
-path names it and both documents reference the one file. The SPDX 2.3
-document carries a `DocumentRef-OpenVEX` entry in `externalDocumentRefs`
-with a SHA-256 of the sidecar bytes; the SPDX 3 document carries an
-`externalRef` locator. Use `--output openvex=<path>` to choose the path
-yourself. The scan log reports it as `wrote SBOM artifact format=openvex`.
+**OpenVEX sidecar** — when the scan produces VEX statements, waybill writes
+one OpenVEX 0.2.0 JSON file beside the SBOM, whatever formats were requested.
+It is the only place the statements go: no SBOM carries them (spec 2018,
+BSI TR-03183-2 §8.1.14). It is named after the document: the path loses
+`.json` and then a `.spdx`, `.spdx3` or `.cdx` marker, and gains
+`.openvex.json`. So `out/app.spdx.json` gets `out/app.openvex.json`,
+`scan1.json` gets `scan1.openvex.json`, and the defaults `waybill.spdx.json`
+and `waybill.cdx.json` get `waybill.openvex.json`. With several formats the
+first SPDX document names it (SPDX 2.3 before SPDX 3), else the CycloneDX
+one, and every document references the one file:
+- the SPDX 2.3 document, a `DocumentRef-OpenVEX` entry in
+  `externalDocumentRefs`, with a SHA-256 of the sidecar bytes;
+- the SPDX 3 document, an `externalRef` locator;
+- the CycloneDX document, a top-level `externalReferences[]` entry of type
+  `exploitability-statement`, with the sidecar's relative path and SHA-256.
+
+Use `--output openvex=<path>` to choose the path yourself, with any format.
+The scan log reports it as `wrote SBOM artifact format=openvex`.
 
 **Nix closure backports** — under `--nix-closure`, a component whose nixpkgs
 patches resolve a CVE gets a `nix_drv=<derivation hashes>` qualifier on its
 PURL, naming the builds it stands for, and one `fixed` statement per CVE on
-that qualified PURL (CycloneDX: one `resolved` entry on its `bom-ref`).
+that qualified PURL, in the sidecar.
 Scanners apply a statement only on its product PURL, so the claim covers this
 build and not every build of the version, and a scanner given the sidecar
 drops those findings (`grype sbom:app.cdx.json --vex app.openvex.json`).

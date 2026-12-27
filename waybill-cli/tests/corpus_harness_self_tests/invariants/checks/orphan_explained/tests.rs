@@ -181,10 +181,12 @@ fn check_without_version_absence(sboms: &crate::corpus_harness_195::invariants::
 fn sboms(cdx: serde_json::Value) -> crate::corpus_harness_195::invariants::checks::EmittedSboms {
     use std::path::PathBuf;
     crate::corpus_harness_195::invariants::checks::EmittedSboms {
+        openvex: None,
         cdx,
         spdx_2_3: serde_json::json!({}),
         spdx_3: serde_json::json!({}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: PathBuf::new(),
             spdx_2_3: PathBuf::new(),
             spdx_3: PathBuf::new(),

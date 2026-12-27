@@ -5,10 +5,12 @@ use crate::corpus_harness_195::harness::{EmittedPaths, EmittedSboms};
 
 fn sboms(cdx: serde_json::Value) -> EmittedSboms {
     EmittedSboms {
+        openvex: None,
         cdx,
         spdx_2_3: serde_json::json!({}),
         spdx_3: serde_json::json!({}),
         paths: EmittedPaths {
+            openvex: None,
             cdx: "/dev/null".into(),
             spdx_2_3: "/dev/null".into(),
             spdx_3: "/dev/null".into(),

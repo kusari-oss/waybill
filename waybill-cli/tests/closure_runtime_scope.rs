@@ -2280,25 +2280,6 @@ fn us4_dangling(doc: &Value) -> Vec<String> {
     dangling
 }
 
-/// The CycloneDX VEX statements as (id, analysis state).
-fn us4_vex(doc: &Value) -> BTreeSet<(String, String)> {
-    doc["vulnerabilities"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|v| {
-            let s = |x: &Value| x.as_str().unwrap_or_default().to_string();
-            (s(&v["id"]), s(&v["analysis"]["state"]))
-        })
-        .collect()
-}
-
-/// A backport's CycloneDX entries: one `resolved` on the patched component
-/// since milestone 1436 (it was m1035's `exploitable` + `not_affected` pair).
-fn us4_backport_claim(cve: &str) -> BTreeSet<(String, String)> {
-    [(cve.to_string(), "resolved".to_string())].into_iter().collect()
-}
-
 /// FR-011 / FR-012 / US4 scenario 1: the documented recipe,
 /// `sbom edit <doc> --drop 'scope=excluded'`, turns each of a closure scan's
 /// three documents into a valid runtime-only document. Each result validates
@@ -2307,11 +2288,11 @@ fn us4_backport_claim(cve: &str) -> BTreeSet<(String, String)> {
 /// holds, and holds no not-in-artifact member. The three formats lose the
 /// same PURLs.
 ///
-/// VEX about a kept member survives and VEX about a dropped member goes. Only
-/// CycloneDX carries VEX in the document; SPDX's OpenVEX sidecar is not
-/// edited (`docs/user-guide/sbom-edit.md`, "Limits"). The edit does remove the SPDX
-/// documents' reference to that sidecar (#1454), so this test is also the
-/// conformance check for a reference-removing edit (#1725).
+/// No document carries VEX: since spec 2018 every format references the
+/// OpenVEX sidecar, which `sbom edit` does not edit
+/// (`docs/user-guide/sbom-edit.md`, "Limits"). The edit removes each
+/// document's reference to it (#1454), so this test is also the conformance
+/// check for a reference-removing edit (#1725).
 #[test]
 fn us4_drop_scope_excluded_yields_valid_runtime_document() {
     let closure = us4_closure();
@@ -2334,27 +2315,23 @@ fn us4_drop_scope_excluded_yields_valid_runtime_document() {
         let marked = us4_not_in_artifact(doc);
         assert!(!marked.is_empty(), "{label}: the scan marked nothing, so the recipe would have nothing to drop");
 
-        // CONTROL (#1725): the SPDX inputs reference their OpenVEX sidecar, so
+        // CONTROL (#1725): the inputs reference their OpenVEX sidecar, so
         // this test is the conformance check for an edit that removes that
         // reference. i1454 makes the same edit on an 8 MB golden without
         // re-running the validator.
-        if label != "cdx" {
-            assert_eq!(
-                sbom_edit_support::openvex_refs(doc).len(),
-                1,
-                "{label}: the input must reference its OpenVEX sidecar, or nothing below removes one"
-            );
-        }
+        assert_eq!(
+            sbom_edit_support::openvex_refs(doc).len(),
+            1,
+            "{label}: the input must reference its OpenVEX sidecar, or nothing below removes one"
+        );
 
         let input = dir.path().join(file);
         std::fs::write(&input, serde_json::to_string_pretty(doc).unwrap()).unwrap();
         let e = sbom_edit_support::edit(&input, &["--drop", "scope=excluded"]);
         e.assert_ok();
         let out = e.json();
-        if label != "cdx" {
-            assert_eq!(sbom_edit_support::openvex_refs(&out), Vec::<String>::new(), "{label}: the sidecar reference survived the edit");
-            assert!(e.stderr.contains("OpenVEX sidecar reference removed"), "{label}: the edit report must say the reference went: {}", e.stderr);
-        }
+        assert_eq!(sbom_edit_support::openvex_refs(&out), Vec::<String>::new(), "{label}: the sidecar reference survived the edit");
+        assert!(e.stderr.contains("OpenVEX sidecar reference removed"), "{label}: the edit report must say the reference went: {}", e.stderr);
 
         assert_eq!(
             sbom_edit_support::schema_errors(&out),
@@ -2379,15 +2356,7 @@ fn us4_drop_scope_excluded_yields_valid_runtime_document() {
         dropped_by_format.push((label, dropped));
 
         if label == "cdx" {
-            // CONTROL: the scan wrote both backport claims.
-            let both: BTreeSet<_> = us4_backport_claim(KEPT_CVE).union(&us4_backport_claim(DROPPED_CVE)).cloned().collect();
-            assert_eq!(us4_vex(doc), both, "input VEX");
-            assert_eq!(
-                us4_vex(&out),
-                us4_backport_claim(KEPT_CVE),
-                "FR-012: VEX about the kept member stays, VEX about the dropped one goes"
-            );
-            assert!(e.stderr.contains("vulnerability statement(s) removed"), "{}", e.stderr);
+            assert!(doc.get("vulnerabilities").is_none() && out.get("vulnerabilities").is_none(), "spec 2018");
         }
     }
 

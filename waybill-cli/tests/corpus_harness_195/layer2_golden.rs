@@ -26,6 +26,7 @@ pub(crate) fn golden_path(target: &str, format: FailureFormat) -> PathBuf {
         FailureFormat::Cdx => "cdx.json",
         FailureFormat::Spdx23 => "spdx-2.3.json",
         FailureFormat::Spdx3 => "spdx-3.json",
+        FailureFormat::OpenVex => "openvex.json",
         FailureFormat::All => unreachable!("Layer 2 is per-format"),
     };
     fixtures_root().join(target).join(filename)
@@ -50,6 +51,43 @@ pub(crate) fn regen_verdict(existing: Option<&[u8]>, fresh: &[u8]) -> &'static s
 ///
 /// Under `WAYBILL_UPDATE_PUBLIC_CORPUS_GOLDENS=1`, writes the actual
 /// as the new golden (regen mode).
+/// Spec 2018 — the scan wrote no sidecar. Without a golden that is agreement.
+/// With one, a regeneration removes it (and says so), and a comparison fails.
+fn no_sidecar(target: &str) -> Result<(), AssertionFailure> {
+    let golden = golden_path(target, FailureFormat::OpenVex);
+    if !golden.exists() {
+        return Ok(());
+    }
+    if update_goldens_gate() {
+        std::fs::remove_file(&golden)
+            .unwrap_or_else(|e| panic!("spec 2018: failed to remove {}: {e}", golden.display()));
+        println!("corpus-regen-golden: {target}: openvex removed");
+        return Ok(());
+    }
+    Err(AssertionFailure {
+        format: FailureFormat::OpenVex,
+        check_name: "layer2-golden-drift",
+        observed: "the scan wrote no OpenVEX sidecar".to_string(),
+        expected: format!("golden: {}", golden.display()),
+        suggested_action: "the target's VEX statements are gone; if that is intended, regenerate the goldens in CI",
+    })
+}
+
+/// Spec 2018 — the sidecar's own volatile fields: its `@id` hashes waybill's
+/// version, and `author` and `tooling` are `waybill-<version>`. Its
+/// `timestamp` is masked by [`mask_nondeterministic`].
+pub(crate) fn mask_openvex(v: &mut serde_json::Value) {
+    let Some(map) = v.as_object_mut() else { return };
+    if map.contains_key("@id") {
+        map.insert("@id".to_string(), serde_json::Value::String("<masked>".to_string()));
+    }
+    for k in ["author", "tooling"] {
+        if map.get(k).and_then(|x| x.as_str()).is_some_and(|x| x.starts_with("waybill-")) {
+            map.insert(k.to_string(), serde_json::Value::String("waybill-<masked>".to_string()));
+        }
+    }
+}
+
 pub fn compare_golden(
     target: &str,
     format: FailureFormat,
@@ -59,9 +97,18 @@ pub fn compare_golden(
         FailureFormat::Cdx => (&sboms.paths.cdx, &sboms.cdx),
         FailureFormat::Spdx23 => (&sboms.paths.spdx_2_3, &sboms.spdx_2_3),
         FailureFormat::Spdx3 => (&sboms.paths.spdx_3, &sboms.spdx_3),
+        // Spec 2018 — a target that wrote no sidecar has no sidecar golden.
+        // One that has a golden and wrote none has lost its statements.
+        FailureFormat::OpenVex => match (&sboms.paths.openvex, &sboms.openvex) {
+            (Some(p), Some(v)) => (p, v),
+            _ => return no_sidecar(target),
+        },
         FailureFormat::All => unreachable!(),
     };
     let mut masked = mask_nondeterministic(actual_value);
+    if matches!(format, FailureFormat::OpenVex) {
+        mask_openvex(&mut masked);
+    }
     // Feature 675 — per-target JS-only filter for pants-example-javascript
     // per FR-008 clarification (Session 2026-09-02). Every other target
     // stays byte-identical to pre-675 output.
@@ -70,6 +117,7 @@ pub fn compare_golden(
             FailureFormat::Cdx => js_filter::filter_cdx_to_js(&mut masked),
             FailureFormat::Spdx23 => js_filter::filter_spdx23_to_js(&mut masked),
             FailureFormat::Spdx3 => js_filter::filter_spdx3_to_js(&mut masked),
+            FailureFormat::OpenVex => {}
             FailureFormat::All => unreachable!("layer 2 is per-format"),
         }
     }
@@ -84,6 +132,7 @@ pub fn compare_golden(
             FailureFormat::Cdx => js_filter::filter_cdx_to_prefix(&mut masked, prefix),
             FailureFormat::Spdx23 => js_filter::filter_spdx23_to_prefix(&mut masked, prefix),
             FailureFormat::Spdx3 => js_filter::filter_spdx3_to_prefix(&mut masked, prefix),
+            FailureFormat::OpenVex => {}
             FailureFormat::All => unreachable!("layer 2 is per-format"),
         }
     }
@@ -92,6 +141,7 @@ pub fn compare_golden(
         FailureFormat::Cdx => FailureFormat::Cdx,
         FailureFormat::Spdx23 => FailureFormat::Spdx23,
         FailureFormat::Spdx3 => FailureFormat::Spdx3,
+        FailureFormat::OpenVex => FailureFormat::OpenVex,
         FailureFormat::All => unreachable!(),
     });
 
@@ -110,6 +160,7 @@ pub fn compare_golden(
                 FailureFormat::Cdx => FailureFormat::Cdx,
                 FailureFormat::Spdx23 => FailureFormat::Spdx23,
                 FailureFormat::Spdx3 => FailureFormat::Spdx3,
+                FailureFormat::OpenVex => FailureFormat::OpenVex,
                 FailureFormat::All => unreachable!(),
             },
             observed: format!("no committed golden at {}", golden.display()),
@@ -160,6 +211,7 @@ pub fn compare_golden(
         FailureFormat::Cdx => FailureFormat::Cdx,
         FailureFormat::Spdx23 => FailureFormat::Spdx23,
         FailureFormat::Spdx3 => FailureFormat::Spdx3,
+        FailureFormat::OpenVex => FailureFormat::OpenVex,
         FailureFormat::All => unreachable!(),
     };
     // #918 — put the first divergent lines in the LOG.
@@ -352,6 +404,20 @@ pub(crate) fn walk_mask(v: &mut serde_json::Value) {
                 for r in refs {
                     if let Some(c) = r.pointer_mut("/checksum/checksumValue") {
                         *c = serde_json::Value::String("<masked>".to_string());
+                    }
+                }
+            }
+            // Spec 2018 — CycloneDX's reference to the same sidecar carries its
+            // SHA-256 too, which rotates for the same reason. Scoped to the
+            // `exploitability-statement` entry.
+            if let Some(refs) = map.get_mut("externalReferences").and_then(|v| v.as_array_mut()) {
+                for r in refs {
+                    if r.get("type").and_then(|t| t.as_str()) == Some("exploitability-statement") {
+                        for h in r.get_mut("hashes").and_then(|h| h.as_array_mut()).into_iter().flatten() {
+                            if let Some(c) = h.get_mut("content") {
+                                *c = serde_json::Value::String("<masked>".to_string());
+                            }
+                        }
                     }
                 }
             }

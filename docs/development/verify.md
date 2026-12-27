@@ -6,10 +6,10 @@ Every spec ran the same checks in the same order, by hand. The scripts here run 
 
 Each step runs on a tree that nothing after it will change:
 
-1. Implement, then `make verify-local`, mutations included. Any change, for any reason, restarts here.
-2. Write the record and commit it: `tasks.md` ticked, `after.md`, the mutations README. `tasks.md` lists the spec's own work and `make verify-local`, nothing that happens after the PR opens.
+1. Implement, write the record as the work lands, and commit it all: `tasks.md` ticked, `after.md`, the mutations file. They hold the spec's own work and measurements only. A script's results never go in a committed file, because a file committed after a check is a head that check never saw.
+2. `make verify-local` on that commit, mutations included. A failure is answered by a fix and a commit, and the run starts again here.
 3. Open the PR. CI runs on its head.
-4. `make verify-pr`: the corpus and quality runs and the PR's checks on that head, then the dry-run review, last. Its lines go into the PR body, which is not a commit.
+4. `make verify-pr`: the corpus and quality runs and the PR's checks on that head, then the dry-run review, last. The PR body gets both scripts' lines; it is not a commit.
 5. Land: `swansong pr review`, then `swansong pr land`.
 
 A review that runs before the mutations, or before the record is written, reads a tree that is going to change. Its findings are about work in progress, and every later commit needs a new round. That cost spec 2017 three rounds. The scripts enforce the order: `verify-pr` refuses a head that `verify-local` didn't pass, and stops before the review when any earlier step failed.

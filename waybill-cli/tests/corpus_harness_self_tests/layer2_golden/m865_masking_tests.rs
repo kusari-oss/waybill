@@ -27,6 +27,49 @@ fn external_document_ref_checksums_are_masked_and_package_checksums_are_not() {
     assert_eq!(m["packages"][0]["checksums"][0]["checksumValue"], "abc123");
 }
 
+/// Spec 2018: CycloneDX's reference to the sidecar has its hash masked; a
+/// component's hash, and another reference's, are not.
+#[test]
+fn the_cyclonedx_sidecar_reference_hash_is_masked_and_others_are_not() {
+    let doc = json!({
+        "externalReferences": [
+            {"type": "exploitability-statement", "url": "waybill.openvex.json",
+             "hashes": [{"alg": "SHA-256", "content": "dd6f3de3"}]},
+            {"type": "bom", "url": "urn:sha256:ab", "hashes": [{"alg": "SHA-256", "content": "ab"}]}
+        ],
+        "components": [{"bom-ref": "x", "hashes": [{"alg": "SHA-256", "content": "abc123"}]}]
+    });
+    let m = mask_nondeterministic(&doc);
+    assert_eq!(m["externalReferences"][0]["hashes"][0]["content"], "<masked>");
+    assert_eq!(m["externalReferences"][0]["url"], "waybill.openvex.json");
+    assert_eq!(m["externalReferences"][1]["hashes"][0]["content"], "ab");
+    assert_eq!(m["components"][0]["hashes"][0]["content"], "abc123");
+}
+
+/// Spec 2018: the sidecar golden masks its id, author, tooling and timestamp,
+/// and keeps its statements, products included.
+#[test]
+fn the_sidecar_masks_its_volatile_fields_and_keeps_its_statements() {
+    let doc = json!({
+        "@context": "https://openvex.dev/ns/v0.2.0",
+        "@id": "https://waybill.kusari.dev/openvex/ABC",
+        "author": "waybill-0.23.0",
+        "tooling": "waybill-0.23.0",
+        "timestamp": "2026-12-26T00:00:00Z",
+        "version": 1,
+        "statements": [{"vulnerability": {"name": "CVE-2099-0001"},
+                        "products": [{"@id": "pkg:generic/waybill-fixture-zip@6.0"}], "status": "fixed"}]
+    });
+    let mut m = mask_nondeterministic(&doc);
+    mask_openvex(&mut m);
+    assert_eq!(m["@id"], "<masked>");
+    assert_eq!(m["author"], "waybill-<masked>");
+    assert_eq!(m["tooling"], "waybill-<masked>");
+    assert_ne!(m["timestamp"], "2026-12-26T00:00:00Z");
+    assert_eq!(m["version"], 1);
+    assert_eq!(m["statements"], doc["statements"]);
+}
+
 /// Spec 1962: C332 and the `data` tool components are dropped in all three
 /// formats, and nothing else with them.
 #[test]
@@ -71,10 +114,12 @@ fn a_missing_golden_fails_and_is_not_written_outside_regen_mode() {
     let target = "no-such-target-1067";
     let tmp = tempfile::tempdir().unwrap();
     let sboms = EmittedSboms {
+        openvex: None,
         cdx: json!({}),
         spdx_2_3: json!({}),
         spdx_3: json!({}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: tmp.path().join("cdx.json"),
             spdx_2_3: tmp.path().join("spdx23.json"),
             spdx_3: tmp.path().join("spdx3.json"),

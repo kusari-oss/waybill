@@ -361,9 +361,18 @@ pub fn unmask(doc: &mut Value) {
 
 /// The document's references to its OpenVEX sidecar: SPDX 2.3
 /// `externalDocumentRefs[]` entries naming one, SPDX 3 `SpdxDocument`
-/// `externalRef[]` entries of type `vulnerabilityExploitabilityAssessment`.
+/// `externalRef[]` entries of type `vulnerabilityExploitabilityAssessment`,
+/// CycloneDX `externalReferences[]` entries of type `exploitability-statement`
+/// (spec 2018).
 pub fn openvex_refs(doc: &Value) -> Vec<String> {
     match format_of(doc) {
+        "cdx" => doc["externalReferences"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|r| r["type"] == "exploitability-statement")
+            .filter_map(|r| r["url"].as_str().map(str::to_string))
+            .collect(),
         "spdx23" => doc["externalDocumentRefs"]
             .as_array()
             .into_iter()

@@ -210,14 +210,14 @@ fn layer2_golden(
     regen: bool,
 ) -> Result<(), String> {
     let mut failures = Vec::new();
-    for fmt in [FailureFormat::Cdx, FailureFormat::Spdx23, FailureFormat::Spdx3] {
+    for fmt in [FailureFormat::Cdx, FailureFormat::Spdx23, FailureFormat::Spdx3, FailureFormat::OpenVex] {
         if let Err(fail) = compare_golden(target_name, fmt, sboms) {
             failures.push(format!("{fail}"));
         }
     }
     if !failures.is_empty() {
         return Err(format!(
-            "{} of 3 formats drifted for {}:\n\n{}",
+            "{} of the documents drifted for {}:\n\n{}",
             failures.len(),
             target_name,
             failures.join("\n\n"),

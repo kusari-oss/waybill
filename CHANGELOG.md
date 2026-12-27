@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **VEX statements always go to the OpenVEX sidecar; a CycloneDX SBOM no longer carries `vulnerabilities` (#1921).** BSI TR-03183-2 §8.1.14 requires an SBOM not to include vulnerability information. This reverses milestone 1068 (#1039), and **changes CycloneDX output** for consumers of `vulnerabilities[]`: read the sidecar instead.
+  - **No key at all:** `sbom scan`'s CycloneDX output has no `vulnerabilities` key, empty or not.
+  - **The sidecar for every format:** a scan with statements writes the OpenVEX sidecar whatever formats were requested; a CycloneDX-only run names it after its document (`out.cdx.json` → `out.openvex.json`), and `--output openvex=<path>` works with any format.
+  - **CycloneDX references it:** one top-level `externalReferences[]` entry of type `exploitability-statement`, with its relative path and SHA-256, as SPDX documents reference it. `sbom edit` removes it when it drops or renames components.
+  - **Unchanged:** the statements themselves, SPDX output, C193 and C220, and `sbom enrich --vex-overrides`, which still writes a supplied OpenVEX file into a CycloneDX document on request.
 - **`--profile bsi-tr-03183` writes BSI TR-03183-2's version rule and its three file properties (#1924, #1907).**
   - **Version:** a component with no version whose file the scan read takes the file's modification time as its version (RFC 3339, UTC), marked by the new C350 `waybill:version-derivation: file-mtime`.
   - **Properties:** every component but a logical one gets `bsi:component:executable`, `archive` and `structured` (CycloneDX), or SPDX 3 `software_additionalPurpose`, by its kind.

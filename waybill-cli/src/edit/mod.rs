@@ -252,8 +252,9 @@ pub trait SbomAdapter {
     fn derivation_record(&self) -> Option<Value>;
     fn attach_derivation(&mut self, record: &Value, original_sha256: &str);
     /// Remove the document's references to an OpenVEX sidecar, returning
-    /// what they named (#1454). Only SPDX has one: CycloneDX carries its VEX
-    /// in the document, where dropping a component prunes it.
+    /// what they named (#1454). SPDX documents have one; CycloneDX ones since
+    /// spec 2018, before which CycloneDX carried its VEX in the document,
+    /// where dropping a component prunes it.
     fn remove_openvex_references(&mut self) -> Vec<String> {
         Vec::new()
     }
@@ -450,8 +451,8 @@ pub fn run(input: &[u8], ops: &[EditOp], opts: &EditOptions) -> Result<EditOutco
     // a name or host they are identified by is replaced, the sidecar may
     // assess components the document no longer holds, so the reference goes:
     // kept, it would point a consumer at statements about them, and SPDX
-    // 2.3's checksum would still verify. The CycloneDX side drops the same
-    // statements from the document.
+    // 2.3's checksum would still verify. A CycloneDX document written before
+    // spec 2018 carries them itself, and they are pruned with the components.
     if !dropped.is_empty() || renamed_components {
         report.openvex_references_removed = adapter.remove_openvex_references();
     }
@@ -853,6 +854,37 @@ mod tests {
             assert_eq!(out.report.openvex_references_removed, reported, "{label}");
             // The derivation's own reference is unaffected either way.
             assert!(ids.iter().any(|i| i.starts_with("DocumentRef-original")), "{label}: {ids:?}");
+        }
+    }
+
+    /// Spec 2018 (FR-005), CycloneDX: the sidecar's `exploitability-statement`
+    /// reference goes when components are dropped or renamed, and another
+    /// top-level reference stays.
+    #[test]
+    fn the_cyclonedx_openvex_reference_goes_when_components_are_dropped_or_renamed() {
+        let names = EditOp::Redact { class: RedactClass::Names, mode: RedactMode::Remove, pattern: Some("waybill-fixture-tool".into()) };
+        let annotations = EditOp::DropAnnotations { namespace: "waybill:source-".into() };
+        let mut input: Value = serde_json::from_slice(&cdx_doc(json!([]), json!([]))).unwrap();
+        input.as_object_mut().unwrap().remove("vulnerabilities");
+        input["metadata"]["component"]["properties"] = json!([{"name": "waybill:source-files", "value": "x"}]);
+        input["externalReferences"] = json!([
+            {"type": "exploitability-statement", "url": "waybill-fixture.openvex.json",
+             "hashes": [{"alg": "SHA-256", "content": "0".repeat(64)}]},
+            {"type": "website", "url": "https://example.invalid/waybill-fixture"}
+        ]);
+        let input = serde_json::to_vec(&input).unwrap();
+        let cases: [(&str, Vec<EditOp>, bool); 3] =
+            [("drop", drop_tool(), true), ("redact names", vec![names], true), ("drop annotations", vec![annotations], false)];
+        for (label, ops, removes) in cases {
+            let out = run(&input, &ops, &EditOptions::default()).unwrap();
+            assert!(out.report.ops[0].changed > 0, "{label}: control: {:?}", out.report.ops);
+            let doc: Value = serde_json::from_slice(&out.bytes).unwrap();
+            let types: Vec<&str> =
+                doc["externalReferences"].as_array().unwrap().iter().filter_map(|r| r["type"].as_str()).collect();
+            assert_eq!(!types.contains(&"exploitability-statement"), removes, "{label}: {types:?}");
+            assert!(types.contains(&"website"), "{label}: {types:?}");
+            let reported = if removes { vec!["waybill-fixture.openvex.json".to_string()] } else { Vec::new() };
+            assert_eq!(out.report.openvex_references_removed, reported, "{label}");
         }
     }
 

@@ -18,6 +18,7 @@ fn sboms(components: Vec<Value>, compositions: Value, reason: Option<&str>) -> E
     let props: Vec<Value> =
         reason.map(|r| vec![json!({"name": "waybill:graph-completeness-reason", "value": r})]).unwrap_or_default();
     EmittedSboms {
+        openvex: None,
         cdx: json!({
             "metadata": {"component": {"bom-ref": ROOT, "purl": ROOT}, "properties": props},
             "components": components,
@@ -26,6 +27,7 @@ fn sboms(components: Vec<Value>, compositions: Value, reason: Option<&str>) -> E
         spdx_2_3: json!({}),
         spdx_3: json!({"@graph": []}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: std::path::PathBuf::new(),
             spdx_2_3: std::path::PathBuf::new(),
             spdx_3: std::path::PathBuf::new(),

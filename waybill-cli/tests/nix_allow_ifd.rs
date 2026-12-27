@@ -539,7 +539,15 @@ fn fr009_view(s: &Scan) -> Value {
     let mut view = serde_json::json!({
         "cdx-components": s.cdx["components"],
         "cdx-dependencies": s.cdx["dependencies"],
-        "cdx-vulnerabilities": s.cdx["vulnerabilities"],
+        // Spec 2018: VEX is the sidecar; the document's reference to it is
+        // compared by type and path (its hash covers the sidecar's timestamp).
+        "cdx-vex-references": s.cdx["externalReferences"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|r| r["type"] == "exploitability-statement")
+            .map(|r| serde_json::json!([r["type"], r["url"]]))
+            .collect::<Vec<_>>(),
         "cdx-metadata-properties": cdx_props,
         "spdx23-packages": s.spdx23["packages"],
         "spdx23-relationships": s.spdx23["relationships"],

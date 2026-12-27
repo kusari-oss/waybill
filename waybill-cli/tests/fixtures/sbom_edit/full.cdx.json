@@ -608,6 +608,5 @@
   },
   "serialNumber": "urn:uuid:63d83d10-3311-44cb-977c-2b7f4c209751",
   "specVersion": "1.6",
-  "version": 1,
-  "vulnerabilities": []
+  "version": 1
 }

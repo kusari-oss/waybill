@@ -50,12 +50,14 @@ fn doc(role: &str, marker: bool, exempt: bool) -> serde_json::Value {
 fn sboms(cdx: serde_json::Value) -> EmittedSboms {
     use std::path::PathBuf;
     EmittedSboms {
+        openvex: None,
         cdx,
         spdx_2_3: serde_json::json!({}),
         spdx_3: serde_json::json!({}),
         // No SPDX 2.3 packages: the #1465 arm judges nothing unless a
         // test supplies one (`with_spdx23`).
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: PathBuf::new(),
             spdx_2_3: PathBuf::new(),
             spdx_3: PathBuf::new(),

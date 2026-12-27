@@ -300,20 +300,12 @@ fn projected_documents_keep_statements_with_components() {
     // components stay: every claim is still carried, and nothing is counted
     // as omitted.
     let s = scan_with(&closure(), None, &["--root-name", "waybill-fixture-override", "--root-version", "9.9"]);
-    let carried: BTreeSet<(String, String)> = s.scan.cdx["vulnerabilities"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|v| {
-            v["affects"].as_array().unwrap().iter().map(move |a| {
-                (a["ref"].as_str().unwrap().to_string(), v["id"].as_str().unwrap().to_string())
-            })
-        })
-        .collect();
     let sidecar: BTreeSet<(String, String)> =
         claims(&s).into_iter().map(|(p, c, _)| (p, c)).collect();
     assert_eq!(sidecar.len(), 3, "control: {sidecar:?}");
-    assert_eq!(carried, sidecar);
+    let purls = cdx_purls(&s.scan.cdx);
+    assert!(sidecar.iter().all(|(p, _)| purls.contains(p)), "{sidecar:?}");
+    assert_eq!(vex_references(&s.scan.cdx).len(), 1);
     assert_eq!(doc_property(&s.scan.cdx, "waybill:vex-claims-omitted"), None);
 
     // #1360 — `--tier` now filters the closure tier too, so `source-only`
@@ -337,11 +329,8 @@ fn projected_documents_keep_statements_with_components() {
         .and_then(|d| d["statements"].as_array().cloned())
         .unwrap_or_default();
     assert!(st.is_empty(), "no claim may outlive its component: {st:#?}");
-    assert_eq!(
-        s.scan.cdx["vulnerabilities"].as_array().map_or(0, Vec::len),
-        0,
-        "CycloneDX carries no claim for a dropped component"
-    );
+    assert!(s.scan.cdx.get("vulnerabilities").is_none());
+    assert!(vex_references(&s.scan.cdx).is_empty(), "no sidecar, no reference");
     assert_eq!(doc_property(&s.scan.cdx, "waybill:vex-claims-omitted"), None);
 }
 
@@ -393,60 +382,207 @@ fn a_patched_member_merged_into_a_manifest_component_is_qualified() {
 }
 
 // ------------------------------------------------------------------------
-// US2 — CycloneDX `vulnerabilities[]`
+// Spec 2018 (#1921) — CycloneDX carries no VEX; it references the sidecar
 // ------------------------------------------------------------------------
 
+/// CycloneDX's `exploitability-statement` references.
+fn vex_references(cdx: &Value) -> Vec<Value> {
+    cdx["externalReferences"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["type"] == "exploitability-statement")
+        .cloned()
+        .collect()
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The one reference resolves, from `doc_dir`, to `sidecar`, and carries the
+/// SHA-256 of its bytes.
+fn assert_references(cdx: &Value, doc_dir: &Path, sidecar: &Path) {
+    let refs = vex_references(cdx);
+    assert_eq!(refs.len(), 1, "{refs:#?}");
+    let url = refs[0]["url"].as_str().unwrap();
+    assert_eq!(
+        std::fs::canonicalize(doc_dir.join(url)).unwrap(),
+        std::fs::canonicalize(sidecar).unwrap(),
+        "{url}"
+    );
+    assert_eq!(refs[0]["hashes"][0]["alg"], "SHA-256");
+    assert_eq!(refs[0]["hashes"][0]["content"], sha256_hex(&std::fs::read(sidecar).unwrap()));
+}
+
+/// FR-001, FR-003 — with all three formats: no `vulnerabilities` key, and
+/// CycloneDX references the one sidecar SPDX references.
 #[test]
-fn cdx_has_one_resolved_entry_per_pair_on_the_component() {
+fn cdx_carries_no_vulnerabilities_and_references_the_sidecar() {
     let s = scan();
-    let v = s.scan.cdx["vulnerabilities"].as_array().unwrap();
-    assert_eq!(v.len(), 3, "{v:#?}");
-    for e in v {
-        assert_eq!(e["analysis"]["state"], "resolved", "{e:#}");
-        let refs: Vec<&str> = e["affects"].as_array().unwrap().iter().filter_map(|a| a["ref"].as_str()).collect();
-        assert_eq!(refs.len(), 1, "{e:#}");
-        assert!(refs[0] == ZIP_Q || refs[0] == SSH_Q, "{e:#}");
-        assert!(
-            !e["properties"].to_string().contains("waybill:vex-subcomponent"),
-            "{e:#}"
-        );
+    assert!(s.scan.cdx.get("vulnerabilities").is_none(), "{}", s.scan.cdx["vulnerabilities"]);
+    assert!(!statements(&s).is_empty(), "control");
+    let sidecar = s._out.path().join("waybill.openvex.json");
+    // The stub writes the documents in a directory of its own; the reference
+    // is relative to the CycloneDX document's.
+    let refs = vex_references(&s.scan.cdx);
+    assert_eq!(refs.len(), 1, "{refs:#?}");
+    assert_eq!(refs[0]["hashes"][0]["content"], sha256_hex(&std::fs::read(&sidecar).unwrap()));
+    assert!(refs[0]["url"].as_str().unwrap().ends_with("waybill.openvex.json"), "{refs:#?}");
+    // SPDX references the same file.
+    assert!(s.scan.spdx23.to_string().contains("DocumentRef-OpenVEX"));
+    assert!(s.scan.spdx3.to_string().contains("vulnerabilityExploitabilityAssessment"));
+}
+
+/// FR-002 (US1.1) — CycloneDX alone: the sidecar is written beside the
+/// document, named after it, with the claims a three-format scan writes.
+/// Main wrote none.
+#[test]
+fn a_cyclonedx_only_scan_writes_the_sidecar_beside_the_document() {
+    let project = wrapper_flake();
+    let out = tempfile::tempdir().unwrap();
+    let closure = closure();
+    let scan = NixStub {
+        project: project.path().to_path_buf(),
+        closure: &closure,
+        cdx_only: true,
+        ..Default::default()
     }
+    .scan_to(out.path(), "app", &["--nix-closure"]);
+    let sidecar = out.path().join("app.openvex.json");
+    assert!(sidecar.exists(), "no sidecar beside app.cdx.json\nstderr:\n{}", scan.stderr);
+    assert!(scan.cdx.get("vulnerabilities").is_none());
+    assert_references(&scan.cdx, out.path(), &sidecar);
+    let doc: Value = serde_json::from_slice(&std::fs::read(&sidecar).unwrap()).unwrap();
+    let got: BTreeSet<String> = doc["statements"].as_array().unwrap().iter().map(|s| s.to_string()).collect();
+    let all3: BTreeSet<String> = statements(&scan_with(&closure, None, &[])).iter().map(|s| s.to_string()).collect();
+    assert_eq!(got, all3);
 }
 
+/// FR-002 (US2.2) — `--output openvex=` with CycloneDX alone: main exited 1.
 #[test]
-fn cdx_never_marks_a_patched_component_exploitable() {
-    // SC-003 (#1421): no entry marks a component exploitable for a CVE its
-    // own patches resolve.
-    let s = scan();
-    let v = s.scan.cdx["vulnerabilities"].as_array().unwrap();
-    assert!(!v.is_empty(), "control");
-    assert!(v.iter().all(|e| e["analysis"]["state"] != "exploitable"), "{v:#?}");
+fn a_cyclonedx_only_scan_honours_the_openvex_override() {
+    let project = wrapper_flake();
+    let out = tempfile::tempdir().unwrap();
+    let sidecar = out.path().join("vex").join("w.openvex.json");
+    std::fs::create_dir_all(sidecar.parent().unwrap()).unwrap();
+    let arg = format!("openvex={}", sidecar.display());
+    let closure = closure();
+    let scan = NixStub {
+        project: project.path().to_path_buf(),
+        closure: &closure,
+        cdx_only: true,
+        ..Default::default()
+    }
+    .scan_to(out.path(), "app", &["--nix-closure", "--output", &arg]);
+    assert!(sidecar.exists(), "stderr:\n{}", scan.stderr);
+    assert!(!out.path().join("app.openvex.json").exists());
+    assert_references(&scan.cdx, out.path(), &sidecar);
+    assert_eq!(vex_references(&scan.cdx)[0]["url"], "vex/w.openvex.json");
 }
 
-#[test]
-fn sidecar_and_cdx_agree() {
-    // FR-006: one source, two carriers.
-    let s = scan();
-    let cdx: BTreeSet<(String, String, String)> = s.scan.cdx["vulnerabilities"]
+/// (component, CVE, OpenVEX status) for each claim a pre-2018 CycloneDX
+/// document carried in `vulnerabilities[]`: a build statement names its
+/// component by `waybill:vex-subcomponent`.
+fn cdx_claims(cdx: &Value) -> BTreeSet<(String, String, String)> {
+    let status = |state: &str| match state {
+        "resolved" => "fixed",
+        "exploitable" => "affected",
+        "in_triage" => "under_investigation",
+        other => other,
+    }
+    .to_string();
+    cdx["vulnerabilities"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|v| {
+            let id = v["id"].as_str().unwrap().to_string();
+            let st = status(v["analysis"]["state"].as_str().unwrap());
+            let subs: Vec<String> = v["properties"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|p| p["name"] == "waybill:vex-subcomponent")
+                .map(|p| p["value"].as_str().unwrap().to_string())
+                .collect();
+            let targets = if subs.is_empty() {
+                v["affects"].as_array().unwrap().iter().map(|a| a["ref"].as_str().unwrap().to_string()).collect()
+            } else {
+                subs
+            };
+            targets.into_iter().map(move |t| (t, id.clone(), st.clone()))
+        })
+        .collect()
+}
+
+/// (component, CVE, status) for each sidecar claim: a build statement's
+/// subcomponents, else its products.
+fn sidecar_claims(doc: &Value) -> BTreeSet<(String, String, String)> {
+    doc["statements"]
         .as_array()
         .unwrap()
         .iter()
-        .flat_map(|v| {
-            v["affects"].as_array().unwrap().iter().map(move |a| {
-                (
-                    a["ref"].as_str().unwrap().to_string(),
-                    v["id"].as_str().unwrap().to_string(),
-                    v["analysis"]["state"].as_str().unwrap().to_string(),
-                )
+        .flat_map(|st| {
+            let cve = st["vulnerability"]["name"].as_str().unwrap().to_string();
+            let status = st["status"].as_str().unwrap().to_string();
+            st["products"].as_array().unwrap().iter().flat_map(move |p| {
+                let subs: Vec<String> = p["subcomponents"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|s| s["@id"].as_str().unwrap().to_string())
+                    .collect();
+                let targets = if subs.is_empty() { vec![p["@id"].as_str().unwrap().to_string()] } else { subs };
+                let (cve, status) = (cve.clone(), status.clone());
+                targets.into_iter().map(move |t| (t, cve.clone(), status.clone()))
             })
         })
-        .collect();
-    let sidecar: BTreeSet<(String, String, String)> = claims(&s)
-        .into_iter()
-        .map(|(p, c, st)| (p, c, if st == "fixed" { "resolved".to_string() } else { st }))
-        .collect();
-    assert!(!sidecar.is_empty(), "control");
-    assert_eq!(cdx, sidecar);
+        .collect()
+}
+
+/// SC-002 (US2.1), a control against main's binary
+/// (`WAYBILL_VEX_SIDECAR_MAIN_BIN`): every claim main's CycloneDX document
+/// carried is in the head's CycloneDX-only sidecar, and nothing else is, for
+/// the backport closure with and without a declaration.
+#[test]
+#[ignore = "control: needs WAYBILL_VEX_SIDECAR_MAIN_BIN"]
+fn mains_cyclonedx_claims_are_the_heads_sidecar_claims() {
+    let main_bin = std::path::PathBuf::from(std::env::var("WAYBILL_VEX_SIDECAR_MAIN_BIN").unwrap());
+    let decl = format!(
+        r#"{{"waybill-fixture-ssh":[{{"setId":"top-level","out":"{SSH_OUT}",
+            "kv":["CVE-2099-0002: synthetic declaration for the waybill fixture"]}}]}}"#
+    );
+    let closure = closure();
+    for (label, declarations) in [("backport", None), ("declaration", Some(decl.as_str()))] {
+        let project = wrapper_flake();
+        let main_out = tempfile::tempdir().unwrap();
+        let main = NixStub {
+            project: project.path().to_path_buf(),
+            closure: &closure,
+            declarations,
+            cdx_only: true,
+            bin: Some(main_bin.clone()),
+            ..Default::default()
+        }
+        .scan_to(main_out.path(), "app", &["--nix-closure"]);
+        let head_out = tempfile::tempdir().unwrap();
+        let head = NixStub {
+            project: project.path().to_path_buf(),
+            closure: &closure,
+            declarations,
+            cdx_only: true,
+            ..Default::default()
+        }
+        .scan_to(head_out.path(), "app", &["--nix-closure"]);
+        let want = cdx_claims(&main.cdx);
+        assert!(!want.is_empty(), "{label}: control: main carried no claim");
+        assert!(!main_out.path().join("app.openvex.json").exists(), "{label}: control: main wrote a sidecar");
+        let doc: Value = serde_json::from_slice(&std::fs::read(head_out.path().join("app.openvex.json")).unwrap()).unwrap();
+        assert_eq!(sidecar_claims(&doc), want, "{label}\nhead stderr:\n{}", head.stderr);
+        assert!(head.cdx.get("vulnerabilities").is_none(), "{label}");
+    }
 }
 
 #[test]

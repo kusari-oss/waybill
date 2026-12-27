@@ -34,6 +34,7 @@ fn sboms(subject_scope: Option<&str>, deps: &[&str], runtime: bool) -> EmittedSb
         rel3["scope"] = json!("build");
     }
     EmittedSboms {
+        openvex: None,
         cdx: json!({
             "components": [subject, boot(BOOT_B, "ghc-binary-9.8.4"), boot(BOOT_P, "ghc-9.10.3"), {"purl": USER, "bom-ref": USER}],
             "dependencies": [{"ref": ONLY, "dependsOn": deps}, {"ref": USER, "dependsOn": [ONLY, BOOT_P]}]
@@ -51,6 +52,7 @@ fn sboms(subject_scope: Option<&str>, deps: &[&str], runtime: bool) -> EmittedSb
             rel3
         ]}),
         paths: crate::corpus_harness_195::harness::EmittedPaths {
+            openvex: None,
             cdx: std::path::PathBuf::new(),
             spdx_2_3: std::path::PathBuf::new(),
             spdx_3: std::path::PathBuf::new(),

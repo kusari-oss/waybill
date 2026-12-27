@@ -1541,17 +1541,27 @@ pub(super) fn e1_cdx(doc: &Value) -> BTreeSet<String> {
 // Section F — VEX (F1)
 // ============================================================
 
-/// m1068 (#1039): presence, as the SPDX side can only observe presence — a
-/// parity extractor sees one document, and the SPDX statements live in the
-/// sidecar. Present when the document carries an entry, or counted a VEX
-/// claim it could not carry (C193). Statement-level equality between the two
-/// carriers is enforced by `generate::cyclonedx::vex` tests.
+/// Presence, as a parity extractor sees one document and the statements live
+/// in the sidecar. Since spec 2018 (#1921) `sbom scan` writes them only there,
+/// and the document references it with an `exploitability-statement`
+/// external reference, under the condition SPDX writes its own reference. A
+/// non-empty `vulnerabilities[]` (a document `sbom enrich` wrote, or one from
+/// before spec 2018) also counts.
 pub(super) fn f1_cdx(doc: &Value) -> BTreeSet<String> {
+    let references = doc
+        .get("externalReferences")
+        .and_then(|v| v.as_array())
+        .is_some_and(|arr| {
+            arr.iter().any(|r| {
+                r.get("type").and_then(|v| v.as_str())
+                    == Some("exploitability-statement")
+            })
+        });
     let carries = doc
         .get("vulnerabilities")
         .and_then(|v| v.as_array())
         .is_some_and(|arr| !arr.is_empty());
-    if carries || !c193_cdx(doc).is_empty() {
+    if references || carries {
         BTreeSet::from([super::VEX_PRESENT.to_string()])
     } else {
         BTreeSet::new()
