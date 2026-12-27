@@ -33,7 +33,7 @@ Two causes, read from the code:
   - else as its target resolved against the root (`installed_lib::location::resolve_in_root`), when that is a regular file under the root.
 
   `safe_walk` skips such a link. Its target, being under the root, is walked directly.
-- **FR-003**: Skips are logged at debug level, and counted in the repository report's census as `outside_root`.
+- **FR-003**: Both walkers log each skip at debug level. The shared walker, which feeds the repository report's census, also counts each one there as `outside_root`. `safe_walk` keeps no census, so it only logs. Adding a census to it is outside this spec.
 - **FR-004**: An `--image` scan, and a tree with no link out of its root, are unchanged.
 
 ## Success criteria

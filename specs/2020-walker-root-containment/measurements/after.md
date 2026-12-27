@@ -15,5 +15,7 @@
 
 ## Not predicted
 
+- **Found by the dry-run review:** FR-003 said every skip is counted in the census. `safe_walk` has no census, so it only logs. FR-003 now says which walker does what.
+
 - **Three of four mutations survived the first `make verify-local`** (W1, W2, W3). The first test file exercised only the binary tier's walk: its fake ELF host files are read by no shared-walker reader. The Go-binary tests and the location test kill all three.
 - **The CHANGELOG** gained a second `### Fixed` heading under `[Unreleased]` (`release_gates::unreleased_has_each_heading_once`). The entry was moved under the existing heading.
