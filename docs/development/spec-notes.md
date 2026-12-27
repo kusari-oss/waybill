@@ -10,6 +10,12 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2019-bsi-executable-components: #1926, under `--profile bsi-tr-03183` on images and installed trees. Measured first on the pinned `image-postgres16` rootfs (`specs/2019-bsi-executable-components/measurements/probe.py`, `base-postgres16.txt`).
+
+  **New:** `scan_fs/package_db/owned_files.rs` (classifier by content then extension, one lister per owner: dpkg/opkg `.list`, `apk::read_file_lists`, `rpm::read_file_lists`, alpm `desc`/`files`, pip `RecordOwners::files_of`; the component builder) and `pass:bsi-owned-files` in `cli/command_passes.rs`, listed just before `pass:resolved-phase` so the file tier's dedupe sees the new hashes. `CommandState.profile`.
+
+  **Tests:** `tests/bsi_owned_files.rs`. rpm is not exercised end to end: no cached rpm database carries file lists.
+
 - 2018-vex-sidecar-always: #1921, refs #1903. Measured first (`specs/2018-vex-sidecar-always/measurements/base.txt`).
 
   **CycloneDX:** `generate/cyclonedx/mod.rs` builds the sidecar (`openvex::serialize_openvex`) and returns it beside the document, which gets `vex::sidecar_reference` (top-level `exploitability-statement`, path from `openvex::sidecar_reference`, SHA-256). `builder.rs` writes no `vulnerabilities`; `vex.rs`'s statement mapping and `BomRefIndex` are gone, and so is `DocumentGraph::retained_main_module_purls`, which only they read. C193 still uses the statements.

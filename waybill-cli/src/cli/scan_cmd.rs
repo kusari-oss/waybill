@@ -4807,6 +4807,7 @@ pub async fn execute(
         archive_file_inventory,
         test_scope_coverage: None,
         root_override: None,
+        profile: args.profile,
     };
     let order = scan_fs::catalog::passes::admit(&super::command_passes::list())
         .unwrap_or_else(|e| panic!("the built-in command passes are refused (a test guards this): {e}"));

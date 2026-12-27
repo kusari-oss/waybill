@@ -1,0 +1,6 @@
+# spec 2019 head on image-postgres16's rootfs (the probe's tree), --path --no-deep-hash, one run each
+## pass log (profile)
+added=2629 not_executable=3678 not_in_tree=3260 not_regular=240 too_large=0 unreadable=0 already_a_component=0 another_path=551
+## plain: components 2020, nested file components 0, file-tier components 1159
+## bsi: components 3607, nested file components 2629, file-tier components 117
+## SPDX 3 of the profiled scan: scripts/spdx3-validate-offline exit 0

@@ -114,6 +114,8 @@ pub(crate) struct CommandState {
     pub(crate) archive_file_inventory: scan_fs::file_tier::walker::WalkerStats,
     pub(crate) test_scope_coverage: Option<String>,
     pub(crate) root_override: Option<RootComponentOverride>,
+    /// Spec 2019: `--profile`, which `pass:bsi-owned-files` reads.
+    pub(crate) profile: Option<crate::generate::bsi::Profile>,
 }
 
 use Resource::{
@@ -730,6 +732,49 @@ static NIXPKGS_DECLARATIONS: Simple = Simple {
 // The resolved phase, and after it
 // ---------------------------------------------------------------------
 
+/// Spec 2019 (#1926): under `--profile bsi-tr-03183`, on an installed tree or
+/// image, each executable file an installed package owns becomes a component
+/// contained in the package (BSI TR-03183-2 §3.2.1, §8.1.4). Before the file
+/// tier, whose dedupe then sees their hashes, so an owned file is never also
+/// a file-tier orphan.
+static BSI_OWNED_FILES: Simple = Simple {
+    id: "pass:bsi-owned-files",
+    reads: &[Components, Root, TestScopeInputs],
+    writes: &[Components],
+    // Listed just before `pass:resolved-phase`; no anchor of its own (the
+    // three anchors are research R7's, FR-010).
+    after: &[],
+    before: &[],
+    run: |s| {
+        use crate::scan_fs::test_scope::InstalledTree;
+        if s.profile != Some(crate::generate::bsi::Profile::BsiTr03183) {
+            return Ok(());
+        }
+        if !matches!(s.test_scope_inputs.installed_tree, InstalledTree::Image | InstalledTree::Recognised) {
+            tracing::debug!(
+                installed_tree = s.test_scope_inputs.installed_tree.as_str(),
+                "BSI profile: not an installed tree or image; no package-owned file is a component"
+            );
+            return Ok(());
+        }
+        let out = scan_fs::package_db::owned_files::components(&s.root_path, &s.components);
+        let k = &out.skipped;
+        tracing::info!(
+            added = out.components.len(),
+            not_executable = out.not_executable,
+            not_in_tree = k.not_in_tree,
+            not_regular = k.not_regular,
+            too_large = k.too_large,
+            unreadable = k.unreadable,
+            already_a_component = k.already_a_component,
+            another_path = k.another_path,
+            "BSI profile: package-owned executable files as components"
+        );
+        s.components.extend(out.components);
+        Ok(())
+    },
+};
+
 /// Spec 1700: the file tier, after the propagation and before the CI and
 /// test scope. Its catalogers' own failures are recorded by the dispatch;
 /// a fatal cataloger error ends the scan.
@@ -1057,6 +1102,7 @@ pub(crate) static COMMAND_PASSES: &[Step<CommandState>] = &[
     Step::Pass(&ABSENT_EDGE_TYPES),
     Step::Pass(&NIXPKGS_DECLARATIONS),
     Step::Point(FixedPoint::ResolvedPhase),
+    Step::Pass(&BSI_OWNED_FILES),
     Step::Pass(&RESOLVED_PHASE),
     Step::Pass(&SUBMODULE_FILES),
     Step::Pass(&CI_SCOPE),
@@ -1137,6 +1183,7 @@ mod tests {
             archive_file_inventory: Default::default(),
             test_scope_coverage: None,
             root_override: None,
+            profile: None,
         }
     }
 
@@ -1184,6 +1231,7 @@ mod tests {
             "pass:absent-edge-types",
             "pass:nixpkgs-declarations",
             "ResolvedPhase",
+            "pass:bsi-owned-files",
             "pass:resolved-phase",
             "pass:submodule-files",
             "pass:ci-scope",
@@ -1196,7 +1244,7 @@ mod tests {
             "pass:orphan-reasons",
         ];
         assert_eq!(ids(&admit(&list()).unwrap()), want);
-        assert_eq!(passes().len(), 27);
+        assert_eq!(passes().len(), 28);
     }
 
     /// T008 (research R5, R6): no pass may fail and continue, and none

@@ -81,6 +81,7 @@ pub(crate) mod templates;
 pub mod npm;
 pub mod nuget;
 pub mod opkg;
+pub(crate) mod owned_files;
 pub(crate) mod package_archive;
 pub mod pants;
 pub mod pants_resolve;

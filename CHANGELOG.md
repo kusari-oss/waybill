@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **`--profile bsi-tr-03183`: every executable file an installed package owns is a component (#1926).** On an image or installed tree only, BSI TR-03183-2 §3.2.1's executable files (compiled binaries, shared libraries, interpreted code, judged by content then extension) that a dpkg, apk, rpm, alpm, opkg or pip package lists become file-level components nested in the package, with SHA-256 and SHA-512. On `image-postgres16`'s rootfs that is 2,629 components (3,180 paths). **Default output is unchanged.**
 - **VEX statements always go to the OpenVEX sidecar; a CycloneDX SBOM no longer carries `vulnerabilities` (#1921).** BSI TR-03183-2 §8.1.14 requires an SBOM not to include vulnerability information. This reverses milestone 1068 (#1039), and **changes CycloneDX output** for consumers of `vulnerabilities[]`: read the sidecar instead.
   - **No key at all:** `sbom scan`'s CycloneDX output has no `vulnerabilities` key, empty or not.
   - **The sidecar for every format:** a scan with statements writes the OpenVEX sidecar whatever formats were requested; a CycloneDX-only run names it after its document (`out.cdx.json` → `out.openvex.json`), and `--output openvex=<path>` works with any format.
