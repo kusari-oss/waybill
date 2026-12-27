@@ -495,6 +495,23 @@ The document records the profile as C262 `waybill:profile`.
 | Package (database, lockfile, manifest, package file) or declaration | `non-executable` | `archive` | `structured`: its ecosystem's distribution form, as Table 7's rpm example |
 | The subject, a main module, a synthesized project root | — | — | — (logical components, §8.1.2) |
 
+**A package's executable files (spec 2019, #1926).** Also only with the profile, and only on an image or an installed tree: one where an OS package database or an installed-library record was found.
+
+- **The rule:** TR §3.2.1 makes "a single executable file" a component, and §8.1.4 counts compiled binaries, shared libraries and interpreted code. So each executable file an installed package owns is a component of its own, contained in the package:
+  - nested in CycloneDX;
+  - `CONTAINS` in SPDX 2.3, `contains` in SPDX 3.
+- **Which packages:** the owners whose databases list their files:
+  - dpkg and opkg `info/<name>.list`, apk `F:`/`R:`, rpm, alpm `files`;
+  - pip `RECORD`.
+- **Executable:** by content first, then by extension.
+  - By content: ELF, PE or Mach-O magic, or a `#!` line.
+  - By extension: `.py`, `.pyc`, `.pl`, `.pm`, `.sh`, `.bash`, `.rb`, `.js`, `.mjs`, `.cjs`, `.php`, `.tcl`, `.lua`, `.awk`, `.sed`, `.ps1`.
+  - Configuration, data and documentation are not executable.
+- **The component:** a file-level component, `pkg:generic/<name>?file-sha256=<sha>`, with SHA-256 and SHA-512, so the profile's filename, distribution reference, three properties and modification-time version apply.
+- **Copies and links:** a hard link, or the same bytes at another path, is a further path of one component.
+- **Skipped:** symlinks, directories, listed files not in the tree, files over 256 MiB, and any listed path that leaves the scan root (a `..` segment, or a directory symlink out of it). A file an earlier pass already made a component, such as a pip-owned binary, is not added again. The scan log counts each kind.
+- **Not covered:** gem, npm `node_modules` and Homebrew record no owned files. `--fast-container-extract` keeps no file contents, so nothing is added.
+
 **Licences (spec 1713).** TR-03183-2 defines three kinds of licence (§3.2.8), and §8.1.13 and the §8.2 tables map them onto the formats' declared and concluded fields:
 
 | BSI term | Status in the TR | CycloneDX 1.6/1.7 | SPDX 3.0.1 | waybill's source |

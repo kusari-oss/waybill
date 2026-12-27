@@ -51,7 +51,7 @@ pub(crate) mod embedded;
 mod entry;
 /// Spec 1712: one read, both digests, for every site that hashes a file
 /// component (file tier, artifact walker, pants shell scripts too).
-pub(crate) use entry::digest_file;
+pub(crate) use entry::{digest_file, FileDigests};
 #[cfg(test)]
 pub(crate) use discover::DISCOVERY_SKIPPED_DIRS;
 mod predicates;

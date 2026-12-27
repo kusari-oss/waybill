@@ -1,0 +1,13 @@
+# probe.py on image-postgres16's rootfs (docker.io/library/postgres@sha256:4c9405bd…, linux/amd64, flattened with crane export), main 4824a71
+listed paths 13040: regular files 6858, directories 2389, symlinks 240, missing 3553
+    3678  not executable
+    1181  extension: .pl
+     909  content: ELF
+     832  extension: .pm
+     247  content: #!
+       5  extension: .py
+       3  extension: .sh
+       2  hard link already counted
+       1  extension: .bash
+executable files: 3178 in 130 packages; 348.7 MB to hash
+top packages: [('perl-modules-5.40', 1288), ('perl-base', 616), ('libc6', 273), ('libperl5.40', 165), ('debconf', 115), ('coreutils', 106), ('postgresql-16', 96), ('util-linux', 62)]
