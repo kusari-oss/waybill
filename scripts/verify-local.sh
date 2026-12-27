@@ -11,7 +11,7 @@
 # 129 GB and the disk 99% on 2026-12-26). Steps:
 #
 #   1. build HEAD's binary, and BASE_REF's in a worktree (target/verify-base,
-#      kept so its builds stay warm);
+#      kept so its builds stay warm, unless step 0 cleaned target/);
 #   2. the tests near the change: every changed test file's module, and every
 #      test whose name holds a changed source file's stem (a cheap first pass,
 #      so a predictable failure costs seconds, not a whole gate);
