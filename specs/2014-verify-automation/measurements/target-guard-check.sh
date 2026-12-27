@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The target guard (verify-local step 0), its three cases, in a scratch repo
 # with a stub `cargo` so the real target/ is never cleaned:
-#   scripts/... $ specs/2014-verify-automation/measurements/target-guard-check.sh
+#   specs/2014-verify-automation/measurements/target-guard-check.sh   (from the repository)
 set -uo pipefail
 repo_root=$(git rev-parse --show-toplevel)
 S=$(mktemp -d)
