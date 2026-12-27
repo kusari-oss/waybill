@@ -12,18 +12,24 @@
 #      test whose name holds a changed source file's stem (a cheap first pass,
 #      so a predictable failure costs seconds, not a whole gate);
 #   3. the gate (`scripts/gate.sh … scripts/pre-pr.sh`, clippy included);
-#   4. the local corpus diff (`scripts/corpus-diff-local.sh BASE_REF`);
-#   5. the committed fixtures, whole documents, base against head
+#   4. the spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`,
+#      through `scripts/verify/mutate.py`), when the spec has them;
+#   5. the local corpus diff (`scripts/corpus-diff-local.sh BASE_REF`);
+#   6. the committed fixtures, whole documents, base against head
 #      (`scripts/verify/fixture-diff.py`);
-#   6. the quality corpus, whole documents, base against head
+#   7. the quality corpus, whole documents, base against head
 #      (`scripts/verify/quality-diff.sh`);
-#   7. the quality bands with HEAD's binary (`xtask quality`, gated).
+#   8. the quality bands with HEAD's binary (`xtask quality`, gated).
 #
-# A failing step 2 or 3 stops the run: the measurements after it would measure
-# code that does not pass. Steps 4 to 7 all run, and 5 and 6 run beside 4.
+# Verification is linear (docs/development/verify.md): each step runs on a
+# tree nothing after it will change. So a failing step 2, 3 or 4 stops the run:
+# a failing test or a surviving mutation is answered by a commit, and every
+# measurement after it would be of a tree that is about to change. The
+# mutations run alone, since they and the corpus diff both build target/debug.
+# Steps 5 to 8 all run, and 6 and 7 run beside 5.
 # Results go to target/verify/; target/verify/summary.txt has one line per
 # step, `PASS`, `FAIL` or `DIFFERS`, and the run exits 1 if any step failed.
-# Differences in steps 4 to 6 are reported, not failures: whether they were
+# Differences in steps 5 to 7 are reported, not failures: whether they were
 # predicted is the spec's question (its `predictions.md`).
 set -uo pipefail
 
@@ -91,7 +97,26 @@ line=$(grep -E '^ +Summary \[' target/gate/prepr.log | tail -1 | sed 's/^ *//')
 [ "$gate" -eq 0 ] || stop gate "${line:-see target/gate/prepr.log}"
 note gate PASS "$line"
 
-# 4 to 6. Measurements, 5 and 6 beside 4.
+# 4. Mutations. The spec's directory is the branch's name, with or without
+# its number (`specs/2014-verify-automation` for branch `verify-automation`).
+branch=$(git rev-parse --abbrev-ref HEAD)
+mdir=specs/$branch/measurements/mutations
+for d in specs/[0-9]*-"$branch"; do [ -f "$d/measurements/mutations/mutations.py" ] && mdir=$d/measurements/mutations; done
+if [ -f "$mdir/mutations.py" ]; then
+  before=$(git status --porcelain; git diff | git hash-object --stdin)
+  python3 -I scripts/verify/mutate.py "$mdir" "$V/mutations" > "$V/mutations.out" 2>&1
+  rc=$?
+  after=$(git status --porcelain; git diff | git hash-object --stdin)
+  [ "$before" = "$after" ] || stop mutations "the tree changed under the mutations"
+  total=$(wc -l < "$V/mutations/results.tsv" | tr -d ' ')
+  killed=$(grep -c $'\tKILLED\t' "$V/mutations/results.tsv")
+  [ "$rc" -eq 0 ] || stop mutations "$killed of $total killed; see mutations/results.tsv"
+  note mutations PASS "$killed of $total killed ($mdir)"
+else
+  note mutations PASS "none ($mdir/mutations.py absent)"
+fi
+
+# 5 to 7. Measurements, 6 and 7 beside 5.
 python3 -I scripts/verify/fixture-diff.py "$V/base-waybill" "$V/head-waybill" waybill-cli/tests/fixtures "$V/fixtures" > "$V/fixtures.out" 2>&1 &
 fx=$!
 scripts/verify/quality-diff.sh "$V/base-waybill" "$V/head-waybill" "$V/quality" > "$V/quality.out" 2>&1 &
@@ -119,7 +144,7 @@ if wait $qd; then
   else note quality-diff DIFFERS "$moved target(s); see quality.out"; fi
 else note quality-diff FAIL "see quality.out"; failed=1; fi
 
-# 7. The bands.
+# 8. The bands.
 if cargo run -q -p xtask -- quality --waybill-bin "$V/head-waybill" --output "$V/bands.md" > "$V/bands.out" 2>&1 \
     && grep -qE '^No violations' "$V/bands.out"; then
   note bands PASS "$(grep -E '^No violations' "$V/bands.out" | cut -c1-200)"

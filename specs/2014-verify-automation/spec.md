@@ -56,6 +56,11 @@ Spec 2013's slips were all in that sequencing:
 - **FR-003**: Each step MUST record its tool's own positive signal (D2, D3), never the absence of an error.
 - **FR-004**: The shared mutation runner, fixture diff and quality diff MUST replace the per-spec copies for new specs.
 
+- **Amendment (2026-12-26), the linear order:** FR-001 and FR-002 are amended so that each step runs on a tree nothing after it will change (`docs/development/verify.md`, "The order is linear").
+  - **FR-001:** `verify-local` runs the spec's mutations as step 4, after the gate. A survivor stops it.
+  - **FR-002:** `verify-pr` no longer runs mutations. Its first step also requires `verify-local`'s summary on the same head. The review runs last, and only when every earlier step passed.
+  - **Why:** in FR-002's first order, a mutation's new test, or a review's own fix, was a commit made after the review had read the tree. Spec 2017 took three review rounds this way (#2204): a traceback committed as evidence, three surviving mutations, and an unticked task for a step still running.
+
 ## Success criteria
 
 - **SC-001**: `make verify-local` on this branch reports every step (`measurements/verify-local-first-run.txt`).

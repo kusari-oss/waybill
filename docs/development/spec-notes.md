@@ -10,6 +10,8 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2014-verify-automation, amended (the linear order): `scripts/verify-local.sh` runs the spec's mutations after the gate (step 4, alone: both they and the corpus diff build `target/debug`; the tree must be unchanged after); `scripts/verify-pr.sh` requires `target/verify/summary.txt` from `verify-local` on the same head, drops its mutations step, and runs the dry-run review last, only when every earlier step passed. `docs/development/verify.md` "The order is linear".
+
 - 2017-bsi-profile-fields: #1924 and #1907, under `--profile bsi-tr-03183`. Measured first (`specs/2017-bsi-profile-fields/measurements/`): `probe.py`, 6 trees with and without the profile; the guideline's clauses in `tr-03183-2-excerpts.md`.
 
   **Version:** `generate/bsi.rs` `derived_version` and `apply_derived_versions`, called once in `cli/scan_cmd.rs` before the documents are written, so all three formats carry the time and C350 (`waybill:version-derivation`, new row, extractors in `parity/extractors/{cdx,spdx2,spdx3}.rs`). SPDX 3 `v3_packages.rs` writes no version on a file-tier `software_File`.

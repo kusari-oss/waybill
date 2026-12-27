@@ -3,20 +3,22 @@
 #
 #   scripts/verify-pr.sh <PR>               (or `make verify-pr PR=<n>`)
 #
-#   1. the local checkout must be the PR's head (nothing here builds anything
-#      else);
-#   2. a dry-run review, `swansong pr review <PR> --no-push` (no touch);
-#   3. the spec's mutations, `specs/<branch>/measurements/mutations/mutations.py`,
-#      through `scripts/verify/mutate.py`, when the spec has them;
-#   4. one corpus regeneration run (`public-corpus.yml`, `regen_goldens=true`)
+#   1. the local checkout must be the PR's head, and `make verify-local` must
+#      have passed on that same head (its target/verify/summary.txt), mutations
+#      included;
+#   2. one corpus regeneration run (`public-corpus.yml`, `regen_goldens=true`)
 #      and one quality run (`quality-corpus.yml`), both dispatched with
 #      `-f branch=` (main's copy of each workflow) and watched to the end;
-#   5. `scripts/corpus-regen-matches.sh <run>`, and the quality run's
+#   3. `scripts/corpus-regen-matches.sh <run>`, and the quality run's
 #      `scanned commit:` line, each against the head;
-#   6. the PR's checks.
+#   4. the PR's checks;
+#   5. last, a dry-run review, `swansong pr review <PR> --no-push` (no touch).
 #
-# A surviving mutation stops the run before step 4: its test is a new commit,
-# and a corpus run is evidence only for the head it scanned. Goldens the
+# Verification is linear (docs/development/verify.md): each step runs on a
+# tree nothing after it will change. A failure at any step is answered by a
+# commit, which restarts at `make verify-local`, so the run stops there and
+# nothing after it runs. The review is last because it reads the final head:
+# the tree, its tasks and its measurements as they will land. Goldens the
 # regeneration run changed are not installed here; the run says so, and
 # `corpus-regen-matches.sh` fails until they are (see
 # docs/development/refreshing-corpus-goldens.md).
@@ -52,35 +54,18 @@ done
 [ -z "$(git status --porcelain --untracked-files=no)" ] || stop head "uncommitted changes"
 note head PASS "$branch @ ${head:0:9}"
 
-# 2. Dry-run review.
-swansong pr review "$pr" --no-push > "$V/review.out" 2>&1 || stop review "see review.out"
-review=$(grep -E 'finding\(s\) over' "$V/review.out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')
-findings=$(echo "$review" | grep -oE '^[0-9]+')
-# A finding is answered by a change, a new commit, so nothing after this step
-# would be evidence for the head that lands.
-[ "${findings:-x}" = 0 ] || stop review "${review:-no findings line; see review.out}"
-note review PASS "$review"
-echo "- **Dry-run review:** $review" >> "$lines"
+# verify-local on this head, every step passed. Bands a host could not
+# measure are left to step 2's quality run, which measures every target.
+local_sum=$repo/target/verify/summary.txt
+[ -f "$local_sum" ] || stop verify-local "no $local_sum; run make verify-local on ${head:0:9} first"
+grep -qE "^build	PASS	head ${head:0:9}," "$local_sum" || stop verify-local "its summary is not for ${head:0:9}: $(grep -E '^build	' "$local_sum")"
+bad=$(grep -vE '^[a-z-]+	(PASS|DIFFERS)	|^bands	UNMEASURED	|^summary:' "$local_sum")
+[ -z "$bad" ] || stop verify-local "$(echo "$bad" | tr '\n' ';' | cut -c1-200)"
+grep -qE '^mutations	PASS	' "$local_sum" || stop verify-local "it has no mutations step (an older verify-local?)"
+note verify-local PASS "$(grep -E '^gate	' "$local_sum" | cut -f3)"
+echo "- **\`make verify-local\` on \`${head:0:9}\`:** gate \`$(grep -E '^gate	' "$local_sum" | cut -f3)\`; mutations: $(grep -E '^mutations	' "$local_sum" | cut -f3)." >> "$lines"
 
-# 3. Mutations.
-# The spec's directory is the branch's name, with or without its number
-# (`specs/2014-verify-automation` for branch `verify-automation`).
-mdir=specs/$branch/measurements/mutations
-for d in specs/[0-9]*-"$branch"; do [ -f "$d/measurements/mutations/mutations.py" ] && mdir=$d/measurements/mutations; done
-if [ -f "$mdir/mutations.py" ]; then
-  python3 -I scripts/verify/mutate.py "$mdir" "$V/mutations"
-  rc=$?
-  [ "$(git rev-parse HEAD)" = "$head" ] && [ -z "$(git status --porcelain --untracked-files=no)" ] || stop mutations "the tree changed under the mutations"
-  total=$(wc -l < "$V/mutations/results.tsv" | tr -d ' ')
-  killed=$(grep -c $'\tKILLED\t' "$V/mutations/results.tsv")
-  [ "$rc" -eq 0 ] || stop mutations "$killed of $total killed; see mutations/results.tsv"
-  note mutations PASS "$killed of $total killed"
-  echo "- **Mutations** (\`$mdir/\`): $killed of $total KILLED." >> "$lines"
-else
-  note mutations PASS "none ($mdir/mutations.py absent)"
-fi
-
-# 4. Corpus regeneration and quality, on the head.
+# 2. Corpus regeneration and quality, on the head.
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # `-f branch=` names what is scanned; no `--ref`, so main's copy of the
 # workflow runs (refreshing-corpus-goldens.md), not one the PR can edit.
@@ -90,7 +75,7 @@ run_of() {
   local wf=$1 id=""
   for _ in $(seq 1 30); do
     # Dispatched from main, so the run is listed under main. The first one
-    # since our dispatch is ours; steps 5 check what each actually scanned.
+    # since our dispatch is ours; step 3 checks what each actually scanned.
     id=$(gh run list --workflow "$wf" --event workflow_dispatch --json databaseId,createdAt \
       -q "[.[] | select(.createdAt >= \"$since\")] | sort_by(.createdAt) | first | .databaseId // empty")
     [ -n "$id" ] && break
@@ -107,7 +92,7 @@ quality_run=$(run_of quality-corpus.yml)
 gh run watch "$corpus_run" --exit-status --interval 60 > /dev/null 2>&1; corpus_rc=$?
 gh run watch "$quality_run" --exit-status --interval 60 > /dev/null 2>&1; quality_rc=$?
 
-# 5. The regeneration run matches the head.
+# 3. The regeneration run matches the head.
 matches=$(scripts/corpus-regen-matches.sh "$corpus_run" 2>&1 | grep -E '^corpus-regen-matches:')
 if [ "$corpus_rc" -eq 0 ] && echo "$matches" | grep -q ': OK '; then
   note corpus PASS "$matches"
@@ -127,7 +112,7 @@ else
   note quality FAIL "run $quality_run exit $quality_rc"; failed=1
 fi
 
-# 6. The PR's checks, once none is pending.
+# 4. The PR's checks, once none is pending.
 for _ in $(seq 1 60); do
   states=$(gh pr checks "$pr" --json state -q '[.[].state] | group_by(.) | map("\(.[0])=\(length)") | join(" ")')
   case "$states" in *PENDING*|*IN_PROGRESS*|*QUEUED*|"") sleep 120 ;; *) break ;; esac
@@ -138,6 +123,17 @@ else
   note checks PASS "$states"
 fi
 
-[ "$(git rev-parse HEAD)" = "$head" ] || { note head FAIL "HEAD moved during the run"; failed=1; }
+[ "$(git rev-parse HEAD)" = "$head" ] || stop head "HEAD moved during the run"
+[ "$failed" -eq 0 ] || { echo "stopped before the review; see $V" | tee -a "$summary"; exit 1; }
+
+# 5. Dry-run review, last, on the head that will land.
+swansong pr review "$pr" --no-push > "$V/review.out" 2>&1 || stop review "see review.out"
+review=$(grep -E 'finding\(s\) over' "$V/review.out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')
+findings=$(echo "$review" | grep -oE '^[0-9]+')
+# A finding is answered by a commit, which restarts at verify-local.
+[ "${findings:-x}" = 0 ] || stop review "${review:-no findings line; see review.out}"
+note review PASS "$review"
+echo "- **Dry-run review:** $review" >> "$lines"
+
 echo "summary: $summary; PR lines: $lines"
-exit $failed
+exit 0
