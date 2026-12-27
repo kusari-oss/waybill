@@ -1,0 +1,8 @@
+# --path scans of flattened official images (crane export, linux/amd64), --offline --no-deep-hash, on a macOS host whose /run/current-system/sw is a Nix system profile
+# ruby:3.3-slim  docker.io/library/ruby@sha256:238ac3a0c54a0ab4c416fc89797500de965ece4496c88adef4fb1777ff20361c  (184 absolute symlinks, incl. var/run -> /run)
+# node:22-slim   docker.io/library/node@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6
+main 9c2f7cb  ruby: components 1835, pkg:golang 711, entries pointing into the host's nix store 714 (711 Go modules from host binaries, 3 npm packages from a host app)
+main 9c2f7cb  node: components 1647, pkg:golang 711 (the same host binaries)
+head          ruby: components 1122, pkg:golang 0, nix-store references 0
+head          node: components  934, pkg:golang 0, nix-store references 0
+removed by the fix: exactly those 714 (ruby) / the same set (node); added: none

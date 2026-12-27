@@ -49,6 +49,10 @@ const DEFAULT_MAX_DEPTH: usize = usize::MAX;
 
 pub struct SharedWalker<'reg, 'ex> {
     rootfs: PathBuf,
+    /// #2212: the canonical root. Nothing whose canonical path leaves it is
+    /// descended into or dispatched: an unpacked image's absolute symlink
+    /// (`var/run -> /run`) would otherwise read the scanning host.
+    canonical_root: PathBuf,
     registry: &'reg ReaderRegistry,
     exclude_set: &'ex ExclusionSet,
     max_depth: usize,
@@ -79,6 +83,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
         }
         Self {
             rootfs: rootfs.to_path_buf(),
+            canonical_root: std::fs::canonicalize(rootfs).unwrap_or_else(|_| rootfs.to_path_buf()),
             registry,
             exclude_set,
             max_depth: DEFAULT_MAX_DEPTH,
@@ -153,6 +158,20 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
             );
             return;
         };
+        // #2212 (the #396 rule of `walk::safe_walk`): a directory reached
+        // through a symlink that leaves the root is not descended into.
+        if !canonical.starts_with(&self.canonical_root) {
+            tracing::debug!(
+                target: "waybill::scan_fs::walk_registry",
+                path = %current.display(),
+                canonical = %canonical.display(),
+                "shared walker: not descending into a directory outside the scan root",
+            );
+            if let Some(census) = self.census.as_mut() {
+                census.record_skip(crate::report::census::SkipReason::OutsideRoot, 0);
+            }
+            return;
+        }
         if !self.visited.insert(canonical.clone()) {
             if let Some(census) = self.census.as_mut() {
                 census.record_skip(crate::report::census::SkipReason::AlreadyVisited, 0);
@@ -268,7 +287,19 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
                                 subdirs.push((child_path, Some(descend_scope)));
                             }
                         } else if target_meta.is_file() {
-                            files.push(child_path);
+                            // #2212: a file symlink is dispatched only as a
+                            // file under the root: itself when it resolves
+                            // inside, else an absolute link's target read
+                            // against the root, as the scanned system reads
+                            // it. Never the host's file.
+                            match contained_file(&child_path, &self.rootfs, &self.canonical_root) {
+                                Some(p) => files.push(p),
+                                None => {
+                                    if let Some(census) = self.census.as_mut() {
+                                        census.record_skip(crate::report::census::SkipReason::OutsideRoot, 0);
+                                    }
+                                }
+                            }
                         }
                         // Broken symlinks + non-file/non-dir targets
                         // (block devs, sockets): skip dispatch. Legacy
@@ -446,6 +477,23 @@ fn compute_descend_into_scope(
     } else {
         Some(matching)
     }
+}
+
+/// #2212: the path to dispatch for the file symlink `link`, or `None`.
+/// - It resolves inside the root: `link` itself.
+/// - Else, resolved as on the scanned system (`resolve_in_root`, chroot
+///   style): that target under the root, when it is a regular file there
+///   (`/usr/lib/x.so -> /usr/lib/x.so.1` in an unpacked image).
+/// - Anything else leaves the root and is not dispatched.
+fn contained_file(link: &Path, root: &Path, canonical_root: &Path) -> Option<PathBuf> {
+    if std::fs::canonicalize(link).is_ok_and(|c| c.starts_with(canonical_root)) {
+        return Some(link.to_path_buf());
+    }
+    // Chroot-style: an absolute target is taken from the root, `..` never
+    // climbs above it, and no host path is opened.
+    let rel = link.strip_prefix(root).ok()?;
+    let anchored = crate::scan_fs::package_db::installed_lib::location::resolve_in_root(root, rel)?;
+    std::fs::symlink_metadata(&anchored).ok()?.file_type().is_file().then_some(anchored)
 }
 
 /// Compute the scan-root-relative forward-slash path for a canonicalized

@@ -186,8 +186,11 @@ fn a_symlink_resolves_inside_the_root_never_on_the_host() {
     )
     .unwrap();
 
-    let host = tmp.path().join("hostside/waybill-fixture-w.pc");
-    write(tmp.path(), "hostside/waybill-fixture-w.pc", "Version: 1.1.1\n");
+    // Spec 2020 (#2212): the walker dispatches an absolute link's target as
+    // it lies under the root, so the target sits in a pkgconfig directory
+    // there to be read as one.
+    let host = tmp.path().join("hostside/usr/lib/pkgconfig/waybill-fixture-w.pc");
+    write(tmp.path(), "hostside/usr/lib/pkgconfig/waybill-fixture-w.pc", "Version: 1.1.1\n");
     let host_rel = host.strip_prefix("/").unwrap().to_str().unwrap().to_string();
     write(&root, &host_rel, "Version: 3.3.3\n");
     std::os::unix::fs::symlink(&host, root.join("usr/lib/pkgconfig/waybill-fixture-w.pc")).unwrap();

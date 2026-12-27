@@ -207,6 +207,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A `--path` scan no longer reads the scanning host through a tree's absolute symlinks (#2212).** An unpacked image keeps links like `var/run -> /run`; the shared walker followed them onto the host, so a flattened `ruby:3.3-slim` scanned on a nix-darwin Mac listed 711 host Go modules. No directory or file outside the scan root is read now; an absolute file link is read as the scanned system would, against the root. This reverses spec 1681's FR-003 for links out of the root. `--image` scans were not affected.
 - **A Maven dependency list the scan read reaches the document as edges (#2121, #2122).**
   - **Before:** a declared dependency whose POM was in a repository inside the tree but whose JAR was not, or whose POM came from the host under `--maven-host-repository`, got no edges, and its dependencies were `unknown`.
   - **Now:** it takes its edges from that POM. With `--maven-host-repository`, in a directory scan, the coordinates a host POM names are components, and each host POM is recorded in `waybill:management-source` with `decided: ["dependencies"]`. A list counts as read only when every edge reaches a component.

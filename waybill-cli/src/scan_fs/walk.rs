@@ -254,6 +254,22 @@ fn walk_inner<F: FnMut(&Path)>(
     for entry in read_dir.flatten() {
         let path = entry.path();
         if !path.is_dir() {
+            // #2212 (spec 2020): a file symlink whose target leaves the
+            // rootfs is not yielded. Read, it would put a host file's
+            // contents in the SBOM under the link's name (spec 1681's
+            // FR-003 kept that; spec 2020 reverses it). A regular file in
+            // a contained directory is inside by construction, so only
+            // links pay the canonicalize.
+            if entry.file_type().is_ok_and(|t| t.is_symlink())
+                && !std::fs::canonicalize(&path).is_ok_and(|c| c.starts_with(canonical_rootfs))
+            {
+                tracing::debug!(
+                    candidate = %path.display(),
+                    cause = "rootfs-sandbox-escape",
+                    "safe_walk: not yielding a file symlink that escapes the rootfs"
+                );
+                continue;
+            }
             // Files are yielded through `visit` immediately. The
             // caller's closure decides whether to act on them (the
             // typical per-ecosystem reader matches an extension or

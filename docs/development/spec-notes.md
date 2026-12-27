@@ -10,6 +10,8 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2020-walker-root-containment: #2212. `scan_fs/walk_registry/walker.rs` refuses a directory whose canonical path leaves the root (`SharedWalker.canonical_root`), and dispatches a file symlink only as itself inside the root or as its `installed_lib::location::resolve_in_root` target (`contained_file`); `scan_fs/walk.rs` `safe_walk` does not yield an escaping file symlink; `report/census.rs` `SkipReason::OutsideRoot`. Reverses spec 1681 FR-003. Tests: `tests/scan_root_containment.rs`; `binary_symlink_identity`, `installed_lib_us1` updated.
+
 - 2019-bsi-executable-components: #1926, under `--profile bsi-tr-03183` on images and installed trees. Measured first on the pinned `image-postgres16` rootfs (`specs/2019-bsi-executable-components/measurements/probe.py`, `base-postgres16.txt`).
 
   **New:** `scan_fs/package_db/owned_files.rs` (classifier by content then extension, one lister per owner: dpkg/opkg `.list`, `apk::read_file_lists`, `rpm::read_file_lists`, alpm `desc`/`files`, pip's own `RECORD`; the component builder) and `pass:bsi-owned-files` in `cli/command_passes.rs`, listed just before `pass:resolved-phase` so the file tier's dedupe sees the new hashes. `CommandState.profile`.
