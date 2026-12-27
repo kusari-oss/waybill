@@ -7779,7 +7779,12 @@ mod tests {
     fn default_format_is_cyclonedx_when_no_flag_given() {
         let plan = resolve_dispatch(&reg(), &[], &[]).unwrap();
         assert_eq!(plan.formats, vec!["cyclonedx-json".to_string()]);
-        assert!(plan.overrides.is_empty());
+        // Spec 2018: the only override is the sidecar's derived path, beside
+        // the default document; it is written only when the scan has VEX.
+        assert_eq!(
+            plan.overrides,
+            std::collections::BTreeMap::from([(OPENVEX_PSEUDO_FORMAT.to_string(), PathBuf::from("waybill.openvex.json"))])
+        );
     }
 
     #[test]
