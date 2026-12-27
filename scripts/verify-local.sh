@@ -4,10 +4,14 @@
 #
 #   scripts/verify-local.sh [BASE_REF]     (or `make verify-local`)
 #
-# BASE_REF defaults to the merge base with origin/main. Steps:
+# BASE_REF defaults to the merge base with origin/main. Before the steps, a
+# target/ over WAYBILL_TARGET_MAX_GB (default 40) or a disk over
+# WAYBILL_DISK_MAX_PCT full (default 85) is cleaned (`cargo clean`): a large
+# target/ slows every build and test, and a full disk breaks them (it reached
+# 129 GB and the disk 99% on 2026-12-26). Steps:
 #
 #   1. build HEAD's binary, and BASE_REF's in a worktree (target/verify-base,
-#      kept so its builds stay warm);
+#      kept so its builds stay warm, unless step 0 cleaned target/);
 #   2. the tests near the change: every changed test file's module, and every
 #      test whose name holds a changed source file's stem (a cheap first pass,
 #      so a predictable failure costs seconds, not a whole gate);
@@ -49,6 +53,22 @@ note() { echo "$1	$2	$3" | tee -a "$summary"; }
 stop() { note "$1" FAIL "$2"; echo "stopped; see $V" | tee -a "$summary"; exit 1; }
 
 echo "verify-local: HEAD ${head_sha:0:9} against ${base_sha:0:9}; results in $V"
+
+# 0. The target directory's size and the disk's room. Measured before any
+# build; the clean keeps target/verify (this run's results) by recreating it.
+max_gb=${WAYBILL_TARGET_MAX_GB:-40}
+max_pct=${WAYBILL_DISK_MAX_PCT:-85}
+target_gb=$(( $(du -sk "$repo/target" 2>/dev/null | cut -f1) / 1048576 ))
+disk_pct=$(df -Pk "$repo" | awk 'NR == 2 { sub("%", "", $5); print $5 }')
+if [ "$target_gb" -ge "$max_gb" ] || [ "${disk_pct:-0}" -ge "$max_pct" ]; then
+  cargo clean > "$repo/target-clean.log" 2>&1 || stop target "cargo clean failed; see target-clean.log"
+  mkdir -p "$V"
+  : > "$summary"
+  mv "$repo/target-clean.log" "$V/target-clean.log"
+  note target CLEANED "target/ was ${target_gb} GB, disk ${disk_pct}% full (limits ${max_gb} GB, ${max_pct}%); $(tail -1 "$V/target-clean.log" | sed 's/^ *//')"
+else
+  note target PASS "target/ ${target_gb} GB, disk ${disk_pct}% full (limits ${max_gb} GB, ${max_pct}%)"
+fi
 
 # 1. Binaries.
 cargo build -p waybill > "$V/build-head.log" 2>&1 || stop build-head "see build-head.log"

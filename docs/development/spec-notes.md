@@ -15,6 +15,7 @@ which then belongs here.
   **New:** `scan_fs/package_db/owned_files.rs` (classifier by content then extension, one lister per owner: dpkg/opkg `.list`, `apk::read_file_lists`, `rpm::read_file_lists`, alpm `desc`/`files`, pip's own `RECORD`; the component builder) and `pass:bsi-owned-files` in `cli/command_passes.rs`, listed just before `pass:resolved-phase` so the file tier's dedupe sees the new hashes. `CommandState.profile`.
 
   **Tests:** `tests/bsi_owned_files.rs`. rpm is not exercised end to end: no cached rpm database carries file lists.
+- 2014-verify-automation, amended (the target guard): `scripts/verify-local.sh` step 0 runs `cargo clean` when `target/` is over `WAYBILL_TARGET_MAX_GB` (40) or the disk over `WAYBILL_DISK_MAX_PCT` (85%), and reports `target CLEANED` with the sizes; `scripts/verify-pr.sh` accepts that line. It reached 129 GB, disk 99%, on 2026-12-26.
 
 - 2018-vex-sidecar-always: #1921, refs #1903. Measured first (`specs/2018-vex-sidecar-always/measurements/base.txt`).
 
