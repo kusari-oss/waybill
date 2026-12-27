@@ -1,0 +1,340 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "<masked>",
+  "author": "waybill-<masked>",
+  "statements": [
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-8139 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2014-8139"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-8140 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2014-8140"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-8141 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2014-8141"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-9636 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2014-9636"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2014-9913 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2014-9913"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2015-7696 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2015-7696"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2015-7697 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2015-7697"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2016-9844 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2016-9844"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2017-10140 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/db@4.8.30?nix_drv=slrk4bhapa03dkc9mhxrzg76zmgfj7zr",
+          "identifiers": {
+            "purl": "pkg:generic/db@4.8.30?nix_drv=slrk4bhapa03dkc9mhxrzg76zmgfj7zr"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2017-10140"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2017-10140 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/db@5.3.28?nix_drv=ammmfjjix9ij2sm57hnxbgfv6bnxpr4r",
+          "identifiers": {
+            "purl": "pkg:generic/db@5.3.28?nix_drv=ammmfjjix9ij2sm57hnxbgfv6bnxpr4r"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2017-10140"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-1000097 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/sharutils@4.15.2?nix_drv=zfndvr3agw1wr28527zq48y19556r124",
+          "identifiers": {
+            "purl": "pkg:generic/sharutils@4.15.2?nix_drv=zfndvr3agw1wr28527zq48y19556r124"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2018-1000097"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-1000156 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2",
+          "identifiers": {
+            "purl": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2018-1000156"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-18384 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2018-18384"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-20969 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2",
+          "identifiers": {
+            "purl": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2018-20969"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-6951 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2",
+          "identifiers": {
+            "purl": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2018-6951"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2018-6952 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2",
+          "identifiers": {
+            "purl": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2018-6952"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2019-13232 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2019-13232"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2019-13636 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2",
+          "identifiers": {
+            "purl": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2019-13636"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2019-13638 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2",
+          "identifiers": {
+            "purl": "pkg:generic/patch@2.7.6?nix_drv=qg2mlfvjfqi1a038a5k9pwdchc5ghxy2"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2019-13638"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2021-4217 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2021-4217"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2022-0529 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2022-0529"
+      }
+    },
+    {
+      "impact_statement": "Resolved by a nixpkgs backport applied to this build. The patch-to-CVE-2022-0530 association is filename-derived: it comes from the patch filename, which is evidence the maintainers believed this version vulnerable, but not proof the patch fully resolves the issue.",
+      "products": [
+        {
+          "@id": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq",
+          "identifiers": {
+            "purl": "pkg:generic/unzip@6.0?nix_drv=hgi8px2w87j3a3qjxs37qw6qm0axnzsq"
+          }
+        }
+      ],
+      "status": "fixed",
+      "vulnerability": {
+        "name": "CVE-2022-0530"
+      }
+    }
+  ],
+  "timestamp": "<masked>",
+  "tooling": "waybill-<masked>",
+  "version": 1
+}
