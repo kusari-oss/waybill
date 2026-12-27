@@ -356,6 +356,13 @@ red for unrelated reasons.
 Change something in emission deliberately. Confirm the lane fails, and
 that the failure names the target **and all three formats**. Revert.
 
+> **A target with VEX compares a fourth document** (spec 2018). The
+> Nix-closure targets write an OpenVEX sidecar, kept as `openvex.json`, and
+> their failure reads `N of 4 formats drifted`. The component rename below
+> does not reach the sidecar, whose products are PURLs, not names, so those
+> targets report `3 of 4`. The count to check is still three per target.
+> Dispatched runs skip the Nix-closure targets unless `-f nix_closures=always`.
+
 Skipping this is how a refresh becomes indistinguishable from a disable.
 A green lane is not evidence of a working lane — this repo has shipped a
 schema gate that passed because its `$ref`s resolved to stubs and it

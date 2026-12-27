@@ -35,6 +35,11 @@
   - `os_readers_on_trait`'s two `*.sha256` baselines (`rpm`, `go-binary-real`) hold each document's hash, not its JSON, so the text edit could not reach them. Regenerated with `WAYBILL_UPDATE_OS_READERS_BASELINE=1` for those two tests only; only their `cdx.json` line changed.
   - `mapping_doc_bidirectional::reverse_every_universal_parity_row_has_at_least_one_emitted_value` requires each all-formats row to be emitted by its 9 ecosystem fixtures. F1 passed on main only because every document carried an empty `vulnerabilities`. The maintainer decided (2026-12-26) to skip F1 by name, with the reason in the test.
 - **Not predicted (after the regeneration run's goldens were installed):** `cdx_validity::s1968_every_committed_cyclonedx_document_validates` validates the committed corpus goldens against the CycloneDX schema. The reference's masked hash, `"<masked>"`, is not a valid hash. The test now turns it into a valid one before validating, as it already did for a masked `timestamp`, for `exploitability-statement` references only.
+- **Found by the signed review (not predicted):**
+  - I had changed the corpus drift message from `N of 3 formats drifted for <target>` to `N of the documents drifted`.
+  - `docs/development/refreshing-corpus-goldens.md` step 10 tells maintainers to expect the old text, and `public-corpus.yml`'s summary parses it with `[0-9]+ of 3 formats drifted for …`.
+  - The message is now `N of M formats drifted for <target>`, with M 3, or 4 for a target with a sidecar.
+  - The workflow regex accepts 3 or 4, and the doc notes that the component-rename mutation reports `3 of 4` on the Nix-closure targets.
 - **Corpus regeneration run 52042829308** (on `22f0d98a2`, Linux, real Nix):
   - It changed exactly the predicted files: the 5 Nix-closure `cdx.json`, and a new `openvex.json` for each.
   - Each sidecar holds as many statements as main's CycloneDX entries: 15, 22, 15, 18, 21.
