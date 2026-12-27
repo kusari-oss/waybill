@@ -29,6 +29,8 @@ pub(crate) enum SkipReason {
     AlreadyVisited,
     /// Depth limit reached.
     DepthLimit,
+    /// #2212: reached through a symlink that leaves the scan root.
+    OutsideRoot,
 }
 
 impl SkipReason {
@@ -38,6 +40,7 @@ impl SkipReason {
             Self::Unreadable => "unreadable",
             Self::AlreadyVisited => "already_visited",
             Self::DepthLimit => "depth_limit",
+            Self::OutsideRoot => "outside_root",
         }
     }
 }

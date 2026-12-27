@@ -248,12 +248,13 @@ fn us1_a_chain_is_one_component() {
     assert_eq!(x["version"].as_str().unwrap_or(""), "", "no filename version (FR-010)");
 }
 
-/// T006, FR-003 and FR-004.
+/// T006, FR-004; FR-003 reversed by spec 2020 (#2212): a link to a file
+/// outside the root is not read, so not reported (it was, with the host
+/// file's hash). Dangling and looping links are as before.
 #[test]
 fn us1_links_out_of_the_root_dangling_and_looping_are_as_today() {
     let (_d, _o, s) = fixture();
-    let out = the_one(&s, "pkg:generic/out.so?file-sha256=");
-    assert_eq!(occurrences(out), ["lib/out.so"], "a link to a file outside the root is reported as today");
+    assert!(with_prefix(&s, "pkg:generic/out.so").is_empty(), "a link to a file outside the root is never read");
     for name in ["gone.so", "loopa", "loopb"] {
         assert!(with_prefix(&s, &format!("pkg:generic/{name}")).is_empty(), "{name}: no component");
     }

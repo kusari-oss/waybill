@@ -110,6 +110,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
   Measurement on the SDK runs only in the fixture repository's CI.
 - **FR-002**: A file symlink whose final target is a supported binary under the scan root MUST NOT be a component of its own. The target's component MUST record the link's path as an occurrence, in every format that carries occurrences.
 - **FR-003**: A link whose final target is outside the scan root keeps today's behaviour.
+  - **Reversed by spec 2020 (#2212):** that behaviour read the host file through the link. Now no file outside the root is read. A link out of the root is skipped, or the shared walker reads its target as resolved against the root.
 - **FR-004**: A dangling link, or a link loop, MUST produce no component and MUST NOT stall the scan.
 - **FR-005**: Collapsing a chain MUST NOT depend on walk order. Repeated scans of one tree, and scans with directory entries in a different order, MUST give identical documents (#958, #1056).
 - **FR-006**: A soname that resolves in the tree to a binary-tier component MUST NOT produce a separate soname component. Each needing binary's component MUST gain a runtime dependency edge to the resolved component, in all three formats (CycloneDX `dependsOn`, SPDX 2.3 `DEPENDS_ON`, the SPDX 3 equivalent). The needing binaries MUST NOT become occurrences of the resolved component, whose occurrences stay its own file and link paths. Resolution routes:

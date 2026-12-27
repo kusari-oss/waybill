@@ -467,6 +467,7 @@ mod scan_polyglot_monorepo;
 mod scan_python;
 mod scan_python_m670;
 mod scan_python_m677;
+mod scan_root_containment;
 mod scan_rpm;
 mod scan_rpm_file;
 mod scan_split_basic;
