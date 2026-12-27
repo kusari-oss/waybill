@@ -34,6 +34,12 @@
   - `scan_cmd::tests::default_format_is_cyclonedx_when_no_flag_given` expected an empty override map. A default CycloneDX run now plans the sidecar's path (`waybill.openvex.json`), which is written only when there are statements. My earlier run of the `scan_cmd` tests filtered on `openvex|sidecar` and missed it.
   - `os_readers_on_trait`'s two `*.sha256` baselines (`rpm`, `go-binary-real`) hold each document's hash, not its JSON, so the text edit could not reach them. Regenerated with `WAYBILL_UPDATE_OS_READERS_BASELINE=1` for those two tests only; only their `cdx.json` line changed.
   - `mapping_doc_bidirectional::reverse_every_universal_parity_row_has_at_least_one_emitted_value` requires each all-formats row to be emitted by its 9 ecosystem fixtures. F1 passed on main only because every document carried an empty `vulnerabilities`. The maintainer decided (2026-12-26) to skip F1 by name, with the reason in the test.
+- **Not predicted (after the regeneration run's goldens were installed):** `cdx_validity::s1968_every_committed_cyclonedx_document_validates` validates the committed corpus goldens against the CycloneDX schema. The reference's masked hash, `"<masked>"`, is not a valid hash. The test now turns it into a valid one before validating, as it already did for a masked `timestamp`, for `exploitability-statement` references only.
+- **Corpus regeneration run 52042829308** (on `22f0d98a2`, Linux, real Nix):
+  - It changed exactly the predicted files: the 5 Nix-closure `cdx.json`, and a new `openvex.json` for each.
+  - Each sidecar holds as many statements as main's CycloneDX entries: 15, 22, 15, 18, 21.
+  - Each `cdx.json` equals main's once the key and the reference are removed.
+  - No other golden changed. Installed in `9a1b3cfa2`.
 - **The corpus, on this Mac (`scripts/corpus-diff-local.sh` against main):**
   - Every covered target's `cdx.json` equals main's once main's `vulnerabilities` and the head's `exploitability-statement` reference are removed.
   - Its SPDX goldens are identical.

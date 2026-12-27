@@ -119,6 +119,23 @@ fn unmask_timestamps(v: &mut Value) {
     }
 }
 
+/// Spec 2018: the corpus golden masks the SHA-256 of the OpenVEX sidecar its
+/// `exploitability-statement` reference names (it rotates with the sidecar's
+/// timestamp, `layer2_golden::mask_nondeterministic`); it becomes a valid
+/// hash, as a masked `timestamp` becomes a valid date-time. No other hash.
+fn unmask_sidecar_hashes(v: &mut Value) {
+    for r in v.get_mut("externalReferences").and_then(Value::as_array_mut).into_iter().flatten() {
+        if r.get("type").and_then(Value::as_str) != Some("exploitability-statement") {
+            continue;
+        }
+        for h in r.get_mut("hashes").and_then(Value::as_array_mut).into_iter().flatten() {
+            if h.get("content").and_then(Value::as_str) == Some("<masked>") {
+                h["content"] = json!("0".repeat(64));
+            }
+        }
+    }
+}
+
 /// SC-001: every committed CycloneDX document validates against the
 /// official schema of the version it declares, with the real license list.
 /// Before spec 1968 two failed (research R6): `public_corpus/image-postgres16`
@@ -149,6 +166,7 @@ fn s1968_every_committed_cyclonedx_document_validates() {
             }
         }
         unmask_timestamps(&mut doc);
+        unmask_sidecar_hashes(&mut doc);
         let Some(errors) = errors_for_own_version(&doc) else {
             other_versions.push(format!("{rel} ({})", doc["specVersion"]));
             continue;
