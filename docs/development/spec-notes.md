@@ -10,6 +10,8 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2014-verify-automation, amended (the target guard): `scripts/verify-local.sh` step 0 runs `cargo clean` when `target/` is over `WAYBILL_TARGET_MAX_GB` (40) or the disk over `WAYBILL_DISK_MAX_PCT` (85%), and reports `target CLEANED` with the sizes; `scripts/verify-pr.sh` accepts that line. It reached 129 GB, disk 99%, on 2026-12-26.
+
 - 2018-vex-sidecar-always: #1921, refs #1903. Measured first (`specs/2018-vex-sidecar-always/measurements/base.txt`).
 
   **CycloneDX:** `generate/cyclonedx/mod.rs` builds the sidecar (`openvex::serialize_openvex`) and returns it beside the document, which gets `vex::sidecar_reference` (top-level `exploitability-statement`, path from `openvex::sidecar_reference`, SHA-256). `builder.rs` writes no `vulnerabilities`; `vex.rs`'s statement mapping and `BomRefIndex` are gone, and so is `DocumentGraph::retained_main_module_purls`, which only they read. C193 still uses the statements.

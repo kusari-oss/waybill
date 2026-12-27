@@ -59,7 +59,7 @@ note head PASS "$branch @ ${head:0:9}"
 local_sum=$repo/target/verify/summary.txt
 [ -f "$local_sum" ] || stop verify-local "no $local_sum; run make verify-local on ${head:0:9} first"
 grep -qE "^build	PASS	head ${head:0:9}," "$local_sum" || stop verify-local "its summary is not for ${head:0:9}: $(grep -E '^build	' "$local_sum")"
-bad=$(grep -vE '^[a-z-]+	(PASS|DIFFERS)	|^bands	UNMEASURED	|^summary:' "$local_sum")
+bad=$(grep -vE '^[a-z-]+	(PASS|DIFFERS)	|^bands	UNMEASURED	|^target	CLEANED	|^summary:' "$local_sum")
 [ -z "$bad" ] || stop verify-local "$(echo "$bad" | tr '\n' ';' | cut -c1-200)"
 grep -qE '^mutations	PASS	' "$local_sum" || stop verify-local "it has no mutations step (an older verify-local?)"
 note verify-local PASS "$(grep -E '^gate	' "$local_sum" | cut -f3)"

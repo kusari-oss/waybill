@@ -61,6 +61,10 @@ Spec 2013's slips were all in that sequencing:
   - **FR-002:** `verify-pr` no longer runs mutations. Its first step also requires `verify-local`'s summary on the same head. The review runs last, and only when every earlier step passed.
   - **Why:** in FR-002's first order, a mutation's new test, or a review's own fix, was a commit made after the review had read the tree. Spec 2017 took three review rounds this way (#2204): a traceback committed as evidence, three surviving mutations, and an unticked task for a step still running.
 
+- **Amendment (2026-12-27), the target guard:** FR-001 gains a step 0, before the build. `verify-local` measures `target/` and the disk, and runs `cargo clean` when `target/` is over `WAYBILL_TARGET_MAX_GB` (default 40) or the disk is over `WAYBILL_DISK_MAX_PCT` (default 85%). The summary line is `target PASS` or `target CLEANED`, with both numbers. FR-002's `verify-local` check accepts `CLEANED`.
+  - **Why:** after six specs in one session, `target/` reached 129 GB, with the disk at 99% (2026-12-26). The rule to clean at each spec boundary was written down, and it wasn't followed. A large `target/` slows every build and test, and a full disk breaks them.
+  - **Measured:** `measurements/target-guard-check.sh`, the step's three cases in a scratch repo with a stub `cargo` (`target-guard-check.txt`).
+
 ## Success criteria
 
 - **SC-001**: `make verify-local` on this branch reports every step (`measurements/verify-local-first-run.txt`).
