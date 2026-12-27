@@ -30,6 +30,17 @@
 
 - **Census corrected before any golden changed:** 428 committed goldens carry `"vulnerabilities": []`, not 440. The first census walked the working tree and counted 12 git-ignored `*.actual.json` leftovers. The key was removed from the 428 as text: all 428 were written `,\n  "vulnerabilities": []`.
 - **Not predicted (build):** `DocumentGraph::retained_main_module_purls` was read only by the removed CycloneDX VEX code. The compiler's dead-field warning found it, and it was removed.
+- **Not predicted (the first two `make verify-local` runs, each fixed in its own commit):**
+  - `scan_cmd::tests::default_format_is_cyclonedx_when_no_flag_given` expected an empty override map. A default CycloneDX run now plans the sidecar's path (`waybill.openvex.json`), which is written only when there are statements. My earlier run of the `scan_cmd` tests filtered on `openvex|sidecar` and missed it.
+  - `os_readers_on_trait`'s two `*.sha256` baselines (`rpm`, `go-binary-real`) hold each document's hash, not its JSON, so the text edit could not reach them. Regenerated with `WAYBILL_UPDATE_OS_READERS_BASELINE=1` for those two tests only; only their `cdx.json` line changed.
+  - `mapping_doc_bidirectional::reverse_every_universal_parity_row_has_at_least_one_emitted_value` requires each all-formats row to be emitted by its 9 ecosystem fixtures. F1 passed on main only because every document carried an empty `vulnerabilities`. The maintainer decided (2026-12-26) to skip F1 by name, with the reason in the test.
+- **The corpus, on this Mac (`scripts/corpus-diff-local.sh` against main):**
+  - Every covered target's `cdx.json` equals main's once main's `vulnerabilities` and the head's `exploitability-statement` reference are removed.
+  - Its SPDX goldens are identical.
+  - The two Nix-closure targets this Mac scans (`moat`, `shellcheck`; the darwin closure, so not the Linux goldens' counts) wrote `openvex.json` with 20 statements each, as many as main's CycloneDX entries (20 each).
+- **The quality corpus and the fixtures:**
+  - The 18 quality documents equal main's apart from `serialNumber` and `metadata.timestamp`, which change every run.
+  - The fixture diff reports `keys ['vulnerabilities']` and nothing else for all 685 directories.
 - **Not predicted (scope):**
   - Keyless signing and `sbom edit` already write top-level CycloneDX `externalReferences` (`attestation`, `bom`), so the reference is appended to them, and the edit's removal keeps them.
   - Parity F1 for CycloneDX dropped its "C193 alone" clause. Both formats now write a reference under the same condition (D6, amended).
