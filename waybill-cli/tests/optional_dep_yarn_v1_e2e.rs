@@ -72,12 +72,24 @@ fn find_property<'a>(component: &'a Value, name: &str) -> Option<&'a Value> {
         .and_then(|p| p.get("value"))
 }
 
+/// One default scan of the m181 fixture, shared by the checks that read it.
 #[test]
-fn t011_yarn_v1_optional_full_mode_end_to_end() {
-    let (cdx, spdx23) = run_scan(&fixture_path(), &[]);
+fn the_m181_fixture_scan_passes_every_check() {
+    let scan = run_scan(&fixture_path(), &[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t011_yarn_v1_optional_full_mode_end_to_end", t011_yarn_v1_optional_full_mode_end_to_end),
+            ("m1272_us4_v1_no_optional_declarations_is_unchanged", m1272_us4_v1_no_optional_declarations_is_unchanged),
+        ],
+    );
+}
+
+fn t011_yarn_v1_optional_full_mode_end_to_end(scan: &(Value, Value)) {
+    let (cdx, spdx23) = scan;
 
     // ---- CDX 1.6 ----
-    let optional_child = find_component_by_name(&cdx, "optional-child-lib")
+    let optional_child = find_component_by_name(cdx, "optional-child-lib")
         .expect("optional-child-lib component in CDX");
     assert_eq!(
         optional_child.get("scope").and_then(|v| v.as_str()),
@@ -92,7 +104,7 @@ fn t011_yarn_v1_optional_full_mode_end_to_end() {
     );
 
     // Regression guard: runtime-util (runtime) MUST stay Runtime.
-    let runtime = find_component_by_name(&cdx, "runtime-util")
+    let runtime = find_component_by_name(cdx, "runtime-util")
         .expect("runtime-util component in CDX");
     assert!(
         runtime.get("scope").and_then(|v| v.as_str()) != Some("excluded"),
@@ -193,12 +205,26 @@ const M1272_US4_EXPECTED_OPTIONAL: [&str; 4] = [
     "waybill-fixture-deepopt",
 ];
 
+/// One default scan of the measured fixture, shared by the US4 checks that
+/// read it.
 #[test]
-fn m1272_us4_v1_root_declaration_is_classified_optional() {
-    // T048 -- contract C1, FR-005, FR-008, acceptance scenario 1.
-    let (cdx, spdx23) = run_scan(&measured_fixture_path(), &[]);
+fn the_measured_fixture_scan_passes_every_check() {
+    let scan = run_scan(&measured_fixture_path(), &[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1272_us4_v1_root_declaration_is_classified_optional", m1272_us4_v1_root_declaration_is_classified_optional),
+            ("m1272_us4_v1_transitive_optional_and_runtime_cancellation", m1272_us4_v1_transitive_optional_and_runtime_cancellation),
+            ("m1272_us4_v1_exact_optional_set", m1272_us4_v1_exact_optional_set),
+        ],
+    );
+}
 
-    let optroot = find_component_by_name(&cdx, "waybill-fixture-optroot")
+fn m1272_us4_v1_root_declaration_is_classified_optional(scan: &(Value, Value)) {
+    // T048 -- contract C1, FR-005, FR-008, acceptance scenario 1.
+    let (cdx, spdx23) = scan;
+
+    let optroot = find_component_by_name(cdx, "waybill-fixture-optroot")
         .expect("waybill-fixture-optroot component in CDX");
     assert_eq!(
         optroot.get("scope").and_then(|v| v.as_str()),
@@ -228,10 +254,9 @@ fn m1272_us4_v1_root_declaration_is_classified_optional() {
     );
 }
 
-#[test]
-fn m1272_us4_v1_transitive_optional_and_runtime_cancellation() {
+fn m1272_us4_v1_transitive_optional_and_runtime_cancellation(scan: &(Value, Value)) {
     // T049 -- contracts C2 and C3, FR-002, FR-006, acceptance scenario 2.
-    let (cdx, _spdx23) = run_scan(&measured_fixture_path(), &[]);
+    let (cdx, _spdx23) = scan;
 
     // C2: reachable only through optional edges -> optional. Both the
     // sub-block target and ITS hard child, which is the transitive step.
@@ -240,7 +265,7 @@ fn m1272_us4_v1_transitive_optional_and_runtime_cancellation() {
         "waybill-fixture-transopt",
         "waybill-fixture-deepopt",
     ] {
-        let c = find_component_by_name(&cdx, name)
+        let c = find_component_by_name(cdx, name)
             .unwrap_or_else(|| panic!("{name} component in CDX"));
         assert_eq!(
             c.get("scope").and_then(|v| v.as_str()),
@@ -255,7 +280,7 @@ fn m1272_us4_v1_transitive_optional_and_runtime_cancellation() {
     // hard child of the runtime root AND a hard child of the optional
     // `transopt`. Probe G2 measured its entry byte-identical in both
     // arrangements, so this answer is derived, never read.
-    let shared = find_component_by_name(&cdx, "waybill-fixture-shared")
+    let shared = find_component_by_name(cdx, "waybill-fixture-shared")
         .expect("waybill-fixture-shared component in CDX");
     assert_ne!(
         shared.get("scope").and_then(|v| v.as_str()),
@@ -269,7 +294,7 @@ fn m1272_us4_v1_transitive_optional_and_runtime_cancellation() {
     );
 
     // And the runtime root itself.
-    let runtime = find_component_by_name(&cdx, "waybill-fixture-runtime")
+    let runtime = find_component_by_name(cdx, "waybill-fixture-runtime")
         .expect("waybill-fixture-runtime component in CDX");
     assert_ne!(
         runtime.get("scope").and_then(|v| v.as_str()),
@@ -278,14 +303,13 @@ fn m1272_us4_v1_transitive_optional_and_runtime_cancellation() {
     );
 }
 
-#[test]
-fn m1272_us4_v1_exact_optional_set() {
+fn m1272_us4_v1_exact_optional_set(scan: &(Value, Value)) {
     // SC-001 / T057 -- the optional set is EXACTLY the four expected
     // names. An over-broad closure is the failure mode this arm risks
     // most (a root-seeded closure over an absent manifest would read
     // every package as optional), and only an exact-set assertion
     // catches it; a per-name check would pass while the set grew.
-    let (cdx, _spdx23) = run_scan(&measured_fixture_path(), &[]);
+    let (cdx, _spdx23) = scan;
     let mut actual: Vec<String> = cdx
         .get("components")
         .and_then(|v| v.as_array())
@@ -308,13 +332,12 @@ fn m1272_us4_v1_exact_optional_set() {
     );
 }
 
-#[test]
-fn m1272_us4_v1_no_optional_declarations_is_unchanged() {
+fn m1272_us4_v1_no_optional_declarations_is_unchanged(scan: &(Value, Value)) {
     // T053 -- acceptance scenario 3. The m181 fixture carries no ROOT
     // optionalDependencies at all, so this arm must not move it: its
     // one optional classification comes from the transitive sub-block
     // and nothing else may join it.
-    let (cdx, _spdx23) = run_scan(&fixture_path(), &[]);
+    let (cdx, _spdx23) = scan;
     let mut excluded: Vec<&str> = cdx
         .get("components")
         .and_then(|v| v.as_array())

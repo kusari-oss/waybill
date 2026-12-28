@@ -206,8 +206,20 @@ fn standalone_uv_project_emits_pypi_components() {
     );
 }
 
+/// One scan of the `multi_source` fixture, shared by the checks that read it.
 #[test]
-fn multi_source_variants_emit_correctly() {
+fn the_multi_source_scan_passes_every_check() {
+    let scan = run_scan(&fixture_root("multi_source"), &[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("multi_source_variants_emit_correctly", multi_source_variants_emit_correctly),
+            ("editable_and_virtual_kept_as_pypi_no_source_annotations", editable_and_virtual_kept_as_pypi_no_source_annotations),
+        ],
+    );
+}
+
+fn multi_source_variants_emit_correctly(scan: &(Value, String)) {
     // T013 (US1): every UvSource variant handled per m674 pivot to
     // enhance m106's reader. Registry (custom URL) + Editable +
     // Virtual emit as pkg:pypi (m106 backward-compat — workspace
@@ -217,9 +229,9 @@ fn multi_source_variants_emit_correctly() {
     // FR-005 through FR-007. Spec 1981 (clarify Q1): Git is
     // `pkg:pypi/<name>@<version>?vcs_url=git+<url>@<rev>`, keeping both
     // annotations.
-    let (doc, _stderr) = run_scan(&fixture_root("multi_source"), &[]);
+    let (doc, _stderr) = scan;
 
-    let purls = component_purls(&doc);
+    let purls = component_purls(doc);
 
     // Registry + Editable + Virtual + Git = 4 pypi components.
     let pypi = pypi_purls(&purls);
@@ -301,8 +313,7 @@ fn multi_source_variants_emit_correctly() {
     );
 }
 
-#[test]
-fn editable_and_virtual_kept_as_pypi_no_source_annotations() {
+fn editable_and_virtual_kept_as_pypi_no_source_annotations(scan: &(Value, String)) {
     // T014 (US1, m674 pivot): m674 enhanced m106's reader. m106
     // emits editable + virtual entries as `pkg:pypi/*` for
     // workspace-mode + solo-project backward-compat (see m106 test
@@ -312,7 +323,7 @@ fn editable_and_virtual_kept_as_pypi_no_source_annotations() {
     // virtual keep emitting as pypi, but they do NOT get the
     // `waybill:source-type` + `waybill:source-url` annotations that
     // git/path/url variants get.
-    let (doc, _stderr) = run_scan(&fixture_root("multi_source"), &[]);
+    let (doc, _stderr) = scan;
 
     let components = doc["components"].as_array().unwrap();
     let get_prop = |comp: &Value, name: &str| -> Option<String> {

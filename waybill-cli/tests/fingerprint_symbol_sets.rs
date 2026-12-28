@@ -222,11 +222,24 @@ fn s1965_us2_bundled_in_macho_and_pe() {
     assert!(identified(&docs, "expat", "waybill-fixture-x.dll"));
 }
 
+/// One scan of a program defining zlib's set globally, shared by the checks
+/// that read it.
 #[test]
-fn s1965_us2_static_zlib() {
+fn the_static_zlib_scan_passes_every_check() {
     let set = set_of("zlib", "libz");
-    let (_d, docs) = scan(&[("bin/waybill-fixture-z", elf_with_symtab(ET_EXEC, b"\0waybill-fixture\0", &refs(&set), &[]))]);
-    assert!(identified(&docs, "zlib", "waybill-fixture-z"), "{}", docs.stderr);
+    let scan = scan(&[("bin/waybill-fixture-z", elf_with_symtab(ET_EXEC, b"\0waybill-fixture\0", &refs(&set), &[]))]);
+    common::checks::run(
+        &scan,
+        &[
+            ("s1965_us2_static_zlib", s1965_us2_static_zlib),
+            ("s1965_us1_symtab_counts_only_global_definitions", s1965_us1_symtab_counts_only_global_definitions),
+        ],
+    );
+}
+
+fn s1965_us2_static_zlib(scan: &(tempfile::TempDir, Docs)) {
+    let (_d, docs) = scan;
+    assert!(identified(docs, "zlib", "waybill-fixture-z"), "{}", docs.stderr);
 }
 
 #[test]
@@ -300,12 +313,11 @@ fn s1965_census_records_under_installed_names_join() {
 /// `.symtab` counts global and weak definitions only (FR-007): a static
 /// function (local) or an import (undefined) of a library's API is not the
 /// library. The control is the same set as global definitions.
-#[test]
-fn s1965_us1_symtab_counts_only_global_definitions() {
+fn s1965_us1_symtab_counts_only_global_definitions(control: &(tempfile::TempDir, Docs)) {
     let set = set_of("zlib", "libz");
     let rodata = b"\0waybill-fixture\0";
-    let (_a, global) = scan(&[("bin/waybill-fixture-z", elf_with_symtab(ET_EXEC, rodata, &refs(&set), &[]))]);
-    assert!(identified(&global, "zlib", "waybill-fixture-z"), "CONTROL: global definitions identify zlib");
+    let (_a, global) = control;
+    assert!(identified(global, "zlib", "waybill-fixture-z"), "CONTROL: global definitions identify zlib");
     let (_b, local) = scan(&[("bin/waybill-fixture-z", elf_with_local_symtab(ET_EXEC, rodata, &refs(&set)))]);
     assert!(!identified(&local, "zlib", "waybill-fixture-z"), "local symbols are not counted");
     let (_c, undefined) = scan(&[("bin/waybill-fixture-z", elf_with_symtab(ET_EXEC, rodata, &[], &refs(&set)))]);

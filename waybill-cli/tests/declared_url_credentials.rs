@@ -229,10 +229,22 @@ fn d01u_cmake_url() {
     assert_reaches(&s, "https://dl.example/waybill-fixture-cred-1.0.0.tar.gz");
 }
 
+/// One D-case scan of the credentialled GitHub fetch, shared by D-03 and
+/// I-2.
 #[test]
-fn d03_cmake_github_repository() {
+fn the_cmake_github_scan_passes_every_check() {
     let s = d_case(&[("CMakeLists.txt", &cmake(CMAKE_GH))], "CMakeLists.txt");
-    one(&s, "pkg:github/waybill-org/waybill-fixture-cred@v1.0.0");
+    crate::common::checks::run(
+        &s,
+        &[
+            ("d03_cmake_github_repository", d03_cmake_github_repository),
+            ("i2_a_credentialled_github_fetch_keeps_its_purl", i2_a_credentialled_github_fetch_keeps_its_purl),
+        ],
+    );
+}
+
+fn d03_cmake_github_repository(s: &Scan) {
+    one(s, "pkg:github/waybill-org/waybill-fixture-cred@v1.0.0");
 }
 
 const DATASET: &str = "set(TEST_MATRICES\n  WaybillFixtureA/waybill-fixture-m1\n)\nset(TEST_MD5HASH\n  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n)\nlist(LENGTH TEST_MATRICES len)\nmath(EXPR len1 \"${len} - 1\")\nforeach(i RANGE 0 ${len1})\n  list(GET TEST_MATRICES ${i} m)\n  list(GET TEST_MD5HASH ${i} md5)\n  file(DOWNLOAD https://{CRED}dl.example/MM/${m}.tar.gz ${CMAKE_MATRICES_DIR}/m.tar.gz)\n  file(MD5 ${CMAKE_MATRICES_DIR}/m.tar.gz hash)\nendforeach()\n";
@@ -704,11 +716,10 @@ fn i1_a_credentialled_fetch_merges_with_its_submodule() {
     assert_same(&cred, &clean, "I-1");
 }
 
-#[test]
-fn i2_a_credentialled_github_fetch_keeps_its_purl() {
-    let (fx_c, p_c) = tree(&[("CMakeLists.txt", &cmake(CMAKE_GH))], CRED);
+/// `cred` is the credentialled tree's scan, shared with D-03.
+fn i2_a_credentialled_github_fetch_keeps_its_purl(cred: &Scan) {
     let (fx_n, p_n) = tree(&[("CMakeLists.txt", &cmake(CMAKE_GH))], "");
-    assert_same(&scan3(&fx_c, &p_c, &[]), &scan3(&fx_n, &p_n, &[]), "I-2");
+    assert_same(cred, &scan3(&fx_n, &p_n, &[]), "I-2");
 }
 
 /// Research R3: host case, default port and dot segments survive stripping.

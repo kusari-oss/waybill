@@ -57,18 +57,29 @@ fn components_by_prefix<'a>(
         .collect()
 }
 
-/// Contract 8 (FR-008): `[requires]` lines emit components with NO scope.
+/// One unfiltered scan, shared by the checks that read it.
 #[test]
-fn conan_txt_requires_emit_runtime_scope() {
+fn the_unfiltered_scan_passes_every_check() {
     let sbom = scan_fixture(false);
-    let zlib = components_by_prefix(&sbom, "pkg:conan/zlib");
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("conan_txt_requires_emit_runtime_scope", conan_txt_requires_emit_runtime_scope),
+            ("conan_txt_tool_requires_present_by_default", conan_txt_tool_requires_present_by_default),
+        ],
+    );
+}
+
+/// Contract 8 (FR-008): `[requires]` lines emit components with NO scope.
+fn conan_txt_requires_emit_runtime_scope(sbom: &serde_json::Value) {
+    let zlib = components_by_prefix(sbom, "pkg:conan/zlib");
     assert!(
         zlib.iter().any(|c| {
             c["purl"].as_str() == Some("pkg:conan/zlib@1.2.13")
         }),
         "expected pkg:conan/zlib@1.2.13 from [requires]; got {zlib:?}"
     );
-    let openssl = components_by_prefix(&sbom, "pkg:conan/openssl");
+    let openssl = components_by_prefix(sbom, "pkg:conan/openssl");
     assert!(openssl.iter().any(|c| {
         c["purl"].as_str() == Some("pkg:conan/openssl@3.0.0")
     }));
@@ -90,10 +101,8 @@ fn conan_txt_tool_requires_emit_build_scope_then_excluded_by_default() {
     );
 }
 
-#[test]
-fn conan_txt_tool_requires_present_by_default() {
-    let sbom = scan_fixture(false);
-    let cmake = components_by_prefix(&sbom, "pkg:conan/cmake");
+fn conan_txt_tool_requires_present_by_default(sbom: &serde_json::Value) {
+    let cmake = components_by_prefix(sbom, "pkg:conan/cmake");
     assert!(
         cmake.iter().any(|c| {
             c["purl"].as_str() == Some("pkg:conan/cmake@3.27.0")

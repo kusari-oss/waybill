@@ -179,8 +179,19 @@ fn spdx3_root_purl(json: &serde_json::Value) -> Option<String> {
 /// US1 — multi-module Go workspace: repo-root `go.mod` wins over
 /// nested submodule `go.mod` files. SC-001 in spirit (otel-collector
 /// shape, but synthesized).
+/// The multi-module Go workspace and its CycloneDX scan, run once and kept
+/// until the checks have read them.
+struct WorkspaceScan {
+    fake_home: tempfile::TempDir,
+    workspace: tempfile::TempDir,
+    cdx: serde_json::Value,
+    stderr: String,
+}
+
+/// One CycloneDX scan of the multi-module Go workspace, shared by the US1
+/// checks.
 #[test]
-fn us1_multi_module_go_workspace_picks_repo_root() {
+fn the_multi_module_workspace_scan_passes_every_check() {
     let fake_home = tempfile::Builder::new()
         .prefix("mb127-home-")
         .tempdir()
@@ -191,15 +202,27 @@ fn us1_multi_module_go_workspace_picks_repo_root() {
         .unwrap();
     build_multi_module_go_workspace(workspace.path());
 
-    let (cdx, _stderr) = run_scan_returning_json(
+    let (cdx, stderr) = run_scan_returning_json(
         fake_home.path(),
         workspace.path(),
         &[],
         "cyclonedx-json",
         "out.cdx.json",
     );
+    let scan = WorkspaceScan { fake_home, workspace, cdx, stderr };
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("us1_multi_module_go_workspace_picks_repo_root", us1_multi_module_go_workspace_picks_repo_root),
+            ("us1_multi_module_emits_heuristic_annotation", us1_multi_module_emits_heuristic_annotation),
+        ],
+    );
+}
+
+fn us1_multi_module_go_workspace_picks_repo_root(scan: &WorkspaceScan) {
+    let WorkspaceScan { fake_home, workspace, cdx, .. } = scan;
     let root_purl =
-        cdx_root_purl(&cdx).expect("CDX metadata.component.purl present");
+        cdx_root_purl(cdx).expect("CDX metadata.component.purl present");
     assert_eq!(
         root_purl, "pkg:golang/example.com/otelshape@v0.0.0-unknown",
         "CDX root should be repo-root go.mod's module, got {root_purl}"
@@ -229,27 +252,10 @@ fn us1_multi_module_go_workspace_picks_repo_root() {
 /// US1 + US3 — multi-module Go workspace MUST also emit the
 /// `waybill:root-selection-heuristic` annotation (since FR-002
 /// repo-root tiebreaker fired with losers > 0).
-#[test]
-fn us1_multi_module_emits_heuristic_annotation() {
-    let fake_home = tempfile::Builder::new()
-        .prefix("mb127-home-")
-        .tempdir()
-        .unwrap();
-    let workspace = tempfile::Builder::new()
-        .prefix("mb127-ws-")
-        .tempdir()
-        .unwrap();
-    build_multi_module_go_workspace(workspace.path());
+fn us1_multi_module_emits_heuristic_annotation(scan: &WorkspaceScan) {
+    let WorkspaceScan { cdx, stderr, .. } = scan;
 
-    let (cdx, stderr) = run_scan_returning_json(
-        fake_home.path(),
-        workspace.path(),
-        &[],
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
-
-    let props = cdx_metadata_properties(&cdx);
+    let props = cdx_metadata_properties(cdx);
     let heuristic_prop = props
         .iter()
         .find(|(name, _)| name == "waybill:root-selection-heuristic");
@@ -455,22 +461,44 @@ fn c209_total(doc: &serde_json::Value) -> usize {
         .sum()
 }
 
-/// One main module at the scan root → CDX **promotes** it out of
-/// `components[]`, and the naive check is short by one.
+/// The one-module project and its CycloneDX scan, run once and kept until
+/// the checks have read them.
+struct SoloScan {
+    home: tempfile::TempDir,
+    proj: tempfile::TempDir,
+    cdx: serde_json::Value,
+}
+
+/// One CycloneDX scan of the one-module project, shared by the m1376 checks
+/// that read it.
 #[test]
-fn m1376_a_promoted_root_is_counted_by_the_documented_expression() {
+fn the_solo_module_scan_passes_every_check() {
     let home = tempfile::tempdir().unwrap();
     let proj = tempfile::tempdir().unwrap();
     fs::write(proj.path().join("go.mod"), "module example.com/solo\n\ngo 1.21\n").unwrap();
     fs::write(proj.path().join("main.go"), "package main\nfunc main(){}\n").unwrap();
 
-    let (doc, _) = run_scan_returning_json(
+    let (cdx, _) = run_scan_returning_json(
         home.path(),
         proj.path(),
         &["--no-deps-dev", "--no-clearly-defined"],
         "cyclonedx-json",
         "out.cdx.json",
     );
+    let scan = SoloScan { home, proj, cdx };
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1376_a_promoted_root_is_counted_by_the_documented_expression", m1376_a_promoted_root_is_counted_by_the_documented_expression),
+            ("m1376_the_spdx_expressions_agree_with_the_same_row", m1376_the_spdx_expressions_agree_with_the_same_row),
+        ],
+    );
+}
+
+/// One main module at the scan root → CDX **promotes** it out of
+/// `components[]`, and the naive check is short by one.
+fn m1376_a_promoted_root_is_counted_by_the_documented_expression(scan: &SoloScan) {
+    let doc = &scan.cdx;
 
     // CONTROL: this really is the promoted shape, or the assertions below
     // are about a case that never broke.
@@ -480,7 +508,7 @@ fn m1376_a_promoted_root_is_counted_by_the_documented_expression() {
         "expected a REAL root; got {root}"
     );
     let naive = doc["components"].as_array().unwrap().len();
-    let row = c209_total(&doc);
+    let row = c209_total(doc);
     assert_eq!(
         row,
         naive + 1,
@@ -488,7 +516,7 @@ fn m1376_a_promoted_root_is_counted_by_the_documented_expression() {
          exactly one: row={row} .components={naive}"
     );
 
-    assert_eq!(cdx_component_total(&doc), row, "the documented expression must agree");
+    assert_eq!(cdx_component_total(doc), row, "the documented expression must agree");
 }
 
 /// `--root-name` forces a synthetic placeholder, which is **not** a
@@ -573,19 +601,9 @@ fn m1376_a_root_elected_from_several_is_counted_once() {
 /// SPDX 2.3 counts packages; SPDX 3 counts Packages **plus Files**,
 /// because file-tier entries are `File` nodes there. That is the second,
 /// independent reason the naive CDX expression does not generalise.
-#[test]
-fn m1376_the_spdx_expressions_agree_with_the_same_row() {
-    let home = tempfile::tempdir().unwrap();
-    let proj = tempfile::tempdir().unwrap();
-    fs::write(proj.path().join("go.mod"), "module example.com/solo\n\ngo 1.21\n").unwrap();
-    fs::write(proj.path().join("main.go"), "package main\nfunc main(){}\n").unwrap();
-
-    let (cdx, _) = run_scan_returning_json(
-        home.path(), proj.path(),
-        &["--no-deps-dev", "--no-clearly-defined"],
-        "cyclonedx-json", "out.cdx.json",
-    );
-    let row = c209_total(&cdx);
+fn m1376_the_spdx_expressions_agree_with_the_same_row(scan: &SoloScan) {
+    let SoloScan { home, proj, cdx } = scan;
+    let row = c209_total(cdx);
 
     let (s23, _) = run_scan_returning_json(
         home.path(), proj.path(),

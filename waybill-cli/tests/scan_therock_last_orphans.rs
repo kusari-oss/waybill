@@ -422,24 +422,34 @@ fn assert_same_graph(with: &Docs, without: &Docs) {
     assert_eq!(deps(with), deps(without), "FR-006: no edge is invented");
 }
 
+/// One scan of the tree without the link, which l5 and l6 compare against.
 #[test]
-fn l5_a_directory_outside_every_prefix_links_nothing() {
+fn the_unlinked_scan_passes_every_check() {
+    let tree = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
+    let without = scan(tree.path(), &[]);
+    crate::common::checks::run(
+        &without,
+        &[
+            ("l5_a_directory_outside_every_prefix_links_nothing", l5_a_directory_outside_every_prefix_links_nothing),
+            ("l6_a_name_matching_nothing_links_nothing", l6_a_name_matching_nothing_links_nothing),
+        ],
+    );
+}
+
+fn l5_a_directory_outside_every_prefix_links_nothing(without: &Docs) {
     let body = conditional(
         "target_link_directories(t PRIVATE elsewhere/lib)\ntarget_link_libraries(t PRIVATE waybill-fixture-sdk)\n",
     );
     let with = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
-    let without = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
-    assert_same_graph(&scan(with.path(), &[]), &scan(without.path(), &[]));
+    assert_same_graph(&scan(with.path(), &[]), without);
 }
 
-#[test]
-fn l6_a_name_matching_nothing_links_nothing() {
+fn l6_a_name_matching_nothing_links_nothing(without: &Docs) {
     let body = conditional(
         "target_link_directories(t PRIVATE shared/sdk/lnx/lib)\ntarget_link_libraries(t PRIVATE waybill-fixture-other)\n",
     );
     let with = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
-    let without = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
-    assert_same_graph(&scan(with.path(), &[]), &scan(without.path(), &[]));
+    assert_same_graph(&scan(with.path(), &[]), without);
 }
 
 #[test]

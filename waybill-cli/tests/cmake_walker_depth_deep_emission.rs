@@ -67,12 +67,21 @@ fn property_value<'a>(component: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 #[test]
-fn cmake_walker_depth3_emits_find_package() {
+fn the_shared_scan_passes_every_check() {
     let doc = run_scan(&fixture_root());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("cmake_walker_depth3_emits_find_package", cmake_walker_depth3_emits_find_package),
+            ("cmake_walker_depth3_emits_pkg_check_modules", cmake_walker_depth3_emits_pkg_check_modules),
+        ],
+    );
+}
 
+fn cmake_walker_depth3_emits_find_package(doc: &Value) {
     // #1520: `find_package(Foo 2.5)` is a requirement, so the PURL is
     // versionless and the version is a range.
-    let foo = find_component(&doc, "pkg:generic/foo")
+    let foo = find_component(doc, "pkg:generic/foo")
         .expect("expected pkg:generic/foo component from depth-3 find_package");
     assert_eq!(property_value(foo, "waybill:requirement-ranges"), Some(r#"[">=2.5"]"#));
     assert_eq!(
@@ -87,13 +96,10 @@ fn cmake_walker_depth3_emits_find_package() {
     );
 }
 
-#[test]
-fn cmake_walker_depth3_emits_pkg_check_modules() {
+fn cmake_walker_depth3_emits_pkg_check_modules(doc: &Value) {
     // F5 remediation from /speckit-analyze — verify pkg_check_modules
     // emission shape (FR-007) at depth-3.
-    let doc = run_scan(&fixture_root());
-
-    let bar = find_component(&doc, "pkg:generic/bar")
+    let bar = find_component(doc, "pkg:generic/bar")
         .expect("expected pkg:generic/bar component from depth-3 pkg_check_modules");
     assert_eq!(
         property_value(bar, "waybill:source-mechanism"),
