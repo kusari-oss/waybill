@@ -76,6 +76,10 @@ The maintainer chose to count runs instead. A debug waybill run under nextest re
 - **Deleted or merged (approved):**
   - deleted `compiler_pipeline_stdin.rs`, `go_transitive_edges.rs`, `fingerprints_v2_schema.rs` (with `fixtures/fingerprints_v2/corpora`), `waybill_version_override.rs`, and `design_tier_advisory::t004`;
   - merged `no_binary_scan_us1_registration_skip` into `no_binary_scan_us3_annotation`.
+- **The `transitive_parity_*` harness, 20 tests**, are listed with what each asserted and what still fails in its place in `value-review/first-phase-harness.tsv`:
+  - `cross_tool_parity_check` ×7 printed a diff against external tools and asserted nothing, so CI no longer installs those tools;
+  - `fixture_present` ×7 is covered by each file's `transitive_edges_match_baseline`, which scans the same fixture;
+  - 6 tests were of helpers removed along with the tool runners.
 
 ## Not done, and why
 
