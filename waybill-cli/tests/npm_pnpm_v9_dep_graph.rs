@@ -286,6 +286,7 @@ fn monotonic_additive_helper_accepts_pure_additive_change() {
 /// that the maintainer pastes into the PR description as SC-002's
 /// real-golden verification receipt.
 #[test]
+#[ignore = "spec 2022 D5: needs a local pre-157 snapshot: WAYBILL_PRE157_SNAPSHOT_DIR"]
 fn monotonic_additive_real_goldens_from_snapshot() {
     let Ok(snapshot_dir) = std::env::var("WAYBILL_PRE157_SNAPSHOT_DIR") else {
         eprintln!(

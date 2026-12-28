@@ -441,6 +441,7 @@ fn pulls_alpine_with_image_platform_override() {
 /// most readily detect in a regression — if it ever shows up in
 /// program output, fail loudly.
 #[test]
+#[ignore = "spec 2022 D5: needs a private image and credentials: WAYBILL_OCI_AUTH_PRIVATE_IMAGE_REF"]
 fn pulls_private_image_via_docker_keychain() {
     if !network_tests_enabled() || !auth_tests_enabled() {
         eprintln!(

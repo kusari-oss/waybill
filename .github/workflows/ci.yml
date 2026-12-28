@@ -166,6 +166,12 @@ jobs:
       - name: Held temp-path check
         run: python3 -I -B scripts/check-held-temp-paths.py
 
+      # Spec 2022: no repeated scan, host path or silent environment skip in
+      # an integration test beyond waybill-cli/tests/test-hygiene.allowlist.
+      # Same script as scripts/pre-pr.sh.
+      - name: Test hygiene check
+        run: python3 -I -B scripts/check-test-hygiene.py
+
       # Spec 1962 (#1667, FR-005): the identity snapshot waybill embeds is
       # byte for byte the identity corpus repository's libraries/ at the
       # commit snapshot.json pins, and is pinned. Downloads that commit.

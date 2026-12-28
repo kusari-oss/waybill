@@ -7,7 +7,7 @@
 - [X] T005 [US1] D4 smaller inputs: `repo_report_ambiguity`, `holistic_parity` (mutation before and after)
 - [X] T006 [US1] Others: `corpus_harness_self_tests` (`first_passing` loads goldens lazily), `cataloger_reachability` (one pass per line). Not done: `spdx3_conformance` (the validator's multi-file mode was not established: run by hand it exits 1 with no output)
 - [X] T007 [US2] The host-path test on the fixtures repository's Rocky rpm database; `#[ignore = "…"]` on the 12 opt-in tests; deleted `compiler_pipeline_stdin`, `go_transitive_edges`, `fingerprints_v2_schema` (+ `fixtures/fingerprints_v2/corpora`), `waybill_version_override`, `design_tier_advisory::t004`; merged `no_binary_scan_us1_registration_skip` into `no_binary_scan_us3_annotation`. Not merged: `file_tier_orphan_emit` (its shape, default-mode and bad-flag checks are not in `file_tier_archive_catalogers`)
-- [ ] T008 [US3] `scripts/check-test-hygiene.py`, `waybill-cli/tests/repeat-scans.allowlist`, `waybill-cli/tests/test_hygiene.rs` (positive controls), `pre-pr.sh`
+- [X] T008 [US3] `scripts/check-test-hygiene.py`, `waybill-cli/tests/test-hygiene.allowlist` (all three rules; 44 entries with reasons), `waybill-cli/tests/test_hygiene.rs` (positive controls), `pre-pr.sh`, CI lint step; 3 more opt-in tests `#[ignore]`d
 - [ ] T009 [US3] `scripts/verify/test-budget.py` with its tests; `waybill-cli/tests/time-budget.tsv` from the after-diet measurement
 - [ ] T010 [US4] `scripts/verify-local.sh` order and durations; `docs/development/verify.md`; spec 2014 amendment
 - [ ] T011 [US3] CLAUDE.md "Writing integration tests"

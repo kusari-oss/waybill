@@ -138,6 +138,7 @@ fn us1_podman_source_scans_rootless_alpine() {
 // ── T020 US2 — rootful podman scan ──
 
 #[test]
+#[ignore = "spec 2022 D5: needs rootful podman: WAYBILL_PODMAN_ROOTFUL_INTEGRATION=1"]
 fn us2_podman_source_scans_rootful_image() {
     if !require_podman_integration() {
         return;

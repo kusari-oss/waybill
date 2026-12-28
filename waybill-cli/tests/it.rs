@@ -13,6 +13,7 @@
 
 mod common;
 mod corpus_harness_195;
+mod test_hygiene;
 mod transitive_parity_common;
 mod sbom_edit_support;
 mod cmake_bt_harness;
