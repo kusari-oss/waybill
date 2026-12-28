@@ -450,13 +450,23 @@ fn an_npm_packages_files_are_in_it_and_not_its_dependencys() {
     let scoped = "usr/local/lib/node_modules/@waybill-fixture/scoped";
     put(t.path(), &format!("{scoped}/package.json"), br#"{"name":"@waybill-fixture/scoped","version":"3.0.0"}"#);
     put(t.path(), &format!("{scoped}/s.js"), b"module.exports = 3;\n");
-    // A project's own `package.json` is not an installed package.
-    put(t.path(), "srv/waybill-fixture-app/package.json", br#"{"name":"waybill-fixture-app","version":"0.1.0"}"#);
+    // A project's own `package.json` is not an installed package, nor is a
+    // dependency known only from its lockfile (its source is the lockfile).
+    put(t.path(), "srv/waybill-fixture-app/package.json", br#"{"name":"waybill-fixture-app","version":"0.1.0","dependencies":{"waybill-fixture-locked":"^4.0.0"}}"#);
+    put(
+        t.path(),
+        "srv/waybill-fixture-app/package-lock.json",
+        br#"{"name":"waybill-fixture-app","version":"0.1.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"waybill-fixture-app","version":"0.1.0","dependencies":{"waybill-fixture-locked":"^4.0.0"}},"node_modules/waybill-fixture-locked":{"version":"4.0.0","resolved":"https://registry.npmjs.org/waybill-fixture-locked/-/waybill-fixture-locked-4.0.0.tgz"}}}"#,
+    );
     put(t.path(), "srv/waybill-fixture-app/server.js", b"require('http');\n");
     let (cdx, _, _) = scan(t.path(), true);
     let mine = under(&cdx, "pkg:npm/waybill-fixture-n@");
     assert_eq!(mine, vec![format!("{pkg}/bin/cli.js"), format!("{pkg}/lib/index.js")], "{:?}", owned(&cdx));
     assert_eq!(under(&cdx, "pkg:npm/%40waybill-fixture/scoped@"), vec![format!("{scoped}/s.js")], "{:?}", owned(&cdx));
+    assert!(
+        all(&cdx).iter().any(|(c, _)| c["purl"].as_str().unwrap_or("").starts_with("pkg:npm/waybill-fixture-locked@")),
+        "control: the locked dependency is read"
+    );
     assert!(owned(&cdx).iter().all(|(_, p)| !p.iter().any(|f| f.ends_with("server.js"))), "{:?}", owned(&cdx));
     let (plain, _, _) = scan(t.path(), false);
     assert!(under(&plain, "pkg:npm/").is_empty(), "{:?}", owned(&plain));
