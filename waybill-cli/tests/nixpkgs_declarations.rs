@@ -192,7 +192,7 @@ fn run_closure_scan() -> ([String; 3], String, Option<serde_json::Value>) {
 ///    itself fetches the pinned nixpkgs.
 ///
 /// A real `nix` closure scan, about 30 s: it runs nightly, in
-/// `public-corpus.yml`'s "nixpkgs declarations against real nix" step, not in
+/// `public-corpus.yml`'s "Integration tests that need real nix" step, not in
 /// every gate (spec 2022). Run it here with
 /// `cargo nextest run -p waybill --test it --run-ignored only -E 'test(/^nixpkgs_declarations::/)'`.
 /// Asked for, it fails without `nix` rather than passing having checked nothing.

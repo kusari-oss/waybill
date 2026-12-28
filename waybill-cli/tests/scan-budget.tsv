@@ -4,7 +4,7 @@
 # the counts are exact, not timings. Raising a max is a commit that says why the
 # test needs another scan; an entry the run no longer needs fails the check.
 propagation_seeds::p_rep_repeatable	9	a determinism check (spec 2022 D1)
-spdx_document_name::missing_and_unusable_roots_use_repository_and_exact_ref	32	scans 32 trees or modes, one each (seed)
+spdx_document_name::missing_and_unusable_roots_use_repository_and_exact_ref	16	scans 16 trees or modes, one each (spec 2022: one prefix, was two)
 sbom_edit_chain::verify_chain_catches_every_tampering	30	scans 30 trees or modes, one each (seed)
 imported_documents::s1958_us2_every_mistake_is_refused_before_anything_is_written	24	scans 24 trees or modes, one each (seed)
 cyclonedx_1_7::s1708_us1_every_format_tree_at_1_7	22	scans 22 trees or modes, one each (seed)
@@ -15,7 +15,6 @@ scan_determinism::d4_unreachable_binaries_answer_the_same_every_scan	20	a determ
 scan_determinism::d3_one_name_different_bytes_is_two_files	20	a determinism check (spec 2022 D1)
 scan_determinism::d2_one_name_same_bytes_is_one_file	20	a determinism check (spec 2022 D1)
 scan_determinism::d1_symlink_chains_to_different_bytes_stay_apart	20	a determinism check (spec 2022 D1)
-scan_cmake_tree_finds::w_rep_repeated_scans_are_identical	20	a determinism check (spec 2022 D1)
 dependency_claims::us1_a_dependency_whose_list_was_read_stays_complete	16	scans 16 trees or modes, one each (seed)
 source_reader_losses::kotlin_scala_swift_and_vcpkg_name_what_they_did_not_read	13	scans 13 trees or modes, one each (seed)
 file_owners::baselines	13	scans 13 trees or modes, one each (seed)

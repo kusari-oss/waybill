@@ -504,7 +504,8 @@ fn w_rep_repeated_scans_are_identical() {
     let first = scan(r);
     // C237 is kept: it must not vary either.
     let want: Vec<Value> = [&first.cdx, &first.spdx23, &first.spdx3].iter().map(|v| masked(v)).collect();
-    for i in 1..20 {
+    // Spec 2022 D1: three scans, as every per-feature repeat check.
+    for i in 1..3 {
         let d = scan_with("--path", r, &[]);
         for (f, got) in [&d.cdx, &d.spdx23, &d.spdx3].into_iter().enumerate() {
             let got = masked(got);

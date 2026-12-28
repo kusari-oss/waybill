@@ -227,21 +227,23 @@ jobs:
             --sbom "$sbom" --system x86_64-linux \
             --json corpus-artifacts/nix-oracle.json
 
-      # Spec 2022: the one integration test that runs a real `nix` closure
-      # scan (about 30 s) is `#[ignore]`d in the per-change gate and runs
-      # here, where nix is installed. It fails without nix rather than
-      # skipping. The test's name is matched exactly, so the step requires
-      # libtest to report exactly one test passed: a renamed test would
-      # otherwise filter to nothing and pass.
-      - name: nixpkgs declarations against real nix
+      # Spec 2022: the integration tests that run real `nix` (about 45 s
+      # together) are `#[ignore]`d in the per-change gate and run here, where
+      # nix is installed. Each fails without nix rather than skipping. Names
+      # are matched exactly, so the step requires libtest to report all four
+      # passed: a renamed test would otherwise filter to nothing and pass.
+      - name: Integration tests that need real nix
         if: always()
         run: |
           set -o pipefail
           cargo test --release -p waybill --test it -- --ignored --exact --nocapture \
             nixpkgs_declarations::with_nix_closure_one_scan_runs_degrades_grades_agrees_and_needs_no_advisory_database \
-            2>&1 | tee corpus-artifacts/nixpkgs-declarations.log
-          grep -q '^test result: ok\. 1 passed; 0 failed' corpus-artifacts/nixpkgs-declarations.log \
-            || { echo "::error::the real-nix nixpkgs_declarations test did not run and pass exactly once"; exit 1; }
+            nix_config_closure::t008_real_nix_sole_darwin_configuration \
+            nix_config_closure::t012_real_nix_two_configurations \
+            nix_config_closure::t017_real_nix_package_and_configuration \
+            2>&1 | tee corpus-artifacts/real-nix-tests.log
+          grep -q '^test result: ok\. 4 passed; 0 failed' corpus-artifacts/real-nix-tests.log \
+            || { echo "::error::the four real-nix integration tests did not all run and pass"; exit 1; }
 
       # #918 — refuse to report success having compared nothing.
       #
