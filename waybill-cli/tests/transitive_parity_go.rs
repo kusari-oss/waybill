@@ -150,6 +150,8 @@ fn strip_version(purl: &str) -> &str {
 // it in each format's native carrier.
 // ============================================================
 
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn is_annotation_envelope(comment: &str, field: &str, value: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(comment).is_ok_and(|env| {
         env["field"].as_str() == Some(field) && env["value"].as_str() == Some(value)
@@ -157,6 +159,8 @@ fn is_annotation_envelope(comment: &str, field: &str, value: &str) -> bool {
 }
 
 /// CDX: PURLs of components carrying the property.
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn cdx_marked_purls(
     cdx: &serde_json::Value,
     field: &str,
@@ -177,6 +181,8 @@ fn cdx_marked_purls(
 
 /// SPDX 2.3: PURLs (externalRefs purl locator) of packages with the
 /// annotation envelope.
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn spdx23_marked_purls(
     spdx23: &serde_json::Value,
     field: &str,
@@ -207,6 +213,8 @@ fn spdx23_marked_purls(
 }
 
 /// SPDX 3: Annotation elements → subject spdxId → package PURL.
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn spdx3_marked_purls(
     spdx3: &serde_json::Value,
     field: &str,
