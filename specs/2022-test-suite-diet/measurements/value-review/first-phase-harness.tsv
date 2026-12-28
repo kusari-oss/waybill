@@ -1,0 +1,24 @@
+# Spec 2022, first phase (commit a8978b5dc): the transitive_parity harness tests deleted as checking nothing
+# or as testing helpers removed with the external-tool runners. They were left out of dropped.txt, which lists
+# the value review's drops; the signed review of #2220 found the gap (FR-004, FR-010).
+# test	what it asserted	what still fails on the same regression
+transitive_parity_cargo::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_cargo::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_cargo::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_gem::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_gem::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_gem::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_go::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_go::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_go::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_maven::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_maven::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_maven::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_npm::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_npm::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_npm::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_pip_plain::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_pip_plain::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_pip_plain::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_pip_poetry::cross_tool_parity_check	asserted nothing: it printed a diff against external tools, which CI installed only to feed it	nothing needed: it could not fail
+transitive_parity_pip_poetry::fixture_present	asserted the fixture's manifest and lockfile exist	transitive_parity_pip_poetry::transitive_edges_match_baseline scans that fixture and compares it with its saved baseline, so a missing file fails it
+transitive_parity_cargo::graceful_skip_when_tools_absent	tested the skip path of the external-tool runners, removed with them	nothing needed: the runners are gone
+transitive_parity_common_sanity::diff_detects_mikebom_only	unit test of EdgeDiff, a helper removed with the external-tool runners	nothing needed: the helper is gone
+transitive_parity_common_sanity::diff_unanimous_when_all_three_match	unit test of EdgeDiff, a helper removed with the external-tool runners	nothing needed: the helper is gone
+transitive_parity_common_sanity::maybe_skip_returns_none_when_no_tools_required	unit test of maybe_skip, a helper removed with the external-tool runners	nothing needed: the helper is gone
+transitive_parity_common_sanity::maybe_skip_returns_some_when_tool_missing_and_strict_unset	unit test of maybe_skip, a helper removed with the external-tool runners	nothing needed: the helper is gone
+transitive_parity_common_sanity::skip_on_macos_for_os_package_skips_dpkg	unit test of the OS-package skip helper, a helper removed with the external-tool runners	nothing needed: the helper is gone
