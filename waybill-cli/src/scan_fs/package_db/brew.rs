@@ -648,6 +648,32 @@ pub(crate) static LICENCE_COUNTS: crate::scan_fs::catalog::facts::FactDecl<
     crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
 > = crate::scan_fs::catalog::facts::FactDecl { id: "brew-licence-counts", rule: crate::scan_fs::catalog::facts::Rule::KeepFirst, to_json: None };
 
+/// Spec 2021 (D5): a formula, read from `Cellar/<name>/<version>/INSTALL_RECEIPT.json`,
+/// owns its keg; a cask, read from `Caskroom/<token>/.metadata/<version>/…`,
+/// owns `Caskroom/<token>/<version>/`. The prefix's links into them are
+/// symlinks, which are never components.
+fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::Ownership {
+    use crate::scan_fs::catalog::{Owned, Owner};
+    let mut out = crate::scan_fs::catalog::Ownership::default();
+    for e in entries {
+        let source = Path::new(&e.source_path);
+        let dir = if source.file_name().is_some_and(|n| n == "INSTALL_RECEIPT.json") {
+            source.parent().map(Path::to_path_buf)
+        } else {
+            let comps: Vec<_> = source.components().collect();
+            comps.iter().position(|c| c.as_os_str() == ".metadata").and_then(|i| {
+                let version = comps.get(i + 1)?;
+                let token: std::path::PathBuf = comps[..i].iter().collect();
+                Some(token.join(version.as_os_str()))
+            })
+        };
+        if let Some(dir) = dir {
+            out.push(Owner::Purl(e.purl.as_str().to_string()), Owned::Under { dir, skip_dirs: &[] });
+        }
+    }
+    out
+}
+
 /// Spec 1696: the Homebrew install metadata as a cataloger. The one way a scan runs it.
 pub(crate) struct BrewCataloger;
 
@@ -683,10 +709,11 @@ impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         // Homebrew claims no file (its symlinked layout needs its own
         // rule): a binary in the Cellar is still reported by the binary
-        // tier.
+        // tier. Spec 2021: it reports ownership, which suppresses nothing.
         match read_with_licences(ctx.root) {
             Ok(BrewRead { entries, licences, lost }) => {
-                let mut out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+                let ownership = installed_ownership(&entries);
+                let mut out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_ownership(ownership);
                 if licences.read != 0 {
                     out = out.with_fact(&LICENCE_COUNTS, licences);
                 }

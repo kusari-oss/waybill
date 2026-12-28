@@ -184,11 +184,43 @@ impl crate::scan_fs::catalog::Cataloger for GemCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let (entries, unnamed) = finalize_with_unread(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        let paths = extract_paths(registration);
+        let ownership = installed_ownership(&paths.install_gemspecs);
+        let (entries, unnamed) = finalize_with_unread(paths, ctx.root, ctx.include_dev, ctx.exclude_set);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_ownership(ownership);
         // Spec 1986 (US2): C341, counted by `declarations-unread`.
         Ok(if unnamed.is_empty() { output } else { output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed) })
     }
+}
+
+/// Spec 2021 (D3): an installed gem, read from `<home>/specifications[/default]/<stem>.gemspec`,
+/// owns `<home>/gems/<stem>/` and each `<home>/extensions/<platform>/<api>/<stem>/`,
+/// by its PURL (its entry may be folded into a `Gemfile.lock` entry of the
+/// same PURL). The stem keeps a platform gem's suffix. It claims nothing.
+fn installed_ownership(gemspecs: &[PathBuf]) -> crate::scan_fs::catalog::Ownership {
+    use crate::scan_fs::catalog::{Owned, Owner};
+    let mut out = crate::scan_fs::catalog::Ownership::default();
+    for spec in gemspecs {
+        let (Some(stem), Some(dir)) = (spec.file_stem(), spec.parent()) else { continue };
+        let dir = if dir.file_name().is_some_and(|n| n == "default") { dir.parent() } else { Some(dir) };
+        let Some(home) = dir.filter(|d| d.file_name().is_some_and(|n| n == "specifications")).and_then(Path::parent) else {
+            continue;
+        };
+        let Some(fields) = std::fs::read_to_string(spec).ok().and_then(|t| parse_gemspec_full(&t)) else { continue };
+        let Some(purl) = build_gem_purl(&fields.name, &fields.version) else { continue };
+        let owner = Owner::Purl(purl.as_str().to_string());
+        out.push(owner.clone(), Owned::Under { dir: home.join("gems").join(stem), skip_dirs: &[] });
+        let platforms = std::fs::read_dir(home.join("extensions")).into_iter().flatten().flatten();
+        for platform in platforms {
+            for api in std::fs::read_dir(platform.path()).into_iter().flatten().flatten() {
+                let d = api.path().join(stem);
+                if d.is_dir() {
+                    out.push(owner.clone(), Owned::Under { dir: d, skip_dirs: &[] });
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Build the `ReaderRegistration`.

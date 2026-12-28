@@ -582,6 +582,8 @@ pub struct DbScanResult {
     // part of `read_all`'s result, which the unit tests check.
     #[cfg_attr(not(test), allow(dead_code))]
     pub record_owners: pip::RecordOwners,
+    /// Spec 2021: who owns which files, as the catalogers reported it.
+    pub ownership: crate::scan_fs::catalog::Ownership,
     /// Feature 005 — non-fatal diagnostics collected during `read_all`.
     /// Surfaced into the SBOM's `metadata.properties` so consumers can
     /// detect degraded output without needing the scanner's log stream.
@@ -2139,7 +2141,8 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::RPM));
     // Spec 1696: what the catalogers claimed. OS-package claims join the
     // OS set; every claim joins the shared set below.
-    let catalog_claims = shared_pilot.catalog.take_claims();
+    let mut catalog_claims = shared_pilot.catalog.take_claims();
+    let ownership = std::mem::take(&mut catalog_claims.ownership);
     os_claimed.extend(catalog_claims.os.paths);
     #[cfg(unix)]
     os_claimed_inodes.extend(catalog_claims.os.inodes);
@@ -2474,6 +2477,7 @@ fn read_all_with(
         #[cfg(unix)]
         os_claimed_inodes,
         record_owners,
+        ownership,
         diagnostics,
         // Milestone 664 US2 T047: BUILD files collected by the pilot for
         // `pants_go::enrich` (called from `scan_fs/mod.rs` outside

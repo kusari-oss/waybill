@@ -497,17 +497,32 @@ fn read_with_losses(
 /// components for paths owned by a pacman package.
 ///
 /// Per-file resolve errors are warn-and-skip per FR-009.
+#[cfg(test)]
 pub fn collect_claimed_paths(
     rootfs: &Path,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
+    claims_from(
+        rootfs,
+        &ownership(rootfs),
+        claimed,
+        #[cfg(unix)]
+        claimed_inodes,
+    );
+}
+
+/// Spec 2021: each `local/<dir>/files`' `%FILES%` block, less its
+/// directories, owned by `desc`'s `%NAME%` (by the directory's name when
+/// `desc` names none, which no component has).
+pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+    let mut out = crate::scan_fs::catalog::Ownership::default();
     let local_dir = rootfs.join(ALPM_LOCAL_DIR);
     if !local_dir.is_dir() {
-        return;
+        return out;
     }
     let Ok(rd) = std::fs::read_dir(&local_dir) else {
-        return;
+        return out;
     };
     for entry in rd.filter_map(|r| r.ok()) {
         let pkg_dir = entry.path();
@@ -525,6 +540,7 @@ pub fn collect_claimed_paths(
             );
             continue;
         };
+        let mut files = Vec::new();
         let mut in_files_block = false;
         for line in text.lines() {
             let trimmed = line.trim_end();
@@ -543,7 +559,38 @@ pub fn collect_claimed_paths(
             if trimmed.ends_with('/') {
                 continue;
             }
-            let resolved = rootfs.join(trimmed);
+            files.push(trimmed.to_string());
+        }
+        let name = std::fs::read_to_string(pkg_dir.join("desc"))
+            .ok()
+            .and_then(|desc| {
+                desc.lines()
+                    .skip_while(|l| l.trim() != "%NAME%")
+                    .nth(1)
+                    .map(str::trim)
+                    .filter(|n| !n.is_empty() && !n.starts_with('%'))
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| entry.file_name().to_string_lossy().into_owned());
+        out.push(
+            crate::scan_fs::catalog::Owner::Package { ecosystem: "alpm", name, arch: None },
+            crate::scan_fs::catalog::Owned::Files(files),
+        );
+    }
+    out
+}
+
+/// The claims of the listing: each file, rootfs-joined, and its inode.
+fn claims_from(
+    rootfs: &Path,
+    listing: &crate::scan_fs::catalog::Ownership,
+    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
+    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
+) {
+    for (_, owned) in &listing.0 {
+        let crate::scan_fs::catalog::Owned::Files(files) = owned else { continue };
+        for f in files {
+            let resolved = rootfs.join(f);
             #[cfg(unix)]
             {
                 if let Ok(metadata) = std::fs::metadata(&resolved) {
@@ -603,14 +650,18 @@ impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
                 .at(path));
             }
         };
+        let owned = ownership(ctx.root);
         let mut claims = crate::scan_fs::catalog::PathClaims::default();
-        collect_claimed_paths(
+        claims_from(
             ctx.root,
+            &owned,
             &mut claims.paths,
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims);
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_os_claims(claims)
+            .with_ownership(owned);
         // Spec 1994 (#1864): each package skipped, beside what was read.
         for desc in lost {
             output = output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::UNREADABLE_ENTRY, desc);
@@ -953,6 +1004,25 @@ libcurl.so=4-64
     }
 
     // -------- collect_claimed_paths --------
+
+    /// Spec 2021: a package owns its `%FILES%` block, read to the block's
+    /// end and less its directories, under `desc`'s `%NAME%`.
+    #[test]
+    fn ownership_is_the_files_block_under_the_desc_name() {
+        let d = tempfile::tempdir().unwrap();
+        let pkg = d.path().join(ALPM_LOCAL_DIR).join("waybill-fixture-t-1.0-1");
+        std::fs::create_dir_all(&pkg).unwrap();
+        std::fs::write(pkg.join("desc"), "%NAME%\nwaybill-fixture-t\n\n%VERSION%\n1.0-1\n").unwrap();
+        std::fs::write(pkg.join("files"), "%FILES%\nusr/\nusr/bin/tool\nusr/lib/x.so\n\n%BACKUP%\netc/x\n").unwrap();
+        let owned = ownership(d.path());
+        assert_eq!(
+            owned.0,
+            vec![(
+                crate::scan_fs::catalog::Owner::Package { ecosystem: "alpm", name: "waybill-fixture-t".into(), arch: None },
+                crate::scan_fs::catalog::Owned::Files(vec!["usr/bin/tool".into(), "usr/lib/x.so".into()]),
+            )]
+        );
+    }
 
     #[test]
     fn collect_claimed_paths_skips_directories() {

@@ -78,56 +78,60 @@ pub fn read(
 /// Milestone 004 post-ship fix — drives binary walker's skip gate.
 /// No-op when the file is absent; malformed lines are tolerated
 /// (partial claims don't cause a scan failure).
+#[cfg(test)]
 pub fn collect_claimed_paths(
     rootfs: &Path,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
-    let path = rootfs.join(APK_INSTALLED_PATH);
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return;
-    };
+    claims_from(
+        rootfs,
+        &ownership(rootfs),
+        claimed,
+        #[cfg(unix)]
+        claimed_inodes,
+    );
+}
+
+/// Spec 2021: each package's `F:`/`R:` files, owned by its `P:`. A file
+/// listed before any `P:` in its stanza has no owner, so it is neither owned
+/// nor claimed.
+pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+    let mut out = crate::scan_fs::catalog::Ownership::default();
+    for (name, files) in read_file_lists(rootfs) {
+        out.push(
+            crate::scan_fs::catalog::Owner::Package { ecosystem: "apk", name, arch: None },
+            crate::scan_fs::catalog::Owned::Files(files.into_iter().map(|f| f.path).collect()),
+        );
+    }
+    out
+}
+
+/// The claims of the listing: each file, rootfs-joined, dual-inserted (raw
+/// and parent-canonical) so the walker matches regardless of a symlinked
+/// layout.
+fn claims_from(
+    rootfs: &Path,
+    listing: &crate::scan_fs::catalog::Ownership,
+    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
+    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
+) {
     // Perf: cache canonicalized parents across the whole apk claim loop
-    // (see dpkg::collect_claimed_paths for rationale).
+    // (see dpkg::claims_from for rationale).
     let mut parent_cache: std::collections::HashMap<
         std::path::PathBuf,
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
-    let mut current_dir: Option<String> = None;
-    for line in text.lines() {
-        if line.is_empty() {
-            current_dir = None;
-            continue;
-        }
-        if line.len() < 2 || line.as_bytes()[1] != b':' {
-            continue;
-        }
-        match line.as_bytes()[0] {
-            b'F' => {
-                current_dir = Some(line[2..].to_string());
-            }
-            b'R' => {
-                let basename = &line[2..];
-                if let Some(dir) = &current_dir {
-                    let rel = if dir.is_empty() {
-                        basename.to_string()
-                    } else {
-                        format!("{dir}/{basename}")
-                    };
-                    // apk `F:` + `R:` paths are relative to the
-                    // rootfs. Resolve to absolute form (rootfs-joined)
-                    // and dual-insert (raw + parent-canonical) so the
-                    // walker matches regardless of symlinked layout.
-                    super::insert_claim_with_canonical_cached(
-                        claimed,
-                        #[cfg(unix)]
-                        claimed_inodes,
-                        rootfs.join(&rel),
-                        &mut parent_cache,
-                    );
-                }
-            }
-            _ => {}
+    for (_, owned) in &listing.0 {
+        let crate::scan_fs::catalog::Owned::Files(files) = owned else { continue };
+        for rel in files {
+            super::insert_claim_with_canonical_cached(
+                claimed,
+                #[cfg(unix)]
+                claimed_inodes,
+                rootfs.join(rel),
+                &mut parent_cache,
+            );
         }
     }
 }
@@ -523,14 +527,16 @@ impl crate::scan_fs::catalog::Cataloger for ApkCataloger {
                 .at(ctx.root.join(APK_INSTALLED_PATH)));
             }
         };
+        let owned = ownership(ctx.root);
         let mut claims = crate::scan_fs::catalog::PathClaims::default();
-        collect_claimed_paths(
+        claims_from(
             ctx.root,
+            &owned,
             &mut claims.paths,
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims).with_ownership(owned))
     }
 }
 
@@ -539,6 +545,63 @@ impl crate::scan_fs::catalog::Cataloger for ApkCataloger {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 2021 (FR-002): the claims derived from the listing equal the
+    /// claims of the producer before it (a frozen copy).
+    #[test]
+    fn claims_from_the_listing_equal_the_old_producers() {
+        fn old(rootfs: &Path, claimed: &mut HashSet<PathBuf>, #[cfg(unix)] inodes: &mut HashSet<(u64, u64)>) {
+            let text = std::fs::read_to_string(rootfs.join(APK_INSTALLED_PATH)).unwrap();
+            let mut cache = std::collections::HashMap::new();
+            let mut current_dir: Option<String> = None;
+            for line in text.lines() {
+                if line.is_empty() {
+                    current_dir = None;
+                    continue;
+                }
+                if line.len() < 2 || line.as_bytes()[1] != b':' {
+                    continue;
+                }
+                match line.as_bytes()[0] {
+                    b'F' => current_dir = Some(line[2..].to_string()),
+                    b'R' => {
+                        if let Some(dir) = &current_dir {
+                            let rel = if dir.is_empty() { line[2..].to_string() } else { format!("{dir}/{}", &line[2..]) };
+                            super::super::insert_claim_with_canonical_cached(
+                                claimed,
+                                #[cfg(unix)]
+                                inodes,
+                                rootfs.join(&rel),
+                                &mut cache,
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        use std::collections::HashSet;
+        use std::path::PathBuf;
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path().join(APK_INSTALLED_PATH);
+        std::fs::create_dir_all(db.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(d.path().join("usr/bin")).unwrap();
+        std::fs::write(d.path().join("usr/bin/waybill-fixture-a"), "x").unwrap();
+        std::fs::write(
+            &db,
+            "P:waybill-fixture-a\nV:1.0-r0\nF:usr/bin\nR:waybill-fixture-a\nZ:Q1abc=\nR:gone\nF:\nR:top\n\nP:waybill-fixture-b\nV:2\nF:usr/lib\nR:libb.so\n",
+        )
+        .unwrap();
+        let (mut a, mut b) = (HashSet::new(), HashSet::new());
+        #[cfg(unix)]
+        let (mut ai, mut bi) = (HashSet::new(), HashSet::new());
+        old(d.path(), &mut a, #[cfg(unix)] &mut ai);
+        collect_claimed_paths(d.path(), &mut b, #[cfg(unix)] &mut bi);
+        assert_eq!(a, b);
+        #[cfg(unix)]
+        assert_eq!(ai, bi);
+        assert!(a.iter().any(|p| p.ends_with("usr/lib/libb.so")) && a.iter().any(|p| p.ends_with("top")));
+    }
 
     const SOURCE: &str = "/lib/apk/db/installed";
 

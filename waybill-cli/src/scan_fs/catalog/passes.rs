@@ -181,6 +181,8 @@ pub(crate) enum Resource {
     Failures,
     /// The test scope's inputs from the joined entries (spec 1718).
     TestScopeInputs,
+    /// Spec 2021: who owns which files, from the catalogers.
+    Ownership,
     /// `--tier` and `--exclude-scope`.
     TierConfig,
     ExcludeScope,

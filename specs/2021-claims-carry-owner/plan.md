@@ -5,7 +5,8 @@
 ### `scan_fs/catalog/mod.rs`
 - `Owner`:
   - `Package { ecosystem, name, arch }` for an OS package;
-  - `Source(PathBuf)` for a language package: the evidence file its entry was read from, such as a gemspec, `package.json`, `METADATA` or `INSTALL_RECEIPT.json`.
+  - `Source(PathBuf)` for pip: the `METADATA` its entry was read from;
+  - `Purl(String)` for gem, npm and Homebrew. The gem reader folds a gemspec's entry into a `Gemfile.lock` or cached `.gem` entry of the same PURL, so 6 of the 21 gems in `ruby:3.3-slim` keep no gemspec path to match by source.
 - `Owned`:
   - `Files(Vec<String>)`, rootfs-relative, as the database wrote them;
   - `Under { dir, skip_dirs }`, a directory the pass walks, so a scan without the profile walks nothing.
@@ -33,13 +34,13 @@
 - `RecordOwners` and its fact are untouched.
 
 ### gem, npm and brew (D3–D5): ownership only, as `Owned::Under`
-- **gem** (`gem.rs` installed gemspec path):
-  - `Source(gemspec) → Under(<home>/gems/<stem>)`;
+- **gem** (each installed gemspec the reader discovered):
+  - `Purl → Under(<home>/gems/<stem>)`;
   - one `Under` for each existing `<home>/extensions/*/*/<stem>`.
-- **npm** (`npm/walk.rs` Tier B entry): `Source(package.json) → Under { dir: package dir, skip_dirs: ["node_modules"] }`.
+- **npm** (an entry whose `package.json` sits under `node_modules/[@scope/]`): `Purl → Under { dir: package dir, skip_dirs: ["node_modules"] }`.
 - **brew:**
-  - a formula: `Source(INSTALL_RECEIPT.json) → Under(keg)`;
-  - a cask: `Source(cask json) → Under(Caskroom/<token>/<version>)`.
+  - a formula: `Purl → Under(keg)`;
+  - a cask: `Purl → Under(Caskroom/<token>/<version>)`.
 - **Walk:** `Under` is walked with `symlink_metadata`. It never follows a directory symlink, and it lists file symlinks so that spec 2019's D6 counts them as `not_regular`.
 
 ### Plumbing
@@ -52,9 +53,10 @@
 - `owner_lists`, `dpkg_list`, `alpm_lists`, `section`, `dist_info_of` and `record_files` are deleted from this file; `record_files` moves to pip.
 - `components(root, existing, ownership)` keeps all of spec 2019's logic after `owner_lists`, unchanged: the classification, the skips, one component per file, and the order of owners by PURL.
 - Each component finds its listing in this order:
-  1. `Source`, when any of its `evidence.source_file_paths`, joined to the root, equals the owner's source;
-  2. otherwise `Package`, by ecosystem and name, trying `(name, None)` then `(name, arch)` as `dpkg_list` does.
+  1. `Source` and `Purl` together: by a source path, compared rootfs-relative against the root as given or as resolved (macOS's `/var` is `/private/var`), and by the component's PURL;
+  2. otherwise `Package`, by ecosystem and name, trying `(name, None)` then `(name, arch)` as `dpkg_list` does. The last listing of a name wins, as rpm's file-list map did.
 - `Under` is expanded only here.
+- **D8:** an owned executable that is already a component by path, with no `parent_purl`, is returned as `adopted`. The pass sets its `parent_purl` to the owner.
 
 ## Tests (`tests/bsi_owned_files.rs`, extended)
 - **US1:**
@@ -62,7 +64,10 @@
   - an npm tree with a nested dependency;
   - a brew keg with an ELF, plus the prefix symlink;
   - each scanned plain and under the profile.
-- **US2:** the existing deb, apk, rpm, alpm, opkg and pip tests are unchanged, and must pass unchanged. A unit test in each OS reader checks that the claim set from the listing equals a frozen copy of the old producer's output on a fixture tree.
+- **US2:** the existing deb, apk, rpm, alpm, opkg and pip tests are unchanged, and must pass unchanged.
+  - dpkg and apk each get a unit test that the claim set from the listing equals a frozen copy of the old producer's output, on a tree with the lines each form treats specially.
+  - opkg and alpm keep their existing claim tests; alpm adds an ownership test.
+  - rpm's claims are a direct port; its rpmdb fixtures carry no file lists (spec 2019).
 - **US3:** a gem-owned ELF that the binary tier reports gives one component; a path that both a deb and a gem list goes to the first owner by PURL.
 - **Mutations:** about 15, at the decision points. Examples:
   - the lookup order between `Source` and `Package`;

@@ -49,7 +49,9 @@ The deb, gem and npm PURL sets are identical with and without the profile. There
   - `extensions/<platform>/<api>/<stem>/`.
 
   Here `<stem>` is the gemspec's file name without `.gemspec`, which keeps a platform gem's suffix (`<name>-<version>-x86_64-linux`). A default gem with no `gems/` directory owns nothing listed.
-- **D4, npm:** an installed npm package owns the regular files under its package directory, the directory holding the `package.json` it was read from. The package's nested `node_modules/` belongs to the packages inside it, so it is excluded. Packages known only from a lockfile own no listed files.
+
+  The gem's component is found by its PURL. The reader folds a gemspec's entry into a `Gemfile.lock` or cached `.gem` entry of the same PURL, so a path match would miss it: 6 of the 21 gems in `ruby:3.3-slim` with files.
+- **D4, npm:** an installed npm package owns the regular files under its package directory, the directory holding the `package.json` it was read from. The package's nested `node_modules/` belongs to the packages inside it, so it is excluded. Packages known only from a lockfile own no listed files, nor does a package installed outside `node_modules` (`/opt/yarn-v1.22.22` in `node:22-slim`). npm and Homebrew are found by PURL too, so two installs of one version add to one component.
 - **D5, Homebrew:**
   - A formula owns the regular files under its keg, `Cellar/<name>/<version>/`.
   - A cask owns the regular files under `Caskroom/<token>/<version>/`.
@@ -59,6 +61,7 @@ The deb, gem and npm PURL sets are identical with and without the profile. There
   Under the profile, spec 2019's rule D5 (one component per file) decides between them:
   - a file that is already a component is not added again;
   - a file-tier component for an owned file becomes the nested one.
+- **D8, a binary already reported:** the binary tier reads a gem-, npm- or brew-owned binary, because they claim nothing, and reports it as a component with no owner. Under the profile, that component is contained in the file's owner instead of being skipped as already a component. Spec 2019's pip-owned binary already has its owner and is unchanged. The scan log counts these as `adopted`.
 - **D7, other claims:** claims that are not installed-package ownership stay claims only, with no owner listing:
   - `.ipk` archive members;
   - Maven's JAR claims;
@@ -73,8 +76,8 @@ A supplier scans a Ruby or Node image under the profile. Each executable file an
 
 **Acceptance:**
 1. An installed tree with a gem owning an ELF extension, a `#!` script in `exe/`, a `.rb` file and a README → the first three are nested in the gem's component, with SHA-256, SHA-512 and the BSI filename. The README is not.
-2. An npm package owning a `.js` file and a `#!` bin script, with a nested `node_modules/<dep>` → the package's own files are nested in it, and `<dep>`'s files are nested in `<dep>`, not in its parent.
-3. A Homebrew keg owning a Mach-O or ELF binary → nested in the formula. The prefix symlink to it is not a component.
+2. An npm package owning a `.js` file and a `#!` bin script, with a nested `node_modules/<dep>` → the package's own files are nested in it. `<dep>`'s files are never its parent's; they are `<dep>`'s where `<dep>` is read.
+3. A Homebrew keg owning a Mach-O or ELF binary → nested in the formula. The prefix symlink to it is not a component of its own, only another path of the one (spec 1681).
 4. The same scans without the profile → byte-identical to main.
 
 ### US2: One listing, the same claims (P1)
@@ -84,7 +87,7 @@ A supplier scans a Ruby or Node image under the profile. Each executable file an
 
 ### US3: No duplicate, nothing newly hidden (P2)
 
-1. A gem-owned ELF that the binary tier reports on main is still reported, as one component.
+1. A gem-owned ELF that the binary tier reports on main is still reported, as one component, now contained in the gem (D8).
 2. A file both a deb and a gem list gives one component, under the first owner by PURL (spec 2019 D5).
 
 ## Requirements
@@ -106,5 +109,7 @@ A supplier scans a Ruby or Node image under the profile. Each executable file an
 ## Out of scope
 
 - **RubyGems wrappers in the prefix `bin/`** (for example `/usr/local/bin/rake`). The gemspec's `executables` names them, but the gem home does not hold them; a follow-up.
+- **An npm package installed outside `node_modules`** (`/opt/yarn-v1.22.22`), and npm packages known only from a lockfile; a follow-up.
+- **opkg's claims read `usr/lib/opkg/info` only**, so a tree whose lists are all under `var/lib/opkg/info` claims nothing and is not recognised as installed (pre-existing; a follow-up).
 - **Maven co-ownership** reading the real owner instead of guessing from the path. That changes default output, so it goes in a follow-up issue.
 - **A dependency edge from a package to its files**: containment only, as in spec 2019.

@@ -8,9 +8,9 @@
 //! contains them. Without the profile waybill lists a package's files only as
 //! its evidence.
 //!
-//! Each owner's files come from its database on disk (research R2): dpkg and
-//! opkg `info/<name>.list`, apk and rpm through their readers, alpm
-//! `local/*/files`, pip `RECORD`. A listed file is executable by its bytes
+//! Each owner's files come from its reader's ownership (spec 2021): dpkg and
+//! opkg `info/<name>.list`, apk, rpm, alpm `local/*/files`, pip `RECORD`,
+//! and the directories of gems, npm packages and Homebrew kegs. A listed file is executable by its bytes
 //! (ELF, PE, Mach-O magic, or a `#!` line), else by an interpreted-code
 //! extension (spec D3). Each gets the shape the binary tier gives a
 //! file-level binary, `pkg:generic/<name>?file-sha256=<sha>`, so the
@@ -21,6 +21,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use waybill_common::resolution::{ResolutionEvidence, ResolutionTechnique, ResolvedComponent};
+
+use crate::scan_fs::catalog::{Owned, Owner, Ownership};
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 /// Spec D3: interpreted code by §8.1.4's examples and their kin.
@@ -76,6 +78,10 @@ pub(crate) struct Skipped {
     pub(crate) outside_root: usize,
     /// A component of an earlier pass already has the path or the bytes.
     pub(crate) already_a_component: usize,
+    /// Spec 2021 (D8): of those, a component by the same path with no owner
+    /// of its own (a binary the binary tier read in a gem, npm package or
+    /// keg, which claim nothing), now contained in the file's owner.
+    pub(crate) adopted: usize,
     /// Another path of a file this pass made a component (a hard link, or
     /// the same bytes elsewhere): recorded as one more path of it, as the
     /// binary tier records copies and links (specs 1681, 1709).
@@ -86,35 +92,54 @@ pub(crate) struct Skipped {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Outcome {
     pub(crate) components: Vec<ResolvedComponent>,
+    /// Spec 2021 (D8): existing components, by index, that the owner by
+    /// this PURL now contains.
+    pub(crate) adopted: Vec<(usize, String)>,
     pub(crate) skipped: Skipped,
     pub(crate) not_executable: usize,
 }
 
-/// The rootfs-relative paths each package lists, keyed by the index of its
-/// component in `components`.
-fn owner_lists(root: &Path, components: &[ResolvedComponent]) -> Vec<(usize, Vec<String>)> {
-    let apk = super::apk::read_file_lists(root);
-    let rpm = super::rpm::read_file_lists(root);
-    let alpm = alpm_lists(root);
+/// The rootfs-relative paths each package owns, keyed by the index of its
+/// component in `components`. Spec 2021: from the readers' ownership, found
+/// by the file the component was read from and by its PURL, else by the OS
+/// package's name.
+fn owner_lists(root: &Path, components: &[ResolvedComponent], ownership: &Ownership) -> Vec<(usize, Vec<String>)> {
+    let canonical_root = std::fs::canonicalize(root).ok();
+    let rel = |p: &Path| rootfs_relative(root, canonical_root.as_deref(), p);
+    let mut by_source: BTreeMap<String, Vec<&Owned>> = BTreeMap::new();
+    let mut by_purl: BTreeMap<&str, Vec<&Owned>> = BTreeMap::new();
+    let mut by_package: BTreeMap<(&str, &str, Option<&str>), &Owned> = BTreeMap::new();
+    for (owner, owned) in &ownership.0 {
+        match owner {
+            Owner::Source(p) => by_source.entry(rel(p)).or_default().push(owned),
+            Owner::Purl(p) => by_purl.entry(p.as_str()).or_default().push(owned),
+            Owner::Package { ecosystem, name, arch } => {
+                // The last listing of a name wins, as rpm's file-list map
+                // kept it (multilib packages share a name).
+                by_package.insert((ecosystem, name.as_str(), arch.as_deref()), owned);
+            }
+        }
+    }
     let mut out = Vec::new();
     for (i, c) in components.iter().enumerate() {
-        let name = c.purl.name();
-        let paths: Vec<String> = match c.purl.ecosystem() {
-            "deb" => dpkg_list(root, "var/lib/dpkg/info", name, c.purl.qualifier("arch").as_deref()),
-            "opkg" => ["usr/lib/opkg/info", "var/lib/opkg/info"]
-                .iter()
-                .map(|d| dpkg_list(root, d, name, c.purl.qualifier("arch").as_deref()))
-                .find(|l| !l.is_empty())
-                .unwrap_or_default(),
-            "apk" => apk.get(name).map(|l| l.iter().map(|e| e.path.clone()).collect()).unwrap_or_default(),
-            "rpm" => rpm.get(name).map(|l| l.iter().map(|e| e.path.clone()).collect()).unwrap_or_default(),
-            "alpm" => alpm.get(name).cloned().unwrap_or_default(),
-            "pypi" => {
-                let Some(dist_info) = dist_info_of(root, c) else { continue };
-                record_files(root, &dist_info)
+        let mut owned: Vec<&Owned> = Vec::new();
+        for p in &c.evidence.source_file_paths {
+            if let Some(o) = by_source.get(relative(p)) {
+                owned.extend(o.iter().copied());
             }
-            _ => continue,
-        };
+        }
+        if let Some(o) = by_purl.get(c.purl.as_str()) {
+            owned.extend(o.iter().copied());
+        }
+        if owned.is_empty() {
+            let (eco, name) = (c.purl.ecosystem(), c.purl.name());
+            let arch = c.purl.qualifier("arch");
+            // dpkg and opkg: `<name>.list`, then `<name>:<arch>.list`.
+            if let Some(o) = by_package.get(&(eco, name, None)).or_else(|| by_package.get(&(eco, name, arch.as_deref()))) {
+                owned.push(o);
+            }
+        }
+        let paths: Vec<String> = owned.into_iter().flat_map(|o| expand(o, &rel)).collect();
         if !paths.is_empty() {
             out.push((i, paths));
         }
@@ -122,90 +147,46 @@ fn owner_lists(root: &Path, components: &[ResolvedComponent]) -> Vec<(usize, Vec
     out
 }
 
-/// A dpkg-style `<dir>/<name>.list`, then `<name>:<arch>.list`.
-fn dpkg_list(root: &Path, dir: &str, name: &str, arch: Option<&str>) -> Vec<String> {
-    let mut candidates = vec![root.join(dir).join(format!("{name}.list"))];
-    if let Some(a) = arch {
-        candidates.push(root.join(dir).join(format!("{name}:{a}.list")));
-    }
-    for p in candidates {
-        if let Ok(text) = std::fs::read_to_string(&p) {
-            return text.lines().map(str::trim).filter(|l| !l.is_empty() && *l != "/.").map(str::to_string).collect();
-        }
-    }
-    Vec::new()
-}
-
-/// alpm: `local/<dir>/desc`'s `%NAME%` → `local/<dir>/files`' `%FILES%`.
-fn alpm_lists(root: &Path) -> BTreeMap<String, Vec<String>> {
-    let mut out = BTreeMap::new();
-    let Ok(dirs) = std::fs::read_dir(root.join("var/lib/pacman/local")) else { return out };
-    for d in dirs.flatten() {
-        let (Ok(desc), Ok(files)) =
-            (std::fs::read_to_string(d.path().join("desc")), std::fs::read_to_string(d.path().join("files")))
-        else {
-            continue;
-        };
-        let Some(name) = section(&desc, "%NAME%").into_iter().next() else { continue };
-        out.insert(name, section(&files, "%FILES%"));
-    }
-    out
-}
-
-/// The lines of one `%SECTION%` block.
-fn section(text: &str, header: &str) -> Vec<String> {
-    text.lines()
-        .skip_while(|l| l.trim() != header)
-        .skip(1)
-        .take_while(|l| !l.trim().is_empty() && !l.trim().starts_with('%'))
-        .map(|l| l.trim().to_string())
-        .collect()
-}
-
-/// A pip component's `.dist-info` directory, from its source `METADATA`.
-fn dist_info_of(root: &Path, c: &ResolvedComponent) -> Option<PathBuf> {
-    c.evidence.source_file_paths.iter().find_map(|p| {
-        let p = Path::new(p);
-        let abs = if p.is_absolute() { p.to_path_buf() } else { root.join(p) };
-        let parent = abs.parent()?;
-        parent.extension().is_some_and(|e| e == "dist-info").then(|| parent.to_path_buf())
-    })
-}
-
-/// pip: the files a `.dist-info`'s `RECORD` lists, rootfs-relative. Each row
-/// is `path,hash,size`, the path relative to `site-packages` (the
-/// directory's parent), and CSV-quoted when it holds a comma. A row that
-/// leaves the root is dropped. Read here rather than through the pip
-/// reader's owner index, which only the Cataloger interface may reach
-/// (`tests/cataloger_reachability.rs`, spec 1696).
-fn record_files(root: &Path, dist_info: &Path) -> Vec<String> {
-    let Some(site_packages) = dist_info.parent() else { return Vec::new() };
-    let Ok(text) = std::fs::read_to_string(dist_info.join("RECORD")) else { return Vec::new() };
-    let mut out = Vec::new();
-    for line in text.lines() {
-        let field = match line.strip_prefix('"') {
-            Some(rest) => rest.split('"').next().unwrap_or(""),
-            None => line.split(',').next().unwrap_or(""),
-        };
-        if field.is_empty() {
-            continue;
-        }
-        let mut parts: Vec<std::ffi::OsString> = Vec::new();
-        for comp in site_packages.join(field).components() {
-            match comp {
-                std::path::Component::ParentDir => {
-                    parts.pop();
-                }
-                std::path::Component::CurDir => {}
-                other => parts.push(other.as_os_str().to_os_string()),
+/// The paths an [`Owned`] names. A directory is walked without following a
+/// directory symlink, so nothing outside it is listed; its file symlinks
+/// are listed, and skipped as not regular.
+fn expand(owned: &Owned, rel: &dyn Fn(&Path) -> String) -> Vec<String> {
+    match owned {
+        Owned::Files(f) => f.clone(),
+        Owned::Under { dir, skip_dirs } => {
+            let mut out = Vec::new();
+            if std::fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir()) {
+                walk_under(dir, skip_dirs, &mut out);
             }
-        }
-        let abs: PathBuf = parts.iter().collect();
-        if let Ok(rel) = abs.strip_prefix(root) {
-            out.push(rel.to_string_lossy().into_owned());
+            out.sort();
+            out.iter().map(|p| rel(p)).collect()
         }
     }
-    out
+}
+
+/// A reader's absolute path, relative to the root as given or as resolved
+/// (a reader may have joined either; macOS's temporary directory is behind
+/// `/var` → `/private/var`).
+fn rootfs_relative(root: &Path, canonical_root: Option<&Path>, p: &Path) -> String {
+    let base = match canonical_root {
+        Some(c) if !p.starts_with(root) && p.starts_with(c) => c,
+        _ => root,
+    };
+    crate::scan_fs::sbom_path::normalize_sbom_path_relative(&p.to_string_lossy(), Some(base))
+}
+
+fn walk_under(dir: &Path, skip_dirs: &[&str], out: &mut Vec<PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let Ok(t) = e.file_type() else { continue };
+        if t.is_dir() {
+            if !skip_dirs.iter().any(|s| e.file_name() == *s) {
+                walk_under(&e.path(), skip_dirs, out);
+            }
+        } else {
+            out.push(e.path());
+        }
+    }
 }
 
 /// A path as the database wrote it, rootfs-relative.
@@ -214,11 +195,13 @@ fn relative(p: &str) -> &str {
 }
 
 /// Spec 2019's pass body: the new components, and what was skipped.
-pub(crate) fn components(root: &Path, existing: &[ResolvedComponent]) -> Outcome {
-    let mut have_paths: HashSet<String> = HashSet::new();
+pub(crate) fn components(root: &Path, existing: &[ResolvedComponent], ownership: &Ownership) -> Outcome {
+    let mut have_paths: BTreeMap<String, usize> = BTreeMap::new();
     let mut have_hashes: HashSet<String> = HashSet::new();
-    for c in existing {
-        have_paths.extend(c.evidence.source_file_paths.iter().map(|p| relative(p).to_string()));
+    for (i, c) in existing.iter().enumerate() {
+        for p in &c.evidence.source_file_paths {
+            have_paths.entry(relative(p).to_string()).or_insert(i);
+        }
         have_hashes.extend(
             c.hashes
                 .iter()
@@ -227,7 +210,7 @@ pub(crate) fn components(root: &Path, existing: &[ResolvedComponent]) -> Outcome
         );
     }
     // Owners in PURL order, so a file two packages list goes to the first (D5).
-    let mut lists = owner_lists(root, existing);
+    let mut lists = owner_lists(root, existing, ownership);
     lists.sort_by(|a, b| existing[a.0].purl.as_str().cmp(existing[b.0].purl.as_str()));
 
     let mut out = Outcome::default();
@@ -288,8 +271,15 @@ pub(crate) fn components(root: &Path, existing: &[ResolvedComponent]) -> Outcome
                 out.not_executable += 1;
                 continue;
             };
-            if have_paths.contains(&rel) {
+            if let Some(&i) = have_paths.get(&rel) {
                 out.skipped.already_a_component += 1;
+                if existing[i].parent_purl.is_none()
+                    && existing[i].purl != existing[owner].purl
+                    && !out.adopted.iter().any(|(j, _)| *j == i)
+                {
+                    out.skipped.adopted += 1;
+                    out.adopted.push((i, existing[owner].purl.as_str().to_string()));
+                }
                 continue;
             }
             let Ok(digests) = crate::scan_fs::binary::digest_file(&abs) else {
@@ -412,31 +402,59 @@ mod tests {
         assert_eq!(classify(b"\x7fELF", Path::new("x/lib.txt")), Some(Executable::Binary));
     }
 
-    #[test]
-    fn a_record_row_is_read_relative_to_site_packages() {
-        let t = tempfile::tempdir().unwrap();
-        let root = t.path();
-        let di = root.join("usr/lib/python3.12/site-packages/waybill_fixture_py-1.0.0.dist-info");
-        std::fs::create_dir_all(&di).unwrap();
-        std::fs::write(
-            di.join("RECORD"),
-            "waybill_fixture_py/__init__.py,sha256=x,1\n\"waybill_fixture_py/a,b.py\",,\n../../../bin/waybill-fixture,,\n../../../../../../../../outside,,\n",
-        )
-        .unwrap();
-        assert_eq!(
-            record_files(root, &di),
-            vec![
-                "usr/lib/python3.12/site-packages/waybill_fixture_py/__init__.py",
-                "usr/lib/python3.12/site-packages/waybill_fixture_py/a,b.py",
-                "usr/bin/waybill-fixture",
-            ]
-        );
+    fn component(purl: &str, source: &str) -> ResolvedComponent {
+        let t = tempfile::NamedTempFile::new().unwrap();
+        let digests = crate::scan_fs::binary::digest_file(t.path()).unwrap();
+        let purl = Purl::new(purl).unwrap();
+        let mut c = super::component("x", &digests, &purl, Executable::Binary);
+        c.purl = purl;
+        c.evidence.source_file_paths = vec![source.to_string()];
+        c
     }
 
+    /// Spec 2021: a component's listing is found by the file it was read
+    /// from, else by its OS package name (`<name>`, then `<name>:<arch>`);
+    /// a directory is walked less its skipped directories, and a directory
+    /// symlink is not followed.
     #[test]
-    fn an_alpm_section_is_read_to_its_end() {
-        let files = "%FILES%\nusr/\nusr/bin/tool\nusr/lib/x.so\n\n%BACKUP%\netc/x\n";
-        assert_eq!(section(files, "%FILES%"), vec!["usr/", "usr/bin/tool", "usr/lib/x.so"]);
-        assert!(section(files, "%NONE%").is_empty());
+    fn listings_by_source_then_package_and_directories_walked_in_place() {
+        let t = tempfile::tempdir().unwrap();
+        let root = t.path();
+        let pkg = root.join("app/node_modules/waybill-fixture-n");
+        std::fs::create_dir_all(pkg.join("lib")).unwrap();
+        std::fs::create_dir_all(pkg.join("node_modules/waybill-fixture-dep")).unwrap();
+        std::fs::write(pkg.join("package.json"), "{}").unwrap();
+        std::fs::write(pkg.join("lib/a.js"), "x").unwrap();
+        std::fs::write(pkg.join("node_modules/waybill-fixture-dep/b.js"), "x").unwrap();
+        std::fs::create_dir_all(root.join("elsewhere")).unwrap();
+        std::fs::write(root.join("elsewhere/c.js"), "x").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(root.join("elsewhere"), pkg.join("linked")).unwrap();
+        let mut ownership = Ownership::default();
+        ownership.push(
+            Owner::Source(pkg.join("package.json")),
+            Owned::Under { dir: pkg.clone(), skip_dirs: &["node_modules"] },
+        );
+        ownership.push(
+            Owner::Package { ecosystem: "deb", name: "waybill-fixture-d".into(), arch: Some("amd64".into()) },
+            Owned::Files(vec!["/usr/bin/d".into()]),
+        );
+        let components = [
+            component("pkg:npm/waybill-fixture-n@1.0.0", "app/node_modules/waybill-fixture-n/package.json"),
+            component("pkg:deb/debian/waybill-fixture-d@1?arch=amd64", "var/lib/dpkg/status"),
+            component("pkg:deb/debian/waybill-fixture-e@1?arch=amd64", "var/lib/dpkg/status"),
+        ];
+        let lists = owner_lists(root, &components, &ownership);
+        assert_eq!(lists.len(), 2, "{lists:?}");
+        assert_eq!(lists[0].0, 0);
+        let mut want = vec![
+            "app/node_modules/waybill-fixture-n/lib/a.js".to_string(),
+            "app/node_modules/waybill-fixture-n/package.json".to_string(),
+        ];
+        #[cfg(unix)]
+        want.push("app/node_modules/waybill-fixture-n/linked".to_string());
+        want.sort();
+        assert_eq!(lists[0].1, want);
+        assert_eq!(lists[1], (1, vec!["/usr/bin/d".to_string()]));
     }
 }

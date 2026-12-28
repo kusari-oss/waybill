@@ -453,6 +453,7 @@ pub(crate) fn finalize_all(
                     claims.imported.extend_from(&output.claims);
                 }
                 claims.all.extend(std::mem::take(&mut output.claims));
+                claims.ownership.0.append(&mut output.ownership.0);
                 let status = if !without.is_empty() {
                     CatalogerStatus::Degraded
                 } else if !without_chosen.is_empty() {
