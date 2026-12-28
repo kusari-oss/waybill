@@ -38,6 +38,22 @@ The `it` binary on an 18-core Mac: `cargo nextest run -p waybill --test it --no-
 - **`repo_report_ambiguity`:** in `report/mod.rs`, `if own_filenames.iter().any(|f| significance::is_marker(f)) {` was mutated to `if !own_filenames.is_empty() {`. It fails both the old test (the whole checkout, 16.7 s) and the new one (a synthetic tree, 0.6 s). The synthetic tree gained an `it.rs` beside `fixtures/` to match the real directory: without that file, this mutation would have passed the new test.
 - **`holistic_parity`:** 27 universal-parity rows have values with the benchmark image (500 deb + 1,500 npm packages), and the same 27 with the parity image (20 + 60). None appears in only one. This was checked with a probe test, run once and removed.
 
+## FR-002: the D1 and D2 mutation
+
+The first form of this mutation varied only the components' order. It failed just 6 tests, because the repeat checks compare masked documents, and an order-only change is not what they look for. The second form puts the clock's nanoseconds in the first component's name, so every scan's content differs.
+
+Under it, 118 of the 134 tests in its filter fail:
+- W-7 and L-9;
+- every 3-scan case in the D1(b) files;
+- all of `scan_determinism`;
+- `os_readers_on_trait`'s golden comparisons, which scan once under D2: the saved baseline catches varying output.
+
+The 16 that pass have no repeat check and no golden comparison: census and recorded-gap tests, and `declared_url_credentials`' G-cases.
+
+## The time budget, measured where it is checked
+
+The first ceilings came from the `it` binary alone. The gate runs the whole workspace at once, so each test runs under more contention: in the first `verify-local`, 2 tests and 6 files went over. The ceilings are now 1.5 × the largest of three measurements: the `it` binary at 18 and 9 threads, and the gate. That lists 221 tests and files. All three runs pass.
+
 ## US2: tests that checked nothing
 
 - **The host-path test:** `scan_binary::rpm_components_carry_raw_version_property` now reads the fixtures repository's Rocky rpm database. It runs everywhere, in 0.4 s; before, it skipped on every machine but one.
@@ -60,4 +76,4 @@ The `it` binary on an 18-core Mac: `cargo nextest run -p waybill --test it --no-
 ## US3: the guards
 
 - **`scripts/check-test-hygiene.py`** runs in 0.42 s (SC-003). Its allowlist has 44 entries, each with a reason; 15 are the audit's remaining repeat rows (#2216). The 8 tests in `tests/test_hygiene.rs` are its positive controls: one per rule, the allowed forms, and a stale entry.
-- **`scripts/verify/test-budget.py`** passes both after runs (4,574 and 4,579 tests). `time-budget.tsv` lists 89 tests and 84 files, each at 1.5× the larger of the two after measurements. The 5 tests in `tests/test_budget.rs` are its controls.
+- **`scripts/verify/test-budget.py`** passes all three measured runs. `time-budget.tsv` lists 221 tests and files. The 5 tests in `tests/test_budget.rs` are its controls.

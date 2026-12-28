@@ -10,12 +10,13 @@ T = "scripts/verify/test-budget.py"
 C = "waybill-cli/tests/cataloger_reachability.rs"
 IT = ["--test", "it", "-E"]
 M = [
-    # D1: the components' order varies between runs (a rotation by the clock's
-    # nanoseconds). Every kept repeat check must fail: W-7, L-9, the D1(b)
-    # files' 3-scan cases, scan_determinism.
-    ("D1 nondeterministic order", B, '            "components": cdx_components,',
-     '            "components": ({ let mut c = cdx_components.clone(); if let Some(a) = c.as_array_mut().filter(|a| !a.is_empty()) { let n = a.len(); let k = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos() as usize) % n; a.rotate_left(k); } c }),',
-     IT + ["test(/^(scan_therock_last_orphans|cmake_conditional_scope|declared_url_credentials|requirements_owner|also_detected_via|scan_determinism)::/)"]),
+    # D1/D2: a scan's output varies between runs: the first component's name
+    # carries the clock's nanoseconds. Every kept repeat check (W-7, L-9, the
+    # D1(b) files' 3-scan cases, scan_determinism) must fail, and so must a
+    # golden helper that now scans once (D2: the baseline is the repeat check).
+    ("D1 nondeterministic content", B, '            "components": cdx_components,',
+     '            "components": ({ let mut c = cdx_components.clone(); if let Some(first) = c.as_array_mut().and_then(|a| a.first_mut()) { let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos()); let name = first["name"].as_str().unwrap_or_default().to_string(); first["name"] = serde_json::json!(format!("{name}-{n}")); } c }),',
+     IT + ["test(/^scan_therock_last_orphans::(w7|l9)_/) | test(/^(cmake_conditional_scope|declared_url_credentials|requirements_owner|also_detected_via|scan_determinism|os_readers_on_trait)::/)"]),
     # D3: the merged real-nix test still checks the evidence grade.
     ("D3 nix grade renamed", P, '            Self::FilenameDerived => "filename-derived",', '            Self::FilenameDerived => "filename-guess",',
      IT + ["test(/^nixpkgs_declarations::/)"]),
