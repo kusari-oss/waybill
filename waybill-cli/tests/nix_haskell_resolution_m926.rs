@@ -137,9 +137,9 @@ struct Docs {
 
 /// Scan a fixture, emitting all three formats.
 fn scan(root: &Path, cache: Option<&Path>, extra: &[&str]) -> Docs {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let base = std::env::temp_dir().join(format!("m926-{}-{seq}", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let base_dir = tempfile::tempdir().unwrap();
+    let base = base_dir.path().join("out");
     let (c, s2, s3) = (
         base.with_extension("cdx.json"),
         base.with_extension("spdx.json"),

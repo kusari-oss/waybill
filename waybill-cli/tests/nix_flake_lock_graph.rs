@@ -26,9 +26,9 @@ fn project_with_flake(fixture_name: &str) -> tempfile::TempDir {
 }
 
 fn scan(root: &Path, fmt: &str, ext: &str) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("nix-g-{}-{seq}.{ext}", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join(format!("out.{ext}"));
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", root.to_str().unwrap(), "--offline",
                "--format", fmt, "--output", out.to_str().unwrap()])

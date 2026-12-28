@@ -32,15 +32,14 @@ fn fixture() -> tempfile::TempDir {
 }
 
 fn run(root: &Path, extra: &[&str]) -> (serde_json::Value, String) {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // Write OUTSIDE the scanned tree. Writing the report into the directory
     // being scanned makes the next run observe the previous run's output --
     // which surfaces as a determinism failure that is the harness's fault, not
     // the tool's. (It is also a real hazard for operators: `--output` inside
     // the scan root perturbs the very thing being reported on.)
-    let out = std::env::temp_dir()
-        .join(format!("m924-schema-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let mut args: Vec<&str> = vec!["repo", "report", "--path", root.to_str().unwrap(),
                                    "--output", out.to_str().unwrap()];
     args.extend_from_slice(extra);

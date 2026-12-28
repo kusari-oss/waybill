@@ -57,9 +57,10 @@ fn fixture() -> tempfile::TempDir {
     d
 }
 
-fn scan_spdx23(root: &Path, seq: usize) -> serde_json::Value {
-    let out = std::env::temp_dir()
-        .join(format!("spdx23-det-{}-{seq}.json", std::process::id()));
+fn scan_spdx23(root: &Path) -> serde_json::Value {
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", root.to_str().unwrap(), "--offline",
                "--format", "spdx-2.3-json", "--output", out.to_str().unwrap()])
@@ -74,7 +75,7 @@ fn scan_spdx23(root: &Path, seq: usize) -> serde_json::Value {
 #[test]
 fn spdx23_relationships_are_sorted_by_element_type_target() {
     let d = fixture();
-    let rep = scan_spdx23(d.path(), 2);
+    let rep = scan_spdx23(d.path());
 
     let keys: Vec<(String, String, String)> = rep["relationships"].as_array().unwrap()
         .iter()

@@ -150,7 +150,9 @@ fn one_build_states_one_version(d: &Docs) {
     assert!(text.contains(&format!("waybill {real}")), "sbom edit's derivation record does not name waybill {real}");
 
     let root = d.cdx.parent().unwrap().join("waybill-fixture-root");
-    let report = std::env::temp_dir().join(format!("waybill-fixture-report-{}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let report_dir = tempfile::tempdir().unwrap();
+    let report = report_dir.path().join("out.json");
     let o = Command::new(common::bin())
         .env_remove("WAYBILL_PLACEHOLDER_VERSION")
         .args(["repo", "report", "--path"])

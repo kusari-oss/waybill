@@ -19,9 +19,9 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn scan_at(root: &Path, offline: bool) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("nix-fm-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let mut cmd = Command::new(binary_path());
     cmd.args(["sbom", "scan", "--path", root.to_str().unwrap(),
               // This suite's subject is the `flake.lock` READER, which takes
@@ -129,7 +129,9 @@ fn the_scan_needs_neither_network_nor_a_nix_installation(l: &Locked) {
 
     // `nix` absent from PATH. On a developer machine that HAS nix, an
     // accidental dependency on it would pass every other check here.
-    let out = std::env::temp_dir().join(format!("nix-nopath-{}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", d.path().to_str().unwrap(), "--offline",
                "--no-nixpkgs-haskell",
