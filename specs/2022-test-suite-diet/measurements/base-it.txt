@@ -1,0 +1,7 @@
+base: main caf1cd6fc code (branch 2022-test-suite-diet before its test changes), 18-core Mac, 2026-12-28
+cargo nextest run -p waybill --test it --no-fail-fast --color never
+Summary [ 215.684s] 4593 tests run: 4593 passed, 18 skipped
+real 216.36
+user 1226.79
+sys 864.98
+sum of per-test times: 3786 s

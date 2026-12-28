@@ -29,7 +29,9 @@ const USER: &str = "wbfxuser";
 const TOKEN: &str = "wbfxtoken7c41";
 const CRED: &str = "wbfxuser:wbfxtoken7c41@";
 const WARNING: &str = "stripped credentials from URL";
-const REPEATS: usize = 10;
+/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
+/// `scan_determinism.rs` keeps the 20-scan check.
+const REPEATS: usize = 3;
 /// Rows whose formats must agree on every fixture (FR-007): PURL, the
 /// VCS and distribution references, and the URL-bearing annotations.
 const ROWS: &[&str] = &["A1", "A10", "A11", "C53", "C71", "C144", "C154"];
