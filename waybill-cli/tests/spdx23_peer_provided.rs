@@ -160,28 +160,58 @@ fn spdxid_of_package(sbom: &serde_json::Value, package_name: &str) -> Option<Str
         .and_then(|p| p["SPDXID"].as_str().map(String::from))
 }
 
+/// The fixture's scan in each compat mode: `--spdx2-relationship-compat
+/// full`, the default, and `basic`.
+struct Modes {
+    full: serde_json::Value,
+    default: serde_json::Value,
+    basic: serde_json::Value,
+}
+
+/// Spec 2022: the checks below, each formerly its own test scanning
+/// `write_npm_peer_fixture` in the modes it reads, run against one scan per
+/// mode; a failure names every check that failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    write_npm_peer_fixture(tmp.path());
+    let m = Modes {
+        full: scan_spdx23(tmp.path(), Some("full")),
+        default: scan_spdx23(tmp.path(), None),
+        basic: scan_spdx23(tmp.path(), Some("basic")),
+    };
+    common::checks::run(
+        &m,
+        &[
+            ("t001_us1_full_mode_emits_provided_dependency_of", t001_us1_full_mode_emits_provided_dependency_of),
+            ("t002_us1_reversed_direction", t002_us1_reversed_direction),
+            ("t003_us2_basic_mode_collapses_to_depends_on", t003_us2_basic_mode_collapses_to_depends_on),
+            ("t004_us2_basic_mode_direction_natural", t004_us2_basic_mode_direction_natural),
+            ("t005_us3_annotation_present_both_modes", t005_us3_annotation_present_both_modes),
+            ("t006_us3_annotation_value_byte_identical_across_modes", t006_us3_annotation_value_byte_identical_across_modes),
+            ("t007_us3_fr007_bidirectional_invariant", t007_us3_fr007_bidirectional_invariant),
+        ],
+    );
+}
+
 // -----------------------------------------------------------------------
 // US1 (P1) — Full-mode SPDX 2.3 emits `PROVIDED_DEPENDENCY_OF`.
 // -----------------------------------------------------------------------
 
 /// SC-001 — full-mode scan of npm-peer-fixture emits ≥1
 /// `PROVIDED_DEPENDENCY_OF` relationship.
-#[test]
-fn t001_us1_full_mode_emits_provided_dependency_of() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
-
+fn t001_us1_full_mode_emits_provided_dependency_of(m: &Modes) {
     // Explicitly-full (should be identical to default; assert both).
-    let sbom_full = scan_spdx23(tmp.path(), Some("full"));
-    let sbom_default = scan_spdx23(tmp.path(), None);
+    let sbom_full = &m.full;
+    let sbom_default = &m.default;
 
-    let full_count = count_rels(&sbom_full, "PROVIDED_DEPENDENCY_OF");
-    let default_count = count_rels(&sbom_default, "PROVIDED_DEPENDENCY_OF");
+    let full_count = count_rels(sbom_full, "PROVIDED_DEPENDENCY_OF");
+    let default_count = count_rels(sbom_default, "PROVIDED_DEPENDENCY_OF");
     assert!(
         full_count >= 1,
         "SC-001: expected ≥1 PROVIDED_DEPENDENCY_OF under --spdx2-relationship-compat=full; got {full_count}. \
          peer-edge-targets on consumer-pkg: {:?}",
-        peer_edge_annotation(&sbom_full, "consumer-pkg")
+        peer_edge_annotation(sbom_full, "consumer-pkg")
     );
     assert_eq!(
         default_count, full_count,
@@ -193,23 +223,19 @@ fn t001_us1_full_mode_emits_provided_dependency_of() {
 /// reversed relative to the internal `A DependsOn B` where B is in
 /// A's peer-edge-targets. SPDX form: `B PROVIDED_DEPENDENCY_OF A`,
 /// which serializes as `spdxElementId=B, relatedSpdxElement=A`.
-#[test]
-fn t002_us1_reversed_direction() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
+fn t002_us1_reversed_direction(m: &Modes) {
+    let sbom = &m.default;
 
-    let sbom = scan_spdx23(tmp.path(), None);
-
-    let provided_edges = rels_of_kind(&sbom, "PROVIDED_DEPENDENCY_OF");
+    let provided_edges = rels_of_kind(sbom, "PROVIDED_DEPENDENCY_OF");
     assert!(
         !provided_edges.is_empty(),
         "US1: expected ≥1 PROVIDED_DEPENDENCY_OF edge; got 0. peer-edge-targets on consumer-pkg: {:?}",
-        peer_edge_annotation(&sbom, "consumer-pkg")
+        peer_edge_annotation(sbom, "consumer-pkg")
     );
 
-    let consumer_spdxid = spdxid_of_package(&sbom, "consumer-pkg")
+    let consumer_spdxid = spdxid_of_package(sbom, "consumer-pkg")
         .expect("US1: consumer-pkg Package MUST exist in emitted SBOM");
-    let provided_spdxid = spdxid_of_package(&sbom, "provided-pkg")
+    let provided_spdxid = spdxid_of_package(sbom, "provided-pkg")
         .expect("US1: provided-pkg Package MUST exist in emitted SBOM");
 
     let expected_edge = (provided_spdxid.clone(), consumer_spdxid.clone());
@@ -227,21 +253,17 @@ fn t002_us1_reversed_direction() {
 
 /// SC-002 — basic-mode scan produces ZERO `PROVIDED_DEPENDENCY_OF`
 /// relationships. Peer edges collapse to `DEPENDS_ON`.
-#[test]
-fn t003_us2_basic_mode_collapses_to_depends_on() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
+fn t003_us2_basic_mode_collapses_to_depends_on(m: &Modes) {
+    let sbom = &m.basic;
 
-    let sbom = scan_spdx23(tmp.path(), Some("basic"));
-
-    let provided_count = count_rels(&sbom, "PROVIDED_DEPENDENCY_OF");
+    let provided_count = count_rels(sbom, "PROVIDED_DEPENDENCY_OF");
     assert_eq!(
         provided_count, 0,
         "SC-002: basic mode MUST emit 0 PROVIDED_DEPENDENCY_OF; got {provided_count}"
     );
 
     // Peer edge must still exist somewhere — as natural-direction DEPENDS_ON.
-    let depends_edges = rels_of_kind(&sbom, "DEPENDS_ON");
+    let depends_edges = rels_of_kind(sbom, "DEPENDS_ON");
     assert!(
         !depends_edges.is_empty(),
         "SC-002: basic mode MUST retain peer edges as DEPENDS_ON; got 0 edges"
@@ -250,19 +272,15 @@ fn t003_us2_basic_mode_collapses_to_depends_on() {
 
 /// SC-002 direction detail — under basic mode, peer edge is natural
 /// direction: `consumer-pkg DEPENDS_ON provided-pkg`.
-#[test]
-fn t004_us2_basic_mode_direction_natural() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
+fn t004_us2_basic_mode_direction_natural(m: &Modes) {
+    let sbom = &m.basic;
 
-    let sbom = scan_spdx23(tmp.path(), Some("basic"));
-
-    let consumer_spdxid = spdxid_of_package(&sbom, "consumer-pkg")
+    let consumer_spdxid = spdxid_of_package(sbom, "consumer-pkg")
         .expect("US2: consumer-pkg Package MUST exist");
-    let provided_spdxid = spdxid_of_package(&sbom, "provided-pkg")
+    let provided_spdxid = spdxid_of_package(sbom, "provided-pkg")
         .expect("US2: provided-pkg Package MUST exist");
 
-    let depends_edges = rels_of_kind(&sbom, "DEPENDS_ON");
+    let depends_edges = rels_of_kind(sbom, "DEPENDS_ON");
     let expected_edge = (consumer_spdxid.clone(), provided_spdxid.clone());
     assert!(
         depends_edges.contains(&expected_edge),
@@ -276,16 +294,12 @@ fn t004_us2_basic_mode_direction_natural() {
 // -----------------------------------------------------------------------
 
 /// SC-004 core — annotation present on consumer-pkg in BOTH modes.
-#[test]
-fn t005_us3_annotation_present_both_modes() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
+fn t005_us3_annotation_present_both_modes(m: &Modes) {
+    let sbom_full = &m.full;
+    let sbom_basic = &m.basic;
 
-    let sbom_full = scan_spdx23(tmp.path(), Some("full"));
-    let sbom_basic = scan_spdx23(tmp.path(), Some("basic"));
-
-    let anno_full = peer_edge_annotation(&sbom_full, "consumer-pkg");
-    let anno_basic = peer_edge_annotation(&sbom_basic, "consumer-pkg");
+    let anno_full = peer_edge_annotation(sbom_full, "consumer-pkg");
+    let anno_basic = peer_edge_annotation(sbom_basic, "consumer-pkg");
     assert!(
         anno_full.is_some(),
         "SC-004: waybill:peer-edge-targets MUST be present on consumer-pkg under full mode"
@@ -298,17 +312,13 @@ fn t005_us3_annotation_present_both_modes() {
 
 /// SC-004 detail — annotation comment field is byte-identical across
 /// full and basic compat modes.
-#[test]
-fn t006_us3_annotation_value_byte_identical_across_modes() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
+fn t006_us3_annotation_value_byte_identical_across_modes(m: &Modes) {
+    let sbom_full = &m.full;
+    let sbom_basic = &m.basic;
 
-    let sbom_full = scan_spdx23(tmp.path(), Some("full"));
-    let sbom_basic = scan_spdx23(tmp.path(), Some("basic"));
-
-    let anno_full = peer_edge_annotation(&sbom_full, "consumer-pkg")
+    let anno_full = peer_edge_annotation(sbom_full, "consumer-pkg")
         .expect("full mode annotation MUST exist");
-    let anno_basic = peer_edge_annotation(&sbom_basic, "consumer-pkg")
+    let anno_basic = peer_edge_annotation(sbom_basic, "consumer-pkg")
         .expect("basic mode annotation MUST exist");
     assert_eq!(
         anno_full, anno_basic,
@@ -328,12 +338,8 @@ fn t006_us3_annotation_value_byte_identical_across_modes() {
 ///   Package's annotation.
 ///
 /// Assertion: the two sets are byte-equal (as sorted vectors).
-#[test]
-fn t007_us3_fr007_bidirectional_invariant() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_npm_peer_fixture(tmp.path());
-
-    let sbom = scan_spdx23(tmp.path(), Some("full"));
+fn t007_us3_fr007_bidirectional_invariant(m: &Modes) {
+    let sbom = &m.full;
 
     // Build SPDXID → PURL map (for going from edge SPDXIDs back to
     // PURLs to compare against annotations, which are PURL-valued).

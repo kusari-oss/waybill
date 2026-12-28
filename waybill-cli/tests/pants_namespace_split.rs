@@ -321,10 +321,8 @@ fn anchor_children(doc: &serde_json::Value) -> std::collections::BTreeMap<String
         .collect()
 }
 
-#[test]
-fn same_named_resolves_get_distinct_anchors() {
-    let doc = scan("pants_namespace_collision");
-    let anchors = anchor_children(&doc);
+fn same_named_resolves_get_distinct_anchors(doc: &serde_json::Value) {
+    let anchors = anchor_children(doc);
     assert_eq!(
         anchors.keys().cloned().collect::<Vec<_>>(),
         vec![
@@ -343,12 +341,25 @@ fn same_named_resolves_get_distinct_anchors() {
     }
 }
 
-#[test]
-fn ownership_statement_lists_both_defaults() {
-    let doc = scan("pants_namespace_collision");
+fn ownership_statement_lists_both_defaults(doc: &serde_json::Value) {
     assert_eq!(
-        ownership(&doc),
+        ownership(doc),
         Some(serde_json::from_str(COLLISION_OWNERSHIP).expect("contract example"))
+    );
+}
+
+/// Spec 2022: the checks reading the collision fixture's scan, each formerly
+/// its own test running it, run against one scan; a failure names every
+/// check that failed.
+#[test]
+fn the_collision_scan_passes_every_check() {
+    let doc = scan("pants_namespace_collision");
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("same_named_resolves_get_distinct_anchors", same_named_resolves_get_distinct_anchors),
+            ("ownership_statement_lists_both_defaults", ownership_statement_lists_both_defaults),
+        ],
     );
 }
 

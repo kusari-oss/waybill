@@ -113,10 +113,7 @@ fn the_census_reconciles_exactly_m924() {
 /// diagnosis from a reader that never matched. The first is a parse failure or
 /// an unsupported dialect; the second is a coverage gap. A single number
 /// conflates them, so the report carries both.
-#[test]
-fn a_reader_that_matched_but_emitted_nothing_is_distinguishable_m924() {
-    let d = fixture();
-    let rep = run_report(d.path(), &[]);
+fn a_reader_that_matched_but_emitted_nothing_is_distinguishable_m924(rep: &serde_json::Value) {
 
     let readers = rep["readers"].as_array().unwrap();
     assert!(!readers.is_empty(), "the fixture must engage at least one reader");
@@ -139,6 +136,22 @@ fn a_reader_that_matched_but_emitted_nothing_is_distinguishable_m924() {
             "every reader must carry BOTH counts — one alone cannot express \
              the distinction: {r:?}");
     }
+}
+
+/// Spec 2022: the checks reading the fixture's report with no extra
+/// arguments, each formerly its own test running it, run against one report;
+/// a failure names every check that failed.
+#[test]
+fn the_plain_report_passes_every_check() {
+    let d = fixture();
+    let rep = run_report(d.path(), &[]);
+    crate::common::checks::run(
+        &rep,
+        &[
+            ("a_reader_that_matched_but_emitted_nothing_is_distinguishable_m924", a_reader_that_matched_but_emitted_nothing_is_distinguishable_m924),
+            ("the_report_states_its_significance_threshold_m924", the_report_states_its_significance_threshold_m924),
+        ],
+    );
 }
 
 /// SC-013 — aggregation loses records without losing counts (FR-021b).
@@ -228,10 +241,7 @@ fn the_report_makes_no_network_request_m924() {
 
 /// FR-021c — the threshold that governed record-or-aggregate is stated, so two
 /// reports are never compared without knowing whether they are comparable.
-#[test]
-fn the_report_states_its_significance_threshold_m924() {
-    let d = fixture();
-    let rep = run_report(d.path(), &[]);
+fn the_report_states_its_significance_threshold_m924(rep: &serde_json::Value) {
     assert!(
         rep["significance_threshold"].as_u64().is_some(),
         "significance_threshold must be present: {rep}",

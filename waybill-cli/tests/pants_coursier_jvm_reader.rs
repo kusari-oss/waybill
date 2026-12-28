@@ -524,21 +524,9 @@ fn us3_pants_toml_custom_path_discovery() {
 // US3 T024 — missing pants.toml → default glob still works
 // ---------------------------------------------------------------------
 
-#[test]
-fn us3_missing_pants_toml_falls_back_to_default_glob() {
+fn us3_missing_pants_toml_falls_back_to_default_glob(m: &Minimal) {
     // Reuse US1's minimal_jvm fixture — has no pants.toml.
-    let fixture_dir = fixture("minimal_jvm");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
-    assert!(
-        out.status.success(),
-        "waybill nonzero. stderr:\n{}",
-        String::from_utf8_lossy(&out.stderr),
-    );
-
-    let cdx = read_cdx(&cdx_path);
-    let jvm = pants_jvm_components(&cdx);
+    let jvm = pants_jvm_components(&m.cdx);
     assert_eq!(
         jvm.len(),
         3,
@@ -699,18 +687,8 @@ fn no_pants_jvm_no_lockfiles_produces_no_reader_activity() {
     );
 }
 
-#[test]
-fn us1_fr010_info_log_emits_all_five_structured_fields() {
-    let fixture_dir = fixture("minimal_jvm");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
-    assert!(
-        out.status.success(),
-        "waybill nonzero. stderr:\n{}",
-        String::from_utf8_lossy(&out.stderr),
-    );
-
+fn us1_fr010_info_log_emits_all_five_structured_fields(m: &Minimal) {
+    let out = &m.out;
     let stderr = String::from_utf8_lossy(&out.stderr);
     let stripped = strip_ansi(&stderr);
     for field in &[
@@ -727,19 +705,44 @@ fn us1_fr010_info_log_emits_all_five_structured_fields() {
     }
 }
 
+/// The `minimal_jvm` fixture's scan with no extra arguments: the process
+/// output and its CycloneDX document.
+struct Minimal {
+    out: std::process::Output,
+    cdx: serde_json::Value,
+}
+
+/// Spec 2022: the checks reading a plain scan of `minimal_jvm`, each formerly
+/// its own test, run against one scan; a failure names every check that
+/// failed.
+#[test]
+fn the_minimal_jvm_scan_passes_every_check() {
+    let fixture_dir = fixture("minimal_jvm");
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let cdx_path = tmp.path().join("out.cdx.json");
+    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+    assert!(
+        out.status.success(),
+        "waybill nonzero. stderr:\n{}",
+        String::from_utf8_lossy(&out.stderr),
+    );
+    let cdx = read_cdx(&cdx_path);
+    common::checks::run(
+        &Minimal { out, cdx },
+        &[
+            ("us3_missing_pants_toml_falls_back_to_default_glob", us3_missing_pants_toml_falls_back_to_default_glob),
+            ("us1_fr010_info_log_emits_all_five_structured_fields", us1_fr010_info_log_emits_all_five_structured_fields),
+        ],
+    );
+}
+
 /// Two resolves lock different versions of one artifact chain. Each app's
 /// edge must land on its own resolve's lib. Edges are keyed `group:artifact`,
 /// which the resolve-scoped index did not carry for maven, so lookup fell
 /// back to the flat index, where one version overwrites the other: one app
 /// always pointed at the wrong lib, and which one depended on read order.
 /// Found by the #925 corpus target's two-run reproducibility check.
-#[test]
-fn each_resolve_keeps_its_own_version_of_a_shared_artifact() {
-    let tmp = tempfile::tempdir().unwrap();
-    let out = tmp.path().join("out.cdx.json");
-    let o = run_scan(&fixture("two_versions_two_resolves"), &out, &[]);
-    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
-    let cdx = read_cdx(&out);
+fn each_resolve_keeps_its_own_version_of_a_shared_artifact(cdx: &serde_json::Value) {
     let edges: std::collections::BTreeSet<(String, String)> = cdx["dependencies"]
         .as_array()
         .unwrap()
@@ -790,13 +793,11 @@ fn scan_fixture(name: &str) -> serde_json::Value {
 }
 
 /// US3 — with no `[jvm.resolves]`, Pants's built-in default applies.
-#[test]
-fn unconfigured_jvm_default_is_named_jvm_default_and_declared() {
-    let cdx = scan_fixture("implicit_default");
-    for c in pants_jvm_components(&cdx) {
+fn unconfigured_jvm_default_is_named_jvm_default_and_declared(cdx: &serde_json::Value) {
+    for c in pants_jvm_components(cdx) {
         assert_eq!(resolve_name(c).as_deref(), Some("jvm-default"), "{}", c["purl"]);
     }
-    let o = ownership(&cdx).expect("a JVM Pants repository carries a statement");
+    let o = ownership(cdx).expect("a JVM Pants repository carries a statement");
     assert_eq!(o["declared"], serde_json::json!(["jvm:jvm-default"]));
     assert_eq!(o["discovered"], serde_json::json!([]));
 }
@@ -850,11 +851,9 @@ fn depends_of(cdx: &serde_json::Value, purl: &str) -> Vec<String> {
     out
 }
 
-#[test]
-fn jvm_declared_resolve_gets_an_anchor_wired_to_its_top_levels() {
-    let cdx = scan_fixture("two_versions_two_resolves");
+fn jvm_declared_resolve_gets_an_anchor_wired_to_its_top_levels(cdx: &serde_json::Value) {
     assert_eq!(
-        anchors(&cdx),
+        anchors(cdx),
         vec![
             "pkg:generic/java17?pants-namespace=jvm".to_string(),
             "pkg:generic/java21?pants-namespace=jvm".to_string(),
@@ -862,18 +861,16 @@ fn jvm_declared_resolve_gets_an_anchor_wired_to_its_top_levels() {
     );
     for (resolve, app) in [("java17", "1.0.0"), ("java21", "2.0.0")] {
         assert_eq!(
-            depends_of(&cdx, &format!("pkg:generic/{resolve}?pants-namespace=jvm")),
+            depends_of(cdx, &format!("pkg:generic/{resolve}?pants-namespace=jvm")),
             vec![format!("pkg:maven/dev.waybill.fixture/app@{app}")],
             "{resolve} owns exactly its own declared top-level"
         );
     }
 }
 
-#[test]
-fn jvm_only_repository_carries_an_ownership_statement() {
-    let cdx = scan_fixture("two_versions_two_resolves");
+fn jvm_only_repository_carries_an_ownership_statement(cdx: &serde_json::Value) {
     assert_eq!(
-        ownership(&cdx),
+        ownership(cdx),
         Some(serde_json::json!({
             "declared": ["jvm:java17", "jvm:java21"],
             "discovered": [],
@@ -958,14 +955,43 @@ fn top_level_missing_from_its_lockfile_is_dropped_not_rewired() {
     );
 }
 
-#[test]
-fn implicit_default_jvm_resolve_is_anchored() {
-    let cdx = scan_fixture("implicit_default");
+fn implicit_default_jvm_resolve_is_anchored(cdx: &serde_json::Value) {
     let anchor = "pkg:generic/jvm-default?pants-namespace=jvm";
-    assert_eq!(anchors(&cdx), vec![anchor.to_string()]);
+    assert_eq!(anchors(cdx), vec![anchor.to_string()]);
     assert_eq!(
-        depends_of(&cdx, anchor),
+        depends_of(cdx, anchor),
         vec!["pkg:maven/dev.waybill.fixture/app@1.0.0".to_string()]
+    );
+}
+
+/// Spec 2022: the checks reading `two_versions_two_resolves`, each formerly
+/// its own test scanning it, run against one scan; a failure names every
+/// check that failed.
+#[test]
+fn the_two_resolves_scan_passes_every_check() {
+    let cdx = scan_fixture("two_versions_two_resolves");
+    common::checks::run(
+        &cdx,
+        &[
+            ("each_resolve_keeps_its_own_version_of_a_shared_artifact", each_resolve_keeps_its_own_version_of_a_shared_artifact),
+            ("jvm_declared_resolve_gets_an_anchor_wired_to_its_top_levels", jvm_declared_resolve_gets_an_anchor_wired_to_its_top_levels),
+            ("jvm_only_repository_carries_an_ownership_statement", jvm_only_repository_carries_an_ownership_statement),
+        ],
+    );
+}
+
+/// Spec 2022: the checks reading `implicit_default`, each formerly its own
+/// test scanning it, run against one scan; a failure names every check that
+/// failed.
+#[test]
+fn the_implicit_default_scan_passes_every_check() {
+    let cdx = scan_fixture("implicit_default");
+    common::checks::run(
+        &cdx,
+        &[
+            ("unconfigured_jvm_default_is_named_jvm_default_and_declared", unconfigured_jvm_default_is_named_jvm_default_and_declared),
+            ("implicit_default_jvm_resolve_is_anchored", implicit_default_jvm_resolve_is_anchored),
+        ],
     );
 }
 

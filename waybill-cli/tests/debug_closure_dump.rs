@@ -89,9 +89,7 @@ fn the_derivation_name_and_the_component_name_are_both_reported() {
 /// Emission is decided by `emits_as_component`, not by a `pname` test — the
 /// fallback in `pname()` makes a `pname` test true for every member. The
 /// dump reports the real predicate's answer.
-#[test]
-fn emission_is_reported_from_the_real_predicate() {
-    let d = dump(&[]);
+fn emission_is_reported_from_the_real_predicate(d: &Value) {
     let rows = d["rows"].as_array().unwrap();
     let src = rows
         .iter()
@@ -124,9 +122,7 @@ fn emission_is_reported_from_the_real_predicate() {
 /// The counts and the rows must describe the same run: a summary that
 /// disagreed with its own rows would be the drift this command exists to
 /// prevent, reintroduced inside it.
-#[test]
-fn the_summary_agrees_with_the_rows() {
-    let d = dump(&[]);
+fn the_summary_agrees_with_the_rows(d: &Value) {
     let rows = d["rows"].as_array().unwrap();
     let emitted = rows
         .iter()
@@ -142,8 +138,7 @@ fn the_summary_agrees_with_the_rows() {
 /// decided its role, drawn from the classifier's eight; a non-member names
 /// none. The measurement's list of members that took the default is read
 /// from this field, so a member without it would silently drop out.
-#[test]
-fn s1503_every_member_row_names_its_deciding_rung() {
+fn s1503_every_member_row_names_its_deciding_rung(d: &Value) {
     const RUNGS: [&str; 8] = [
         "content-hash",
         "patches",
@@ -154,7 +149,6 @@ fn s1503_every_member_row_names_its_deciding_rung() {
         "script-name",
         "default",
     ];
-    let d = dump(&[]);
     let rows = d["rows"].as_array().unwrap();
     let mut members = 0;
     for r in rows {
@@ -167,4 +161,20 @@ fn s1503_every_member_row_names_its_deciding_rung() {
         assert!(RUNGS.contains(&rung), "{}: rung {rung:?}", r["drv"]);
     }
     assert!(members > 0, "CONTROL: the fixture must hold members");
+}
+
+/// Spec 2022: the checks reading the unfiltered dump, each formerly its own
+/// test running it, run against one dump; a failure names every check that
+/// failed.
+#[test]
+fn the_unfiltered_dump_passes_every_check() {
+    let d = dump(&[]);
+    crate::common::checks::run(
+        &d,
+        &[
+            ("emission_is_reported_from_the_real_predicate", emission_is_reported_from_the_real_predicate),
+            ("the_summary_agrees_with_the_rows", the_summary_agrees_with_the_rows),
+            ("s1503_every_member_row_names_its_deciding_rung", s1503_every_member_row_names_its_deciding_rung),
+        ],
+    );
 }

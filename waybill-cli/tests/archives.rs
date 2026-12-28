@@ -163,9 +163,7 @@ fn single_gzip_is_not_reported() {
     assert!(component_by_source(&s.docs.cdx, "share/man/waybill-fixture.1.gz").is_none());
 }
 
-#[test]
-fn no_archive_no_change() {
-    let s = scan_tree(&[("lib/pkgconfig/waybill-fixture.pc", common::archives::PC.as_bytes().to_vec())], &[]);
+fn no_archive_no_change(s: &Scan) {
     assert_eq!(not_opened(&s.docs), None);
     assert!(row_all_formats(&s.docs, "A13").iter().all(|r| !r.ends_with("=archive")));
     assert!(all_paths(&s.docs).iter().all(|p| !p.contains("!/")));
@@ -173,8 +171,7 @@ fn no_archive_no_change() {
 }
 
 /// FR-004: an archive not descended into caps every `complete` inventory.
-#[test]
-fn coverage_is_capped() {
+fn coverage_is_capped(open: &Scan) {
     let complete = |docs: &Docs| {
         docs.cdx["compositions"]
             .as_array()
@@ -184,7 +181,6 @@ fn coverage_is_capped() {
             .any(|r| r["aggregate"] == "complete")
     };
     let pc = ("lib/pkgconfig/waybill-fixture.pc", common::archives::PC.as_bytes().to_vec());
-    let open = scan_tree(std::slice::from_ref(&pc), &[]);
     assert!(complete(&open.docs), "control: the tree has a complete inventory claim");
     let closed = scan_tree(&[pc, ("pkg/waybill-fixture.xz", xz_stream())], &[]);
     assert!(!complete(&closed.docs), "{}", closed.docs.cdx["compositions"]);
@@ -194,6 +190,15 @@ fn coverage_is_capped() {
             assert_eq!(v["complete_ecosystems"], serde_json::json!([]), "{v}");
         }
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning a tree
+/// holding only a pkg-config file, run against one scan of it; a failure
+/// names every check that failed.
+#[test]
+fn the_pkgconfig_scan_passes_every_check() {
+    let s = scan_tree(&[("lib/pkgconfig/waybill-fixture.pc", common::archives::PC.as_bytes().to_vec())], &[]);
+    common::checks::run(&s, &[("no_archive_no_change", no_archive_no_change), ("coverage_is_capped", coverage_is_capped)]);
 }
 
 /// FR-012: an archive is a component, not a binary; passes over the binary
@@ -268,9 +273,7 @@ fn handled_archives_are_not_double_reported() {
 
 // ---------------------------------------------------------------- US2
 
-#[test]
-fn members_carry_occurrence_paths() {
-    let s = scan_tree(&[("pkg/waybill-fixture-devel.tar", plain())], &[]);
+fn members_carry_occurrence_paths(s: &Scan) {
     assert_eq!(not_opened(&s.docs), None);
     let record = components(&s.docs.cdx).into_iter().find(|c| c["purl"] == RECORD_PURL).expect("record component");
     // Spec 1531 matches the shared library to its record, as it would the
@@ -288,9 +291,7 @@ fn members_carry_occurrence_paths() {
     assert!(members.iter().all(|p| p == "pkg/waybill-fixture-devel.tar" || p.starts_with("pkg/waybill-fixture-devel.tar!/lib/")), "{members:?}");
 }
 
-#[test]
-fn gzip_tar_matches_plain() {
-    let a = scan_tree(&[("pkg/waybill-fixture-devel.tar", plain())], &[]);
+fn gzip_tar_matches_plain(a: &Scan) {
     let b = scan_tree(&[("pkg/waybill-fixture-devel.tar", gzip(&plain()))], &[]);
     archive_component(&b.docs, "pkg/waybill-fixture-devel.tar");
     let members = |d: &Docs| -> BTreeSet<(String, Vec<String>)> {
@@ -315,9 +316,7 @@ fn extracted_beside_is_one_component() {
     assert!(files.contains(&"pkg/waybill-fixture-devel.tar!/lib/pkgconfig/waybill-fixture.pc".to_string()), "{files:?}");
 }
 
-#[test]
-fn opened_archive_is_still_a_component() {
-    let s = scan_tree(&[("pkg/waybill-fixture-devel.tar", plain())], &[]);
+fn opened_archive_is_still_a_component(s: &Scan) {
     archive_component(&s.docs, "pkg/waybill-fixture-devel.tar");
     assert_eq!(not_opened(&s.docs), None);
     assert!(s.docs.stderr.contains("archives (spec 1683)"));
@@ -336,9 +335,7 @@ fn identical_members_in_two_archives() {
 }
 
 /// SC-002: the members are found exactly as if extracted.
-#[test]
-fn members_equal_extracted_scan() {
-    let a = scan_tree(&[("pkg/waybill-fixture-devel.tar", plain())], &[]);
+fn members_equal_extracted_scan(a: &Scan) {
     let dir = tempfile::tempdir().unwrap();
     write_extracted(&dir.path().join(ROOT));
     let b = scan_args(dir.path(), &[], None);
@@ -354,6 +351,23 @@ fn members_equal_extracted_scan() {
     let extracted = set(&b.docs, &|p| p);
     assert!(!from_archive.is_empty());
     assert_eq!(from_archive, extracted);
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning a tree
+/// holding only `plain()` at `pkg/waybill-fixture-devel.tar`, run against one
+/// scan of it; a failure names every check that failed.
+#[test]
+fn the_tar_scan_passes_every_check() {
+    let s = scan_tree(&[("pkg/waybill-fixture-devel.tar", plain())], &[]);
+    common::checks::run(
+        &s,
+        &[
+            ("members_carry_occurrence_paths", members_carry_occurrence_paths),
+            ("gzip_tar_matches_plain", gzip_tar_matches_plain),
+            ("opened_archive_is_still_a_component", opened_archive_is_still_a_component),
+            ("members_equal_extracted_scan", members_equal_extracted_scan),
+        ],
+    );
 }
 
 /// The file tier runs in `scan_cmd`, not `scan_path`: a script inside a tar

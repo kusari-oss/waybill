@@ -71,6 +71,11 @@ fn build_synthetic_image(files: &[ImageFile]) -> PathBuf {
 }
 
 fn scan_image(tarball: &Path) -> serde_json::Value {
+    scan_image_with_stderr(tarball).0
+}
+
+/// `scan_image`'s document and the run's stderr.
+fn scan_image_with_stderr(tarball: &Path) -> (serde_json::Value, String) {
     let bin = env!("CARGO_BIN_EXE_waybill");
     // Held until the output is read: a dropped temp file frees its name (#1727).
     let out_path_dir = tempfile::tempdir().unwrap();
@@ -92,7 +97,7 @@ fn scan_image(tarball: &Path) -> serde_json::Value {
         String::from_utf8_lossy(&output.stderr)
     );
     let raw = std::fs::read_to_string(&out_path).expect("read sbom");
-    serde_json::from_str(&raw).expect("valid JSON")
+    (serde_json::from_str(&raw).expect("valid JSON"), String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
 fn components_by_prefix<'a>(
@@ -354,20 +359,8 @@ fn scan_image_with_mixed_deb_pypi_npm_surfaces_all_three() {
 /// is why images with no main module at all (most `oci_*` fixtures) emit
 /// nothing and their goldens are unchanged by this fix — no displacement
 /// happened there. Here one did.
-#[test]
-fn image_subject_records_the_main_modules_it_outranked_issue_1170() {
-    let files = vec![
-        ImageFile {
-            path: "etc/os-release",
-            content: b"ID=alpine\nVERSION_ID=3.19.1\n".to_vec(),
-        },
-        ImageFile {
-            path: "usr/src/app/package.json",
-            content: br#"{"name":"waybill-fixture-app","version":"0.1.0"}"#.to_vec(),
-        },
-    ];
-    let tarball = build_synthetic_image(&files);
-    let sbom = scan_image(&tarball);
+fn image_subject_records_the_main_modules_it_outranked_issue_1170(scan: &(serde_json::Value, String)) {
+    let (sbom, stderr) = scan;
 
     let props = sbom["metadata"]["properties"]
         .as_array()
@@ -402,26 +395,8 @@ fn image_subject_records_the_main_modules_it_outranked_issue_1170() {
     // `{heuristic, confidence}` for every branch. `losers` drives the
     // FR-007 WARN instead, which is the surface branches 5-8 use too.
     // Asserted here so "the document says why" and "the operator is told
-    // what lost" are both covered, rather than assumed.
-    let bin = env!("CARGO_BIN_EXE_waybill");
-    // Held until the output is read: a dropped temp file frees its name (#1727).
-    let out_path_dir = tempfile::tempdir().unwrap();
-    let out_path = out_path_dir.path().join("out");
-    let stderr = String::from_utf8_lossy(
-        &Command::new(bin)
-            .arg("--offline")
-            .arg("sbom")
-            .arg("scan")
-            .arg("--image")
-            .arg(&tarball)
-            .arg("--output")
-            .arg(&out_path)
-            .arg("--no-deep-hash")
-            .output()
-            .expect("waybill should run")
-            .stderr,
-    )
-    .to_string();
+    // what lost" are both covered, rather than assumed. (Spec 2022: from
+    // the same scan's stderr; this ran the identical scan a second time.)
     assert!(
         stderr.contains("explicit-scan-target"),
         "the FR-007 warning must name the rung; stderr tail = {:?}",
@@ -584,20 +559,8 @@ fn image_with_one_main_module_keeps_the_image_as_subject_issue_1170() {
 ///
 /// SPDX 2.3 was never affected: its root holds the anchor edges and the
 /// in-image main module has out-degree zero there.
-#[test]
-fn image_subject_roots_the_dependency_graph_issue_1186() {
-    let files = vec![
-        ImageFile {
-            path: "etc/os-release",
-            content: b"ID=alpine\nVERSION_ID=3.19.1\n".to_vec(),
-        },
-        ImageFile {
-            path: "usr/src/app/package.json",
-            content: br#"{"name":"waybill-fixture-app","version":"0.1.0"}"#.to_vec(),
-        },
-    ];
-    let tarball = build_synthetic_image(&files);
-    let sbom = scan_image(&tarball);
+fn image_subject_roots_the_dependency_graph_issue_1186(scan: &(serde_json::Value, String)) {
+    let (sbom, _stderr) = scan;
 
     let subject = sbom["metadata"]["component"]["bom-ref"]
         .as_str()
@@ -643,5 +606,31 @@ fn image_subject_roots_the_dependency_graph_issue_1186() {
         main_module_edges.is_empty(),
         "the in-image main module declares no dependencies, so it must not \
          carry the root's orphan anchors; got {main_module_edges:?}"
+    );
+}
+
+/// Spec 2022: the #1170 and #1186 checks, which scanned the same image (one
+/// apk OS and one npm main module) three times between them, run against
+/// one scan; a failure names every check that failed.
+#[test]
+fn the_image_with_a_main_module_scan_passes_every_check() {
+    let files = vec![
+        ImageFile {
+            path: "etc/os-release",
+            content: b"ID=alpine\nVERSION_ID=3.19.1\n".to_vec(),
+        },
+        ImageFile {
+            path: "usr/src/app/package.json",
+            content: br#"{"name":"waybill-fixture-app","version":"0.1.0"}"#.to_vec(),
+        },
+    ];
+    let tarball = build_synthetic_image(&files);
+    let scan = scan_image_with_stderr(&tarball);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("image_subject_records_the_main_modules_it_outranked_issue_1170", image_subject_records_the_main_modules_it_outranked_issue_1170),
+            ("image_subject_roots_the_dependency_graph_issue_1186", image_subject_roots_the_dependency_graph_issue_1186),
+        ],
     );
 }

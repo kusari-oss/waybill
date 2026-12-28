@@ -15,14 +15,13 @@
 //!   outputs (catches catalog rows that reference deleted /
 //!   unimplemented emitter paths).
 //!
-//! Triple-format scans are cached across both tests via
-//! `OnceLock` so each ecosystem fixture is scanned once per
-//! test run, not 18 times.
+//! Both directions are checks of one test, which scans each
+//! ecosystem fixture once (spec 2022: a `OnceLock` shared nothing
+//! between tests that nextest runs as separate processes).
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::OnceLock;
 
 use waybill::parity::catalog::{
     extract_cdx_property_names_from_catalog_row, parse_mapping_doc, CatalogRow,
@@ -74,14 +73,13 @@ fn mapping_doc_path() -> PathBuf {
     serde_json::from_str(&s).expect("cdx output is valid JSON")
 }
 
-fn cached_cdx_scans() -> &'static Vec<(&'static str, serde_json::Value)> {
-    static CACHE: OnceLock<Vec<(&'static str, serde_json::Value)>> = OnceLock::new();
-    CACHE.get_or_init(|| {
-        CASES
-            .iter()
-            .map(|c| (c.label, scan_one_cdx(c)))
-            .collect()
-    })
+type Scans = Vec<(&'static str, serde_json::Value)>;
+
+fn cdx_scans() -> Scans {
+    CASES
+        .iter()
+        .map(|c| (c.label, scan_one_cdx(c)))
+        .collect()
 }
 
 /// Walk a CDX document to collect every emitted name that the
@@ -176,12 +174,10 @@ fn collect_catalog_cdx_property_names(rows: &[CatalogRow]) -> BTreeSet<String> {
         .collect()
 }
 
-#[test]
-fn forward_every_emitted_property_has_a_catalog_row() {
+fn forward_every_emitted_property_has_a_catalog_row(scans: &Scans) {
     let rows = parse_mapping_doc(&mapping_doc_path());
     let catalog_names = collect_catalog_cdx_property_names(&rows);
 
-    let scans = cached_cdx_scans();
     let mut missing: Vec<(String, String)> = Vec::new();
     for (label, doc) in scans {
         let names = emitted_cdx_names(doc);
@@ -221,10 +217,8 @@ fn forward_every_emitted_property_has_a_catalog_row() {
     }
 }
 
-#[test]
-fn reverse_every_universal_parity_row_has_at_least_one_emitted_value() {
+fn reverse_every_universal_parity_row_has_at_least_one_emitted_value(scans: &Scans) {
     let rows = parse_mapping_doc(&mapping_doc_path());
-    let scans = cached_cdx_scans();
 
     let mut all_emitted: BTreeSet<String> = BTreeSet::new();
     for (_label, doc) in scans {
@@ -300,4 +294,19 @@ fn reverse_every_universal_parity_row_has_at_least_one_emitted_value() {
         );
         panic!("{report}");
     }
+}
+
+/// Spec 2022: both directions, each formerly its own test scanning every
+/// fixture, run against one scan of each; a failure names every check that
+/// failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let scans = cdx_scans();
+    common::checks::run(
+        &scans,
+        &[
+            ("forward_every_emitted_property_has_a_catalog_row", forward_every_emitted_property_has_a_catalog_row),
+            ("reverse_every_universal_parity_row_has_at_least_one_emitted_value", reverse_every_universal_parity_row_has_at_least_one_emitted_value),
+        ],
+    );
 }

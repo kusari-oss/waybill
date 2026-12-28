@@ -138,11 +138,9 @@ fn tier_source_only_drops_design_tier_components() {
 // SC-002 — design-only path (US2)
 // -----------------------------------------------------------
 
-#[test]
-fn tier_design_only_drops_all_source_tier_components() {
+fn tier_design_only_drops_all_source_tier_components(out: &ScanOutput) {
     // packages_lock_present has zero design-tier components, so
     // --tier=design-only drops everything → empty SBOM (FR-008 path).
-    let out = run_scan_with(&fixture("packages_lock_present"), &["--tier=design-only"]);
     let comp_count = out.json["components"]
         .as_array()
         .map(|a| a.len())
@@ -219,8 +217,7 @@ fn tier_source_and_binary_keeps_source_and_the_binary() {
 // SC-004 — graph-completeness re-evaluation
 // -----------------------------------------------------------
 
-#[test]
-fn tier_filter_recomputes_graph_completeness() {
+fn tier_filter_recomputes_graph_completeness(design_only_out: &ScanOutput) {
     // FR-007 / SC-004: the completeness annotation reflects the
     // FILTERED graph. On the packages_lock_present fixture, the
     // pre-232 emission has graph-completeness "complete" or "partial"
@@ -228,10 +225,6 @@ fn tier_filter_recomputes_graph_completeness() {
     // an empty graph which the classifier reports differently.
     // We assert the two values differ OR one is absent.
     let default_out = run_scan_with(&fixture("packages_lock_present"), &[]);
-    let design_only_out = run_scan_with(
-        &fixture("packages_lock_present"),
-        &["--tier=design-only"],
-    );
     let get_completeness = |json: &serde_json::Value| -> Option<String> {
         json["metadata"]["properties"]
             .as_array()?
@@ -272,14 +265,9 @@ fn tier_filter_recomputes_graph_completeness() {
 // FR-008 — empty-result WARN observability (T017b)
 // -----------------------------------------------------------
 
-#[test]
-fn tier_empty_result_emits_warn() {
+fn tier_empty_result_emits_warn(out: &ScanOutput) {
     // Scan an all-source fixture with --tier=design-only. Every
     // component drops. The FR-008 WARN log line MUST fire.
-    let out = run_scan_with(
-        &fixture("packages_lock_present"),
-        &["--tier=design-only"],
-    );
     assert!(
         out.stderr.contains("tier filter dropped all components"),
         "expected FR-008 WARN log; got stderr:\n{}",
@@ -291,4 +279,20 @@ fn tier_empty_result_emits_warn() {
         .map(|a| a.len())
         .unwrap_or(0);
     assert_eq!(comp_count, 0);
+}
+
+/// Spec 2022: the checks reading `--tier=design-only` on
+/// `packages_lock_present`, each formerly its own test running that scan,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_design_only_scan_passes_every_check() {
+    let out = run_scan_with(&fixture("packages_lock_present"), &["--tier=design-only"]);
+    crate::common::checks::run(
+        &out,
+        &[
+            ("tier_design_only_drops_all_source_tier_components", tier_design_only_drops_all_source_tier_components),
+            ("tier_filter_recomputes_graph_completeness", tier_filter_recomputes_graph_completeness),
+            ("tier_empty_result_emits_warn", tier_empty_result_emits_warn),
+        ],
+    );
 }

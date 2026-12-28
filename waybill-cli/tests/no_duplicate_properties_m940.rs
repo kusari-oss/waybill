@@ -44,10 +44,7 @@ fn scan(root: &Path, fmt: &str, ext: &str) -> serde_json::Value {
 }
 
 /// CycloneDX: no component carries the same property name twice.
-#[test]
-fn cyclonedx_emits_each_property_name_at_most_once_per_component_m940() {
-    let d = tree();
-    let v = scan(d.path(), "cyclonedx-json", "json");
+fn cyclonedx_emits_each_property_name_at_most_once_per_component_m940(v: &serde_json::Value) {
     let mut offenders = Vec::new();
     for c in v["components"].as_array().unwrap() {
         let mut seen: HashMap<&str, usize> = HashMap::new();
@@ -93,10 +90,7 @@ fn spdx23_emits_each_annotation_field_at_most_once_per_package_m940() {
 /// This is the assertion that distinguishes a fix from a regression: skipping
 /// the bag entry unconditionally would also pass the tests above, while losing
 /// any key the bag is the only source for.
-#[test]
-fn deduplication_keeps_the_value_it_does_not_remove_it_m940() {
-    let d = tree();
-    let v = scan(d.path(), "cyclonedx-json", "json");
+fn deduplication_keeps_the_value_it_does_not_remove_it_m940(v: &serde_json::Value) {
     let with_source_type = v["components"].as_array().unwrap().iter()
         .filter(|c| c["properties"].as_array().map(|a| {
             a.iter().any(|p| p["name"].as_str() == Some("waybill:source-type"))
@@ -106,5 +100,21 @@ fn deduplication_keeps_the_value_it_does_not_remove_it_m940() {
         with_source_type > 0,
         "every haskell component should still carry `waybill:source-type` — once. \
          Zero would mean the guard dropped the property rather than the duplicate"
+    );
+}
+
+/// Spec 2022: the CycloneDX checks, each formerly its own test scanning the
+/// cabal tree, run against one scan; a failure names every check that
+/// failed.
+#[test]
+fn the_cyclonedx_scan_passes_every_check() {
+    let d = tree();
+    let v = scan(d.path(), "cyclonedx-json", "json");
+    crate::common::checks::run(
+        &v,
+        &[
+            ("cyclonedx_emits_each_property_name_at_most_once_per_component_m940", cyclonedx_emits_each_property_name_at_most_once_per_component_m940),
+            ("deduplication_keeps_the_value_it_does_not_remove_it_m940", deduplication_keeps_the_value_it_does_not_remove_it_m940),
+        ],
     );
 }

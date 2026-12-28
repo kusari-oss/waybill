@@ -110,10 +110,9 @@ fn pinned(doc: &Value) -> BTreeMap<String, (Vec<String>, String)> {
         .collect()
 }
 
-#[test]
-fn every_pin_names_exactly_the_files_that_pinned_it() {
-    let (doc, _out) = scan();
-    let got = pinned(&doc);
+fn every_pin_names_exactly_the_files_that_pinned_it(scan: &(Value, tempfile::TempDir)) {
+    let (doc, _out) = scan;
+    let got = pinned(doc);
     let files: BTreeMap<&str, Vec<&str>> = got.iter().map(|(p, (f, _))| (p.as_str(), f.iter().map(String::as_str).collect())).collect();
     let want: BTreeMap<&str, Vec<&str>> = BTreeMap::from([
         ("pkg:hackage/waybill-fixture-reached@1.0.0", vec!["a/stack.yaml.lock", "b/stack.yaml.lock", "d/cabal.project.freeze", "e/cabal.project.freeze"]),
@@ -125,10 +124,9 @@ fn every_pin_names_exactly_the_files_that_pinned_it() {
     assert_eq!(files, want);
 }
 
-#[test]
-fn an_unreached_pin_is_still_an_edgeless_lock_pin() {
-    let (doc, _out) = scan();
-    let got = pinned(&doc);
+fn an_unreached_pin_is_still_an_edgeless_lock_pin(scan: &(Value, tempfile::TempDir)) {
+    let (doc, _out) = scan;
+    let got = pinned(doc);
     let reached: HashSet<&str> = doc["dependencies"]
         .as_array()
         .unwrap()
@@ -139,6 +137,20 @@ fn an_unreached_pin_is_still_an_edgeless_lock_pin() {
     assert!(reached.contains(r.as_str()), "reached@1.0.0 is reached");
     let (_, u) = &got["pkg:hackage/waybill-fixture-unreached@1.0.0"];
     assert!(!reached.contains(u.as_str()));
-    let c = components(&doc).into_iter().find(|c| c["bom-ref"] == u.as_str()).unwrap();
+    let c = components(doc).into_iter().find(|c| c["bom-ref"] == u.as_str()).unwrap();
     assert_eq!(prop(c, "waybill:orphan-reason"), Some("edgeless-lock-pin"));
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the
+/// fixture, run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    common::checks::run(
+        &scan,
+        &[
+            ("every_pin_names_exactly_the_files_that_pinned_it", every_pin_names_exactly_the_files_that_pinned_it),
+            ("an_unreached_pin_is_still_an_edgeless_lock_pin", an_unreached_pin_is_still_an_edgeless_lock_pin),
+        ],
+    );
 }

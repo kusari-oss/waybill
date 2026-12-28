@@ -227,14 +227,12 @@ fn rfc3339(secs: u64) -> String {
 
 /// T006 (FR-001): without the flag, a cache filled by earlier online scans
 /// changes nothing offline.
-#[test]
-fn us1_without_the_flag_an_offline_scan_reads_no_deps_dev_cache() {
-    let fx = Fixture::new();
+fn us1_without_the_flag_an_offline_scan_reads_no_deps_dev_cache(sh: &Shared) {
+    let (fx, cold) = (&sh.fx, &sh.cold);
     let (cache, _) = fx.seeded("cache", 60);
-    let cold = scan(fx.dir.path(), &strs(&fx.target()), &fx.empty("cache-empty"), &[]);
     let warm = scan(fx.dir.path(), &strs(&fx.target()), &cache, &[]);
     assert_eq!(prop(component(&cold.cdx, "waybill-fixture-a"), "waybill:deps-dev-match"), None, "the cold scan matched");
-    assert_same(&cold, &warm, "a seeded deps.dev cache, offline, without the flag");
+    assert_same(cold, &warm, "a seeded deps.dev cache, offline, without the flag");
 }
 
 /// T006 (FR-002): with the flag, each cached answer used is recorded in C340
@@ -263,25 +261,46 @@ fn us1_with_the_flag_each_cached_answer_is_recorded() {
 
 /// T006: an entry past its freshness bound is a miss, with or without the
 /// flag.
-#[test]
-fn us1_an_expired_answer_is_a_miss() {
-    let fx = Fixture::new();
-    let (cache, _) = fx.seeded("cache", 7200);
-    let cold = scan(fx.dir.path(), &strs(&fx.target()), &fx.empty("cache-empty"), &[]);
+fn us1_an_expired_answer_is_a_miss(sh: &Shared) {
+    let (fx, cold) = (&sh.fx, &sh.cold);
+    // Its own directory: the other checks seed the same fixture's `cache`.
+    let (cache, _) = fx.seeded("cache-expired", 7200);
     for args in [&[][..], &["--deps-dev-offline-cache"][..]] {
         let s = scan(fx.dir.path(), &strs(&fx.target()), &cache, args);
-        assert_same(&cold, &s, &format!("an expired cache, {args:?}"));
+        assert_same(cold, &s, &format!("an expired cache, {args:?}"));
     }
 }
 
 /// T006: `--enrich-no-cache` wins over the flag.
-#[test]
-fn us1_enrich_no_cache_wins() {
-    let fx = Fixture::new();
-    let (cache, _) = fx.seeded("cache", 60);
-    let cold = scan(fx.dir.path(), &strs(&fx.target()), &fx.empty("cache-empty"), &[]);
+fn us1_enrich_no_cache_wins(sh: &Shared) {
+    let (fx, cold) = (&sh.fx, &sh.cold);
+    // Its own directory: the other checks seed the same fixture's `cache`.
+    let (cache, _) = fx.seeded("cache-enrich", 60);
     let s = scan(fx.dir.path(), &strs(&fx.target()), &cache, &["--deps-dev-offline-cache", "--enrich-no-cache"]);
-    assert_same(&cold, &s, "--enrich-no-cache with the flag");
+    assert_same(cold, &s, "--enrich-no-cache with the flag");
+}
+
+/// One fixture and its offline scan with an empty deps.dev cache and no
+/// flag, which the three checks above each built and ran.
+struct Shared {
+    fx: Fixture,
+    cold: Scan,
+}
+
+/// Spec 2022: those checks run against one fixture and one cold scan; a
+/// failure names every check that failed.
+#[test]
+fn the_cold_scan_passes_every_check() {
+    let fx = Fixture::new();
+    let cold = scan(fx.dir.path(), &strs(&fx.target()), &fx.empty("cache-empty"), &[]);
+    common::checks::run(
+        &Shared { fx, cold },
+        &[
+            ("us1_without_the_flag_an_offline_scan_reads_no_deps_dev_cache", us1_without_the_flag_an_offline_scan_reads_no_deps_dev_cache),
+            ("us1_an_expired_answer_is_a_miss", us1_an_expired_answer_is_a_miss),
+            ("us1_enrich_no_cache_wins", us1_enrich_no_cache_wins),
+        ],
+    );
 }
 
 /// A one-layer `docker save` archive holding `dir`'s files under `app/`.
