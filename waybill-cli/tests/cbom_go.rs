@@ -608,29 +608,24 @@ fn s1961_us5_agreement_is_per_asset() {
     };
     assert_eq!(levels((c330.cdx)(&docs.cdx)), levels((c330.spdx23)(&swapped)), "the same levels overall");
     assert_ne!((c330.cdx)(&docs.cdx), (c330.spdx23)(&swapped), "and still a disagreement, per asset");
-}
-
-/// SC-005 for SPDX 3: the document validates.
-#[test]
-fn s1961_us5_spdx3_validates() {
+    // Spec 2022: formerly `s1961_us5_spdx3_validates`, which ran the same scan:
+    // the SPDX 3 document passes spdx3-validate.
     let validator = common::workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
-    if !validator.exists() {
+    if validator.exists() {
+        let out = tempfile::tempdir().unwrap();
+        let doc = out.path().join("d.spdx3.json");
+        std::fs::write(&doc, serde_json::to_vec(&docs.spdx3).unwrap()).unwrap();
+        let o = common::spdx3_validate::command(&validator).arg("--quiet").arg("-j").arg(&doc).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
+    } else {
         assert!(
             std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR").ok().as_deref() != Some("1"),
             "spdx3-validate not found at {} and WAYBILL_REQUIRE_SPDX3_VALIDATOR=1",
             validator.display()
         );
         eprintln!("[cbom_go] S1961-SPDX3-VALIDATOR-SKIPPED");
-        return;
     }
-    let (_d, root) = source_and_binary();
-    let docs = cbom(&root, &[]);
-    let out = tempfile::tempdir().unwrap();
-    let doc = out.path().join("d.spdx3.json");
-    std::fs::write(&doc, serde_json::to_vec(&docs.spdx3).unwrap()).unwrap();
-    let o = common::spdx3_validate::command(&validator).arg("--quiet").arg("-j").arg(&doc).output().unwrap();
-    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
-    assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
 }
 
 /// `--split`: an asset goes into the document holding what provides it.

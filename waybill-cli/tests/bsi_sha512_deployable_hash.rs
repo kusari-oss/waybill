@@ -342,8 +342,7 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
         r.stderr.lines().filter(|l| l.starts_with("error:")).map(|l| masked(&r.masks, l)).collect::<Vec<_>>().join("\n") + "\n"
     };
     let docs = documents(&run);
-    let again = scan_with(&root, extra);
-    assert_eq!((docs.clone(), errors(&run)), (documents(&again), errors(&again)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     check(&format!("{name}.status.txt"), &docs[4]);
     check(&format!("{name}.errors.txt"), &errors(&run));
     check(&format!("{name}.warnings.txt"), &docs[3]);

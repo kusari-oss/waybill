@@ -442,21 +442,17 @@ fn baselines() {
         }
         check(&format!("{}/classifier.txt", c.name), &(run.classifier.clone().unwrap_or_else(|| "(none)".into()) + "\n"));
         println!("{}: changes {:?}", c.name, run.changes);
+        // US1 (spec 2022: formerly `us1_go_scans_leave_the_tree_unchanged`,
+        // which ran these scans again): a Go scan leaves its tree as it was.
+        if c.name.starts_with("go-") {
+            assert!(run.changes.is_empty(), "{}: the scan changed {:?}", c.name, run.changes);
+        }
     }
 }
 
 // ---------------------------------------------------------------------
 // User Story 1: a Go scan leaves the tree unchanged
 // ---------------------------------------------------------------------
-
-#[test]
-fn us1_go_scans_leave_the_tree_unchanged() {
-    for name in ["go-workspace-online", "go-workspace-offline", "go-module-offline", "go-module-online", "go-above-root-offline", "go-gowork-off-offline"] {
-        let Some(run) = run_case(name) else { return };
-        assert_eq!(run.status, 0, "{name}: {}", run.stderr);
-        assert!(run.changes.is_empty(), "{name}: the scan changed {:?}", run.changes);
-    }
-}
 
 /// The spec's edge case: a read-only tree gives the verdicts a writable one
 /// does, since nothing needs writing.

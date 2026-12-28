@@ -152,6 +152,11 @@ fn us1_owned_library_nests_under_its_package_with_its_identification() {
         let dir = tempfile::tempdir().unwrap();
         package(dir.path(), layout, &[(LIB, zlib_library())], &[]);
         let docs = scan(dir.path());
+        // Spec 2022: formerly `us1_documents_are_conformant`, which scanned
+        // the Site layout again for this.
+        if matches!(layout, Layout::Site) {
+            assert_conformant(&docs, "us1");
+        }
         let cdx = &docs.cdx;
 
         let bins = find_with_parent(cdx, "pkg:generic/libwaybill-fixture-z.dylib");
@@ -295,15 +300,6 @@ fn us1_both_layouts_give_the_same_tree() {
         .collect();
     assert!(!shapes[0].0.is_empty() && !shapes[0].1.is_empty(), "control: a tree to compare");
     assert_eq!(shapes[0], shapes[1]);
-}
-
-/// SC-006: the documents are conformant, and identifiers are unique.
-#[test]
-fn us1_documents_are_conformant() {
-    let dir = tempfile::tempdir().unwrap();
-    package(dir.path(), Layout::Site, &[(LIB, zlib_library())], &[]);
-    let docs = scan(dir.path());
-    assert_conformant(&docs, "us1");
 }
 
 fn assert_conformant(docs: &common::installed_lib::Docs, label: &str) {

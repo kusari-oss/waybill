@@ -171,6 +171,31 @@ fn s1969_libressl_is_libressl() {
     assert_eq!(cdx, s3.iter().filter(|p| p.starts_with("pkg:generic/lib")).cloned().collect());
     let errors = common::cdx_schema::cdx_validation_errors(&s.cdx);
     assert!(errors.is_empty(), "{errors:?}");
+
+    // C336 in three formats (spec 2022: formerly `s1969_c336_in_three_formats`,
+    // which ran this scan again; its CycloneDX 1.7 rescan is
+    // fingerprint_identity_output::s1966_us2_validation_with_negative_controls').
+    let row = waybill::parity::extractors::EXTRACTORS.iter().find(|e| e.row_id == "C336").expect("C336 registered");
+    let (a, b, c) = ((row.cdx)(&s.cdx), (row.spdx23)(&s.spdx23), (row.spdx3)(&s.spdx3));
+    assert_eq!(a.len(), 3, "three Name: lines: {a:?}");
+    assert_eq!(a, b, "CycloneDX and SPDX 2.3");
+    assert_eq!(a, c, "CycloneDX and SPDX 3");
+    assert_eq!(prop(lib, "waybill:pkg-config-name"), None, "not a CycloneDX property");
+    let value = lib["evidence"]["identity"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["field"] == "purl")
+        .flat_map(|i| i["methods"].as_array().into_iter().flatten())
+        .find(|m| m["technique"] == "manifest-analysis")
+        .and_then(|m| m["value"].as_str())
+        .unwrap();
+    assert_eq!(
+        value,
+        "Name: LibreSSL-libcrypto (libressl/4.4.1/lib/pkgconfig/libcrypto.pc); \
+         Name: LibreSSL-libssl (libressl/4.4.1/lib/pkgconfig/libssl.pc); \
+         Name: LibreSSL (libressl/4.4.1/lib/pkgconfig/openssl.pc)"
+    );
 }
 
 /// FR-003: the renamed records and LibreSSL's own banner identification are
@@ -289,63 +314,6 @@ fn s1969_requires_reaches_the_merged_component() {
         .collect();
     assert!(app_deps.contains(&openssl_ref.as_str()), "{app_deps:?}");
     assert!(!app_deps.iter().any(|d| d.contains("libcrypto")), "{app_deps:?}");
-}
-
-/// C336: the `Name:` lines that decided the identity, the same in all three
-/// formats: natively in CycloneDX (the `manifest-analysis` method's `value`),
-/// as an annotation in SPDX 2.3 and 3. CycloneDX 1.6 and 1.7 both validate.
-#[test]
-fn s1969_c336_in_three_formats() {
-    let files = modules(libressl, "libressl/4.4.1", "4.4.1", LIBRESSL_MODULES);
-    let s = scan(&files);
-    let row = waybill::parity::extractors::EXTRACTORS.iter().find(|e| e.row_id == "C336").expect("C336 registered");
-    let (a, b, c) = ((row.cdx)(&s.cdx), (row.spdx23)(&s.spdx23), (row.spdx3)(&s.spdx3));
-    assert_eq!(a.len(), 3, "three Name: lines: {a:?}");
-    assert_eq!(a, b, "CycloneDX and SPDX 2.3");
-    assert_eq!(a, c, "CycloneDX and SPDX 3");
-
-    let lib = one(&s, "pkg:generic/libressl@4.4.1");
-    assert_eq!(prop(lib, "waybill:pkg-config-name"), None, "not a CycloneDX property");
-    let value = lib["evidence"]["identity"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|i| i["field"] == "purl")
-        .flat_map(|i| i["methods"].as_array().into_iter().flatten())
-        .find(|m| m["technique"] == "manifest-analysis")
-        .and_then(|m| m["value"].as_str())
-        .unwrap();
-    assert_eq!(
-        value,
-        "Name: LibreSSL-libcrypto (libressl/4.4.1/lib/pkgconfig/libcrypto.pc); \
-         Name: LibreSSL-libssl (libressl/4.4.1/lib/pkgconfig/libssl.pc); \
-         Name: LibreSSL (libressl/4.4.1/lib/pkgconfig/openssl.pc)"
-    );
-    let errors = common::cdx_schema::cdx_validation_errors(&s.cdx);
-    assert!(errors.is_empty(), "{errors:?}");
-
-    // CycloneDX 1.7: the same evidence, valid against its own schema.
-    let dir = tempfile::tempdir().unwrap();
-    for (rel, bytes) in &files {
-        let p = dir.path().join(ROOT).join(rel);
-        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-        std::fs::write(p, bytes).unwrap();
-    }
-    let out = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .env("HOME", home.path())
-        .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
-        .args(["--offline", "sbom", "scan", "--path"])
-        .arg(dir.path().join(ROOT))
-        .args(["--no-deep-hash", "--format", "cyclonedx-json", "--cyclonedx-version", "1.7"])
-        .current_dir(out.path())
-        .output()
-        .unwrap();
-    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
-    let cdx17: Value = serde_json::from_slice(&std::fs::read(out.path().join("waybill.cdx.json")).unwrap()).unwrap();
-    let errors = common::cdx_schema::cdx17_validation_errors(&cdx17);
-    assert!(errors.is_empty(), "{errors:?}");
 }
 
 /// Clarification 4: a file name the corpus does not list decides nothing,

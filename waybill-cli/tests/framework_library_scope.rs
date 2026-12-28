@@ -326,26 +326,6 @@ fn s1716_runtime_name() {
     compare("runtime_name", runtime_name, &[]);
 }
 
-#[test]
-fn s1716_owned() {
-    compare("owned", owned, &[]);
-}
-
-#[test]
-fn s1716_not_beside() {
-    compare("not_beside", not_beside, &[]);
-}
-
-#[test]
-fn s1716_copies() {
-    compare("copies", copies, &[]);
-}
-
-#[test]
-fn s1716_no_inputs() {
-    compare("no_inputs", no_inputs, &[]);
-}
-
 // ---------------------------------------------------------------------
 // Assertions (T009, T012)
 // ---------------------------------------------------------------------

@@ -353,7 +353,7 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let run = scan(&root, extra);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    assert_eq!(docs, documents(&scan(&root, extra)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
