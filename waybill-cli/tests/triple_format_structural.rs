@@ -136,26 +136,34 @@ fn build_structural_fixture() -> (tempfile::TempDir, PathBuf) {
 }
 
 // ---------------------------------------------------------------------
-// Tests
+// Scans (spec 2022: the three tests below ran the same four scans, each
+// test its own copy; they now share one of each)
 // ---------------------------------------------------------------------
 
-/// FR-005 / SC-003: a single `waybill sbom scan --format A,B,C`
-/// invocation runs the scan pipeline exactly once. The structural
-/// signal is the `"scan starting"` log line emitted at
-/// `scan_cmd.rs:1413`; we count its occurrences in captured stderr.
-#[test]
-fn triple_format_invokes_scan_pipeline_exactly_once() {
-    let (_guard, image) = build_structural_fixture();
+/// One invocation's captured output and the directory it wrote into.
+struct Scanned {
+    out: std::process::Output,
+    tmp: tempfile::TempDir,
+}
+
+/// The fixture image scanned in three formats by one invocation, and in
+/// each format by an invocation of its own.
+struct Scans {
+    triple: Scanned,
+    singles: Vec<(&'static str, &'static str, NormalizeFn, Scanned)>,
+}
+
+/// A single `waybill sbom scan --format A,B,C` invocation.
+fn triple_scan(image: &std::path::Path) -> Scanned {
     let tmp = tempfile::tempdir().expect("tempdir");
     let fake_home = tempfile::tempdir().expect("fake-home");
-
     let mut cmd = Command::new(bin());
     apply_fake_home_env(&mut cmd, fake_home.path());
     cmd.arg("--offline")
         .arg("sbom")
         .arg("scan")
         .arg("--image")
-        .arg(&image)
+        .arg(image)
         .arg("--format")
         .arg("cyclonedx-json,spdx-2.3-json,spdx-3-json")
         .arg("--output")
@@ -175,11 +183,49 @@ fn triple_format_invokes_scan_pipeline_exactly_once() {
         ))
         .arg("--no-deep-hash");
     let out = cmd.output().expect("waybill runs");
+    Scanned { out, tmp }
+}
+
+/// A single-format invocation writing `fname`.
+fn single_scan(image: &std::path::Path, fmt: &str, fname: &str) -> Scanned {
+    let single_tmp = tempfile::tempdir().expect("tempdir");
+    let single_home = tempfile::tempdir().expect("fake-home");
+    let mut single_cmd = Command::new(bin());
+    apply_fake_home_env(&mut single_cmd, single_home.path());
+    single_cmd
+        .arg("--offline")
+        .arg("sbom")
+        .arg("scan")
+        .arg("--image")
+        .arg(image)
+        .arg("--format")
+        .arg(fmt)
+        .arg("--output")
+        .arg(format!(
+            "{fmt}={}",
+            single_tmp.path().join(fname).display()
+        ))
+        .arg("--no-deep-hash");
+    let out = single_cmd.output().expect("waybill runs");
+    Scanned { out, tmp: single_tmp }
+}
+
+// ---------------------------------------------------------------------
+// Checks
+// ---------------------------------------------------------------------
+
+/// FR-005 / SC-003: a single `waybill sbom scan --format A,B,C`
+/// invocation runs the scan pipeline exactly once. The structural
+/// signal is the `"scan starting"` log line emitted at
+/// `scan_cmd.rs:1413`; we count its occurrences in captured stderr.
+fn triple_format_invokes_scan_pipeline_exactly_once(s: &Scans) {
+    let out = &s.triple.out;
     assert!(
         out.status.success(),
         "triple-format scan failed: stderr={}",
         String::from_utf8_lossy(&out.stderr)
     );
+
     let stderr = String::from_utf8_lossy(&out.stderr);
     let count = stderr.matches("scan starting").count();
     assert_eq!(
@@ -196,29 +242,10 @@ fn triple_format_invokes_scan_pipeline_exactly_once() {
 /// in BOTH directions (i.e., the log line still fires when scanning;
 /// catches an upstream log-message rename regression that would
 /// silently make Test 1 fail-closed without surfacing why).
-#[test]
-fn three_sequential_invocations_emit_three_pipeline_starts() {
-    let (_guard, image) = build_structural_fixture();
+fn three_sequential_invocations_emit_three_pipeline_starts(s: &Scans) {
     let mut total = 0;
-    for fmt in &["cyclonedx-json", "spdx-2.3-json", "spdx-3-json"] {
-        let tmp = tempfile::tempdir().expect("tempdir");
-        let fake_home = tempfile::tempdir().expect("fake-home");
-        let mut cmd = Command::new(bin());
-        apply_fake_home_env(&mut cmd, fake_home.path());
-        cmd.arg("--offline")
-            .arg("sbom")
-            .arg("scan")
-            .arg("--image")
-            .arg(&image)
-            .arg("--format")
-            .arg(fmt)
-            .arg("--output")
-            .arg(format!(
-                "{fmt}={}",
-                tmp.path().join("out").display()
-            ))
-            .arg("--no-deep-hash");
-        let out = cmd.output().expect("waybill runs");
+    for (fmt, _, _, single) in &s.singles {
+        let out = &single.out;
         assert!(
             out.status.success(),
             "{fmt} scan failed: stderr={}",
@@ -239,41 +266,12 @@ fn three_sequential_invocations_emit_three_pipeline_starts() {
 /// single-format invocation (after normalization). Catches dispatch
 /// regressions that produce wrong output even when single-pass count
 /// is correct.
-#[test]
-fn triple_format_outputs_byte_match_three_sequential() {
-    let (_guard, image) = build_structural_fixture();
+fn triple_format_outputs_byte_match_three_sequential(s: &Scans) {
     let workspace = workspace_root();
 
     // Triple-format invocation (single subprocess).
-    let triple_tmp = tempfile::tempdir().expect("tempdir");
-    let triple_home = tempfile::tempdir().expect("fake-home");
-    let mut triple_cmd = Command::new(bin());
-    apply_fake_home_env(&mut triple_cmd, triple_home.path());
-    triple_cmd
-        .arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--image")
-        .arg(&image)
-        .arg("--format")
-        .arg("cyclonedx-json,spdx-2.3-json,spdx-3-json")
-        .arg("--output")
-        .arg(format!(
-            "cyclonedx-json={}",
-            triple_tmp.path().join("out.cdx.json").display()
-        ))
-        .arg("--output")
-        .arg(format!(
-            "spdx-2.3-json={}",
-            triple_tmp.path().join("out.spdx.json").display()
-        ))
-        .arg("--output")
-        .arg(format!(
-            "spdx-3-json={}",
-            triple_tmp.path().join("out.spdx3.json").display()
-        ))
-        .arg("--no-deep-hash");
-    let triple_out = triple_cmd.output().expect("waybill runs");
+    let triple_tmp = &s.triple.tmp;
+    let triple_out = &s.triple.out;
     assert!(
         triple_out.status.success(),
         "triple-format scan failed: stderr={}",
@@ -281,33 +279,9 @@ fn triple_format_outputs_byte_match_three_sequential() {
     );
 
     // Three sequential single-format invocations (each its own subprocess).
-    type FormatRow = (&'static str, &'static str, NormalizeFn);
-    let formats: [FormatRow; 3] = [
-        ("cyclonedx-json", "out.cdx.json", normalize_cdx_for_golden),
-        ("spdx-2.3-json", "out.spdx.json", normalize_spdx23_for_golden),
-        ("spdx-3-json", "out.spdx3.json", normalize_spdx3_for_golden),
-    ];
-
-    for (fmt, fname, normalize) in formats {
-        let single_tmp = tempfile::tempdir().expect("tempdir");
-        let single_home = tempfile::tempdir().expect("fake-home");
-        let mut single_cmd = Command::new(bin());
-        apply_fake_home_env(&mut single_cmd, single_home.path());
-        single_cmd
-            .arg("--offline")
-            .arg("sbom")
-            .arg("scan")
-            .arg("--image")
-            .arg(&image)
-            .arg("--format")
-            .arg(fmt)
-            .arg("--output")
-            .arg(format!(
-                "{fmt}={}",
-                single_tmp.path().join(fname).display()
-            ))
-            .arg("--no-deep-hash");
-        let single_out = single_cmd.output().expect("waybill runs");
+    for (fmt, fname, normalize, single) in &s.singles {
+        let single_tmp = &single.tmp;
+        let single_out = &single.out;
         assert!(
             single_out.status.success(),
             "single-format {fmt} scan failed: stderr={}",
@@ -323,7 +297,6 @@ fn triple_format_outputs_byte_match_three_sequential() {
 
         let triple_norm = normalize(&strip_image_temp_dir(&triple_body), &workspace);
         let single_norm = normalize(&strip_image_temp_dir(&single_body), &workspace);
-
         assert_eq!(
             triple_norm, single_norm,
             "triple-format `{fmt}` output MUST byte-match the single-format \
@@ -331,6 +304,38 @@ fn triple_format_outputs_byte_match_three_sequential() {
              dispatch-correctness regression in single-pass emission.",
         );
     }
+}
+
+// ---------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------
+
+/// Spec 2022: the three checks above, each formerly its own test running
+/// these scans, run against one triple-format scan and one single-format
+/// scan per format; a failure names every check that failed. The single
+/// scans write `out.cdx.json`, `out.spdx.json` and `out.spdx3.json`, as the
+/// byte-match check's did (the pipeline-count check's wrote `out`).
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let (_guard, image) = build_structural_fixture();
+    type FormatRow = (&'static str, &'static str, NormalizeFn);
+    let formats: [FormatRow; 3] = [
+        ("cyclonedx-json", "out.cdx.json", normalize_cdx_for_golden),
+        ("spdx-2.3-json", "out.spdx.json", normalize_spdx23_for_golden),
+        ("spdx-3-json", "out.spdx3.json", normalize_spdx3_for_golden),
+    ];
+    let s = Scans {
+        triple: triple_scan(&image),
+        singles: formats.into_iter().map(|(fmt, fname, normalize)| (fmt, fname, normalize, single_scan(&image, fmt, fname))).collect(),
+    };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("triple_format_invokes_scan_pipeline_exactly_once", triple_format_invokes_scan_pipeline_exactly_once),
+            ("three_sequential_invocations_emit_three_pipeline_starts", three_sequential_invocations_emit_three_pipeline_starts),
+            ("triple_format_outputs_byte_match_three_sequential", triple_format_outputs_byte_match_three_sequential),
+        ],
+    );
 }
 
 /// Strip the dynamic image-extraction temp-dir suffix from `waybill:source-files`

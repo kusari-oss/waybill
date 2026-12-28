@@ -123,12 +123,10 @@ fn collect_license_ids(v: &Value, out: &mut Vec<String>) {
     }
 }
 
-#[test]
-fn issue_1410_every_cdx_license_id_is_on_the_spdx_list() {
-    let tmp = fixture();
-    let (cdx, _, _) = scan(tmp.path());
+fn issue_1410_every_cdx_license_id_is_on_the_spdx_list(docs: &(Value, Value, Value)) {
+    let (cdx, _, _) = docs;
     let mut ids = Vec::new();
-    collect_license_ids(&cdx, &mut ids);
+    collect_license_ids(cdx, &mut ids);
     // Positive control: the walk must find ids, or "none unlisted" is vacuous.
     assert!(ids.iter().any(|i| i == "BSD-3-Clause"), "walk found no ids: {ids:?}");
     for id in &ids {
@@ -138,36 +136,32 @@ fn issue_1410_every_cdx_license_id_is_on_the_spdx_list() {
     }
 }
 
-#[test]
-fn issue_1410_or_later_takes_the_expression_slot_in_cdx_and_matches_spdx() {
-    let tmp = fixture();
-    let (cdx, spdx23, spdx3) = scan(tmp.path());
+fn issue_1410_or_later_takes_the_expression_slot_in_cdx_and_matches_spdx(docs: &(Value, Value, Value)) {
+    let (cdx, spdx23, spdx3) = docs;
 
     assert_eq!(
-        cdx_component(&cdx, "waybill-fixture-plus")["licenses"],
+        cdx_component(cdx, "waybill-fixture-plus")["licenses"],
         serde_json::json!([{"expression": "Apache-2.0+", "acknowledgement": "declared"}])
     );
     assert_eq!(
-        cdx_component(&cdx, "waybill-fixture-plusand")["licenses"],
+        cdx_component(cdx, "waybill-fixture-plusand")["licenses"],
         serde_json::json!([{"expression": "EUPL-1.1+ AND MIT", "acknowledgement": "declared"}])
     );
 
     // The same strings the SPDX emitters write for the same declarations.
-    assert_eq!(spdx23_declared(&spdx23, "waybill-fixture-plus"), "Apache-2.0+");
-    assert_eq!(spdx23_declared(&spdx23, "waybill-fixture-plusand"), "EUPL-1.1+ AND MIT");
-    let v3 = spdx3_expressions(&spdx3);
+    assert_eq!(spdx23_declared(spdx23, "waybill-fixture-plus"), "Apache-2.0+");
+    assert_eq!(spdx23_declared(spdx23, "waybill-fixture-plusand"), "EUPL-1.1+ AND MIT");
+    let v3 = spdx3_expressions(spdx3);
     assert!(v3.iter().any(|e| e == "Apache-2.0+"), "{v3:?}");
     assert!(v3.iter().any(|e| e == "EUPL-1.1+ AND MIT"), "{v3:?}");
 }
 
-#[test]
-fn issue_1411_spdx_emitters_bracket_an_or_operand_before_joining() {
-    let tmp = fixture();
-    let (cdx, spdx23, spdx3) = scan(tmp.path());
+fn issue_1411_spdx_emitters_bracket_an_or_operand_before_joining(docs: &(Value, Value, Value)) {
+    let (cdx, spdx23, spdx3) = docs;
 
     let want = "(MIT OR Apache-2.0) AND BSD-3-Clause";
-    assert_eq!(spdx23_declared(&spdx23, "waybill-fixture-multi"), want);
-    let v3 = spdx3_expressions(&spdx3);
+    assert_eq!(spdx23_declared(spdx23, "waybill-fixture-multi"), want);
+    let v3 = spdx3_expressions(spdx3);
     assert!(v3.iter().any(|e| e == want), "SPDX 3 expressions: {v3:?}");
     assert!(
         !v3.iter().any(|e| e == "MIT OR Apache-2.0 AND BSD-3-Clause"),
@@ -175,11 +169,27 @@ fn issue_1411_spdx_emitters_bracket_an_or_operand_before_joining() {
     );
 
     // CycloneDX does not join: one entry per declared license.
-    let entries = cdx_component(&cdx, "waybill-fixture-multi")["licenses"]
+    let entries = cdx_component(cdx, "waybill-fixture-multi")["licenses"]
         .as_array()
         .unwrap()
         .clone();
     assert_eq!(entries.len(), 2, "{entries:?}");
     assert_eq!(entries[0]["license"]["name"], "MIT OR Apache-2.0");
     assert_eq!(entries[1]["license"]["id"], "BSD-3-Clause");
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `fixture()`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_fixture_passes_every_check() {
+    let tmp = fixture();
+    let docs = scan(tmp.path());
+    crate::common::checks::run(
+        &docs,
+        &[
+            ("issue_1410_every_cdx_license_id_is_on_the_spdx_list", issue_1410_every_cdx_license_id_is_on_the_spdx_list),
+            ("issue_1410_or_later_takes_the_expression_slot_in_cdx_and_matches_spdx", issue_1410_or_later_takes_the_expression_slot_in_cdx_and_matches_spdx),
+            ("issue_1411_spdx_emitters_bracket_an_or_operand_before_joining", issue_1411_spdx_emitters_bracket_an_or_operand_before_joining),
+        ],
+    );
 }

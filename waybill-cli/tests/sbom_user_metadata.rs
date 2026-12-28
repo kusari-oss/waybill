@@ -1105,48 +1105,68 @@ fn run_spdx3_validator(fixture_path: &Path) -> ValidationResult {
     }
 }
 
-#[test]
-fn spdx3_conformance_with_full_metadata() {
+/// The SPDX 3 scan with all five flag families populated, which two checks
+/// read (spec 2022).
+struct FullSpdx3 {
+    out: std::process::Output,
+    _out_dir: tempfile::TempDir,
+    out_path: PathBuf,
+}
+
+impl FullSpdx3 {
+    fn new() -> Self {
+        let fake_home = tempfile::tempdir().unwrap();
+        let out_dir = tempfile::tempdir().unwrap();
+        let out_path = out_dir.path().join("out.spdx3.json");
+        let mut cmd = Command::new(bin());
+        apply_fake_home_env(&mut cmd, fake_home.path());
+        cmd.arg("--offline")
+            .arg("sbom")
+            .arg("scan")
+            .arg("--path")
+            .arg(fixture_root())
+            .arg("--format")
+            .arg("spdx-3-json")
+            .arg("--output")
+            .arg(format!("spdx-3-json={}", out_path.to_string_lossy()))
+            .arg("--no-deep-hash")
+            .arg("--creator")
+            .arg("Tool: ci-pipeline")
+            .arg("--creator")
+            .arg("Organization: ACME Corp")
+            .arg("--creator")
+            .arg("Person: Alice")
+            .arg("--annotator")
+            .arg("Tool: reviewer")
+            .arg("--annotation-comment")
+            .arg("approved")
+            .arg("--metadata-comment")
+            .arg("Release v1.0.0")
+            .arg("--scan-target-name")
+            .arg("myproj");
+        let out = cmd.output().expect("scan runs");
+        FullSpdx3 { out, _out_dir: out_dir, out_path }
+    }
+
+    /// The document, as `run_scan` gave it: the scan succeeded and wrote it.
+    fn document(&self) -> serde_json::Value {
+        assert!(self.out.status.success(), "scan failed: stderr={}", String::from_utf8_lossy(&self.out.stderr));
+        serde_json::from_slice(&std::fs::read(&self.out_path).unwrap()).unwrap()
+    }
+}
+
+fn spdx3_conformance_with_full_metadata(s: &FullSpdx3) {
     // SC-008 / FR-010 + milestone-078 SHACL gate: emit SPDX 3 SBOM with
     // all five flag families populated; shell out to the milestone-078
     // validator; assert zero violations including the new Annotation +
     // Tool/Organization/Person elements.
-    let fake_home = tempfile::tempdir().unwrap();
-    let out_dir = tempfile::tempdir().unwrap();
-    let out_path = out_dir.path().join("out.spdx3.json");
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd.arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(fixture_root())
-        .arg("--format")
-        .arg("spdx-3-json")
-        .arg("--output")
-        .arg(format!("spdx-3-json={}", out_path.to_string_lossy()))
-        .arg("--no-deep-hash")
-        .arg("--creator")
-        .arg("Tool: ci-pipeline")
-        .arg("--creator")
-        .arg("Organization: ACME Corp")
-        .arg("--creator")
-        .arg("Person: Alice")
-        .arg("--annotator")
-        .arg("Tool: reviewer")
-        .arg("--annotation-comment")
-        .arg("approved")
-        .arg("--metadata-comment")
-        .arg("Release v1.0.0")
-        .arg("--scan-target-name")
-        .arg("myproj");
-    let out = cmd.output().expect("scan runs");
+    let (out, out_path) = (&s.out, &s.out_path);
     assert!(
         out.status.success(),
         "scan failed: stderr={}",
         String::from_utf8_lossy(&out.stderr)
     );
-    match run_spdx3_validator(&out_path) {
+    match run_spdx3_validator(out_path) {
         ValidationResult::Pass => {}
         ValidationResult::Skipped => {
             eprintln!(
@@ -1302,8 +1322,7 @@ fn spdx3_validator() -> &'static jsonschema::Validator {
     })
 }
 
-#[test]
-fn schema_validation_passes_with_full_metadata_per_format() {
+fn schema_validation_passes_with_full_metadata_per_format(s: &FullSpdx3) {
     // FR-010 + SC-007: emit fresh CDX 1.6 + SPDX 2.3 + SPDX 3 SBOMs
     // with all five milestone-080 flag families populated; validate
     // each against its official JSON schema. The comparison rule
@@ -1369,14 +1388,8 @@ fn schema_validation_passes_with_full_metadata_per_format() {
         spdx_errors.join("\n")
     );
 
-    // SPDX 3 — same standard.
-    let (spdx3, _) = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        extra,
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
+    // SPDX 3 — same standard: the shared scan.
+    let spdx3 = s.document();
     let spdx3_errors: Vec<String> = spdx3_validator()
         .iter_errors(&spdx3)
         .map(|e| format!("{}: {}", e.instance_path(), e))
@@ -1385,5 +1398,20 @@ fn schema_validation_passes_with_full_metadata_per_format() {
         spdx3_errors.is_empty(),
         "SPDX 3 validation errors:\n{}",
         spdx3_errors.join("\n")
+    );
+}
+
+/// Spec 2022: the two checks above, each formerly its own test scanning the
+/// fixture to SPDX 3 with all five flag families, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn the_full_metadata_spdx3_scan_passes_every_check() {
+    let s = FullSpdx3::new();
+    crate::common::checks::run(
+        &s,
+        &[
+            ("schema_validation_passes_with_full_metadata_per_format", schema_validation_passes_with_full_metadata_per_format),
+            ("spdx3_conformance_with_full_metadata", spdx3_conformance_with_full_metadata),
+        ],
     );
 }

@@ -195,9 +195,7 @@ fn us1_a_dev_only_dependency_is_development() {
 }
 
 /// #2020 case B: dev in `fw`, normal in `tool`.
-#[test]
-fn us1_a_dev_edge_to_what_another_member_ships() {
-    let s = scan("case-b", &[], &[]);
+fn us1_a_dev_edge_to_what_another_member_ships(s: &Scan) {
     // The whole document: `tool` ships `hex`, so it is runtime; the edge
     // from `fw` is typed by `fw`'s manifest section.
     assert_eq!(scope_of(&s.cdx(), "hex@1.0.0"), "required");
@@ -284,23 +282,19 @@ fn us2_an_npm_project_follows_its_own_lockfile() {
     assert_own_lockfile("leak-npm", "npm");
 }
 
-#[test]
-fn every_scan_leaves_its_tree_unchanged() {
+fn every_scan_leaves_its_tree_unchanged(s: &Scan) {
     // Spec 1975's check is on for every scan above (`.cargo/config.toml`);
     // a scan that wrote into its copy would have exited 4. This one names
     // the property for the suite: the check is set in this process.
     assert_eq!(std::env::var("WAYBILL_CHECK_SCAN_ROOT_UNCHANGED").as_deref(), Ok("1"));
-    let s = scan("case-b", &[], &[]);
     assert!(!s.stderr.contains("the scan changed files under the scan root"));
 }
 
 /// B2 (spec 1976, R7): SPDX carries the declared dev edge `fw → hex` that
 /// CycloneDX cannot state, so the row is `CdxSubsetOfSpdx`. The two SPDX
 /// documents agree, and a CycloneDX dev edge SPDX lacks is still reported.
-#[test]
-fn us1_b2_parity_holds_for_a_declared_dev_edge() {
+fn us1_b2_parity_holds_for_a_declared_dev_edge(s: &Scan) {
     use waybill::parity::verdict::{row_verdict, Verdict};
-    let s = scan("case-b", &[], &[]);
     let b2 = waybill::parity::extractors::EXTRACTORS.iter().find(|e| e.row_id == "B2").unwrap();
     let cdx = (b2.cdx)(&s.cdx());
     let spdx23 = (b2.spdx23)(&s.spdx2());
@@ -313,6 +307,22 @@ fn us1_b2_parity_holds_for_a_declared_dev_edge() {
     let mut damaged = cdx.clone();
     damaged.insert("pkg:cargo/waybill-fixture-x@1.0.0->pkg:cargo/waybill-fixture-y@1.0.0".to_string());
     assert!(matches!(row_verdict(Some(b2.directional), true, &damaged, &spdx23, &spdx3), Verdict::Fail));
+}
+
+/// Spec 2022: the checks of `case-b`, each formerly its own test scanning
+/// it (whole and `--split`), run against one scan; a failure names every
+/// check that failed.
+#[test]
+fn case_b_passes_every_check() {
+    let s = scan("case-b", &[], &[]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us1_a_dev_edge_to_what_another_member_ships", us1_a_dev_edge_to_what_another_member_ships),
+            ("every_scan_leaves_its_tree_unchanged", every_scan_leaves_its_tree_unchanged),
+            ("us1_b2_parity_holds_for_a_declared_dev_edge", us1_b2_parity_holds_for_a_declared_dev_edge),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------------
@@ -342,10 +352,8 @@ fn assert_applied(s: &Scan) {
     assert!(applied, "not applied: {record}\nstderr:\n{}", s.stderr);
 }
 
-#[test]
-fn us3_a_configuration_scopes_the_crate_s_build() {
-    let s = scan("configured", &["--cargo-build-args", ROM], &[]);
-    assert_applied(&s);
+fn us3_a_configuration_scopes_the_crate_s_build(s: &Scan) {
+    assert_applied(s);
     let split = s.split();
     let rom = &split["rom.cargo.cdx.json"];
     assert_eq!(scope_of(rom, "drivers@0.1.0"), "required");
@@ -413,10 +421,8 @@ fn c338(doc: &Value) -> Value {
 // ---------------------------------------------------------------------
 
 /// C338 for an applied configuration, the same in three formats.
-#[test]
-fn us4_the_configuration_is_recorded() {
-    let s = scan("configured", &["--cargo-build-args", ROM], &[]);
-    assert_applied(&s);
+fn us4_the_configuration_is_recorded(s: &Scan) {
+    assert_applied(s);
     let record = c338(&s.cdx());
     let entry = &record[0];
     assert_eq!(entry["package"], "waybill-fixture-rom");
@@ -430,6 +436,23 @@ fn us4_the_configuration_is_recorded() {
     assert!(!a.is_empty());
     assert_eq!(a, b);
     assert_eq!(b, c);
+}
+
+/// Spec 2022: the checks of `configured` with `--cargo-build-args ROM` and
+/// no added environment, each formerly its own test scanning it, run
+/// against one scan; a failure names every check that failed.
+/// `us3_ambient_rustflags_do_not_reach_the_configured_build` sets compile
+/// flags in the environment, so it scans for itself.
+#[test]
+fn the_rom_configuration_passes_every_check() {
+    let s = scan("configured", &["--cargo-build-args", ROM], &[]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us3_a_configuration_scopes_the_crate_s_build", us3_a_configuration_scopes_the_crate_s_build),
+            ("us4_the_configuration_is_recorded", us4_the_configuration_is_recorded),
+        ],
+    );
 }
 
 /// A document with C338 and the volatile fields removed.

@@ -117,13 +117,10 @@ fn component_property<'a>(
 // US2 acceptance scenarios
 // =========================================================================
 
-#[test]
-fn us2_as1_implementation_dep_emits_as_pkg_maven() {
-    let fixture = workspace_fixture("kotlin_dsl_gradle");
-    let (cdx, _out) = run_scan(&fixture);
+fn us2_as1_implementation_dep_emits_as_pkg_maven(cdx: &serde_json::Value) {
 
     let dep = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@1.9.20",
     )
     .expect("kotlin-stdlib component");
@@ -133,13 +130,10 @@ fn us2_as1_implementation_dep_emits_as_pkg_maven() {
     );
 }
 
-#[test]
-fn us2_as2_libs_alias_resolves_through_version_catalog() {
-    let fixture = workspace_fixture("kotlin_dsl_gradle");
-    let (cdx, _out) = run_scan(&fixture);
+fn us2_as2_libs_alias_resolves_through_version_catalog(cdx: &serde_json::Value) {
     // `libs.okhttp` → catalog → `pkg:maven/com.squareup.okhttp3/okhttp@4.12.0`
     let okhttp =
-        component_by_purl(&cdx, "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0")
+        component_by_purl(cdx, "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0")
             .expect("okhttp component (resolved via catalog)");
     assert_eq!(
         okhttp.get("version").and_then(|v| v.as_str()),
@@ -147,14 +141,11 @@ fn us2_as2_libs_alias_resolves_through_version_catalog() {
     );
 }
 
-#[test]
-fn us2_as3_dep_config_to_lifecycle_scope_mapping() {
-    let fixture = workspace_fixture("kotlin_dsl_gradle");
-    let (cdx, _out) = run_scan(&fixture);
+fn us2_as3_dep_config_to_lifecycle_scope_mapping(cdx: &serde_json::Value) {
 
     // testImplementation → waybill:lifecycle-scope = test (CDX scope: excluded)
     let kotest = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:maven/io.kotest/kotest-runner-junit5@5.8.0",
     )
     .expect("kotest-runner component");
@@ -166,7 +157,7 @@ fn us2_as3_dep_config_to_lifecycle_scope_mapping() {
 
     // kapt → waybill:lifecycle-scope = build
     let dagger = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:maven/com.google.dagger/dagger-compiler@2.50",
     )
     .expect("dagger-compiler component");
@@ -178,7 +169,7 @@ fn us2_as3_dep_config_to_lifecycle_scope_mapping() {
 
     // debugImplementation → waybill:lifecycle-scope = development
     let leak = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:maven/com.squareup.leakcanary/leakcanary-android@2.12",
     )
     .expect("leakcanary component");
@@ -188,15 +179,12 @@ fn us2_as3_dep_config_to_lifecycle_scope_mapping() {
     );
 }
 
-#[test]
-fn us2_as4_kmp_source_set_emits_json_array_lex_sorted() {
-    let fixture = workspace_fixture("kotlin_dsl_gradle");
-    let (cdx, _out) = run_scan(&fixture);
+fn us2_as4_kmp_source_set_emits_json_array_lex_sorted(cdx: &serde_json::Value) {
 
     // kotlinx-serialization-json is declared in BOTH commonMain AND jvmMain.
     // The merged annotation should be a lex-sorted JSON array.
     let kx = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-serialization-json@1.6.2",
     )
     .expect("kotlinx-serialization-json component");
@@ -210,17 +198,33 @@ fn us2_as4_kmp_source_set_emits_json_array_lex_sorted() {
     assert_eq!(names, vec!["commonMain", "jvmMain"]);
 }
 
-#[test]
-fn us2_as5_settings_kts_workspace_synthesizes_pkg_generic_root() {
-    let fixture = workspace_fixture("kotlin_dsl_gradle");
-    let (cdx, _out) = run_scan(&fixture);
+fn us2_as5_settings_kts_workspace_synthesizes_pkg_generic_root(cdx: &serde_json::Value) {
 
     // Workspace-root: pkg:generic/demo-kts@0.0.0 with waybill:component-role = workspace-root.
-    let root = component_by_purl(&cdx, "pkg:generic/demo-kts@0.0.0")
+    let root = component_by_purl(cdx, "pkg:generic/demo-kts@0.0.0")
         .expect("workspace-root component");
     assert_eq!(
         component_property(root, "waybill:component-role"),
         Some("workspace-root")
+    );
+}
+
+/// Spec 2022: the US2 acceptance checks above, each formerly its own test
+/// scanning `kotlin_dsl_gradle`, run against one scan; a failure names every
+/// check that failed.
+#[test]
+fn the_kotlin_dsl_fixture_passes_every_check() {
+    let fixture = workspace_fixture("kotlin_dsl_gradle");
+    let (cdx, _out) = run_scan(&fixture);
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("us2_as1_implementation_dep_emits_as_pkg_maven", us2_as1_implementation_dep_emits_as_pkg_maven),
+            ("us2_as2_libs_alias_resolves_through_version_catalog", us2_as2_libs_alias_resolves_through_version_catalog),
+            ("us2_as3_dep_config_to_lifecycle_scope_mapping", us2_as3_dep_config_to_lifecycle_scope_mapping),
+            ("us2_as4_kmp_source_set_emits_json_array_lex_sorted", us2_as4_kmp_source_set_emits_json_array_lex_sorted),
+            ("us2_as5_settings_kts_workspace_synthesizes_pkg_generic_root", us2_as5_settings_kts_workspace_synthesizes_pkg_generic_root),
+        ],
     );
 }
 

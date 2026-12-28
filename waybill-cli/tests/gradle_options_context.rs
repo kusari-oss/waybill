@@ -135,37 +135,48 @@ fn check(name: &str, actual: &str) {
     assert_eq!(want, actual, "{name} differs from the base commit's");
 }
 
+/// The scan with no option, and the one with `--gradle-resolve` alone,
+/// shared by the checks below (spec 2022).
+struct Shared {
+    none: Outcome,
+    resolve: Outcome,
+}
+
 /// By flag: the document and wrapper invocations of the base commit. By
 /// hand-set variable alone: no effect, exactly as with no option.
-fn option(name: &str, flags: &[&str], vars: &[(&str, &str)]) -> Outcome {
+fn option(s: &Shared, name: &str, flags: &[&str], vars: &[(&str, &str)]) -> Outcome {
     let by_flag = scan(flags, &[]);
-    check(&format!("{name}.cdx.json"), &by_flag.document);
-    check(&format!("{name}.argv.txt"), &by_flag.argv);
-    let by_var = scan(&[], vars);
-    let none = scan(&[], &[]);
-    assert!(by_var.argv.is_empty(), "{name}: a hand-set variable ran the wrapper:\n{}", by_var.argv);
-    assert_eq!(by_var.document, none.document, "{name}: a hand-set variable changed the document");
+    option_of(s, name, &by_flag, vars);
     by_flag
 }
 
-#[test]
-fn no_option_never_runs_the_wrapper() {
-    let o = scan(&[], &[]);
+/// `option`, for a by-flag scan already run.
+fn option_of(s: &Shared, name: &str, by_flag: &Outcome, vars: &[(&str, &str)]) {
+    check(&format!("{name}.cdx.json"), &by_flag.document);
+    check(&format!("{name}.argv.txt"), &by_flag.argv);
+    let by_var = scan(&[], vars);
+    let none = &s.none;
+    assert!(by_var.argv.is_empty(), "{name}: a hand-set variable ran the wrapper:\n{}", by_var.argv);
+    assert_eq!(by_var.document, none.document, "{name}: a hand-set variable changed the document");
+}
+
+fn no_option_never_runs_the_wrapper(s: &Shared) {
+    let o = &s.none;
     assert!(o.argv.is_empty(), "the wrapper ran without --gradle-resolve:\n{}", o.argv);
     check("none.cdx.json", &o.document);
 }
 
-#[test]
-fn resolve() {
-    let o = option("resolve", &["--gradle-resolve"], &[("WAYBILL_GRADLE_RESOLVE", "1")]);
+fn resolve(s: &Shared) {
+    let o = &s.resolve;
+    option_of(s, "resolve", o, &[("WAYBILL_GRADLE_RESOLVE", "1")]);
     // Controls: the wrapper ran, without a daemon, and the subprocess tier won.
     assert!(o.argv.contains("dependencies") && o.argv.contains("--no-daemon"), "{}", o.argv);
     assert!(o.document.contains("\"subprocess\""), "the subprocess tier is not in the document");
 }
 
-#[test]
-fn daemon() {
+fn daemon(s: &Shared) {
     let o = option(
+        s,
         "daemon",
         &["--gradle-resolve", "--gradle-daemon"],
         &[("WAYBILL_GRADLE_RESOLVE", "1"), ("WAYBILL_GRADLE_DAEMON", "1")],
@@ -176,9 +187,9 @@ fn daemon() {
     assert!(!deps.is_empty() && deps.iter().all(|l| !l.contains("--no-daemon")), "{}", o.argv);
 }
 
-#[test]
-fn extra_configurations() {
+fn extra_configurations(s: &Shared) {
     let o = option(
+        s,
         "extra-configurations",
         &["--gradle-resolve", "--gradle-extra-configurations", "waybillFixtureClasspath"],
         &[("WAYBILL_GRADLE_RESOLVE", "1"), ("WAYBILL_GRADLE_EXTRA_CONFIGURATIONS", "waybillFixtureClasspath")],
@@ -186,10 +197,10 @@ fn extra_configurations() {
     assert!(o.argv.contains("waybillFixtureClasspath"), "{}", o.argv);
 }
 
-#[test]
-fn resolve_buildscript() {
-    let plain = scan(&["--gradle-resolve"], &[]);
+fn resolve_buildscript(s: &Shared) {
+    let plain = &s.resolve;
     let o = option(
+        s,
         "resolve-buildscript",
         &["--gradle-resolve", "--gradle-resolve-buildscript"],
         &[("WAYBILL_GRADLE_RESOLVE", "1"), ("WAYBILL_GRADLE_RESOLVE_BUILDSCRIPT", "1")],
@@ -202,11 +213,30 @@ fn resolve_buildscript() {
 
 /// The timeout does not show in the wrapper's arguments. Flag and variable
 /// must still give one document, equal to the base commit's.
-#[test]
-fn timeout() {
+fn timeout(s: &Shared) {
     option(
+        s,
         "timeout",
         &["--gradle-resolve", "--gradle-timeout-secs", "45"],
         &[("WAYBILL_GRADLE_RESOLVE", "1"), ("WAYBILL_GRADLE_TIMEOUT_SECS", "45")],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test that ran the
+/// no-option scan (and two the `--gradle-resolve` scan), run against one of
+/// each; a failure names every check that failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let s = Shared { none: scan(&[], &[]), resolve: scan(&["--gradle-resolve"], &[]) };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("no_option_never_runs_the_wrapper", no_option_never_runs_the_wrapper),
+            ("resolve", resolve),
+            ("daemon", daemon),
+            ("extra_configurations", extra_configurations),
+            ("resolve_buildscript", resolve_buildscript),
+            ("timeout", timeout),
+        ],
     );
 }

@@ -99,27 +99,19 @@ end
     .unwrap();
 }
 
-#[test]
-fn default_hexpm_emits_bare_purl() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:hex/phoenix@1.7.10")
+fn default_hexpm_emits_bare_purl(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:hex/phoenix@1.7.10")
         .expect("default hexpm must emit bare PURL");
     assert_eq!(property_value(c, "waybill:source-type"), Some("hex-hex"));
 }
 
-#[test]
-fn private_hexpm_org_emits_namespace_and_repository_url() {
+fn private_hexpm_org_emits_namespace_and_repository_url(doc: &Value) {
     // Phase 0 correction regression: lockfile entry with "hexpm:acme"
     // repo string emits pkg:hex/acme/internal_lib@2.0.0?repository_url=...
     // NOT a waybill:hex-repo annotation.
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
     let expected =
         "pkg:hex/acme/internal_lib@2.0.0?repository_url=https://repo.hex.pm";
-    let c = component_with_purl(&doc, expected)
+    let c = component_with_purl(doc, expected)
         .unwrap_or_else(|| panic!("private-org PURL {expected} not found"));
     assert_eq!(property_value(c, "waybill:source-type"), Some("hex-hex"));
     // Should NOT have the deprecated waybill:hex-repo annotation
@@ -130,26 +122,18 @@ fn private_hexpm_org_emits_namespace_and_repository_url() {
     );
 }
 
-#[test]
-fn git_source_emits_pkg_generic_with_vcs_url() {
+fn git_source_emits_pkg_generic_with_vcs_url(doc: &Value) {
     // Phase 0 correction regression: :git lockfile entry emits
     // pkg:generic/<name>@<sha>?vcs_url=git+<url>, NOT pkg:hex/...?vcs_url=.
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
     let expected = "pkg:generic/my_fork@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://github.com/foo/my-fork.git";
-    let c = component_with_purl(&doc, expected)
+    let c = component_with_purl(doc, expected)
         .unwrap_or_else(|| panic!("git-source PURL {expected} not found"));
     assert_eq!(property_value(c, "waybill:source-type"), Some("hex-git"));
 }
 
-#[test]
-fn git_source_carries_vcs_declared_ref() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
+fn git_source_carries_vcs_declared_ref(doc: &Value) {
     let c = component_with_purl(
-        &doc,
+        doc,
         "pkg:generic/my_fork@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://github.com/foo/my-fork.git",
     )
     .unwrap();
@@ -159,15 +143,31 @@ fn git_source_carries_vcs_declared_ref() {
     );
 }
 
-#[test]
-fn path_source_emits_pkg_generic_placeholder() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:generic/shared_lib")
+fn path_source_emits_pkg_generic_placeholder(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:generic/shared_lib")
         .expect("path source must use pkg:generic/ placeholder");
     assert_eq!(property_value(c, "waybill:source-type"), Some("hex-path"));
     assert_eq!(property_value(c, "waybill:path"), Some("apps/shared_lib"));
+}
+
+/// Spec 2022: the checks above, each formerly its own test writing and
+/// scanning `write_mixed_fixture`, run against one scan; a failure names
+/// every check that failed.
+#[test]
+fn the_mixed_fixture_passes_every_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_mixed_fixture(tmp.path());
+    let doc = run_scan(tmp.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("default_hexpm_emits_bare_purl", default_hexpm_emits_bare_purl),
+            ("private_hexpm_org_emits_namespace_and_repository_url", private_hexpm_org_emits_namespace_and_repository_url),
+            ("git_source_emits_pkg_generic_with_vcs_url", git_source_emits_pkg_generic_with_vcs_url),
+            ("git_source_carries_vcs_declared_ref", git_source_carries_vcs_declared_ref),
+            ("path_source_emits_pkg_generic_placeholder", path_source_emits_pkg_generic_placeholder),
+        ],
+    );
 }
 
 #[test]

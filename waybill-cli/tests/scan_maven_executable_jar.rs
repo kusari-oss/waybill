@@ -83,10 +83,8 @@ fn maven_purls(sbom: &serde_json::Value) -> Vec<String> {
 ///
 /// Spec 1972: a `Main-Class` no longer makes a JAR the subject, so its
 /// coordinate is a component.
-#[test]
-fn executable_jar_primary_coord_is_a_component() {
-    let sbom = scan_path(&fixture_root());
-    let purls = maven_purls(&sbom);
+fn executable_jar_primary_coord_is_a_component(sbom: &serde_json::Value) {
+    let purls = maven_purls(sbom);
     assert!(
         purls.iter().any(|p| p.contains("com.example/sbom-fixture")),
         "an executable JAR in a directory is a component (spec 1972); got {purls:?}"
@@ -221,12 +219,24 @@ fn maven_target_dir_jar_with_mismatched_stem_is_emitted() {
     );
 }
 
-#[test]
-fn an_executable_jar_does_not_become_the_directorys_subject() {
+fn an_executable_jar_does_not_become_the_directorys_subject(sbom: &serde_json::Value) {
     // Spec 1972 (#2022): before, the suppressed coordinate was promoted
     // into `metadata.component`, so a directory scan described one of its
     // JARs. The subject is now the directory.
-    let sbom = scan_path(&fixture_root());
     let mc_purl = sbom["metadata"]["component"]["purl"].as_str().unwrap_or_default();
     assert!(!mc_purl.contains("sbom-fixture"), "the subject is {mc_purl}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `fixture_root()`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_fixture_passes_every_check() {
+    let sbom = scan_path(&fixture_root());
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("an_executable_jar_does_not_become_the_directorys_subject", an_executable_jar_does_not_become_the_directorys_subject),
+            ("executable_jar_primary_coord_is_a_component", executable_jar_primary_coord_is_a_component),
+        ],
+    );
 }

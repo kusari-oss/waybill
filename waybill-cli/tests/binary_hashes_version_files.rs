@@ -468,13 +468,18 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path)) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparisons, of a scan already run (spec 2022).
+fn compare_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
+    let docs = documents(run);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 // ---------------------------------------------------------------------
@@ -492,13 +497,60 @@ macro_rules! baseline {
     };
 }
 
+/// `baseline!` for a tree a shared test scans: each entry is a check of
+/// that scan, and `SHARED_TREES` names each entry's builder.
+macro_rules! baseline_checks {
+    ($($test:ident => $name:literal, $build:ident;)*) => {
+        $(
+            fn $test(t: &Trees) {
+                compare_run($name, t.run($name));
+            }
+        )*
+        const SHARED_TREES: &[(&str, fn(&Path))] = &[$(($name, $build)),*];
+    };
+}
+
+/// Trees built and scanned once each, by baseline name (spec 2022): a
+/// tree's baseline and every check that reads it share its one scan.
+struct Trees(Vec<(&'static str, tempfile::TempDir, PathBuf, Run)>);
+
+impl Trees {
+    fn scan(names: &[&'static str]) -> Self {
+        Trees(
+            names
+                .iter()
+                .map(|&name| {
+                    let build = SHARED_TREES.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no tree {name}")).1;
+                    let (dir, root) = tree(build);
+                    let run = scan(&root);
+                    (name, dir, root, run)
+                })
+                .collect(),
+        )
+    }
+
+    fn get(&self, name: &str) -> (&Path, &Run) {
+        let (_, _, root, run) = self.0.iter().find(|(n, ..)| *n == name).unwrap_or_else(|| panic!("no shared scan of {name}"));
+        (root, run)
+    }
+
+    fn run(&self, name: &str) -> &Run {
+        self.get(name).1
+    }
+}
+
 baseline! {
+    s1711_lockfile_only_tree => "lockfile_only", lockfile_only_tree;
+}
+
+// Spec 2022: the baselines of the trees the checks below read too. Each is
+// a check of the one scan its tree's shared test runs.
+baseline_checks! {
     s1711_hashes_elf_tree => "hashes_elf", hashes_elf_tree;
     s1711_hashes_device_tree => "hashes_device", hashes_device_tree;
     s1711_hashes_already_tree => "hashes_already", hashes_already_tree;
     s1711_hashes_copies_tree => "hashes_copies", hashes_copies_tree;
     s1711_hashes_test_input_copy_tree => "hashes_test_input_copy", hashes_test_input_copy_tree;
-    s1711_lockfile_only_tree => "lockfile_only", lockfile_only_tree;
     s1711_spell_config_dash_version_tree => "spell_config_dash_version", spell_config_dash_version_tree;
     s1711_spell_dash_config_version_upper_tree => "spell_dash_config_Version", spell_dash_config_version_upper_tree;
     s1711_spell_known_two_tree => "spell_known_two", spell_known_two_tree;
@@ -623,30 +675,26 @@ fn saved_cdx(name: &str) -> Value {
 // US1 (T006): a binary's hash is where consumers read hashes
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1711_us1_every_file_level_binary_carries_its_own_hash() {
-    for (label, build, want) in [
-        ("hashes_elf", hashes_elf_tree as fn(&Path), 2usize),
-        ("hashes_device", hashes_device_tree, 4),
-        ("hashes_copies", hashes_copies_tree, 2),
-        ("hashes_test_input_copy", hashes_test_input_copy_tree, 1),
+fn s1711_us1_every_file_level_binary_carries_its_own_hash(t: &Trees) {
+    for (label, want) in [
+        ("hashes_elf", 2usize),
+        ("hashes_device", 4),
+        ("hashes_copies", 2),
+        ("hashes_test_input_copy", 1),
     ] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
-        let got = assert_one_hash_each(&run, label);
+        let run = t.run(label);
+        let got = assert_one_hash_each(run, label);
         assert_eq!(got.len(), want, "{label}: {got:?}");
     }
 }
 
 /// FR-002: the hash is the file's own digest, computed here independently.
-#[test]
-fn s1711_us1_the_hash_is_the_files_digest() {
-    let (_d, root) = tree(hashes_elf_tree);
-    let run = scan(&root);
+fn s1711_us1_the_hash_is_the_files_digest(t: &Trees) {
+    let (root, run) = t.get("hashes_elf");
     let lib = std::fs::read(root.join(format!("{P}/lib/libwaybill-fixture-h.so.1"))).unwrap();
     let exe = std::fs::read(root.join(format!("{P}/bin/waybill-fixture-h"))).unwrap();
     let want: std::collections::BTreeSet<String> = [sha256(&lib), sha256(&exe)].into();
-    for h in hashes(&run) {
+    for h in hashes(run) {
         let got: std::collections::BTreeSet<String> = h.values().flatten().cloned().collect();
         assert_eq!(got, want);
     }
@@ -665,11 +713,9 @@ fn s1711_us1_no_hashes_removes_them() {
 
 /// FR-005: nothing but the hash field changes on the binary components;
 /// FR-003: components that already carried a hash are unchanged.
-#[test]
-fn s1711_us1_only_the_hash_field_is_added() {
-    for (label, build) in [("hashes_elf", hashes_elf_tree as fn(&Path)), ("hashes_device", hashes_device_tree)] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
+fn s1711_us1_only_the_hash_field_is_added(t: &Trees) {
+    for label in ["hashes_elf", "hashes_device"] {
+        let run = t.run(label);
         let now = mask_nondeterministic(&run.cdx);
         let saved = saved_cdx(label);
         let by_purl = |doc: &Value| -> std::collections::BTreeMap<String, Value> {
@@ -687,8 +733,7 @@ fn s1711_us1_only_the_hash_field_is_added() {
             assert_eq!(got, want, "{label}: {purl}");
         }
     }
-    let (_d, root) = tree(hashes_already_tree);
-    let docs = documents(&scan(&root));
+    let docs = documents(t.run("hashes_already"));
     let saved = std::fs::read_to_string(fixtures().join("hashes_already.cdx.json")).unwrap();
     assert_eq!(docs[0], saved, "hashes_already must be byte-identical");
 }
@@ -696,10 +741,8 @@ fn s1711_us1_only_the_hash_field_is_added() {
 /// Research R3: the file tier lists no copy of a reported binary here, before
 /// or after (the copy under a test-input directory is not a file-tier
 /// component at the base either).
-#[test]
-fn s1711_us1_the_test_input_copy_is_not_a_file_tier_component() {
-    let (_d, root) = tree(hashes_test_input_copy_tree);
-    let run = scan(&root);
+fn s1711_us1_the_test_input_copy_is_not_a_file_tier_component(t: &Trees) {
+    let run = t.run("hashes_test_input_copy");
     let tier: Vec<&Value> =
         cdx_components(&run.cdx).into_iter().filter(|c| cdx_prop(c, "waybill:component-tier") == Some("file")).collect();
     assert!(tier.is_empty(), "{tier:?}");
@@ -707,11 +750,9 @@ fn s1711_us1_the_test_input_copy_is_not_a_file_tier_component() {
 
 /// Principle V: the documents with the new hash entries are valid CycloneDX
 /// 1.6 and 1.7, and valid SPDX 3 when the validator is installed.
-#[test]
-fn s1711_us1_documents_stay_schema_valid() {
-    for build in [hashes_elf_tree as fn(&Path), hashes_device_tree] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
+fn s1711_us1_documents_stay_schema_valid(t: &Trees) {
+    for name in ["hashes_elf", "hashes_device"] {
+        let run = t.run(name);
         let errors = common::cdx_schema::cdx_validation_errors(&run.cdx);
         assert!(errors.is_empty(), "CycloneDX 1.6: {errors:?}");
         // CycloneDX 1.7 validity is cyclonedx_1_7::s1708_us1_every_format_tree_at_1_7's
@@ -766,49 +807,42 @@ fn exported(run: &Run, key: &str) -> u64 {
     coverage(run)["exported-targets"][key].as_u64().unwrap_or(0)
 }
 
-#[test]
-fn s1711_us3_the_two_other_spellings_are_read() {
-    for (build, name, version) in [
-        (spell_config_dash_version_tree as fn(&Path), "waybill-fixture-a", "1.2.3"),
-        (spell_dash_config_version_upper_tree, "waybill-fixture-b", "2.3.4"),
+fn s1711_us3_the_two_other_spellings_are_read(t: &Trees) {
+    for (tree_name, name, version) in [
+        ("spell_config_dash_version", "waybill-fixture-a", "1.2.3"),
+        ("spell_dash_config_Version", "waybill-fixture-b", "2.3.4"),
     ] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
+        let run = t.run(tree_name);
         let purl = format!("pkg:generic/{name}@{version}");
-        let c = component(&run, &purl).unwrap_or_else(|| panic!("{purl} in {:?}", purls(&run)));
+        let c = component(run, &purl).unwrap_or_else(|| panic!("{purl} in {:?}", purls(run)));
         assert_eq!(cdx_prop(c, "waybill:source-mechanism"), Some("cmake-package-version"));
         assert!(cdx_prop(c, "waybill:cmake-version-included-by").is_none());
-        assert_eq!(library_owners(&run, name), vec![purl.clone()]);
-        assert_eq!((exported(&run, "attached"), exported(&run, "version-file-present")), (1, 0), "{name}");
-        assert_eq!(coverage(&run)["cmake-version"]["emitted"], 1);
+        assert_eq!(library_owners(run, name), vec![purl.clone()]);
+        assert_eq!((exported(run, "attached"), exported(run, "version-file-present")), (1, 0), "{name}");
+        assert_eq!(coverage(run)["cmake-version"]["emitted"], 1);
     }
 }
 
 /// FR-011: CMake reads `<config>-version.cmake` and never the other.
-#[test]
-fn s1711_us3_dash_version_wins_over_version() {
-    let (_d, root) = tree(spell_both_differ_tree);
-    let run = scan(&root);
-    let records: Vec<String> = purls(&run).into_iter().filter(|p| p.starts_with("pkg:generic/waybill-fixture-d@")).collect();
+fn s1711_us3_dash_version_wins_over_version(t: &Trees) {
+    let run = t.run("spell_both_differ");
+    let records: Vec<String> = purls(run).into_iter().filter(|p| p.starts_with("pkg:generic/waybill-fixture-d@")).collect();
     assert_eq!(records, ["pkg:generic/waybill-fixture-d@2.0"]);
-    assert_eq!(coverage(&run)["cmake-version"]["read"], 1);
+    assert_eq!(coverage(run)["cmake-version"]["read"], 1);
 }
 
 /// A version file whose version is computed is read, and gives no version.
-#[test]
-fn s1711_us3_a_computed_version_under_a_new_spelling_is_not_invented() {
-    let (_d, root) = tree(spell_computed_tree);
-    let run = scan(&root);
-    assert!(purls(&run).iter().all(|p| !p.starts_with("pkg:generic/waybill-fixture-f")), "{:?}", purls(&run));
-    assert_eq!(coverage(&run)["cmake-version"]["read"], 1);
-    assert_eq!(coverage(&run)["skipped"]["computed-version"], 1);
-    assert_eq!(exported(&run, "version-file-present"), 1);
+fn s1711_us3_a_computed_version_under_a_new_spelling_is_not_invented(t: &Trees) {
+    let run = t.run("spell_computed");
+    assert!(purls(run).iter().all(|p| !p.starts_with("pkg:generic/waybill-fixture-f")), "{:?}", purls(run));
+    assert_eq!(coverage(run)["cmake-version"]["read"], 1);
+    assert_eq!(coverage(run)["skipped"]["computed-version"], 1);
+    assert_eq!(exported(run, "version-file-present"), 1);
 }
 
 /// SC-007: identical packages give the same record whichever of the four
 /// names their version file has.
-#[test]
-fn s1711_us3_four_spellings_give_the_same_record() {
+fn s1711_us3_four_spellings_give_the_same_record(t: &Trees) {
     let shape = |run: &Run, name: &str, version: &str, version_file: &str| -> String {
         let c = component(run, &format!("pkg:generic/{name}@{version}")).unwrap();
         // The files' own digests differ because their bytes do.
@@ -819,15 +853,12 @@ fn s1711_us3_four_spellings_give_the_same_record() {
             .replace(&format!("\"{version}\""), "\"<V>\"")
             .replace(&format!("@{version}"), "@<V>")
     };
-    let (_d, a) = tree(spell_config_dash_version_tree);
-    let (_e, b) = tree(spell_dash_config_version_upper_tree);
-    let (_f, k) = tree(spell_known_two_tree);
-    let known = scan(&k);
+    let known = t.run("spell_known_two");
     let shapes = [
-        shape(&scan(&a), "waybill-fixture-a", "1.2.3", "waybill-fixture-aConfig-version.cmake"),
-        shape(&scan(&b), "waybill-fixture-b", "2.3.4", "waybill-fixture-b-configVersion.cmake"),
-        shape(&known, "waybill-fixture-n1", "1.0.0", "waybill-fixture-n1ConfigVersion.cmake"),
-        shape(&known, "waybill-fixture-n2", "2.0.0", "waybill-fixture-n2-config-version.cmake"),
+        shape(t.run("spell_config_dash_version"), "waybill-fixture-a", "1.2.3", "waybill-fixture-aConfig-version.cmake"),
+        shape(t.run("spell_dash_config_Version"), "waybill-fixture-b", "2.3.4", "waybill-fixture-b-configVersion.cmake"),
+        shape(known, "waybill-fixture-n1", "1.0.0", "waybill-fixture-n1ConfigVersion.cmake"),
+        shape(known, "waybill-fixture-n2", "2.0.0", "waybill-fixture-n2-config-version.cmake"),
     ];
     for s in &shapes[1..] {
         assert_eq!(s, &shapes[0]);
@@ -858,68 +889,201 @@ fn c261(run: &Run, name: &str) -> [Option<String>; 3] {
     [cdx, spdx, spdx3]
 }
 
-#[test]
-fn s1711_us4_an_included_version_file_is_read_and_marked() {
-    for (build, name, version) in
-        [(include_literal_tree as fn(&Path), "waybill-fixture-c", "3.4.5"), (include_quoted_tree, "waybill-fixture-cq", "3.4.6")]
+fn s1711_us4_an_included_version_file_is_read_and_marked(t: &Trees) {
+    for (tree_name, name, version) in
+        [("include_literal", "waybill-fixture-c", "3.4.5"), ("include_quoted", "waybill-fixture-cq", "3.4.6")]
     {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
+        let run = t.run(tree_name);
         let purl = format!("pkg:generic/{name}@{version}");
-        assert!(component(&run, &purl).is_some(), "{purl} in {:?}", purls(&run));
+        assert!(component(run, &purl).is_some(), "{purl} in {:?}", purls(run));
         let want = format!("opt/waybill-fixture/lib/cmake/{name}/{name}-config.cmake");
-        assert_eq!(c261(&run, name), [Some(want.clone()), Some(want.clone()), Some(want)], "{name}");
-        assert_eq!(library_owners(&run, name), vec![purl]);
-        assert_eq!((exported(&run, "attached"), exported(&run, "version-file-present")), (1, 0), "{name}");
+        assert_eq!(c261(run, name), [Some(want.clone()), Some(want.clone()), Some(want)], "{name}");
+        assert_eq!(library_owners(run, name), vec![purl]);
+        assert_eq!((exported(run, "attached"), exported(run, "version-file-present")), (1, 0), "{name}");
     }
 }
 
 /// An include CMake might not run, or one that does not name a file in the
 /// config's own directory, reads nothing; with no version record there, the
 /// package is spec 1710's versionless one.
-#[test]
-fn s1711_us4_other_includes_read_nothing() {
-    for (build, name) in [
-        (include_absent_tree as fn(&Path), "waybill-fixture-g"),
-        (include_variable_tree, "waybill-fixture-h"),
-        (include_in_block_tree, "waybill-fixture-l"),
-        (include_outside_tree, "waybill-fixture-i"),
-        (include_targets_file_tree, "waybill-fixture-j"),
+fn s1711_us4_other_includes_read_nothing(t: &Trees) {
+    for (tree_name, name) in [
+        ("include_absent", "waybill-fixture-g"),
+        ("include_variable", "waybill-fixture-h"),
+        ("include_in_block", "waybill-fixture-l"),
+        ("include_outside", "waybill-fixture-i"),
+        ("include_targets_file", "waybill-fixture-j"),
     ] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
+        let run = t.run(tree_name);
         let records: Vec<String> =
-            purls(&run).into_iter().filter(|p| p.starts_with(&format!("pkg:generic/{name}"))).collect();
+            purls(run).into_iter().filter(|p| p.starts_with(&format!("pkg:generic/{name}"))).collect();
         assert_eq!(records, [format!("pkg:generic/{name}")], "{name}");
-        assert_eq!(c261(&run, name), [None, None, None], "{name}");
-        assert_eq!(coverage(&run)["cmake-version"]["read"], 0, "{name}");
-        assert_eq!(exported(&run, "versionless"), 1, "{name}");
+        assert_eq!(c261(run, name), [None, None, None], "{name}");
+        assert_eq!(coverage(run)["cmake-version"]["read"], 0, "{name}");
+        assert_eq!(exported(run, "versionless"), 1, "{name}");
     }
 }
 
 /// The named file wins: it is the version CMake selects.
-#[test]
-fn s1711_us4_a_named_version_file_wins_over_an_included_one() {
-    let (_d, root) = tree(include_and_named_tree);
-    let run = scan(&root);
-    let records: Vec<String> = purls(&run).into_iter().filter(|p| p.starts_with("pkg:generic/waybill-fixture-k@")).collect();
+fn s1711_us4_a_named_version_file_wins_over_an_included_one(t: &Trees) {
+    let run = t.run("include_and_named");
+    let records: Vec<String> = purls(run).into_iter().filter(|p| p.starts_with("pkg:generic/waybill-fixture-k@")).collect();
     assert_eq!(records, ["pkg:generic/waybill-fixture-k@2.0"]);
-    assert_eq!(c261(&run, "waybill-fixture-k"), [None, None, None]);
+    assert_eq!(c261(run, "waybill-fixture-k"), [None, None, None]);
 }
 
 /// FR-013: a module named `*Version.cmake`, or a wrong-case version file,
 /// does not stop the versionless package; a version record with no version
 /// still does.
-#[test]
-fn s1711_us4_only_a_version_record_guards() {
-    for (build, name) in [(guard_stray_module_tree as fn(&Path), "waybill-fixture-s"), (spell_wrong_case_tree, "waybill-fixture-e")] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
-        assert!(component(&run, &format!("pkg:generic/{name}")).is_some(), "{name}: {:?}", purls(&run));
-        assert_eq!((exported(&run, "versionless"), exported(&run, "version-file-present")), (1, 0), "{name}");
+fn s1711_us4_only_a_version_record_guards(t: &Trees) {
+    for (tree_name, name) in [("guard_stray_module", "waybill-fixture-s"), ("spell_wrong_case", "waybill-fixture-e")] {
+        let run = t.run(tree_name);
+        assert!(component(run, &format!("pkg:generic/{name}")).is_some(), "{name}: {:?}", purls(run));
+        assert_eq!((exported(run, "versionless"), exported(run, "version-file-present")), (1, 0), "{name}");
     }
-    let (_d, root) = tree(guard_empty_version_tree);
-    let run = scan(&root);
-    assert!(purls(&run).iter().all(|p| !p.starts_with("pkg:generic/waybill-fixture-m")), "{:?}", purls(&run));
-    assert_eq!((exported(&run, "versionless"), exported(&run, "version-file-present")), (0, 1));
+    let run = t.run("guard_empty_version");
+    assert!(purls(run).iter().all(|p| !p.starts_with("pkg:generic/waybill-fixture-m")), "{:?}", purls(run));
+    assert_eq!((exported(run, "versionless"), exported(run, "version-file-present")), (0, 1));
+}
+
+// ---------------------------------------------------------------------
+// Shared scans (spec 2022)
+// ---------------------------------------------------------------------
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn hash_trees_pass_every_check() {
+    let t = Trees::scan(&["hashes_elf", "hashes_device", "hashes_already", "hashes_copies", "hashes_test_input_copy"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_hashes_elf_tree", s1711_hashes_elf_tree),
+            ("s1711_hashes_device_tree", s1711_hashes_device_tree),
+            ("s1711_hashes_already_tree", s1711_hashes_already_tree),
+            ("s1711_hashes_copies_tree", s1711_hashes_copies_tree),
+            ("s1711_hashes_test_input_copy_tree", s1711_hashes_test_input_copy_tree),
+            ("s1711_us1_every_file_level_binary_carries_its_own_hash", s1711_us1_every_file_level_binary_carries_its_own_hash),
+            ("s1711_us1_the_hash_is_the_files_digest", s1711_us1_the_hash_is_the_files_digest),
+            ("s1711_us1_only_the_hash_field_is_added", s1711_us1_only_the_hash_field_is_added),
+            ("s1711_us1_the_test_input_copy_is_not_a_file_tier_component", s1711_us1_the_test_input_copy_is_not_a_file_tier_component),
+            ("s1711_us1_documents_stay_schema_valid", s1711_us1_documents_stay_schema_valid),
+        ],
+    );
+}
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn spelling_trees_pass_every_check() {
+    let t = Trees::scan(&["spell_config_dash_version", "spell_dash_config_Version", "spell_known_two"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_spell_config_dash_version_tree", s1711_spell_config_dash_version_tree),
+            ("s1711_spell_dash_config_version_upper_tree", s1711_spell_dash_config_version_upper_tree),
+            ("s1711_spell_known_two_tree", s1711_spell_known_two_tree),
+            ("s1711_us3_the_two_other_spellings_are_read", s1711_us3_the_two_other_spellings_are_read),
+            ("s1711_us3_four_spellings_give_the_same_record", s1711_us3_four_spellings_give_the_same_record),
+        ],
+    );
+}
+
+/// Spec 2022: `spell_both_differ`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn spell_both_differ_passes_every_check() {
+    let t = Trees::scan(&["spell_both_differ"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_spell_both_differ_tree", s1711_spell_both_differ_tree),
+            ("s1711_us3_dash_version_wins_over_version", s1711_us3_dash_version_wins_over_version),
+        ],
+    );
+}
+
+/// Spec 2022: `spell_computed`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn spell_computed_passes_every_check() {
+    let t = Trees::scan(&["spell_computed"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_spell_computed_tree", s1711_spell_computed_tree),
+            ("s1711_us3_a_computed_version_under_a_new_spelling_is_not_invented", s1711_us3_a_computed_version_under_a_new_spelling_is_not_invented),
+        ],
+    );
+}
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn included_version_trees_pass_every_check() {
+    let t = Trees::scan(&["include_literal", "include_quoted"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_include_literal_tree", s1711_include_literal_tree),
+            ("s1711_include_quoted_tree", s1711_include_quoted_tree),
+            ("s1711_us4_an_included_version_file_is_read_and_marked", s1711_us4_an_included_version_file_is_read_and_marked),
+        ],
+    );
+}
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn other_include_trees_pass_every_check() {
+    let t = Trees::scan(&["include_absent", "include_variable", "include_in_block", "include_outside", "include_targets_file"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_include_absent_tree", s1711_include_absent_tree),
+            ("s1711_include_variable_tree", s1711_include_variable_tree),
+            ("s1711_include_in_block_tree", s1711_include_in_block_tree),
+            ("s1711_include_outside_tree", s1711_include_outside_tree),
+            ("s1711_include_targets_file_tree", s1711_include_targets_file_tree),
+            ("s1711_us4_other_includes_read_nothing", s1711_us4_other_includes_read_nothing),
+        ],
+    );
+}
+
+/// Spec 2022: `include_and_named`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn include_and_named_passes_every_check() {
+    let t = Trees::scan(&["include_and_named"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_include_and_named_tree", s1711_include_and_named_tree),
+            ("s1711_us4_a_named_version_file_wins_over_an_included_one", s1711_us4_a_named_version_file_wins_over_an_included_one),
+        ],
+    );
+}
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn guard_trees_pass_every_check() {
+    let t = Trees::scan(&["guard_stray_module", "spell_wrong_case", "guard_empty_version"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1711_guard_stray_module_tree", s1711_guard_stray_module_tree),
+            ("s1711_spell_wrong_case_tree", s1711_spell_wrong_case_tree),
+            ("s1711_guard_empty_version_tree", s1711_guard_empty_version_tree),
+            ("s1711_us4_only_a_version_record_guards", s1711_us4_only_a_version_record_guards),
+        ],
+    );
 }

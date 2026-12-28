@@ -53,10 +53,8 @@ fn rpm_purls(sbom: &serde_json::Value) -> Vec<String> {
 
 // --- T044: RHEL fixture emits canonical PURLs --------------------------
 
-#[test]
-fn scan_rpm_rhel_fixture_emits_canonical_purls() {
-    let (_stderr, sbom) = scan_path(&fixture("rhel-image"));
-    let purls = rpm_purls(&sbom);
+fn scan_rpm_rhel_fixture_emits_canonical_purls(sbom: &serde_json::Value) {
+    let purls = rpm_purls(sbom);
     assert!(
         purls.len() >= 10,
         "expected ≥10 rpm components from rhel fixture, got {}: {purls:?}",
@@ -122,9 +120,7 @@ fn scan_rpm_bdb_diagnoses_and_emits_zero() {
 
 // --- T047: depends edges resolve to observed PURLs --------------------
 
-#[test]
-fn scan_rpm_depends_edges_resolve_to_observed_purls() {
-    let (_stderr, sbom) = scan_path(&fixture("rhel-image"));
+fn scan_rpm_depends_edges_resolve_to_observed_purls(sbom: &serde_json::Value) {
     let deps = sbom["dependencies"]
         .as_array()
         .expect("dependencies array");
@@ -151,5 +147,19 @@ fn scan_rpm_depends_edges_resolve_to_observed_purls() {
     assert!(
         curl_targets.iter().any(|t| t.contains("openssl-libs")),
         "curl dependency edge missing openssl-libs: {curl_targets:?}",
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `rhel-image`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_rhel_image_passes_every_check() {
+    let (_stderr, sbom) = scan_path(&fixture("rhel-image"));
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("scan_rpm_rhel_fixture_emits_canonical_purls", scan_rpm_rhel_fixture_emits_canonical_purls),
+            ("scan_rpm_depends_edges_resolve_to_observed_purls", scan_rpm_depends_edges_resolve_to_observed_purls),
+        ],
     );
 }

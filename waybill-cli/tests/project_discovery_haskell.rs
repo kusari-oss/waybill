@@ -98,6 +98,20 @@ fn scan(tree: &Path, mode: &str) -> Docs {
     }
 }
 
+/// Scans of committed fixtures, one per (fixture, mode), shared by several
+/// checks (spec 2022).
+struct Scans(Vec<((&'static str, &'static str), Docs)>);
+
+impl Scans {
+    fn new(keys: &[(&'static str, &'static str)]) -> Self {
+        Scans(keys.iter().map(|&(tree, mode)| ((tree, mode), scan(&fixture(tree), mode))).collect())
+    }
+
+    fn of(&self, tree: &str, mode: &str) -> &Docs {
+        &self.0.iter().find(|(k, _)| *k == (tree, mode)).unwrap_or_else(|| panic!("no shared scan of {tree} in {mode}")).1
+    }
+}
+
 fn walk_strings<'a>(v: &'a Value, key: Option<&str>, out: &mut Vec<(Option<String>, &'a str)>) {
     match v {
         Value::String(s) => out.push((key.map(str::to_string), s)),
@@ -206,12 +220,11 @@ const TEXT: &str = "pkg:hackage/text";
 
 // ---------------- US1: reachability, root detection (FR-002) ----------------
 
-#[test]
-fn us1_f2_root_only_keeps_chain_drops_independent() {
-    let d = scan(&fixture("f2-hpack-root-chain"), "root-only");
-    assert!(!fell_back(&d), "a root package.yaml is root-level: {}", d.log);
-    assert_eq!(value_everywhere(&d, C140).as_deref(), Some("root-only"));
-    assert_eq!(hackage(&same_purls_everywhere(&d)), set(&[ROOT_HS, A, C, BASE]));
+fn us1_f2_root_only_keeps_chain_drops_independent(s: &Scans) {
+    let d = s.of("f2-hpack-root-chain", "root-only");
+    assert!(!fell_back(d), "a root package.yaml is root-level: {}", d.log);
+    assert_eq!(value_everywhere(d, C140).as_deref(), Some("root-only"));
+    assert_eq!(hackage(&same_purls_everywhere(d)), set(&[ROOT_HS, A, C, BASE]));
     assert!(edge(&d.cdx, ROOT_HS, A), "root → a");
     assert!(edge(&d.cdx, A, C), "a → c");
 }
@@ -225,11 +238,10 @@ fn us1_f2_strict_keeps_chain() {
     assert!(edge(&d.cdx, A, C), "a → c");
 }
 
-#[test]
-fn us1_f6_npm_nested_by_path_kept() {
+fn us1_f6_npm_nested_by_path_kept(s: &Scans) {
     for mode in ["root-only", "strict"] {
-        let d = scan(&fixture("f6-npm-path"), mode);
-        let p = same_purls_everywhere(&d);
+        let d = s.of("f6-npm-path", mode);
+        let p = same_purls_everywhere(d);
         assert!(p.contains("pkg:npm/waybill-fixture-lib@0.2.0"), "{mode}: {p:?}");
         // Spec 1978 (FR-014): the `file:` declaration is the project it
         // names, once. A versionless duplicate rode along until then.
@@ -267,11 +279,10 @@ fn us1_unlisted_manifest_name_is_root_level() {
 
 // ---------------- US2: declared members (FR-003) ----------------
 
-#[test]
-fn us2_f3_cabal_project_sets_scope_without_root_package() {
-    let d = scan(&fixture("f3-cabal-project"), "root-only");
-    assert!(!fell_back(&d), "a root cabal.project sets the scope: {}", d.log);
-    assert_eq!(hackage(&same_purls_everywhere(&d)), set(&[A, B, BASE, TEXT]));
+fn us2_f3_cabal_project_sets_scope_without_root_package(s: &Scans) {
+    let d = s.of("f3-cabal-project", "root-only");
+    assert!(!fell_back(d), "a root cabal.project sets the scope: {}", d.log);
+    assert_eq!(hackage(&same_purls_everywhere(d)), set(&[A, B, BASE, TEXT]));
 }
 
 #[test]
@@ -282,23 +293,21 @@ fn us2_f4_cabal_project_members_join_json_root() {
     assert!(p.contains("pkg:npm/waybill-fixture-root-js@1.0.0"), "{p:?}");
 }
 
-#[test]
-fn us2_f5_stack_yaml_sets_scope() {
-    let d = scan(&fixture("f5-stack"), "root-only");
-    assert!(!fell_back(&d), "a root stack.yaml sets the scope: {}", d.log);
-    assert_eq!(hackage(&same_purls_everywhere(&d)), set(&[A, B, BASE, TEXT]));
+fn us2_f5_stack_yaml_sets_scope(s: &Scans) {
+    let d = s.of("f5-stack", "root-only");
+    assert!(!fell_back(d), "a root stack.yaml sets the scope: {}", d.log);
+    assert_eq!(hackage(&same_purls_everywhere(d)), set(&[A, B, BASE, TEXT]));
 }
 
-#[test]
-fn us2_strict_ignores_declarations() {
+fn us2_strict_ignores_declarations(s: &Scans) {
     for tree in ["f3-cabal-project", "f5-stack"] {
-        let d = scan(&fixture(tree), "strict");
-        assert!(fell_back(&d), "{tree}: a declaration does not set strict's scope");
-        assert_eq!(value_everywhere(&d, C140), None, "{tree}: no C140 on the fall-back");
+        let d = s.of(tree, "strict");
+        assert!(fell_back(d), "{tree}: a declaration does not set strict's scope");
+        assert_eq!(value_everywhere(d, C140), None, "{tree}: no C140 on the fall-back");
     }
-    let d = scan(&fixture("f4-cabal-project-json"), "strict");
-    assert!(hackage(&same_purls_everywhere(&d)).is_empty());
-    let rec = drop_record(&d).expect("strict records its drop");
+    let d = s.of("f4-cabal-project-json", "strict");
+    assert!(hackage(&same_purls_everywhere(d)).is_empty());
+    let rec = drop_record(d).expect("strict records its drop");
     // Spec 1662: `tools/e` is outside `packages: local-packages/*`, so it is
     // not a project member and never reaches the scope filter.
     assert_eq!(rec["main-modules"], serde_json::json!([A, B]));
@@ -338,13 +347,12 @@ fn us2_declaration_only_scope_keeps_root_level_components() {
 
 /// A component with no directory provenance and no edge cannot be attributed
 /// to any project, so the scope keeps it: f5's Stack snapshot (T033).
-#[test]
-fn us2_unattributable_snapshot_component_is_kept() {
+fn us2_unattributable_snapshot_component_is_kept(s: &Scans) {
     let snapshot = "pkg:generic/stackage-lts-22.0@unspecified";
-    let all = same_purls_everywhere(&scan(&fixture("f5-stack"), "all"));
+    let all = same_purls_everywhere(s.of("f5-stack", "all"));
     assert!(all.contains(snapshot), "control: emitted under all: {all:?}");
     for mode in ["root-only", "strict"] {
-        let p = same_purls_everywhere(&scan(&fixture("f5-stack"), mode));
+        let p = same_purls_everywhere(s.of("f5-stack", mode));
         assert!(p.contains(snapshot), "{mode}: {p:?}");
     }
 }
@@ -352,22 +360,21 @@ fn us2_unattributable_snapshot_component_is_kept() {
 // ---------------- US3: the drop is recorded (FR-004 to FR-006) ----------------
 
 /// SC-003's positive control.
-#[test]
-fn us3_f1_positive_control_records_drop() {
-    let d = scan(&fixture("f1-json-root"), "root-only");
+fn us3_f1_positive_control_records_drop(s: &Scans) {
+    let d = s.of("f1-json-root", "root-only");
     assert_eq!(
-        value_everywhere(&d, C244).as_deref(),
+        value_everywhere(d, C244).as_deref(),
         Some(
             r#"{"count":2,"main-modules":["pkg:hackage/waybill-fixture-a@0.1.0","pkg:hackage/waybill-fixture-b@0.1.0"],"reason":"project-discovery-scope"}"#
         )
     );
-    assert_eq!(value_everywhere(&d, C104).as_deref(), Some("partial"));
-    let reason = value_everywhere(&d, C105).unwrap_or_default();
+    assert_eq!(value_everywhere(d, C104).as_deref(), Some("partial"));
+    let reason = value_everywhere(d, C105).unwrap_or_default();
     assert!(
         reason.contains("project-discovery-scope: 2 project(s) dropped from hackage"),
         "{reason}"
     );
-    let c200: Value = serde_json::from_str(&value_everywhere(&d, C200).unwrap()).unwrap();
+    let c200: Value = serde_json::from_str(&value_everywhere(d, C200).unwrap()).unwrap();
     let dropped: Vec<&str> = c200["manifests-dropped-by-scope"]
         .as_array()
         .expect("C200 lists the dropped manifests")
@@ -391,10 +398,9 @@ fn us3_f1_positive_control_records_drop() {
 /// for the root's own dependency list is excluded: it is the same under
 /// `all`, and the root's direct dependencies are all present. The `compositions` arm for the new
 /// reason is pinned by `a_scope_dropped_ecosystem_is_degraded`.
-#[test]
-fn us3_cdx_compositions_not_complete_for_dropped_ecosystem() {
+fn us3_cdx_compositions_not_complete_for_dropped_ecosystem(s: &Scans) {
     for tree in ["f1-json-root", "f2-hpack-root-chain"] {
-        let d = scan(&fixture(tree), "root-only");
+        let d = s.of(tree, "root-only");
         let root_ref = d.cdx["metadata"]["component"]["bom-ref"].clone();
         for c in d.cdx["compositions"].as_array().into_iter().flatten() {
             if c["aggregate"] != "complete" {
@@ -416,17 +422,15 @@ fn us3_cdx_compositions_not_complete_for_dropped_ecosystem() {
     }
 }
 
-#[test]
-fn us3_f6_no_drop_no_record() {
-    let d = scan(&fixture("f6-npm-path"), "root-only");
-    assert_eq!(value_everywhere(&d, C244), None);
-    assert!(!value_everywhere(&d, C105).unwrap_or_default().contains("project-discovery-scope"));
+fn us3_f6_no_drop_no_record(s: &Scans) {
+    let d = s.of("f6-npm-path", "root-only");
+    assert_eq!(value_everywhere(d, C244), None);
+    assert!(!value_everywhere(d, C105).unwrap_or_default().contains("project-discovery-scope"));
 }
 
-#[test]
-fn us3_f2_drop_one() {
-    let d = scan(&fixture("f2-hpack-root-chain"), "root-only");
-    let rec = drop_record(&d).expect("d is dropped");
+fn us3_f2_drop_one(s: &Scans) {
+    let d = s.of("f2-hpack-root-chain", "root-only");
+    let rec = drop_record(d).expect("d is dropped");
     assert_eq!(rec["count"], 1);
     assert_eq!(rec["main-modules"], serde_json::json!([DD]));
 }
@@ -436,13 +440,12 @@ fn us3_f2_drop_one() {
 /// and be recorded as a scope drop. It is now not a project member at all, as
 /// a `.cabal` there already wasn't (#1032), so it's absent in every mode and
 /// root-only has nothing to record. `us3_f2_drop_one` still covers the record.
-#[test]
-fn us3_f3_unlisted_package_is_not_a_member() {
+fn us3_f3_unlisted_package_is_not_a_member(s: &Scans) {
     for mode in ["all", "root-only"] {
-        let d = scan(&fixture("f3-cabal-project"), mode);
-        let p = same_purls_everywhere(&d);
+        let d = s.of("f3-cabal-project", mode);
+        let p = same_purls_everywhere(d);
         assert!(!p.iter().any(|x| x.contains(E)), "{mode}: tools/e emitted: {p:?}");
-        assert!(drop_record(&d).is_none(), "{mode}: nothing for root-only to drop");
+        assert!(drop_record(d).is_none(), "{mode}: nothing for root-only to drop");
     }
 }
 
@@ -490,4 +493,71 @@ fn us4_no_root_and_no_declaration_falls_back() {
     assert_eq!(value_everywhere(&scoped, C244), None);
     let all = scan(t.path(), "all");
     assert_eq!(same_purls_everywhere(&scoped), same_purls_everywhere(&all));
+}
+
+// ---------------- Shared scans (spec 2022) ----------------
+
+/// Spec 2022: the checks above, each formerly its own test, scan these
+/// (fixture, mode) pairs once here; a failure names every check that failed.
+#[test]
+fn f1_f2_root_only_pass_every_check() {
+    let s = Scans::new(&[("f1-json-root", "root-only"), ("f2-hpack-root-chain", "root-only")]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us1_f2_root_only_keeps_chain_drops_independent", us1_f2_root_only_keeps_chain_drops_independent),
+            ("us3_cdx_compositions_not_complete_for_dropped_ecosystem", us3_cdx_compositions_not_complete_for_dropped_ecosystem),
+            ("us3_f2_drop_one", us3_f2_drop_one),
+            ("us3_f1_positive_control_records_drop", us3_f1_positive_control_records_drop),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test, scan these
+/// (fixture, mode) pairs once here; a failure names every check that failed.
+#[test]
+fn f6_pass_every_check() {
+    let s = Scans::new(&[("f6-npm-path", "root-only"), ("f6-npm-path", "strict")]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us1_f6_npm_nested_by_path_kept", us1_f6_npm_nested_by_path_kept),
+            ("us3_f6_no_drop_no_record", us3_f6_no_drop_no_record),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test, scan these
+/// (fixture, mode) pairs once here; a failure names every check that failed.
+#[test]
+fn f3_pass_every_check() {
+    let s = Scans::new(&[("f3-cabal-project", "root-only"), ("f3-cabal-project", "all")]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us2_f3_cabal_project_sets_scope_without_root_package", us2_f3_cabal_project_sets_scope_without_root_package),
+            ("us3_f3_unlisted_package_is_not_a_member", us3_f3_unlisted_package_is_not_a_member),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test, scan these
+/// (fixture, mode) pairs once here; a failure names every check that failed.
+#[test]
+fn f5_and_strict_pass_every_check() {
+    let s = Scans::new(&[
+        ("f5-stack", "root-only"),
+        ("f5-stack", "all"),
+        ("f5-stack", "strict"),
+        ("f3-cabal-project", "strict"),
+        ("f4-cabal-project-json", "strict"),
+    ]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us2_f5_stack_yaml_sets_scope", us2_f5_stack_yaml_sets_scope),
+            ("us2_unattributable_snapshot_component_is_kept", us2_unattributable_snapshot_component_is_kept),
+            ("us2_strict_ignores_declarations", us2_strict_ignores_declarations),
+        ],
+    );
 }

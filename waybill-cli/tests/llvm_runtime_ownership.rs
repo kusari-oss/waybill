@@ -445,13 +445,18 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path)) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparisons, of a scan already run (spec 2022).
+fn compare_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
-    let docs = documents(&run);
+    let docs = documents(run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 // ---------------------------------------------------------------------
@@ -469,10 +474,59 @@ macro_rules! baseline {
     };
 }
 
+/// `baseline!` for a tree a shared test scans: each entry is a check of
+/// that scan, and `SHARED_TREES` names each entry's builder.
+macro_rules! baseline_checks {
+    ($($test:ident => $name:literal, $build:ident;)*) => {
+        $(
+            fn $test(t: &Trees) {
+                compare_run($name, t.run($name));
+            }
+        )*
+        const SHARED_TREES: &[(&str, fn(&Path))] = &[$(($name, $build)),*];
+    };
+}
+
+/// Trees built and scanned once each, by baseline name (spec 2022): a
+/// tree's baseline and every check that reads it share its one scan.
+struct Trees(Vec<(&'static str, tempfile::TempDir, PathBuf, Run)>);
+
+impl Trees {
+    fn scan(names: &[&'static str]) -> Self {
+        Trees(
+            names
+                .iter()
+                .map(|&name| {
+                    let build = SHARED_TREES.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no tree {name}")).1;
+                    let (dir, root) = tree(build);
+                    let run = scan(&root);
+                    (name, dir, root, run)
+                })
+                .collect(),
+        )
+    }
+
+    fn get(&self, name: &str) -> (&Path, &Run) {
+        let (_, _, root, run) = self.0.iter().find(|(n, ..)| *n == name).unwrap_or_else(|| panic!("no shared scan of {name}"));
+        (root, run)
+    }
+
+    fn run(&self, name: &str) -> &Run {
+        self.get(name).1
+    }
+}
+
 baseline! {
+    s1710_config_generated_tree => "config_generated", config_generated_tree;
+    s1710_static_thin_tree => "static_thin", static_thin_tree;
+    s1710_control_tree_is_unchanged => "control", control_tree;
+}
+
+// Spec 2022: the baselines of the trees the checks below read too. Each is
+// a check of the one scan its tree's shared test runs.
+baseline_checks! {
     s1710_config_versionless_tree => "config_versionless", config_versionless_tree;
     s1710_config_with_version_tree => "config_with_version", config_with_version_tree;
-    s1710_config_generated_tree => "config_generated", config_generated_tree;
     s1710_exports_versionless_tree => "exports_versionless", exports_versionless_tree;
     s1710_exports_also_versioned_tree => "exports_also_versioned", exports_also_versioned_tree;
     s1710_two_versionless_tree => "two_versionless", two_versionless_tree;
@@ -482,11 +536,9 @@ baseline! {
     s1710_static_debug_only_tree => "static_debug_only", static_debug_only_tree;
     s1710_static_headers_only_tree => "static_headers_only", static_headers_only_tree;
     s1710_static_vendored_tree => "static_vendored", static_vendored_tree;
-    s1710_static_thin_tree => "static_thin", static_thin_tree;
     s1710_guard_version_file_tree => "guard_version_file", guard_version_file_tree;
     s1710_guard_named_by_pkgconfig_tree => "guard_named_by_pkgconfig", guard_named_by_pkgconfig_tree;
     s1710_traps_tree => "traps", traps_tree;
-    s1710_control_tree_is_unchanged => "control", control_tree;
 }
 
 // ---------------------------------------------------------------------
@@ -671,102 +723,85 @@ fn every_format_has(run: &Run, want: &[(String, String)]) {
 // US1 (T010): device-library bitcode has an owner
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1710_us1_a_handwritten_config_makes_a_versionless_package_that_contains_its_files() {
-    let (_d, root) = tree(config_versionless_tree);
-    let run = scan(&root);
+fn s1710_us1_a_handwritten_config_makes_a_versionless_package_that_contains_its_files(t: &Trees) {
+    let run = t.run("config_versionless");
     let purl = "pkg:generic/waybillfixturedev";
-    assert!(versionless_in_all_formats(&run, purl));
+    assert!(versionless_in_all_formats(run, purl));
     let c = cdx_components(&run.cdx).into_iter().find(|c| c["purl"] == purl).unwrap();
     assert_eq!(cdx_prop(c, "waybill:version-absence"), Some("not-declared"));
     assert_eq!(cdx_prop(c, "waybill:source-mechanism"), Some("cmake-package-config"));
     let want: Vec<_> = BITCODE.iter().map(|f| edge("waybillfixturedev", f)).collect();
-    every_format_contains(&run, &want);
-    let pc = &coverage(&run)["package-config"];
+    every_format_contains(run, &want);
+    let pc = &coverage(run)["package-config"];
     assert_eq!((pc["versionless"].as_u64(), pc["not-shipped"].as_u64(), pc["unresolved-location"].as_u64()), (Some(3), Some(1), Some(1)), "{pc}");
 }
 
-#[test]
-fn s1710_us1_a_version_record_beside_the_config_owns_its_files() {
-    let (_d, root) = tree(config_with_version_tree);
-    let run = scan(&root);
-    assert_eq!(count_purl(&run, "pkg:generic/waybillfixturedev"), 0, "no versionless package");
+fn s1710_us1_a_version_record_beside_the_config_owns_its_files(t: &Trees) {
+    let run = t.run("config_with_version");
+    assert_eq!(count_purl(run, "pkg:generic/waybillfixturedev"), 0, "no versionless package");
     let want: Vec<_> = BITCODE.iter().map(|f| edge("waybillfixturedev", f)).collect();
-    every_format_contains(&run, &want);
-    assert_eq!(count_purl(&run, "pkg:generic/waybillfixturedev@4.5.6"), 1);
+    every_format_contains(run, &want);
+    assert_eq!(count_purl(run, "pkg:generic/waybillfixturedev@4.5.6"), 1);
 }
 
-#[test]
-fn s1710_us1_an_export_set_with_no_version_makes_a_versionless_package() {
-    let (_d, root) = tree(exports_versionless_tree);
-    let run = scan(&root);
-    assert!(versionless_in_all_formats(&run, "pkg:generic/waybill-fixture-omp"));
-    every_format_contains(&run, &[edge("waybill-fixture-omp", "libwaybill-fixture-omp.so")]);
+fn s1710_us1_an_export_set_with_no_version_makes_a_versionless_package(t: &Trees) {
+    let run = t.run("exports_versionless");
+    assert!(versionless_in_all_formats(run, "pkg:generic/waybill-fixture-omp"));
+    every_format_contains(run, &[edge("waybill-fixture-omp", "libwaybill-fixture-omp.so")]);
 }
 
-#[test]
-fn s1710_us1_a_versioned_owner_wins_and_no_orphan_versionless_package_is_made() {
-    let (_d, root) = tree(exports_also_versioned_tree);
-    let run = scan(&root);
-    assert_eq!(count_purl(&run, "pkg:generic/waybill-fixture-xa"), 0);
-    for (i, c) in containment(&run).iter().enumerate() {
+fn s1710_us1_a_versioned_owner_wins_and_no_orphan_versionless_package_is_made(t: &Trees) {
+    let run = t.run("exports_also_versioned");
+    assert_eq!(count_purl(run, "pkg:generic/waybill-fixture-xa"), 0);
+    for (i, c) in containment(run).iter().enumerate() {
         let owners: Vec<_> = c.iter().filter(|(_, b)| b == "libwaybill-fixture-x.so.1").collect();
         assert_eq!(owners, [&edge("waybill-fixture-xb", "libwaybill-fixture-x.so.1")], "format {i}");
     }
-    every_format_contains(&run, &[edge("waybill-fixture-xb", "libwaybill-fixture-x.so.1")]);
+    every_format_contains(run, &[edge("waybill-fixture-xb", "libwaybill-fixture-x.so.1")]);
 }
 
-#[test]
-fn s1710_us1_two_versionless_owners_give_no_edge() {
-    let (_d, root) = tree(two_versionless_tree);
-    let run = scan(&root);
-    for (i, e) in edges(&run).iter().enumerate() {
+fn s1710_us1_two_versionless_owners_give_no_edge(t: &Trees) {
+    let run = t.run("two_versionless");
+    for (i, e) in edges(run).iter().enumerate() {
         assert!(!e.iter().any(|(a, _)| a == "libwaybill-fixture-y.so.1"), "format {i}: {e:?}");
     }
-    for (i, c) in containment(&run).iter().enumerate() {
+    for (i, c) in containment(run).iter().enumerate() {
         assert!(!c.iter().any(|(_, b)| b == "libwaybill-fixture-y.so.1"), "format {i}: not contained either: {c:?}");
     }
-    assert_eq!(coverage(&run)["file-package-containment"]["ambiguous"], 1);
+    assert_eq!(coverage(run)["file-package-containment"]["ambiguous"], 1);
 }
 
-#[test]
-fn s1710_us1_an_in_tree_search_meets_the_versionless_package() {
-    let (_d, root) = tree(search_pairs_versionless_tree);
-    let run = scan(&root);
-    assert_eq!(count_purl(&run, "pkg:generic/waybillfixturev"), 1, "one component");
+fn s1710_us1_an_in_tree_search_meets_the_versionless_package(t: &Trees) {
+    let run = t.run("search_pairs_versionless");
+    assert_eq!(count_purl(run, "pkg:generic/waybillfixturev"), 1, "one component");
     every_format_has(
-        &run,
+        run,
         &[edge("waybill-fixture-app", "waybillfixturev")],
     );
-    every_format_contains(&run, &[edge("waybillfixturev", "libwaybill-fixture-v.so.1")]);
+    every_format_contains(run, &[edge("waybillfixturev", "libwaybill-fixture-v.so.1")]);
 }
 
-#[test]
-fn s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped() {
-    let (_d, root) = tree(test_package_versionless_tree);
-    let run = scan(&root);
+fn s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped(t: &Trees) {
+    let run = t.run("test_package_versionless");
     for name in ["waybill-fixture-check", "waybill-fixture-q-tests"] {
         let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).unwrap();
         assert_eq!(c["scope"], "excluded", "{name}");
     }
 }
 
-#[test]
-fn s1710_us1_the_guards_make_no_versionless_package() {
-    let (_d, root) = tree(guard_named_by_pkgconfig_tree);
-    let run = scan(&root);
-    assert_eq!(count_purl(&run, "pkg:generic/waybill-fixture-g2"), 0);
-    assert_eq!(coverage(&run)["exported-targets"]["named-by-versioned-record"], 1);
+fn s1710_us1_the_guards_make_no_versionless_package(t: &Trees) {
+    let run = t.run("guard_named_by_pkgconfig");
+    assert_eq!(count_purl(run, "pkg:generic/waybill-fixture-g2"), 0);
+    assert_eq!(coverage(run)["exported-targets"]["named-by-versioned-record"], 1);
     // Spec 1711 (#1919): `WaybillFixtureG1Config-version.cmake` is one of
     // CMake's four version-file names, so it is now read: the export set
     // attaches to its record and no versionless package is made. The
     // version-file guard is tested by spec 1711's `guard_empty_version` tree.
-    let (_d, root) = tree(guard_version_file_tree);
-    let run = scan(&root);
-    assert_eq!(count_purl(&run, "pkg:generic/waybillfixtureg1"), 0);
-    assert_eq!(count_purl(&run, "pkg:generic/waybillfixtureg1@0.1.0"), 1);
-    assert_eq!(coverage(&run)["exported-targets"]["attached"], 1);
-    assert!(coverage(&run)["exported-targets"].get("version-file-present").is_none());
+    let run = t.run("guard_version_file");
+    assert_eq!(count_purl(run, "pkg:generic/waybillfixtureg1"), 0);
+    assert_eq!(count_purl(run, "pkg:generic/waybillfixtureg1@0.1.0"), 1);
+    assert_eq!(coverage(run)["exported-targets"]["attached"], 1);
+    assert!(coverage(run)["exported-targets"].get("version-file-present").is_none());
 }
 
 // ---------------------------------------------------------------------
@@ -815,31 +850,25 @@ fn listed_by_submodule(run: &Run) -> [Vec<String>; 3] {
     })
 }
 
-#[test]
-fn s1710_us2_a_static_library_is_attributed_as_its_shared_counterpart_is() {
-    let (_d, root) = tree(static_paths_therock_tree);
-    let run = scan(&root);
+fn s1710_us2_a_static_library_is_attributed_as_its_shared_counterpart_is(t: &Trees) {
+    let run = t.run("static_paths_therock");
     let want = ["libwaybill-fixture-rt.a".to_string(), "libwaybill-fixture-rt.so".to_string()];
-    for (i, got) in listed_by_submodule(&run).iter().enumerate() {
+    for (i, got) in listed_by_submodule(run).iter().enumerate() {
         assert_eq!(got, &want, "format {i}");
     }
 }
 
-#[test]
-fn s1710_us2_debug_sections_and_header_paths_do_not_attribute() {
-    for build in [static_debug_only_tree as fn(&Path), static_headers_only_tree] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
-        for (i, got) in listed_by_submodule(&run).iter().enumerate() {
+fn s1710_us2_debug_sections_and_header_paths_do_not_attribute(t: &Trees) {
+    for name in ["static_debug_only", "static_headers_only"] {
+        let run = t.run(name);
+        for (i, got) in listed_by_submodule(run).iter().enumerate() {
             assert!(got.is_empty(), "format {i}: {got:?}");
         }
     }
 }
 
-#[test]
-fn s1710_us2_vendored_code_in_a_static_library_is_a_nested_bundled_tree() {
-    let (_d, root) = tree(static_vendored_tree);
-    let run = scan(&root);
+fn s1710_us2_vendored_code_in_a_static_library_is_a_nested_bundled_tree(t: &Trees) {
+    let run = t.run("static_vendored");
     let lib = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == "libwaybill-fixture-vend.a").unwrap();
     let nested: Vec<&str> = lib["components"].as_array().into_iter().flatten().filter_map(|c| c["name"].as_str()).collect();
     assert_eq!(nested, ["waybill-fixture-zz"]);
@@ -847,11 +876,9 @@ fn s1710_us2_vendored_code_in_a_static_library_is_a_nested_bundled_tree() {
     assert!(spdx3_packages(&run.spdx3).any(|p| p["name"] == "waybill-fixture-zz"));
 }
 
-#[test]
-fn s1710_us2_no_archive_member_is_ever_a_component() {
-    for build in [static_paths_therock_tree as fn(&Path), static_vendored_tree, static_debug_only_tree] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
+fn s1710_us2_no_archive_member_is_ever_a_component(t: &Trees) {
+    for name in ["static_paths_therock", "static_vendored", "static_debug_only"] {
+        let run = t.run(name);
         let all = format!("{}{}{}", run.cdx, run.spdx, run.spdx3);
         assert!(!all.contains("waybill-fixture.o"), "a member appears in a document");
     }
@@ -861,16 +888,175 @@ fn s1710_us2_no_archive_member_is_ever_a_component() {
 // US3 (T015): no evidence, no owner
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1710_us3_the_stamp_the_interface_version_and_a_directory_attribute_nothing() {
-    let (_d, root) = tree(traps_tree);
-    let run = scan(&root);
-    for (i, got) in listed_by_submodule(&run).iter().enumerate() {
+fn s1710_us3_the_stamp_the_interface_version_and_a_directory_attribute_nothing(t: &Trees) {
+    let run = t.run("traps");
+    for (i, got) in listed_by_submodule(run).iter().enumerate() {
         assert!(got.is_empty(), "format {i}: {got:?}");
     }
-    for (i, e) in edges(&run).iter().enumerate() {
+    for (i, e) in edges(run).iter().enumerate() {
         for lib in ["libwaybill-fixture-stamped.so.1", "libwaybill-fixture-omp5.so", "libclang_rt.waybill-fixture-x86_64.so"] {
             assert!(!e.iter().any(|(a, _)| a == lib), "format {i}: {lib} has an edge: {e:?}");
         }
     }
+}
+
+// ---------------------------------------------------------------------
+// Shared scans (spec 2022)
+// ---------------------------------------------------------------------
+
+/// Spec 2022: `config_versionless`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn config_versionless_passes_every_check() {
+    let t = Trees::scan(&["config_versionless"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_config_versionless_tree", s1710_config_versionless_tree),
+            ("s1710_us1_a_handwritten_config_makes_a_versionless_package_that_contains_its_files", s1710_us1_a_handwritten_config_makes_a_versionless_package_that_contains_its_files),
+        ],
+    );
+}
+
+/// Spec 2022: `config_with_version`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn config_with_version_passes_every_check() {
+    let t = Trees::scan(&["config_with_version"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_config_with_version_tree", s1710_config_with_version_tree),
+            ("s1710_us1_a_version_record_beside_the_config_owns_its_files", s1710_us1_a_version_record_beside_the_config_owns_its_files),
+        ],
+    );
+}
+
+/// Spec 2022: `exports_versionless`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn exports_versionless_passes_every_check() {
+    let t = Trees::scan(&["exports_versionless"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_exports_versionless_tree", s1710_exports_versionless_tree),
+            ("s1710_us1_an_export_set_with_no_version_makes_a_versionless_package", s1710_us1_an_export_set_with_no_version_makes_a_versionless_package),
+        ],
+    );
+}
+
+/// Spec 2022: `exports_also_versioned`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn exports_also_versioned_passes_every_check() {
+    let t = Trees::scan(&["exports_also_versioned"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_exports_also_versioned_tree", s1710_exports_also_versioned_tree),
+            ("s1710_us1_a_versioned_owner_wins_and_no_orphan_versionless_package_is_made", s1710_us1_a_versioned_owner_wins_and_no_orphan_versionless_package_is_made),
+        ],
+    );
+}
+
+/// Spec 2022: `two_versionless`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn two_versionless_passes_every_check() {
+    let t = Trees::scan(&["two_versionless"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_two_versionless_tree", s1710_two_versionless_tree),
+            ("s1710_us1_two_versionless_owners_give_no_edge", s1710_us1_two_versionless_owners_give_no_edge),
+        ],
+    );
+}
+
+/// Spec 2022: `search_pairs_versionless`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn search_pairs_versionless_passes_every_check() {
+    let t = Trees::scan(&["search_pairs_versionless"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_search_pairs_versionless_tree", s1710_search_pairs_versionless_tree),
+            ("s1710_us1_an_in_tree_search_meets_the_versionless_package", s1710_us1_an_in_tree_search_meets_the_versionless_package),
+        ],
+    );
+}
+
+/// Spec 2022: `test_package_versionless`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn test_package_versionless_passes_every_check() {
+    let t = Trees::scan(&["test_package_versionless"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_test_package_versionless_tree", s1710_test_package_versionless_tree),
+            ("s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped", s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped),
+        ],
+    );
+}
+
+/// Spec 2022: `traps`'s baseline and the check that reads it, each formerly
+/// its own test building and scanning the tree, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn traps_passes_every_check() {
+    let t = Trees::scan(&["traps"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_traps_tree", s1710_traps_tree),
+            ("s1710_us3_the_stamp_the_interface_version_and_a_directory_attribute_nothing", s1710_us3_the_stamp_the_interface_version_and_a_directory_attribute_nothing),
+        ],
+    );
+}
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn guard_trees_pass_every_check() {
+    let t = Trees::scan(&["guard_named_by_pkgconfig", "guard_version_file"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_guard_named_by_pkgconfig_tree", s1710_guard_named_by_pkgconfig_tree),
+            ("s1710_guard_version_file_tree", s1710_guard_version_file_tree),
+            ("s1710_us1_the_guards_make_no_versionless_package", s1710_us1_the_guards_make_no_versionless_package),
+        ],
+    );
+}
+
+/// Spec 2022: the baselines of these trees and the checks that read them,
+/// each formerly its own test building and scanning a tree, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn static_trees_pass_every_check() {
+    let t = Trees::scan(&["static_paths_therock", "static_debug_only", "static_headers_only", "static_vendored"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1710_static_paths_therock_tree", s1710_static_paths_therock_tree),
+            ("s1710_static_debug_only_tree", s1710_static_debug_only_tree),
+            ("s1710_static_headers_only_tree", s1710_static_headers_only_tree),
+            ("s1710_static_vendored_tree", s1710_static_vendored_tree),
+            ("s1710_us2_a_static_library_is_attributed_as_its_shared_counterpart_is", s1710_us2_a_static_library_is_attributed_as_its_shared_counterpart_is),
+            ("s1710_us2_debug_sections_and_header_paths_do_not_attribute", s1710_us2_debug_sections_and_header_paths_do_not_attribute),
+            ("s1710_us2_vendored_code_in_a_static_library_is_a_nested_bundled_tree", s1710_us2_vendored_code_in_a_static_library_is_a_nested_bundled_tree),
+            ("s1710_us2_no_archive_member_is_ever_a_component", s1710_us2_no_archive_member_is_ever_a_component),
+        ],
+    );
 }

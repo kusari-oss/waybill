@@ -155,9 +155,7 @@ fn renaming_a_document_does_not_change_the_answer() {
 /// every one of its documents is in the failing case, declared or not. A
 /// Python-only fixture would let a Python-only implementation look complete
 /// while this entire ecosystem stayed broken.
-#[test]
-fn a_jvm_repository_identifies_its_resolves_too() {
-    let s = split("pants_coursier_jvm/multi_resolve");
+fn a_jvm_repository_identifies_its_resolves_too(s: &Split) {
     assert_eq!(s.docs.len(), 3, "three JVM resolves");
     let ids: Vec<Vec<String>> = s
         .docs
@@ -343,8 +341,7 @@ fn where_a_root_also_names_the_resolve_the_two_agree() {
 /// a declared-resolve document, and a JVM document. Without this a consumer
 /// must first determine whether a resolve was declared in order to know where
 /// to read its identity — which is the question it came to ask.
-#[test]
-fn one_reading_procedure_answers_for_every_provenance() {
+fn one_reading_procedure_answers_for_every_provenance(jvm: &Split) {
     // Discovered (no anchor), declared (anchor promoted to root), and JVM
     // (no anchoring mechanism at all — R3).
     let cases = [
@@ -354,7 +351,13 @@ fn one_reading_procedure_answers_for_every_provenance() {
     ];
 
     for (fixture_name, expected_first) in cases {
-        let s = split(fixture_name);
+        let own;
+        let s = if fixture_name == "pants_coursier_jvm/multi_resolve" {
+            jvm
+        } else {
+            own = split(fixture_name);
+            &own
+        };
         // The identical expression in all three cases.
         let ids: Vec<Vec<String>> = s
             .docs
@@ -372,4 +375,19 @@ fn one_reading_procedure_answers_for_every_provenance() {
             "{fixture_name}: first document's identity"
         );
     }
+}
+
+/// Spec 2022: the two checks above, each formerly its own test splitting
+/// `pants_coursier_jvm/multi_resolve` by resolve, run against one split; a
+/// failure names every check that failed.
+#[test]
+fn the_jvm_split_passes_every_check() {
+    let s = split("pants_coursier_jvm/multi_resolve");
+    crate::common::checks::run(
+        &s,
+        &[
+            ("a_jvm_repository_identifies_its_resolves_too", a_jvm_repository_identifies_its_resolves_too),
+            ("one_reading_procedure_answers_for_every_provenance", one_reading_procedure_answers_for_every_provenance),
+        ],
+    );
 }

@@ -117,10 +117,8 @@ fn s1708_us1_every_format_tree_at_1_7() {
 
 /// SC-001's control: the 1.7 validator rejects documents broken on purpose,
 /// so a pass above is a pass.
-#[test]
-fn s1708_the_1_7_validator_rejects_broken_documents() {
-    let case = CASES.iter().find(|c| c.label == "cargo").unwrap();
-    let doc = scan(&case_fixture_path(case), &["--cyclonedx-version", "1.7"], &[]).cdx;
+fn s1708_the_1_7_validator_rejects_broken_documents(cargo17: &Docs) {
+    let doc = &cargo17.cdx;
     let breakers: [fn(&mut Value); 3] = [
         |d| d["components"][0]["type"] = Value::from("not-a-type"),
         |d| d["components"][0]["hashes"] = serde_json::json!([{"alg": "SHA-513", "content": "00"}]),
@@ -138,15 +136,30 @@ fn cargo_tree() -> std::path::PathBuf {
 }
 
 /// US1 scenario 5: the environment variable, and the flag winning over it.
-#[test]
-fn s1708_us1_the_environment_variable_and_precedence() {
+fn s1708_us1_the_environment_variable_and_precedence(cargo17: &Docs) {
     let fx = cargo_tree();
     let env17 = scan(&fx, &[], &[("WAYBILL_CYCLONEDX_VERSION", "1.7")]).cdx;
     assert_eq!(env17["specVersion"], "1.7");
-    let flag17 = scan(&fx, &["--cyclonedx-version", "1.7"], &[]).cdx;
-    assert_eq!(comparable(&env17), comparable(&flag17));
+    let flag17 = &cargo17.cdx;
+    assert_eq!(comparable(&env17), comparable(flag17));
     let flag_wins = scan(&fx, &["--cyclonedx-version", "1.6"], &[("WAYBILL_CYCLONEDX_VERSION", "1.7")]).cdx;
     assert_eq!(flag_wins["specVersion"], "1.6");
+}
+
+/// Spec 2022: the two checks above, each formerly its own test scanning the
+/// cargo tree with `--cyclonedx-version 1.7`, run against one scan; a
+/// failure names every check that failed. `s1708_us1_every_format_tree_at_1_7`
+/// scans that tree too, in its loop over every format tree, and keeps its own.
+#[test]
+fn the_cargo_tree_at_1_7_passes_every_check() {
+    let cargo17 = scan(&cargo_tree(), &["--cyclonedx-version", "1.7"], &[]);
+    crate::common::checks::run(
+        &cargo17,
+        &[
+            ("s1708_the_1_7_validator_rejects_broken_documents", s1708_the_1_7_validator_rejects_broken_documents),
+            ("s1708_us1_the_environment_variable_and_precedence", s1708_us1_the_environment_variable_and_precedence),
+        ],
+    );
 }
 
 /// US1 scenario 6: any other value is refused before scanning.

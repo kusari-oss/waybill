@@ -83,14 +83,13 @@ fn find_package_by_name<'a>(spdx: &'a Value, name: &str) -> Option<&'a Value> {
         .find(|p| p.get("name").and_then(|v| v.as_str()) == Some(name))
 }
 
-#[test]
-fn t027_peer_optional_react_emits_provided_not_optional() {
+fn t027_peer_optional_react_emits_provided_not_optional(docs: &(Value, Value)) {
     // FR-006 flagship: react is peer-optional; m178's
     // PROVIDED_DEPENDENCY_OF MUST win over m180's OPTIONAL_DEPENDENCY_OF.
-    let (cdx, spdx23) = run_scan(&fixture_path());
+    let (cdx, spdx23) = docs;
 
     let react_spdx =
-        find_package_by_name(&spdx23, "react").expect("react package present in SPDX 2.3");
+        find_package_by_name(spdx23, "react").expect("react package present in SPDX 2.3");
     let react_spdx_id = react_spdx.get("SPDXID").and_then(|v| v.as_str()).unwrap();
 
     let relationships = spdx23
@@ -124,7 +123,7 @@ fn t027_peer_optional_react_emits_provided_not_optional() {
 
     // CDX side: react MUST NOT carry the m180 derivation annotation —
     // the reader guard short-circuited it.
-    let react_cdx = find_component_by_name(&cdx, "react").expect("react component in CDX");
+    let react_cdx = find_component_by_name(cdx, "react").expect("react component in CDX");
     assert!(
         find_property(react_cdx, "waybill:optional-derivation").is_none(),
         "FR-006: peer-optional react MUST NOT carry waybill:optional-derivation"
@@ -137,15 +136,14 @@ fn t027_peer_optional_react_emits_provided_not_optional() {
     );
 }
 
-#[test]
-fn t028_some_lib_carries_peer_edge_targets_for_react() {
+fn t028_some_lib_carries_peer_edge_targets_for_react(docs: &(Value, Value)) {
     // Sibling assertion — some-lib (the parent that declared react
     // as peer-optional) MUST still carry m147's
     // `waybill:peer-edge-targets` annotation listing react. This is
     // the unchanged m147/m178 behavior; m180 MUST NOT disturb it.
-    let (cdx, _spdx23) = run_scan(&fixture_path());
+    let (cdx, _spdx23) = docs;
 
-    let some_lib = find_component_by_name(&cdx, "some-lib")
+    let some_lib = find_component_by_name(cdx, "some-lib")
         .expect("some-lib component in CDX");
     let peer_targets_val = find_property(some_lib, "waybill:peer-edge-targets");
     assert!(
@@ -157,5 +155,19 @@ fn t028_some_lib_carries_peer_edge_targets_for_react() {
         peer_targets_str.contains("react"),
         "waybill:peer-edge-targets MUST list react (peer-declared): got {}",
         peer_targets_str
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `fixture_path()`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_fixture_passes_every_check() {
+    let docs = run_scan(&fixture_path());
+    crate::common::checks::run(
+        &docs,
+        &[
+            ("t027_peer_optional_react_emits_provided_not_optional", t027_peer_optional_react_emits_provided_not_optional),
+            ("t028_some_lib_carries_peer_edge_targets_for_react", t028_some_lib_carries_peer_edge_targets_for_react),
+        ],
     );
 }

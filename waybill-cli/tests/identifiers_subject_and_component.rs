@@ -167,18 +167,9 @@ fn run_scan(
     (parsed, stderr)
 }
 
-#[test]
-fn manual_subject_hash_flag_works_on_source_tier() {
+fn manual_subject_hash_flag_works_on_source_tier(cdx: &serde_json::Value) {
     // US2 §1: --subject-hash on source-tier scan emits subject:
     // identifier in the CDX externalReferences[type:attestation].
-    let fake_home = tempfile::tempdir().unwrap();
-    let (cdx, _stderr) = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &["--subject-hash", &format!("sha256:{SHA256_A}")],
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
     // metadata.component.externalReferences[] should contain an
     // attestation-typed entry whose URL is `sha256:<hex>`.
     let ext_refs = cdx["metadata"]["component"]["externalReferences"]
@@ -265,21 +256,13 @@ fn subject_value_validation_soft_fails_to_user_defined() {
     );
 }
 
-#[test]
-fn subject_identifier_emits_in_all_three_formats() {
+fn subject_identifier_emits_in_all_three_formats(cdx: &serde_json::Value) {
     // FR-004: `subject:` value rides per-format native carriers
     // across CDX 1.6, SPDX 2.3, SPDX 3.0.1.
     let fake_home = tempfile::tempdir().unwrap();
     let value = format!("sha256:{SHA256_A}");
 
-    // CDX
-    let (cdx, _) = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &["--subject-hash", &value],
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
+    // CDX: the shared scan.
     let cdx_refs = cdx["metadata"]["component"]["externalReferences"]
         .as_array()
         .unwrap();
@@ -804,4 +787,28 @@ fn component_id_error_variants_exhaustive() {
             "input {raw:?} did not match expected variant; got {err:?}"
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the fixture to
+/// CycloneDX with `--subject-hash sha256:<SHA256_A>`, run
+/// against one scan; a failure names every check that failed.
+/// `subject_identifier_emits_in_all_three_formats` still scans the two SPDX
+/// formats itself.
+#[test]
+fn the_cyclonedx_subject_hash_scan_passes_every_check() {
+    let fake_home = tempfile::tempdir().unwrap();
+    let (cdx, _stderr) = run_scan(
+        fake_home.path(),
+        &fixture_root(),
+        &["--subject-hash", &format!("sha256:{SHA256_A}")],
+        "cyclonedx-json",
+        "out.cdx.json",
+    );
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("manual_subject_hash_flag_works_on_source_tier", manual_subject_hash_flag_works_on_source_tier),
+            ("subject_identifier_emits_in_all_three_formats", subject_identifier_emits_in_all_three_formats),
+        ],
+    );
 }
