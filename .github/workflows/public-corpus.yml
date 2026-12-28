@@ -227,6 +227,22 @@ jobs:
             --sbom "$sbom" --system x86_64-linux \
             --json corpus-artifacts/nix-oracle.json
 
+      # Spec 2022: the one integration test that runs a real `nix` closure
+      # scan (about 30 s) is `#[ignore]`d in the per-change gate and runs
+      # here, where nix is installed. It fails without nix rather than
+      # skipping. The test's name is matched exactly, so the step requires
+      # libtest to report exactly one test passed: a renamed test would
+      # otherwise filter to nothing and pass.
+      - name: nixpkgs declarations against real nix
+        if: always()
+        run: |
+          set -o pipefail
+          cargo test --release -p waybill --test it -- --ignored --exact --nocapture \
+            nixpkgs_declarations::with_nix_closure_one_scan_runs_degrades_grades_agrees_and_needs_no_advisory_database \
+            2>&1 | tee corpus-artifacts/nixpkgs-declarations.log
+          grep -q '^test result: ok\. 1 passed; 0 failed' corpus-artifacts/nixpkgs-declarations.log \
+            || { echo "::error::the real-nix nixpkgs_declarations test did not run and pass exactly once"; exit 1; }
+
       # #918 — refuse to report success having compared nothing.
       #
       # The corpus targets are `#[ignore]`d so a local `cargo test` cannot

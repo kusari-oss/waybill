@@ -362,3 +362,22 @@ Description: fixture
         doc["components"]
     );
 }
+
+#[test]
+fn m954_sc007_repeated_scans_agree_on_licenses() {
+    // Spec 2022 deleted this; its review found nothing else checks the
+    // CycloneDX licence order across runs, so it is back.
+    // Two scans of the same tree must produce identical license data, including
+    // ordering. Licenses reach the document through a merge that sorts groups by
+    // confidence, and group arrival order is not stable across runs, so this is
+    // not a free property.
+    let tmp = tempfile::tempdir().expect("tempdir");
+    maven_two(tmp.path());
+    let first = all_licenses(&scan_cdx(tmp.path()));
+    let second = all_licenses(&scan_cdx(tmp.path()));
+    assert!(
+        !first.is_empty(),
+        "control: the fixture emitted no licenses, so agreement is vacuous"
+    );
+    assert_eq!(first, second, "repeated scans disagreed on licenses");
+}

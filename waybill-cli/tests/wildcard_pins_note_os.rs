@@ -308,14 +308,19 @@ fn compare(name: &str, build: impl Fn(&Path)) -> Run {
 // Baselines
 // ---------------------------------------------------------------------
 
+/// Both pin trees match their baselines, and the two readers agree on every
+/// exact pin. (Spec 2022: the agreement was a separate test that scanned
+/// both trees again; it now reads these runs.)
 #[test]
-fn s1707_pins_tree() {
-    compare("pins", pins_tree);
-}
-
-#[test]
-fn s1707_pins_pyproject_tree() {
-    compare("pins_pyproject", pins_pyproject_tree);
+fn s1707_pins_trees_and_both_readers_agree_on_exact_pins() {
+    let req = compare("pins", pins_tree);
+    let py = compare("pins_pyproject", pins_pyproject_tree);
+    assert_no_wildcard_version(&py);
+    let pinned = |v: String| (v != "unresolved" && !v.is_empty()).then_some(v);
+    for d in DECLARATIONS {
+        let name = d.split(|c: char| "=<>!~ ".contains(c)).next().unwrap();
+        assert_eq!(pinned(version_of(&req.cdx, name)), pinned(version_of(&py.cdx, name)), "{d}");
+    }
 }
 
 #[test]

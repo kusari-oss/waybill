@@ -303,6 +303,15 @@ fn f1_fingerprint_alone() {
         .collect();
     assert_eq!(zlib.len(), 1, "{zlib:?}");
     assert_binary_only(&s, &zlib[0], 0.8);
+    // Spec 2022: formerly `fingerprint_symbol_sets::s1965_us2_output_unchanged`.
+    // A symbol-only match says so, counts every symbol, and carries none of
+    // the keys spec 1965 retired.
+    let c = component(&s, &zlib[0]);
+    assert_eq!(prop(c, "waybill:evidence-kind"), Some("symbol-fingerprint"));
+    assert_eq!(symbols_matched(c).as_deref(), Some("10/10"));
+    for retired in ["waybill:fingerprint-corpus-sha", "waybill:fingerprint-confidence", "waybill:fingerprint-also-matched"] {
+        assert_eq!(prop(c, retired), None, "{retired}");
+    }
 }
 
 /// F-2: banner and fingerprint on one binary, plus `.pc`.

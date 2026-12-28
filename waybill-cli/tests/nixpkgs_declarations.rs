@@ -21,7 +21,6 @@ fn waybill_bin() -> PathBuf {
 }
 
 /// `nix` is not present on every runner, and this milestone's paths need it.
-/// Skipping is honest; pretending to have tested them is not.
 fn nix_available() -> bool {
     Command::new("nix")
         .arg("--version")
@@ -191,12 +190,16 @@ fn run_closure_scan() -> ([String; 3], String, Option<serde_json::Value>) {
 ///    the path running with every external enricher disabled, not by reading
 ///    the source. It does not establish that no byte leaves the host: `nix`
 ///    itself fetches the pinned nixpkgs.
+///
+/// A real `nix` closure scan, about 30 s: it runs nightly, in
+/// `public-corpus.yml`'s "nixpkgs declarations against real nix" step, not in
+/// every gate (spec 2022). Run it here with
+/// `cargo nextest run -p waybill --test it --run-ignored only -E 'test(/^nixpkgs_declarations::/)'`.
+/// Asked for, it fails without `nix` rather than passing having checked nothing.
 #[test]
+#[ignore = "real nix closure scan, ~30 s: runs nightly in public-corpus.yml (spec 2022)"]
 fn with_nix_closure_one_scan_runs_degrades_grades_agrees_and_needs_no_advisory_database() {
-    if !nix_available() {
-        eprintln!("skipping: no `nix` on PATH");
-        return;
-    }
+    assert!(nix_available(), "no `nix` on PATH: this test needs it, and was asked to run");
     let ([cdx_text, spdx23_text, spdx3_text], logs, sidecar) = run_closure_scan();
     let cdx = parse(cdx_text.as_bytes());
 

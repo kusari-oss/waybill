@@ -57,7 +57,7 @@
 //!   from `~/.m2/repository/`, Go module zips from `~/go/pkg/mod/`)
 //!   so per-host cache state varies the hash set; stripping makes
 //!   the goldens portable. Hash-set parity within a single scan is
-//!   still guarded by `spdx_cdx_parity.rs` (in-memory, same host).
+//!   still guarded by the A6 parity row (`holistic_parity.rs`, in-memory, same host).
 //! - **SPDX 2.3**: `packages[].checksums[]` — same reason as CDX
 //!   hash strip; the per-host cache state varies the checksum set.
 //! - **SPDX 3**: `verifiedUsing[]` on every `@graph[]` element typed
@@ -306,8 +306,8 @@ fn mask_spdx23_annotation_dates(annotations: &mut [serde_json::Value]) {
 /// Same contract as `normalize_spdx23_for_golden` but for the SPDX 3
 /// `@graph`-shaped document. Walks `@graph[]` for `CreationInfo`
 /// elements (mask `created`) and `Package` elements (strip
-/// `verifiedUsing[]`). Document IRI is content-derived (host-stable
-/// per `spdx3_determinism.rs:11-13`) so left alone.
+/// `verifiedUsing[]`). Document IRI is content-derived and host-stable,
+/// so left alone.
 pub fn normalize_spdx3_for_golden(raw: &str, workspace: &Path) -> String {
     // Milestone 090 + 100: see normalize_cdx_for_golden for the
     // host-path-alignment rationale.

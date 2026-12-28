@@ -793,6 +793,15 @@ fn us5_root_only_keeps_modules_of_modules_and_drops_the_unlisted() {
         "{}",
         completeness_reason(&s)
     );
+
+    // Control, the flag removed: default discovery keeps the unlisted
+    // project and records no drop. (Spec 2022: `every_tree_scans` was the
+    // only default scan of this tree; the control asserts what it implied.)
+    let d = scan("reactor-nested");
+    let all = purls(&d.cdx);
+    assert!(all.contains(&fix("waybill-fixture-tools", "1.0.0")), "{all:?}");
+    assert!(all.contains(&fix("waybill-fixture-app", "1.0.0")), "{all:?}");
+    assert!(!completeness_reason(&d).contains("project-discovery-scope"), "{}", completeness_reason(&d));
 }
 
 /// Unchanged: `strict` ignores `<modules>`.

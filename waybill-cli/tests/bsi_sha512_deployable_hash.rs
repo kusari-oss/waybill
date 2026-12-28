@@ -564,6 +564,60 @@ fn spdx3_dist(run: &Run) -> Vec<(&Value, &Value)> {
         .collect()
 }
 
+/// The saved baselines of one tree, without and with the profile, as a run.
+fn saved(name: &str) -> Run {
+    let read = |s: &str| -> Value {
+        let path = fixtures().join(format!("{name}.{s}"));
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).unwrap()
+    };
+    Run {
+        cdx: read("cdx.json"),
+        spdx: read("spdx.json"),
+        spdx3: read("spdx3.json"),
+        warnings: Vec::new(),
+        masks: Vec::new(),
+        status: 0,
+        written: true,
+        stderr: String::new(),
+    }
+}
+
+/// Without the profile nothing is placed, and the profile adds C262 to SPDX
+/// 2.3 and nothing else. Read from the two saved baselines, which
+/// `s1712_files_all_kinds` and `s1712_files_all_kinds_profile` compare on
+/// every run (spec 2022: this scanned the tree twice more; a regeneration
+/// that let the two drift apart would otherwise go unnoticed).
+#[test]
+fn s1712_us2_no_profile_no_placement_and_spdx23_unchanged() {
+    let plain = saved("files_all_kinds");
+    let profiled = saved("files_all_kinds.bsi");
+    assert!(cdx_components(&plain.cdx).iter().all(|c| distribution_refs(c).is_empty()));
+    assert!(spdx3_dist(&plain).is_empty());
+    assert_eq!(c262(&plain), [None, None, None]);
+    assert!(c262(&profiled)[1].is_some(), "control: the profiled baseline carries C262");
+    let strip_c262 = |v: &Value| -> Value {
+        let mut v = mask_nondeterministic(v);
+        if let Some(a) = v["annotations"].as_array_mut() {
+            a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:profile"));
+        }
+        // Spec 2017: undo a derived version and its C350.
+        for p in v["packages"].as_array_mut().into_iter().flatten() {
+            let derived = p["annotations"].as_array().is_some_and(|a| a.iter().any(|x| x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation")));
+            if derived {
+                if let Some(a) = p["annotations"].as_array_mut() {
+                    a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation"));
+                    if a.is_empty() {
+                        p.as_object_mut().unwrap().remove("annotations");
+                    }
+                }
+                p["versionInfo"] = Value::String("NOASSERTION".into());
+            }
+        }
+        v
+    };
+    assert_eq!(strip_c262(&profiled.spdx), strip_c262(&plain.spdx));
+}
+
 #[test]
 fn s1712_us2_profile_places_each_file_components_hash() {
     for (label, build, files, comps, binaries) in [

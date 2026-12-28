@@ -453,6 +453,31 @@ fn an_override_root_without_a_main_module_has_the_same_edges_in_every_format() {
     );
 }
 
+/// Control for the test above, one variable changed: the project keeps its
+/// cabal main module. The override root is then anchored to that module
+/// (milestone 860) and the formats already agreed, with the same `usesTool`
+/// edge on the SPDX 3 root. (Spec 2022 deleted it; its review found no other
+/// test scans a closure with an override root and a main module, so it is back.)
+#[test]
+fn control_an_override_root_with_a_main_module_already_agreed() {
+    let rows = fixture("rows.json");
+    let mut args = vec!["--nix-closure"];
+    args.extend_from_slice(OVERRIDE);
+    let s = NixStub {
+        project: project(),
+        closure: &fixture("closure-tooling.json"),
+        rows: Rows::Json(&rows),
+        attr: DEFAULT_ATTR,
+        ..Default::default()
+    }
+    .scan(&args);
+    assert_eq!(subjects(&s)[0].0, "waybill-fixture-override");
+    assert!(spdx3_root_uses_tool(&s) > 0);
+    let [cdx, spdx23, spdx3] = root_out_edges(&s);
+    assert!(cdx > 0, "CycloneDX root has no dependsOn");
+    assert_eq!([cdx, spdx23, spdx3], [cdx; 3]);
+}
+
 /// The selection tag drives the ladder and never reaches a document.
 #[test]
 fn the_internal_tag_appears_in_no_output() {
