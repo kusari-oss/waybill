@@ -108,12 +108,22 @@ fn find_spdx3_software_package_by_name<'a>(doc: &'a Value, name: &str) -> Option
 // ── FR-009: CDX 1.6 versionless PURL ──────────────────────────────
 
 #[test]
-fn us2_cdx_optional_missing_emits_versionless_purl_no_trailing_at() {
+fn the_cdx_scan_passes_every_check() {
     let dir = tempfile::tempdir().unwrap();
     let project = build_optional_missing_project(dir.path());
     let doc = scan(&project, "cyclonedx-json");
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("us2_cdx_optional_missing_emits_versionless_purl_no_trailing_at", us2_cdx_optional_missing_emits_versionless_purl_no_trailing_at),
+            ("us2_cdx_optional_missing_omits_version_field_entirely", us2_cdx_optional_missing_omits_version_field_entirely),
+            ("us2_cdx_optional_missing_bom_ref_matches_versionless_purl", us2_cdx_optional_missing_bom_ref_matches_versionless_purl),
+        ],
+    );
+}
 
-    let component = find_component_by_name(&doc, "optional-dep")
+fn us2_cdx_optional_missing_emits_versionless_purl_no_trailing_at(doc: &Value) {
+    let component = find_component_by_name(doc, "optional-dep")
         .expect("optional-dep component must be emitted (design-tier)");
     let purl = component["purl"].as_str().expect("component has purl");
     assert_eq!(
@@ -133,15 +143,10 @@ fn us2_cdx_optional_missing_emits_versionless_purl_no_trailing_at() {
     }
 }
 
-#[test]
-fn us2_cdx_optional_missing_omits_version_field_entirely() {
+fn us2_cdx_optional_missing_omits_version_field_entirely(doc: &Value) {
     // FR-010: the CDX `.version` field MUST be omitted from the JSON
     // (not emitted as `""`) for versionless design-tier components.
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_optional_missing_project(dir.path());
-    let doc = scan(&project, "cyclonedx-json");
-
-    let component = find_component_by_name(&doc, "optional-dep")
+    let component = find_component_by_name(doc, "optional-dep")
         .expect("optional-dep component present");
     assert!(
         component.get("version").is_none(),
@@ -150,14 +155,9 @@ fn us2_cdx_optional_missing_omits_version_field_entirely() {
     );
 }
 
-#[test]
-fn us2_cdx_optional_missing_bom_ref_matches_versionless_purl() {
+fn us2_cdx_optional_missing_bom_ref_matches_versionless_purl(doc: &Value) {
     // FR-013 / Q3: bom-ref is the versionless PURL as-is.
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_optional_missing_project(dir.path());
-    let doc = scan(&project, "cyclonedx-json");
-
-    let component = find_component_by_name(&doc, "optional-dep")
+    let component = find_component_by_name(doc, "optional-dep")
         .expect("optional-dep component present");
     let bom_ref = component["bom-ref"].as_str().expect("bom-ref present");
     assert_eq!(
@@ -196,13 +196,9 @@ fn us2_spdx23_optional_missing_uses_noassertion_version_info() {
 
 // ── FR-012: SPDX 3 software_packageVersion omitted ────────────────
 
-#[test]
-fn us2_spdx3_optional_missing_omits_software_package_version() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_optional_missing_project(dir.path());
-    let doc = scan(&project, "spdx-3-json");
-
-    let package = find_spdx3_software_package_by_name(&doc, "optional-dep")
+fn us2_spdx3_optional_missing_omits_software_package_version(scan: &Spdx3Scan) {
+    let doc = &scan.doc;
+    let package = find_spdx3_software_package_by_name(doc, "optional-dep")
         .expect("optional-dep software_Package present in SPDX 3 output");
     assert!(
         package.get("software_packageVersion").is_none(),
@@ -256,8 +252,15 @@ fn spdx3_validate_or_skip(spdx3_path: &Path) {
     );
 }
 
+/// One SPDX 3 scan of the project: the document file, and what it parses to.
+struct Spdx3Scan {
+    _workdir: tempfile::TempDir,
+    out_path: PathBuf,
+    doc: Value,
+}
+
 #[test]
-fn us2_spdx3_validate_accepts_versionless_design_tier() {
+fn the_spdx3_scan_passes_every_check() {
     let dir = tempfile::tempdir().unwrap();
     let project = build_optional_missing_project(dir.path());
 
@@ -280,6 +283,17 @@ fn us2_spdx3_validate_accepts_versionless_design_tier() {
     ]);
     let output = cmd.output().expect("spawn waybill");
     assert!(output.status.success(), "spdx-3 emission failed");
+    let bytes = std::fs::read(&out_path).expect("read output");
+    let doc = serde_json::from_slice(&bytes).expect("parse output json");
+    common::checks::run(
+        &Spdx3Scan { _workdir: workdir, out_path, doc },
+        &[
+            ("us2_spdx3_optional_missing_omits_software_package_version", us2_spdx3_optional_missing_omits_software_package_version),
+            ("us2_spdx3_validate_accepts_versionless_design_tier", us2_spdx3_validate_accepts_versionless_design_tier),
+        ],
+    );
+}
 
-    spdx3_validate_or_skip(&out_path);
+fn us2_spdx3_validate_accepts_versionless_design_tier(scan: &Spdx3Scan) {
+    spdx3_validate_or_skip(&scan.out_path);
 }

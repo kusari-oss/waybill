@@ -79,9 +79,21 @@ fn vendored_zero_by_default() {
 }
 
 #[test]
-fn vendored_emitted_with_flag() {
+fn the_include_vendored_scan_passes_every_check() {
     let sbom = scan_fixture(true);
-    let foo = components_by_prefix(&sbom, "pkg:generic/foo");
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("vendored_emitted_with_flag", vendored_emitted_with_flag),
+            ("vendored_path_prefix_gate_rejects_first_party", vendored_path_prefix_gate_rejects_first_party),
+        ],
+    );
+}
+
+// The fixture's vendored component is named `foo`.
+#[allow(clippy::disallowed_names)]
+fn vendored_emitted_with_flag(sbom: &serde_json::Value) {
+    let foo = components_by_prefix(sbom, "pkg:generic/foo");
     assert_eq!(
         foo.len(),
         1,
@@ -100,11 +112,9 @@ fn vendored_emitted_with_flag() {
     );
 }
 
-#[test]
-fn vendored_path_prefix_gate_rejects_first_party() {
-    let sbom = scan_fixture(true);
-    let src = components_by_prefix(&sbom, "pkg:generic/src");
-    let tests = components_by_prefix(&sbom, "pkg:generic/tests");
+fn vendored_path_prefix_gate_rejects_first_party(sbom: &serde_json::Value) {
+    let src = components_by_prefix(sbom, "pkg:generic/src");
+    let tests = components_by_prefix(sbom, "pkg:generic/tests");
     assert!(
         src.is_empty() && tests.is_empty(),
         "first-party add_subdirectory(src)/(tests) MUST NOT emit even with --include-vendored; got src={src:?}, tests={tests:?}"

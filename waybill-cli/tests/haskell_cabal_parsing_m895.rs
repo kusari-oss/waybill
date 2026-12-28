@@ -265,24 +265,33 @@ fn t005_the_measurement_helper_reads_both_layouts() {
 // -------------------------------------------------------------------
 
 #[test]
-fn t007_no_emitted_name_is_absent_from_the_file() {
-    // FR-004, contract A-1. The accuracy invariant, measured against the
-    // file rather than against an expected list someone typed.
+fn the_repro_scan_passes_every_check() {
     let (doc, _d) = scan_cabal(REPRO);
-    let (fabricated, _missing) = accuracy_and_completeness(REPRO, &doc);
-    assert!(
-        fabricated.is_empty(),
-        "emitted names absent from the .cabal file: {fabricated:#?}\nall emitted: {:#?}",
-        emitted_purls(&doc),
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("t007_no_emitted_name_is_absent_from_the_file", t007_no_emitted_name_is_absent_from_the_file),
+            ("t007b_no_declared_name_is_missing", t007b_no_declared_name_is_missing),
+            ("t043_the_skip_count_is_reported_even_when_zero", t043_the_skip_count_is_reported_even_when_zero),
+        ],
     );
 }
 
-#[test]
-fn t007b_no_declared_name_is_missing() {
+fn t007_no_emitted_name_is_absent_from_the_file(doc: &Value) {
+    // FR-004, contract A-1. The accuracy invariant, measured against the
+    // file rather than against an expected list someone typed.
+    let (fabricated, _missing) = accuracy_and_completeness(REPRO, doc);
+    assert!(
+        fabricated.is_empty(),
+        "emitted names absent from the .cabal file: {fabricated:#?}\nall emitted: {:#?}",
+        emitted_purls(doc),
+    );
+}
+
+fn t007b_no_declared_name_is_missing(doc: &Value) {
     // The other direction (FR-001a, SC-002a). Separate test so a failure
     // says which of the two invariants broke.
-    let (doc, _d) = scan_cabal(REPRO);
-    let (_fabricated, missing) = accuracy_and_completeness(REPRO, &doc);
+    let (_fabricated, missing) = accuracy_and_completeness(REPRO, doc);
     assert!(
         missing.is_empty(),
         "declared names never emitted: {missing:#?}",
@@ -455,11 +464,22 @@ library
 "#;
 
 #[test]
-fn t012_every_repeated_dependency_list_in_a_section_is_read() {
+fn the_multi_scan_passes_every_check() {
+    let (doc, _d) = scan_cabal(MULTI);
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("t012_every_repeated_dependency_list_in_a_section_is_read", t012_every_repeated_dependency_list_in_a_section_is_read),
+            ("t013_a_dependency_list_inside_a_conditional_is_read", t013_a_dependency_list_inside_a_conditional_is_read),
+            ("t013b_repeated_and_conditional_lists_satisfy_both_invariants", t013b_repeated_and_conditional_lists_satisfy_both_invariants),
+        ],
+    );
+}
+
+fn t012_every_repeated_dependency_list_in_a_section_is_read(doc: &Value) {
     // FR-001a, SC-002a. Measured on `aeson.cabal`: 10 of 48 declared
     // dependencies were never emitted because of this.
-    let (doc, _d) = scan_cabal(MULTI);
-    let names = emitted_names(&doc);
+    let names = emitted_names(doc);
     for want in [
         "waybill-fixture-alpha",
         "waybill-fixture-beta",
@@ -473,30 +493,26 @@ fn t012_every_repeated_dependency_list_in_a_section_is_read() {
     // Before the fix all three names appeared, with the later fields glued
     // into the preceding entry's version — so a name-only assertion passed
     // against the defect.
-    assert_no_leaked_text(&doc);
+    assert_no_leaked_text(doc);
 }
 
-#[test]
-fn t013_a_dependency_list_inside_a_conditional_is_read() {
+fn t013_a_dependency_list_inside_a_conditional_is_read(doc: &Value) {
     // FR-001b. On the corpus target, `generically`, `integer-gmp` and
     // `nothunks` are declared only inside conditionals.
-    let (doc, _d) = scan_cabal(MULTI);
     assert!(
-        emitted_names(&doc).contains("waybill-fixture-cond"),
+        emitted_names(doc).contains("waybill-fixture-cond"),
         "a build-depends nested in an `if` block must be read; got {:#?}",
-        emitted_names(&doc),
+        emitted_names(doc),
     );
 }
 
-#[test]
-fn t013b_repeated_and_conditional_lists_satisfy_both_invariants() {
+fn t013b_repeated_and_conditional_lists_satisfy_both_invariants(doc: &Value) {
     // The pair, on the same fixture — nothing invented, nothing dropped.
-    let (doc, _d) = scan_cabal(MULTI);
-    let (fabricated, missing) = accuracy_and_completeness(MULTI, &doc);
+    let (fabricated, missing) = accuracy_and_completeness(MULTI, doc);
     assert!(
         fabricated.is_empty() && missing.is_empty(),
         "fabricated={fabricated:#?}\nmissing={missing:#?}\nemitted={:#?}",
-        emitted_purls(&doc),
+        emitted_purls(doc),
     );
 }
 
@@ -565,24 +581,35 @@ test-suite spec
 "#;
 
 #[test]
-fn t023_identifiers_carry_no_version_segment() {
-    // FR-005, SC-003, EC-1, contract A-3. A constraint is not a version, and
-    // a placeholder token standing in for one is the same error in milder
-    // form.
+fn the_constrained_scan_passes_every_check() {
     let (doc, _d) = scan_cabal(CONSTRAINED);
-    assert_identifiers_versionless(&doc);
-    assert!(
-        emitted_purls(&doc).contains(&"pkg:hackage/waybill-fixture-core".to_string()),
-        "got {:#?}",
-        emitted_purls(&doc),
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("t023_identifiers_carry_no_version_segment", t023_identifiers_carry_no_version_segment),
+            ("t024_the_constraint_is_recoverable_verbatim", t024_the_constraint_is_recoverable_verbatim),
+            ("t025_a_package_declared_twice_keeps_both_constraints", t025_a_package_declared_twice_keeps_both_constraints),
+            ("t026_constrained_and_unconstrained_identifiers_have_the_same_shape", t026_constrained_and_unconstrained_identifiers_have_the_same_shape),
+        ],
     );
 }
 
-#[test]
-fn t024_the_constraint_is_recoverable_verbatim() {
+fn t023_identifiers_carry_no_version_segment(doc: &Value) {
+    // FR-005, SC-003, EC-1, contract A-3. A constraint is not a version, and
+    // a placeholder token standing in for one is the same error in milder
+    // form.
+    assert_identifiers_versionless(doc);
+    assert!(
+        emitted_purls(doc).contains(&"pkg:hackage/waybill-fixture-core".to_string()),
+        "got {:#?}",
+        emitted_purls(doc),
+    );
+}
+
+fn t024_the_constraint_is_recoverable_verbatim(doc: &Value) {
     // FR-006, FR-009, SC-004, contract A-4. The identifier no longer carries
     // it, so this record is its only carrier.
-    let p = props(&scan_cabal(CONSTRAINED).0, "pkg:hackage/waybill-fixture-core");
+    let p = props(doc, "pkg:hackage/waybill-fixture-core");
     let ranges = p
         .get("waybill:requirement-ranges")
         .expect("the constraint record must be present");
@@ -592,19 +619,17 @@ fn t024_the_constraint_is_recoverable_verbatim() {
     );
 }
 
-#[test]
-fn t025_a_package_declared_twice_keeps_both_constraints() {
+fn t025_a_package_declared_twice_keeps_both_constraints(doc: &Value) {
     // FR-007, EC-3. `core` is declared with different constraints in two
     // stanzas. Asserting the MERGE, not the count: once identifiers drop the
     // version the two declarations collide on one component by construction,
     // so a count-only assertion would pass even with one constraint dropped.
-    let (doc, _d) = scan_cabal(CONSTRAINED);
-    let cores: Vec<String> = emitted_purls(&doc)
+    let cores: Vec<String> = emitted_purls(doc)
         .into_iter()
         .filter(|p| p == "pkg:hackage/waybill-fixture-core")
         .collect();
     assert_eq!(cores.len(), 1, "expected one component; got {cores:#?}");
-    let p = props(&doc, "pkg:hackage/waybill-fixture-core");
+    let p = props(doc, "pkg:hackage/waybill-fixture-core");
     let ranges = p.get("waybill:requirement-ranges").unwrap();
     for want in [">=4.11 && <4.22", ">=4.14 && <4.15"] {
         assert!(
@@ -614,11 +639,9 @@ fn t025_a_package_declared_twice_keeps_both_constraints() {
     }
 }
 
-#[test]
-fn t026_constrained_and_unconstrained_identifiers_have_the_same_shape() {
+fn t026_constrained_and_unconstrained_identifiers_have_the_same_shape(doc: &Value) {
     // FR-008. The two must not be treated as different packages.
-    let (doc, _d) = scan_cabal(CONSTRAINED);
-    let purls = emitted_purls(&doc);
+    let purls = emitted_purls(doc);
     for want in [
         "pkg:hackage/waybill-fixture-core",
         "pkg:hackage/waybill-fixture-bare",
@@ -647,11 +670,22 @@ library
 "#;
 
 #[test]
-fn t033_a_build_tool_identifier_names_the_package_alone() {
+fn the_tools_scan_passes_every_check() {
+    let (doc, _d) = scan_cabal(TOOLS);
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("t033_a_build_tool_identifier_names_the_package_alone", t033_a_build_tool_identifier_names_the_package_alone),
+            ("t034_a_build_tool_is_build_time_and_a_library_dependency_is_not", t034_a_build_tool_is_build_time_and_a_library_dependency_is_not),
+            ("t035_the_declared_executable_is_recoverable", t035_the_declared_executable_is_recoverable),
+        ],
+    );
+}
+
+fn t033_a_build_tool_identifier_names_the_package_alone(doc: &Value) {
     // FR-010a, DD-4, contract A-6. `package:executable` is not a package
     // name, and no registry resolves it.
-    let (doc, _d) = scan_cabal(TOOLS);
-    let purls = emitted_purls(&doc);
+    let purls = emitted_purls(doc);
     assert!(
         purls.contains(&"pkg:hackage/waybill-fixture-tool".to_string()),
         "expected the package half alone; got {purls:#?}",
@@ -662,10 +696,8 @@ fn t033_a_build_tool_identifier_names_the_package_alone() {
     );
 }
 
-#[test]
-fn t034_a_build_tool_is_build_time_and_a_library_dependency_is_not() {
+fn t034_a_build_tool_is_build_time_and_a_library_dependency_is_not(doc: &Value) {
     // FR-010, EC-4.
-    let (doc, _d) = scan_cabal(TOOLS);
     let scope_of = |purl: &str| -> Option<String> {
         doc["components"]
             .as_array()
@@ -687,11 +719,10 @@ fn t034_a_build_tool_is_build_time_and_a_library_dependency_is_not() {
     );
 }
 
-#[test]
-fn t035_the_declared_executable_is_recoverable() {
+fn t035_the_declared_executable_is_recoverable(doc: &Value) {
     // FR-010b. The identifier deliberately drops it, so it must survive
     // elsewhere or the pair the project declared is lost.
-    let p = props(&scan_cabal(TOOLS).0, "pkg:hackage/waybill-fixture-tool");
+    let p = props(doc, "pkg:hackage/waybill-fixture-tool");
     assert_eq!(
         p.get("waybill:cabal-build-tool-executable").map(String::as_str),
         Some("waybill-fixture-exe"),
@@ -778,14 +809,12 @@ library
     );
 }
 
-#[test]
-fn t043_the_skip_count_is_reported_even_when_zero() {
+fn t043_the_skip_count_is_reported_even_when_zero(doc: &Value) {
     // FR-012b. "Fully readable" and "the field is missing" are different
     // claims. Asserting on Option means an absent field fails here rather
     // than only a wrong value — feeding a document without it is the check.
-    let (doc, _d) = scan_cabal(REPRO);
     assert_eq!(
-        skipped_count(&doc).as_deref(),
+        skipped_count(doc).as_deref(),
         Some("0"),
         "a fully readable file must report zero, not omit the field",
     );

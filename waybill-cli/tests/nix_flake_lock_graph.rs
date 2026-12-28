@@ -37,11 +37,28 @@ fn scan(root: &Path, fmt: &str, ext: &str) -> serde_json::Value {
     serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap()
 }
 
-/// C-5 / SC-003 — every emitted input is reachable from the document root.
+/// The `single-github` project, and its one CycloneDX scan.
+struct SingleGithub {
+    d: tempfile::TempDir,
+    cdx: serde_json::Value,
+}
+
 #[test]
-fn every_flake_input_is_reachable_from_the_root() {
+fn the_single_github_scan_passes_every_check() {
     let d = project_with_flake("single-github");
-    let v = scan(d.path(), "cyclonedx-json", "json");
+    let cdx = scan(d.path(), "cyclonedx-json", "json");
+    crate::common::checks::run(
+        &SingleGithub { d, cdx },
+        &[
+            ("every_flake_input_is_reachable_from_the_root", every_flake_input_is_reachable_from_the_root),
+            ("the_project_to_input_edge_is_build_scoped_not_runtime", the_project_to_input_edge_is_build_scoped_not_runtime),
+        ],
+    );
+}
+
+/// C-5 / SC-003 — every emitted input is reachable from the document root.
+fn every_flake_input_is_reachable_from_the_root(shared: &SingleGithub) {
+    let v = &shared.cdx;
 
     let refs: BTreeSet<&str> = v["components"].as_array().unwrap().iter()
         .filter_map(|c| c["bom-ref"].as_str()).collect();
@@ -70,12 +87,11 @@ fn every_flake_input_is_reachable_from_the_root() {
 /// Asserting only that an edge exists would pass under the plain `DependsOn`
 /// that FR-007a forbids, which is the whole reason this assertion is separate
 /// from the reachability one above.
-#[test]
-fn the_project_to_input_edge_is_build_scoped_not_runtime() {
-    let d = project_with_flake("single-github");
+fn the_project_to_input_edge_is_build_scoped_not_runtime(shared: &SingleGithub) {
+    let d = &shared.d;
 
     // CycloneDX: a non-runtime scope a consumer can filter on.
-    let cdx = scan(d.path(), "cyclonedx-json", "json");
+    let cdx = &shared.cdx;
     let scopes: Vec<&str> = cdx["components"].as_array().unwrap().iter()
         .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:github/")))
         .filter_map(|c| c["scope"].as_str())

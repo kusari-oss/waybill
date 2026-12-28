@@ -121,12 +121,25 @@ fn write_mixed_fixture(root: &Path) {
 }
 
 #[test]
-fn packagist_default_emits_bare_purl() {
+fn the_mixed_fixture_scan_passes_every_check() {
     let tmp = tempfile::tempdir().unwrap();
     write_mixed_fixture(tmp.path());
 
     let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:composer/symfony/console@v7.0.4")
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("packagist_default_emits_bare_purl", packagist_default_emits_bare_purl),
+            ("vcs_source_emits_vcs_url_and_vcs_ref", vcs_source_emits_vcs_url_and_vcs_ref),
+            ("path_source_emits_generic_placeholder", path_source_emits_generic_placeholder),
+            ("composer_plugin_emits_packagist_purl_with_plugin_annotation", composer_plugin_emits_packagist_purl_with_plugin_annotation),
+            ("composer_metapackage_emits_packagist_purl_with_metapackage_annotation", composer_metapackage_emits_packagist_purl_with_metapackage_annotation),
+        ],
+    );
+}
+
+fn packagist_default_emits_bare_purl(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:composer/symfony/console@v7.0.4")
         .expect("packagist-default symfony/console must emit as bare PURL");
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -169,14 +182,9 @@ fn packagist_self_hosted_emits_repository_url_qualifier() {
     );
 }
 
-#[test]
-fn vcs_source_emits_vcs_url_and_vcs_ref() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
+fn vcs_source_emits_vcs_url_and_vcs_ref(doc: &Value) {
     let expected = "pkg:composer/acme/my-fork@dev-main?vcs_url=git+https://github.com/acme/my-fork.git";
-    let c = component_with_purl(&doc, expected)
+    let c = component_with_purl(doc, expected)
         .unwrap_or_else(|| panic!("VCS PURL {expected} not found"));
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -189,13 +197,8 @@ fn vcs_source_emits_vcs_url_and_vcs_ref() {
     );
 }
 
-#[test]
-fn path_source_emits_generic_placeholder() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:generic/acme-local-lib@0.1.0")
+fn path_source_emits_generic_placeholder(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:generic/acme-local-lib@0.1.0")
         .expect("path-source PURL must use pkg:generic/ placeholder with flattened vendor");
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -207,13 +210,8 @@ fn path_source_emits_generic_placeholder() {
     );
 }
 
-#[test]
-fn composer_plugin_emits_packagist_purl_with_plugin_annotation() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:composer/composer/installers@v2.3.0")
+fn composer_plugin_emits_packagist_purl_with_plugin_annotation(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:composer/composer/installers@v2.3.0")
         .expect("composer-plugin must emit with standard Packagist PURL");
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -225,13 +223,8 @@ fn composer_plugin_emits_packagist_purl_with_plugin_annotation() {
     );
 }
 
-#[test]
-fn composer_metapackage_emits_packagist_purl_with_metapackage_annotation() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:composer/symfony/symfony@v7.0.4")
+fn composer_metapackage_emits_packagist_purl_with_metapackage_annotation(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:composer/symfony/symfony@v7.0.4")
         .expect("metapackage must emit with standard Packagist PURL");
     assert_eq!(
         property_value(c, "waybill:source-type"),

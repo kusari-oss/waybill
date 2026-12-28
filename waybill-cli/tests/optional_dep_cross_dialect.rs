@@ -140,8 +140,23 @@ fn component_names(cdx: &Value) -> std::collections::HashSet<String> {
         .collect()
 }
 
+/// Each dialect's scan, `(cdx, spdx23)`, in `DIALECTS` order.
+struct DialectScans(Vec<(Value, Value)>);
+
 #[test]
-fn t056_all_five_dialects_agree_on_the_optional_set() {
+fn the_five_dialect_scans_pass_every_check() {
+    let scans = DialectScans(DIALECTS.iter().map(|dialect| run_scan(&fixture_path(dialect))).collect());
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("t056_all_five_dialects_agree_on_the_optional_set", t056_all_five_dialects_agree_on_the_optional_set),
+            ("t056_all_five_dialects_agree_on_the_derivation_annotation", t056_all_five_dialects_agree_on_the_derivation_annotation),
+            ("t056_all_five_dialects_agree_in_spdx_2_3", t056_all_five_dialects_agree_in_spdx_2_3),
+        ],
+    );
+}
+
+fn t056_all_five_dialects_agree_on_the_optional_set(scans: &DialectScans) {
     let mut expected: Vec<String> = EXPECTED_OPTIONAL.iter().map(|s| s.to_string()).collect();
     expected.sort();
 
@@ -150,13 +165,11 @@ fn t056_all_five_dialects_agree_on_the_optional_set() {
     // failure in isolation does not say whether it is the outlier or
     // the only one that is right.
     let mut answers: Vec<(&str, Vec<String>)> = Vec::new();
-    for dialect in DIALECTS {
-        let (cdx, _) = run_scan(&fixture_path(dialect));
-
+    for (dialect, (cdx, _)) in DIALECTS.into_iter().zip(&scans.0) {
         // A dialect that emitted none of the graph's packages would
         // agree vacuously -- an empty optional set matches an empty
         // optional set. Pin the population first.
-        let names = component_names(&cdx);
+        let names = component_names(cdx);
         for pkg in EXPECTED_OPTIONAL.iter().chain(EXPECTED_NOT_OPTIONAL.iter()) {
             assert!(
                 names.contains(*pkg),
@@ -164,7 +177,7 @@ fn t056_all_five_dialects_agree_on_the_optional_set() {
                  dialect's agreement would be vacuous. Emitted: {names:?}"
             );
         }
-        answers.push((dialect, optional_set(&cdx)));
+        answers.push((dialect, optional_set(cdx)));
     }
 
     let disagreeing: Vec<&(&str, Vec<String>)> =
@@ -177,8 +190,7 @@ fn t056_all_five_dialects_agree_on_the_optional_set() {
     );
 }
 
-#[test]
-fn t056_all_five_dialects_agree_on_the_derivation_annotation() {
+fn t056_all_five_dialects_agree_on_the_derivation_annotation(scans: &DialectScans) {
     // FR-008 across the board. The value differs by dialect by design --
     // bun says `bun-optional-dependencies`, the rest reuse m180's
     // `npm-optional-dependencies` -- so what must agree is that the
@@ -186,8 +198,7 @@ fn t056_all_five_dialects_agree_on_the_derivation_annotation() {
     // on the others. Asserting presence rather than the string is the
     // point: a dialect that classified correctly but annotated nothing
     // would be invisible to a consumer filtering on the annotation.
-    for dialect in DIALECTS {
-        let (cdx, _) = run_scan(&fixture_path(dialect));
+    for (dialect, (cdx, _)) in DIALECTS.into_iter().zip(&scans.0) {
         let components = cdx.get("components").and_then(|v| v.as_array()).unwrap();
         for component in components {
             let Some(name) = component.get("name").and_then(|v| v.as_str()) else {
@@ -220,8 +231,7 @@ fn t056_all_five_dialects_agree_on_the_derivation_annotation() {
     }
 }
 
-#[test]
-fn t056_all_five_dialects_agree_in_spdx_2_3() {
+fn t056_all_five_dialects_agree_in_spdx_2_3(scans: &DialectScans) {
     // SC-003 in the second format. CDX agreement alone would not show
     // that the two emitters agree with each other -- m1272's whole
     // premise is that one format can be silent where another speaks.
@@ -229,8 +239,7 @@ fn t056_all_five_dialects_agree_in_spdx_2_3() {
     expected.sort();
 
     let mut answers: Vec<(&str, Vec<String>)> = Vec::new();
-    for dialect in DIALECTS {
-        let (_, spdx23) = run_scan(&fixture_path(dialect));
+    for (dialect, (_, spdx23)) in DIALECTS.into_iter().zip(&scans.0) {
         let packages = spdx23
             .get("packages")
             .and_then(|v| v.as_array())

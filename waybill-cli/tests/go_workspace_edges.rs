@@ -111,14 +111,32 @@ fn doc_property<'a>(sbom: &'a serde_json::Value, name: &str) -> Option<&'a str> 
         .as_str()
 }
 
-/// SC-004 + SC-005: doc-scope C112 present with `detected: 3 use-modules`
-/// value on the synthesized fixture.
+/// The synthesized workspace, and its one scan.
+struct WorkspaceScan {
+    fixture: tempfile::TempDir,
+    sbom: serde_json::Value,
+}
+
+/// `t050_c112_present_iff_go_work_exists` stays its own test: it deletes
+/// `go.work` from its tree and scans again.
 #[test]
-fn t050_workspace_scan_emits_c112_annotation() {
+fn the_workspace_scan_passes_every_check() {
     let fixture = write_workspace_fixture();
     let sbom = scan_offline(fixture.path());
+    crate::common::checks::run(
+        &WorkspaceScan { fixture, sbom },
+        &[
+            ("t050_workspace_scan_emits_c112_annotation", t050_workspace_scan_emits_c112_annotation),
+            ("t050_workspace_scan_preserves_milestone_160_annotations", t050_workspace_scan_preserves_milestone_160_annotations),
+        ],
+    );
+}
 
-    let c112 = doc_property(&sbom, "waybill:go-workspace-mode");
+/// SC-004 + SC-005: doc-scope C112 present with `detected: 3 use-modules`
+/// value on the synthesized fixture.
+fn t050_workspace_scan_emits_c112_annotation(scan: &WorkspaceScan) {
+    let sbom = &scan.sbom;
+    let c112 = doc_property(sbom, "waybill:go-workspace-mode");
     assert_eq!(
         c112,
         Some("detected: 3 use-modules"),
@@ -148,13 +166,11 @@ fn t050_c112_present_iff_go_work_exists() {
 
 /// Regression guard: workspace-mode SBOM still carries the milestone-160
 /// Go-transitive annotations (interop between milestones 160 + 161).
-#[test]
-fn t050_workspace_scan_preserves_milestone_160_annotations() {
-    let fixture = write_workspace_fixture();
-    let sbom = scan_offline(fixture.path());
+fn t050_workspace_scan_preserves_milestone_160_annotations(scan: &WorkspaceScan) {
+    let WorkspaceScan { fixture, sbom } = scan;
     // Milestone-160 doc-scope C110 (go-transitive-coverage) should be
     // present on any Go-containing scan.
-    let c110 = doc_property(&sbom, "waybill:go-transitive-coverage");
+    let c110 = doc_property(sbom, "waybill:go-transitive-coverage");
     assert!(
         c110.is_some(),
         "Milestone 160 interop: C110 must remain emitted alongside C112"

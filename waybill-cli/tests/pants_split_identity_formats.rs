@@ -86,11 +86,24 @@ fn decode_spdx3(doc: &serde_json::Value) -> Option<Vec<String>> {
     None
 }
 
-/// The cross-format contract (C-1). All three must decode to the same value.
-#[test]
-fn the_identity_decodes_identically_in_all_three_formats() {
-    let dir = split_all_formats("pants_discovered_resolves");
+/// The directory one `--split=resolve` scan wrote its documents to.
+struct Split(PathBuf);
 
+#[test]
+fn the_split_scan_passes_every_check() {
+    let dir = split_all_formats("pants_discovered_resolves");
+    crate::common::checks::run(
+        &Split(dir),
+        &[
+            ("the_identity_decodes_identically_in_all_three_formats", the_identity_decodes_identically_in_all_three_formats),
+            ("cyclonedx_carries_a_string_and_spdx_carries_an_array", cyclonedx_carries_a_string_and_spdx_carries_an_array),
+        ],
+    );
+}
+
+/// The cross-format contract (C-1). All three must decode to the same value.
+fn the_identity_decodes_identically_in_all_three_formats(split: &Split) {
+    let dir = &split.0;
     for (stem, expected) in [
         ("app.generic", vec!["python:app".to_string()]),
         ("lint.generic", vec!["python:lint".to_string()]),
@@ -108,10 +121,8 @@ fn the_identity_decodes_identically_in_all_three_formats() {
 /// The encodings genuinely DIFFER, which is why the test above decodes rather
 /// than diffing bytes. If this ever fails, one of the emitters has changed
 /// carrier shape and the decode helpers above are hiding it.
-#[test]
-fn cyclonedx_carries_a_string_and_spdx_carries_an_array() {
-    let dir = split_all_formats("pants_discovered_resolves");
-
+fn cyclonedx_carries_a_string_and_spdx_carries_an_array(split: &Split) {
+    let dir = &split.0;
     let cdx = read(&dir.join("app.generic.cdx.json"));
     let raw = cdx["metadata"]["properties"]
         .as_array()

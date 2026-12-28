@@ -107,17 +107,49 @@ const LOCKED: &str = "waybill-fixture-locked";
 const LOCKED_DEP: &str = "waybill-fixture-locked-dep";
 const DECLARED_PKG: &str = "waybill-fixture-declared";
 
+/// One scan of the fixture, and its three documents relabelled
+/// `--retier design=source`: the input every check below starts from. Each
+/// check writes its own edits into its own directory.
+struct Retier {
+    _d: tempfile::TempDir,
+    orig: [PathBuf; 3],
+    retiered: [PathBuf; 3],
+}
+
+/// `t2_asserted_type_is_kept` stays its own test: it scans with `--sbom-type build`.
+#[test]
+fn the_shared_scan_and_relabel_pass_every_check() {
+    let d = tempfile::tempdir().unwrap();
+    let orig = scan(&d.path().join("orig"), &[]);
+    let (retiered, _) = edit3(&orig, &d.path().join("r1"), &["--retier", "design=source"]);
+    common::checks::run(
+        &Retier { _d: d, orig, retiered },
+        &[
+            ("r1_design_becomes_source_and_nothing_else_changes", r1_design_becomes_source_and_nothing_else_changes),
+            ("r2_each_component_is_relabelled_at_most_once", r2_each_component_is_relabelled_at_most_once),
+            ("r3_no_match_and_a_repeated_mapping", r3_no_match_and_a_repeated_mapping),
+            ("r7_non_cisa_from_is_accepted", r7_non_cisa_from_is_accepted),
+            ("r4_second_edit_keeps_the_original_tier", r4_second_edit_keeps_the_original_tier),
+            ("r5_dropped_tiers_leave_nothing_to_relabel", r5_dropped_tiers_leave_nothing_to_relabel),
+            ("r6_the_marker_is_protected", r6_the_marker_is_protected),
+            ("v1_verify_chain_passes_unsigned_and_signed", v1_verify_chain_passes_unsigned_and_signed),
+            ("t1_derived_type_is_recomputed_everywhere", t1_derived_type_is_recomputed_everywhere),
+            ("c1_completeness_is_untouched", c1_completeness_is_untouched),
+            ("d1_drop_with_retier_and_drop_alone", d1_drop_with_retier_and_drop_alone),
+            ("refusals_name_the_problem_and_write_nothing", refusals_name_the_problem_and_write_nothing),
+        ],
+    );
+}
+
 // ---------------------------------------------------------------------
 // User Story 1 — the same graph under another tier
 // ---------------------------------------------------------------------
 
 /// R1: every `design` component becomes `source` with C243 `design`; nothing
 /// else about any component changes.
-#[test]
-fn r1_design_becomes_source_and_nothing_else_changes() {
-    let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (out, _) = edit3(&orig, &d.path().join("r1"), &["--retier", "design=source"]);
+fn r1_design_becomes_source_and_nothing_else_changes(s: &Retier) {
+    let orig = &s.orig;
+    let out = &s.retiered;
     let (a, b) = (read_json(&orig[0]), read_json(&out[0]));
     let got = tiers(&b);
     assert_eq!(got[DECLARED], t("source", Some("design")));
@@ -133,11 +165,10 @@ fn r1_design_becomes_source_and_nothing_else_changes() {
 }
 
 /// R2: mappings apply to the input's tiers, each component at most once.
-#[test]
-fn r2_each_component_is_relabelled_at_most_once() {
+fn r2_each_component_is_relabelled_at_most_once(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (out, _) = edit3(&orig, &d.path().join("r2"), &["--retier", "design=source", "--retier", "source=build"]);
+    let orig = &s.orig;
+    let (out, _) = edit3(orig, &d.path().join("r2"), &["--retier", "design=source", "--retier", "source=build"]);
     let b = read_json(&out[0]);
     let got = tiers(&b);
     assert_eq!(got[DECLARED], t("source", Some("design")), "an original design moved twice");
@@ -154,26 +185,24 @@ fn r2_each_component_is_relabelled_at_most_once() {
 }
 
 /// R3: a mapping that matches nothing, and the same mapping twice.
-#[test]
-fn r3_no_match_and_a_repeated_mapping() {
+fn r3_no_match_and_a_repeated_mapping(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (out, _) = edit3(&orig, &d.path().join("none"), &["--retier", "analyzed=build"]);
+    let orig = &s.orig;
+    let (out, _) = edit3(orig, &d.path().join("none"), &["--retier", "analyzed=build"]);
     let (a, b) = (read_json(&orig[0]), read_json(&out[0]));
     assert_eq!(tiers(&a), tiers(&b));
     assert_eq!(phases(&a), phases(&b), "nothing relabelled, so the type is untouched");
     assert_eq!(ops(&b), json!([{"category": "retier", "matched": 0, "changed": 0, "from": "analyzed", "to": "build"}]));
 
-    let (out, _) = edit3(&orig, &d.path().join("twice"), &["--retier", "design=source", "--retier", "design=source"]);
+    let (out, _) = edit3(orig, &d.path().join("twice"), &["--retier", "design=source", "--retier", "design=source"]);
     let ops = ops(&read_json(&out[0]));
     assert_eq!(ops[1], json!({"category": "retier", "matched": 0, "changed": 0, "from": "design", "to": "source"}));
 }
 
 /// R7: a non-CISA `FROM` (`image`, as the NuGet readers emit) is relabelled.
-#[test]
-fn r7_non_cisa_from_is_accepted() {
+fn r7_non_cisa_from_is_accepted(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
+    let orig = &s.orig;
     let mut doc = read_json(&orig[0]);
     for c in doc["components"].as_array_mut().unwrap() {
         if c["name"] == LOCKED_DEP {
@@ -196,12 +225,11 @@ fn r7_non_cisa_from_is_accepted() {
 // ---------------------------------------------------------------------
 
 /// R4: a second relabel keeps C243's first value, and the chain records both.
-#[test]
-fn r4_second_edit_keeps_the_original_tier() {
+fn r4_second_edit_keeps_the_original_tier(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (first, _) = edit3(&orig, &d.path().join("first"), &["--retier", "design=source"]);
-    let (second, _) = edit3(&first, &d.path().join("second"), &["--retier", "source=build"]);
+    let orig = &s.orig;
+    let first = &s.retiered;
+    let (second, _) = edit3(first, &d.path().join("second"), &["--retier", "source=build"]);
     let b = read_json(&second[0]);
     assert_eq!(tiers(&b)[DECLARED], t("build", Some("design")), "C243 must keep the scan's tier");
     let raw = prop(&b["metadata"], "waybill:derivation").unwrap();
@@ -212,10 +240,9 @@ fn r4_second_edit_keeps_the_original_tier() {
 }
 
 /// R5: with the tiers dropped first, there is nothing to relabel.
-#[test]
-fn r5_dropped_tiers_leave_nothing_to_relabel() {
+fn r5_dropped_tiers_leave_nothing_to_relabel(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
+    let orig = &s.orig;
     let e = edit_to(
         &orig[0],
         &d.path().join("out.cdx.json"),
@@ -229,12 +256,10 @@ fn r5_dropped_tiers_leave_nothing_to_relabel() {
 }
 
 /// R6: C243 is protected from `--drop-annotations`.
-#[test]
-fn r6_the_marker_is_protected() {
+fn r6_the_marker_is_protected(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (first, _) = edit3(&orig, &d.path().join("first"), &["--retier", "design=source"]);
-    let (second, _) = edit3(&first, &d.path().join("second"), &["--drop-annotations", "waybill:"]);
+    let first = &s.retiered;
+    let (second, _) = edit3(first, &d.path().join("second"), &["--drop-annotations", "waybill:"]);
     let b = read_json(&second[0]);
     assert_eq!(tiers(&b)[DECLARED].1.as_deref(), Some("design"));
 }
@@ -264,12 +289,11 @@ fn verify(derived: &Path, originals: &[&Path], keys: &[&Path]) -> (bool, Value) 
 }
 
 /// V1: `verify-chain` validates a relabelled document, unsigned and signed.
-#[test]
-fn v1_verify_chain_passes_unsigned_and_signed() {
+fn v1_verify_chain_passes_unsigned_and_signed(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (out, _) = edit3(&orig, &d.path().join("r1"), &["--retier", "design=source"]);
-    for (o, i) in out.iter().zip(&orig) {
+    let orig = &s.orig;
+    let out = &s.retiered;
+    for (o, i) in out.iter().zip(orig) {
         let (ok, report) = verify(o, &[i], &[]);
         assert!(ok, "unsigned {}: {report:#}", o.display());
     }
@@ -286,12 +310,10 @@ fn v1_verify_chain_passes_unsigned_and_signed() {
 // ---------------------------------------------------------------------
 
 /// T1: a derived type is recomputed in all three formats.
-#[test]
-fn t1_derived_type_is_recomputed_everywhere() {
-    let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
+fn t1_derived_type_is_recomputed_everywhere(s: &Retier) {
+    let orig = &s.orig;
     assert_eq!(phases(&read_json(&orig[0])), ["design", "pre-build"]);
-    let (out, _) = edit3(&orig, &d.path().join("r1"), &["--retier", "design=source"]);
+    let out = &s.retiered;
     assert_eq!(phases(&read_json(&out[0])), ["pre-build"]);
     let comment = read_json(&out[1])["creationInfo"]["comment"].as_str().unwrap().to_string();
     assert!(comment.contains("Observed lifecycle phases: pre-build."), "{comment}");
@@ -315,11 +337,9 @@ fn t2_asserted_type_is_kept() {
 }
 
 /// C1: completeness and its reason are untouched; a relabel resolves nothing.
-#[test]
-fn c1_completeness_is_untouched() {
-    let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (out, _) = edit3(&orig, &d.path().join("r1"), &["--retier", "design=source"]);
+fn c1_completeness_is_untouched(s: &Retier) {
+    let orig = &s.orig;
+    let out = &s.retiered;
     let (a, b) = (read_json(&orig[0]), read_json(&out[0]));
     for f in ["waybill:graph-completeness", "waybill:graph-completeness-reason"] {
         assert_eq!(prop(&a["metadata"], f), prop(&b["metadata"], f), "{f}");
@@ -329,13 +349,12 @@ fn c1_completeness_is_untouched() {
 
 /// D1: with `--drop`, the type is recomputed from the output's tiers; `--drop`
 /// alone keeps today's behaviour.
-#[test]
-fn d1_drop_with_retier_and_drop_alone() {
+fn d1_drop_with_retier_and_drop_alone(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
-    let (both, _) = edit3(&orig, &d.path().join("both"), &["--drop", "tier=design", "--retier", "source=build"]);
+    let orig = &s.orig;
+    let (both, _) = edit3(orig, &d.path().join("both"), &["--drop", "tier=design", "--retier", "source=build"]);
     assert_eq!(phases(&read_json(&both[0])), ["build"]);
-    let (alone, _) = edit3(&orig, &d.path().join("alone"), &["--drop", "tier=design"]);
+    let (alone, _) = edit3(orig, &d.path().join("alone"), &["--drop", "tier=design"]);
     assert_eq!(phases(&read_json(&alone[0])), ["design", "pre-build"], "--drop alone must not change the type");
 }
 
@@ -343,10 +362,9 @@ fn d1_drop_with_retier_and_drop_alone() {
 // User Story 4 — misuse is refused clearly
 // ---------------------------------------------------------------------
 
-#[test]
-fn refusals_name_the_problem_and_write_nothing() {
+fn refusals_name_the_problem_and_write_nothing(s: &Retier) {
     let d = tempfile::tempdir().unwrap();
-    let orig = scan(&d.path().join("orig"), &[]);
+    let orig = &s.orig;
     let cases: &[(&[&str], &str)] = &[
         (&["--retier", "design"], "expected FROM=TO"),
         (&["--retier", "=source"], "both sides"),

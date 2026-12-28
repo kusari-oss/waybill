@@ -58,10 +58,14 @@ fn run_scan(path: &PathBuf, extra_args: &[&str]) -> (bool, String, String) {
     )
 }
 
-// ============ T015 — happy path ============
+/// One scan of the GOROOT stub fixture: its stderr and its CycloneDX document.
+struct GorootScan {
+    stderr: String,
+    v: serde_json::Value,
+}
 
 #[test]
-fn goroot_stdlib_not_emitted_as_main_module() {
+fn the_goroot_stub_scan_passes_every_check() {
     let out_dir = tempdir().expect("out tempdir");
     let out_path = out_dir.path().join("waybill.cdx.json");
     let (ok, _stdout, stderr) = run_scan(
@@ -74,6 +78,21 @@ fn goroot_stdlib_not_emitted_as_main_module() {
         ],
     );
     assert!(ok, "scan failed:\n{stderr}");
+    let text = std::fs::read_to_string(&out_path).expect("read cdx");
+    let v: serde_json::Value = serde_json::from_str(&text).expect("parse cdx");
+    crate::common::checks::run(
+        &GorootScan { stderr, v },
+        &[
+            ("goroot_stdlib_not_emitted_as_main_module", goroot_stdlib_not_emitted_as_main_module),
+            ("go_toolchain_detected_annotation_present", go_toolchain_detected_annotation_present),
+        ],
+    );
+}
+
+// ============ T015 — happy path ============
+
+fn goroot_stdlib_not_emitted_as_main_module(scan: &GorootScan) {
+    let GorootScan { stderr, v } = scan;
 
     // SC-002 gate: zero "use of internal package" lines in stderr.
     // Pre-fix: ~180 such lines per Go-toolchain scan. Post-fix: zero
@@ -88,8 +107,6 @@ fn goroot_stdlib_not_emitted_as_main_module() {
     );
 
     // SC-001 gate: zero pkg:golang/std or pkg:golang/cmd components.
-    let text = std::fs::read_to_string(&out_path).expect("read cdx");
-    let v: serde_json::Value = serde_json::from_str(&text).expect("parse cdx");
     let bad = v["components"]
         .as_array()
         .map(|arr| {
@@ -176,25 +193,8 @@ fn install_path_independence_opt_go() {
 
 // ============ T021 — SC-005 annotation present ============
 
-#[test]
-fn go_toolchain_detected_annotation_present() {
-    let out_dir = tempdir().expect("out tempdir");
-    let out_path = out_dir.path().join("waybill.cdx.json");
-    let (ok, _stdout, stderr) = run_scan(
-        &m217_goroot_stub_fixture(),
-        &[
-            "--format",
-            "cyclonedx-json",
-            "--output",
-            out_path.to_str().unwrap(),
-        ],
-    );
-    assert!(ok, "scan failed:\n{stderr}");
-
-    let v: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(&out_path).expect("read cdx"),
-    )
-    .expect("parse cdx");
+fn go_toolchain_detected_annotation_present(scan: &GorootScan) {
+    let v = &scan.v;
 
     // C136 annotation on document metadata.properties[].
     let props = v

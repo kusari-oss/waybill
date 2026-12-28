@@ -196,11 +196,21 @@ fn workspace_project(root: &Path, with_lockfile: bool) {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn m954_us1_declared_license_reaches_all_three_formats() {
+fn the_apache_licensed_project_scan_passes_every_check() {
     let tmp = tempfile::tempdir().expect("tempdir");
     literal_license_project(tmp.path(), "Apache-2.0");
     let got = scan(tmp.path());
+    crate::common::checks::run(
+        &got,
+        &[
+            ("m954_us1_declared_license_reaches_all_three_formats", m954_us1_declared_license_reaches_all_three_formats),
+            ("m954_us1_no_concluded_licenses_are_invented", m954_us1_no_concluded_licenses_are_invented),
+            ("m954_fr016_primary_component_carries_the_license_when_one_main_module", m954_fr016_primary_component_carries_the_license_when_one_main_module),
+        ],
+    );
+}
 
+fn m954_us1_declared_license_reaches_all_three_formats(got: &LicenseView) {
     assert_eq!(
         got.cdx,
         vec!["Apache-2.0".to_string()],
@@ -256,13 +266,9 @@ fn m954_us1_offline_scan_still_carries_the_license() {
     assert_eq!(got.cdx_acknowledgement, vec!["declared".to_string()]);
 }
 
-#[test]
-fn m954_us1_no_concluded_licenses_are_invented() {
+fn m954_us1_no_concluded_licenses_are_invented(got: &LicenseView) {
     // FR-003 / SC-006. A manifest declaration must not appear as a third-party
     // conclusion; enrichment owns that slot and this feature does not touch it.
-    let tmp = tempfile::tempdir().expect("tempdir");
-    literal_license_project(tmp.path(), "Apache-2.0");
-    let got = scan(tmp.path());
     assert!(
         !got.cdx_acknowledgement.iter().any(|a| a == "concluded"),
         "a declared license must not be emitted as concluded, got {:?}",
@@ -772,14 +778,10 @@ fn m954_npm_nameless_nested_manifest_still_declares_a_license() {
 // FR-016 / SC-001a — the document's primary component
 // ---------------------------------------------------------------------------
 
-#[test]
-fn m954_fr016_primary_component_carries_the_license_when_one_main_module() {
+fn m954_fr016_primary_component_carries_the_license_when_one_main_module(got: &LicenseView) {
     // With a single main-module, root selection's count==1 fast path makes that
     // component the primary one, so it carries its own license. No inheritance
     // step exists or is needed.
-    let tmp = tempfile::tempdir().expect("tempdir");
-    literal_license_project(tmp.path(), "Apache-2.0");
-    let got = scan(tmp.path());
     assert_eq!(got.cdx, vec!["Apache-2.0".to_string()]);
 }
 

@@ -57,15 +57,29 @@ fn purls(v: &Value, out: &mut Vec<String>) {
     }
 }
 
-/// SC-003: no original value survives, in any form.
+/// Each of `FORMATS`' fixtures, in order, redacted in every category under
+/// one key.
+struct Redacted(Vec<Edited>);
+
 #[test]
-fn redaction_leaves_no_original_value() {
+fn the_redacted_fixtures_pass_every_check() {
     let dir = tempfile::tempdir().unwrap();
     let key = write_key(dir.path(), "k", "fixture-key-one");
-    for (label, file) in FORMATS {
+    let redacted = Redacted(FORMATS.iter().map(|(_, file)| redact_all(file, &key)).collect());
+    crate::common::checks::run(
+        &redacted,
+        &[
+            ("redaction_leaves_no_original_value", redaction_leaves_no_original_value),
+            ("the_derivation_record_carries_counts_not_values", the_derivation_record_carries_counts_not_values),
+        ],
+    );
+}
+
+/// SC-003: no original value survives, in any form.
+fn redaction_leaves_no_original_value(redacted: &Redacted) {
+    for ((label, file), e) in FORMATS.into_iter().zip(&redacted.0) {
         let input_text = std::fs::read_to_string(fixture(file)).unwrap();
         assert!(ORIGINALS.iter().all(|o| input_text.contains(o)), "{label}: fixture lacks an original value");
-        let e = redact_all(file, &key);
         e.assert_ok();
         let text = e.text();
         for o in ORIGINALS {
@@ -135,12 +149,9 @@ fn pseudonymising_without_a_key_is_an_error_and_writes_nothing() {
 }
 
 /// Redacted values never reach the derivation record: it records counts.
-#[test]
-fn the_derivation_record_carries_counts_not_values() {
-    let dir = tempfile::tempdir().unwrap();
-    let key = write_key(dir.path(), "k", "fixture-key-one");
-    for (label, file) in FORMATS {
-        let out = redact_all(file, &key).assert_ok().json();
+fn the_derivation_record_carries_counts_not_values(redacted: &Redacted) {
+    for ((label, _), e) in FORMATS.into_iter().zip(&redacted.0) {
+        let out = e.assert_ok().json();
         let record = derivation(&out).unwrap_or_else(|| panic!("{label}: no derivation record"));
         let categories: Vec<&str> = record["operations"]
             .as_array()
