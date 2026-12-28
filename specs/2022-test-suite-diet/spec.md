@@ -127,7 +127,9 @@ Every step's duration goes in `summary.txt`.
 ## Requirements
 
 - **FR-001** (US1, D1–D4): The 25 files above keep every assertion they make today, and drop the repeated work the audit names for each.
-- **FR-002** (US1): Each changed file has a mutation in `measurements/mutations/` that a test in it still kills.
+- **FR-002** (US1): The mutations in `measurements/mutations/` show that the reduced tests still fail when they should:
+  - **Determinism.** One mutation makes the scan's output order vary from run to run. Every determinism test this spec keeps must fail under it, and each is named in the results.
+  - **One per D2–D4 reduction.** Each kind of reduction has a mutation of the behaviour its files pin, which a reduced test kills.
 - **FR-003** (US2, D5, D6): No test reads a host path. Every opt-in test is `#[ignore]`d with its reason.
 - **FR-004** (US2): A deletion or merge is made only with the maintainer's OK, and names the test that keeps the assertion.
 - **FR-005** (US3): The step-0 checks cover:

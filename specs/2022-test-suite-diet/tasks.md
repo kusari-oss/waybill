@@ -1,0 +1,14 @@
+# Tasks: spec 2022
+
+- [ ] T001 Base: `it` on this branch's base code; `measurements/base-test-times.tsv`, `measurements/base-it.txt`
+- [ ] T002 [US1] D1 repeat loops: `scan_therock_last_orphans`, `cmake_conditional_scope`, `declared_url_credentials`, `requirements_owner`, `also_detected_via`, `propagation_seeds` (one repeat test per file)
+- [ ] T003 [US1] D2 golden helpers scan once: `file_tier_archive_catalogers`, `os_readers_on_trait`, `binary_tier_cataloger`, `joined_entry_passes`, `post_move_reader_fixes`, `nix_closure_cataloger`, `last_four_readers`, `installed_tree_licences`, `llvm_runtime_ownership`
+- [ ] T004 [US1] D3 one expensive scan: `nixpkgs_declarations`, `test_payload_scope`, `framework_library_scope`, `dependency_claims`, `sbom_edit_filter`
+- [ ] T005 [US1] D4 smaller inputs: `repo_report_ambiguity`, `holistic_parity` (mutation before and after)
+- [ ] T006 [US1] Others: `corpus_harness_self_tests`, `cataloger_reachability`, `spdx3_conformance` (measure the validator's multi-file mode first)
+- [ ] T007 [US2] The host-path test on the synthetic rpm database; `#[ignore]` on the 12 opt-in tests; the approved deletions and merges, with `it.rs`
+- [ ] T008 [US3] `scripts/check-test-hygiene.py`, `waybill-cli/tests/repeat-scans.allowlist`, `waybill-cli/tests/test_hygiene.rs` (positive controls), `pre-pr.sh`
+- [ ] T009 [US3] `scripts/verify/test-budget.py` with its tests; `waybill-cli/tests/time-budget.tsv` from the after-diet measurement
+- [ ] T010 [US4] `scripts/verify-local.sh` order and durations; `docs/development/verify.md`; spec 2014 amendment
+- [ ] T011 [US3] CLAUDE.md "Writing integration tests"
+- [ ] T012 After: `it` on the head; `measurements/after.md` (SC-001, SC-002); mutations in `measurements/mutations/mutations.py`; CHANGELOG; `docs/development/spec-notes.md`
