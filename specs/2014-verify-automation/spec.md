@@ -65,7 +65,7 @@ Spec 2013's slips were all in that sequencing:
   - **Why:** after six specs in one session, `target/` reached 129 GB, with the disk at 99% (2026-12-26). The rule to clean at each spec boundary was written down, and it wasn't followed. A large `target/` slows every build and test, and a full disk breaks them.
   - **Measured:** `measurements/target-guard-check.sh`, the step's three cases in a scratch repo with a stub `cargo` (`target-guard-check.txt`).
 
-- **Amendment (2026-12-28), cheapest first (spec 2022):** FR-001's order becomes target guard → static checks (`static`) → build → near tests → mutations → gate → time budget (`budget`) → corpus diff, fixtures and quality diff → bands. A step that fails in seconds is no longer found after a build and the gate, and a surviving mutation is found before the gate. Each summary line gains a fourth field, the step's duration; FR-002 reads fields 1 to 3 and is unchanged.
+- **Amendment (2026-12-28), cheapest first (spec 2022):** FR-001's order becomes target guard → static checks (`static`) → build → near tests → mutations → gate → scan budget (`budget`) → corpus diff, fixtures and quality diff → bands. A step that fails in seconds is no longer found after a build and the gate, and a surviving mutation is found before the gate. Each summary line gains a fourth field, the step's duration; FR-002 reads fields 1 to 3 and is unchanged.
 
 ## Success criteria
 

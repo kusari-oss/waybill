@@ -13,8 +13,6 @@
 
 mod common;
 mod corpus_harness_195;
-mod test_budget;
-mod test_hygiene;
 mod transitive_parity_common;
 mod sbom_edit_support;
 mod cmake_bt_harness;
@@ -430,6 +428,7 @@ mod scala_source_discriminators;
 mod scala_tier_fallbacks;
 mod scan_bazel;
 mod scan_binary;
+mod scan_budget;
 mod scan_bun_lock;
 mod scan_cargo;
 mod scan_cmake;
@@ -514,6 +513,7 @@ mod stack_snapshot_identity;
 mod subject_and_reach;
 mod subject_cpe;
 mod supplement_cdx_integration;
+mod test_hygiene;
 mod test_payload_scope;
 mod test_runner_evidence;
 mod tier_filter_flag;

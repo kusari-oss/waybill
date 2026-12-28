@@ -21,8 +21,8 @@
 #      through `scripts/verify/mutate.py`), when the spec has them: before the
 #      gate, so a surviving mutation is found without it;
 #   4. the gate (`scripts/gate.sh … scripts/pre-pr.sh`, clippy included), then
-#      the integration tests' time budget from its log
-#      (`scripts/verify/test-budget.py`, `waybill-cli/tests/time-budget.tsv`);
+#      the integration tests' scan budget: how often each ran waybill
+#      (`scripts/verify/scan-budget.py`, `waybill-cli/tests/scan-budget.tsv`);
 #   5. the local corpus diff (`scripts/corpus-diff-local.sh BASE_REF`);
 #   6. the committed fixtures, whole documents, base against head
 #      (`scripts/verify/fixture-diff.py`);
@@ -149,9 +149,10 @@ else
   note mutations PASS "none ($mdir/mutations.py absent)"
 fi
 
-# 4. The gate, then the integration tests' time budget (spec 2022 FR-006)
-# from its own log.
+# 4. The gate, then the integration tests' scan budget (spec 2022 FR-006):
+# how often each ran waybill, as the gate's debug waybill recorded it.
 step_start
+rm -rf "$repo/target/invocation-count"
 ./scripts/gate.sh \
   --expect '>>> all pre-PR checks passed\.' \
   --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' \
@@ -161,7 +162,7 @@ line=$(grep -E '^ +Summary \[' target/gate/prepr.log | tail -1 | sed 's/^ *//')
 [ "$gate" -eq 0 ] || stop gate "${line:-see target/gate/prepr.log}"
 note gate PASS "$line"
 step_start
-if python3 -I scripts/verify/test-budget.py target/gate/prepr.log > "$V/budget.out" 2>&1; then
+if python3 -I scripts/verify/scan-budget.py target/invocation-count > "$V/budget.out" 2>&1; then
   note budget PASS "$(tail -1 "$V/budget.out")"
 else
   stop budget "$(grep -c . "$V/budget.out") line(s); see budget.out"

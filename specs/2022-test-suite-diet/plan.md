@@ -44,12 +44,12 @@ Each file is read again and changed by the pattern the audit names. The audit ro
   - **Host paths:** a string literal starting `/Users/<name>/` or `/home/<name>/` that is not a synthetic placeholder (`waybill-fixture`, `user`, `runner`, `x`). Exceptions go on the allowlist with their reason.
   - **Silent skips:** a `#[test]` without `#[ignore]` whose body reads `env::var`/`var_os` and `return`s within the same `if`/`let … else` block.
   - **Positive controls:** `waybill-cli/tests/test_hygiene.rs` runs the script on planted trees, one per rule, and on a clean tree.
-- **`scripts/verify/test-budget.py`**, run by verify-local after the gate on `target/gate/prepr.log`'s nextest lines:
-  - an `it` test over 5 s, or a file over 20 s, fails unless `waybill-cli/tests/time-budget.tsv` lists it;
-  - the file's columns are kind, name, ceiling in seconds, measured seconds, date and why;
-  - ceilings are 1.5 × the after-diet measurement.
-
-  The script has unit tests in `scripts/verify/`.
+- **`scripts/verify/scan-budget.py`** (FR-006 as amended), run by verify-local after the gate:
+  - `record_invocation` in `waybill-cli/src/main.rs`: a debug waybill whose environment has `WAYBILL_INVOCATION_COUNT_DIR` (set in `.cargo/config.toml` to `target/invocation-count`) and nextest's `NEXTEST_ATTEMPT_ID` appends the test's name to `<dir>/<run>.log`;
+  - verify-local clears the directory before the gate;
+  - the script reads the newest log and fails an `it` test over 6 runs unless `waybill-cli/tests/scan-budget.tsv` (`<file>::<test>`, max, reason) allows it;
+  - it also fails an allowance that is no longer needed.
+- **Controls:** `waybill-cli/tests/scan_budget.rs`, for the script and the hook.
 - **CLAUDE.md**, under "Commands": a "Writing integration tests" subsection with the three rules and a pointer to the checks.
 
 ## US4: verify-local's order

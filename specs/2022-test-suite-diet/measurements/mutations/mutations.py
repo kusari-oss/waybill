@@ -6,7 +6,7 @@ P = "waybill-cli/src/scan_fs/package_db/nix/closure/patches.rs"
 R = "waybill-cli/src/report/mod.rs"
 S = "waybill-cli/src/generate/spdx/packages.rs"
 H = "scripts/check-test-hygiene.py"
-T = "scripts/verify/test-budget.py"
+T = "scripts/verify/scan-budget.py"
 C = "waybill-cli/tests/cataloger_reachability.rs"
 IT = ["--test", "it", "-E"]
 M = [
@@ -30,8 +30,8 @@ M = [
     # US3: the guards fail when their allowlist lookup does not hold.
     ("G1 hygiene allows everything", H, "        e = allow.get((rule, rel))\n        if e is None:\n            return False", "        e = allow.get((rule, rel))\n        if e is None:\n            return True",
      IT + ["test(/^test_hygiene::/)"]),
-    ("G2 budget never breached", T, "        if secs > cap:\n            out.append(f\"test", "        if False:\n            out.append(f\"test",
-     IT + ["test(/^test_budget::/)"]),
+    ("G2 budget never breached", T, "        if n > cap:\n            out.append(f\"over", "        if False:\n            out.append(f\"over",
+     IT + ["test(/^scan_budget::/)"]),
     # T006: the one-pass search still finds a direct call.
     ("R1 search finds nothing", C, "                    if modules.contains(module) && !in_module(path, module) {", "                    if modules.contains(module) && !in_module(path, module) && false {",
      IT + ["test(/^cataloger_reachability::/)"]),

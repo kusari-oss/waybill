@@ -50,9 +50,22 @@ Under it, 118 of the 134 tests in its filter fail:
 
 The 16 that pass have no repeat check and no golden comparison: census and recorded-gap tests, and `declared_url_credentials`' G-cases.
 
-## The time budget, measured where it is checked
+## FR-006: a scan budget, not a time budget
 
-The first ceilings came from the `it` binary alone. The gate runs the whole workspace at once, so each test runs under more contention: in the first `verify-local`, 2 tests and 6 files went over. The ceilings are now 1.5 × the largest of three measurements: the `it` binary at 18 and 9 threads, and the gate. That lists 221 tests and files. All three runs pass.
+A per-test wall-time budget was built first.
+- **First form:** its ceilings came from the `it` binary alone. The gate runs the whole workspace at once, and in the first `verify-local` 2 tests and 6 files went over.
+- **Second form:** re-seeded at 1.5 × the largest of three runs, the gate's included. It failed 13 tests in the next gate.
+
+Between two identical gate runs, one test's time varied by:
+- median 1.00×;
+- 90th percentile 1.42×;
+- maximum 4.4× (`closure_role_scope::m1277_spdx3_validate_accepts_the_tool_relationships`, 2.4 → 10.5 s);
+
+over the 1,020 tests of 1 s or more. On this contention-bound suite, a time ceiling either flakes or is too loose to catch anything.
+
+The maintainer chose to count runs instead. A debug waybill run under nextest records the test that ran it.
+- **One full `it` run:** 4,139 tests ran waybill 7,017 times: median 1, 90th percentile 3, 99th percentile 11, maximum 60 (`propagation_seeds::p_rep_repeatable`).
+- **The cap:** the default is 6. `scan-budget.tsv` allows the 81 tests over it, each with a reason. The count is the same on every run.
 
 ## US2: tests that checked nothing
 
@@ -76,4 +89,4 @@ The first ceilings came from the `it` binary alone. The gate runs the whole work
 ## US3: the guards
 
 - **`scripts/check-test-hygiene.py`** runs in 0.42 s (SC-003). Its allowlist has 44 entries, each with a reason; 15 are the audit's remaining repeat rows (#2216). The 8 tests in `tests/test_hygiene.rs` are its positive controls: one per rule, the allowed forms, and a stale entry.
-- **`scripts/verify/test-budget.py`** passes all three measured runs. `time-budget.tsv` lists 221 tests and files. The 5 tests in `tests/test_budget.rs` are its controls.
+- **`scripts/verify/scan-budget.py`** passes the run it was seeded from (4,139 tests, 7,017 runs). The 6 tests in `tests/scan_budget.rs` are its controls, the hook's included.

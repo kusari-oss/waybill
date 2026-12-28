@@ -225,8 +225,10 @@ loop or `SCANS`/`REPEATS` constant, a path under a real home directory, or a
 `#[test]` that returns early on an unset environment variable without
 `#[ignore = "<reason>"]`, unless `waybill-cli/tests/test-hygiene.allowlist`
 lists it with a reason. `make verify-local` also fails an integration test
-over 5 s or a test file over 20 s, unless `waybill-cli/tests/time-budget.tsv`
-lists it with a measured ceiling.
+that runs waybill more than 6 times, unless `waybill-cli/tests/scan-budget.tsv`
+allows it with a reason: a debug waybill run by a nextest test records the test
+(`record_invocation`, `target/invocation-count/`). The count is exact; a test's
+time is not, varying up to 4.4x between identical runs.
 
 ### `.cargo/config.toml`: macOS debug-info packing (spec 1661)
 

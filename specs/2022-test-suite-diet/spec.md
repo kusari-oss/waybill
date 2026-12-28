@@ -112,12 +112,12 @@ A developer runs the gate. Every assertion that ran before still runs. The repea
 
 ### US3: The waste cannot come back (P1)
 
-A developer adds a test that scans one input 10 times, reads a host path, or skips silently on an unset variable. `make verify-local` fails at step 0, in seconds, and names the test. So does `pre-pr.sh`, and so CI does too. A test over its time budget fails after the gate and names the test and its time.
+A developer adds a test that scans one input 10 times, reads a host path, or skips silently on an unset variable. `make verify-local` fails at step 0, in seconds, and names the test. So does `pre-pr.sh`, and so CI does too. A test over its scan budget fails after the gate, naming the test and its count.
 
 1. A new `for _ in` repeat loop, or a `SCANS`/`REPEATS` constant, in a test file not on the allowlist fails step 0.
 2. A new absolute host path in a test fails step 0.
 3. A new `#[test]` that returns early on an unset environment variable and is not `#[ignore]`d fails step 0.
-4. An `it` test over 5 s, or a test file over 20 s, fails, unless the time-budget file lists it with a ceiling and the measurement behind it.
+4. An `it` test that runs waybill more than 6 times fails, unless the scan-budget file allows it, with a reason.
 5. The project's rules for writing tests, which the dry-run review reads, say the following:
    - a new test states what it checks that no existing test does;
    - a golden helper scans once;
@@ -146,7 +146,8 @@ Every step's duration goes in `summary.txt`.
   - silent environment skips.
 
   They run in `make verify-local` step 0 and in `pre-pr.sh`, each in under 15 s.
-- **FR-006** (US3): A time budget for `it` tests is read from the gate's own output: 5 s per test, 20 s per file. Exceptions go in a ratchet file, each with a ceiling and its measurement. A ceiling only ever goes down; raising one is a commit that states the new measurement.
+- **FR-006** (US3; amended 2026-12-28 by the maintainer's choice, "count scans per test"): An `it` test runs waybill at most 6 times in the gate, unless a ratchet file allows more with a reason. The count is recorded by a debug waybill run under nextest. An allowance the run no longer needs fails the check, so the list only shrinks.
+  - A wall-time budget was built first and dropped: a test's time varies up to 4.4× between identical gate runs, so any ceiling either flakes or is too loose to catch anything (`after.md`).
 - **FR-007** (US3): The test-writing rules go in the project's instructions, where the dry-run review reads them.
 - **FR-008** (US4): The order is step 0 → build → near tests → mutations → gate → corpus, fixtures and quality → bands. Each step's duration is in `summary.txt`.
 - **FR-009**: No change to waybill's behaviour or output. This spec changes tests and verification only. Every committed golden is unchanged.
