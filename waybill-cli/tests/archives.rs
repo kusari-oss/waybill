@@ -521,7 +521,8 @@ fn scratch_is_removed() {
 fn output_is_deterministic() {
     let dir = tree(&[("pkg/waybill-fixture-devel.tar", plain())]);
     let masked = |s: &Scan| mask_nondeterministic(&s.docs.cdx);
-    let first = masked(&scan_args(dir.path(), &[], None));
+    let first_scan = scan_args(dir.path(), &[], None);
+    let first = masked(&first_scan);
     for _ in 0..2 {
         assert_eq!(first, masked(&scan_args(dir.path(), &[], None)));
     }
@@ -536,15 +537,14 @@ fn output_is_deterministic() {
             .map(|c| (c["purl"].as_str().unwrap_or("").to_string(), source_files(c)))
             .collect()
     };
-    let again = scan_args(dir.path(), &[], None);
-    assert_eq!(members(&again.docs.cdx), members(&other.docs.cdx));
+    assert_eq!(members(&first_scan.docs.cdx), members(&other.docs.cdx));
 }
 
 /// #1826: a reader that records a main module as a `path+file://<dir>`
 /// marker (gem, pip, npm, Maven, cargo, NuGet) inside an archive. The marker
 /// names the scratch directory the member tree was extracted to; it must
 /// come out as the archive's occurrence path, never as the random
-/// temporary directory, and two scans must agree.
+/// temporary directory. (Repeat scans are `output_is_deterministic`'s.)
 #[test]
 fn main_module_markers_inside_archives_name_the_archive() {
     let gemspec = b"Gem::Specification.new do |s|\n  s.name = \"waybill-fixture-gem\"\n  s.version = \"1.2.3\"\nend\n";
@@ -590,7 +590,5 @@ fn main_module_markers_inside_archives_name_the_archive() {
         .find(|c| c["purl"] == "pkg:gem/waybill-fixture-gem@1.2.3")
         .expect("the gemspec's main module");
     assert_eq!(prop(gem_module, "waybill:component-role"), Some("main-module"));
-    let masked = |s: &Scan| mask_nondeterministic(&s.docs.cdx);
-    assert_eq!(masked(&first), masked(&scan_args(dir.path(), &[], tmp.as_deref())), "two scans agree");
     drop((real_tmp, links));
 }

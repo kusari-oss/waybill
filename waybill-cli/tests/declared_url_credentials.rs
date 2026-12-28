@@ -9,8 +9,10 @@
 //!   `trace`;
 //! - the field still carries the clean URL (the control on the branch);
 //! - the redacted warning names the fixture's manifest;
-//! - the formats agree, CycloneDX validates, `bom-ref`s are unique, and 10
-//!   scans are byte-identical.
+//! - the formats agree, CycloneDX validates, and `bom-ref`s are unique.
+//!
+//! C-ctl, the tree holding every manifest, is scanned 3 times to the same
+//! masked output (FR-008).
 
 #![allow(clippy::unwrap_used)]
 
@@ -29,8 +31,8 @@ const USER: &str = "wbfxuser";
 const TOKEN: &str = "wbfxtoken7c41";
 const CRED: &str = "wbfxuser:wbfxtoken7c41@";
 const WARNING: &str = "stripped credentials from URL";
-/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
-/// `scan_determinism.rs` keeps the 20-scan check.
+/// Spec 2022 D1: C-ctl, the richest tree, is scanned this many times in all;
+/// every other case once. `scan_determinism.rs` keeps the 20-scan check.
 const REPEATS: usize = 3;
 /// Rows whose formats must agree on every fixture (FR-007): PURL, the
 /// VCS and distribution references, and the URL-bearing annotations.
@@ -179,7 +181,6 @@ fn d_case(files: &[(&str, &str)], manifest: &str) -> Scan {
     assert_no_cred(&s);
     assert_warned(&s, manifest);
     parity(&s);
-    assert_repeatable(&fx, &path, &[], &s);
     s
 }
 
@@ -608,6 +609,8 @@ fn ctl_files() -> Vec<(String, String)> {
     f
 }
 
+/// C-ctl, and the file's one determinism check (FR-008): every manifest of
+/// the D-cases in one tree.
 #[test]
 fn c_ctl_clean_urls_are_byte_identical_to_main() {
     let files = ctl_files();
@@ -616,6 +619,7 @@ fn c_ctl_clean_urls_are_byte_identical_to_main() {
     let s = scan3(&fx, &path, &[]);
     assert_not_warned(&s);
     parity(&s);
+    assert_repeatable(&fx, &path, &[], &s);
     let dir = golden_dir();
     let docs = [("cdx.json", &s.cdx), ("spdx-2.3.json", &s.spdx23), ("spdx-3.json", &s.spdx3)];
     if std::env::var_os(GOLDEN_ENV).is_some() {

@@ -133,22 +133,23 @@ fn root_overrides_are_checkout_independent_and_only_change_document_name() {
 
 #[test]
 fn manifest_root_outside_first_package_is_used() {
-    for prefix in ["tmp.checkout-a-", "tmp.checkout-b-"] {
-        let checkout = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
-        npm_project(checkout.path());
-        let (document, _) = scan(checkout.path(), REPO_ARGS);
-        let roots = document["documentDescribes"].as_array().unwrap();
-        assert!(
-            !roots.contains(&document["packages"][0]["SPDXID"]),
-            "{document}"
-        );
-        assert_eq!(document["name"], "z-root 2.4.6");
-        assert!(document["relationships"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|r| r["relationshipType"] == "DEPENDS_ON"));
-    }
+    // Spec 2022: one prefix; a second (`tmp.checkout-b-`) was the same
+    // spelling, and no assertion reads the checkout's name.
+    let prefix = "tmp.checkout-a-";
+    let checkout = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
+    npm_project(checkout.path());
+    let (document, _) = scan(checkout.path(), REPO_ARGS);
+    let roots = document["documentDescribes"].as_array().unwrap();
+    assert!(
+        !roots.contains(&document["packages"][0]["SPDXID"]),
+        "{document}"
+    );
+    assert_eq!(document["name"], "z-root 2.4.6");
+    assert!(document["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["relationshipType"] == "DEPENDS_ON"));
 }
 
 #[test]
@@ -320,55 +321,56 @@ fn unversioned_go_root_uses_scanned_repository_ref() {
 
 #[test]
 fn spdx3_uses_root_element_and_changes_only_document_labels() {
-    for prefix in ["tmp.spdx3-first-", "tmp.spdx3-second-"] {
-        let checkout = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
-        npm_project(checkout.path());
-        let mut args = REPO_ARGS.to_vec();
-        args.extend(["--sbom-type", "source"]);
-        let (natural, _) = scan_format(checkout.path(), &args, "spdx-3-json");
-        assert_spdx3_names(&natural, "z-root 2.4.6");
-        let graph = natural["@graph"].as_array().unwrap();
-        let document = graph.iter().find(|e| e["type"] == "SpdxDocument").unwrap();
-        let first_package = graph
-            .iter()
-            .find(|e| e["type"] == "software_Package")
-            .unwrap();
-        assert!(!document["rootElement"]
-            .as_array()
-            .unwrap()
-            .contains(&first_package["spdxId"]));
+    // Spec 2022: one prefix; a second (`tmp.spdx3-second-`) was the same
+    // spelling, and no assertion reads the checkout's name.
+    let prefix = "tmp.spdx3-first-";
+    let checkout = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
+    npm_project(checkout.path());
+    let mut args = REPO_ARGS.to_vec();
+    args.extend(["--sbom-type", "source"]);
+    let (natural, _) = scan_format(checkout.path(), &args, "spdx-3-json");
+    assert_spdx3_names(&natural, "z-root 2.4.6");
+    let graph = natural["@graph"].as_array().unwrap();
+    let document = graph.iter().find(|e| e["type"] == "SpdxDocument").unwrap();
+    let first_package = graph
+        .iter()
+        .find(|e| e["type"] == "software_Package")
+        .unwrap();
+    assert!(!document["rootElement"]
+        .as_array()
+        .unwrap()
+        .contains(&first_package["spdxId"]));
 
-        args.extend([
-            "--root-name",
-            "aeraki-mesh/aeraki",
-            "--root-version",
-            "1.0.5",
-        ]);
-        let (mut updated, _) = scan_format(checkout.path(), &args, "spdx-3-json");
-        assert_spdx3_names(&updated, "aeraki-mesh/aeraki 1.0.5");
-        assert!(updated["@graph"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["type"] == "software_Sbom"));
-        args.extend(["--scan-target-name", "aeraki-mesh/aeraki"]);
-        let (mut old_label, _) = scan_format(checkout.path(), &args, "spdx-3-json");
-        assert_spdx3_names(&old_label, "aeraki-mesh/aeraki");
-        for element in updated["@graph"]
-            .as_array_mut()
-            .unwrap()
-            .iter_mut()
-            .filter(|e| e["type"] == "SpdxDocument" || e["type"] == "software_Sbom")
-        {
-            element["name"] = json!("aeraki-mesh/aeraki");
-        }
-        without_timestamps(&mut updated);
-        without_timestamps(&mut old_label);
-        assert_eq!(updated, old_label);
-
-        let (cdx, _) = scan_format(checkout.path(), &args, "cyclonedx-json");
-        assert!(cdx.get("name").is_none());
-        assert_eq!(cdx["metadata"]["component"]["name"], "aeraki-mesh/aeraki");
-        assert_eq!(cdx["metadata"]["component"]["version"], "1.0.5");
+    args.extend([
+        "--root-name",
+        "aeraki-mesh/aeraki",
+        "--root-version",
+        "1.0.5",
+    ]);
+    let (mut updated, _) = scan_format(checkout.path(), &args, "spdx-3-json");
+    assert_spdx3_names(&updated, "aeraki-mesh/aeraki 1.0.5");
+    assert!(updated["@graph"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|e| e["type"] == "software_Sbom"));
+    args.extend(["--scan-target-name", "aeraki-mesh/aeraki"]);
+    let (mut old_label, _) = scan_format(checkout.path(), &args, "spdx-3-json");
+    assert_spdx3_names(&old_label, "aeraki-mesh/aeraki");
+    for element in updated["@graph"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .filter(|e| e["type"] == "SpdxDocument" || e["type"] == "software_Sbom")
+    {
+        element["name"] = json!("aeraki-mesh/aeraki");
     }
+    without_timestamps(&mut updated);
+    without_timestamps(&mut old_label);
+    assert_eq!(updated, old_label);
+
+    let (cdx, _) = scan_format(checkout.path(), &args, "cyclonedx-json");
+    assert!(cdx.get("name").is_none());
+    assert_eq!(cdx["metadata"]["component"]["name"], "aeraki-mesh/aeraki");
+    assert_eq!(cdx["metadata"]["component"]["version"], "1.0.5");
 }

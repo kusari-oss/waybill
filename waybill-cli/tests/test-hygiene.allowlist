@@ -3,7 +3,7 @@
 # the list only shrinks. The `repeat` entries marked "#2216" are the audit's remaining
 # rows (measurements/audit.tsv.gz); reducing one removes its line.
 
-repeat	also_detected_via.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
+repeat	also_detected_via.rs:3	A-7, the richest tree, scanned 3 times: the file's one determinism check (spec 2022 D1)
 repeat	archives.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	binary_hashes_version_files.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 silent-skip	cataloger_byte_identity.rs::malformed_manifests_give_the_document_and_warnings_they_gave_before	returns after regenerating its baseline (an update mode, not a skip)
@@ -14,7 +14,7 @@ silent-skip	cmake_declared_datasets.rs::us2_datasets_are_native_data_kinds	skips
 repeat	cmake_project_components.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	compiler_advisory_identity.rs::component_identities_unchanged	returns after regenerating its baseline (an update mode, not a skip)
 silent-skip	corpus_harness_self_tests/manifest_audit_tests.rs::every_target_has_committed_goldens	returns while goldens are being regenerated (an update mode, not a skip)
-repeat	declared_url_credentials.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
+repeat	declared_url_credentials.rs:3	C-ctl, the richest tree, scanned 3 times: the file's one determinism check (spec 2022 D1)
 silent-skip	example_plugin.rs::s1958_us4_the_script_reproduces_its_output	skips only when python3 is absent, and fails on a CI runner that has it
 silent-skip	fingerprint_identity_output.rs::s1966_us2_validation_with_negative_controls	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 silent-skip	ghc_boot_libraries_db.rs::ghc_boot_libraries_match_every_available_package_db	skips only when no GHC package database is installed; the corpus workflow sets WAYBILL_REQUIRE_GHC_PACKAGE_DB
