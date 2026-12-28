@@ -233,7 +233,10 @@ jobs:
       # are matched exactly, so the step requires libtest to report all four
       # passed: a renamed test would otherwise filter to nothing and pass.
       - name: Integration tests that need real nix
-        if: always()
+        # Scheduled runs only: on a PR's dispatched run this step would add
+        # about 3 minutes (a release build of `it`; measured on run
+        # 52327097813), and every PR's corpus check runs this workflow.
+        if: always() && github.event_name == 'schedule'
         run: |
           set -o pipefail
           cargo test --release -p waybill --test it -- --ignored --exact --nocapture \
@@ -253,7 +256,10 @@ jobs:
       # step requires all seven passed, so a rename cannot pass by matching
       # nothing.
       - name: Determinism suite
-        if: always()
+        # Scheduled runs only: on a PR's dispatched run this step would add
+        # about 3 minutes (a release build of `it`; measured on run
+        # 52327097813), and every PR's corpus check runs this workflow.
+        if: always() && github.event_name == 'schedule'
         run: |
           set -o pipefail
           cargo test --release -p waybill --test it -- --ignored --nocapture scan_determinism:: \
