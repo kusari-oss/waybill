@@ -1,6 +1,13 @@
 //! Spec 1542 (#1600): a scan of a fixed input gives the same document every
 //! time, and no identification loses the file it came from.
 //!
+//! The seven `d*` cases run nightly, in `public-corpus.yml`'s "Determinism
+//! suite" step, not in every gate (spec 2022): in 654 CI runs from
+//! 2026-11-17 to 2026-12-28 none failed
+//! (`specs/2022-test-suite-diet/measurements/ci-history/`). The control below
+//! still runs in every gate. Run them here with
+//! `cargo nextest run -p waybill --test it --run-ignored all -E 'test(/^scan_determinism::/)'`.
+//!
 //! Contract `specs/1542-deterministic-binary-merge/contracts/wire.md`. Each
 //! fixture is scanned at least [`SCANS`] times: the old code varied in 4 of
 //! 12 scans of the trace's reproduction, so fewer scans could pass by luck.
@@ -166,6 +173,7 @@ fn d1_tree(root: &Path) {
 }
 
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d1_symlink_chains_to_different_bytes_stay_apart() {
     let dir = tempfile::tempdir().unwrap();
     d1_tree(dir.path());
@@ -185,6 +193,7 @@ fn d1_symlink_chains_to_different_bytes_stay_apart() {
 
 /// D-2: one name and the same bytes in two directories are one file.
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d2_one_name_same_bytes_is_one_file() {
     let dir = tempfile::tempdir().unwrap();
     let bytes = lib(&[&bundled("waybill-fixture-shared")], "same");
@@ -203,6 +212,7 @@ fn d2_one_name_same_bytes_is_one_file() {
 
 /// D-3: one name, different bytes, no symlinks.
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d3_one_name_different_bytes_is_two_files() {
     let dir = tempfile::tempdir().unwrap();
     for (d, tree) in [("lib/a", "waybill-fixture-x"), ("lib/b", "waybill-fixture-y")] {
@@ -223,6 +233,7 @@ fn d3_one_name_different_bytes_is_two_files() {
 /// since spec 1709 (#1917, FR-006) they are one component listing both
 /// paths, named by the lexically smaller.
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d7_same_bytes_different_names_in_one_directory_are_one_file() {
     let dir = tempfile::tempdir().unwrap();
     let bytes = lib(&[&bundled("waybill-fixture-twin")], "twin");
@@ -291,6 +302,7 @@ fn npm_app(root: &Path) {
 /// D-4: D-1 behind an npm app. The binaries and what they identify are
 /// unreachable; the answer about them is the same in every scan.
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d4_unreachable_binaries_answer_the_same_every_scan() {
     let dir = tempfile::tempdir().unwrap();
     d1_tree(dir.path());
@@ -304,6 +316,7 @@ fn d4_unreachable_binaries_answer_the_same_every_scan() {
 /// D-6: one Debian package installed at two architectures. Milestone 1064
 /// merges qualifier-only variants; the survivor is the same in every scan.
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d6_a_qualifier_only_merge_has_one_survivor() {
     let dir = tempfile::tempdir().unwrap();
     let status = "Package: waybill-fixture-lib\nStatus: install ok installed\nArchitecture: amd64\nMulti-Arch: same\nVersion: 1.0-1\n\n\
@@ -377,6 +390,7 @@ fn containers(d: &Docs, purl: &str) -> [Vec<String>; 3] {
 /// D-5: one bundled tree named by two different binaries. Every format
 /// places it in the same two containers.
 #[test]
+#[ignore = "20-scan determinism suite: runs nightly in public-corpus.yml (spec 2022)"]
 fn d5_the_formats_agree_on_containers() {
     let dir = tempfile::tempdir().unwrap();
     let tree = "pkg:generic/waybill-fixture-common";

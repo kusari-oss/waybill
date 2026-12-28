@@ -50,6 +50,14 @@ The audit's claims are predictions read from the code. Of 6 spot-checked, 5 held
   - **Kept:** `scan_cmake_findpackage_negative.rs`. Its "duplicate" tests the same rule on a different fixture and package.
   - **Not merged, found at implement time:** `file_tier_orphan_emit.rs`. `file_tier_archive_catalogers::the_modes_report_what_they_should` checks only file names. This file also checks the file-tier component's shape, the default mode, and that a bad `--file-inventory` value exits non-zero, so the merge would drop those checks.
 
+### Session 2026-12-28, second phase (maintainer)
+
+- **Q: Are there tests "for the sake of having a ton of tests"?** → A: Look at the tests themselves: ones that check little, duplicates, and ones that could be combined; "we can really go deep here", without removing valuable tests. Applied as FR-010.
+- **Q: Was anything very useful removed?** → A: Make sure not; restore the gaps an independent review finds "that make sense" (FR-010).
+- **Q: Where do the real-`nix` tests run?** → A: Nightly only (FR-011).
+- **Q: Should tests run only when a change touches their code?** → A: Measure first. The measured map and a replay of 40 merged PRs showed a code change would still run 97.5 to 99.1% of the suite; → A: stop there (out of scope; `measurements/test-map/`).
+- **Q: `scan_determinism`?** → A: "Without knowing whether or not we've ever even had this test fail it's really hard to know. We should be capturing data on this." CI history shows no failure in 654 runs (`measurements/ci-history/`); → A: nightly at 20 scans (FR-011), and record what the local gate catches (FR-012).
+
 ### Decided by default (agent), for review in the PR
 
 - **D1, where determinism is checked.**
@@ -152,6 +160,10 @@ Every step's duration goes in `summary.txt`.
 - **FR-008** (US4): The order is step 0 → build → near tests → mutations → gate → corpus, fixtures and quality → bands. Each step's duration is in `summary.txt`.
 - **FR-009**: No change to waybill's behaviour or output. This spec changes tests and verification only. Every committed golden is unchanged.
 
+- **FR-010** (second phase): Every test the value review drops names the test or golden that fails on the same regression on the same tree (`measurements/value-review/`). Tests that ran one identical scan are combined into one test whose named checks all run (`common::checks::run`). An independent review of every removal, given the diff and not the verdicts, finds no lost check that the maintainer would keep; the gaps it finds are restored or recorded as not restored, with the reason.
+- **FR-011** (second phase): A test that needs a real tool no per-change lane has (`nix`), or that never failed in CI's record (`scan_determinism`'s seven cases), is `#[ignore]`d with its reason and runs in `public-corpus.yml`'s scheduled job. Each step requires its exact pass count, and a real-`nix` test asked to run fails without `nix` rather than skipping.
+- **FR-012** (second phase): `make verify-local` records each test failure its near tests and gate see, and each run's counts, outside `target/` (`scripts/verify/record-failures.py`). Mutation runs are not recorded.
+
 ## Success criteria
 
 - **SC-001**: On the same machine, the `it` binary's total test time falls by at least 800 s from its base, measured on main before the change. The gate's nextest wall time falls by at least 25%. Both are reported in `after.md`.
@@ -161,6 +173,8 @@ Every step's duration goes in `summary.txt`.
 - **SC-005**: No committed golden or fixture output changes.
 
 ## Out of scope
+
+- **Running only the tests a change affects.** Measured and not built: every scan runs every reader's entry point, so a spec PR that changes code would run 97.5 to 99.1% of the suite (`measurements/test-map/`).
 
 - **The other 53 reduce rows** (about 210 s predicted). They follow once this spec's guards are in.
 - **What serialises the test suite under load** (#2216 item C), and **one rebuild per mutation** (#2216 item B).

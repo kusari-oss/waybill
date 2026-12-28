@@ -81,7 +81,7 @@ The maintainer chose to count runs instead. A debug waybill run under nextest re
 
 - **`file_tier_orphan_emit` is not merged.** The target checks only file names; this file also checks the component's shape, the default mode, and that a bad flag value exits non-zero.
 - **`sbom_edit_filter::i1454`** needs a merge into another file, which was not on the approved list.
-- **`spdx3_conformance`:** the validator's multi-file mode was not established. Run by hand, it exits 1 with no output.
+- **`spdx3_conformance`:** the validator's multi-file mode works (11 goldens in one call exit 0; one malformed document among three makes it exit 1, naming the file), but it is no faster: 8 s for the 11 in one call against 9 s one by one. So the test was left as it is.
 - **`propagation_seeds`** already keeps its repeat in one test (D1(a)).
 - **`public_corpus::byte_identity_across_two_runs`** still passes silently in CI. The corpus workflow runs `--include-ignored`, so `#[ignore]` would not change it. It is on the allowlist (#2216).
 - **Unread fixtures, not on the approved list:** `fixtures/fingerprints_v2/{archives,binaries,golden}` and `contracts/corpus-record-v2.schema.json`.
@@ -90,3 +90,51 @@ The maintainer chose to count runs instead. A debug waybill run under nextest re
 
 - **`scripts/check-test-hygiene.py`** runs in 0.42 s (SC-003). Its allowlist has 44 entries, each with a reason; 15 are the audit's remaining repeat rows (#2216). The 8 tests in `tests/test_hygiene.rs` are its positive controls: one per rule, the allowed forms, and a stale entry.
 - **`scripts/verify/scan-budget.py`** passes the run it was seeded from (4,139 tests, 7,017 runs). The 6 tests in `tests/scan_budget.rs` are its controls, the hook's included.
+
+## Second phase: is each test worth having, and where should it run
+
+The maintainer asked, file by file, whether the tests were worth having at all
+(2026-12-28). What followed, in order:
+
+**A value review of 591 tests** (`value-review/verdicts.tsv`). Each verdict had
+to name the test or golden that already fails on the same regression on the
+same tree. 157 DROP, 99 FOLD, 335 KEEP. Applied: the high and medium DROPs (115,
+and 8 files left empty), except the SPDX 2.3 and SPDX 3 schema tests, which
+nothing else replaces. Then 255 tests that each ran one scan were combined into
+about 50, with `common::checks::run` naming every check that fails, and 21 more
+golden helpers scan once.
+
+**An independent coverage-loss review** of every removal (four reviewers, each
+given the diff and not the verdicts; about 470 changes). It found nothing of
+high value lost and eight small gaps; six are restored
+(`closure_subject`'s override-root control, the CycloneDX licence order across
+runs, the pcre2 record, the symbol-only evidence kind and retired keys, the pin
+readers' agreement, the BSI profile's SPDX 2.3 relation from the saved
+baselines), plus a default-discovery control on the nested Maven reactor in
+place of a tree that was only scanned with flags.
+
+**A nightly tier.** Tests that need a real tool, or that never failed, run in
+the scheduled `public-corpus.yml` job instead of every gate, each step
+requiring an exact pass count so a rename cannot pass by matching nothing:
+- the four real-`nix` tests (`nixpkgs_declarations`, `nix_config_closure` ×3),
+  which also fail rather than skip when nix is missing;
+- `scan_determinism`'s seven 20-scan cases, which passed every one of 654 CI
+  runs (`ci-history/`); its control stays in the gate.
+
+**Running only the tests a change affects: measured, and not built**
+(`test-map/`). Every scan runs every reader's entry point, so a spec PR that
+changes code would have run 97.5 to 99.1% of the suite.
+
+**A local failure ledger.** CI shows only what got past the local gate.
+`verify-local` now records each failing test of its near tests and gate
+(`scripts/verify/record-failures.py`) and each run's counts, outside `target/`,
+so the next decision about a test can rest on what it caught.
+
+| `it` binary, 18 threads | Tests | wall | user CPU | sys CPU | waybill runs |
+|---|---|---|---|---|---|
+| Base (caf1cd6fc) | 4,593 | 215.7 s | 1,226.8 s | 865.0 s | 7,017 (first count, after phase 1) |
+| acad8d3b4 | 4,195 | 156.7 s | 817.2 s | 613.7 s | 6,142 |
+
+The whole workspace gate at 4e73cbdb5: 11,469 tests, 161.5 s wall (215.6 s in
+phase 1's first `verify-local`, 11,851 tests). Single runs; the suite varies by
+10 to 20 s between identical runs.

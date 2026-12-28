@@ -113,6 +113,8 @@ done < <(git diff --name-only "$base_sha" HEAD)
 if [ "${#filters[@]}" -gt 0 ]; then
   expr=$(IFS='|'; echo "${filters[*]}" | sed 's/|/ | /g')
   cargo nextest run -p waybill --no-fail-fast --color never --lib --bins --test it -E "$expr" > "$V/near.log" 2>&1
+  # Spec 2022: what the local run caught, for later decisions about tests.
+  python3 -I scripts/verify/record-failures.py near-tests "$V/near.log" "$head_sha" >> "$V/ledger.out" 2>&1 || true
   line=$(grep -E '^ +Summary \[' "$V/near.log" | tail -1)
   if grep -qE '^ +Summary \[.* [1-9][0-9]* failed' "$V/near.log" || [ -z "$line" ]; then
     stop near-tests "${line:-no Summary line; see near.log}"
@@ -158,6 +160,7 @@ rm -rf "$repo/target/invocation-count"
   --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' \
   prepr -- ./scripts/pre-pr.sh > "$V/gate.out" 2>&1
 gate=$?
+python3 -I scripts/verify/record-failures.py gate target/gate/prepr.log "$head_sha" >> "$V/ledger.out" 2>&1 || true
 line=$(grep -E '^ +Summary \[' target/gate/prepr.log | tail -1 | sed 's/^ *//')
 [ "$gate" -eq 0 ] || stop gate "${line:-see target/gate/prepr.log}"
 note gate PASS "$line"

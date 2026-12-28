@@ -245,6 +245,22 @@ jobs:
           grep -q '^test result: ok\. 4 passed; 0 failed' corpus-artifacts/real-nix-tests.log \
             || { echo "::error::the four real-nix integration tests did not all run and pass"; exit 1; }
 
+      # Spec 2022: scan_determinism's seven 20-scan cases (about 70 s of
+      # test time) are `#[ignore]`d in the per-change gate: none failed in
+      # 654 CI runs (specs/2022-test-suite-diet/measurements/ci-history/).
+      # They run here every night instead; its control still runs per change.
+      # `--ignored` with the module prefix selects exactly the seven, and the
+      # step requires all seven passed, so a rename cannot pass by matching
+      # nothing.
+      - name: Determinism suite
+        if: always()
+        run: |
+          set -o pipefail
+          cargo test --release -p waybill --test it -- --ignored --nocapture scan_determinism:: \
+            2>&1 | tee corpus-artifacts/determinism-suite.log
+          grep -q '^test result: ok\. 7 passed; 0 failed' corpus-artifacts/determinism-suite.log \
+            || { echo "::error::the seven scan_determinism cases did not all run and pass"; exit 1; }
+
       # #918 — refuse to report success having compared nothing.
       #
       # The corpus targets are `#[ignore]`d so a local `cargo test` cannot

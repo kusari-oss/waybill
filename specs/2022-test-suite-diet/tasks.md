@@ -12,3 +12,9 @@
 - [X] T010 [US4] `scripts/verify-local.sh` order and durations; `docs/development/verify.md`; spec 2014 amendment
 - [X] T011 [US3] CLAUDE.md "Writing integration tests"
 - [X] T012 After: `it` on the head; `measurements/after.md` (SC-001, SC-002); mutations in `measurements/mutations/mutations.py`; CHANGELOG; `docs/development/spec-notes.md`
+- [X] T013 Value review of 591 tests (`measurements/value-review/`); 115 DROPs applied, 8 empty files deleted; about 255 tests combined into about 50 (`common/checks.rs`); D2 in 21 more helpers; remaining per-feature repeat loops cut to 3
+- [X] T014 Independent coverage-loss review of every removal; six gaps restored, one control added, two recorded as not restored (`after.md`); orphaned `five_readers/other.*` fixtures removed
+- [X] T015 [FR-011] Real-`nix` tests (`nixpkgs_declarations`, `nix_config_closure` ×3) and `scan_determinism` d1–d7 `#[ignore]`d; two steps in `.github/workflows/public-corpus.yml` with exact pass counts; mutations D1 and D3 run ignored tests (`ITI`)
+- [X] T016 Test map and PR replay (`measurements/test-map/`); CI failure history (`measurements/ci-history/`)
+- [X] T017 [FR-012] `scripts/verify/record-failures.py`, called by `scripts/verify-local.sh` after the near tests and the gate; controls in `waybill-cli/tests/test_ledger.rs`; mutation L1
+

@@ -506,6 +506,7 @@ mod subject_and_reach;
 mod subject_cpe;
 mod supplement_cdx_integration;
 mod test_hygiene;
+mod test_ledger;
 mod test_payload_scope;
 mod test_runner_evidence;
 mod tier_filter_flag;
