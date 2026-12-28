@@ -3,7 +3,7 @@
 - [X] T001 Base: `it` on this branch's base code; `measurements/base-test-times.tsv`, `measurements/base-it.txt`
 - [X] T002 [US1] D1 repeat loops: `scan_therock_last_orphans`, `cmake_conditional_scope`, `declared_url_credentials`, `requirements_owner`, `also_detected_via` (D1(a) and (b); `propagation_seeds` unchanged)
 - [X] T003 [US1] D2 golden helpers scan once: `file_tier_archive_catalogers`, `os_readers_on_trait`, `binary_tier_cataloger`, `joined_entry_passes`, `post_move_reader_fixes`, `nix_closure_cataloger`, `last_four_readers`, `installed_tree_licences`, `llvm_runtime_ownership`
-- [ ] T004 [US1] D3 one expensive scan: `nixpkgs_declarations`, `test_payload_scope`, `framework_library_scope`, `dependency_claims`, `sbom_edit_filter`
+- [X] T004 [US1] D3 one expensive scan: `nixpkgs_declarations` (four real-nix tests → one three-format scan); `test_payload_scope`, `framework_library_scope` (D2: `compare()` scans once; no test deleted); `dependency_claims` (`every_tree_scans` scans the 2 trees no other test does, plus `every_tree_is_named_by_a_test`). Not done: `sbom_edit_filter::i1454` (needs a merge into another file, not on the approved list)
 - [ ] T005 [US1] D4 smaller inputs: `repo_report_ambiguity`, `holistic_parity` (mutation before and after)
 - [ ] T006 [US1] Others: `corpus_harness_self_tests`, `cataloger_reachability`, `spdx3_conformance` (measure the validator's multi-file mode first)
 - [ ] T007 [US2] The host-path test on the synthetic rpm database; `#[ignore]` on the 12 opt-in tests; the approved deletions and merges, with `it.rs`
