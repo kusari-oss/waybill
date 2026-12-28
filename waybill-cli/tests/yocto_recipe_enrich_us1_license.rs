@@ -87,35 +87,13 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-#[test]
-fn us1_mit_license_extracted_and_canonicalized() {
-    let fake_home = tempfile::Builder::new()
-        .prefix("mb128-home-")
-        .tempdir()
-        .unwrap();
-    let cdx = run_scan(
-        fake_home.path(),
-        &fixture("single_layer_meta"),
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
-    let recipe_a = cdx_component(&cdx, "recipe-a");
+fn us1_mit_license_extracted_and_canonicalized(cdx: &serde_json::Value) {
+    let recipe_a = cdx_component(cdx, "recipe-a");
     assert_eq!(cdx_license_expression(recipe_a).as_deref(), Some("MIT"));
 }
 
-#[test]
-fn us1_dual_license_canonicalizes_bitbake_ampersand_to_spdx_and() {
-    let fake_home = tempfile::Builder::new()
-        .prefix("mb128-home-")
-        .tempdir()
-        .unwrap();
-    let cdx = run_scan(
-        fake_home.path(),
-        &fixture("single_layer_meta"),
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
-    let recipe_b = cdx_component(&cdx, "recipe-b");
+fn us1_dual_license_canonicalizes_bitbake_ampersand_to_spdx_and(cdx: &serde_json::Value) {
+    let recipe_b = cdx_component(cdx, "recipe-b");
     // The CDX builder splits compound expressions into multiple
     // `license.id` entries (more spec-compliant than a single
     // `expression` entry per CDX 1.6 schema preference). Verify
@@ -147,19 +125,8 @@ fn us1_dual_license_canonicalizes_bitbake_ampersand_to_spdx_and() {
     );
 }
 
-#[test]
-fn us1_closed_license_emits_yocto_license_closed_annotation() {
-    let fake_home = tempfile::Builder::new()
-        .prefix("mb128-home-")
-        .tempdir()
-        .unwrap();
-    let cdx = run_scan(
-        fake_home.path(),
-        &fixture("single_layer_meta"),
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
-    let recipe_c = cdx_component(&cdx, "recipe-c");
+fn us1_closed_license_emits_yocto_license_closed_annotation(cdx: &serde_json::Value) {
+    let recipe_c = cdx_component(cdx, "recipe-c");
     // CLOSED → no licenses[].
     assert!(
         cdx_license_expression(recipe_c).is_none(),
@@ -177,6 +144,30 @@ fn us1_closed_license_emits_yocto_license_closed_annotation() {
     assert!(
         has_closed_marker,
         "CLOSED recipe MUST carry waybill:yocto-license-closed annotation"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `single_layer_meta` to CycloneDX,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_single_layer_scan_passes_every_check() {
+    let fake_home = tempfile::Builder::new()
+        .prefix("mb128-home-")
+        .tempdir()
+        .unwrap();
+    let cdx = run_scan(
+        fake_home.path(),
+        &fixture("single_layer_meta"),
+        "cyclonedx-json",
+        "out.cdx.json",
+    );
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("us1_mit_license_extracted_and_canonicalized", us1_mit_license_extracted_and_canonicalized),
+            ("us1_dual_license_canonicalizes_bitbake_ampersand_to_spdx_and", us1_dual_license_canonicalizes_bitbake_ampersand_to_spdx_and),
+            ("us1_closed_license_emits_yocto_license_closed_annotation", us1_closed_license_emits_yocto_license_closed_annotation),
+        ],
     );
 }
 

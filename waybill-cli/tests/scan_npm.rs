@@ -120,9 +120,7 @@ fn lockfile_v3_fixture_emits_source_tier_prod_only_with_exclude_scope() {
     }
 }
 
-#[test]
-fn lockfile_v3_marks_npm_ecosystem_complete() {
-    let sbom = scan("lockfile-v3", false);
+fn lockfile_v3_marks_npm_ecosystem_complete(sbom: &serde_json::Value) {
     let compositions = sbom["compositions"]
         .as_array()
         .expect("compositions array");
@@ -142,13 +140,11 @@ fn lockfile_v3_marks_npm_ecosystem_complete() {
     );
 }
 
-#[test]
-fn lockfile_v3_default_emits_jest_with_native_scope() {
+fn lockfile_v3_default_emits_jest_with_native_scope(sbom: &serde_json::Value) {
     // Milestone 052/part-3: default mode emits ALL lifecycle scopes.
     // jest (devDependency) shows up tagged with native CDX `scope:
     // "excluded"` + `waybill:lifecycle-scope: "development"`.
-    let sbom = scan("lockfile-v3", false);
-    let npm = npm_components(&sbom);
+    let npm = npm_components(sbom);
     assert_eq!(npm.len(), 3, "lockfile-v3 default (post-052): expected 3");
     let jest = npm
         .iter()
@@ -163,6 +159,20 @@ fn lockfile_v3_default_emits_jest_with_native_scope() {
         prop_value(jest, "waybill:lifecycle-scope"),
         Some("development"),
         "jest must carry waybill:lifecycle-scope = \"development\" in default mode"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `lockfile-v3` in the default mode,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_lockfile_v3_scan_passes_every_check() {
+    let sbom = scan("lockfile-v3", false);
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("lockfile_v3_marks_npm_ecosystem_complete", lockfile_v3_marks_npm_ecosystem_complete),
+            ("lockfile_v3_default_emits_jest_with_native_scope", lockfile_v3_default_emits_jest_with_native_scope),
+        ],
     );
 }
 
@@ -464,10 +474,7 @@ fn scan_npm_scoped_name_encodes_at_sigil_in_purl() {
 
 /// US1 AS#3 + FR-002: workspace root with `private: true` + no
 /// version is skipped; each member emits its own main-module.
-#[test]
-fn scan_npm_workspace_emits_per_member_main_modules() {
-    let path = cli_local_fixture("npm-workspace");
-    let sbom = scan_path(&path);
+fn scan_npm_workspace_emits_per_member_main_modules(sbom: &serde_json::Value) {
     let main_modules: Vec<&serde_json::Value> = sbom["components"]
         .as_array()
         .map(|a| a.as_slice())
@@ -500,10 +507,7 @@ fn scan_npm_workspace_emits_per_member_main_modules() {
 }
 
 /// FR-011: workspace path-deps emit member-to-member edges.
-#[test]
-fn scan_npm_workspace_path_dep_emits_member_to_member_edge() {
-    let path = cli_local_fixture("npm-workspace");
-    let sbom = scan_path(&path);
+fn scan_npm_workspace_path_dep_emits_member_to_member_edge(sbom: &serde_json::Value) {
     let deps = sbom["dependencies"].as_array().expect("deps array");
     let b_to_a = deps.iter().any(|d| {
         d["ref"].as_str() == Some("pkg:npm/b@0.5.0")
@@ -519,6 +523,21 @@ fn scan_npm_workspace_path_dep_emits_member_to_member_edge() {
         b_to_a,
         "expected b → a workspace-member path-dep edge in npm workspace SBOM. \
          dependencies array: {deps:#?}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `npm-workspace`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_npm_workspace_scan_passes_every_check() {
+    let path = cli_local_fixture("npm-workspace");
+    let sbom = scan_path(&path);
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("scan_npm_workspace_emits_per_member_main_modules", scan_npm_workspace_emits_per_member_main_modules),
+            ("scan_npm_workspace_path_dep_emits_member_to_member_edge", scan_npm_workspace_path_dep_emits_member_to_member_edge),
+        ],
     );
 }
 

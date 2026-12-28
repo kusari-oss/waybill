@@ -903,10 +903,7 @@ fn scan_maven_single_module_emits_main_module() {
 /// per-format selection is consistent (CDX `metadata.component`,
 /// SPDX 2.3 `documentDescribes`, SPDX 3 `rootElement` all pick the
 /// parent) per FR-005.
-#[test]
-fn scan_maven_multi_module_reactor_emits_per_submodule_main_modules() {
-    let path = cli_local_fixture("maven-multi-module-reactor");
-    let spdx = scan_path_format(&path, "spdx-2.3-json");
+fn scan_maven_multi_module_reactor_emits_per_submodule_main_modules(spdx: &serde_json::Value) {
     let app_pkgs: Vec<&serde_json::Value> = spdx["packages"]
         .as_array()
         .map(|a| a.as_slice())
@@ -971,10 +968,7 @@ fn scan_maven_multi_module_reactor_emits_per_submodule_main_modules() {
 
 /// US1 AS#3: parent inheritance — submodule inherits groupId+version
 /// from `<parent>` block when missing locally.
-#[test]
-fn scan_maven_parent_inheritance_resolves_groupid_and_version() {
-    let path = cli_local_fixture("maven-multi-module-reactor");
-    let spdx = scan_path_format(&path, "spdx-2.3-json");
+fn scan_maven_parent_inheritance_resolves_groupid_and_version(spdx: &serde_json::Value) {
     let module_a_pkg = spdx["packages"].as_array().and_then(|a| {
         a.iter().find(|p| {
             p["externalRefs"]
@@ -991,6 +985,21 @@ fn scan_maven_parent_inheritance_resolves_groupid_and_version() {
     assert!(
         module_a_pkg.is_some(),
         "module-a must inherit groupId+version from parent → pkg:maven/com.example/module-a@1.0.0"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `maven-multi-module-reactor` to SPDX 2.3,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_reactor_spdx_scan_passes_every_check() {
+    let path = cli_local_fixture("maven-multi-module-reactor");
+    let spdx = scan_path_format(&path, "spdx-2.3-json");
+    crate::common::checks::run(
+        &spdx,
+        &[
+            ("scan_maven_multi_module_reactor_emits_per_submodule_main_modules", scan_maven_multi_module_reactor_emits_per_submodule_main_modules),
+            ("scan_maven_parent_inheritance_resolves_groupid_and_version", scan_maven_parent_inheritance_resolves_groupid_and_version),
+        ],
     );
 }
 

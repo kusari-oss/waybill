@@ -122,13 +122,9 @@ library
     .unwrap();
 }
 
-#[test]
-fn sc001_baseline_eight_freeze_components() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cabal_fixture(dir.path());
-    let doc = run_scan(dir.path());
+fn sc001_baseline_eight_freeze_components(doc: &Value) {
     // 8 freeze-derived components (waybill:source-type = hackage-freeze).
-    let freeze_components: Vec<&Value> = haskell_components(&doc)
+    let freeze_components: Vec<&Value> = haskell_components(doc)
         .into_iter()
         .filter(|c| property_value(c, "waybill:source-type") == Some("hackage-freeze"))
         .collect();
@@ -139,12 +135,8 @@ fn sc001_baseline_eight_freeze_components() {
     );
 }
 
-#[test]
-fn sc001_main_module_emission() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cabal_fixture(dir.path());
-    let doc = run_scan(dir.path());
-    let main = component_with_name(&doc, "my-app").expect("my-app main-module");
+fn sc001_main_module_emission(doc: &Value) {
+    let main = component_with_name(doc, "my-app").expect("my-app main-module");
     assert_eq!(
         main.get("purl").and_then(|v| v.as_str()),
         Some("pkg:hackage/my-app@1.2.3"),
@@ -155,15 +147,11 @@ fn sc001_main_module_emission() {
     );
 }
 
-#[test]
-fn sc011_q1_ghc_stdlib_annotation_emitted() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cabal_fixture(dir.path());
-    let doc = run_scan(dir.path());
+fn sc011_q1_ghc_stdlib_annotation_emitted(doc: &Value) {
 
     // Boot libraries: base, text, bytestring, containers, time → all in allowlist.
     for boot_name in &["base", "text", "bytestring", "containers", "time"] {
-        let c = component_with_name(&doc, boot_name).unwrap_or_else(|| panic!("expected {boot_name} component"));
+        let c = component_with_name(doc, boot_name).unwrap_or_else(|| panic!("expected {boot_name} component"));
         assert_eq!(
             property_value(c, "waybill:ghc-stdlib"),
             Some("true"),
@@ -173,10 +161,27 @@ fn sc011_q1_ghc_stdlib_annotation_emitted() {
 
     // Non-boot: aeson, attoparsec, vector → no annotation.
     for non_boot in &["aeson", "attoparsec", "vector"] {
-        let c = component_with_name(&doc, non_boot).unwrap_or_else(|| panic!("expected {non_boot} component"));
+        let c = component_with_name(doc, non_boot).unwrap_or_else(|| panic!("expected {non_boot} component"));
         assert!(
             property_value(c, "waybill:ghc-stdlib").is_none(),
             "{non_boot} should NOT carry waybill:ghc-stdlib annotation",
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the cabal fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_cabal_scan_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    write_cabal_fixture(dir.path());
+    let doc = run_scan(dir.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("sc001_baseline_eight_freeze_components", sc001_baseline_eight_freeze_components),
+            ("sc001_main_module_emission", sc001_main_module_emission),
+            ("sc011_q1_ghc_stdlib_annotation_emitted", sc011_q1_ghc_stdlib_annotation_emitted),
+        ],
+    );
 }

@@ -112,11 +112,8 @@ fn orphans(v: &serde_json::Value) -> BTreeSet<String> {
 }
 
 /// Defect 1 — both constraints survive, not whichever manifest sorts first.
-#[test]
-fn a_dep_declared_in_two_manifests_keeps_both_constraints_m936() {
-    let d = fixture();
-    let rep = scan(d.path());
-    let ranges = prop_values(&rep, "waybill-fixture-dep", "waybill:requirement-ranges");
+fn a_dep_declared_in_two_manifests_keeps_both_constraints_m936(rep: &serde_json::Value) {
+    let ranges = prop_values(rep, "waybill-fixture-dep", "waybill:requirement-ranges");
 
     assert!(ranges.contains(">=4.11 && <4.22"),
         "the LIBRARY's constraint `>=4.11 && <4.22` is missing. Only the \
@@ -129,11 +126,8 @@ fn a_dep_declared_in_two_manifests_keeps_both_constraints_m936() {
 }
 
 /// Defect 1, second half — the manifest paths union too (m148's contract).
-#[test]
-fn a_dep_declared_in_two_manifests_cites_both_manifests_m936() {
-    let d = fixture();
-    let rep = scan(d.path());
-    let files = prop_values(&rep, "waybill-fixture-dep", "waybill:source-files");
+fn a_dep_declared_in_two_manifests_cites_both_manifests_m936(rep: &serde_json::Value) {
+    let files = prop_values(rep, "waybill-fixture-dep", "waybill:source-files");
 
     let has = |needle: &str| files.iter().any(|f| f.ends_with(needle));
     assert!(has("waybill-fixture-lib.cabal"),
@@ -145,11 +139,8 @@ fn a_dep_declared_in_two_manifests_cites_both_manifests_m936() {
 
 /// Defect 2 — a `build-depends:` on a sibling package resolves to that
 /// package's main module rather than minting a versionless second component.
-#[test]
-fn a_build_depends_on_a_local_package_is_not_a_phantom_m936() {
-    let d = fixture();
-    let rep = scan(d.path());
-    let refs = refs_named(&rep, "waybill-fixture-lib");
+fn a_build_depends_on_a_local_package_is_not_a_phantom_m936(rep: &serde_json::Value) {
+    let refs = refs_named(rep, "waybill-fixture-lib");
 
     assert_eq!(refs.len(), 1,
         "the local package was emitted more than once. The versionless copy \
@@ -163,13 +154,27 @@ fn a_build_depends_on_a_local_package_is_not_a_phantom_m936() {
 
 /// Defect 2, consequence — the phantom was the sole orphan, so removing it
 /// removes an incompleteness the project does not actually have.
-#[test]
-fn the_local_package_phantom_leaves_no_orphan_m936() {
-    let d = fixture();
-    let rep = scan(d.path());
-    let orph = orphans(&rep);
+fn the_local_package_phantom_leaves_no_orphan_m936(rep: &serde_json::Value) {
+    let orph = orphans(rep);
     assert!(orph.is_empty(),
         "orphaned components remain, degrading graph-completeness for a reason \
          that is an artifact of the scan rather than a property of the \
          project: {orph:?}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the cross-manifest fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_cross_manifest_scan_passes_every_check_m936() {
+    let d = fixture();
+    let rep = scan(d.path());
+    crate::common::checks::run(
+        &rep,
+        &[
+            ("a_dep_declared_in_two_manifests_keeps_both_constraints_m936", a_dep_declared_in_two_manifests_keeps_both_constraints_m936),
+            ("a_dep_declared_in_two_manifests_cites_both_manifests_m936", a_dep_declared_in_two_manifests_cites_both_manifests_m936),
+            ("a_build_depends_on_a_local_package_is_not_a_phantom_m936", a_build_depends_on_a_local_package_is_not_a_phantom_m936),
+            ("the_local_package_phantom_leaves_no_orphan_m936", the_local_package_phantom_leaves_no_orphan_m936),
+        ],
+    );
 }

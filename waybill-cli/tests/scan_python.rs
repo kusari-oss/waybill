@@ -75,10 +75,8 @@ fn prop_value<'a>(component: &'a serde_json::Value, name: &str) -> Option<&'a st
         .as_str()
 }
 
-#[test]
-fn simple_venv_fixture_produces_seven_pypi_components() {
-    let sbom = scan("simple-venv", false);
-    let pypi = pypi_components(&sbom);
+fn simple_venv_fixture_produces_seven_pypi_components(sbom: &serde_json::Value) {
+    let pypi = pypi_components(sbom);
     // 5 original + charset-normalizer + idna (added to exercise
     // transitive dep-tree resolution via requests' Requires-Dist).
     assert_eq!(pypi.len(), 7, "simple-venv: expected 7 pypi components");
@@ -125,14 +123,12 @@ fn simple_venv_fixture_produces_seven_pypi_components() {
     );
 }
 
-#[test]
-fn python_dependency_tree_resolves_transitively() {
+fn python_dependency_tree_resolves_transitively(sbom: &serde_json::Value) {
     // simple-venv's requests METADATA declares Requires-Dist for
     // urllib3, certifi, charset-normalizer, idna — all of which are
     // installed in the same venv. The SBOM's `dependencies[]` block
     // must carry a record `{ref: pkg:pypi/requests@..., dependsOn: [...]}`
     // listing every one at its lockfile-resolved version.
-    let sbom = scan("simple-venv", false);
     let deps = sbom["dependencies"]
         .as_array()
         .expect("dependencies array");
@@ -169,6 +165,20 @@ fn python_dependency_tree_resolves_transitively() {
     assert!(
         depends_on.contains(&"pkg:pypi/idna@3.6"),
         "requests → idna expected; got {depends_on:?}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `simple-venv`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_simple_venv_scan_passes_every_check() {
+    let sbom = scan("simple-venv", false);
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("simple_venv_fixture_produces_seven_pypi_components", simple_venv_fixture_produces_seven_pypi_components),
+            ("python_dependency_tree_resolves_transitively", python_dependency_tree_resolves_transitively),
+        ],
     );
 }
 

@@ -188,12 +188,18 @@ fn tree(build: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf) {
 fn case(name: &str, build: impl Fn(&Path)) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root);
+    baselines(name, &run);
+    run
+}
+
+/// What [`case`] checks of its scan: the saved baselines, and that the
+/// formats agree.
+fn baselines(name: &str, run: &Run) {
     check(&format!("{name}.cdx.json"), &stable(&run.roots, &run.cdx));
     check(&format!("{name}.spdx.json"), &stable(&run.roots, &run.spdx));
     check(&format!("{name}.spdx3.json"), &stable(&run.roots, &run.spdx3));
     check(&format!("{name}.warnings.txt"), &(run.warnings.join("\n") + "\n"));
-    agree(name, &run);
-    run
+    agree(name, run);
 }
 
 fn cdx_row(doc: &Value, name: &str) -> Option<String> {
@@ -392,11 +398,12 @@ fn a_reproduction_control_with_every_lockfile_readable() {
     assert_eq!(cdx_root(&run.cdx), PLACEHOLDER);
 }
 
-#[test]
-fn a_reproduction_with_a_lost_sibling() {
-    let run = case("a-lost", reproduction);
-    assert!(lost_npm(&run), "control: the npm reader is lost");
-    assert_not_inferred(&run, &["pkg:cargo/waybill-fixture-app@"]);
+/// Checked against the first of the reproduction's three scans.
+fn a_reproduction_with_a_lost_sibling(scans: &ThreeScans) {
+    let run = &scans.0[0];
+    baselines("a-lost", run);
+    assert!(lost_npm(run), "control: the npm reader is lost");
+    assert_not_inferred(run, &["pkg:cargo/waybill-fixture-app@"]);
 }
 
 // ---- (b) the single-project rule -----------------------------------------
@@ -567,16 +574,12 @@ fn ecosystem_priority(root: &Path) {
     go(root, "", "app");
 }
 
-#[test]
-fn g_ecosystem_priority_control() {
-    let run = case("g-ecosystem-control", ecosystem_priority);
+fn g_ecosystem_priority_control(run: &Run) {
     assert!(cdx_row(&run.cdx, HEURISTIC).is_some_and(|v| v.contains("ecosystem-priority")), "the tree does not reach the rule: {:?}", cdx_row(&run.cdx, HEURISTIC));
 }
 
 /// As for the repo-root rule: every candidate is at the scan root.
-#[test]
-fn g_ecosystem_priority_with_a_loss_elsewhere() {
-    let control = case("g-ecosystem-control", ecosystem_priority);
+fn g_ecosystem_priority_with_a_loss_elsewhere(control: &Run) {
     let run = case("g-ecosystem-lost", |root| {
         ecosystem_priority(root);
         npm_v1(root, "other");
@@ -585,19 +588,54 @@ fn g_ecosystem_priority_with_a_loss_elsewhere() {
     assert_eq!(cdx_root(&run.cdx), cdx_root(&control.cdx));
 }
 
+/// Spec 2022: the checks above, each formerly its own test scanning the
+/// ecosystem-priority control tree, run against one scan of it; a failure
+/// names every check that failed.
+#[test]
+fn the_ecosystem_priority_control_passes_every_check() {
+    let control = case("g-ecosystem-control", ecosystem_priority);
+    crate::common::checks::run(
+        &control,
+        &[
+            ("g_ecosystem_priority_control", g_ecosystem_priority_control),
+            ("g_ecosystem_priority_with_a_loss_elsewhere", g_ecosystem_priority_with_a_loss_elsewhere),
+        ],
+    );
+}
+
 // ---- three scans -----------------------------------------------------------
 
-#[test]
-fn three_scans_of_a_tree_with_a_lost_reader_are_identical() {
-    let (_dir, root) = tree(reproduction);
-    let first = scan(&root);
-    for _ in 0..2 {
-        let next = scan(&root);
+/// Three scans of the reproduction tree.
+struct ThreeScans(Vec<Run>);
+
+fn three_scans_of_a_tree_with_a_lost_reader_are_identical(scans: &ThreeScans) {
+    let first = &scans.0[0];
+    for next in &scans.0[1..] {
         assert_eq!(stable(&first.roots, &first.cdx), stable(&next.roots, &next.cdx));
         assert_eq!(stable(&first.roots, &first.spdx), stable(&next.roots, &next.spdx));
         assert_eq!(stable(&first.roots, &first.spdx3), stable(&next.roots, &next.spdx3));
         assert_eq!(first.warnings, next.warnings);
     }
+}
+
+/// Spec 2022: the reproduction case, formerly its own test scanning the tree
+/// the three-scan test scans, checks the first of those scans; a failure
+/// names every check that failed.
+#[test]
+fn the_reproduction_scans_pass_every_check() {
+    let (_dir, root) = tree(reproduction);
+    let mut runs = Vec::new();
+    for _ in 0..3 {
+        runs.push(scan(&root));
+    }
+    let scans = ThreeScans(runs);
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("a_reproduction_with_a_lost_sibling", a_reproduction_with_a_lost_sibling),
+            ("three_scans_of_a_tree_with_a_lost_reader_are_identical", three_scans_of_a_tree_with_a_lost_reader_are_identical),
+        ],
+    );
 }
 
 // ---- (h) --split -----------------------------------------------------------

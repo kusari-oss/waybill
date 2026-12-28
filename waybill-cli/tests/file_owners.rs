@@ -376,16 +376,52 @@ const CASES: &[&str] = &[
     "py-dev-reqs",
 ];
 
-#[test]
-fn baselines() {
+/// A case's scan and its masks.
+type Scanned = (Run, Vec<(String, &'static str)>);
+
+/// One scan of each of [`CASES`], with its masks.
+struct Cases(BTreeMap<&'static str, Scanned>);
+
+impl Cases {
+    fn run(&self, case: &str) -> &Run {
+        &self.0[case].0
+    }
+}
+
+fn every_case_matches_its_baseline(cases: &Cases) {
     for case in CASES {
-        let (run, masks) = run_case(case);
+        let (run, masks) = &cases.0[case];
         for (name, doc) in &run.docs {
             let v = mask_nondeterministic(doc);
-            let text = masked(&masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
+            let text = masked(masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
             check(&format!("{case}/{name}"), &text);
         }
     }
+}
+
+/// Spec 2022: the baselines and the user-story tests below, each formerly its
+/// own test scanning cases the baselines also scanned, run as checks against
+/// one scan of each case; a failure names every check that failed.
+#[test]
+fn baselines() {
+    let cases = Cases(CASES.iter().map(|case| (*case, run_case(case))).collect());
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baselines", every_case_matches_its_baseline),
+            ("us1_a_crate_beside_its_flake_owns_it_and_its_siblings_do_not", us1_a_crate_beside_its_flake_owns_it_and_its_siblings_do_not),
+            ("us1_a_go_module_beside_its_flake_owns_it", us1_a_go_module_beside_its_flake_owns_it),
+            ("us1_a_haskell_project_beside_its_flake_still_owns_it", us1_a_haskell_project_beside_its_flake_still_owns_it),
+            ("us1_every_project_in_the_flakes_directory_owns_it", us1_every_project_in_the_flakes_directory_owns_it),
+            ("us1_a_flake_with_no_project_is_the_subjects", us1_a_flake_with_no_project_is_the_subjects),
+            ("us1_a_project_above_a_flake_owns_it_when_nothing_nearer_does", us1_a_project_above_a_flake_owns_it_when_nothing_nearer_does),
+            ("us1_a_project_below_a_flake_does_not_own_it", us1_a_project_below_a_flake_does_not_own_it),
+            ("us2_each_locks_edges_reach_its_own_revisions", us2_each_locks_edges_reach_its_own_revisions),
+            ("us3_every_requirements_file_the_pip_reader_reads_is_the_projects", us3_every_requirements_file_the_pip_reader_reads_is_the_projects),
+            ("us4_a_virtual_workspace_roots_requirements_are_the_subjects", us4_a_virtual_workspace_roots_requirements_are_the_subjects),
+            ("us4_a_root_package_owns_its_root_requirements", us4_a_root_package_owns_its_root_requirements),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------------
@@ -554,79 +590,72 @@ fn assert_no_edge(cdx: &Value, owner: &str, input: &str, label: &str) {
 // User Story 1: a flake belongs to the project beside it (#2026)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_a_crate_beside_its_flake_owns_it_and_its_siblings_do_not() {
-    let (run, _) = run_case("crate-flake");
+fn us1_a_crate_beside_its_flake_owns_it_and_its_siblings_do_not(cases: &Cases) {
+    let run = cases.run("crate-flake");
     let a = purl_starting(run.cdx(), "pkg:cargo/waybill-fixture-a@");
     let b = purl_starting(run.cdx(), "pkg:cargo/waybill-fixture-b@");
     for input in [gh(OWNER, "nixpkgs", REV_A), gh(OWNER, "utils", REV_B)] {
-        assert_build_edge(&run, Some(&a), &input, "crate-flake");
+        assert_build_edge(run, Some(&a), &input, "crate-flake");
         assert_no_edge(run.cdx(), &b, &input, "crate-flake");
         assert_no_edge(run.cdx(), &subject_ref(run.cdx()), &input, "crate-flake: the subject");
     }
 }
 
-#[test]
-fn us1_a_go_module_beside_its_flake_owns_it() {
-    let (run, _) = run_case("go-flake");
+fn us1_a_go_module_beside_its_flake_owns_it(cases: &Cases) {
+    let run = cases.run("go-flake");
     let svc = purl_starting(run.cdx(), "pkg:golang/example.com/waybill-fixture-svc@");
-    assert_build_edge(&run, Some(&svc), &gh(OWNER, "nixpkgs", REV_C), "go-flake");
+    assert_build_edge(run, Some(&svc), &gh(OWNER, "nixpkgs", REV_C), "go-flake");
 }
 
-#[test]
-fn us1_a_haskell_project_beside_its_flake_still_owns_it() {
-    let (run, _) = run_case("haskell-flake");
+fn us1_a_haskell_project_beside_its_flake_still_owns_it(cases: &Cases) {
+    let run = cases.run("haskell-flake");
     for (p, (reached, reason)) in flake_reach(run.cdx()) {
         assert!(reached && reason.is_none(), "haskell-flake: {p}");
     }
 }
 
-#[test]
-fn us1_every_project_in_the_flakes_directory_owns_it() {
-    let (run, _) = run_case("two-projects-flake");
+fn us1_every_project_in_the_flakes_directory_owns_it(cases: &Cases) {
+    let run = cases.run("two-projects-flake");
     let input = gh(OWNER, "nixpkgs", REV_A);
     for prefix in ["pkg:cargo/waybill-fixture-pair@", "pkg:npm/waybill-fixture-web@"] {
         let p = purl_starting(run.cdx(), prefix);
         if p == run.cdx()["metadata"]["component"]["purl"] {
-            assert_build_edge(&run, None, &input, "two-projects-flake: the promoted root");
+            assert_build_edge(run, None, &input, "two-projects-flake: the promoted root");
         } else {
-            assert_build_edge(&run, Some(&p), &input, "two-projects-flake");
+            assert_build_edge(run, Some(&p), &input, "two-projects-flake");
         }
     }
 }
 
-#[test]
-fn us1_a_flake_with_no_project_is_the_subjects() {
-    let (run, _) = run_case("lone-flake");
+fn us1_a_flake_with_no_project_is_the_subjects(cases: &Cases) {
+    let run = cases.run("lone-flake");
     for input in [gh(OWNER, "nixpkgs", REV_A), gh(OWNER, "utils", REV_B)] {
-        assert_build_edge(&run, None, &input, "lone-flake");
+        assert_build_edge(run, None, &input, "lone-flake");
     }
     for (p, (reached, reason)) in flake_reach(run.cdx()) {
         assert!(reached && reason.is_none(), "lone-flake: {p} reached={reached} reason={reason:?}");
     }
 }
 
-#[test]
-fn us1_a_project_above_a_flake_owns_it_when_nothing_nearer_does() {
-    let (run, _) = run_case("flake-under-project");
+fn us1_a_project_above_a_flake_owns_it_when_nothing_nearer_does(cases: &Cases) {
+    let run = cases.run("flake-under-project");
     let a = purl_starting(run.cdx(), "pkg:cargo/waybill-fixture-a@");
     let input = gh(OWNER, "nixpkgs", REV_A);
     if a == run.cdx()["metadata"]["component"]["purl"] {
-        assert_build_edge(&run, None, &input, "flake-under-project: the promoted root");
+        assert_build_edge(run, None, &input, "flake-under-project: the promoted root");
     } else {
-        assert_build_edge(&run, Some(&a), &input, "flake-under-project");
+        assert_build_edge(run, Some(&a), &input, "flake-under-project");
     }
 }
 
-#[test]
-fn us1_a_project_below_a_flake_does_not_own_it() {
-    let (run, _) = run_case("flake-above-project");
+fn us1_a_project_below_a_flake_does_not_own_it(cases: &Cases) {
+    let run = cases.run("flake-above-project");
     let input = gh(OWNER, "nixpkgs", REV_A);
     let a = purl_starting(run.cdx(), "pkg:cargo/waybill-fixture-a@");
     if a != run.cdx()["metadata"]["component"]["purl"] {
         assert_no_edge(run.cdx(), &a, &input, "flake-above-project");
     }
-    assert_build_edge(&run, None, &input, "flake-above-project");
+    assert_build_edge(run, None, &input, "flake-above-project");
 }
 
 /// FR-002: a directory holding only a git submodule gives the flake to the
@@ -700,15 +729,14 @@ fn wrong_edges(cdx: &Value, locks: &[String]) -> Vec<(String, String)> {
     bad
 }
 
-#[test]
-fn us2_each_locks_edges_reach_its_own_revisions() {
+fn us2_each_locks_edges_reach_its_own_revisions(cases: &Cases) {
     for (case, locks) in [
         ("two-locks", vec![lock_utils(REV_B, REV_A), lock_utils(REV_D, REV_C)]),
         ("one-lock-two-revisions", vec![lock_two_revisions()]),
         ("crate-flake", vec![lock_with_follows()]),
         ("one-lock-two-repos", vec![lock_two_repos()]),
     ] {
-        let (run, _) = run_case(case);
+        let run = cases.run(case);
         let bad = wrong_edges(run.cdx(), &locks);
         assert!(bad.is_empty(), "{case}: edges not on their own lock's node: {bad:?}");
     }
@@ -718,9 +746,8 @@ fn us2_each_locks_edges_reach_its_own_revisions() {
 // User Story 3: every requirements file the scan reads is connected (#2028)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us3_every_requirements_file_the_pip_reader_reads_is_the_projects() {
-    let (run, _) = run_case("py-dev-reqs");
+fn us3_every_requirements_file_the_pip_reader_reads_is_the_projects(cases: &Cases) {
+    let run = cases.run("py-dev-reqs");
     let cdx = run.cdx();
     let reach = cdx_reachable(cdx);
     for name in ["devdep@2.0.0", "testdep@3.0.0", "cidep@4.0.0"] {
@@ -735,9 +762,8 @@ fn us3_every_requirements_file_the_pip_reader_reads_is_the_projects() {
 // User Story 4: a file at a virtual-workspace root (FR-003, FR-004)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us4_a_virtual_workspace_roots_requirements_are_the_subjects() {
-    let (run, _) = run_case("virtual-ws-reqs");
+fn us4_a_virtual_workspace_roots_requirements_are_the_subjects(cases: &Cases) {
+    let run = cases.run("virtual-ws-reqs");
     let cdx = run.cdx();
     let root = subject_ref(cdx);
     for dep in ["pkg:pypi/waybill-fixture-pydep@1.0.0", "pkg:pypi/waybill-fixture-devdep@2.0.0"] {
@@ -748,9 +774,8 @@ fn us4_a_virtual_workspace_roots_requirements_are_the_subjects() {
     }
 }
 
-#[test]
-fn us4_a_root_package_owns_its_root_requirements() {
-    let (run, _) = run_case("rooted-ws-reqs");
+fn us4_a_root_package_owns_its_root_requirements(cases: &Cases) {
+    let run = cases.run("rooted-ws-reqs");
     let cdx = run.cdx();
     let rootpkg = purl_starting(cdx, "pkg:cargo/waybill-fixture-rootpkg@");
     let dep = "pkg:pypi/waybill-fixture-pydep@1.0.0";

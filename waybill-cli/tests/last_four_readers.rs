@@ -500,13 +500,11 @@ fn a_pants_repository_is_unchanged() {
     assert!(summary.contains("python:") && summary.contains("jvm:"), "{summary}");
 }
 
-#[test]
-fn a_helm_chart_is_unchanged() {
-    let run = case("helm-chart", helm_chart_tree);
+fn a_helm_chart_is_unchanged(run: &Run) {
     assert!(has(&run.cdx, "pkg:helm/"), "{:?}", purls(&run.cdx));
     assert!(has(&run.cdx, "pkg:docker/"), "{:?}", purls(&run.cdx));
     // How the chart was extracted, recorded at document scope.
-    assert_eq!(doc_prop(&run, IMAGE_EXTRACTION), Some("partial"));
+    assert_eq!(doc_prop(run, IMAGE_EXTRACTION), Some("partial"));
     assert!(run.warnings.is_empty(), "{:?}", run.warnings);
 
     let subs = case("helm-chart-subcharts", helm_chart_with_subcharts_tree);
@@ -520,15 +518,27 @@ fn a_helm_chart_is_unchanged() {
 
 /// `--helm-render` with no `helm` to run: one warning and the unrendered
 /// result.
-#[test]
-fn a_helm_chart_rendered_without_helm_is_unchanged() {
-    let plain = scan(&tree(helm_chart_tree).1, How::default());
+fn a_helm_chart_rendered_without_helm_is_unchanged(plain: &Run) {
     let run = case_how("helm-chart-render", helm_chart_tree, How { extra: &["--helm-render"], ..How::default() });
     assert_eq!(run.warnings.len(), 1, "{:?}", run.warnings);
     assert!(run.warnings[0].contains("helm-render failed; falling back to unrendered extraction"), "{:?}", run.warnings);
     assert_eq!(purls(&run.cdx), purls(&plain.cdx), "the fallback is the unrendered result");
     // Spec 1994 (#1864): the rendered images are a partial loss.
     assert_eq!(failures(&run.cdx), vec![record("helm", "render-failed", Some("Chart.yaml"), None)]);
+}
+
+/// Spec 2022: the checks above, each formerly its own test making the default scan of the Helm chart tree,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_helm_chart_scan_passes_every_check() {
+    let run = case("helm-chart", helm_chart_tree);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("a_helm_chart_is_unchanged", a_helm_chart_is_unchanged),
+            ("a_helm_chart_rendered_without_helm_is_unchanged", a_helm_chart_rendered_without_helm_is_unchanged),
+        ],
+    );
 }
 
 #[test]

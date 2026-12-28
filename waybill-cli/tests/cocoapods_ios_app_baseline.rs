@@ -142,14 +142,10 @@ fn write_ios_app_fixture(root: &Path) {
     .unwrap();
 }
 
-#[test]
-fn ios_app_baseline_emits_pods_count_plus_main_module() {
+fn ios_app_baseline_emits_pods_count_plus_main_module(doc: &Value) {
     // SC-001: 5 PODS entries + 1 main-module = 6 cocoapods-derived
     // components.
-    let tmp = tempfile::tempdir().unwrap();
-    write_ios_app_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let purls = cocoapods_purls(&doc);
+    let purls = cocoapods_purls(doc);
     assert_eq!(
         purls.len(),
         6,
@@ -170,14 +166,10 @@ fn ios_app_baseline_emits_pods_count_plus_main_module() {
     }
 }
 
-#[test]
-fn main_module_emission_from_target_block() {
+fn main_module_emission_from_target_block(doc: &Value) {
     // SC-008: Podfile `target 'MyApp' do` produces main-module
     // `pkg:cocoapods/MyApp` with component-role annotation.
-    let tmp = tempfile::tempdir().unwrap();
-    write_ios_app_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:cocoapods/MyApp")
+    let main = component_with_purl(doc, "pkg:cocoapods/MyApp")
         .expect("main-module component must exist");
     assert_eq!(
         property_value(main, "waybill:component-role"),
@@ -185,14 +177,10 @@ fn main_module_emission_from_target_block() {
     );
 }
 
-#[test]
-fn main_module_depends_lists_direct_deps() {
+fn main_module_depends_lists_direct_deps(doc: &Value) {
     // SC-008: dependencies[] entry for main-module bom-ref targets each
     // direct dep's bom-ref.
-    let tmp = tempfile::tempdir().unwrap();
-    write_ios_app_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:cocoapods/MyApp").unwrap();
+    let main = component_with_purl(doc, "pkg:cocoapods/MyApp").unwrap();
     let main_ref = main.get("bom-ref").and_then(|v| v.as_str()).unwrap();
     let deps = doc.get("dependencies").and_then(|v| v.as_array()).unwrap();
     let main_deps = deps
@@ -206,7 +194,7 @@ fn main_module_depends_lists_direct_deps() {
         "pkg:cocoapods/SDWebImage@5.18.10",
         "pkg:cocoapods/Firebase@10.20.0#Core",
     ] {
-        let direct = component_with_purl(&doc, direct_purl)
+        let direct = component_with_purl(doc, direct_purl)
             .unwrap_or_else(|| panic!("direct dep {direct_purl} not found"));
         let direct_ref = direct.get("bom-ref").and_then(|v| v.as_str()).unwrap();
         assert!(
@@ -216,14 +204,10 @@ fn main_module_depends_lists_direct_deps() {
     }
 }
 
-#[test]
-fn sha1_hash_emitted_for_trunk_pods() {
+fn sha1_hash_emitted_for_trunk_pods(doc: &Value) {
     // SC-007 / FR-008: trunk pod with SPEC CHECKSUMS produces CDX
     // hashes[] entry with alg=SHA-1.
-    let tmp = tempfile::tempdir().unwrap();
-    write_ios_app_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let af = component_with_purl(&doc, "pkg:cocoapods/AFNetworking@4.0.1").unwrap();
+    let af = component_with_purl(doc, "pkg:cocoapods/AFNetworking@4.0.1").unwrap();
     let hashes = af
         .get("hashes")
         .and_then(|v| v.as_array())
@@ -239,4 +223,22 @@ fn sha1_hash_emitted_for_trunk_pods() {
     );
     let content = sha1_entries[0].get("content").and_then(|v| v.as_str()).unwrap();
     assert_eq!(content.len(), 40, "SHA-1 hex content must be 40 chars");
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the iOS app
+/// fixture, run against one scan; a failure names every check that failed.
+#[test]
+fn the_ios_app_scan_passes_every_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_ios_app_fixture(tmp.path());
+    let doc = run_scan(tmp.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("ios_app_baseline_emits_pods_count_plus_main_module", ios_app_baseline_emits_pods_count_plus_main_module),
+            ("main_module_emission_from_target_block", main_module_emission_from_target_block),
+            ("main_module_depends_lists_direct_deps", main_module_depends_lists_direct_deps),
+            ("sha1_hash_emitted_for_trunk_pods", sha1_hash_emitted_for_trunk_pods),
+        ],
+    );
 }

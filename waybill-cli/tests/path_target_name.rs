@@ -111,25 +111,28 @@ fn assert_named_after_dir(docs: &Docs, name: &str, spelled: &str) {
     );
 }
 
-#[test]
-fn dot_spellings_name_the_directory_like_an_absolute_path() {
-    let (_tmp, dir) = fixture();
-    let absolute = scan(&dir, dir.to_str().expect("utf-8 tempdir"));
+fn dot_spellings_name_the_directory_like_an_absolute_path(s: &DotScan) {
+    let dir = &s.dir;
+    let absolute = scan(dir, dir.to_str().expect("utf-8 tempdir"));
     assert_named_after_dir(&absolute, DIR, "<absolute>");
     let expected = identity(&absolute);
 
     let sub = dir.join("sub");
-    for (cwd, spelled) in [(&dir, "."), (&dir, "./"), (&sub, ".."), (&dir, "sub/..")] {
-        let docs = scan(cwd, spelled);
-        assert_named_after_dir(&docs, DIR, spelled);
-        assert_eq!(identity(&docs), expected, "--path {spelled}");
+    for (cwd, spelled) in [(dir, "."), (dir, "./"), (&sub, ".."), (dir, "sub/..")] {
+        let scanned;
+        let docs = if spelled == "." {
+            &s.docs
+        } else {
+            scanned = scan(cwd, spelled);
+            &scanned
+        };
+        assert_named_after_dir(docs, DIR, spelled);
+        assert_eq!(identity(docs), expected, "--path {spelled}");
     }
 }
 
-#[test]
-fn resolving_the_name_does_not_put_the_path_in_the_document() {
-    let (_tmp, dir) = fixture();
-    let docs = scan(&dir, ".");
+fn resolving_the_name_does_not_put_the_path_in_the_document(s: &DotScan) {
+    let (dir, docs) = (&s.dir, &s.docs);
     let parent = dir.parent().expect("parent").to_str().expect("utf-8");
     let canonical = dir.canonicalize().expect("canonicalize");
     let canonical_parent = canonical.parent().expect("parent").to_str().expect("utf-8");
@@ -139,6 +142,29 @@ fn resolving_the_name_does_not_put_the_path_in_the_document() {
             "documents contain the scanned path's parent {leaked}"
         );
     }
+}
+
+/// The fixture, and its scan as `--path .` from inside it.
+struct DotScan {
+    dir: PathBuf,
+    docs: Docs,
+    _tmp: TempDir,
+}
+
+/// Spec 2022: the two checks above, each formerly its own test making the
+/// `--path .` scan from inside the fixture, share one; a failure names every
+/// check that failed.
+#[test]
+fn the_dot_scan_passes_every_check() {
+    let (tmp, dir) = fixture();
+    let docs = scan(&dir, ".");
+    crate::common::checks::run(
+        &DotScan { dir, docs, _tmp: tmp },
+        &[
+            ("dot_spellings_name_the_directory_like_an_absolute_path", dot_spellings_name_the_directory_like_an_absolute_path),
+            ("resolving_the_name_does_not_put_the_path_in_the_document", resolving_the_name_does_not_put_the_path_in_the_document),
+        ],
+    );
 }
 
 /// The name the operator typed is kept: a symlink is named for the link,

@@ -248,19 +248,7 @@ fn us1_minimal_python_lockfile_emits_3_pypi_components() {
 // US1 (T012) — multi-resolve tags scope by allowlist
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_multi_resolve_tags_scope_per_allowlist() {
-    let fixture = pants_fixture("multi_resolve");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let output = tmp.path().join("us1_multi.cdx.json");
-    let out = run_scan(&fixture, &output, &[]);
-    assert!(
-        out.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-
-    let cdx = read_cdx(&output);
+fn us1_multi_resolve_tags_scope_per_allowlist(cdx: &serde_json::Value) {
     let all: Vec<&serde_json::Value> = cdx
         .get("components")
         .and_then(|c| c.as_array())
@@ -1077,13 +1065,35 @@ fn unconfigured_python_default_is_named_python_default_and_declared() {
 }
 
 /// US3 — no `pants.toml`, no Pants repository, no built-in default.
-#[test]
-fn no_pants_toml_keeps_stem_names() {
-    let cdx = scan_pex_fixture("multi_resolve");
-    let o = ownership(&cdx).expect("statement present");
+fn no_pants_toml_keeps_stem_names(cdx: &serde_json::Value) {
+    let o = ownership(cdx).expect("statement present");
     assert_eq!(o["declared"], serde_json::json!([]));
     assert_eq!(
         o["discovered"],
         serde_json::json!(["python:default", "python:mypy", "python:pytest"])
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `multi_resolve` with no extra arguments,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_multi_resolve_scan_passes_every_check() {
+    let fixture = pants_fixture("multi_resolve");
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let output = tmp.path().join("us1_multi.cdx.json");
+    let out = run_scan(&fixture, &output, &[]);
+    assert!(
+        out.status.success(),
+        "scan failed: stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let cdx = read_cdx(&output);
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("us1_multi_resolve_tags_scope_per_allowlist", us1_multi_resolve_tags_scope_per_allowlist),
+            ("no_pants_toml_keeps_stem_names", no_pants_toml_keeps_stem_names),
+        ],
     );
 }

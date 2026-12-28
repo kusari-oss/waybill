@@ -350,11 +350,39 @@ fn masked(masks: &[(String, &'static str)], text: &str) -> String {
     out
 }
 
-fn baseline(case: &str, variant: &str) -> Run {
-    let (run, masks) = run_case(case, variant);
+/// A scan and its masks.
+type Scanned = (Run, Vec<(String, &'static str)>);
+
+/// Scans of cases, one per (case, variant), with their masks: what the
+/// baselines and the user-story checks below read (spec 2022: each such scan
+/// was made by a baseline test and again by the stories' tests).
+struct Cases(BTreeMap<(&'static str, &'static str), Scanned>);
+
+impl Cases {
+    fn scan(pairs: &[(&'static str, &'static str)]) -> Cases {
+        Cases(pairs.iter().map(|&(case, variant)| ((case, variant), run_case(case, variant))).collect())
+    }
+
+    /// `case`'s scan under `variant`, and its masks.
+    fn entry(&self, case: &str, variant: &str) -> &Scanned {
+        self.0
+            .iter()
+            .find(|((c, v), _)| *c == case && *v == variant)
+            .map(|(_, e)| e)
+            .unwrap_or_else(|| panic!("{case}/{variant} was not scanned"))
+    }
+
+    fn run(&self, case: &str, variant: &str) -> &Run {
+        &self.entry(case, variant).0
+    }
+}
+
+/// `case`'s scan under `variant`, compared with its saved baseline.
+fn baseline<'a>(cases: &'a Cases, case: &str, variant: &str) -> &'a Run {
+    let (run, masks) = cases.entry(case, variant);
     for (name, doc) in &run.docs {
         let v = mask_nondeterministic(doc);
-        let text = masked(&masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
+        let text = masked(masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
         check(&format!("{case}/{variant}/{name}"), &text);
     }
     run
@@ -363,66 +391,55 @@ fn baseline(case: &str, variant: &str) -> Run {
 /// [`baseline`] for each variant of `case`; then FR-007 (US3): naming the
 /// root changes no component's reach, `none` against each other variant.
 /// Spec 2022: `us3_naming_the_root_changes_nothing` ran these scans again.
-fn baselines_with_the_same_reach(case: &str, variants: &[&str]) {
-    let runs: Vec<Run> = variants.iter().map(|v| baseline(case, v)).collect();
+fn baselines_with_the_same_reach(cases: &Cases, case: &str, variants: &[&str]) {
+    let runs: Vec<&Run> = variants.iter().map(|v| baseline(cases, case, v)).collect();
     for (b, rb) in variants.iter().zip(&runs).skip(1) {
-        assert_same_reach(case, variants[0], &runs[0], b, rb);
+        assert_same_reach(case, variants[0], runs[0], b, rb);
     }
 }
 
-#[test]
-fn baseline_cellar() {
-    baseline("cellar", "none");
+fn baseline_cellar(cases: &Cases) {
+    baseline(cases, "cellar", "none");
 }
 
-#[test]
-fn baseline_root_target() {
-    baseline("root-target", "none");
+fn baseline_root_target(cases: &Cases) {
+    baseline(cases, "root-target", "none");
 }
 
-#[test]
-fn baseline_target_name() {
-    baseline("target-name", "none");
+fn baseline_target_name(cases: &Cases) {
+    baseline(cases, "target-name", "none");
 }
 
-#[test]
-fn baseline_nested_target() {
-    baseline("nested-target", "none");
+fn baseline_nested_target(cases: &Cases) {
+    baseline(cases, "nested-target", "none");
 }
 
-#[test]
-fn baseline_image_one_jar() {
-    baseline("image-one-jar", "none");
+fn baseline_image_one_jar(cases: &Cases) {
+    baseline(cases, "image-one-jar", "none");
 }
 
-#[test]
-fn baseline_image_two_jars() {
-    baseline("image-two-jars", "none");
+fn baseline_image_two_jars(cases: &Cases) {
+    baseline(cases, "image-two-jars", "none");
 }
 
-#[test]
-fn baseline_projects() {
-    baselines_with_the_same_reach("projects", &["none", "root-name", "root-purl"]);
+fn baseline_projects(cases: &Cases) {
+    baselines_with_the_same_reach(cases, "projects", &["none", "root-name", "root-purl"]);
 }
 
-#[test]
-fn baseline_lockfile_only() {
-    baselines_with_the_same_reach("lockfile-only", &["none", "root-name"]);
+fn baseline_lockfile_only(cases: &Cases) {
+    baselines_with_the_same_reach(cases, "lockfile-only", &["none", "root-name"]);
 }
 
-#[test]
-fn baseline_lone_module_no_deps() {
-    baselines_with_the_same_reach("lone-module-no-deps", &["none", "root-name"]);
+fn baseline_lone_module_no_deps(cases: &Cases) {
+    baselines_with_the_same_reach(cases, "lone-module-no-deps", &["none", "root-name"]);
 }
 
-#[test]
-fn baseline_flake_unreferenced() {
-    baseline("flake-unreferenced", "none");
+fn baseline_flake_unreferenced(cases: &Cases) {
+    baseline(cases, "flake-unreferenced", "none");
 }
 
-#[test]
-fn baseline_go_indirect() {
-    baselines_with_the_same_reach("go-indirect", &["none", "root-name"]);
+fn baseline_go_indirect(cases: &Cases) {
+    baselines_with_the_same_reach(cases, "go-indirect", &["none", "root-name"]);
 }
 
 // ---------------------------------------------------------------------
@@ -518,45 +535,40 @@ fn subject_purl(run: &Run) -> String {
 const CLI: &str = "pkg:maven/dev.waybill.fixture/waybill-fixture-cli@1.0";
 const TOOL: &str = "pkg:maven/dev.waybill.fixture/waybill-fixture-tool@2.0";
 
-#[test]
-fn us1_a_directory_of_applications_is_not_one_of_its_jars() {
-    let (run, _) = run_case("cellar", "none");
-    assert_eq!(subject_purl(&run), "pkg:generic/waybill-fixture-root@0.0.0");
+fn us1_a_directory_of_applications_is_not_one_of_its_jars(cases: &Cases) {
+    let run = cases.run("cellar", "none");
+    assert_eq!(subject_purl(run), "pkg:generic/waybill-fixture-root@0.0.0");
     let maven = maven_components(run.cdx());
     assert!(maven.contains(CLI) && maven.contains(TOOL), "{maven:?}");
 }
 
-#[test]
-fn us1_the_roots_own_target_jar_is_the_subject() {
-    let (run, _) = run_case("root-target", "none");
-    assert_eq!(subject_purl(&run), "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0");
+fn us1_the_roots_own_target_jar_is_the_subject(cases: &Cases) {
+    let run = cases.run("root-target", "none");
+    assert_eq!(subject_purl(run), "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0");
     assert!(maven_components(run.cdx()).is_empty(), "the subject is not also a component");
 }
 
-#[test]
-fn us1_a_target_name_match_is_the_subject_and_a_second_stays_a_component() {
-    let (run, _) = run_case("target-name", "none");
+fn us1_a_target_name_match_is_the_subject_and_a_second_stays_a_component(cases: &Cases) {
+    let run = cases.run("target-name", "none");
     let first = "pkg:maven/dev.waybill.fixture/waybill-fixture-root@1.0";
     let second = "pkg:maven/dev.waybill.other/waybill-fixture-root@2.0";
-    let subject = subject_purl(&run);
+    let subject = subject_purl(run);
     assert!(subject == first || subject == second, "{subject}");
     let other = if subject == first { second } else { first };
     let maven = maven_components(run.cdx());
     assert!(maven.contains(other) && !maven.contains(&subject), "{maven:?}");
 }
 
-#[test]
-fn us1_a_nested_projects_target_jar_is_a_component() {
-    let (run, _) = run_case("nested-target", "none");
-    assert_eq!(subject_purl(&run), "pkg:generic/waybill-fixture-root@0.0.0");
+fn us1_a_nested_projects_target_jar_is_a_component(cases: &Cases) {
+    let run = cases.run("nested-target", "none");
+    assert_eq!(subject_purl(run), "pkg:generic/waybill-fixture-root@0.0.0");
     assert!(maven_components(run.cdx()).contains("pkg:maven/dev.waybill.fixture/waybill-fixture-sub@1.0"));
 }
 
-#[test]
-fn us1_an_image_keeps_its_jars_and_stays_the_subject() {
+fn us1_an_image_keeps_its_jars_and_stays_the_subject(cases: &Cases) {
     for (case, want) in [("image-one-jar", vec![CLI]), ("image-two-jars", vec![CLI, TOOL])] {
-        let (run, _) = run_case(case, "none");
-        assert_eq!(subject_purl(&run), "pkg:generic/waybill-perf:latest@0.0.0", "{case}");
+        let run = cases.run(case, "none");
+        assert_eq!(subject_purl(run), "pkg:generic/waybill-perf:latest@0.0.0", "{case}");
         let maven = maven_components(run.cdx());
         for p in want {
             assert!(maven.contains(p), "{case}: {p} missing from {maven:?}");
@@ -568,9 +580,8 @@ fn us1_an_image_keeps_its_jars_and_stays_the_subject() {
 // User Story 2: one subject in every format (#1980)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us2_one_subject_in_every_format() {
-    let (run, _) = run_case("root-target", "none");
+fn us2_one_subject_in_every_format(cases: &Cases) {
+    let run = cases.run("root-target", "none");
     let purl = "pkg:maven/dev.waybill.fixture/waybill-fixture-app@1.0.0";
     let cdx = run.cdx();
     assert_eq!(cdx["metadata"]["component"]["bom-ref"], purl);
@@ -612,12 +623,11 @@ fn assert_same_reach(case: &str, a: &str, ra: &Run, b: &str, rb: &Run) {
 
 /// FR-006: in a scan with projects, what no project reaches is not tied to
 /// the root, and each one is explained.
-#[test]
-fn us3_a_stray_component_is_unreachable_with_a_reason() {
+fn us3_a_stray_component_is_unreachable_with_a_reason(cases: &Cases) {
     // Spec 1973: `projects`' flake is now the subject's, so its stray
     // components were its inputs; `flake-unreferenced` keeps one.
     for (case, v) in [("flake-unreferenced", "none"), ("lone-module-no-deps", "none")] {
-        let (run, _) = run_case(case, v);
+        let run = cases.run(case, v);
         let reach = cdx_reach_and_reasons(run.cdx());
         let stray: Vec<_> = reach.iter().filter(|(_, (r, _))| !r).collect();
         assert!(!stray.is_empty(), "{case}: nothing stray");
@@ -629,10 +639,9 @@ fn us3_a_stray_component_is_unreachable_with_a_reason() {
 
 /// FR-006a: with no project, or in an image, the root reaches every
 /// graph-top, named or not.
-#[test]
-fn us3_without_a_project_the_root_reaches_every_graph_top() {
+fn us3_without_a_project_the_root_reaches_every_graph_top(cases: &Cases) {
     for (case, v) in [("lockfile-only", "none"), ("lockfile-only", "root-name"), ("image-one-jar", "none")] {
-        let (run, _) = run_case(case, v);
+        let run = cases.run(case, v);
         for (k, (reached, _)) in cdx_reach_and_reasons(run.cdx()) {
             assert!(reached, "{case}/{v}: {k} is unreachable");
         }
@@ -653,10 +662,9 @@ fn flake(repo: &str, rev: &str) -> String {
 
 /// FR-010, since spec 1973: a flake no project owns is the subject's, so
 /// its referenced inputs are reached and carry no reason, named or not.
-#[test]
-fn us4_a_flake_no_project_owns_is_the_subjects() {
+fn us4_a_flake_no_project_owns_is_the_subjects(cases: &Cases) {
     for v in ["none", "root-name"] {
-        let (run, _) = run_case("projects", v);
+        let run = cases.run("projects", v);
         let reach = cdx_reach_and_reasons(run.cdx());
         for (repo, rev) in [("nixpkgs", REV_A), ("utils", REV_B), ("systems", REV_C)] {
             assert_eq!(reach.get(&flake(repo, rev)), Some(&(true, None)), "{v}: {repo}");
@@ -665,26 +673,134 @@ fn us4_a_flake_no_project_owns_is_the_subjects() {
 }
 
 /// FR-010: only a node nothing references is `unreferenced-lock-node`.
-#[test]
-fn us4_an_unreferenced_flake_node_keeps_its_label() {
-    let (run, _) = run_case("flake-unreferenced", "none");
-    assert_eq!(reason_of(&run, &flake("orphan", REV_A)).as_deref(), Some("unreferenced-lock-node"));
+fn us4_an_unreferenced_flake_node_keeps_its_label(cases: &Cases) {
+    let run = cases.run("flake-unreferenced", "none");
+    assert_eq!(reason_of(run, &flake("orphan", REV_A)).as_deref(), Some("unreferenced-lock-node"));
     // Spec 1973: a referenced input is the subject's now.
-    assert_eq!(reason_of(&run, &flake("nixpkgs", REV_A)), None);
+    assert_eq!(reason_of(run, &flake("nixpkgs", REV_A)), None);
 }
 
 /// FR-011: a `go.mod`'s `// indirect` requirement is not a stale `go.sum`
 /// entry because another module requires another version.
-#[test]
-fn us4_an_indirect_requirement_is_not_a_stale_go_sum_entry() {
+fn us4_an_indirect_requirement_is_not_a_stale_go_sum_entry(cases: &Cases) {
     for v in ["none", "root-name"] {
-        let (run, _) = run_case("go-indirect", v);
+        let run = cases.run("go-indirect", v);
         assert_eq!(
-            reason_of(&run, "pkg:golang/golang.org/x/text@v0.3.0").as_deref(),
+            reason_of(run, "pkg:golang/golang.org/x/text@v0.3.0").as_deref(),
             Some("unresolved-indirect-require"),
             "{v}"
         );
     }
+}
+
+/// Spec 2022: the cellar baseline and US1's check of it share one scan; a failure names every check that failed.
+#[test]
+fn the_cellar_scan_passes_every_check() {
+    let cases = Cases::scan(&[("cellar", "none")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_cellar", baseline_cellar),
+            ("us1_a_directory_of_applications_is_not_one_of_its_jars", us1_a_directory_of_applications_is_not_one_of_its_jars),
+        ],
+    );
+}
+
+/// Spec 2022: the root-target baseline, US1's and US2's checks of it share one scan; a failure names every check that failed.
+#[test]
+fn the_root_target_scan_passes_every_check() {
+    let cases = Cases::scan(&[("root-target", "none")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_root_target", baseline_root_target),
+            ("us1_the_roots_own_target_jar_is_the_subject", us1_the_roots_own_target_jar_is_the_subject),
+            ("us2_one_subject_in_every_format", us2_one_subject_in_every_format),
+        ],
+    );
+}
+
+/// Spec 2022: the target-name baseline and US1's check of it share one scan; a failure names every check that failed.
+#[test]
+fn the_target_name_scan_passes_every_check() {
+    let cases = Cases::scan(&[("target-name", "none")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_target_name", baseline_target_name),
+            ("us1_a_target_name_match_is_the_subject_and_a_second_stays_a_component", us1_a_target_name_match_is_the_subject_and_a_second_stays_a_component),
+        ],
+    );
+}
+
+/// Spec 2022: the nested-target baseline and US1's check of it share one scan; a failure names every check that failed.
+#[test]
+fn the_nested_target_scan_passes_every_check() {
+    let cases = Cases::scan(&[("nested-target", "none")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_nested_target", baseline_nested_target),
+            ("us1_a_nested_projects_target_jar_is_a_component", us1_a_nested_projects_target_jar_is_a_component),
+        ],
+    );
+}
+
+/// Spec 2022: the two image baselines, the lockfile-only baselines and the US1 and US3 checks that read them share one scan of each; a failure names every check that failed.
+#[test]
+fn the_image_and_lockfile_only_scans_pass_every_check() {
+    let cases = Cases::scan(&[("image-one-jar", "none"), ("image-two-jars", "none"), ("lockfile-only", "none"), ("lockfile-only", "root-name")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_image_one_jar", baseline_image_one_jar),
+            ("baseline_image_two_jars", baseline_image_two_jars),
+            ("baseline_lockfile_only", baseline_lockfile_only),
+            ("us1_an_image_keeps_its_jars_and_stays_the_subject", us1_an_image_keeps_its_jars_and_stays_the_subject),
+            ("us3_without_a_project_the_root_reaches_every_graph_top", us3_without_a_project_the_root_reaches_every_graph_top),
+        ],
+    );
+}
+
+/// Spec 2022: the flake-unreferenced and lone-module baselines and the US3 and US4 checks that read them share one scan of each; a failure names every check that failed.
+#[test]
+fn the_stray_component_scans_pass_every_check() {
+    let cases = Cases::scan(&[("flake-unreferenced", "none"), ("lone-module-no-deps", "none"), ("lone-module-no-deps", "root-name")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_flake_unreferenced", baseline_flake_unreferenced),
+            ("baseline_lone_module_no_deps", baseline_lone_module_no_deps),
+            ("us3_a_stray_component_is_unreachable_with_a_reason", us3_a_stray_component_is_unreachable_with_a_reason),
+            ("us4_an_unreferenced_flake_node_keeps_its_label", us4_an_unreferenced_flake_node_keeps_its_label),
+        ],
+    );
+}
+
+/// Spec 2022: the projects baselines and US4's check of them share one scan of each variant; a failure names every check that failed.
+#[test]
+fn the_projects_scans_pass_every_check() {
+    let cases = Cases::scan(&[("projects", "none"), ("projects", "root-name"), ("projects", "root-purl")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_projects", baseline_projects),
+            ("us4_a_flake_no_project_owns_is_the_subjects", us4_a_flake_no_project_owns_is_the_subjects),
+        ],
+    );
+}
+
+/// Spec 2022: the go-indirect baselines and US4's check of them share one scan of each variant; a failure names every check that failed.
+#[test]
+fn the_go_indirect_scans_pass_every_check() {
+    let cases = Cases::scan(&[("go-indirect", "none"), ("go-indirect", "root-name")]);
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baseline_go_indirect", baseline_go_indirect),
+            ("us4_an_indirect_requirement_is_not_a_stale_go_sum_entry", us4_an_indirect_requirement_is_not_a_stale_go_sum_entry),
+        ],
+    );
 }
 
 /// FR-009: spec 1537's anchors are still reached, with and without a root
