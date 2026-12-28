@@ -49,21 +49,29 @@ fn in_module(file: &Path, module: &str) -> bool {
 
 /// Calls to a migrated reader's own functions from outside its module.
 fn direct_calls(files: &[(PathBuf, String)], modules: &[String]) -> Vec<String> {
+    // Spec 2022: one pass over each line, instead of one per module and
+    // function (modules x functions x lines took 17 s). For each
+    // `::<function>(`, the identifier just before it is the module: so
+    // `pants_shell::finalize(` names `pants_shell`, never `shell`.
+    let modules: std::collections::BTreeSet<&str> = modules.iter().map(String::as_str).collect();
     let mut found = Vec::new();
-    for module in modules {
-        for f in ["finalize", "registration", "extract_paths", "extract_marker"] {
-            let needle = format!("{module}::{f}(");
-            for (path, text) in files {
-                if in_module(path, module) {
-                    continue;
-                }
-                for (n, line) in text.lines().enumerate() {
-                    // `pants_shell::finalize(` must not count for `shell`,
-                    // nor `nix::finalize(` for a longer module name.
-                    let hit = line.match_indices(&needle).any(|(i, _)| {
-                        !line[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_')
-                    });
-                    if hit {
+    for (path, text) in files {
+        for (n, line) in text.lines().enumerate() {
+            if !line.contains("::") {
+                continue;
+            }
+            for f in ["finalize", "registration", "extract_paths", "extract_marker"] {
+                let needle = format!("::{f}(");
+                for (i, _) in line.match_indices(&needle) {
+                    let before = &line[..i];
+                    let start = before
+                        .char_indices()
+                        .rev()
+                        .take_while(|(_, c)| c.is_alphanumeric() || *c == '_')
+                        .last()
+                        .map_or(i, |(j, _)| j);
+                    let module = &before[start..];
+                    if modules.contains(module) && !in_module(path, module) {
                         found.push(format!("{}:{}: {}", path.display(), n + 1, line.trim()));
                     }
                 }

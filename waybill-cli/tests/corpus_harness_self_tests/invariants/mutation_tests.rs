@@ -54,12 +54,15 @@ fn assert_fails_with(outcome: &CellOutcome, kind: &str) {
 }
 
 /// Which target passes a given invariant, for picking mutation subjects.
+/// Spec 2022: the goldens are loaded one at a time, in `load_all`'s order,
+/// until one passes, instead of all of them (about 3 s) first.
 fn first_passing(id: &str) -> String {
     let inv = registry_entry(id);
-    goldens::load_all()
-        .into_iter()
-        .find(|(_, s)| (inv.checker)(s) == CellOutcome::Pass)
-        .map(|(n, _)| n)
+    crate::corpus_harness_195::manifest::TARGETS
+        .iter()
+        .filter(|t| !goldens::GOLDENS_ARE_FILTERED.contains(&t.name))
+        .find(|t| goldens::load(t.name).is_some_and(|s| (inv.checker)(&s) == CellOutcome::Pass))
+        .map(|t| t.name.to_string())
         .unwrap_or_else(|| panic!("no target passes {id}; cannot mutate a pass into a fail"))
 }
 
