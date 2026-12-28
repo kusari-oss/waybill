@@ -6,8 +6,6 @@
 repeat	also_detected_via.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
 repeat	archives.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	binary_hashes_version_files.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
-silent-skip	binding_spdx_conformance.rs::spdx3_binding_is_descendant_of_and_conformant	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
-silent-skip	bsi_sha512_deployable_hash.rs::s1712_us2_profile_output_is_schema_valid	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 silent-skip	cataloger_byte_identity.rs::malformed_manifests_give_the_document_and_warnings_they_gave_before	returns after regenerating its baseline (an update mode, not a skip)
 repeat	cataloger_inputs.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	cmake_build_tree.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
