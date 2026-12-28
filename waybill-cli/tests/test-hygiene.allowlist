@@ -9,7 +9,7 @@ repeat	binary_hashes_version_files.rs	a repeated scan the audit marks REDUCE; th
 silent-skip	cataloger_byte_identity.rs::malformed_manifests_give_the_document_and_warnings_they_gave_before	returns after regenerating its baseline (an update mode, not a skip)
 repeat	cataloger_inputs.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	cmake_build_tree.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
-repeat	cmake_conditional_scope.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
+repeat	cmake_conditional_scope.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	cmake_declared_datasets.rs::us2_datasets_are_native_data_kinds	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 repeat	cmake_project_components.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	compiler_advisory_identity.rs::component_identities_unchanged	returns after regenerating its baseline (an update mode, not a skip)
@@ -26,7 +26,7 @@ repeat	llvm_runtime_ownership.rs	builds nested test data, not a repeated scan
 silent-skip	plugin_runs.rs::s1959_us4_the_example_runs_as_a_plugin	skips only when python3 is absent, and fails on a CI runner that has it
 repeat	propagation_seeds.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	public_corpus.rs::byte_identity_across_two_runs	opt-in, set nowhere: doubles the corpus run; the corpus workflow runs --include-ignored, so #[ignore] would not change it (#2216)
-repeat	requirements_owner.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
+repeat	requirements_owner.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 repeat	rocm_versions_graph.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	root_when_reader_lost.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	scan_determinism.rs:20	the dedicated determinism file (spec 2022 D1)

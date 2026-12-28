@@ -328,10 +328,11 @@ fn us1_no_placeholder_version() {
             assert!(!purl(c).contains('@'), "{tree}: {}", purl(c));
             assert!(ranges(c).is_empty(), "{tree}: {base} records {:?}", ranges(c));
         }
+        if tree == "placeholder-mix" {
+            let git = by_base(&s.cdx, "pkg:generic/waybill_fixture_git");
+            assert!(purl(git).contains("vcs_url="), "{}", purl(git));
+        }
     }
-    let s = scan("placeholder-mix");
-    let git = by_base(&s.cdx, "pkg:generic/waybill_fixture_git");
-    assert!(purl(git).contains("vcs_url="), "{}", purl(git));
 }
 
 /// Two projects declare one package with different ranges. Versionless, the

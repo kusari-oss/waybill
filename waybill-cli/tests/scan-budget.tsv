@@ -22,7 +22,6 @@ sbomqs_parity::sbomqs_spdx_score_meets_or_beats_cdx_across_ecosystems	11	scans 1
 installed_lib_targets::sc004_byte_identity_and_unchanged_shape_without_targets	11	scans 11 trees or modes, one each (seed)
 fingerprint_deprecations::s1965_us4_scan_flags_and_variables	11	scans 11 trees or modes, one each (seed)
 source_reader_losses::bazel_elixir_and_erlang_name_what_they_did_not_read	10	scans 10 trees or modes, one each (seed)
-dedup_precedence_determinism::dedup_collision_repository_scans_deterministically	10	a determinism check (spec 2022 D1)
 cataloger_selection::s1703_deselecting_a_producer_records_its_consumers_without_alarm	10	scans 10 trees or modes, one each (seed)
 cataloger_selection::s1703_a_refused_selection_runs_nothing	10	scans 10 trees or modes, one each (seed)
 archives::output_is_deterministic	10	scans 10 trees or modes, one each (seed)
