@@ -2,7 +2,7 @@
 
 The `it` binary on an 18-core Mac: `cargo nextest run -p waybill --test it --no-fail-fast --color never`. Base: this branch's base code (`base-it.txt`, `base-test-times.tsv`). After: the head with T002–T008 (`after-test-times.tsv`; and at 9 threads, `after9-test-times.tsv`).
 
-## SC-001: not met
+## SC-001: not met by the first phase (met after the second, below)
 
 | | Tests | nextest wall | user CPU | sys CPU | CPU total |
 |---|---|---|---|---|---|
@@ -130,11 +130,19 @@ changes code would have run 97.5 to 99.1% of the suite.
 (`scripts/verify/record-failures.py`) and each run's counts, outside `target/`,
 so the next decision about a test can rest on what it caught.
 
-| `it` binary, 18 threads | Tests | wall | user CPU | sys CPU | waybill runs |
-|---|---|---|---|---|---|
-| Base (caf1cd6fc) | 4,593 | 215.7 s | 1,226.8 s | 865.0 s | 7,017 (first count, after phase 1) |
-| acad8d3b4 | 4,195 | 156.7 s | 817.2 s | 613.7 s | 6,142 |
+### SC-001: met
 
-The whole workspace gate at 4e73cbdb5: 11,469 tests, 161.5 s wall (215.6 s in
-phase 1's first `verify-local`, 11,851 tests). Single runs; the suite varies by
-10 to 20 s between identical runs.
+The `it` binary on the same 18-core Mac, `cargo nextest run -p waybill --test
+it --no-fail-fast --color never`. Head a6c67410d, three runs (min / median /
+max); the base is the single run above.
+
+| | Tests | nextest wall | user CPU | sys CPU | Sum of test times | waybill runs |
+|---|---|---|---|---|---|---|
+| Base (caf1cd6fc) | 4,593 | 215.7 s | 1,226.8 s | 865.0 s | 3,786 s | not counted |
+| End of phase 1 (680c279fb) | 4,139 ran waybill | | | | | 7,017 |
+| Head, 3 runs | 4,189 | 134.4 / 134.8 / 135.9 s | 743.7 / 746.5 / 749.0 s | 526.7 / 527.8 / 533.6 s | 2,325 / 2,331 / 2,351 s | 5,968 |
+
+- Wall time −37.5% (SC-001 asks 25%); summed test time −1,455 s (it asks 800 s).
+- 42 skipped: the opt-in tests, the four real-`nix` tests and the seven
+  determinism cases, all `#[ignore]`d with their reason.
+- Per-test times of run 2: `final-test-times.tsv`.

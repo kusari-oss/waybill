@@ -219,6 +219,11 @@ tests that should not exist. Three rules keep it out:
   scan whose output varies fails against it on the run where it varies.
 - **Determinism is checked once per fixture family**, in one test, or in
   `scan_determinism.rs`. Never in a loop every case runs.
+- **A test that needs a real tool no per-change lane has** (`nix`) is
+  `#[ignore = "<reason>"]`d, fails rather than skips when the tool is
+  missing, and is added by exact name to `public-corpus.yml`'s scheduled
+  step with its pass count. That step and "Determinism suite" are where
+  `scan_determinism`'s seven 20-scan cases run too.
 
 `scripts/check-test-hygiene.py`, in `pre-pr.sh` and CI, fails on a repeat
 loop or `SCANS`/`REPEATS` constant, a path under a real home directory, or a
