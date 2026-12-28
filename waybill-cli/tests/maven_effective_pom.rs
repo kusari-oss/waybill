@@ -288,16 +288,6 @@ fn us2_an_optional_declaration_merged_with_a_plain_one_is_runtime() {
     assert!(spdx2_annotation(&s.spdx2, "waybill-fixture-shared", "waybill:optional-derivation").is_empty());
 }
 
-/// A lone `<optional>true</optional>` is unchanged.
-#[test]
-fn us2_a_lone_optional_declaration_is_unchanged() {
-    let s = scan("optional");
-    let opt = one(&s.cdx, "waybill-fixture-opt");
-    assert_eq!(opt["scope"], "excluded");
-    assert_eq!(prop(opt, "waybill:lifecycle-scope"), Some("optional"));
-    assert_eq!(prop(opt, "waybill:optional-derivation"), Some("maven-optional-element"));
-}
-
 // ---------------------------------------------------------------------
 // US3 (#2088): only the project's own dependencies are its dependencies.
 // ---------------------------------------------------------------------

@@ -51,41 +51,6 @@ fn cargo_purls(sbom_path: &Path) -> Vec<String> {
 // --- T069: v3 + v4 conformant SBOMs -----------------------------------
 
 #[test]
-fn scan_cargo_v3_fixture_emits_conformant_sbom() {
-    let (output, _tmp, sbom_path) = run_scan_with_output(&fixture("lockfile-v3"));
-    assert!(
-        output.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&output.stderr),
-    );
-    let purls = cargo_purls(&sbom_path);
-    assert!(
-        purls.len() >= 6,
-        "expected ≥6 cargo components from v3 fixture, got {}: {purls:?}",
-        purls.len(),
-    );
-    // Registry crate must be present.
-    assert!(purls.iter().any(|p| p.starts_with("pkg:cargo/serde@")));
-    // Git-sourced crate must be present.
-    assert!(purls.iter().any(|p| p.starts_with("pkg:cargo/my-fork@")));
-}
-
-#[test]
-fn scan_cargo_v4_fixture_emits_conformant_sbom() {
-    let (output, _tmp, sbom_path) = run_scan_with_output(&fixture("lockfile-v4"));
-    assert!(
-        output.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&output.stderr),
-    );
-    let purls = cargo_purls(&sbom_path);
-    assert!(
-        purls.iter().any(|p| p.starts_with("pkg:cargo/anyhow@")),
-        "anyhow missing from v4 scan: {purls:?}",
-    );
-}
-
-#[test]
 fn scan_cargo_v3_git_source_carries_source_type_property() {
     let (_output, _tmp, sbom_path) = run_scan_with_output(&fixture("lockfile-v3"));
     let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");

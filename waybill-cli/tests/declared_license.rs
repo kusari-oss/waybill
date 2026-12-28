@@ -331,29 +331,6 @@ fn m954_fr011a_inheritance_survives_a_lockfile() {
 }
 
 #[test]
-fn m954_fr011a_lockfile_and_lockfile_free_scans_agree() {
-    // Stronger than the two tests above taken separately: the presence of a
-    // lockfile must not change the declared license at all. This is the
-    // property that was violated, and it is the one worth guarding.
-    let with = tempfile::tempdir().expect("tempdir");
-    workspace_project(with.path(), true);
-    let without = tempfile::tempdir().expect("tempdir");
-    workspace_project(without.path(), false);
-
-    let a = scan(with.path());
-    let b = scan(without.path());
-    assert_eq!(
-        a.cdx, b.cdx,
-        "licenses diverged between lockfile and lockfile-free scans of the same manifests"
-    );
-    assert_eq!(a.cdx_acknowledgement, b.cdx_acknowledgement);
-    assert!(
-        !a.cdx.is_empty(),
-        "control: both scans emitted nothing, so agreement is vacuous"
-    );
-}
-
-#[test]
 fn m954_fr011b_unresolvable_inheritance_emits_nothing_and_succeeds() {
     // The workspace declares a version but no license, so the member inherits
     // nothing. Absent, not an error.

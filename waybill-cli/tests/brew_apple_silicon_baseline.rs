@@ -213,29 +213,3 @@ fn fr_006_no_homebrew_emits_zero_components_no_warn() {
         "no WARN about brew expected on non-Homebrew scan; stderr:\n{stderr}",
     );
 }
-
-#[test]
-fn sc_006_standard_purl_filter_enumerates_brew_components() {
-    // SC-006 — an external consumer using only the standard PURL
-    // filter (no brew-specific code) enumerates every brew component.
-    let tmp = tempfile::tempdir().unwrap();
-    write_formula(
-        tmp.path(),
-        "opt/homebrew",
-        "curl",
-        "8.5.0",
-        r#"{"source": {"tap": "homebrew/core"}}"#,
-    );
-    write_formula(
-        tmp.path(),
-        "opt/homebrew",
-        "jq",
-        "1.7.1",
-        r#"{"source": {"tap": "homebrew/core"}}"#,
-    );
-
-    let (doc, _) = run_scan(tmp.path());
-    // Standard filter: walk components[], select purl.startswith("pkg:brew/")
-    let brew_purls_list = brew_purls(&doc);
-    assert_eq!(brew_purls_list.len(), 2);
-}

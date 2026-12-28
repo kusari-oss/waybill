@@ -166,6 +166,12 @@ jobs:
       - name: Held temp-path check
         run: python3 -I -B scripts/check-held-temp-paths.py
 
+      # Spec 2022: no repeated scan, host path or silent environment skip in
+      # an integration test beyond waybill-cli/tests/test-hygiene.allowlist.
+      # Same script as scripts/pre-pr.sh.
+      - name: Test hygiene check
+        run: python3 -I -B scripts/check-test-hygiene.py
+
       # Spec 1962 (#1667, FR-005): the identity snapshot waybill embeds is
       # byte for byte the identity corpus repository's libraries/ at the
       # commit snapshot.json pins, and is pinned. Downloads that commit.
@@ -537,45 +543,9 @@ jobs:
       - name: Set WAYBILL_REQUIRE_SPDX3_VALIDATOR
         run: echo "WAYBILL_REQUIRE_SPDX3_VALIDATOR=1" >> "$GITHUB_ENV"
 
-      # Milestone 083 — install trivy + syft pinned at the audit's
-      # comparison-baseline versions (research §1). These power the
-      # `transitive_parity_*` integration tests that compare waybill's
-      # per-ecosystem edge emission against trivy + syft as oracle
-      # tools. Linux is the authoritative gate; macOS lane skips
-      # (matches the SPDX 3 conformance pattern + the dpkg/rpm/apk
-      # OS-package fixtures are Linux-only per FR-009).
-      - name: Install trivy
-        # Pinned at 0.69.3 per spec/083 research §1 — the audit
-        # comparison-baseline version. The apt repo at
-        # `aquasecurity.github.io/trivy-repo` carries only `latest`
-        # (no version-pinned packages), so `apt-get install
-        # trivy=0.69.3` fails with "Version '0.69.3' for 'trivy'
-        # was not found". Install the version-pinned .deb directly
-        # from GitHub Releases instead — also more reproducible
-        # (the release artifact bytes are immutable; the apt repo
-        # would silently roll forward across releases).
-        run: |
-          set -euo pipefail
-          TRIVY_VERSION=0.69.3
-          ARCH=$(dpkg --print-architecture)
-          case "$ARCH" in
-            amd64) DEB_ARCH="64bit" ;;
-            arm64) DEB_ARCH="ARM64" ;;
-            *) echo "unsupported arch: $ARCH" >&2; exit 1 ;;
-          esac
-          curl -fsSL \
-            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${DEB_ARCH}.deb" \
-            -o /tmp/trivy.deb
-          sudo dpkg -i /tmp/trivy.deb
-          trivy --version
-      - name: Install syft
-        run: |
-          set -euo pipefail
-          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh \
-            | sh -s -- -b /usr/local/bin v1.27.0
-          syft version
-      - name: Set WAYBILL_REQUIRE_TRANSITIVE_PARITY
-        run: echo "WAYBILL_REQUIRE_TRANSITIVE_PARITY=1" >> "$GITHUB_ENV"
+      # Spec 2022: the trivy and syft installs (milestone 083) are gone with
+      # the only tests that ran them, `transitive_parity_*::cross_tool_parity_check`,
+      # which logged a diff and could not fail.
 
       # Spec 1658 (#1718): tests run under cargo-nextest, which runs test
       # binaries in parallel. A prebuilt, checksum-verified binary; the action

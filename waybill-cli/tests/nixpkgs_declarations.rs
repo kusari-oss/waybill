@@ -21,7 +21,6 @@ fn waybill_bin() -> PathBuf {
 }
 
 /// `nix` is not present on every runner, and this milestone's paths need it.
-/// Skipping is honest; pretending to have tested them is not.
 fn nix_available() -> bool {
     Command::new("nix")
         .arg("--version")
@@ -128,149 +127,124 @@ fn without_nix_closure_no_declaration_output_appears() {
 }
 
 /// T042 / FR-019 — with the flag, the scan completes and says what happened.
-#[test]
-fn with_nix_closure_the_pass_runs_or_degrades_but_never_fails_the_scan() {
-    if !nix_available() {
-        eprintln!("skipping: no `nix` on PATH");
-        return;
-    }
-    let (bytes, logs) = run_scan(&["--nix-closure"]);
-    // CONTROL: a document was produced at all.
-    assert!(
-        parse(&bytes)["components"].is_array(),
-        "no components array in the emitted document"
-    );
-    // Either it ran or it degraded, and either way it said so. Silence would
-    // leave a reader unable to tell "nixpkgs said nothing" from "nobody asked".
-    assert!(
-        logs.contains("nixpkgs-declarations:"),
-        "the pass neither ran nor reported degrading:\n{logs}"
-    );
+/// One `--nix-closure` scan in all three formats, for the four properties
+/// below (spec 2022 D3: they each ran this 30-second real-nix scan, and the
+/// format test ran it three times more): (emitted documents in CycloneDX,
+/// SPDX 2.3 and SPDX 3 order, combined stderr+stdout, the OpenVEX sidecar).
+fn run_closure_scan() -> ([String; 3], String, Option<serde_json::Value>) {
+    let out_dir = tempdir().expect("output tempdir");
+    let home = tempdir().expect("home tempdir");
+    let paths = ["out.cdx.json", "out.spdx.json", "out.spdx3.json"].map(|n| out_dir.path().join(n));
+    // #1046: never reach Hackage from a test (Principle VII).
+    let output = Command::new(waybill_bin())
+        .env("WAYBILL_HACKAGE_URL", "http://127.0.0.1:9")
+        .env_remove("HOME")
+        .env_remove("XDG_CACHE_HOME")
+        .env("HOME", home.path())
+        .env("WAYBILL_FIXTURES_DIR", env!("WAYBILL_FIXTURES_DIR"))
+        .env("RUST_LOG", "info")
+        .env("NO_COLOR", "1")
+        .args(["sbom", "scan", "--path"])
+        .arg(fixture())
+        .args(["--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"])
+        .arg("--output")
+        .arg(format!("cyclonedx-json={}", paths[0].display()))
+        .arg("--output")
+        .arg(format!("spdx-2.3-json={}", paths[1].display()))
+        .arg("--output")
+        .arg(format!("spdx-3-json={}", paths[2].display()))
+        // The only external enrichers. Disabled so a completed scan proves
+        // the feature needs no advisory or registry lookup of its own.
+        .args(["--no-deps-dev", "--no-clearly-defined", "--nix-closure"])
+        .output()
+        .expect("waybill invokes");
+    assert!(output.status.success(), "waybill --nix-closure failed: {}", String::from_utf8_lossy(&output.stderr));
+    let docs = paths.map(|p| std::fs::read_to_string(p).expect("read emitted document"));
+    let mut logs = String::from_utf8_lossy(&output.stderr).to_string();
+    logs.push('\n');
+    logs.push_str(&String::from_utf8_lossy(&output.stdout));
+    let sidecar = std::fs::read(out_dir.path().join("out.openvex.json"))
+        .ok()
+        .map(|b| serde_json::from_slice(&b).expect("sidecar parses"));
+    (docs, logs, sidecar)
 }
 
-/// T027 / FR-017, SC-008, as milestone 1068 restated it — no vulnerability
-/// *match* in any emitted SBOM.
+/// With `--nix-closure`, one scan, four properties:
 ///
-/// Milestone 1050 required `vulnerabilities[]` to stay empty. Milestone 1068
-/// (#1039) then carried waybill's own VEX statements into it, deliberately,
-/// while keeping the rule that waybill does not match components against an
-/// advisory database. This test kept asserting "empty" only because the
-/// fixture has no main module, so until #1436 no VEX subject was found and no
-/// statement was emitted. What must hold is that every entry is one of
-/// waybill's graded VEX statements, and that a build claim names the
-/// document's subject.
+/// 1. **The pass runs or degrades, and never fails the scan.** Either way it
+///    says so: silence would leave a reader unable to tell "nixpkgs said
+///    nothing" from "nobody asked".
+/// 2. **T027 / FR-017, SC-008, as milestone 1068 restated it: no
+///    vulnerability *match*.** Milestone 1050 required `vulnerabilities[]`
+///    to stay empty; milestone 1068 (#1039) carried waybill's own VEX
+///    statements into it, while keeping the rule that waybill does not match
+///    components against an advisory database. So every statement is one of
+///    waybill's graded VEX statements, and a build claim names the
+///    document's subject. The golden check cannot catch this: goldens are
+///    generated with the flag off.
+/// 3. **T048: the document-scope signals reach every format, or none does.**
+///    Per-component annotations ride the `extra_annotations` pass-through;
+///    document-scope ones need explicit emission in each emitter, which is
+///    what breaks when one emitter is forgotten.
+/// 4. **T044 / FR-018, SC-009: no advisory database is consulted.** Proven by
+///    the path running with every external enricher disabled, not by reading
+///    the source. It does not establish that no byte leaves the host: `nix`
+///    itself fetches the pinned nixpkgs.
 ///
-/// The golden check cannot catch this: goldens are generated with the flag
-/// off, and the requirement is about the flag-on path.
+/// A real `nix` closure scan, about 30 s: it runs nightly, in
+/// `public-corpus.yml`'s "Integration tests that need real nix" step, not in
+/// every gate (spec 2022). Run it here with
+/// `cargo nextest run -p waybill --test it --run-ignored only -E 'test(/^nixpkgs_declarations::/)'`.
+/// Asked for, it fails without `nix` rather than passing having checked nothing.
 #[test]
-fn every_sidecar_statement_is_a_graded_vex_statement() {
-    if !nix_available() {
-        eprintln!("skipping: no `nix` on PATH");
-        return;
-    }
-    let (bytes, _, sidecar) = run_scan_with_sidecar(&["--nix-closure"]);
-    let cdx = parse(&bytes);
-    // Spec 2018 (#1921): the statements are in the sidecar only.
-    assert!(cdx.get("vulnerabilities").is_none(), "{}", cdx["vulnerabilities"]);
-    let sidecar = sidecar.expect("a CycloneDX-only scan with statements writes the sidecar");
+#[ignore = "real nix closure scan, ~30 s: runs nightly in public-corpus.yml (spec 2022)"]
+fn with_nix_closure_one_scan_runs_degrades_grades_agrees_and_needs_no_advisory_database() {
+    assert!(nix_available(), "no `nix` on PATH: this test needs it, and was asked to run");
+    let ([cdx_text, spdx23_text, spdx3_text], logs, sidecar) = run_closure_scan();
+    let cdx = parse(cdx_text.as_bytes());
+
+    // 1. CONTROL: a document was produced at all; the pass said what it did.
+    assert!(cdx["components"].is_array(), "1: no components array in the emitted document");
+    assert!(logs.contains("nixpkgs-declarations:"), "1: the pass neither ran nor reported degrading:\n{logs}");
+
+    // 2. Spec 2018 (#1921): the statements are in the sidecar only.
+    assert!(cdx.get("vulnerabilities").is_none(), "2: {}", cdx["vulnerabilities"]);
+    let sidecar = sidecar.expect("2: a scan with statements writes the OpenVEX sidecar");
     let statements = sidecar["statements"].as_array().cloned().unwrap_or_default();
     // CONTROL: the pinned closure applies CVE-named patches, so there are
-    // statements to check. Without this the loop below could pass over an
-    // empty array, which is what this test did before #1436.
-    assert!(!statements.is_empty(), "no VEX statement reached the sidecar");
+    // statements to check; without this the loop could pass over nothing,
+    // which is what this check did before #1436.
+    assert!(!statements.is_empty(), "2: no VEX statement reached the sidecar");
     let subject = cdx["metadata"]["component"]["purl"].as_str().unwrap_or_default();
     for st in &statements {
         let note = st["impact_statement"].as_str().unwrap_or_default();
         assert!(
             note.contains("filename-derived") || note.contains("nixpkgs-declared"),
-            "a statement carries no evidence grade, so it is not one of waybill's \
-             VEX statements: {st:#}"
+            "2: a statement carries no evidence grade, so it is not one of waybill's VEX statements: {st:#}"
         );
         if st["status"] == "not_affected" {
             let products: Vec<&str> =
                 st["products"].as_array().into_iter().flatten().filter_map(|p| p["@id"].as_str()).collect();
-            assert_eq!(products, vec![subject], "a build claim names the document subject: {st:#}");
+            assert_eq!(products, vec![subject], "2: a build claim names the document subject: {st:#}");
         }
     }
-}
 
-/// T048 — the document-scope signals reach every format, or none does.
-///
-/// Computing a value into the summary does not emit it: per-component
-/// annotations ride the `extra_annotations` pass-through, document-scope ones
-/// need explicit emission in each of the three emitter files. This asserts
-/// the three formats agree with each other about whether the pass ran, which
-/// is the property that breaks when one emitter is forgotten.
-#[test]
-fn the_three_formats_agree_about_whether_the_pass_ran() {
-    if !nix_available() {
-        eprintln!("skipping: no `nix` on PATH");
-        return;
-    }
-    let out_dir = tempdir().expect("output tempdir");
-    let home = tempdir().expect("home tempdir");
-    let mut seen = Vec::new();
-    for (fmt, name) in [
-        ("cyclonedx-json", "cdx.json"),
-        ("spdx-2.3-json", "spdx23.json"),
-        ("spdx-3-json", "spdx3.json"),
-    ] {
-        let path = out_dir.path().join(name);
-        let out = {
-            // #1046: never reach Hackage from a test (Principle VII).
-            let mut c = Command::new(waybill_bin());
-            c.env("WAYBILL_HACKAGE_URL", "http://127.0.0.1:9");
-            c
-        }
-            .env_remove("HOME")
-            .env("HOME", home.path())
-            .env("WAYBILL_FIXTURES_DIR", env!("WAYBILL_FIXTURES_DIR"))
-            .env("NO_COLOR", "1")
-            .args(["sbom", "scan", "--path"])
-            .arg(fixture())
-            .args(["--format", fmt, "--output"])
-            .arg(&path)
-            .args(["--no-deps-dev", "--no-clearly-defined", "--nix-closure"])
-            .output()
-            .expect("waybill invokes");
-        assert!(out.status.success(), "{fmt} scan failed");
-        let text = std::fs::read_to_string(&path).expect("read output");
-        seen.push((fmt, text.contains("waybill:nixpkgs-security")));
-    }
-    // CONTROL: all three scans produced a document.
-    assert_eq!(seen.len(), 3);
-    let first = seen[0].1;
+    // 3. The three formats agree about whether the record was emitted.
+    let seen = [
+        ("cyclonedx-json", cdx_text.contains("waybill:nixpkgs-security")),
+        ("spdx-2.3-json", spdx23_text.contains("waybill:nixpkgs-security")),
+        ("spdx-3-json", spdx3_text.contains("waybill:nixpkgs-security")),
+    ];
     for (fmt, present) in &seen {
         assert_eq!(
-            *present, first,
-            "{fmt} disagrees with the others about whether the record was \
-             emitted; a document-scope signal added to one emitter and \
-             forgotten in another looks like this: {seen:?}"
+            *present, seen[0].1,
+            "3: {fmt} disagrees with the others about whether the record was emitted; a \
+             document-scope signal added to one emitter and forgotten in another looks like this: {seen:?}"
         );
     }
-}
 
-/// T044 / FR-018, SC-009 — no advisory database is consulted.
-///
-/// Proven by exercising the path with every external enricher disabled and
-/// the scan still completing, rather than by reading the source. Inspection
-/// cannot prove a negative about code that has not run.
-///
-/// What this establishes: the feature needs no advisory lookup. It does not
-/// establish that no byte ever leaves the host — `nix` itself fetches the
-/// pinned nixpkgs, which is the same network the closure query already uses.
-#[test]
-fn the_feature_needs_no_advisory_database() {
-    if !nix_available() {
-        eprintln!("skipping: no `nix` on PATH");
-        return;
-    }
-    let (bytes, logs) = run_scan(&["--nix-closure"]);
-    assert!(parse(&bytes)["components"].is_array());
+    // 4. No advisory database was contacted.
     for probe in ["osv.dev", "nvd.nist.gov", "api.osv", "cve.circl"] {
-        assert!(
-            !logs.contains(probe),
-            "an advisory database was contacted ({probe}):\n{logs}"
-        );
+        assert!(!logs.contains(probe), "4: an advisory database was contacted ({probe}):\n{logs}");
     }
 }

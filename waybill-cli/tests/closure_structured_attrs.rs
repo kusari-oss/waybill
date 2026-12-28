@@ -425,9 +425,7 @@ fn scan_closure(closure: &str) -> Scan {
 /// A scan that classified nothing would satisfy every "is not wrongly
 /// classified" assertion vacuously, so prove first that the closure was read
 /// and that something was referenced.
-#[test]
-fn m1278_the_closure_was_read_and_something_was_referenced() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_the_closure_was_read_and_something_was_referenced(s: &Scan) {
     let summary = s.doc_prop("waybill:nix-closure").expect("C184 absent — the closure tier degraded, so nothing below is evidence");
     let v: Value = serde_json::from_str(summary).unwrap();
     assert_eq!(v["derivations"].as_u64(), Some(11), "{summary}");
@@ -442,9 +440,7 @@ fn m1278_the_closure_was_read_and_something_was_referenced() {
 }
 
 /// T012 — the matched pair, asserted on the role.
-#[test]
-fn m1278_a_typed_declaration_earns_the_same_role_a_flat_one_would() {
-    let typed = scan_closure(CLOSURE_JSON);
+fn m1278_a_typed_declaration_earns_the_same_role_a_flat_one_would(typed: &Scan) {
     let flat = scan_closure(CLOSURE_JSON_ALL_FLAT);
 
     assert_eq!(
@@ -475,9 +471,7 @@ fn m1278_a_typed_declaration_earns_the_same_role_a_flat_one_would() {
 }
 
 /// T014 — an empty typed list is not a reference.
-#[test]
-fn m1278_an_empty_typed_list_references_nothing() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_an_empty_typed_list_references_nothing(s: &Scan) {
     // `emptylist` declares `buildInputs: []`, so nothing may be credited to
     // it. Measured: that shape is on all 56 `source` derivations of the real
     // closure, and crediting it would manufacture edges that read as a better
@@ -491,14 +485,12 @@ fn m1278_an_empty_typed_list_references_nothing() {
 }
 
 /// T015 — shapes that are not string lists must not panic or resolve.
-#[test]
-fn m1278_a_typed_value_that_is_not_a_string_list_is_harmless() {
+fn m1278_a_typed_value_that_is_not_a_string_list_is_harmless(s: &Scan) {
     // `typedconsumer` carries `doCheck: false` and a nested `outputChecks`
     // map beside its dependency arrays. If either resolved, or panicked, the
     // scan would not have produced a document at all — which the control in
     // `scan_closure` already asserts — so the surviving claim is that the
     // dependency arrays beside them still resolved correctly.
-    let s = scan_closure(CLOSURE_JSON);
     assert_eq!(s.role("waybill-fixture-typeddep"), Some("artifact-input"));
 }
 
@@ -526,9 +518,7 @@ fn m1278_an_unknown_format_version_resolves_exactly_as_a_known_one() {
 // ---------------------------------------------------------------------
 
 /// T022 + T023 — patches declared in the typed carrier contribute.
-#[test]
-fn m1278_typed_patches_contribute_evidence_and_their_cve() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_typed_patches_contribute_evidence_and_their_cve(s: &Scan) {
     let summary = s.doc_prop("waybill:nix-closure").unwrap();
     let v: Value = serde_json::from_str(summary).unwrap();
     assert_eq!(
@@ -566,9 +556,7 @@ fn m1278_typed_patches_contribute_evidence_and_their_cve() {
 /// `typedidentity` carries a derivation `name` that is deliberately NOT its
 /// `pname`, so the assertion distinguishes "read the typed `pname`" from
 /// "fell back to the derivation name".
-#[test]
-fn m1278_an_identity_declared_only_typed_becomes_a_component() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_an_identity_declared_only_typed_becomes_a_component(s: &Scan) {
     assert_eq!(
         s.role("waybill-fixture-typedidentity"),
         Some("artifact-input"),
@@ -608,9 +596,7 @@ fn m1278_the_disclosure_is_absent_when_everything_was_consulted() {
 }
 
 /// T031 — and present, with the measured detail, when something was skipped.
-#[test]
-fn m1278_the_disclosure_names_the_field_it_could_not_consult() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_the_disclosure_names_the_field_it_could_not_consult(s: &Scan) {
     let outcome = s.read_outcome().expect("C204 absent despite an unconsulted declaration");
     assert_eq!(
         outcome["fields-unconsulted"].as_array().unwrap(),
@@ -623,9 +609,7 @@ fn m1278_the_disclosure_names_the_field_it_could_not_consult() {
 }
 
 /// T038 / SC-014 — the diagnostic observes, it does not classify.
-#[test]
-fn m1278_an_unconsulted_field_does_not_change_a_members_role() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_an_unconsulted_field_does_not_change_a_members_role(s: &Scan) {
     // `unreachable` is named ONLY by `defaultNativeBuildInputs`, a field classification
     // does not read. Reporting it must not promote it.
     assert_eq!(
@@ -638,9 +622,7 @@ fn m1278_an_unconsulted_field_does_not_change_a_members_role() {
 }
 
 /// T051 — SC-012 / FR-012, asserted rather than inferred.
-#[test]
-fn m1278_the_disclosure_records_the_format_version_it_read() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_the_disclosure_records_the_format_version_it_read(s: &Scan) {
     let outcome = s.read_outcome().unwrap();
     assert_eq!(
         outcome["format-version"].as_u64(),
@@ -659,9 +641,7 @@ fn m1278_the_disclosure_records_the_format_version_it_read() {
 /// saying "no further dependencies are known to exist" — over a closure that
 /// skipped 554 declarations. A test for a defect that exists today, written
 /// after the fix, would prove nothing.
-#[test]
-fn m1278_a_partially_read_closure_makes_no_native_completeness_claim() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_a_partially_read_closure_makes_no_native_completeness_claim(s: &Scan) {
     assert!(
         s.read_outcome().is_some(),
         "CONTROL: this closure really does have an unconsulted declaration, \
@@ -684,9 +664,7 @@ fn m1278_a_partially_read_closure_makes_no_native_completeness_claim() {
 // ---------------------------------------------------------------------
 
 /// SC-011 — the same payload in all three formats.
-#[test]
-fn m1278_the_disclosure_is_identical_in_all_three_formats() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1278_the_disclosure_is_identical_in_all_three_formats(s: &Scan) {
     let cdx = s.doc_prop("waybill:nix-closure-read").expect("absent from CDX");
     let spdx23 = s.spdx23_annotation("waybill:nix-closure-read").expect("absent from SPDX 2.3");
     let spdx3 = s.spdx3_annotation("waybill:nix-closure-read").expect("absent from SPDX 3");
@@ -715,9 +693,7 @@ fn trio(s: &Scan) -> tempfile::TempDir {
 /// formats. This fixture also has every member's contents unread (6 of 6,
 /// `measurements/controls-before.md`), so both codes appear; the
 /// declarations-alone case is covered by the unit tests.
-#[test]
-fn m1720_a_declaration_gap_is_a_completeness_reason() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1720_a_declaration_gap_is_a_completeness_reason(s: &Scan) {
     let ro = s.read_outcome().expect("CONTROL: this closure records a declaration gap");
     let n = ro["declarations-unconsulted"].as_u64().unwrap();
     let m = ro["derivations-affected"].as_u64().unwrap();
@@ -736,16 +712,14 @@ fn m1720_a_declaration_gap_is_a_completeness_reason() {
     // The rows this feature writes are at parity in all three formats. The
     // fixture's other gaps (A7, B1, B2) fail identically before this change
     // (`measurements/controls-before.md`) and are filed as #1700 and #1701.
-    let dir = trio(&s);
+    let dir = trio(s);
     common::parity::assert_rows_pass(dir.path(), &["C104", "C105"]);
 }
 
 /// FR-004, FR-005: the native claims are what milestone 1278 made them (no
 /// `complete`), and the orphan pass is unchanged: its per-component reasons
 /// equal the before-state in `measurements/controls-before.md`.
-#[test]
-fn m1720_native_claims_and_orphan_reasons_are_unchanged() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1720_native_claims_and_orphan_reasons_are_unchanged(s: &Scan) {
     assert!(!s.dependency_aggregates().contains(&"complete"), "{:?}", s.cdx["compositions"]);
     let complete_rel = s.spdx3["@graph"]
         .as_array()
@@ -771,4 +745,29 @@ fn m1720_native_claims_and_orphan_reasons_are_unchanged() {
     .map(|p| (p.to_string(), "reachable-only-through-unemitted-package".to_string()))
     .collect();
     assert_eq!(orphans, want);
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(CLOSURE_JSON)`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_closure_scan_passes_every_check() {
+    let scan = scan_closure(CLOSURE_JSON);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1278_the_closure_was_read_and_something_was_referenced", m1278_the_closure_was_read_and_something_was_referenced),
+            ("m1278_a_typed_declaration_earns_the_same_role_a_flat_one_would", m1278_a_typed_declaration_earns_the_same_role_a_flat_one_would),
+            ("m1278_an_empty_typed_list_references_nothing", m1278_an_empty_typed_list_references_nothing),
+            ("m1278_a_typed_value_that_is_not_a_string_list_is_harmless", m1278_a_typed_value_that_is_not_a_string_list_is_harmless),
+            ("m1278_typed_patches_contribute_evidence_and_their_cve", m1278_typed_patches_contribute_evidence_and_their_cve),
+            ("m1278_an_identity_declared_only_typed_becomes_a_component", m1278_an_identity_declared_only_typed_becomes_a_component),
+            ("m1278_the_disclosure_names_the_field_it_could_not_consult", m1278_the_disclosure_names_the_field_it_could_not_consult),
+            ("m1278_an_unconsulted_field_does_not_change_a_members_role", m1278_an_unconsulted_field_does_not_change_a_members_role),
+            ("m1278_the_disclosure_records_the_format_version_it_read", m1278_the_disclosure_records_the_format_version_it_read),
+            ("m1278_a_partially_read_closure_makes_no_native_completeness_claim", m1278_a_partially_read_closure_makes_no_native_completeness_claim),
+            ("m1278_the_disclosure_is_identical_in_all_three_formats", m1278_the_disclosure_is_identical_in_all_three_formats),
+            ("m1720_a_declaration_gap_is_a_completeness_reason", m1720_a_declaration_gap_is_a_completeness_reason),
+            ("m1720_native_claims_and_orphan_reasons_are_unchanged", m1720_native_claims_and_orphan_reasons_are_unchanged),
+        ],
+    );
 }

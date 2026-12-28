@@ -342,8 +342,7 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
         r.stderr.lines().filter(|l| l.starts_with("error:")).map(|l| masked(&r.masks, l)).collect::<Vec<_>>().join("\n") + "\n"
     };
     let docs = documents(&run);
-    let again = scan_with(&root, extra);
-    assert_eq!((docs.clone(), errors(&run)), (documents(&again), errors(&again)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     check(&format!("{name}.status.txt"), &docs[4]);
     check(&format!("{name}.errors.txt"), &errors(&run));
     check(&format!("{name}.warnings.txt"), &docs[3]);
@@ -511,21 +510,6 @@ fn s1712_us1_an_archive_member_carries_its_own_digests() {
     assert_eq!((cdx_hashes(c, "SHA-256"), cdx_hashes(c, "SHA-512")), (vec![hex256(&inner)], vec![hex512(&inner)]));
 }
 
-/// FR-004: a lockfile's SHA-512 stays; nothing is added to a component that
-/// is not a file waybill hashed. FR-015: no file component, no change.
-#[test]
-fn s1712_us1_non_file_components_are_unchanged() {
-    for name in ["lockfile_sha512", "no_file_components"] {
-        let build = if name == "lockfile_sha512" { lockfile_sha512_tree as fn(&Path) } else { no_file_components_tree };
-        let (_d, root) = tree(build);
-        let docs = documents(&scan(&root));
-        for (s, d) in ["cdx.json", "spdx.json", "spdx3.json"].iter().zip(&docs) {
-            let saved = std::fs::read_to_string(fixtures().join(format!("{name}.{s}"))).unwrap();
-            assert_eq!(&saved, d, "{name}.{s} must be byte-identical to the base");
-        }
-    }
-}
-
 /// FR-005: `--no-hashes` removes the SHA-512 with every other hash.
 #[test]
 fn s1712_us1_no_hashes_removes_it() {
@@ -580,6 +564,60 @@ fn spdx3_dist(run: &Run) -> Vec<(&Value, &Value)> {
         .collect()
 }
 
+/// The saved baselines of one tree, without and with the profile, as a run.
+fn saved(name: &str) -> Run {
+    let read = |s: &str| -> Value {
+        let path = fixtures().join(format!("{name}.{s}"));
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).unwrap()
+    };
+    Run {
+        cdx: read("cdx.json"),
+        spdx: read("spdx.json"),
+        spdx3: read("spdx3.json"),
+        warnings: Vec::new(),
+        masks: Vec::new(),
+        status: 0,
+        written: true,
+        stderr: String::new(),
+    }
+}
+
+/// Without the profile nothing is placed, and the profile adds C262 to SPDX
+/// 2.3 and nothing else. Read from the two saved baselines, which
+/// `s1712_files_all_kinds` and `s1712_files_all_kinds_profile` compare on
+/// every run (spec 2022: this scanned the tree twice more; a regeneration
+/// that let the two drift apart would otherwise go unnoticed).
+#[test]
+fn s1712_us2_no_profile_no_placement_and_spdx23_unchanged() {
+    let plain = saved("files_all_kinds");
+    let profiled = saved("files_all_kinds.bsi");
+    assert!(cdx_components(&plain.cdx).iter().all(|c| distribution_refs(c).is_empty()));
+    assert!(spdx3_dist(&plain).is_empty());
+    assert_eq!(c262(&plain), [None, None, None]);
+    assert!(c262(&profiled)[1].is_some(), "control: the profiled baseline carries C262");
+    let strip_c262 = |v: &Value| -> Value {
+        let mut v = mask_nondeterministic(v);
+        if let Some(a) = v["annotations"].as_array_mut() {
+            a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:profile"));
+        }
+        // Spec 2017: undo a derived version and its C350.
+        for p in v["packages"].as_array_mut().into_iter().flatten() {
+            let derived = p["annotations"].as_array().is_some_and(|a| a.iter().any(|x| x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation")));
+            if derived {
+                if let Some(a) = p["annotations"].as_array_mut() {
+                    a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation"));
+                    if a.is_empty() {
+                        p.as_object_mut().unwrap().remove("annotations");
+                    }
+                }
+                p["versionInfo"] = Value::String("NOASSERTION".into());
+            }
+        }
+        v
+    };
+    assert_eq!(strip_c262(&profiled.spdx), strip_c262(&plain.spdx));
+}
+
 #[test]
 fn s1712_us2_profile_places_each_file_components_hash() {
     for (label, build, files, comps, binaries) in [
@@ -630,42 +668,6 @@ fn s1712_us2_profile_places_each_file_components_hash() {
         // FR-011a.
         assert_eq!(c262(&run), [Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into())]);
     }
-}
-
-/// FR-008: SPDX 2.3 gains only the checksum; FR-010: without the profile,
-/// none of the placement and no C262; the profile changes nothing else.
-/// Spec 2017 (#1924): except a versionless file's derived version, marked by
-/// C350, which all three formats carry.
-#[test]
-fn s1712_us2_no_profile_no_placement_and_spdx23_unchanged() {
-    let (_d, root) = tree(files_all_kinds_tree);
-    let plain = scan(&root);
-    assert!(cdx_components(&plain.cdx).iter().all(|c| distribution_refs(c).is_empty()));
-    assert!(spdx3_dist(&plain).is_empty());
-    assert_eq!(c262(&plain), [None, None, None]);
-    let profiled = scan_with(&root, PROFILE);
-    // SPDX 2.3: the profile adds C262 and nothing else.
-    let strip_c262 = |v: &Value| -> Value {
-        let mut v = mask_nondeterministic(v);
-        if let Some(a) = v["annotations"].as_array_mut() {
-            a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:profile"));
-        }
-        // Spec 2017: undo a derived version and its C350.
-        for p in v["packages"].as_array_mut().into_iter().flatten() {
-            let derived = p["annotations"].as_array().is_some_and(|a| a.iter().any(|x| x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation")));
-            if derived {
-                if let Some(a) = p["annotations"].as_array_mut() {
-                    a.retain(|x| !x["comment"].as_str().unwrap_or("").contains("waybill:version-derivation"));
-                    if a.is_empty() {
-                        p.as_object_mut().unwrap().remove("annotations");
-                    }
-                }
-                p["versionInfo"] = Value::String("NOASSERTION".into());
-            }
-        }
-        v
-    };
-    assert_eq!(strip_c262(&profiled.spdx), strip_c262(&plain.spdx));
 }
 
 /// Hashes off with the profile: the url and filename stay, no digest.

@@ -60,10 +60,8 @@ fn files(c: &Value) -> Vec<String> {
 
 /// The module's own directory survives its merge with the dependencies on
 /// it, and each dependent's pom is cited.
-#[test]
-fn a_module_keeps_its_directory_and_every_dependents_pom() {
-    let cdx = scan();
-    let core = component(&cdx, "pkg:maven/org.waybill.fixture/waybill-fixture-core@2.0.0");
+fn a_module_keeps_its_directory_and_every_dependents_pom(cdx: &Value) {
+    let core = component(cdx, "pkg:maven/org.waybill.fixture/waybill-fixture-core@2.0.0");
     let f = files(core);
     for want in ["waybill-fixture-core", "waybill-fixture-app/pom.xml", "waybill-fixture-app2/pom.xml"] {
         assert!(f.iter().any(|x| x == want), "core cites {f:?}, not {want}");
@@ -71,10 +69,8 @@ fn a_module_keeps_its_directory_and_every_dependents_pom() {
 }
 
 /// A coordinate two modules declare cites both poms.
-#[test]
-fn a_coordinate_declared_twice_cites_both_poms() {
-    let cdx = scan();
-    let ext = component(&cdx, "pkg:maven/org.waybill.fixture.ext/waybill-fixture-ext@1.0.0");
+fn a_coordinate_declared_twice_cites_both_poms(cdx: &Value) {
+    let ext = component(cdx, "pkg:maven/org.waybill.fixture.ext/waybill-fixture-ext@1.0.0");
     let f = files(ext);
     for want in ["waybill-fixture-app/pom.xml", "waybill-fixture-app2/pom.xml"] {
         assert!(f.iter().any(|x| x == want), "ext cites {f:?}, not {want}");
@@ -83,10 +79,8 @@ fn a_coordinate_declared_twice_cites_both_poms() {
 
 /// Spec 1982 (#2095): `app` declares `ext` at test scope and `app2` at compile
 /// scope. The merged scope is runtime, whichever pom is read first.
-#[test]
-fn a_coordinate_declared_twice_takes_the_merged_scope() {
-    let cdx = scan();
-    let ext = component(&cdx, "pkg:maven/org.waybill.fixture.ext/waybill-fixture-ext@1.0.0");
+fn a_coordinate_declared_twice_takes_the_merged_scope(cdx: &Value) {
+    let ext = component(cdx, "pkg:maven/org.waybill.fixture.ext/waybill-fixture-ext@1.0.0");
     assert!(ext["scope"].is_null(), "ext: {ext}");
     let lifecycle = ext["properties"]
         .as_array()
@@ -94,4 +88,19 @@ fn a_coordinate_declared_twice_takes_the_merged_scope() {
         .flatten()
         .find(|p| p["name"] == "waybill:lifecycle-scope");
     assert!(lifecycle.is_none(), "ext: {ext}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("a_module_keeps_its_directory_and_every_dependents_pom", a_module_keeps_its_directory_and_every_dependents_pom),
+            ("a_coordinate_declared_twice_cites_both_poms", a_coordinate_declared_twice_cites_both_poms),
+            ("a_coordinate_declared_twice_takes_the_merged_scope", a_coordinate_declared_twice_takes_the_merged_scope),
+        ],
+    );
 }

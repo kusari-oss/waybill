@@ -212,9 +212,7 @@ fn the_closure_contributes_the_same_pairs_the_cargo_reader_does() {
 /// #1444 — no SPDX 2.3 relationship appears twice, including the
 /// `DEV_DEPENDENCY_OF` the dev-dependency is typed as after both copies of the
 /// edge were retyped from its target's lifecycle scope.
-#[test]
-fn spdx23_emits_each_relationship_once() {
-    let s = closure_scan();
+fn spdx23_emits_each_relationship_once(s: &Scan) {
     let triples = spdx23_triples(&s.spdx23);
     let unique: BTreeSet<_> = triples.iter().cloned().collect();
     assert_eq!(
@@ -232,10 +230,8 @@ fn spdx23_emits_each_relationship_once() {
 
 /// #1444 — the cross-format root-edge parity check: the root depends on the
 /// same targets, once each, in all three formats.
-#[test]
-fn root_out_edges_agree_across_formats() {
-    let s = closure_scan();
-    let [cdx, spdx23, spdx3] = root_out_edges(&s);
+fn root_out_edges_agree_across_formats(s: &Scan) {
+    let [cdx, spdx23, spdx3] = root_out_edges(s);
     assert_eq!(
         cdx,
         vec!["nixpkgs".to_string(), "waybill-fixture-devlib".to_string(), "waybill-fixture-lib".to_string()],
@@ -247,9 +243,7 @@ fn root_out_edges_agree_across_formats() {
 
 /// The whole dependency graph, not only the root's slice of it: the same edge
 /// count in every format.
-#[test]
-fn dependency_edge_counts_agree_across_formats() {
-    let s = closure_scan();
+fn dependency_edge_counts_agree_across_formats(s: &Scan) {
     let cdx = s.cdx["dependencies"]
         .as_array()
         .unwrap()
@@ -268,4 +262,19 @@ fn dependency_edge_counts_agree_across_formats() {
     assert_eq!(cdx, 4, "three Cargo edges and, since spec 1973, the flake's");
     assert_eq!(spdx23, cdx, "SPDX 2.3 vs CycloneDX");
     assert_eq!(spdx3, cdx, "SPDX 3 vs CycloneDX");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `closure_scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = closure_scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("spdx23_emits_each_relationship_once", spdx23_emits_each_relationship_once),
+            ("root_out_edges_agree_across_formats", root_out_edges_agree_across_formats),
+            ("dependency_edge_counts_agree_across_formats", dependency_edge_counts_agree_across_formats),
+        ],
+    );
 }

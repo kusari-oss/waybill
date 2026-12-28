@@ -14,7 +14,7 @@ use crate::common;
 
 use std::path::Path;
 
-use common::installed_lib::{cdx_doc_field, components, elf_shared_lib_with_dynsym, prop, scan_with, spdx_doc_field, Docs};
+use common::installed_lib::{cdx_doc_field, components, elf_shared_lib_with_dynsym, prop, scan_with, Docs};
 use serde_json::{json, Value};
 
 fn tree(files: &[(&str, Vec<u8>)]) -> tempfile::TempDir {
@@ -52,32 +52,6 @@ fn cpe(c: &Value) -> Option<&str> {
 /// CycloneDX `waybill:cpe-candidates`, parsed.
 fn candidates(c: &Value) -> Vec<String> {
     prop(c, "waybill:cpe-candidates").map(|v| serde_json::from_str(v).unwrap()).unwrap_or_default()
-}
-
-/// SPDX 2.3 `cpe23Type` locators of the package named `name` at `version`.
-fn spdx23_cpes(docs: &Docs, name: &str, version: &str) -> Vec<String> {
-    docs.spdx23["packages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|p| p["name"] == name && p["versionInfo"] == version)
-        .flat_map(|p| p["externalRefs"].as_array().cloned().unwrap_or_default())
-        .filter(|r| r["referenceType"] == "cpe23Type")
-        .filter_map(|r| r["referenceLocator"].as_str().map(str::to_string))
-        .collect()
-}
-
-/// SPDX 3 `cpe23` identifiers of the package named `name` at `version`.
-fn spdx3_cpes(docs: &Docs, name: &str, version: &str) -> Vec<String> {
-    docs.spdx3["@graph"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|e| e["type"] == "software_Package" && e["name"] == name && e["software_packageVersion"] == version)
-        .flat_map(|e| e["externalIdentifier"].as_array().cloned().unwrap_or_default())
-        .filter(|id| id["externalIdentifierType"] == "cpe23")
-        .filter_map(|id| id["identifier"].as_str().map(str::to_string))
-        .collect()
 }
 
 fn full(vendor_product: &str, version: &str) -> String {
@@ -186,23 +160,6 @@ fn us1_the_version_rules_hold() {
     assert_eq!(cpe(comp(&docs, "pkg:generic/ncursesw@6.6.20251230")), Some(split("6.6", "20251230").as_str()));
     let jdk = components(&docs.cdx).into_iter().find(|c| c["name"] == "openjdk").unwrap();
     assert_eq!(cpe(jdk), Some("cpe:2.3:a:oracle:openjdk:21.0.5:*:*:*:*:*:*:*"));
-}
-
-/// SC-002 and FR-012: every format carries the CPE, the candidates list
-/// equals it, and C209 counts the component as carrying one.
-#[test]
-fn us1_all_three_formats() {
-    let (_d, docs) = scan(&[("lib/pkgconfig/libtls.pc", pc("4.4.1"))], &[]);
-    let want = full("openbsd:libressl", "4.4.1");
-    let c = comp(&docs, "pkg:generic/libtls@4.4.1");
-    assert_eq!(cpe(c), Some(want.as_str()));
-    assert!(candidates(c).is_empty(), "one pair: no candidates list");
-    assert_eq!(spdx23_cpes(&docs, "libtls", "4.4.1"), vec![want.clone()]);
-    assert_eq!(spdx3_cpes(&docs, "libtls", "4.4.1"), vec![want]);
-    let coverage = cdx_doc_field(&docs.cdx, "waybill:cpe-coverage").unwrap();
-    assert!(coverage["with_candidates"].as_u64().unwrap() >= 1, "{coverage}");
-    assert_eq!(spdx_doc_field(&docs.spdx23, "waybill:cpe-coverage"), Some(coverage.clone()));
-    assert_eq!(spdx_doc_field(&docs.spdx3, "waybill:cpe-coverage"), Some(coverage));
 }
 
 // --- US2 -------------------------------------------------------------------

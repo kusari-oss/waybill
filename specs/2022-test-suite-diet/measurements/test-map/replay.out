@@ -1,0 +1,127 @@
+suite test time 2667s over 523 files; map from 526 files
+#2209 2026-12-27 files=  7 run=  0.0% (  0 test files)  unmapped=0  make verify-local cleans target/ when it is over 40 GB or th
+#2205 2026-12-27 files=  6 run=  0.0% (  0 test files)  unmapped=1  make verify-local runs the mutations; make verify-pr runs th
+#2199 2026-12-26 files=  1 run=  0.0% (  0 test files)  unmapped=0  Spec 2013: tick T010, done before #2195 landed
+#2198 2026-12-26 files= 15 run=  0.0% (  0 test files)  unmapped=1  make verify-local and make verify-pr: the checks every spec 
+#2193 2026-12-26 files=  1 run=  0.0% (  0 test files)  unmapped=0  Spec notes: the quality bands #2190 re-authored after spec 2
+#2190 2026-12-26 files=  1 run=  0.0% (  0 test files)  unmapped=1  Quality bands after spec 2011: python-ansible pkgs and edges
+#2175 2026-12-24 files=  1 run=  0.0% (  0 test files)  unmapped=0  CLAUDE.md: the spec-notes rule names its stack exception whe
+#2174 2026-12-24 files=  3 run=  0.0% (  0 test files)  unmapped=0  Spec 2000: the plan and tasks say what the change did; C69 s
+#2173 2026-12-24 files=  2 run=  0.0% (  0 test files)  unmapped=0  CLAUDE.md: where a stacked PR puts its spec note
+#2166 2026-12-24 files=  6 run=  0.0% (  0 test files)  unmapped=0  CI time: heavy nix-closure targets off dispatches, one corpu
+#2153 2026-12-23 files=  6 run=  0.0% (  0 test files)  unmapped=0  Let the agent run the speckit workflow skills (goal mode)
+#2171 2026-12-24 files= 30 run= 77.8% (237 test files)  unmapped=0  Spec 2002: the three formats agree on datasets, optional edg
+      235 test files <- generate/spdx/v3_annotations.rs::build_supplement_service_annotations
+       64 test files <- parity/extractors/common.rs::walk_spdx3_packages
+       55 test files <- parity/extractors/spdx3.rs::spdx3_runtime_deps
+#2168 2026-12-24 files= 26 run= 97.5% (472 test files)  unmapped=0  Spec 2000: the document's subject and its completeness, from
+      472 test files <- generate/root_selector.rs::root_candidates
+      472 test files <- generate/graph_completeness/mod.rs::compute_graph_completeness
+      471 test files <- scan_fs/component_passes.rs outside any fn
+#2169 2026-12-24 files= 30 run= 97.5% (474 test files)  unmapped=0  Spec 2001: one subject across formats, and its name and warn
+      474 test files <- cli/scan_cmd.rs::execute
+      471 test files <- cli/scan_cmd.rs::warn_if_root_heuristic_outranked
+      471 test files <- cli/scan_cmd.rs::warn_if_root_heuristic_outranked
+#2213 2026-12-27 files= 17 run= 98.0% (476 test files)  unmapped=0  Spec 2020: a scan never reads outside its root; the shared w
+      476 test files <- scan_fs/walk_registry/walker.rs::walk_inner
+      476 test files <- scan_fs/walk_registry/walker.rs::walk_inner
+      476 test files <- scan_fs/walk_registry/walker.rs::new
+#2182 2026-12-25 files= 46 run= 98.0% (476 test files)  unmapped=0  Spec 2008: the installed, image and repository readers say w
+      476 test files <- scan_fs/package_db/git_submodule/mod.rs::finalize
+      476 test files <- scan_fs/package_db/git_submodule/mod.rs::finalize
+      476 test files <- scan_fs/catalog/dispatch.rs::attach
+#2165 2026-12-24 files= 34 run= 98.0% (476 test files)  unmapped=0  Spec 1999: pip's document says what its requirements say, II
+      476 test files <- scan_fs/package_db/entry_passes.rs::run
+      476 test files <- scan_fs/package_db/entry_passes.rs::run
+      476 test files <- scan_fs/package_db/cmake/fetches.rs outside any fn
+#2159 2026-12-23 files= 30 run= 98.0% (476 test files)  unmapped=0  Spec 1996: a Helm subchart is read as the chart it is (#2154
+      476 test files <- scan_fs/package_db/helm.rs::read
+      476 test files <- scan_fs/package_db/helm.rs::read
+      476 test files <- scan_fs/package_db/helm.rs::read
+#2184 2026-12-25 files=156 run= 98.0% (477 test files)  unmapped=0  Spec 2010: every checkout scan says what was scanned (#2073)
+      476 test files <- scan_fs/package_db/npm/walk.rs::dedup_npm_main_modules_by_purl
+      476 test files <- scan_fs/package_db/npm/walk.rs::dedup_npm_main_modules_by_purl
+      476 test files <- scan_fs/package_db/npm/walk.rs::dedup_npm_main_modules_by_purl
+#2177 2026-12-25 files= 44 run= 98.0% (477 test files)  unmapped=0  Spec 2005: a reader that skips part of an input says so (#21
+      477 test files <- scan_fs/package_db/identity_records.rs outside any fn
+      476 test files <- scan_fs/walk_registry/mod.rs outside any fn
+      476 test files <- scan_fs/package_db/pip/mod.rs::filter_project_roots_by_name
+#2183 2026-12-25 files= 26 run= 98.0% (479 test files)  unmapped=0  Spec 2009: the last of #2156's readers say what they skip (#
+      479 test files <- scan_fs/package_db/scala.rs outside any fn
+      476 test files <- scan_fs/package_db/scala.rs::finalize
+      476 test files <- scan_fs/package_db/scala.rs::finalize
+#2163 2026-12-24 files= 68 run= 98.0% (479 test files)  unmapped=0  Spec 1998: npm's document says what its manifests and lockfi
+      479 test files <- scan_fs/package_db/npm/mod.rs outside any fn
+      476 test files <- scan_fs/package_db/npm/mod.rs::finalize
+      476 test files <- scan_fs/package_db/npm/mod.rs::finalize
+#2160 2026-12-23 files= 39 run= 98.0% (479 test files)  unmapped=0  Spec 1997: Erlang and Elixir projects are where they are, wi
+      479 test files <- scan_fs/package_db/elixir.rs outside any fn
+      476 test files <- scan_fs/package_db/erlang.rs::finalize
+      476 test files <- scan_fs/package_db/erlang.rs::finalize
+#2215 2026-12-28 files= 29 run= 98.0% (480 test files)  unmapped=0  Spec 2021: claims carry their owner; gem, npm and Homebrew o
+      477 test files <- scan_fs/package_db/mod.rs outside any fn
+      476 test files <- scan_fs/package_db/rpm.rs::finalize
+      476 test files <- scan_fs/package_db/rpm.rs::finalize
+#2210 2026-12-27 files= 20 run= 98.0% (480 test files)  unmapped=0  Spec 2019: under the BSI profile, every executable file an i
+      477 test files <- scan_fs/package_db/mod.rs outside any fn
+      474 test files <- scan_fs/binary/mod.rs outside any fn
+      474 test files <- cli/scan_cmd.rs::execute
+#2195 2026-12-26 files= 48 run= 98.0% (480 test files)  unmapped=0  Spec 2013: Helm charts below the root, .deps.json targets an
+      479 test files <- scan_fs/package_db/helm.rs outside any fn
+      479 test files <- scan_fs/package_db/bazel.rs outside any fn
+      477 test files <- scan_fs/package_db/mod.rs outside any fn
+#2189 2026-12-26 files= 30 run= 98.0% (480 test files)  unmapped=0  Spec 2011: pip reads the requirements files and locks it pas
+      479 test files <- scan_fs/package_db/pip/mod.rs outside any fn
+      476 test files <- scan_fs/package_db/pip/requirements_txt.rs outside any fn
+      476 test files <- scan_fs/package_db/pip/mod.rs::registration
+#2179 2026-12-25 files= 59 run= 98.0% (480 test files)  unmapped=0  Spec 2007: the source and lock readers say what they skip (#
+      479 test files <- scan_fs/package_db/helm.rs outside any fn
+      477 test files <- scan_fs/package_db/identity_records.rs outside any fn
+      476 test files <- scan_fs/package_db/swift/mod.rs::finalize
+#2191 2026-12-26 files= 33 run= 98.0% (481 test files)  unmapped=2  Spec 2012: pip reads setup.py, setup.cfg and a Pipfile (#207
+      479 test files <- scan_fs/package_db/pip/mod.rs outside any fn
+      477 test files <- scan_fs/passed_over.rs outside any fn
+      476 test files <- scan_fs/package_db/pip/mod.rs::registration
+#2178 2026-12-25 files= 51 run= 98.1% (479 test files)  unmapped=0  Spec 2006: C115 names only what is missing, for pypi, deb an
+      477 test files <- scan_fs/package_db/mod.rs outside any fn
+      472 test files <- generate/graph_completeness/mod.rs outside any fn
+      471 test files <- scan_fs/mod.rs::scan_path_with
+#2176 2026-12-24 files= 75 run= 98.1% (479 test files)  unmapped=0  Spec 2004: a scan says what it passed over (#2040, #2077, #2
+      477 test files <- scan_fs/catalog/facts.rs outside any fn
+      477 test files <- scan_fs/catalog/facts.rs outside any fn
+      476 test files <- scan_fs/package_db/mod.rs::run_shared_walker_pilot
+#2148 2026-12-23 files=118 run= 98.1% (483 test files)  unmapped=0  Spec 1993: component names (#2109, #2107, #1211, #1781, #182
+      479 test files <- scan_fs/package_db/helm.rs outside any fn
+      479 test files <- scan_fs/package_db/helm.rs outside any fn
+      479 test files <- scan_fs/package_db/helm.rs outside any fn
+#2172 2026-12-24 files= 39 run= 98.2% (498 test files)  unmapped=0  Spec 2003: archives and paths (#1881, #1880, #1979, #1977, #
+      498 test files <- scan_fs/archive/mod.rs outside any fn
+      492 test files <- scan_fs/package_db/exclude_path.rs outside any fn
+      476 test files <- scan_fs/package_db/yocto/recipe.rs::read
+#2155 2026-12-23 files=117 run= 98.2% (499 test files)  unmapped=0  Spec 1994: truthful claims and flags (#1864, #1339, #1982, #
+      498 test files <- main.rs::main
+      498 test files <- main.rs::main
+      498 test files <- main.rs outside any fn
+#2158 2026-12-23 files=126 run= 98.3% (475 test files)  unmapped=0  Spec 1995: a completeness claim covers every component (#214
+      472 test files <- generate/graph_completeness/mod.rs outside any fn
+      472 test files <- generate/graph_completeness/document.rs::for_document
+      472 test files <- generate/cyclonedx/compositions.rs::inventory_signal
+#2207 2026-12-27 files=495 run= 98.4% (480 test files)  unmapped=0  Spec 2018: VEX statements always go to the OpenVEX sidecar; 
+      474 test files <- cli/scan_cmd.rs::resolve_dispatch
+      474 test files <- cli/scan_cmd.rs::resolve_dispatch
+      474 test files <- cli/scan_cmd.rs::resolve_dispatch
+#2145 2026-12-23 files=131 run= 98.9% (484 test files)  unmapped=1  Spec 1992: JavaScript lockfile truth (#2111, #1874, #1773, #
+      479 test files <- scan_fs/package_db/npm/mod.rs outside any fn
+      479 test files <- scan_fs/package_db/npm/mod.rs outside any fn
+      477 test files <- scan_fs/package_db/mod.rs outside any fn
+#2202 2026-12-26 files=148 run= 99.1% (483 test files)  unmapped=1  Spec 2015: a reader for Deno (#2075)
+      479 test files <- scan_fs/package_db/npm/mod.rs outside any fn
+      477 test files <- scan_fs/passed_over.rs outside any fn
+      477 test files <- scan_fs/passed_over.rs outside any fn
+#2204 2026-12-26 files= 49 run=100.0% (523 test files) ALL: waybill-cli/tests/common/mod.rs unmapped=0  Spec 2017: the BSI profile writes a versionless file's modif
+      472 test files <- generate/root_selector.rs outside any fn
+      453 test files <- generate/cyclonedx/builder.rs::build_components
+      453 test files <- generate/cyclonedx/builder.rs::build_components
+#2167 2026-12-24 files=311 run=100.0% (523 test files) ALL: waybill-cli/Cargo.toml unmapped=0  Integration tests as one binary (#1714)
+changed functions no integration test executes: 85
+median 98.0%  p75 98.1%  mean 70.7%  PRs at 100%: 2/40

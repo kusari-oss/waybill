@@ -146,10 +146,7 @@ fn cdx_edges(cdx: &serde_json::Value) -> Vec<(String, String)> {
 /// relationships carry no such fallback and do track the resolved graph, so
 /// they are what the guard has to watch. Verified by mutation — emptying the
 /// relationship set fails this test and leaves the CDX edge count untouched.
-#[test]
-fn emits_relationships_or_the_check_is_vacuous() {
-    for (label, rel) in FIXTURES {
-        let d = scan(label, &fixture(rel));
+fn emits_relationships_or_the_check_is_vacuous(label: &str, d: &Docs) {
         let n = d.spdx2["relationships"].as_array().map(Vec::len).unwrap_or(0);
         // Every document carries a DESCRIBES; a real graph carries more.
         assert!(
@@ -160,17 +157,13 @@ fn emits_relationships_or_the_check_is_vacuous() {
              regressed or the fixture changed — do not silence this by dropping \
              the fixture from FIXTURES"
         );
-    }
 }
 
 /// Invariant I2 in CycloneDX: a `dependsOn` target that no component declares.
 ///
 /// This is how #980 presented in CDX — the edge survived, pointing at the
 /// pre-rewrite PURL.
-#[test]
-fn i2_cyclonedx_has_no_dangling_edge_endpoint() {
-    for (label, rel) in FIXTURES {
-        let d = scan(label, &fixture(rel));
+fn i2_cyclonedx_has_no_dangling_edge_endpoint(label: &str, d: &Docs) {
         let refs = cdx_known_refs(&d.cdx);
         let dangling: Vec<String> = cdx_edges(&d.cdx)
             .into_iter()
@@ -185,7 +178,6 @@ fn i2_cyclonedx_has_no_dangling_edge_endpoint() {
             dangling.len(),
             dangling.join("\n  ")
         );
-    }
 }
 
 /// Invariant I2 in SPDX 2.3.
@@ -194,10 +186,7 @@ fn i2_cyclonedx_has_no_dangling_edge_endpoint() {
 /// endpoint moved rather than dangling it, so this passing does not by itself
 /// prove the edges survived — it proves none is corrupt. The CycloneDX test
 /// above is the one that sees a lost endpoint.
-#[test]
-fn i2_spdx_23_relationship_endpoints_all_exist() {
-    for (label, rel) in FIXTURES {
-        let d = scan(label, &fixture(rel));
+fn i2_spdx_23_relationship_endpoints_all_exist(label: &str, d: &Docs) {
         let known: std::collections::HashSet<&str> = d.spdx2["packages"]
             .as_array()
             .map(|a| a.iter().filter_map(|p| p["SPDXID"].as_str()).collect())
@@ -217,7 +206,6 @@ fn i2_spdx_23_relationship_endpoints_all_exist() {
             }
         }
         assert!(bad.is_empty(), "{label}: SPDX 2.3 endpoints naming no package: {bad:?}");
-    }
 }
 
 /// SPDX 3.0.1's own individuals, which the JSON-LD context defines (and
@@ -234,10 +222,7 @@ fn is_spdx_individual(iri: &str) -> bool {
 }
 
 /// Invariant I2 in SPDX 3: a relationship `to`/`from` naming no element.
-#[test]
-fn i2_spdx_3_relationship_endpoints_all_exist() {
-    for (label, rel) in FIXTURES {
-        let d = scan(label, &fixture(rel));
+fn i2_spdx_3_relationship_endpoints_all_exist(label: &str, d: &Docs) {
         let ids: std::collections::HashSet<&str> = d.spdx3["@graph"]
             .as_array()
             .map(|a| a.iter().filter_map(|e| e["spdxId"].as_str()).collect())
@@ -261,5 +246,17 @@ fn i2_spdx_3_relationship_endpoints_all_exist() {
             }
         }
         assert!(bad.is_empty(), "{label}: SPDX 3 endpoints naming no element: {bad:?}");
+}
+
+/// Spec 2022: the four checks above each scanned every fixture; one scan of
+/// each fixture now serves all four.
+#[test]
+fn every_fixture_passes_the_integrity_checks() {
+    for (label, rel) in FIXTURES {
+        let d = scan(label, &fixture(rel));
+        emits_relationships_or_the_check_is_vacuous(label, &d);
+        i2_cyclonedx_has_no_dangling_edge_endpoint(label, &d);
+        i2_spdx_23_relationship_endpoints_all_exist(label, &d);
+        i2_spdx_3_relationship_endpoints_all_exist(label, &d);
     }
 }

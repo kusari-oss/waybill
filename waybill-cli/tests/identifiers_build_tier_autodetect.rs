@@ -42,9 +42,6 @@ use std::process::Command;
 use waybill::binding::identifiers::auto_detect::auto_detect_build_tier_identifiers;
 use waybill::binding::identifiers::IdentifierKind;
 
-use crate::common;
-use common::bin;
-use common::normalize::apply_fake_home_env;
 
 // ---------------------------------------------------------------------
 // Tempdir-based git fixture builder
@@ -294,108 +291,6 @@ fn build_tier_autodetect_git_with_ssh_form_remote() {
 // SC-002 cross-tier correlation
 // ---------------------------------------------------------------------
 
-/// SC-002 cross-tier correlation. Source-tier `waybill sbom scan
-/// --path` over the SAME git fixture must auto-detect the SAME
-/// `repo:` URL byte-for-byte. The build-tier `git:` identifier's
-/// commit SHA must match `git rev-parse HEAD` of the same fixture.
-///
-/// We can't drive `waybill trace run` directly on macOS, so we
-/// invoke the source-tier scan binary AND call the build-tier
-/// auto-detect helper on the same fixture — the two URLs are
-/// extracted from each tier's auto-detection and asserted equal.
-#[test]
-fn build_tier_cross_tier_correlation_byte_identical_repo() {
-    let td = make_git_fixture(&[("origin", "git@github.com:acme/foo.git")], true);
-    // Drop a tiny manifest so the source-tier scan produces a
-    // valid SBOM document (otherwise it errors out on no-content).
-    std::fs::write(
-        td.path().join("Cargo.toml"),
-        b"[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n",
-    )
-    .unwrap();
-    std::fs::write(
-        td.path().join("Cargo.lock"),
-        b"version = 3\n\n[[package]]\nname = \"x\"\nversion = \"0.1.0\"\n",
-    )
-    .unwrap();
-
-    let head = git_rev_parse_head_subprocess(td.path());
-
-    // Build-tier auto-detect via library API.
-    let build_ids = auto_detect_build_tier_identifiers(td.path(), false);
-    assert_eq!(build_ids.len(), 2, "expected [repo:, git:] for build-tier");
-    assert_eq!(build_ids[0].scheme.as_str(), "repo");
-    let build_repo_value = build_ids[0].value.as_str().to_string();
-    assert_eq!(build_ids[1].scheme.as_str(), "git");
-    let build_git_value = build_ids[1].value.as_str().to_string();
-    assert!(build_git_value.ends_with(&format!("#{head}")));
-
-    // Source-tier auto-detect via the binary `sbom scan --path`.
-    let fake_home = tempfile::tempdir().unwrap();
-    let out_path = td.path().join("source.cdx.json");
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    let out = cmd
-        .arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(td.path())
-        .arg("--format")
-        .arg("cyclonedx-json")
-        .arg("--output")
-        .arg(format!("cyclonedx-json={}", out_path.to_string_lossy()))
-        .arg("--no-deep-hash")
-        .output()
-        .expect("scan runs");
-    assert!(
-        out.status.success(),
-        "source-tier scan failed: stderr={}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let bytes = std::fs::read(&out_path).unwrap();
-    let cdx: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    let refs = cdx["metadata"]["component"]["externalReferences"]
-        .as_array()
-        .expect("externalReferences array");
-    let source_repo_url = refs
-        .iter()
-        .find(|r| r.get("type").and_then(|v| v.as_str()) == Some("vcs"))
-        .and_then(|r| r["url"].as_str())
-        .expect("source-tier auto-detected `repo:` (type:vcs) entry must be present")
-        .to_string();
-
-    // SC-002: build-tier `repo:` value MUST match source-tier
-    // `repo:` value byte-for-byte.
-    assert_eq!(
-        build_repo_value, source_repo_url,
-        "SC-002: cross-tier `repo:` URL byte-equality required"
-    );
-    // SC-002: build-tier `git:` SHA MUST match `git rev-parse HEAD`
-    // of the same checkout.
-    assert!(build_git_value.contains(&head));
-}
-
 // ---------------------------------------------------------------------
 // SC-007 determinism
 // ---------------------------------------------------------------------
-
-/// SC-007 / FR-009 — repeated invocations produce byte-identical
-/// identifier slots given fixed git remote + fixed HEAD.
-#[test]
-fn build_tier_autodetect_deterministic_across_reruns() {
-    let td = make_git_fixture(&[("origin", "git@github.com:acme/foo.git")], true);
-    let a = auto_detect_build_tier_identifiers(td.path(), false);
-    let b = auto_detect_build_tier_identifiers(td.path(), false);
-    let c = auto_detect_build_tier_identifiers(td.path(), false);
-    assert_eq!(a.len(), b.len());
-    assert_eq!(a.len(), c.len());
-    for (idx, ((x, y), z)) in a.iter().zip(b.iter()).zip(c.iter()).enumerate() {
-        assert_eq!(x.scheme.as_str(), y.scheme.as_str(), "scheme drift at {idx}");
-        assert_eq!(x.scheme.as_str(), z.scheme.as_str(), "scheme drift at {idx}");
-        assert_eq!(x.value.as_str(), y.value.as_str(), "value drift at {idx}");
-        assert_eq!(x.value.as_str(), z.value.as_str(), "value drift at {idx}");
-        assert_eq!(x.source_label, y.source_label, "label drift at {idx}");
-        assert_eq!(x.source_label, z.source_label, "label drift at {idx}");
-    }
-}

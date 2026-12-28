@@ -28,7 +28,9 @@ use common::git_fixture::GitFixture;
 use corpus_harness_195::layer2_golden::{mask_nondeterministic, masked_difference};
 use serde_json::Value;
 
-const REPEATS: usize = 10;
+/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
+/// `scan_determinism.rs` keeps the 20-scan check.
+const REPEATS: usize = 3;
 const ROWS: &[&str] = &["A1", "C18", "C42", "C62", "C120"];
 
 const SHARED: &str = "pkg:pypi/waybill-fixture-shared";

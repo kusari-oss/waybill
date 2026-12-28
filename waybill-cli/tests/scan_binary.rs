@@ -1202,23 +1202,19 @@ fn jdk_version_edge_cases() {
 // ----------------------------------------------------------------------
 
 /// T048 — every rpm component in an rpmdb-sourced scan must carry the
-/// `waybill:raw-version` property. Uses the Rocky-9 rpmdb fixture when
-/// present (skips cleanly when absent, so CI without the sbom-
-/// conformance checkout still passes).
+/// `waybill:raw-version` property. Spec 2022 D6: the Rocky rpm database
+/// from the fixtures repository (as `os_readers_on_trait` reads it). This
+/// read a path under a developer's home directory and skipped everywhere
+/// else, CI included.
 #[test]
 fn rpm_components_carry_raw_version_property() {
-    let rocky = Path::new(
-        "/Users/mlieberman/Projects/sbom-conformance/fixtures/rocky-9-minimal/project/var/lib/rpm/rpmdb.sqlite",
-    );
-    if !rocky.is_file() {
-        eprintln!("sbom-conformance fixture absent; skipping rpm_components_carry_raw_version_property");
-        return;
-    }
+    let rocky = crate::common::fixture_path("rpm/rocky-image/var/lib/rpm/rpmdb.sqlite");
+    assert!(rocky.is_file(), "the fixtures repository's Rocky rpm database is missing: {}", rocky.display());
     let dir = TempDir::new().unwrap();
     let rootfs = dir.path();
     let rpm_dir = rootfs.join("var/lib/rpm");
     std::fs::create_dir_all(&rpm_dir).unwrap();
-    std::fs::copy(rocky, rpm_dir.join("rpmdb.sqlite")).unwrap();
+    std::fs::copy(&rocky, rpm_dir.join("rpmdb.sqlite")).unwrap();
     // os-release so distro qualifier comes out correctly — not
     // strictly required for the raw-version check but keeps the
     // emitted SBOM realistic.

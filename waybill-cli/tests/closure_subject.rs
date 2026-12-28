@@ -100,20 +100,6 @@ fn heuristic(s: &Scan) -> Option<String> {
         .and_then(|v| v["heuristic"].as_str().map(str::to_string))
 }
 
-/// US1 scenario 1, FR-001, FR-002 — one package, three formats.
-#[test]
-fn the_evaluated_package_is_the_subject_in_every_format() {
-    let s = scan("closure.json");
-    for (format, (name, version, purl)) in ["cdx", "spdx-2.3", "spdx-3"].iter().zip(subjects(&s)) {
-        assert_eq!(name, "waybill-fixture-app", "{format} subject name");
-        assert_eq!(version, "2.1", "{format} subject version");
-        assert_eq!(
-            purl, "pkg:generic/waybill-fixture-app@2.1",
-            "{format} subject identity is the one the closure tier assigns"
-        );
-    }
-}
-
 /// Clarification 2026-11-09 — the metadata lookup's coverage counts the
 /// evaluated package. The fixture root is `unreferenced` and applies no
 /// patch, so before milestone 1377 it was neither emitted nor counted.
@@ -135,6 +121,18 @@ fn the_evaluated_package_is_counted_in_metadata_coverage() {
         s.cdx["metadata"]["component"]["licenses"][0]["license"]["id"], "MIT",
         "the subject carries the license its row declares"
     );
+    // Spec 2022: formerly `the_evaluated_package_is_the_subject_in_every_format`, which ran the same scan.
+    {
+        let s = &s;
+        for (format, (name, version, purl)) in ["cdx", "spdx-2.3", "spdx-3"].iter().zip(subjects(s)) {
+            assert_eq!(name, "waybill-fixture-app", "{format} subject name");
+            assert_eq!(version, "2.1", "{format} subject version");
+            assert_eq!(
+                purl, "pkg:generic/waybill-fixture-app@2.1",
+                "{format} subject identity is the one the closure tier assigns"
+            );
+        }
+    }
 }
 
 /// FR-012 — no CPE from either source means no CPE, not a placeholder.
@@ -458,7 +456,8 @@ fn an_override_root_without_a_main_module_has_the_same_edges_in_every_format() {
 /// Control for the test above, one variable changed: the project keeps its
 /// cabal main module. The override root is then anchored to that module
 /// (milestone 860) and the formats already agreed, with the same `usesTool`
-/// edge on the SPDX 3 root.
+/// edge on the SPDX 3 root. (Spec 2022 deleted it; its review found no other
+/// test scans a closure with an override root and a main module, so it is back.)
 #[test]
 fn control_an_override_root_with_a_main_module_already_agreed() {
     let rows = fixture("rows.json");

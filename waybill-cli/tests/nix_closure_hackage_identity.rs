@@ -407,9 +407,7 @@ const ANN_IDENTITY: &str = "waybill:closure-identity";
 // ---------------------------------------------------------------
 
 /// C2 / FR-001 / SC-001 — an exact pair built by a GHC gets a Hackage PURL.
-#[test]
-fn t011_an_exact_pair_built_by_ghc_carries_a_hackage_purl() {
-    let s = resolved_scan();
+fn t011_an_exact_pair_built_by_ghc_carries_a_hackage_purl(s: &Scan) {
     let c = s.require("waybill-fixture-aeson");
     assert_eq!(
         c["purl"], "pkg:hackage/waybill-fixture-aeson@2.2.4.1",
@@ -419,9 +417,7 @@ fn t011_an_exact_pair_built_by_ghc_carries_a_hackage_purl() {
 }
 
 /// C3 / FR-002 — it carries the revision's license, canonical or not.
-#[test]
-fn t012_a_confirmed_member_carries_the_revisions_license() {
-    let s = resolved_scan();
+fn t012_a_confirmed_member_carries_the_revisions_license(s: &Scan) {
     let c = s.require("waybill-fixture-aeson");
     let licenses = c["licenses"].as_array().expect("no licenses array");
     let ids: Vec<&str> = licenses
@@ -442,9 +438,7 @@ fn t012_a_confirmed_member_carries_the_revisions_license() {
 }
 
 /// C4 / FR-003 — it carries the revision's hash, hex, or no hash at all.
-#[test]
-fn t013_a_confirmed_member_carries_the_revisions_hash() {
-    let s = resolved_scan();
+fn t013_a_confirmed_member_carries_the_revisions_hash(s: &Scan) {
     let c = s.require("waybill-fixture-aeson");
     let hashes = c["hashes"].as_array().expect("no hashes array");
     let sha256: Vec<&str> = hashes
@@ -462,9 +456,7 @@ fn t013_a_confirmed_member_carries_the_revisions_hash() {
 }
 
 /// US1 scenario 2 — exactly one component for the reclassified identity.
-#[test]
-fn t014_reclassification_leaves_exactly_one_component_for_the_identity() {
-    let s = resolved_scan();
+fn t014_reclassification_leaves_exactly_one_component_for_the_identity(s: &Scan) {
     let named: Vec<&Value> = s
         .components()
         .iter()
@@ -493,9 +485,7 @@ fn t014_reclassification_leaves_exactly_one_component_for_the_identity() {
 /// alone. That is exactly the "satisfied by construction" claim research R7
 /// said gets a test anyway, and preservation THROUGH a rewrite is the class of
 /// claim #980 showed fails silently.
-#[test]
-fn t014a_a_reclassified_component_still_says_it_came_from_the_closure() {
-    let s = resolved_scan();
+fn t014a_a_reclassified_component_still_says_it_came_from_the_closure(s: &Scan) {
     let c = s.require("waybill-fixture-aeson");
     assert_eq!(c["purl"], "pkg:hackage/waybill-fixture-aeson@2.2.4.1");
     assert!(
@@ -526,9 +516,7 @@ fn t014a_a_reclassified_component_still_says_it_came_from_the_closure() {
 /// over-matching implementation would mint `pkg:hackage/bash@5.3p9`, a
 /// coordinate belonging to someone else that a vulnerability feed would then
 /// answer for the wrong software.
-#[test]
-fn t020_a_name_collision_is_never_given_a_hackage_identity() {
-    let s = resolved_scan();
+fn t020_a_name_collision_is_never_given_a_hackage_identity(s: &Scan) {
 
     // The collision itself stays generic.
     let c = s.require("waybill-fixture-shell");
@@ -588,9 +576,7 @@ fn t020_a_name_collision_is_never_given_a_hackage_identity() {
 /// The fixture's `notghc` member is an exact `(name, version)` pair whose
 /// derivation references no GHC. Real data has never produced this row —
 /// measured 0 of 105 — which is exactly why the fixture has to.
-#[test]
-fn t021_an_exact_pair_without_the_ghc_signal_is_not_reclassified() {
-    let s = resolved_scan();
+fn t021_an_exact_pair_without_the_ghc_signal_is_not_reclassified(s: &Scan) {
     let c = s.require("waybill-fixture-notghc");
     assert_eq!(
         c["purl"], "pkg:generic/waybill-fixture-notghc@1.0.0",
@@ -608,9 +594,7 @@ fn t021_an_exact_pair_without_the_ghc_signal_is_not_reclassified() {
 /// Research R7 says this holds by construction: `merge_closure_components`
 /// keys on `(name, version)` and reclassification changes neither. "Satisfied
 /// by construction" is a claim about code that can change, so it gets a test.
-#[test]
-fn t022_no_two_components_share_one_identity() {
-    let s = resolved_scan();
+fn t022_no_two_components_share_one_identity(s: &Scan) {
     let mut seen: std::collections::BTreeMap<String, usize> = Default::default();
     for c in s.components() {
         if let Some(p) = c["purl"].as_str() {
@@ -641,9 +625,7 @@ fn t022_no_two_components_share_one_identity() {
 /// A same-named Hackage package exists and was deliberately not used, and the
 /// document says so. Without this the decision is invisible: the component
 /// looks identical to one nothing was ever attempted for.
-#[test]
-fn t023_a_collision_records_that_it_was_considered_and_declined() {
-    let s = resolved_scan();
+fn t023_a_collision_records_that_it_was_considered_and_declined(s: &Scan) {
     let c = s.require("waybill-fixture-shell");
     assert_eq!(
         s.prop(c, ANN_IDENTITY).as_deref(),
@@ -667,9 +649,7 @@ fn t023_a_collision_records_that_it_was_considered_and_declined() {
 /// 276 real members are correctly generic — an operator reading one cannot
 /// otherwise tell "waybill looked and this is not a Haskell package" from
 /// "waybill did not look".
-#[test]
-fn t028_every_generic_closure_member_carries_a_reason() {
-    let s = resolved_scan();
+fn t028_every_generic_closure_member_carries_a_reason(s: &Scan) {
     let generic: Vec<&Value> = s
         .components()
         .iter()
@@ -702,9 +682,7 @@ fn t028_every_generic_closure_member_carries_a_reason() {
 /// requirement is that an operator can tell the outcomes apart, because they
 /// call for different action. `no-version-recorded` in particular must not
 /// collapse into a failed lookup: the lookup was *impossible*.
-#[test]
-fn t029_the_five_outcomes_are_distinguishable_on_the_wire() {
-    let s = resolved_scan();
+fn t029_the_five_outcomes_are_distinguishable_on_the_wire(s: &Scan) {
     let outcome = |name: &str| s.prop(s.require(name), ANN_IDENTITY);
 
     assert_eq!(outcome("waybill-fixture-aeson").as_deref(), Some("confirmed"));
@@ -820,9 +798,7 @@ fn t030b_the_pass_runs_where_the_enrichment_declines_to() {
 ///
 /// Measured on the real closure: 278 declared, 265 resolving by name. Today
 /// zero closure-appended component carries any out-edge.
-#[test]
-fn t035_a_reclassified_member_carries_declared_out_edges() {
-    let s = resolved_scan();
+fn t035_a_reclassified_member_carries_declared_out_edges(s: &Scan) {
     let aeson = "pkg:hackage/waybill-fixture-aeson@2.2.4.1";
     let targets = s.depends_on(aeson);
     assert!(
@@ -858,9 +834,7 @@ fn t035_a_reclassified_member_carries_declared_out_edges() {
 /// every member through `buildInputs`, so if store references produced edges
 /// the root would depend on all of them — including `autoconf`, which the
 /// package set declares nothing about.
-#[test]
-fn t036_no_edge_is_derived_from_a_store_reference() {
-    let s = resolved_scan();
+fn t036_no_edge_is_derived_from_a_store_reference(s: &Scan) {
 
     // `autoconf` is referenced by the root derivation's `buildInputs` and is
     // declared by nothing in the package set. An edge to it could only have
@@ -892,9 +866,7 @@ fn t036_no_edge_is_derived_from_a_store_reference() {
 /// Edges follow the declaration, and a member the set does not identify has no
 /// declaration to follow. Inventing one from its store references is what C12
 /// forbids.
-#[test]
-fn t037_an_unreclassified_member_gains_no_edges() {
-    let s = resolved_scan();
+fn t037_an_unreclassified_member_gains_no_edges(s: &Scan) {
     for name in [
         "waybill-fixture-shell",
         "waybill-fixture-ghcshell",
@@ -919,9 +891,7 @@ fn t037_an_unreclassified_member_gains_no_edges() {
 /// libraries — the population of #1340 and #966. The fixture's `bootlib` is
 /// declared by `aeson`, absent from the closure, and nulled in the compiler
 /// configuration, which is how milestone 926 identifies a boot library.
-#[test]
-fn t038_a_dangling_target_becomes_a_compiler_supplied_component() {
-    let s = resolved_scan();
+fn t038_a_dangling_target_becomes_a_compiler_supplied_component(s: &Scan) {
     let boot = s.require("waybill-fixture-bootlib");
 
     assert_eq!(
@@ -963,9 +933,7 @@ fn t038_a_dangling_target_becomes_a_compiler_supplied_component() {
 /// appearing in another package's dependency list, which is the same class of
 /// claim FR-004 forbids for identity. The edge is omitted and counted, so the
 /// omission is reported rather than silent (#1218).
-#[test]
-fn t038b_an_absent_non_boot_target_gets_no_invented_component() {
-    let s = resolved_scan();
+fn t038b_an_absent_non_boot_target_gets_no_invented_component(s: &Scan) {
     assert!(
         s.component("waybill-fixture-absent").is_none(),
         "a component was invented for a name that is only a dependency string"
@@ -1003,9 +971,7 @@ fn t038b_an_absent_non_boot_target_gets_no_invented_component() {
 /// formats: CycloneDX keeps an edge pointing at the old PURL, SPDX drops the
 /// relationship outright, and neither errors — so a count can match while the
 /// graph is orphaned.
-#[test]
-fn t039_no_relationship_refers_to_a_replaced_purl() {
-    let s = resolved_scan();
+fn t039_no_relationship_refers_to_a_replaced_purl(s: &Scan) {
 
     // Every PURL this pass replaced, by construction: a reclassified member's
     // generic coordinate.
@@ -1041,9 +1007,7 @@ fn t039_no_relationship_refers_to_a_replaced_purl() {
 /// construction: CycloneDX keeps an edge pointing at a replaced PURL while
 /// SPDX **drops** the relationship, so a count that matches across formats is
 /// evidence neither happened, and one that does not is evidence one did.
-#[test]
-fn t045_the_three_formats_agree_about_the_declared_edges() {
-    let s = resolved_scan();
+fn t045_the_three_formats_agree_about_the_declared_edges(s: &Scan) {
     let aeson = "pkg:hackage/waybill-fixture-aeson@2.2.4.1";
 
     // CycloneDX: the member's own `dependsOn` set.
@@ -1104,9 +1068,7 @@ fn t045_the_three_formats_agree_about_the_declared_edges() {
 /// accepted marker, `nix-closure-moat` gains three I7 offenders where it has
 /// none, and the tempting fix becomes declaring a defect this milestone
 /// created rather than fixing it.
-#[test]
-fn t056_a_synthesised_boot_component_carries_an_accepted_orphan_marker() {
-    let s = resolved_scan();
+fn t056_a_synthesised_boot_component_carries_an_accepted_orphan_marker(s: &Scan) {
     let boot = s.require("waybill-fixture-bootlib");
 
     // The marker set `orphan_explained::is_explained` accepts, verbatim.
@@ -1234,5 +1196,36 @@ fn t057_declared_edges_propagate_non_runtime_scope_including_to_boot_libraries()
                "waybill:haskell-version-unresolved-reason").as_deref(),
         Some("compiler-supplied"),
         "the component this asserts about is no longer identified as a boot library"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `resolved_scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_resolved_closure_scan_passes_every_check() {
+    let scan = resolved_scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t011_an_exact_pair_built_by_ghc_carries_a_hackage_purl", t011_an_exact_pair_built_by_ghc_carries_a_hackage_purl),
+            ("t012_a_confirmed_member_carries_the_revisions_license", t012_a_confirmed_member_carries_the_revisions_license),
+            ("t013_a_confirmed_member_carries_the_revisions_hash", t013_a_confirmed_member_carries_the_revisions_hash),
+            ("t014_reclassification_leaves_exactly_one_component_for_the_identity", t014_reclassification_leaves_exactly_one_component_for_the_identity),
+            ("t014a_a_reclassified_component_still_says_it_came_from_the_closure", t014a_a_reclassified_component_still_says_it_came_from_the_closure),
+            ("t020_a_name_collision_is_never_given_a_hackage_identity", t020_a_name_collision_is_never_given_a_hackage_identity),
+            ("t021_an_exact_pair_without_the_ghc_signal_is_not_reclassified", t021_an_exact_pair_without_the_ghc_signal_is_not_reclassified),
+            ("t022_no_two_components_share_one_identity", t022_no_two_components_share_one_identity),
+            ("t023_a_collision_records_that_it_was_considered_and_declined", t023_a_collision_records_that_it_was_considered_and_declined),
+            ("t028_every_generic_closure_member_carries_a_reason", t028_every_generic_closure_member_carries_a_reason),
+            ("t029_the_five_outcomes_are_distinguishable_on_the_wire", t029_the_five_outcomes_are_distinguishable_on_the_wire),
+            ("t035_a_reclassified_member_carries_declared_out_edges", t035_a_reclassified_member_carries_declared_out_edges),
+            ("t036_no_edge_is_derived_from_a_store_reference", t036_no_edge_is_derived_from_a_store_reference),
+            ("t037_an_unreclassified_member_gains_no_edges", t037_an_unreclassified_member_gains_no_edges),
+            ("t038_a_dangling_target_becomes_a_compiler_supplied_component", t038_a_dangling_target_becomes_a_compiler_supplied_component),
+            ("t038b_an_absent_non_boot_target_gets_no_invented_component", t038b_an_absent_non_boot_target_gets_no_invented_component),
+            ("t039_no_relationship_refers_to_a_replaced_purl", t039_no_relationship_refers_to_a_replaced_purl),
+            ("t045_the_three_formats_agree_about_the_declared_edges", t045_the_three_formats_agree_about_the_declared_edges),
+            ("t056_a_synthesised_boot_component_carries_an_accepted_orphan_marker", t056_a_synthesised_boot_component_carries_an_accepted_orphan_marker),
+        ],
     );
 }

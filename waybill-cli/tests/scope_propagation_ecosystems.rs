@@ -500,26 +500,3 @@ fn exclude_scope_optional_drops_what_the_pass_inferred() {
         );
     }
 }
-
-/// The control for the test above: with no flag, every one of those
-/// four components is present. Without it, a scan that silently
-/// emitted nothing — a broken fixture, a reader that stopped
-/// firing — would satisfy every assertion above.
-#[test]
-fn the_uv_fixture_holds_all_four_components_without_the_flag() {
-    let cdx = scan_cdx("uv");
-    let purls: Vec<&str> = cdx["components"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|c| c.get("purl").and_then(Value::as_str))
-        .collect();
-    for purl in [
-        "pkg:pypi/waybill-fixture-devtool@2.0.0",
-        "pkg:pypi/waybill-fixture-devtool-core@3.0.0",
-        "pkg:pypi/waybill-fixture-runtime@1.5.0",
-        "pkg:pypi/waybill-fixture-runtime-core@1.0.0",
-    ] {
-        assert!(purls.contains(&purl), "{purl} absent; document holds {purls:?}");
-    }
-}

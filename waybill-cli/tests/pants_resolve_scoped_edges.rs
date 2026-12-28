@@ -118,28 +118,24 @@ const SHARED_2: &str = "pkg:pypi/waybill-fixture-shared@2.0.0";
 /// Guard on the fixture itself. If both `shared` versions stop being emitted
 /// as distinct components, the edge assertions below become vacuous — they
 /// would pass because there is nothing left to confuse.
-#[test]
-fn fixture_emits_both_shared_versions_in_distinct_resolves() {
-    let doc = scan_cdx();
+fn fixture_emits_both_shared_versions_in_distinct_resolves(doc: &serde_json::Value) {
     assert_eq!(
-        resolve_of(&doc, SHARED_1).as_deref(),
+        resolve_of(doc, SHARED_1).as_deref(),
         Some("app"),
         "shared@1.0.0 must exist and belong to the `app` resolve"
     );
     assert_eq!(
-        resolve_of(&doc, SHARED_2).as_deref(),
+        resolve_of(doc, SHARED_2).as_deref(),
         Some("tools"),
         "shared@2.0.0 must exist and belong to the `tools` resolve"
     );
-    assert_eq!(resolve_of(&doc, CONSUMER_A).as_deref(), Some("app"));
-    assert_eq!(resolve_of(&doc, CONSUMER_B).as_deref(), Some("tools"));
+    assert_eq!(resolve_of(doc, CONSUMER_A).as_deref(), Some("app"));
+    assert_eq!(resolve_of(doc, CONSUMER_B).as_deref(), Some("tools"));
 }
 
 /// #910 — the edge must land inside the declaring component's own resolve.
-#[test]
-fn requires_dists_edges_stay_inside_their_resolve() {
-    let doc = scan_cdx();
-    let edges = edges(&doc);
+fn requires_dists_edges_stay_inside_their_resolve(doc: &serde_json::Value) {
+    let edges = edges(doc);
 
     assert!(
         edges.contains(&(CONSUMER_A.to_string(), SHARED_1.to_string())),
@@ -166,10 +162,8 @@ fn requires_dists_edges_stay_inside_their_resolve() {
 /// The masking half. With both `shared` versions reachable from their own
 /// consumer, neither needs adopting by the root — so a root edge to either is
 /// evidence that a real edge went missing and the fallback covered for it.
-#[test]
-fn root_does_not_adopt_a_package_its_consumer_should_reach() {
-    let doc = scan_cdx();
-    let edges = edges(&doc);
+fn root_does_not_adopt_a_package_its_consumer_should_reach(doc: &serde_json::Value) {
+    let edges = edges(doc);
     let root = doc["metadata"]["component"]["bom-ref"]
         .as_str()
         .or_else(|| doc["metadata"]["component"]["purl"].as_str())
@@ -288,4 +282,19 @@ fn spdx_23_agrees_with_cyclonedx_on_which_shared_version_each_consumer_reaches()
             "SPDX 2.3 has a cross-resolve edge {wrong:?}. Edges:\n{edges:#?}"
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_cdx()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_cdx();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("fixture_emits_both_shared_versions_in_distinct_resolves", fixture_emits_both_shared_versions_in_distinct_resolves),
+            ("requires_dists_edges_stay_inside_their_resolve", requires_dists_edges_stay_inside_their_resolve),
+            ("root_does_not_adopt_a_package_its_consumer_should_reach", root_does_not_adopt_a_package_its_consumer_should_reach),
+        ],
+    );
 }

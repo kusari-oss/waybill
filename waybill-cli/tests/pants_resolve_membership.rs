@@ -141,10 +141,8 @@ const SHARED_2: &str = "pkg:pypi/waybill-fixture-shared@2.0.0";
 /// emission operate on deduplicated components, this silently drops to one
 /// edge — and for a consumer matching advisories, the dropped edge is a
 /// vulnerability in the other version that goes unattributed.
-#[test]
-fn a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency() {
-    let doc = scan();
-    let edges = edges(&doc);
+fn a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency(doc: &serde_json::Value) {
+    let edges = edges(doc);
     for target in [SHARED_1, SHARED_2] {
         assert!(
             edges.contains(&(COMMON.to_string(), target.to_string())),
@@ -157,10 +155,8 @@ fn a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency() {
 
 /// FR-001 / SC-001 — the defect. `common` is in both lockfiles; both resolves
 /// must name it.
-#[test]
-fn membership_names_every_resolve_that_pins_the_package() {
-    let doc = scan();
-    let names = membership(&doc, COMMON)
+fn membership_names_every_resolve_that_pins_the_package(doc: &serde_json::Value) {
+    let names = membership(doc, COMMON)
         .unwrap_or_else(|| panic!("no membership on {COMMON}"));
     assert_eq!(
         names,
@@ -172,23 +168,19 @@ fn membership_names_every_resolve_that_pins_the_package() {
 
 /// FR-006a / SC-004 / C-1 — the array form is used even for one resolve.
 /// A shape that varies with cardinality makes every consumer write two paths.
-#[test]
-fn a_single_resolve_component_uses_the_array_form_too() {
-    let doc = scan();
+fn a_single_resolve_component_uses_the_array_form_too(doc: &serde_json::Value) {
     assert_eq!(
-        membership(&doc, SHARED_1).as_deref(),
+        membership(doc, SHARED_1).as_deref(),
         Some(&["app".to_string()][..]),
         "a one-resolve component must still use the array encoding, not a \
          bare name. Raw value: {:?}",
-        membership_raw(&doc, SHARED_1)
+        membership_raw(doc, SHARED_1)
     );
 }
 
 /// C-1a — no emitted component may carry the pre-#911 bare-string form.
 /// This, not the lenient accessor, is what catches a writer left behind.
-#[test]
-fn no_component_emits_the_pre_911_bare_string_form() {
-    let doc = scan();
+fn no_component_emits_the_pre_911_bare_string_form(doc: &serde_json::Value) {
     // Every CDX property value is a string, so "is it a string" proves
     // nothing. The question is whether the string DECODES to an array — a
     // writer left on the old form emits `"app"`, which parses as a JSON
@@ -221,13 +213,11 @@ fn no_component_emits_the_pre_911_bare_string_form() {
 
 /// FR-003 / SC-003 — two scans of one repository agree byte-for-byte.
 /// Order-dependence is how the defect hid: any single run looks consistent.
-#[test]
-fn membership_is_identical_across_repeated_scans() {
-    let a = scan();
+fn membership_is_identical_across_repeated_scans(a: &serde_json::Value) {
     let b = scan();
     for purl in [COMMON, SHARED_1, SHARED_2] {
         assert_eq!(
-            membership(&a, purl),
+            membership(a, purl),
             membership(&b, purl),
             "membership for {purl} differs between two scans of one repository"
         );
@@ -357,5 +347,22 @@ fn membership_keeps_its_v090_key_and_bare_name_shape() {
     assert!(
         checked > 0,
         "no component carried membership — this asserted nothing"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency", a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency),
+            ("membership_names_every_resolve_that_pins_the_package", membership_names_every_resolve_that_pins_the_package),
+            ("a_single_resolve_component_uses_the_array_form_too", a_single_resolve_component_uses_the_array_form_too),
+            ("no_component_emits_the_pre_911_bare_string_form", no_component_emits_the_pre_911_bare_string_form),
+            ("membership_is_identical_across_repeated_scans", membership_is_identical_across_repeated_scans),
+        ],
     );
 }

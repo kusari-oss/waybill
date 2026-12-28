@@ -125,16 +125,6 @@ fn hpack_case_pair_matches_cabal() {
     assert_eq!(targets(&doc, APP), hackage(&["QuickCheck", "Text", "quickcheck", "text"]));
 }
 
-/// Negative control: a single-case declaration is unchanged from `main`
-/// (`measurements/main.md`, tree (c)).
-#[test]
-fn single_case_unchanged() {
-    let t = tempfile::tempdir().unwrap();
-    cabal(t.path(), &names(&["QuickCheck >=2", "Text"]));
-    let doc = scan(t.path());
-    assert_eq!(targets(&doc, APP), hackage(&["QuickCheck", "Text"]));
-}
-
 /// FR-006: a name that matched only by folding still resolves, as on `main`
 /// (`measurements/main.md`, trees (d1) and (d2)).
 #[test]

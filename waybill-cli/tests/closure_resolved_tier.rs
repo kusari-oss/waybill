@@ -273,9 +273,7 @@ fn t1_tier_design_only_excludes_the_retiered_components() {
 
 /// B1: a boot library the manifest declares, versioned from the closure's
 /// compiler, is `build` with C218 naming that compiler.
-#[test]
-fn b1_declared_boot_library_is_build() {
-    let r = scan(&closure_flags(&[]));
+fn b1_declared_boot_library_is_build(r: &Run) {
     for lib in ["base", "process"] {
         let p = hackage(lib, &boot_version("9.10.3", lib));
         let c = one(&r.scan.cdx, &p);
@@ -347,9 +345,7 @@ fn s1678_closure_wins_over_stack() {
 
 /// B2: one the manifest does not declare, synthesised by the closure, stays
 /// `build`.
-#[test]
-fn b2_synthesised_boot_library_stays_build() {
-    let r = scan(&closure_flags(&[]));
+fn b2_synthesised_boot_library_stays_build(r: &Run) {
     let p = hackage("stm", &boot_version("9.10.3", "stm"));
     assert_eq!(prop(one(&r.scan.cdx, &p), C218).as_deref(), Some("ghc-9.10.3"));
     assert_eq!(tier(&r.scan.cdx, &p).as_deref(), Some("build"));
@@ -357,9 +353,7 @@ fn b2_synthesised_boot_library_stays_build() {
 
 /// B3: a component with no version from any source, and no C218, keeps
 /// `design`.
-#[test]
-fn b3_unresolved_component_stays_design() {
-    let r = scan(&closure_flags(&[]));
+fn b3_unresolved_component_stays_design(r: &Run) {
     let c = one(&r.scan.cdx, "pkg:hackage/Win32");
     assert_eq!(prop(c, C218), None);
     assert_eq!(prop(c, TIER).as_deref(), Some("design"));
@@ -367,9 +361,7 @@ fn b3_unresolved_component_stays_design() {
 
 /// B4: the bootstrap compiler's boot libraries are already `build`, and stay
 /// so.
-#[test]
-fn b4_bootstrap_boot_library_stays_build() {
-    let r = scan(&closure_flags(&[]));
+fn b4_bootstrap_boot_library_stays_build(r: &Run) {
     let p = hackage("base", &boot_version("9.8.4", "base"));
     assert_eq!(prop(one(&r.scan.cdx, &p), C218).as_deref(), Some("ghc-binary-9.8.4"));
     assert_eq!(tier(&r.scan.cdx, &p).as_deref(), Some("build"));
@@ -401,4 +393,20 @@ fn n1_control_byte_identical_to_main_without_the_closure() {
     .iter()
     .all(|(a, b)| mask(a) == mask(b));
     assert_eq!(same, !expect_diff, "expect_diff={expect_diff}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan(&closure_flags(&[]))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan(&closure_flags(&[]));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("b1_declared_boot_library_is_build", b1_declared_boot_library_is_build),
+            ("b2_synthesised_boot_library_stays_build", b2_synthesised_boot_library_stays_build),
+            ("b3_unresolved_component_stays_design", b3_unresolved_component_stays_design),
+            ("b4_bootstrap_boot_library_stays_build", b4_bootstrap_boot_library_stays_build),
+        ],
+    );
 }

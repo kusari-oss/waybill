@@ -25,7 +25,9 @@ const C56: &str = "waybill:also-detected-via";
 const C55: &str = "waybill:source-mechanism";
 const GH: &str = "https://github.com/waybill-org/waybill-fixture-dep.git";
 const GH_PURL: &str = "pkg:github/waybill-org/waybill-fixture-dep";
-const REPEATS: usize = 10;
+/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
+/// `scan_determinism.rs` keeps the 20-scan check.
+const REPEATS: usize = 3;
 
 // ---------------------------------------------------------------------
 // Helpers (T001)

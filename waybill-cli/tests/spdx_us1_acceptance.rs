@@ -278,21 +278,6 @@ fn scenario_3_declared_and_concluded_licenses_preserved() {
 
 // ---------- scenario 4: determinism re-run --------------------------------
 
-#[test]
-fn scenario_4_determinism_cross_reference() {
-    // Narrow repeat of `spdx_determinism.rs` so the US1 acceptance
-    // surface is self-contained; the broader matrix lives in the
-    // determinism test file.
-    let fixture = fixture_path("cargo/lockfile-v3");
-    let a = scan(&fixture, &["spdx-2.3-json"], &[]).spdx.unwrap();
-    let b = scan(&fixture, &["spdx-2.3-json"], &[]).spdx.unwrap();
-    assert_eq!(a["documentNamespace"], b["documentNamespace"]);
-    assert_eq!(
-        a["packages"].as_array().map(|v| v.len()),
-        b["packages"].as_array().map(|v| v.len())
-    );
-}
-
 // ---------- scenario 5: single-invocation dual-format ---------------------
 
 #[test]

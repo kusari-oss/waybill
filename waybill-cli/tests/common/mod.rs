@@ -41,6 +41,7 @@
 pub mod archives;
 pub mod cargo_auditable;
 pub mod cdx_schema;
+pub mod checks;
 pub mod cmake_fetch;
 pub mod endpoints;
 pub mod git_fixture;

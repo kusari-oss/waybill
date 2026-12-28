@@ -51,10 +51,8 @@ fn gem_purls(sbom: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn scan_gem_fixture_emits_canonical_purls() {
-    let sbom = scan_path(&fixture("simple-bundle"));
-    let purls = gem_purls(&sbom);
+fn scan_gem_fixture_emits_canonical_purls(sbom: &serde_json::Value) {
+    let purls = gem_purls(sbom);
     // The fixture declares ~15 gems across GEM + GIT + PATH sections.
     assert!(
         purls.len() >= 15,
@@ -75,12 +73,10 @@ fn scan_gem_fixture_emits_canonical_purls() {
     }
 }
 
-#[test]
-fn scan_gem_emits_transitive_dep_edges_from_lockfile() {
+fn scan_gem_emits_transitive_dep_edges_from_lockfile(sbom: &serde_json::Value) {
     // Gemfile.lock's indent-6 lines encode the per-gem dep graph.
     // Milestone 003 US5 gem.rs now captures those; verify the edges
     // show up in CycloneDX `dependencies[]`.
-    let sbom = scan_path(&fixture("simple-bundle"));
     let deps = sbom["dependencies"]
         .as_array()
         .expect("dependencies array");
@@ -137,9 +133,7 @@ fn scan_gem_emits_transitive_dep_edges_from_lockfile() {
     );
 }
 
-#[test]
-fn scan_gem_git_and_path_entries_tagged_with_source_type() {
-    let sbom = scan_path(&fixture("simple-bundle"));
+fn scan_gem_git_and_path_entries_tagged_with_source_type(sbom: &serde_json::Value) {
     let components = sbom["components"].as_array().expect("components array");
     let rails = components
         .iter()
@@ -612,5 +606,20 @@ end
     assert!(
         !any_shadow,
         "shadow.gemspec inside vendor/ or gems/ MUST NOT emit a component per FR-003"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_path(&fixture("simple-bundle"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_path(&fixture("simple-bundle"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("scan_gem_fixture_emits_canonical_purls", scan_gem_fixture_emits_canonical_purls),
+            ("scan_gem_emits_transitive_dep_edges_from_lockfile", scan_gem_emits_transitive_dep_edges_from_lockfile),
+            ("scan_gem_git_and_path_entries_tagged_with_source_type", scan_gem_git_and_path_entries_tagged_with_source_type),
+        ],
     );
 }

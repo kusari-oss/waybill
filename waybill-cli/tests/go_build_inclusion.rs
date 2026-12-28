@@ -1113,6 +1113,7 @@ mod real_toolchain_e2e {
     use std::process::Command;
 
     #[test]
+    #[ignore = "spec 2022 D5: runs the real Go toolchain: WAYBILL_GO_TOOLCHAIN_E2E=1"]
     fn real_go_toolchain_yields_not_needed_verdict() {
         if std::env::var("WAYBILL_GO_TOOLCHAIN_E2E").as_deref() != Ok("1") {
             eprintln!(

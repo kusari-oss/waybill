@@ -344,13 +344,11 @@ fn scan() -> Scan {
 // CONTROL — without this every assertion below can hold vacuously
 // ---------------------------------------------------------------------
 
-#[test]
-fn m1282_control_the_pname_less_members_are_emitted_at_all() {
+fn m1282_control_the_pname_less_members_are_emitted_at_all(s: &Scan) {
     // Before this milestone the answer was zero, and zero makes every
     // "each added component carries X" assertion below true for the wrong
     // reason. The fixture holds 10 pname-less members merging to 9
     // components (two share a name and a content hash).
-    let s = scan();
     let added = s.added();
     assert_eq!(
         added.len(),
@@ -365,10 +363,8 @@ fn m1282_control_the_pname_less_members_are_emitted_at_all() {
 // User Story 1 — a consumer can see the sources a build consumed
 // ---------------------------------------------------------------------
 
-#[test]
-fn m1282_us1_a_fixed_output_member_carries_its_content_hash_in_its_identity() {
+fn m1282_us1_a_fixed_output_member_carries_its_content_hash_in_its_identity(s: &Scan) {
     // US1 scenario 1, FR-003.
-    let s = scan();
     let srcs: Vec<_> = s
         .added()
         .into_iter()
@@ -394,8 +390,7 @@ fn m1282_us1_a_fixed_output_member_carries_its_content_hash_in_its_identity() {
     }
 }
 
-#[test]
-fn m1282_us1_identical_content_yields_one_component() {
+fn m1282_us1_identical_content_yields_one_component(s: &Scan) {
     // US1 scenario 2, FR-003, SC-010. The two `waybill-fixture-tarball`
     // members record the SAME hash under the two different spellings —
     // `outputs[].hash` and the older `env.outputHash`. Reading only the
@@ -407,7 +402,6 @@ fn m1282_us1_identical_content_yields_one_component() {
     // declared attribute moved to `waybill-fixture-edge-input`, which exists
     // to keep a C182-admitted member in the fixture without being the thing
     // any assertion rests on.
-    let s = scan();
     let tarballs: Vec<_> = s
         .added()
         .into_iter()
@@ -421,13 +415,11 @@ fn m1282_us1_identical_content_yields_one_component() {
     );
 }
 
-#[test]
-fn m1282_us1_same_name_different_content_yields_two_distinct_components() {
+fn m1282_us1_same_name_different_content_yields_two_distinct_components(s: &Scan) {
     // US1 scenario 3, FR-002, SC-014 — and the single most important
     // assertion in this file. On the real closure 56 members are named
     // `source`; the merge key was `(name, version)`, these declare no
     // version, so without the re-key all 56 collapse into one component.
-    let s = scan();
     let sources: Vec<_> = s
         .added()
         .into_iter()
@@ -458,12 +450,10 @@ fn m1282_us1_same_name_different_content_yields_two_distinct_components() {
     );
 }
 
-#[test]
-fn m1282_us1_the_name_field_is_never_rewritten() {
+fn m1282_us1_the_name_field_is_never_rewritten(s: &Scan) {
     // FR-016 — the identifier carries uniqueness, the name carries
     // legibility. A reader must not have to read a digest to learn what
     // something is.
-    let s = scan();
     for c in s.added() {
         let name = c["name"].as_str().unwrap();
         assert!(
@@ -477,8 +467,7 @@ fn m1282_us1_the_name_field_is_never_rewritten() {
     assert!(names.contains("waybill-fixture-strncpy"), "got {names:?}");
 }
 
-#[test]
-fn m1282_us1_a_source_url_is_carried_natively() {
+fn m1282_us1_a_source_url_is_carried_natively(s: &Scan) {
     // FR-008 — as a CycloneDX `externalReference` of type `distribution`,
     // not a `waybill:` property: Principle V, standards-native fields first.
     //
@@ -486,7 +475,6 @@ fn m1282_us1_a_source_url_is_carried_natively() {
     // references.** It used to sit on `source`(A), which `app`'s
     // `buildInputs` names — so the C182 role gate emitted it regardless and
     // this test passed with the emission disabled.
-    let s = scan();
     let src = s
         .added()
         .into_iter()
@@ -526,8 +514,7 @@ fn m1282_t049_two_scans_of_one_closure_emit_identical_component_sets() {
 // User Story 2 — a consumer can tell a source from a build script
 // ---------------------------------------------------------------------
 
-#[test]
-fn m1282_us2_a_write_text_member_is_marked_scaffolding() {
+fn m1282_us2_a_write_text_member_is_marked_scaffolding(s: &Scan) {
     // US2 scenario 1.
     //
     // **Asserted on `setup-hook.sh`, not on `waybill-fixture-builder`.** The
@@ -536,7 +523,6 @@ fn m1282_us2_a_write_text_member_is_marked_scaffolding() {
     // anything — and this test passed with the emission disabled for exactly
     // that reason. `setup-hook.sh` is referenced by no declared attribute, so
     // only this milestone can put it in the document.
-    let s = scan();
     let b = s
         .added()
         .into_iter()
@@ -555,10 +541,8 @@ fn m1282_us2_a_write_text_member_is_marked_scaffolding() {
     assert_eq!(s.member_role_of(builder).as_deref(), Some("scaffolding"));
 }
 
-#[test]
-fn m1282_us2_every_added_component_carries_exactly_one_role() {
+fn m1282_us2_every_added_component_carries_exactly_one_role(s: &Scan) {
     // US2 scenario 2, SC-002.
-    let s = scan();
     for c in s.added() {
         let n = c["properties"]
             .as_array()
@@ -580,10 +564,8 @@ fn m1282_us2_every_added_component_carries_exactly_one_role() {
     assert_eq!(counts.values().sum::<usize>(), s.added().len());
 }
 
-#[test]
-fn m1282_us2_filtering_to_sources_and_packages_leaves_no_scaffolding() {
+fn m1282_us2_filtering_to_sources_and_packages_leaves_no_scaffolding(s: &Scan) {
     // US2 scenario 3, FR-007, SC-005.
-    let s = scan();
     let kept: Vec<_> = s
         .added()
         .into_iter()
@@ -626,15 +608,13 @@ fn m1282_us2_filtering_to_sources_and_packages_leaves_no_scaffolding() {
     );
 }
 
-#[test]
-fn m1282_us2_the_role_is_carried_in_all_three_formats() {
+fn m1282_us2_the_role_is_carried_in_all_three_formats(s: &Scan) {
     // The role has no native carrier in any of the three — CDX
     // `component.type` is an artifact kind and `scope` is about the build's
     // need, SPDX `primaryPackagePurpose` has `SOURCE` but nothing for
     // scaffolding or a bootstrap fragment — so it is an annotation
     // everywhere, and this asserts the three agree rather than a
     // native/annotation split.
-    let s = scan();
     let cdx = s.role_counts().values().sum::<usize>();
     assert_eq!(cdx, 9);
 
@@ -667,8 +647,7 @@ fn m1282_us2_the_role_is_carried_in_all_three_formats() {
 // User Story 3 — the document stays usable at triple the count
 // ---------------------------------------------------------------------
 
-#[test]
-fn m1282_us3_a_source_behind_scaffolding_is_the_endpoint() {
+fn m1282_us3_a_source_behind_scaffolding_is_the_endpoint(s: &Scan) {
     // FR-013's pass-through, and the edge case that makes the graph change
     // SHAPE rather than merely grow. `lib` reaches `source`(B) only through
     // `waybill-fixture-builder`, which is scaffolding and therefore never an
@@ -685,7 +664,6 @@ fn m1282_us3_a_source_behind_scaffolding_is_the_endpoint() {
     // emitted pair. The scenario this test is named for did not exist in the
     // fixture. `builder` is now an input of `lib`, which IS emitted, so the
     // walk has something to pass through.
-    let s = scan();
     let builder = s
         .added()
         .into_iter()
@@ -740,11 +718,9 @@ fn m1282_us3_a_source_behind_scaffolding_is_the_endpoint() {
     );
 }
 
-#[test]
-fn m1282_us3_no_edge_names_a_component_that_is_absent() {
+fn m1282_us3_no_edge_names_a_component_that_is_absent(s: &Scan) {
     // SC-009, SC-011, FR-013 — the property that must hold whatever the
     // graph's shape, and the one a projection-level test cannot establish.
-    let s = scan();
     let present = s.purls();
     let roots = s.doc_root_refs();
     let mut dangling = Vec::new();
@@ -758,8 +734,7 @@ fn m1282_us3_no_edge_names_a_component_that_is_absent() {
     assert!(dangling.is_empty(), "edges name absent components: {dangling:?}");
 }
 
-#[test]
-fn m1282_t036_every_unreachable_added_component_carries_the_new_reason() {
+fn m1282_t036_every_unreachable_added_component_carries_the_new_reason(s: &Scan) {
     // FR-014, SC-012 — and the assertion T054 exists to make possible.
     //
     // Every member this feature adds is `unreferenced`, and
@@ -768,7 +743,6 @@ fn m1282_t036_every_unreachable_added_component_carries_the_new_reason() {
     // "explained" while carrying NO reason, this test would be the only
     // thing that could tell, and the invariant harness would have agreed
     // with the defect.
-    let s = scan();
     let reached: std::collections::HashSet<String> =
         s.cdx_edges().into_iter().map(|(_, to)| to).collect();
 
@@ -816,8 +790,7 @@ fn m1282_t036_every_unreachable_added_component_carries_the_new_reason() {
     );
 }
 
-#[test]
-fn m1282_t056_the_orphan_count_is_a_lower_bound_not_an_equality() {
+fn m1282_t056_the_orphan_count_is_a_lower_bound_not_an_equality(s: &Scan) {
     // SC-012 as corrected. The spec asserted the orphan count EQUALS
     // scaffolding + fragment. Nothing measures that every `source` and
     // `package` is actually reached, and this fixture is the counter-example:
@@ -825,7 +798,6 @@ fn m1282_t056_the_orphan_count_is_a_lower_bound_not_an_equality() {
     // nothing consumes, so it is an orphan too.
     //
     // The excess is reported rather than asserted away.
-    let s = scan();
     let reached: std::collections::HashSet<String> =
         s.cdx_edges().into_iter().map(|(_, to)| to).collect();
     let by_construction = s
@@ -862,12 +834,10 @@ fn m1282_t056_the_orphan_count_is_a_lower_bound_not_an_equality() {
     );
 }
 
-#[test]
-fn m1282_t035_the_c182_census_is_untouched() {
+fn m1282_t035_the_c182_census_is_untouched(s: &Scan) {
     // SC-013, FR-012. It counts DERIVATIONS, so emitting more components
     // cannot change it — this catches a change that RECLASSIFIES them as a
     // side effect.
-    let s = scan();
     let rec = s.closure_record();
     assert_eq!(rec["derivations"], 12, "{rec}");
     let roles = rec["roles"].as_object().unwrap();
@@ -878,13 +848,11 @@ fn m1282_t035_the_c182_census_is_untouched() {
     );
 }
 
-#[test]
-fn m1282_t055_the_component_count_reconciles_without_the_census() {
+fn m1282_t055_the_component_count_reconciles_without_the_census(s: &Scan) {
     // FR-009. The reconciliation is `components-emitted` = components
     // carrying no member role + the four role counts. The C182 census is
     // NOT an addend: it counts derivations, and summing it with a component
     // record reconciles nothing.
-    let s = scan();
     let rec = s.closure_record();
     let emitted = rec["components-emitted"].as_u64().unwrap();
     let without = rec["components-without-member-role"].as_u64().unwrap();
@@ -916,12 +884,10 @@ fn m1282_t055_the_component_count_reconciles_without_the_census() {
     }
 }
 
-#[test]
-fn m1282_t033_the_edge_figure_is_carried() {
+fn m1282_t033_the_edge_figure_is_carried(s: &Scan) {
     // FR-018 — a graph that silently changes size is indistinguishable from
     // one that broke, so the document carries the figure rather than leaving
     // a reader to infer it.
-    let s = scan();
     let rec = s.closure_record();
     assert!(
         rec["edges"].as_u64().is_some(),
@@ -963,9 +929,7 @@ impl Scan {
 }
 
 /// T011 — every member's C206 value, in CycloneDX.
-#[test]
-fn s1380_each_member_carries_the_role_it_is() {
-    let s = scan_roles();
+fn s1380_each_member_carries_the_role_it_is(s: &Scan) {
     let want: std::collections::BTreeMap<String, String> = [
         ("waybill-fixture-fix-16.patch", "source"),
         // Spec 1492 (#1502): listed in the consumer's `patches`, so a patch,
@@ -987,9 +951,7 @@ fn s1380_each_member_carries_the_role_it_is() {
 }
 
 /// US1 — filtering C206 on `package` yields packages only.
-#[test]
-fn s1380_filtering_package_yields_packages_only() {
-    let s = scan_roles();
+fn s1380_filtering_package_yields_packages_only(s: &Scan) {
     let packages: Vec<String> = s
         .role_by_name()
         .into_iter()
@@ -1004,9 +966,7 @@ fn s1380_filtering_package_yields_packages_only() {
 
 /// FR-007 — the role is the same in all three formats (C206 parity), and
 /// C184 counts each of the five values.
-#[test]
-fn s1380_the_role_and_its_count_agree_across_formats() {
-    let s = scan_roles();
+fn s1380_the_role_and_its_count_agree_across_formats(s: &Scan) {
     let e = waybill::parity::extractors::EXTRACTORS
         .iter()
         .find(|e| e.row_id == "C206")
@@ -1029,9 +989,7 @@ fn s1380_the_role_and_its_count_agree_across_formats() {
 /// `source` now, so the walk stops at it and it is an edge target; before, it
 /// was walked through and named by no edge. This replaces
 /// `s1380_the_graph_is_unchanged`.
-#[test]
-fn s1492_the_graph_gains_only_the_listed_bare_patch() {
-    let s = scan_roles();
+fn s1492_the_graph_gains_only_the_listed_bare_patch(s: &Scan) {
     let name_of: std::collections::HashMap<String, String> = s
         .components()
         .iter()
@@ -1156,29 +1114,6 @@ impl Scan {
     }
 }
 
-/// T010 (US1, FR-001, FR-006) — the listed patch is `source` and its
-/// unlisted twin `fragment`, identically in all three formats.
-///
-/// Spec 1503 (#1511): the twin's fixture carries a `kaem` builder, so the
-/// listing stays the only difference between the two. A builder-less twin is
-/// the `package` default, an edge endpoint, which this pair would not isolate.
-#[test]
-fn s1492_a_listed_local_patch_is_source_in_every_format() {
-    let s = scan_local_patch();
-    let roles = s.role_by_name();
-    assert_eq!(roles.get(PATCH).map(String::as_str), Some("source"), "{roles:?}");
-    assert_eq!(roles.get(TWIN).map(String::as_str), Some("fragment"), "{roles:?}");
-
-    let e = waybill::parity::extractors::EXTRACTORS
-        .iter()
-        .find(|e| e.row_id == "C206")
-        .expect("C206 registered");
-    let (a, b, c) = ((e.cdx)(&s.cdx), (e.spdx23)(&s.spdx23), (e.spdx3)(&s.spdx3));
-    assert!(!a.is_empty(), "C206: CycloneDX extractor found nothing");
-    assert_eq!(a, b, "C206: CycloneDX and SPDX 2.3 disagree");
-    assert_eq!(a, c, "C206: CycloneDX and SPDX 3 disagree");
-}
-
 /// T013 (US2, FR-004) — the walk stops at the listed patch, so it is an edge
 /// target, and the edge past it starts at it. Identical in all three formats.
 ///
@@ -1206,4 +1141,65 @@ fn s1492_a_listed_local_patch_is_an_edge_target_in_every_format() {
     let not_endpoint = Some("closure-member-not-an-edge-endpoint".to_string());
     assert_ne!(s.orphan_reason_of(s.component_named(PATCH)), not_endpoint);
     assert_eq!(s.orphan_reason_of(s.component_named(TWIN)), not_endpoint, "CONTROL");
+    // Spec 2022: formerly `s1492_a_listed_local_patch_is_source_in_every_format`, which ran the same scan.
+    {
+        let s = &s;
+        let roles = s.role_by_name();
+        assert_eq!(roles.get(PATCH).map(String::as_str), Some("source"), "{roles:?}");
+        assert_eq!(roles.get(TWIN).map(String::as_str), Some("fragment"), "{roles:?}");
+
+        let e = waybill::parity::extractors::EXTRACTORS
+            .iter()
+            .find(|e| e.row_id == "C206")
+            .expect("C206 registered");
+        let (a, b, c) = ((e.cdx)(&s.cdx), (e.spdx23)(&s.spdx23), (e.spdx3)(&s.spdx3));
+        assert!(!a.is_empty(), "C206: CycloneDX extractor found nothing");
+        assert_eq!(a, b, "C206: CycloneDX and SPDX 2.3 disagree");
+        assert_eq!(a, c, "C206: CycloneDX and SPDX 3 disagree");
+    }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_closure_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1282_control_the_pname_less_members_are_emitted_at_all", m1282_control_the_pname_less_members_are_emitted_at_all),
+            ("m1282_us1_a_fixed_output_member_carries_its_content_hash_in_its_identity", m1282_us1_a_fixed_output_member_carries_its_content_hash_in_its_identity),
+            ("m1282_us1_identical_content_yields_one_component", m1282_us1_identical_content_yields_one_component),
+            ("m1282_us1_same_name_different_content_yields_two_distinct_components", m1282_us1_same_name_different_content_yields_two_distinct_components),
+            ("m1282_us1_the_name_field_is_never_rewritten", m1282_us1_the_name_field_is_never_rewritten),
+            ("m1282_us1_a_source_url_is_carried_natively", m1282_us1_a_source_url_is_carried_natively),
+            ("m1282_us2_a_write_text_member_is_marked_scaffolding", m1282_us2_a_write_text_member_is_marked_scaffolding),
+            ("m1282_us2_every_added_component_carries_exactly_one_role", m1282_us2_every_added_component_carries_exactly_one_role),
+            ("m1282_us2_filtering_to_sources_and_packages_leaves_no_scaffolding", m1282_us2_filtering_to_sources_and_packages_leaves_no_scaffolding),
+            ("m1282_us2_the_role_is_carried_in_all_three_formats", m1282_us2_the_role_is_carried_in_all_three_formats),
+            ("m1282_us3_a_source_behind_scaffolding_is_the_endpoint", m1282_us3_a_source_behind_scaffolding_is_the_endpoint),
+            ("m1282_us3_no_edge_names_a_component_that_is_absent", m1282_us3_no_edge_names_a_component_that_is_absent),
+            ("m1282_t036_every_unreachable_added_component_carries_the_new_reason", m1282_t036_every_unreachable_added_component_carries_the_new_reason),
+            ("m1282_t056_the_orphan_count_is_a_lower_bound_not_an_equality", m1282_t056_the_orphan_count_is_a_lower_bound_not_an_equality),
+            ("m1282_t035_the_c182_census_is_untouched", m1282_t035_the_c182_census_is_untouched),
+            ("m1282_t055_the_component_count_reconciles_without_the_census", m1282_t055_the_component_count_reconciles_without_the_census),
+            ("m1282_t033_the_edge_figure_is_carried", m1282_t033_the_edge_figure_is_carried),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_roles()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_roles();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("s1380_each_member_carries_the_role_it_is", s1380_each_member_carries_the_role_it_is),
+            ("s1380_filtering_package_yields_packages_only", s1380_filtering_package_yields_packages_only),
+            ("s1380_the_role_and_its_count_agree_across_formats", s1380_the_role_and_its_count_agree_across_formats),
+            ("s1492_the_graph_gains_only_the_listed_bare_patch", s1492_the_graph_gains_only_the_listed_bare_patch),
+        ],
+    );
 }

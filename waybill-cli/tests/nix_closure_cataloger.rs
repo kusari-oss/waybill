@@ -344,17 +344,14 @@ fn documents(run: &Run) -> [String; 6] {
     ]
 }
 
-/// Scans three times, requires the results identical and the three formats
-/// to hold the same packages, and compares the documents, warnings, exit
+/// Scans once (spec 2022 D2: the saved baseline is the repeat check),
+/// requires the three formats to hold the same packages, and compares the documents, warnings, exit
 /// status and `nix` calls with the saved baseline.
 fn case(name: &str, build: impl Fn(&Path), nix: Nix, extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, nix, extra);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    for _ in 0..2 {
-        assert_eq!(docs, documents(&scan(&root, nix, extra)), "{name}: two scans of one tree differ");
-    }
     assert_same_packages(name, &run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt", "nix-calls.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);

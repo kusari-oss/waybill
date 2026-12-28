@@ -207,6 +207,34 @@ A test's ID is `waybill::it <file>::<test>`. Run the suite with nextest, which
 gives each test its own process; `cargo test` would run all of them as threads
 of one process.
 
+### Writing integration tests (spec 2022)
+
+An audit of all 541 test files found that the waste was repeated work, not
+tests that should not exist. Three rules keep it out:
+
+- **A new test says what it checks that no existing test does.** Before
+  adding one, find the test that already scans this input or asserts this
+  property. Add its assertion there rather than scanning again.
+- **A golden helper scans once.** The saved baseline is the repeat check: a
+  scan whose output varies fails against it on the run where it varies.
+- **Determinism is checked once per fixture family**, in one test, or in
+  `scan_determinism.rs`. Never in a loop every case runs.
+- **A test that needs a real tool no per-change lane has** (`nix`) is
+  `#[ignore = "<reason>"]`d, fails rather than skips when the tool is
+  missing, and is added by exact name to `public-corpus.yml`'s scheduled
+  step with its pass count. That step and "Determinism suite" are where
+  `scan_determinism`'s seven 20-scan cases run too.
+
+`scripts/check-test-hygiene.py`, in `pre-pr.sh` and CI, fails on a repeat
+loop or `SCANS`/`REPEATS` constant, a path under a real home directory, or a
+`#[test]` that returns early on an unset environment variable without
+`#[ignore = "<reason>"]`, unless `waybill-cli/tests/test-hygiene.allowlist`
+lists it with a reason. `make verify-local` also fails an integration test
+that runs waybill more than 6 times, unless `waybill-cli/tests/scan-budget.tsv`
+allows it with a reason: a debug waybill run by a nextest test records the test
+(`record_invocation`, `target/invocation-count/`). The count is exact; a test's
+time is not, varying up to 4.4x between identical runs.
+
 ### `.cargo/config.toml`: macOS debug-info packing (spec 1661)
 
 On macOS, cargo's default `split-debuginfo = "unpacked"` left about 31,100 new

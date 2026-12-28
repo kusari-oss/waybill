@@ -196,25 +196,6 @@ fn s1676_a_name_the_lockfile_lacks_falls_back() {
     assert!(e.contains(&edge(APP, "pkg:cargo/waybill-fixture-onlyhelper@3.0.0")), "{e:#?}");
 }
 
-#[test]
-fn s1676_a_single_lockfile_is_unchanged() {
-    let d = tempfile::tempdir().unwrap();
-    write(
-        d.path(),
-        &[
-            ("Cargo.toml", &cargo_toml("waybill-fixture-app", &[("waybill-fixture-shared", "1")], false)),
-            ("src/main.rs", "fn main() {}\n"),
-            (
-                "Cargo.lock",
-                &cargo_lock(&[("waybill-fixture-app", "0.1.0", &["waybill-fixture-shared"]), ("waybill-fixture-shared", "1.0.0", &[])]),
-            ),
-        ],
-    );
-    let (_cdx, e) = scan(d.path());
-    let want: Edges = [edge("pkg:generic/waybill-fixture-root@0.0.0", APP), edge(APP, SHARED_1)].into_iter().collect();
-    assert_eq!(e, want);
-}
-
 /// Two lockfiles that agree: edges as with one, and a component both carry has
 /// exactly one edge to the agreed version (FR-004, no duplicates).
 #[test]

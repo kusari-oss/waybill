@@ -1,0 +1,88 @@
+test_id	file	runs_failed	attempts_failed	distinct_shas	distinct_branches	runs_on_main	runs_on_pr	shas_that_also_passed_ci	first	last	branches
+waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy	waybill(bin)	14	14	14	3	12	2	0	2026-12-07	2026-12-10	dependabot/github_actions/taiki-e/install-action-2.90.12,fix-1822-pytorch-archive-range,main
+waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture	waybill(bin)	14	14	14	3	12	2	0	2026-12-07	2026-12-10	dependabot/github_actions/taiki-e/install-action-2.90.12,fix-1822-pytorch-archive-range,main
+nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted	nix_eval_tier	6	6	6	4	3	3	2	2026-11-04	2026-11-10	1278-closure-structured-attrs,dependabot/github_actions/docker/login-action-4.8.0,main,measure-sbomnix-recheck
+waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout	waybill(bin)	6	6	6	6	1	5	3	2026-10-05	2026-12-25	1404-nix-compound-licenses,1491-operator-cpe-table,1711-binary-hashes-version-files,1982-maven-effective-pom,2007-source-reader-losses,main
+workspace_visibility::t759_binary_tier_components_are_not_workspace_members	workspace_visibility	5	5	5	4	2	3	1	2026-11-04	2026-11-05	control-green-c3b4ce50,diagnose-t759-linux,fix-1345-regen-drift,main
+document_facts::s1722_archive_members_combine_by_their_rules	document_facts	3	3	3	2	0	3	0	2026-12-13	2026-12-13	1722-debug-linux,1722-document-facts-to-emitters
+nix_eval_tier::an_absent_nix_degrades_and_the_scan_succeeds	nix_eval_tier	3	3	3	3	1	2	1	2026-11-04	2026-11-10	dependabot/github_actions/docker/login-action-4.8.0,main,measure-sbomnix-recheck
+artifact_contents::us3_a_configuration_scopes_the_crate_s_build	artifact_contents	2	2	2	1	0	2	0	2026-12-18	2026-12-18	1976-artifact-contents
+artifact_contents::us4_the_configuration_is_recorded	artifact_contents	2	2	2	1	0	2	0	2026-12-18	2026-12-18	1976-artifact-contents
+backtrace_resolves_source::a_panic_backtrace_names_this_file_and_line	backtrace_resolves_source	2	2	1	1	0	2	0	2026-11-26	2026-11-26	1661-ci-none
+corpus_harness_self_tests::expectations_i3_tests::pants_targets_agree_across_formats	corpus_harness_self_tests	2	2	2	1	0	2	0	2026-12-20	2026-12-20	1981-goldens-and-tests
+go_proxy_fetch_bounds::t010_unreachable_proxy_is_reported_and_loses_nothing	go_proxy_fetch_bounds	2	2	2	2	1	1	1	2026-11-11	2026-11-18	binary-tier-parallel,main
+nix_eval_tier::degraded_output_differs_from_flag_off_only_by_tier_metadata	nix_eval_tier	2	2	2	2	1	1	1	2026-11-04	2026-11-10	dependabot/github_actions/docker/login-action-4.8.0,main
+nix_eval_tier::offline_refuses_the_tier_rather_than_reaching_the_network	nix_eval_tier	2	2	2	2	0	2	0	2026-11-04	2026-11-10	measure-sbomnix-recheck,nix-eval-test-network-isolation
+waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t014_budget_stops_new_requests	waybill(bin)	2	2	2	2	1	1	1	2026-11-11	2026-11-20	1637-embedded-binary-order,main
+waybill(bin) scan_fs::package_db::nuget::pe_clr::tests::fingerprint_license_new_arms_all_canonicalize	waybill(bin)	2	2	2	1	0	2	0	2026-12-10	2026-12-15	dependabot/cargo/spdx-0.13.7
+artifact_contents::us3_features_and_targets_select_crates	artifact_contents	1	1	1	1	0	1	0	2026-12-18	2026-12-18	1976-artifact-contents
+binary_source_paths::every_source_path_is_relative_and_separate	binary_source_paths	1	1	1	1	1	0	0	2026-10-27	2026-10-27	main
+cataloger_errors::an_unsupported_cargo_lock_stops_the_scan_as_before	cataloger_errors	1	1	1	1	0	1	0	2026-12-05	2026-12-05	1692-cataloger-errors
+cdx_regression::cdx_regression_bazel	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_cargo	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_cmake	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_gem	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_golang	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_maven	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_npm	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cdx_regression::cdx_regression_pip	cdx_regression	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cisa_2026_coverage_matrix::test_matrix_parses	cisa_2026_coverage_matrix	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cisa_2026_signing::m1980_a_rejection_after_a_loaded_trust_root_returns_false	cisa_2026_signing	1	1	1	1	0	1	0	2026-12-24	2026-12-24	2001-one-subject
+cmake_fetch_wrappers::w16_first_declaration_wins_over_a_wrapped_call	cmake_fetch_wrappers	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+cmake_fetch_wrappers::w23_a_wrapped_fallback_merges_into_the_submodule	cmake_fetch_wrappers	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+file_tier_archive_catalogers::an_invalid_flag_pair_is_an_error	file_tier_archive_catalogers	1	1	1	1	0	1	0	2026-12-06	2026-12-06	1700-file-tier-archive-catalogers
+file_tier_archive_catalogers::tree_root_excluded_orphan	file_tier_archive_catalogers	1	1	1	1	0	1	0	2026-12-06	2026-12-06	1700-file-tier-archive-catalogers
+nix_closure_cataloger::require_root_contents_missing_is_an_error	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_closure_eval_error	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_closure_ifd_allowed	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_closure_only	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_closure_timeout	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_eval_and_closure	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_flake_in_tar	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_no_flake	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_closure_cataloger::tree_no_package_db_closure	nix_closure_cataloger	1	1	1	1	0	1	0	2026-12-07	2026-12-07	1701-nix-tiers-catalogers
+nix_eval_tier::evaluation_failed_when_nix_exits_non_zero	nix_eval_tier	1	1	1	1	0	1	0	2026-11-04	2026-11-04	measure-sbomnix-recheck
+nix_eval_tier::no_evaluable_attribute_when_nix_reports_a_missing_attribute	nix_eval_tier	1	1	1	1	0	1	0	2026-11-04	2026-11-04	measure-sbomnix-recheck
+nix_eval_tier::revision_unfetchable_when_nix_cannot_acquire_the_pinned_revision	nix_eval_tier	1	1	1	1	0	1	0	2026-11-04	2026-11-04	measure-sbomnix-recheck
+nix_eval_tier::tool_unusable_when_the_preflight_itself_cannot_run	nix_eval_tier	1	1	1	1	0	1	0	2026-11-04	2026-11-04	measure-sbomnix-recheck
+nix_repo_report_census::the_nix_reader_matches_the_lockfile	nix_repo_report_census	1	1	1	1	0	1	0	2026-10-01	2026-10-01	1051-nixpkgs-declarations-cannot-fire
+nix_repo_report_census::unread_nix_expression_files_are_attributed_to_the_nix_ecosystem	nix_repo_report_census	1	1	1	1	1	0	0	2026-09-29	2026-09-29	main
+pre_join_passes::s1720_an_image_scan_bound_to_its_source	pre_join_passes	1	1	1	1	0	1	0	2026-12-12	2026-12-12	1720-pre-join-pass-hooks
+pre_join_passes::s1720_every_operator_input_valid	pre_join_passes	1	1	1	1	0	1	0	2026-12-12	2026-12-12	1720-pre-join-pass-hooks
+public_corpus::corpus_harness_195::invariants::checks::orphan_explained::tests::the_version_absence_arm_moves_no_cell_on_any_corpus_target	public_corpus	1	1	1	1	0	1	0	2026-11-03	2026-11-03	1275-closure-hackage-identity
+public_corpus::corpus_harness_195::manifest::every_target_has_committed_goldens	public_corpus	1	1	1	1	0	1	0	2026-10-02	2026-10-02	879-go-multi-root-paths
+read_only_scan::us1_go_scans_leave_the_tree_unchanged	read_only_scan	1	1	1	1	1	0	0	2026-12-18	2026-12-18	main
+scan_pip::scan_pip_dynamic_version_uses_placeholder	scan_pip	1	1	1	1	0	1	0	2026-11-26	2026-11-26	1659-slow-test-inputs
+scan_windows_smoke::smoke_cargo_fixture	scan_windows_smoke	1	1	1	1	0	1	1	2026-10-03	2026-10-03	pypi-pep503-dep-match
+scan_windows_smoke::smoke_polyglot_monorepo	scan_windows_smoke	1	1	1	1	0	1	1	2026-10-03	2026-10-03	1094-depsdev-transient-cache
+waybill(bin) enrich::depsdev_source::batch_tests::batch_chunks_after_the_first_run_concurrently	waybill(bin)	1	1	1	1	1	0	0	2026-11-11	2026-11-11	main
+waybill(bin) scan_fs::binary::tests::python_source_tree_object_file_still_collapses	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::catalog::plugin::tests::s1959_runner_failures	waybill(bin)	1	1	1	1	0	1	0	2026-12-14	2026-12-14	1959-run-cataloger-plugin
+waybill(bin) scan_fs::cmake_fetch_attach::tests::a_submodule_owns_the_fetches_in_its_tree_and_the_rest_are_root_anchors	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::declared_attach::tests::a_compiled_file_gives_its_project_only_the_pins_no_sibling_reaches	waybill(bin)	1	1	1	1	0	1	0	2026-12-20	2026-12-20	1981-goldens-and-tests
+waybill(bin) scan_fs::declared_attach::tests::a_file_under_a_submodule_goes_to_the_submodule	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::declared_attach::tests::directness_is_decided_per_file	waybill(bin)	1	1	1	1	0	1	0	2026-12-20	2026-12-20	1981-goldens-and-tests
+waybill(bin) scan_fs::file_tier::walker::tests::dedupe_index_path_match_skips_file	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::file_tier::walker::tests::m934_skip_is_scoped_to_directory_names	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::file_tier::walker::tests::walker_preserves_similar_names	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::oci_pull::auth::tests::run_credential_helper_program_parses_helper_stdout	waybill(bin)	1	1	1	1	1	0	0	2026-11-02	2026-11-02	main
+waybill(bin) scan_fs::package_db::cargo::tests::discover_workspace_manifests_is_scoped_to_the_declared_workspace	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::cmake::links::tests::a_target_link_pairs_with_its_own_directories_only	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::cmake::links::tests::an_include_carries_its_site_conditions_and_its_own_directories	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::cmake::links::tests::link_directories_apply_to_later_links_of_any_target	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::cmake::links::tests::list_dir_is_the_included_files_own_directory	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::golang::legacy::tests::read_inventories_a_goroot_as_stdlib_at_its_version	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::npm::tests::nameless_secondary_pkgjson_deps_attach_to_primary_main_module	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::npm::yarn_lock::tests::m1271_us3_yarn_excluded_member_is_announced	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::npm::yarn_lock::tests::m1271_us3_yarn_unreadable_member_manifest_is_announced	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::pants::m868_resolve_component_tests::t008_no_resolve_component_without_a_declaration	waybill(bin)	1	1	1	1	0	1	0	2026-10-03	2026-10-03	1064-pants-resolve-namespaces
+waybill(bin) scan_fs::package_db::pip::tests::s1537_a_package_pinned_in_two_files_keeps_both_paths	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::package_db::tests::os_claimed_paths_hold_os_package_claims_only	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::podman_source::tests::discover_storage_root_honors_graphroot_override	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::test_scope::tests::a_declaration_scopes_in_any_tree	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) scan_fs::test_scope::tests::every_path_must_match	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) trace::cwd::tests::chdir_absolute_relative_and_against_unknown	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) trace::cwd::tests::dotdot_is_kept_verbatim	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) trace::cwd::tests::fork_from_a_worker_thread_inherits_the_process_directory	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) trace::cwd::tests::fork_inherits_and_unknown_parent_gives_unknown	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main
+waybill(bin) trace::cwd::tests::unseen_pid_is_unknown_but_absolute_paths_always_resolve	waybill(bin)	1	1	1	1	1	0	1	2026-11-18	2026-11-18	main

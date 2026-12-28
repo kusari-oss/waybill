@@ -229,15 +229,30 @@ fn unnamed(cdx: &Value) -> Vec<(String, String, String)> {
         .collect()
 }
 
-/// T002's control: every tree scans, in all three formats.
+/// T002's control: every tree scans, in all three formats. Spec 2022 D3:
+/// the other tests in this file scan every tree but [`ONLY_HERE`], and each
+/// scan asserts success and parses all three documents, so this test scans
+/// only those. A tree no test names fails [`every_tree_is_named_by_a_test`].
+const ONLY_HERE: &[&str] = &["flat-chart-lock", "flat-go-sum"];
+
 #[test]
 fn every_tree_scans() {
-    for entry in std::fs::read_dir(fixture("")).unwrap() {
-        let name = entry.unwrap().file_name().into_string().unwrap();
-        let s = if name == "cargo-lock-outside" { scan_with(&name, Opts { subdir: Some("member"), ..Opts::default() }) } else { scan(&name) };
+    for name in ONLY_HERE {
+        let s = scan(name);
         assert!(s.cdx["compositions"].is_array(), "{name}");
         assert!(s.spdx2["packages"].is_array(), "{name}");
         assert!(s.spdx3["@graph"].is_array(), "{name}");
+    }
+}
+
+/// Every fixture tree is scanned by some test: each directory's name is
+/// quoted in this file (a test's literal, a table here, or [`ONLY_HERE`]).
+#[test]
+fn every_tree_is_named_by_a_test() {
+    let source = include_str!("dependency_claims.rs");
+    for entry in std::fs::read_dir(fixture("")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        assert!(source.contains(&format!("\"{name}\"")), "the tree {name} is scanned by no test; add it to ONLY_HERE or a test");
     }
 }
 

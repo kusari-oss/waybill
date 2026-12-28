@@ -346,6 +346,33 @@ enum Commands {
     Corpus(cli::corpus_cmd::CorpusCommand),
 }
 
+/// Spec 2022 (FR-006): in a debug build run by a nextest test, one line per
+/// run naming that test, in `$WAYBILL_INVOCATION_COUNT_DIR/<run>.log`.
+/// `.cargo/config.toml` sets the directory for everything cargo runs;
+/// `scripts/verify/scan-budget.py` counts each integration test's runs. The
+/// test is in `NEXTEST_ATTEMPT_ID` (`<run>:<binary>$<test>`). A release build
+/// never reads either variable.
+fn record_invocation() {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    let Some(dir) = std::env::var_os("WAYBILL_INVOCATION_COUNT_DIR").filter(|v| !v.is_empty()) else {
+        return;
+    };
+    let Some((run, test)) = std::env::var("NEXTEST_ATTEMPT_ID").ok().and_then(|a| a.split_once(':').map(|(r, t)| (r.to_string(), t.to_string()))) else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    use std::io::Write as _;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(format!("{run}.log"))) {
+        // One short write, appended: concurrent runs do not interleave a line.
+        let _ = f.write_all(format!("{test}\n").as_bytes());
+    }
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<std::process::ExitCode> {
     // Default: INFO + WARN visible at stderr; users override via RUST_LOG.
@@ -353,6 +380,7 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
         .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
         .with_writer(std::io::stderr)
         .init();
+    record_invocation();
 
     // Milestone 665: honor the contract clause "Empty string treated
     // as absent" for `WAYBILL_NO_BINARY_SCAN`. clap-derive's `env`

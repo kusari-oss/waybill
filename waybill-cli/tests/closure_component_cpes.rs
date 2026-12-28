@@ -310,9 +310,7 @@ fn scan_closure(closure: &str) -> Scan {
 /// A scan whose closure tier degraded emits no closure components at all, and
 /// would satisfy "nothing has a wrong CPE" vacuously while also satisfying
 /// "openssl has a CPE" never. Prove the population exists first.
-#[test]
-fn m1367_the_closure_was_read_and_holds_mappable_software() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_the_closure_was_read_and_holds_mappable_software(s: &Scan) {
     let summary = s
         .doc_prop("waybill:nix-closure")
         .expect("C184 absent — the closure tier degraded, so nothing below is evidence");
@@ -330,9 +328,7 @@ fn m1367_the_closure_was_read_and_holds_mappable_software() {
 // ---------------------------------------------------------------------
 
 /// FR-001, FR-006 — the candidate reaches all three formats.
-#[test]
-fn m1367_a_mapped_closure_component_carries_a_cpe_in_every_format() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_a_mapped_closure_component_carries_a_cpe_in_every_format(s: &Scan) {
 
     let cdx = s.component("zlib").and_then(|c| c["cpe"].as_str());
     assert_eq!(
@@ -353,9 +349,7 @@ fn m1367_a_mapped_closure_component_carries_a_cpe_in_every_format() {
 }
 
 /// The PURL is untouched — a CPE rides alongside, never instead.
-#[test]
-fn m1367_the_purl_is_unchanged() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_the_purl_is_unchanged(s: &Scan) {
     let c = s.component("zlib").unwrap();
     assert_eq!(
         c["purl"].as_str(),
@@ -369,9 +363,7 @@ fn m1367_the_purl_is_unchanged() {
 // ---------------------------------------------------------------------
 
 /// FR-002 — the source tarball is named after the library and is not it.
-#[test]
-fn m1367_a_closure_member_named_after_a_library_gets_no_cpe() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_a_closure_member_named_after_a_library_gets_no_cpe(s: &Scan) {
     let members: Vec<&Value> = s.cdx["components"]
         .as_array()
         .unwrap()
@@ -392,9 +384,7 @@ fn m1367_a_closure_member_named_after_a_library_gets_no_cpe() {
 }
 
 /// FR-007 — an unmapped name is silent.
-#[test]
-fn m1367_an_unmapped_component_gets_no_cpe() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_an_unmapped_component_gets_no_cpe(s: &Scan) {
     let c = s.component("waybill-fixture-unmapped").unwrap();
     assert!(c["cpe"].is_null(), "got {:?}", c["cpe"]);
 }
@@ -407,9 +397,7 @@ fn m1367_an_unmapped_component_gets_no_cpe() {
 ///
 /// These two documents were **identical** before this milestone — zero CPEs
 /// each — which is how the defect survived. They must not be identical now.
-#[test]
-fn m1367_mapped_and_nothing_eligible_are_different_documents() {
-    let mapped = scan_closure(CLOSURE_JSON);
+fn m1367_mapped_and_nothing_eligible_are_different_documents(mapped: &Scan) {
     let bare = scan_closure(CLOSURE_NOTHING_ELIGIBLE);
 
     let a: Value = serde_json::from_str(&mapped.doc_prop(C209).expect("C209 absent")).unwrap();
@@ -453,9 +441,7 @@ fn m1367_the_record_is_present_even_when_nothing_was_mapped() {
 }
 
 /// Cross-format parity for the record.
-#[test]
-fn m1367_the_record_is_identical_in_all_three_formats() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_the_record_is_identical_in_all_three_formats(s: &Scan) {
     let cdx = s.doc_prop(C209).expect("absent from CDX");
     let spdx23 = s.spdx23_annotation(C209).expect("absent from SPDX 2.3");
     let spdx3 = s.spdx3_annotation(C209).expect("absent from SPDX 3");
@@ -464,9 +450,7 @@ fn m1367_the_record_is_identical_in_all_three_formats() {
 }
 
 /// FR-005 — no component carries the same CPE twice.
-#[test]
-fn m1367_no_cpe_value_is_repeated_on_a_component() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_no_cpe_value_is_repeated_on_a_component(s: &Scan) {
     for c in s.cdx["components"].as_array().unwrap() {
         let Some(props) = c["properties"].as_array() else {
             continue;
@@ -493,9 +477,7 @@ fn m1367_no_cpe_value_is_repeated_on_a_component() {
 /// The unit test covers the predicate; this covers the **property of the
 /// document**, which is what SC-003 actually asserts. A guard that is correct
 /// and never called would satisfy the former and not the latter.
-#[test]
-fn m1367_every_emitted_cpe_carries_a_release_version() {
-    let s = scan_closure(CLOSURE_JSON);
+fn m1367_every_emitted_cpe_carries_a_release_version(s: &Scan) {
     let cpes = s.cpes();
     // CONTROL: something carried a CPE, or this passes over an empty set.
     assert!(!cpes.is_empty(), "no component carried a CPE");
@@ -806,4 +788,25 @@ fn nix_gap_haskell_packages_and_bindings_get_no_cpe() {
         .filter(|(_, c)| c.contains(":unbound:"))
         .collect();
     assert_eq!(unbound.len(), 1, "exactly one component is Unbound; got {unbound:?}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(CLOSURE_JSON)`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_closure(CLOSURE_JSON);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1367_the_closure_was_read_and_holds_mappable_software", m1367_the_closure_was_read_and_holds_mappable_software),
+            ("m1367_a_mapped_closure_component_carries_a_cpe_in_every_format", m1367_a_mapped_closure_component_carries_a_cpe_in_every_format),
+            ("m1367_the_purl_is_unchanged", m1367_the_purl_is_unchanged),
+            ("m1367_a_closure_member_named_after_a_library_gets_no_cpe", m1367_a_closure_member_named_after_a_library_gets_no_cpe),
+            ("m1367_an_unmapped_component_gets_no_cpe", m1367_an_unmapped_component_gets_no_cpe),
+            ("m1367_mapped_and_nothing_eligible_are_different_documents", m1367_mapped_and_nothing_eligible_are_different_documents),
+            ("m1367_the_record_is_identical_in_all_three_formats", m1367_the_record_is_identical_in_all_three_formats),
+            ("m1367_no_cpe_value_is_repeated_on_a_component", m1367_no_cpe_value_is_repeated_on_a_component),
+            ("m1367_every_emitted_cpe_carries_a_release_version", m1367_every_emitted_cpe_carries_a_release_version),
+        ],
+    );
 }

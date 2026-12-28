@@ -85,13 +85,6 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn fixture_present() {
-    let f = fixture();
-    assert!(f.join("Gemfile").exists(), "missing Gemfile at {}", f.display());
-    assert!(f.join("Gemfile.lock").exists(), "missing Gemfile.lock at {}", f.display());
-}
-
-#[test]
 fn transitive_edges_match_baseline() {
     let mikebom_edges = run_mikebom(&fixture());
     assert_eq!(
@@ -218,26 +211,6 @@ fn m218_flag_on_recovers_edges_from_pkg_generic_main_module() {
         "expected 27 pkg:generic/-source DEPENDS_ON edges (all 27 \
          DEPENDENCIES gems resolve on fastlane), got {generic_edges}"
     );
-}
-
-#[test]
-fn cross_tool_parity_check() {
-    if let Some(reason) = maybe_skip(&["trivy", "syft"]) {
-        eprintln!("transitive_parity_gem::cross_tool_parity_check skipped: {reason}");
-        return;
-    }
-    let waybill = run_mikebom(&fixture());
-    let trivy = run_trivy(&fixture());
-    let syft = run_syft(&fixture());
-    let diff = compute_edge_diff(&waybill, &trivy, &syft);
-    eprintln!("\n=== gem audit (fastlane/fastlane @ 2.224.0) ===");
-    eprintln!(
-        "edge counts: waybill={} trivy={} syft={}",
-        waybill.len(),
-        trivy.len(),
-        syft.len()
-    );
-    eprintln!("diff:\n{}", format_edge_diff(&diff));
 }
 
 fn strip_version(purl: &str) -> &str {

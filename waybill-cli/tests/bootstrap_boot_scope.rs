@@ -197,16 +197,12 @@ fn root_purl(cdx: &Value) -> String {
 
 /// The precondition that lets the tests below fail: both compilers have
 /// boot libraries in the document.
-#[test]
-fn the_fixture_holds_both_compilers_boot_libraries() {
-    let run = closure_scan();
+fn the_fixture_holds_both_compilers_boot_libraries(run: &Run) {
     assert!(!boot_of(&run.scan.cdx, PROJECT).is_empty(), "no {PROJECT} boot libraries");
     assert!(!boot_of(&run.scan.cdx, BOOTSTRAP).is_empty(), "no {BOOTSTRAP} boot libraries");
 }
 
-#[test]
-fn bootstrap_boot_libraries_are_excluded_in_cyclonedx() {
-    let run = closure_scan();
+fn bootstrap_boot_libraries_are_excluded_in_cyclonedx(run: &Run) {
     for (purl, c) in boot_of(&run.scan.cdx, BOOTSTRAP) {
         assert_eq!(c["scope"], "excluded", "{purl}");
         assert_eq!(prop(c, C203).as_deref(), Some("bootstrap-compiler"), "{purl}");
@@ -215,9 +211,7 @@ fn bootstrap_boot_libraries_are_excluded_in_cyclonedx() {
 
 /// SPDX 2.3: a `BUILD_TOOL_OF` to the root, the C203 value, and no plain
 /// `DEPENDS_ON` into the library (spec 1654's edge typing follows the scope).
-#[test]
-fn bootstrap_boot_libraries_are_build_typed_in_spdx23() {
-    let run = closure_scan();
+fn bootstrap_boot_libraries_are_build_typed_in_spdx23(run: &Run) {
     let root = root_purl(&run.scan.cdx);
     let rels = spdx23_rels(&run.scan.spdx23);
     let c203 = spdx23_c203(&run.scan.spdx23);
@@ -234,9 +228,7 @@ fn bootstrap_boot_libraries_are_build_typed_in_spdx23() {
 
 /// SPDX 3: a `usesTool` from the root with `scope: build`, and every incoming
 /// dependency edge `scope: build`.
-#[test]
-fn bootstrap_boot_libraries_are_build_scoped_in_spdx3() {
-    let run = closure_scan();
+fn bootstrap_boot_libraries_are_build_scoped_in_spdx3(run: &Run) {
     let root = root_purl(&run.scan.cdx);
     let doc = spdx3(&run.scan.spdx3);
     for purl in boot_of(&run.scan.cdx, BOOTSTRAP).keys() {
@@ -255,9 +247,7 @@ fn bootstrap_boot_libraries_are_build_scoped_in_spdx3() {
 // US2: project boot libraries keep their exemption (FR-006)
 // ---------------------------------------------------------------------
 
-#[test]
-fn project_boot_libraries_are_unscoped_in_every_format() {
-    let run = closure_scan();
+fn project_boot_libraries_are_unscoped_in_every_format(run: &Run) {
     let project = boot_of(&run.scan.cdx, PROJECT);
     let rels = spdx23_rels(&run.scan.spdx23);
     let c203_23 = spdx23_c203(&run.scan.spdx23);
@@ -290,9 +280,7 @@ fn without_the_closure_no_boot_library_is_marked() {
 
 /// FR-009: the dependency edge set is the same in every format once types
 /// are set aside — the pass retypes edges, it never adds or removes one.
-#[test]
-fn the_edge_set_is_the_same_in_every_format() {
-    let run = closure_scan();
+fn the_edge_set_is_the_same_in_every_format(run: &Run) {
     let cdx: BTreeSet<(String, String)> = run.scan.cdx["dependencies"]
         .as_array()
         .into_iter()
@@ -334,9 +322,7 @@ const BOOTSTRAP_BEFORE_1679: &[&str] = &["pkg:hackage/base@4.19.2.0", "pkg:hacka
 /// Spec 1679 (#1759): the bootstrap compiler's whole set is in the document,
 /// build-only in every format, and no component that is not build-only
 /// depends on one it added (FR-001, FR-002, FR-004).
-#[test]
-fn s1679_the_bootstrap_set_is_build_only_in_all_formats() {
-    let r = closure_scan();
+fn s1679_the_bootstrap_set_is_build_only_in_all_formats(r: &Run) {
     let cdx = &r.scan.cdx;
     let boot = boot_of(cdx, BOOTSTRAP);
     let added: BTreeSet<&str> =
@@ -372,4 +358,23 @@ fn s1679_the_bootstrap_set_is_build_only_in_all_formats() {
         }
     }
     assert!(checked > 0, "CONTROL: an added component is depended on by another added one");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `closure_scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = closure_scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("the_fixture_holds_both_compilers_boot_libraries", the_fixture_holds_both_compilers_boot_libraries),
+            ("bootstrap_boot_libraries_are_excluded_in_cyclonedx", bootstrap_boot_libraries_are_excluded_in_cyclonedx),
+            ("bootstrap_boot_libraries_are_build_typed_in_spdx23", bootstrap_boot_libraries_are_build_typed_in_spdx23),
+            ("bootstrap_boot_libraries_are_build_scoped_in_spdx3", bootstrap_boot_libraries_are_build_scoped_in_spdx3),
+            ("project_boot_libraries_are_unscoped_in_every_format", project_boot_libraries_are_unscoped_in_every_format),
+            ("the_edge_set_is_the_same_in_every_format", the_edge_set_is_the_same_in_every_format),
+            ("s1679_the_bootstrap_set_is_build_only_in_all_formats", s1679_the_bootstrap_set_is_build_only_in_all_formats),
+        ],
+    );
 }

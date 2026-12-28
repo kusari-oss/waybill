@@ -8,7 +8,9 @@
 //!   directory is a dependency of the project that links it, carrying the
 //!   conditions it is linked under.
 //!
-//! Every case is checked in the three formats and repeated [`SCANS`] times.
+//! Every case is checked in the three formats. Repeatability is checked
+//! [`SCANS`] times once per family, on its richest tree (W-7, L-9): spec
+//! 2022 D1, which removed the repeat from every other case.
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]
 
@@ -26,7 +28,9 @@ use corpus_harness_195::invariants::checks::orphan_explained::{
 use corpus_harness_195::layer2_golden::{mask_nondeterministic, masked_difference};
 use serde_json::Value;
 
-const SCANS: usize = 20;
+/// Spec 2022 D1: 3 scans of the family's richest tree; `scan_determinism.rs`
+/// keeps the 20-scan suite.
+const SCANS: usize = 3;
 const OP: &[&str] = &["--root-name", "waybill-fixture-op", "--root-version", "1"];
 
 // ---------------------------------------------------------------------
@@ -184,7 +188,6 @@ fn w1_uv_subproject_workspace_root_is_attached() {
     for m in UV_MEMBERS {
         assert!(root_targets.iter().any(|t| t == m), "FR-003: the root's edge to member {m} is kept");
     }
-    assert_repeatable(dir.path(), OP);
 }
 
 #[test]
@@ -192,7 +195,6 @@ fn w2_bun_subproject_workspace_root_is_attached() {
     let dir = in_subproject(bun_workspace);
     let d = scan(dir.path(), OP);
     assert_attached(&d, BUN_WS, &["pkg:npm/waybill-fixture-a@1.0.0"]);
-    assert_repeatable(dir.path(), OP);
 }
 
 #[test]
@@ -200,7 +202,6 @@ fn w3_kotlin_subproject_workspace_root_is_attached() {
     let dir = in_subproject(kts_workspace);
     let d = scan(dir.path(), OP);
     assert_attached(&d, KTS_WS, &[]);
-    assert_repeatable(dir.path(), OP);
 }
 
 // ---------------------------------------------------------------------
@@ -231,7 +232,6 @@ fn w4_uv_workspace_at_the_root_is_the_subject() {
     for m in UV_MEMBERS {
         assert!(reachable(&d, m), "member {m} is reached through the workspace root");
     }
-    assert_repeatable(dir.path(), &[]);
 }
 
 #[test]
@@ -240,7 +240,6 @@ fn w5_bun_workspace_at_the_root_is_the_subject() {
     let d = scan(dir.path(), &[]);
     assert_subject_is_workspace_root(&d, BUN_WS, true);
     assert!(reachable(&d, "pkg:npm/waybill-fixture-a@1.0.0"));
-    assert_repeatable(dir.path(), &[]);
 }
 
 #[test]
@@ -248,7 +247,6 @@ fn w6_kotlin_workspace_at_the_root_is_the_subject() {
     let dir = at_root(kts_workspace);
     let d = scan(dir.path(), &[]);
     assert_subject_is_workspace_root(&d, KTS_WS, false);
-    assert_repeatable(dir.path(), &[]);
 }
 
 // ---------------------------------------------------------------------
@@ -287,7 +285,6 @@ fn w8_a_targeted_workspace_root_gets_no_extra_edge() {
         .collect();
     assert_eq!(incoming, [s.as_str()], "exactly one edge into the workspace root");
     assert_explained(&d);
-    assert_repeatable(dir.path(), &[]);
 }
 
 // ---------------------------------------------------------------------
@@ -374,21 +371,18 @@ fn assert_required(d: &Docs, purl: &str) {
 fn l1_a_conditional_link_makes_the_record_an_optional_dependency() {
     let dir = cmake_tree("waybill-fixture-sdk", Lib::Present, &conditional(LINK_SDK));
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["FLAG"]"#);
-    assert_repeatable(dir.path(), &[]);
 }
 
 #[test]
 fn l2_an_unconditional_link_keeps_the_scope() {
     let dir = cmake_tree("waybill-fixture-sdk", Lib::Present, LINK_SDK);
     assert_required(&scan(dir.path(), &[]), SDK);
-    assert_repeatable(dir.path(), &[]);
 }
 
 #[test]
 fn l3_the_library_need_not_be_present() {
     let dir = cmake_tree("waybill-fixture-sdk", Lib::Absent, &conditional(LINK_SDK));
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["FLAG"]"#);
-    assert_repeatable(dir.path(), &[]);
 }
 
 /// L-4: the record is named differently from the linked library, so only
@@ -404,7 +398,6 @@ fn l4_a_dvc_pointer_matches_by_file() {
         "project(top)\nif(FLAG)\n  target_link_directories(t PRIVATE shared/sdk/lnx/lib)\n  target_link_libraries(t PRIVATE waybill-fixture-core)\nendif()\n",
     );
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["FLAG"]"#);
-    assert_repeatable(dir.path(), &[]);
 }
 
 // ---------------------------------------------------------------------
@@ -437,7 +430,6 @@ fn l5_a_directory_outside_every_prefix_links_nothing() {
     let with = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
     let without = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
     assert_same_graph(&scan(with.path(), &[]), &scan(without.path(), &[]));
-    assert_repeatable(with.path(), &[]);
 }
 
 #[test]
@@ -448,7 +440,6 @@ fn l6_a_name_matching_nothing_links_nothing() {
     let with = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
     let without = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
     assert_same_graph(&scan(with.path(), &[]), &scan(without.path(), &[]));
-    assert_repeatable(with.path(), &[]);
 }
 
 #[test]
@@ -456,7 +447,6 @@ fn l11_link_directories_apply_to_every_later_target() {
     let body = conditional("link_directories(shared/sdk/lnx/lib)\ntarget_link_libraries(other PRIVATE waybill-fixture-sdk)\n");
     let dir = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["FLAG"]"#);
-    assert_repeatable(dir.path(), &[]);
 }
 
 /// L-12: an inner record's prefix lies inside an outer record's. Only the
@@ -480,7 +470,6 @@ fn l12_the_innermost_prefix_wins() {
     let inner = "pkg:generic/waybill-fixture-sdk@2.0.0";
     assert_eq!(prop(component(&d.cdx, inner).unwrap(), "waybill:cmake-link-conditions"), Some(r#"["FLAG"]"#));
     assert_eq!(prop(component(&d.cdx, SDK).unwrap(), "waybill:cmake-link-conditions"), None, "the outer record is not linked");
-    assert_repeatable(dir.path(), &[]);
 }
 
 // ---------------------------------------------------------------------
@@ -502,7 +491,6 @@ fn l7_an_included_file_carries_the_include_site_condition() {
          target_link_libraries(${T} PRIVATE waybill-fixture-sdk)\n",
     );
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["WIN_SDK"]"#);
-    assert_repeatable(dir.path(), &[]);
 }
 
 #[test]
@@ -511,7 +499,6 @@ fn l10_module_includes_are_ignored_and_include_cycles_terminate() {
     write(dir.path(), "a.cmake", &format!("include(b.cmake)\n{}", conditional(LINK_SDK.replace("${CMAKE_CURRENT_SOURCE_DIR}/", "").as_str())));
     write(dir.path(), "b.cmake", "include(a.cmake)\n");
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["FLAG"]"#);
-    assert_repeatable(dir.path(), &[]);
 }
 
 // ---------------------------------------------------------------------

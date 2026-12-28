@@ -17,16 +17,19 @@ A review that runs before the mutations, or before the record is written, reads 
 ## Before the PR: `make verify-local [BASE=<ref>]`
 
 0. The target directory and the disk. If `target/` is over 40 GB or the disk over 85% full (`WAYBILL_TARGET_MAX_GB`, `WAYBILL_DISK_MAX_PCT`), `cargo clean` runs first, and the summary says `CLEANED` with the sizes. A large `target/` slows every build and test, and a full disk breaks them: on 2026-12-26 it reached 129 GB, with the disk at 99%. The step costs a full rebuild when it cleans, and nothing otherwise.
+0b. The static checks, before any build, in seconds: homoglyphs, the walker audit, held temp paths, and test hygiene (`scripts/check-test-hygiene.py`: no repeated scan, host path or silent environment skip in an integration test beyond `waybill-cli/tests/test-hygiene.allowlist`; spec 2022). `pre-pr.sh` and CI run them too.
 1. Build HEAD's binary, and the merge base's in a worktree. The base builds in `target/verify-base`, kept so its builds stay warm, unless step 0 cleaned `target/`: then it rebuilds from scratch like everything else.
 2. Run the tests near the change: each changed test file's module, and each test whose name holds a changed source file's stem. `PASS` only when the Summary names at least one passed test; a filter that matched none is `EMPTY`.
-3. The gate: `scripts/gate.sh` with both `--expect` signals, over `scripts/pre-pr.sh`.
-4. The spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`, the branch name with or without its number), run by `scripts/verify/mutate.py`. They run alone, since they and the corpus diff both build `target/debug`. Afterwards the tree must be what it was before.
+3. The spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`, the branch name with or without its number), run by `scripts/verify/mutate.py`, before the gate: they need only the near tests, so a surviving mutation is found without the gate first (spec 2022). They run alone, since they and the corpus diff both build `target/debug`. Afterwards the tree must be what it was before.
+4. The gate: `scripts/gate.sh` with both `--expect` signals, over `scripts/pre-pr.sh`. Then the integration tests' scan budget (`scripts/verify/scan-budget.py`): a test that ran waybill more than 6 times in the gate fails unless `waybill-cli/tests/scan-budget.tsv` allows it, with a reason. The count comes from the gate's debug waybill (`record_invocation`, `target/invocation-count/`). A test's time is not its budget: it varies up to 4.4× between identical runs.
 5. The local corpus diff (`scripts/corpus-diff-local.sh`).
 6. The committed fixtures, whole documents, base against head (`scripts/verify/fixture-diff.py`).
 7. The quality corpus, whole documents, base against head (`scripts/verify/quality-diff.sh`).
 8. The quality bands with HEAD's binary (`xtask quality`, gated).
 
-A failure in step 2, 3 or 4 stops the run: a failing test or a surviving mutation is answered by a commit. Steps 5 to 8 always run, and 6 and 7 run beside 5. A difference in steps 5 to 7 is reported as `DIFFERS`, not as a failure: whether it was predicted is the spec's question. The bands are a failure. A target this host could not measure is `UNMEASURED`, also a failure of the run, since the bands were not all checked. CI's quality run measures every target from a fresh clone.
+Each summary line ends with the step's duration in seconds.
+
+A failure in steps 0b to 4 stops the run: a failing check, test or budget, or a surviving mutation, is answered by a commit. Steps 5 to 8 always run, and 6 and 7 run beside 5. A difference in steps 5 to 7 is reported as `DIFFERS`, not as a failure: whether it was predicted is the spec's question. The bands are a failure. A target this host could not measure is `UNMEASURED`, also a failure of the run, since the bands were not all checked. CI's quality run measures every target from a fresh clone.
 
 ## On the PR's head: `make verify-pr PR=<n>`
 

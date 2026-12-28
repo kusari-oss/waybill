@@ -49,10 +49,14 @@ fi
 # The held-temp-path check (#1727, spec 1660) is another fast, toolchain-free
 # gate: a temp file dropped in the statement that takes its path leaves the
 # path unreserved, which parallel tests can end up sharing.
+# The test-hygiene check (spec 2022) is the third: a repeated scan, a host
+# path or a silent environment skip in an integration test, against
+# waybill-cli/tests/test-hygiene.allowlist.
 steps=(
     "python3 scripts/check-homoglyphs.py"
     "bash scripts/check-walker-audit.sh"
     "python3 -I -B scripts/check-held-temp-paths.py"
+    "python3 -I -B scripts/check-test-hygiene.py"
     "cargo clippy --workspace --all-targets ${feature_args[*]:-} -- -D warnings"
     "cargo nextest run --workspace --no-fail-fast --color never ${feature_args[*]:-}"
     "cargo test --workspace --doc ${feature_args[*]:-}"

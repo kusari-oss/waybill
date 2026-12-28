@@ -99,11 +99,9 @@ fn count_everywhere(s: &Scan, short: &str) -> usize {
 // US1 — one component per dependency
 // ---------------------------------------------------------------
 
-#[test]
-fn m1046_us1_a_declared_and_built_dependency_is_one_component() {
-    let s = scan_with(&[]);
+fn m1046_us1_a_declared_and_built_dependency_is_one_component(s: &Scan) {
     for (short, range) in [("overlaid", ">= 2.0.0.0"), ("relaxed", ">=1.0 && <1.5")] {
-        assert_eq!(count_everywhere(&s, short), 1, "{short} must be one component");
+        assert_eq!(count_everywhere(s, short), 1, "{short} must be one component");
         let c = named(&s.cdx, short)[0];
         assert_eq!(prop(c, "waybill:sbom-tier").as_deref(), Some("build"), "{short}: the build survives");
         assert_eq!(
@@ -117,16 +115,12 @@ fn m1046_us1_a_declared_and_built_dependency_is_one_component() {
 
 /// FR-003, FR-004: a namesake no GHC built, and two in-range variants, stay
 /// unmerged.
-#[test]
-fn m1046_us1_a_namesake_and_ambiguous_variants_stay_unmerged() {
-    let s = scan_with(&[]);
-    assert_eq!(count_everywhere(&s, "namesake"), 2, "not a Haskell package: design and build both stay");
-    assert_eq!(count_everywhere(&s, "variants"), 3, "two variants in range: nothing merges");
+fn m1046_us1_a_namesake_and_ambiguous_variants_stay_unmerged(s: &Scan) {
+    assert_eq!(count_everywhere(s, "namesake"), 2, "not a Haskell package: design and build both stay");
+    assert_eq!(count_everywhere(s, "variants"), 3, "two variants in range: nothing merges");
 }
 
-#[test]
-fn m1046_us1_no_edge_names_a_removed_twin() {
-    let s = scan_with(&[]);
+fn m1046_us1_no_edge_names_a_removed_twin(s: &Scan) {
     // CONTROL: there are references to check.
     assert!(common::endpoints::reference_count(&s.cdx, &s.spdx23, &s.spdx3) > 0);
     let dangling = common::endpoints::dangling(&s.cdx, &s.spdx23, &s.spdx3);
@@ -175,9 +169,7 @@ fn by_name<'a>(cdx: &'a Value, name: &str) -> &'a Value {
 
 /// The git checkout (`url`/`rev` under `structuredAttrs`), and the package
 /// whose `src` it is, both carry the `vcs` reference, in all three formats.
-#[test]
-fn m1046_us3_a_git_checkout_and_its_package_carry_a_vcs_reference() {
-    let s = scan_with(&[]);
+fn m1046_us3_a_git_checkout_and_its_package_carry_a_vcs_reference(s: &Scan) {
     let member = by_name(&s.cdx, "waybill-fixture-overlaid-1111111");
     assert_eq!(cdx_refs(member), vec![("vcs".to_string(), VCS.to_string())], "a checkout is not a download");
     let pkg = named(&s.cdx, "overlaid")[0];
@@ -200,9 +192,7 @@ fn m1046_us3_a_git_checkout_and_its_package_carry_a_vcs_reference() {
 
 /// CONTROL: a tarball fetch (`urls` in `env`, no `rev`) keeps its download
 /// reference and gains no `vcs`; a package built from it carries none.
-#[test]
-fn m1046_us3_a_tarball_source_keeps_its_distribution_reference() {
-    let s = scan_with(&[]);
+fn m1046_us3_a_tarball_source_keeps_its_distribution_reference(s: &Scan) {
     let member = by_name(&s.cdx, "waybill-fixture-namesake-1.0.tar.gz");
     assert_eq!(
         cdx_refs(member),
@@ -321,9 +311,7 @@ async fn m1046_us2_the_opt_out_asks_nothing() {
 }
 
 /// The default `NixStub` points at a closed port: unreachable, generic.
-#[test]
-fn m1046_us2_an_unreachable_hackage_stays_generic() {
-    let s = scan_with(&[]);
+fn m1046_us2_an_unreachable_hackage_stays_generic(s: &Scan) {
     let o = named(&s.cdx, "overlaid");
     assert_eq!(o[0]["purl"], "pkg:generic/waybill-fixture-overlaid@2.1.0.0");
     assert_eq!(prop(o[0], "waybill:closure-identity").as_deref(), Some("hackage-unreachable"));
@@ -336,9 +324,7 @@ fn m1046_us2_an_unreachable_hackage_stays_generic() {
 /// `relaxed` declares `>=1.0 && <1.5` and was built at 1.6: one component,
 /// recording C221 identically in all three formats; `overlaid`, in range,
 /// records none.
-#[test]
-fn m1046_us4_an_out_of_range_build_records_c221_in_every_format() {
-    let s = scan_with(&[]);
+fn m1046_us4_an_out_of_range_build_records_c221_in_every_format(s: &Scan) {
     let want = r#"{"requirement-ranges":[">=1.0 && <1.5"],"version":"1.6"}"#;
     let r = named(&s.cdx, "relaxed");
     assert_eq!(r.len(), 1);
@@ -435,4 +421,23 @@ fn s1675_a_built_member_is_confirmed_against_an_overlay_pin() {
     assert_eq!(c["purl"].as_str().unwrap(), OVERLAID);
     assert_eq!(prop(c, "waybill:closure-identity").as_deref(), Some("confirmed-repository-overlay"));
     no_generic_overlaid(&s);
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_with(&[])`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_with(&[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1046_us1_a_declared_and_built_dependency_is_one_component", m1046_us1_a_declared_and_built_dependency_is_one_component),
+            ("m1046_us1_a_namesake_and_ambiguous_variants_stay_unmerged", m1046_us1_a_namesake_and_ambiguous_variants_stay_unmerged),
+            ("m1046_us1_no_edge_names_a_removed_twin", m1046_us1_no_edge_names_a_removed_twin),
+            ("m1046_us3_a_git_checkout_and_its_package_carry_a_vcs_reference", m1046_us3_a_git_checkout_and_its_package_carry_a_vcs_reference),
+            ("m1046_us3_a_tarball_source_keeps_its_distribution_reference", m1046_us3_a_tarball_source_keeps_its_distribution_reference),
+            ("m1046_us2_an_unreachable_hackage_stays_generic", m1046_us2_an_unreachable_hackage_stays_generic),
+            ("m1046_us4_an_out_of_range_build_records_c221_in_every_format", m1046_us4_an_out_of_range_build_records_c221_in_every_format),
+        ],
+    );
 }

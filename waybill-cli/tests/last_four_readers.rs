@@ -308,8 +308,8 @@ fn documents(run: &Run) -> [String; 4] {
     [stable(run, &run.cdx), stable(run, &run.spdx), stable(run, &run.spdx3), run.warnings.join("\n") + "\n"]
 }
 
-/// Scans the tree three times, requires the three results identical and
-/// the three formats to hold the same packages, and compares with the
+/// Scans the tree once (spec 2022 D2: the saved baseline is the repeat
+/// check), requires the three formats to hold the same packages, and compares with the
 /// saved baseline.
 fn case_how(name: &str, build: impl Fn(&Path), how: How<'_>) -> Run {
     let (_dir, root) = tree(build);
@@ -319,10 +319,6 @@ fn case_how(name: &str, build: impl Fn(&Path), how: How<'_>) -> Run {
 fn case_at(name: &str, target: &Path, how: How<'_>) -> Run {
     let run = scan(target, how);
     let docs = documents(&run);
-    for _ in 0..2 {
-        let again = scan(target, how);
-        assert_eq!(docs, documents(&again), "{name}: two scans of one tree differ");
-    }
     assert_same_packages(name, &run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
@@ -550,17 +546,6 @@ fn a_packaged_chart_given_by_flag_is_unchanged() {
     std::fs::write(&tgz, chart_tgz("waybill-fixture-chart", CHART_YAML)).unwrap();
     let run = case_at("helm-chart-flag", &tgz, How { helm_chart: true, ..How::default() });
     assert!(has(&run.cdx, "pkg:helm/"), "{:?}", purls(&run.cdx));
-}
-
-#[test]
-fn a_tree_with_none_of_the_four_is_unchanged() {
-    let run = case("other", other_tree);
-    for p in purls(&run.cdx) {
-        assert!(!["pkg:opkg/", "pkg:helm/", "pkg:docker/", "pkg:oci/"].iter().any(|t| p.starts_with(t)), "{p}");
-    }
-    assert_eq!(doc_prop(&run, IMAGE_EXTRACTION), None);
-    assert_eq!(doc_prop(&run, RESOLVE_OWNERSHIP), None);
-    assert!(run.warnings.is_empty(), "{:?}", run.warnings);
 }
 
 // ---------------------------------------------------------------------

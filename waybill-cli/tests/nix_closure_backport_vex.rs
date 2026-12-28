@@ -175,10 +175,8 @@ fn spdx_doc_annotation(doc: &Value, field: &str) -> Option<String> {
 // US1 — the OpenVEX claim
 // ------------------------------------------------------------------------
 
-#[test]
-fn one_fixed_statement_per_resolved_pair() {
-    let s = scan();
-    let got = claims(&s);
+fn one_fixed_statement_per_resolved_pair(s: &VexScan) {
+    let got = claims(s);
     let want: BTreeSet<_> = [
         fixed(ZIP_Q, "CVE-2099-0001"),
         fixed(SSH_Q, "CVE-2099-0002"),
@@ -186,9 +184,9 @@ fn one_fixed_statement_per_resolved_pair() {
     ]
     .into_iter()
     .collect();
-    assert_eq!(got, want, "{:#?}", statements(&s));
+    assert_eq!(got, want, "{:#?}", statements(s));
     // One statement per pair, each with one product and no subcomponent.
-    let st = statements(&s);
+    let st = statements(s);
     assert_eq!(st.len(), 3);
     for x in &st {
         assert_eq!(x["products"].as_array().map(Vec::len), Some(1), "{x:#}");
@@ -197,36 +195,30 @@ fn one_fixed_statement_per_resolved_pair() {
     }
 }
 
-#[test]
-fn no_affected_statement_for_a_backport() {
+fn no_affected_statement_for_a_backport(s: &VexScan) {
     // FR-003. No declaration is served here, so every statement is a
     // backport's, and none may be `affected` (or anything but `fixed`).
-    let s = scan();
-    let st = statements(&s);
+    let st = statements(s);
     assert!(!st.is_empty(), "control");
     assert!(st.iter().all(|x| x["status"] == "fixed"), "{st:#?}");
 }
 
-#[test]
-fn a_cve_only_some_variants_resolve_gets_no_statement() {
-    let s = scan();
+fn a_cve_only_some_variants_resolve_gets_no_statement(s: &VexScan) {
     // CONTROL: the split component is in the document, qualified, and its
     // pedigree records the CVE -- so the absence below is the rule, not a
     // missing component.
     assert!(cdx_purls(&s.scan.cdx).contains(SPLIT_Q), "{:?}", cdx_purls(&s.scan.cdx));
     assert!(s.scan.cdx.to_string().contains("CVE-2099-0004"));
     assert!(
-        !claims(&s).iter().any(|(p, c, _)| p == SPLIT_Q || c == "CVE-2099-0004"),
+        !claims(s).iter().any(|(p, c, _)| p == SPLIT_Q || c == "CVE-2099-0004"),
         "{:#?}",
-        statements(&s)
+        statements(s)
     );
 }
 
-#[test]
-fn statements_need_no_document_subject() {
+fn statements_need_no_document_subject(s: &VexScan) {
     // The wrapper flake has no main module. #1436 part 1 was this scan
     // emitting no statement at all.
-    let s = scan();
     assert!(
         !s.scan.cdx["components"]
             .as_array()
@@ -235,7 +227,7 @@ fn statements_need_no_document_subject() {
             .any(|c| c["properties"].to_string().contains("main-module")),
         "control: the fixture must have no main module"
     );
-    assert!(!statements(&s).is_empty());
+    assert!(!statements(s).is_empty());
 }
 
 #[test]
@@ -268,23 +260,19 @@ fn a_declaration_withholds_the_fixed_claim() {
     assert!(got.contains(&fixed(ZIP_Q, "CVE-2099-0001")), "{got:#?}");
 }
 
-#[test]
-fn the_unpatched_build_is_never_named() {
+fn the_unpatched_build_is_never_named(s: &VexScan) {
     // SC-002's leak case: another build of the name, unpatched, keeps an
     // unqualified PURL, and no statement can cover it.
-    let s = scan();
     let purls = cdx_purls(&s.scan.cdx);
     assert!(purls.contains(ZIP_61), "control: {purls:?}");
     assert!(purls.contains(PLAIN), "a non-CVE patch leaves the PURL alone: {purls:?}");
-    for (p, _, _) in claims(&s) {
+    for (p, _, _) in claims(s) {
         assert!(p.contains("?nix_drv="), "a claim on an unqualified PURL: {p}");
         assert_ne!(p, ZIP_61);
     }
 }
 
-#[test]
-fn no_orphan_endpoint() {
-    let s = scan();
+fn no_orphan_endpoint(s: &VexScan) {
     // CONTROL: the documents carry references to check.
     assert!(common::endpoints::reference_count(&s.scan.cdx, &s.scan.spdx23, &s.scan.spdx3) > 0);
     let dangling = common::endpoints::dangling(&s.scan.cdx, &s.scan.spdx23, &s.scan.spdx3);
@@ -418,11 +406,9 @@ fn assert_references(cdx: &Value, doc_dir: &Path, sidecar: &Path) {
 
 /// FR-001, FR-003 — with all three formats: no `vulnerabilities` key, and
 /// CycloneDX references the one sidecar SPDX references.
-#[test]
-fn cdx_carries_no_vulnerabilities_and_references_the_sidecar() {
-    let s = scan();
+fn cdx_carries_no_vulnerabilities_and_references_the_sidecar(s: &VexScan) {
     assert!(s.scan.cdx.get("vulnerabilities").is_none(), "{}", s.scan.cdx["vulnerabilities"]);
-    assert!(!statements(&s).is_empty(), "control");
+    assert!(!statements(s).is_empty(), "control");
     let sidecar = s._out.path().join("waybill.openvex.json");
     // The stub writes the documents in a directory of its own; the reference
     // is relative to the CycloneDX document's.
@@ -585,9 +571,7 @@ fn mains_cyclonedx_claims_are_the_heads_sidecar_claims() {
     }
 }
 
-#[test]
-fn spdx_formats_carry_the_same_qualified_purl() {
-    let s = scan();
+fn spdx_formats_carry_the_same_qualified_purl(s: &VexScan) {
     let spdx23: BTreeSet<String> = s.scan.spdx23["packages"]
         .as_array()
         .unwrap()
@@ -613,9 +597,7 @@ fn spdx_formats_carry_the_same_qualified_purl() {
 // US3 — C220
 // ------------------------------------------------------------------------
 
-#[test]
-fn c220_counts_claims_not_every_variant_resolves() {
-    let s = scan();
+fn c220_counts_claims_not_every_variant_resolves(s: &VexScan) {
     assert_eq!(doc_property(&s.scan.cdx, "waybill:vex-claims-unscoped").as_deref(), Some("1"));
     assert_eq!(spdx_doc_annotation(&s.scan.spdx23, "waybill:vex-claims-unscoped").as_deref(), Some("1"));
     assert_eq!(spdx_doc_annotation(&s.scan.spdx3, "waybill:vex-claims-unscoped").as_deref(), Some("1"));
@@ -630,4 +612,25 @@ fn no_c220_when_nothing_is_unscoped() {
     for doc in [&s.scan.spdx23, &s.scan.spdx3] {
         assert!(!doc.to_string().contains("waybill:vex-claims-unscoped"));
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("one_fixed_statement_per_resolved_pair", one_fixed_statement_per_resolved_pair),
+            ("no_affected_statement_for_a_backport", no_affected_statement_for_a_backport),
+            ("a_cve_only_some_variants_resolve_gets_no_statement", a_cve_only_some_variants_resolve_gets_no_statement),
+            ("statements_need_no_document_subject", statements_need_no_document_subject),
+            ("the_unpatched_build_is_never_named", the_unpatched_build_is_never_named),
+            ("no_orphan_endpoint", no_orphan_endpoint),
+            ("cdx_carries_no_vulnerabilities_and_references_the_sidecar", cdx_carries_no_vulnerabilities_and_references_the_sidecar),
+            ("spdx_formats_carry_the_same_qualified_purl", spdx_formats_carry_the_same_qualified_purl),
+            ("c220_counts_claims_not_every_variant_resolves", c220_counts_claims_not_every_variant_resolves),
+        ],
+    );
 }

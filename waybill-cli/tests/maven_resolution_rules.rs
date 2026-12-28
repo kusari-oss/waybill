@@ -243,31 +243,6 @@ fn same_identities_in_all_formats(s: &Scan) {
     assert_eq!(cdx, spdx3, "CycloneDX against SPDX 3");
 }
 
-/// T002's control: every tree scans, in all three formats.
-#[test]
-fn every_tree_scans() {
-    for name in [
-        "walk",
-        "walk-test-dep",
-        "managed-scope",
-        "managed-version",
-        "managed-version-none",
-        "demo-outside-reactor",
-        "two-templates",
-        "parent-in-host",
-        "parent-both",
-        "reactor",
-        "reactor-nested",
-        "collide",
-        "junit-shaped",
-        "jar-app",
-    ] {
-        let s = scan(name);
-        assert!(!purls(&s.cdx).is_empty(), "{name}");
-        let _ = (&s.stderr, doc_prop(&s.cdx, "waybill:graph-completeness"));
-    }
-}
-
 // ---------------------------------------------------------------------
 // US1: a dependency's dependencies follow Maven's scope rules (FR-001–FR-003)
 // ---------------------------------------------------------------------
@@ -818,6 +793,15 @@ fn us5_root_only_keeps_modules_of_modules_and_drops_the_unlisted() {
         "{}",
         completeness_reason(&s)
     );
+
+    // Control, the flag removed: default discovery keeps the unlisted
+    // project and records no drop. (Spec 2022: `every_tree_scans` was the
+    // only default scan of this tree; the control asserts what it implied.)
+    let d = scan("reactor-nested");
+    let all = purls(&d.cdx);
+    assert!(all.contains(&fix("waybill-fixture-tools", "1.0.0")), "{all:?}");
+    assert!(all.contains(&fix("waybill-fixture-app", "1.0.0")), "{all:?}");
+    assert!(!completeness_reason(&d).contains("project-discovery-scope"), "{}", completeness_reason(&d));
 }
 
 /// Unchanged: `strict` ignores `<modules>`.

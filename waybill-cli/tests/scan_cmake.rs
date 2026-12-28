@@ -62,10 +62,8 @@ fn component_property<'a>(c: &'a serde_json::Value, name: &str) -> Option<&'a st
 
 /// Contract 4: FetchContent_Declare GIT_REPOSITORY on a GitHub URL
 /// emits `pkg:github/<owner>/<repo>@<tag>`.
-#[test]
-fn cmake_fetchcontent_github_emits_pkg_github() {
-    let sbom = scan_fixture();
-    let googletest = components_by_prefix(&sbom, "pkg:github/google/googletest");
+fn cmake_fetchcontent_github_emits_pkg_github(sbom: &serde_json::Value) {
+    let googletest = components_by_prefix(sbom, "pkg:github/google/googletest");
     assert_eq!(googletest.len(), 1);
     assert_eq!(
         googletest[0]["purl"].as_str(),
@@ -74,10 +72,8 @@ fn cmake_fetchcontent_github_emits_pkg_github() {
 }
 
 /// Contract 5: ExternalProject_Add URL+URL_HASH emits sha256 + URL.
-#[test]
-fn cmake_externalproject_url_emits_sha256_and_url() {
-    let sbom = scan_fixture();
-    let zlib = components_by_prefix(&sbom, "pkg:generic/zlib");
+fn cmake_externalproject_url_emits_sha256_and_url(sbom: &serde_json::Value) {
+    let zlib = components_by_prefix(sbom, "pkg:generic/zlib");
     assert!(!zlib.is_empty(), "expected pkg:generic/zlib component");
     assert_eq!(
         zlib[0]["purl"].as_str(),
@@ -97,10 +93,8 @@ fn cmake_externalproject_url_emits_sha256_and_url() {
 
 /// Contract 6: included `.cmake` files under `cmake/` are walked;
 /// declared deps attribute source-files to the included file.
-#[test]
-fn cmake_includes_walked() {
-    let sbom = scan_fixture();
-    let boost = components_by_prefix(&sbom, "pkg:generic/boost");
+fn cmake_includes_walked(sbom: &serde_json::Value) {
+    let boost = components_by_prefix(sbom, "pkg:generic/boost");
     assert_eq!(boost.len(), 1, "expected pkg:generic/boost from cmake/third_party.cmake");
     let source = component_property(boost[0], "waybill:source-files")
         .expect("boost must carry waybill:source-files");
@@ -116,9 +110,7 @@ fn cmake_includes_walked() {
 /// `waybill:source-mechanism = "cmake-find-package"`. Pre-milestone-155
 /// this test asserted 0 emissions per the FR-007 refusal; post-155 it
 /// asserts exactly one emission with the correct annotation shape.
-#[test]
-fn cmake_find_package_emits_since_milestone_155() {
-    let sbom = scan_fixture();
+fn cmake_find_package_emits_since_milestone_155(sbom: &serde_json::Value) {
     let openssl_from_find_package: Vec<&serde_json::Value> = sbom["components"]
         .as_array()
         .expect("components array")
@@ -153,5 +145,21 @@ fn cmake_find_package_emits_since_milestone_155() {
         component_property(openssl_from_find_package[0], "waybill:cmake-find-package-name"),
         Some("OpenSSL"),
         "milestone 155 FR-008: original casing preserved when it differs from lowercased PURL"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_fixture()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_fixture();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("cmake_fetchcontent_github_emits_pkg_github", cmake_fetchcontent_github_emits_pkg_github),
+            ("cmake_externalproject_url_emits_sha256_and_url", cmake_externalproject_url_emits_sha256_and_url),
+            ("cmake_includes_walked", cmake_includes_walked),
+            ("cmake_find_package_emits_since_milestone_155", cmake_find_package_emits_since_milestone_155),
+        ],
     );
 }

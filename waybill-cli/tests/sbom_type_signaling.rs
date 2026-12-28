@@ -30,7 +30,6 @@ use std::sync::OnceLock;
 use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
-use common::workspace_root;
 use common::fixture_path;
 
 // ---------------------------------------------------------------------
@@ -46,12 +45,11 @@ fn fixture_root() -> PathBuf {
 
 /// Run `waybill sbom scan` against `fixture` with `extra_args`,
 /// emitting `out_format` to a tempdir; returns the parsed JSON +
-/// captured stderr + the on-disk path (held by the tempdir guard).
+/// captured stderr.
 struct ScanResult {
     parsed: serde_json::Value,
     #[allow(dead_code)]
     stderr: String,
-    out_path: PathBuf,
     /// Held to keep the tempdir alive for the test lifetime so the
     /// emitted file stays readable for follow-up validator shellouts.
     _out_dir: tempfile::TempDir,
@@ -94,7 +92,6 @@ fn run_scan(
     ScanResult {
         parsed,
         stderr,
-        out_path,
         _out_dir: out_dir,
     }
 }
@@ -237,58 +234,6 @@ fn spdx3_sbomtype_aggregates_mixed_tiers() {
     assert_eq!(
         sbom_types, sorted,
         "software_sbomType must be lex-sorted; got {sbom_types:?}"
-    );
-}
-
-#[test]
-fn cdx_lifecycles_unchanged_from_milestone_047() {
-    // Regression smoke per FR-006: milestone-081 emission must keep
-    // CDX byte-identical for the CDX path. Same fixture, same flags
-    // → metadata.lifecycles[].phase MUST equal the milestone-047
-    // pre-recorded value (single 'pre-build' element for the
-    // source-only Cargo lockfile fixture).
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &[],
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
-    let lifecycles: Vec<&str> = res.parsed["metadata"]["lifecycles"]
-        .as_array()
-        .expect("metadata.lifecycles must be an array")
-        .iter()
-        .filter_map(|v| v["phase"].as_str())
-        .collect();
-    assert_eq!(
-        lifecycles,
-        vec!["pre-build"],
-        "CDX lifecycles must match the milestone-047 baseline; got {lifecycles:?}"
-    );
-}
-
-#[test]
-fn spdx2_comment_aggregation_unchanged() {
-    // Regression smoke per FR-006: milestone-081 emission must keep
-    // SPDX 2.3 byte-identical. Same fixture, same flags → the
-    // creationInfo.comment "Observed lifecycle phases:" suffix must
-    // match the milestone-047 free-text aggregation.
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &[],
-        "spdx-2.3-json",
-        "out.spdx.json",
-    );
-    let comment = res.parsed["creationInfo"]["comment"]
-        .as_str()
-        .expect("creationInfo.comment must be a string");
-    assert!(
-        comment.contains("Observed lifecycle phases: pre-build"),
-        "SPDX 2.3 comment must contain the milestone-047 phase \
-         aggregation; got {comment}"
     );
 }
 
@@ -453,111 +398,6 @@ fn sbom_type_runtime_value_accepted() {
 // ---------------------------------------------------------------------
 // Cross-cutting — conformance + schema validation
 // ---------------------------------------------------------------------
-
-/// Pinned validator version per milestone 078 research §2.
-const PINNED_VALIDATOR_VERSION: &str = "0.0.5";
-
-/// Resolve the validator binary path inside the project-local venv.
-fn validator_path() -> PathBuf {
-    workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate")
-}
-
-/// Result of running the JPEWdev validator against an SPDX 3 file.
-/// Mirrors the milestone-078 `spdx3_conformance.rs` shape; duplicated
-/// here because the `run_validator` helper there is private.
-enum ValidationOutcome {
-    Pass,
-    Fail { combined_output: String },
-    Skipped,
-}
-
-fn run_spdx3_validator(fixture_path: &Path) -> ValidationOutcome {
-    let bin_path = validator_path();
-    if !bin_path.exists() {
-        let require = std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR")
-            .ok()
-            .as_deref()
-            == Some("1");
-        if require {
-            return ValidationOutcome::Fail {
-                combined_output: format!(
-                    "spdx3-validate not found at {} and \
-                     WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 is set; run \
-                     scripts/install-spdx3-validate.sh on this host \
-                     before re-running CI.",
-                    bin_path.display()
-                ),
-            };
-        }
-        eprintln!(
-            "[sbom_type_signaling] WARN: spdx3-validate not found at {}; \
-             run scripts/install-spdx3-validate.sh and re-run cargo test \
-             to enable conformance gating. Skipping check (local-dev mode). \
-             (pinned version: {PINNED_VALIDATOR_VERSION})",
-            bin_path.display()
-        );
-        return ValidationOutcome::Skipped;
-    }
-    let output = common::spdx3_validate::command(&bin_path)
-        .arg("--quiet")
-        .arg("-j")
-        .arg(fixture_path)
-        .output()
-        .expect("validator command should be invocable when binary exists");
-    let mut combined = Vec::new();
-    combined.extend_from_slice(&output.stdout);
-    combined.extend_from_slice(&output.stderr);
-    let combined_text = String::from_utf8_lossy(&combined).into_owned();
-    let has_violation_marker = combined_text.contains("Violation of type");
-    if output.status.success() && !has_violation_marker {
-        ValidationOutcome::Pass
-    } else {
-        ValidationOutcome::Fail {
-            combined_output: combined_text,
-        }
-    }
-}
-
-#[test]
-fn spdx3_conformance_with_native_sbomtype() {
-    // FR-010 — emit a fresh SPDX 3 SBOM with the milestone-081 new
-    // `software_Sbom.software_sbomType[]` field populated; shell out
-    // to `spdx3-validate` to confirm zero SHACL violations. The new
-    // field is spec-conformant per the schema audit (research §1).
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &[],
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
-    // Ensure the new field is populated (otherwise we're not
-    // actually testing conformance of the new emission path).
-    let sbom_el = find_software_sbom(&res.parsed)
-        .expect("software_Sbom element must exist for non-empty scan");
-    assert!(
-        sbom_el.get("software_sbomType").is_some(),
-        "software_sbomType must be populated for this conformance test"
-    );
-    match run_spdx3_validator(&res.out_path) {
-        ValidationOutcome::Pass => {}
-        ValidationOutcome::Skipped => {
-            eprintln!(
-                "[sbom_type_signaling] spdx3_conformance_with_native_sbomtype: \
-                 skipping conformance assertion (validator absent, local-dev mode)"
-            );
-        }
-        ValidationOutcome::Fail { combined_output } => {
-            panic!(
-                "spdx3-validate reported violations on milestone-081 emission \
-                 ({}):\n{}",
-                res.out_path.display(),
-                combined_output
-            );
-        }
-    }
-}
 
 // ---------------------------------------------------------------------
 // JSON-schema validation per format

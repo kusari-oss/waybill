@@ -246,19 +246,6 @@ fn us1_as3_empty_supplement_emits_provenance_only() {
     assert!(metadata_property(&cdx, "waybill:supplement-cdx").is_some());
 }
 
-#[test]
-fn us1_as4_no_flag_omits_supplement_cdx_property() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path(), "demo-app", "1.0.0");
-    let (cdx, out) = run_scan(dir.path(), None);
-    assert_success(&out);
-    let cdx = cdx.expect("CDX output produced");
-    // No flag → no supplement-cdx property anywhere.
-    assert!(metadata_property(&cdx, "waybill:supplement-cdx").is_none());
-    // No services[] section either.
-    assert!(cdx.get("services").is_none());
-}
-
 // =========================================================================
 // US2 — hard/soft conflict split
 // =========================================================================

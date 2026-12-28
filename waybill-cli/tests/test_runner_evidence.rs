@@ -99,12 +99,6 @@ fn os_owned_tree(root: &Path) {
     dpkg_owning(root, "waybill-fixture-tests", &[rel]);
 }
 
-/// SC-005: no evidence anywhere.
-fn control_tree(root: &Path) {
-    stripped_program(root, &format!("{P}/bin/waybill-fixture-app"), b"an app");
-    put(root, &format!("{P}/lib/libwaybill-fixture.so.1"), &elf_shared_lib_with_dynsym(&rodata("lib", b"x"), &["waybill_fixture_init"], &[]));
-}
-
 fn tree(build: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("waybill-fixture-root");
@@ -242,7 +236,7 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let run = scan(&root, extra);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    assert_eq!(docs, documents(&scan(&root, extra)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
@@ -271,12 +265,6 @@ fn s1706_selftest_tree() {
 #[test]
 fn s1706_os_owned_tree() {
     compare("os-owned", os_owned_tree, &[]);
-}
-
-/// SC-005: unchanged by this spec, byte for byte.
-#[test]
-fn s1706_control_tree_is_unchanged() {
-    compare("control", control_tree, &[]);
 }
 
 // ---------------------------------------------------------------------

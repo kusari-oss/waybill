@@ -433,13 +433,19 @@ fn m926_no_flake_lock_leaves_the_document_unchanged() {
     );
     assert!(!mentions(&with.cdx, "waybill:nixpkgs-resolved-via"));
     assert!(!mentions(&with.cdx, "waybill:haskell-version-unresolved-reason"));
+    // Spec 2022: formerly `m973_a_scan_without_the_pass_records_nothing`, which ran the same scan.
+    {
+        let d = &with;
+        assert!(
+            !mentions(&d.cdx, "waybill:nixpkgs-haskell-resolution"),
+            "C174 must be absent when the pass never ran"
+        );
+    }
 }
 
 /// T044 / contract C7: a degraded pass records it at **document scope**, not
 /// only per dependency. An operator checks the document first.
-#[test]
-fn m926_degradation_is_recorded_at_document_scope() {
-    let d = scan(&fixture("resolvable"), None, &["--offline"]);
+fn m926_degradation_is_recorded_at_document_scope(d: &Docs) {
 
     let props = d.cdx["metadata"]["properties"]
         .as_array()
@@ -1096,22 +1102,9 @@ fn m973_a_successful_pass_is_recorded_at_document_scope() {
 /// #973: a degraded pass still ran, so it is still recorded — C174 and C173
 /// are additive, not alternatives. A consumer must not have to infer "the
 /// pass ran" from the absence of a success marker.
-#[test]
-fn m973_a_degraded_pass_records_both_rows() {
-    let d = scan(&fixture("resolvable"), None, &["--offline"]);
+fn m973_a_degraded_pass_records_both_rows(d: &Docs) {
     assert!(mentions(&d.cdx, "waybill:nixpkgs-haskell-degraded"), "C173 expected");
     assert!(mentions(&d.cdx, "waybill:nixpkgs-haskell-resolution"), "C174 expected");
-}
-
-/// #973: the pass never ran, so it records nothing. Keeps every non-Haskell
-/// document byte-identical.
-#[test]
-fn m973_a_scan_without_the_pass_records_nothing() {
-    let d = scan(&fixture("no_flake"), None, &[]);
-    assert!(
-        !mentions(&d.cdx, "waybill:nixpkgs-haskell-resolution"),
-        "C174 must be absent when the pass never ran"
-    );
 }
 
 /// A clean pass records no degradation — the row must not appear just because
@@ -1139,9 +1132,7 @@ fn m926_a_moving_reference_degrades_with_its_own_reason() {
 }
 
 /// T034 / FR-009: `--offline` degrades with its own reason and invents nothing.
-#[test]
-fn m926_offline_degrades_with_its_own_reason() {
-    let d = scan(&fixture("resolvable"), None, &["--offline"]);
+fn m926_offline_degrades_with_its_own_reason(d: &Docs) {
     assert_eq!(
         cdx_prop(&d.cdx, "waybill-fixture-liba", "waybill:haskell-version-unresolved-reason")
             .as_deref(),
@@ -1307,5 +1298,20 @@ fn s1764_a_namesake_in_another_ecosystem_does_not_drop_a_closure_member() {
     assert!(
         into_mid.iter().any(|r| r.contains("waybill-fixture-liba")),
         "liba -> mid must be emitted: {into_mid:?}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan(&fixture("resolvable"), None, &["--offline"])`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan(&fixture("resolvable"), None, &["--offline"]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m926_degradation_is_recorded_at_document_scope", m926_degradation_is_recorded_at_document_scope),
+            ("m973_a_degraded_pass_records_both_rows", m973_a_degraded_pass_records_both_rows),
+            ("m926_offline_degrades_with_its_own_reason", m926_offline_degrades_with_its_own_reason),
+        ],
     );
 }

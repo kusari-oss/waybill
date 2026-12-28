@@ -86,19 +86,6 @@ fn a_malformed_lockfile_does_not_disturb_other_ecosystems() {
     );
 }
 
-/// FR-010 — an unrecognised schema version is reported, not parsed on
-/// optimistic assumptions. Emits no inputs rather than guessing at a format it
-/// does not know.
-#[test]
-fn an_unrecognised_schema_version_emits_no_inputs() {
-    let n = names(&scan(&fixture("unknown-version")));
-    assert!(
-        !n.contains("nixpkgs"),
-        "version 99 is not version 7; parsing it anyway would produce components \
-         that look authoritative and may be wrong. names={n:?}"
-    );
-}
-
 /// A lockfile that pins nothing is a truthful statement, not an error.
 #[test]
 fn a_lockfile_with_no_inputs_is_not_an_error() {

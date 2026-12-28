@@ -1,0 +1,40 @@
+2215	2026-12-28T03:13:46Z	caf1cd6fc3eedf3a3116ca2a2e0f07fd8c86abf5	Spec 2021: claims carry their owner; gem, npm and Homebrew own their files under the BSI profile (#2208)
+2213	2026-12-27T23:40:28Z	1dc3da80553c116de55e6a50dcf01d541e657b24	Spec 2020: a scan never reads outside its root; the shared walker refuses symlinks that leave it (#2212)
+2210	2026-12-27T16:33:38Z	9c2f7cb3d8ceeb91d9cf5af740c66ac7599e4b17	Spec 2019: under the BSI profile, every executable file an installed package owns is a component (#1926)
+2209	2026-12-27T15:18:24Z	85da0bd0dab2dd3cdf75f3caeb4d398710753317	make verify-local cleans target/ when it is over 40 GB or the disk is over 85% full
+2207	2026-12-27T04:40:02Z	4824a71f9d28f027d4f17a5a8316ace04bbc4173	Spec 2018: VEX statements always go to the OpenVEX sidecar; a CycloneDX SBOM no longer carries vulnerabilities (#1921)
+2205	2026-12-27T00:12:36Z	cff375610f6f7a3dcbc074a18938361a5385992e	make verify-local runs the mutations; make verify-pr runs the review last
+2204	2026-12-26T23:20:34Z	4645929f8048c8404be1a2a6e0dca19320ddd5a5	Spec 2017: the BSI profile writes a versionless file's modification time and the executable, archive and structured properties (#1924, #1907)
+2202	2026-12-26T21:28:55Z	059a74ac61933025e72b23b79ec4265680563449	Spec 2015: a reader for Deno (#2075)
+2199	2026-12-26T19:35:23Z	6079d1e6a70446b3ec0a2507a6b0c49f9e44971b	Spec 2013: tick T010, done before #2195 landed
+2198	2026-12-26T19:09:38Z	017dfd352d8650da8880dafec6ce87a0337eddaf	make verify-local and make verify-pr: the checks every spec ran by hand, unattended
+2195	2026-12-26T17:39:53Z	ca4512ec1418302ead6f271beae7cce4da38eacd	Spec 2013: Helm charts below the root, .deps.json targets and maven_install.json are read (#2108, #2123, #2124)
+2193	2026-12-26T16:35:22Z	b218c7928dd3fd715f0dc23f91bed72790b67fc7	Spec notes: the quality bands #2190 re-authored after spec 2011
+2191	2026-12-26T15:05:21Z	2ff74fa55af335fdd52028aa95613d000a575149	Spec 2012: pip reads setup.py, setup.cfg and a Pipfile (#2076, #2125)
+2190	2026-12-26T04:21:32Z	2de2ececf9ab20f866401b24483b7fb421846ce7	Quality bands after spec 2011: python-ansible pkgs and edges, cpp-mongo edges
+2189	2026-12-26T00:00:55Z	1c7c43237b6d42e65190b2ee7bce34edddab7224	Spec 2011: pip reads the requirements files and locks it passed over in silence (#1583, #2041, #2039)
+2184	2026-12-25T20:57:09Z	d3e750f7cd31bc710b405728337e6ef828fe0eb0	Spec 2010: every checkout scan says what was scanned (#2073); same-named projects keep both projects' evidence (#2150)
+2183	2026-12-25T18:04:46Z	8337db7aba97f52f9c2d0d74223b175734838054	Spec 2009: the last of #2156's readers say what they skip (#2180, #2181)
+2182	2026-12-25T16:35:49Z	4f04161ba3fbddd8bf9bf9fa73a09cd830fd29c5	Spec 2008: the installed, image and repository readers say what they skip (#2156, in part)
+2179	2026-12-25T14:52:24Z	52873707d65d9d2b118472eadab8f88d1c28c8be	Spec 2007: the source and lock readers say what they skip (#2156, in part)
+2178	2026-12-25T04:35:42Z	0999cde16135c7da6fcaa13600cb083dc2bcb8fc	Spec 2006: C115 names only what is missing, for pypi, deb and opkg (#2157)
+2177	2026-12-25T02:03:57Z	7450483b9cb303ec5a070790d0386e400ff0fdd5	Spec 2005: a reader that skips part of an input says so (#2156, the most-used readers)
+2176	2026-12-24T21:32:54Z	c0145aab5381e3b787dbb1e2d901496bcf9c07bc	Spec 2004: a scan says what it passed over (#2040, #2077, #2164)
+2175	2026-12-24T17:14:20Z	9c6ea8611fe684e2898221f534b5f23d362c5a38	CLAUDE.md: the spec-notes rule names its stack exception where it states the rule
+2174	2026-12-24T17:02:28Z	07a61ef8eec88b721064eb58bdc9ccc96caf4fa4	Spec 2000: the plan and tasks say what the change did; C69 states the subject rules
+2173	2026-12-24T16:50:59Z	813fb80908c66aa1b596c19fcda11d4d0ed51325	CLAUDE.md: where a stacked PR puts its spec note
+2172	2026-12-24T16:06:18Z	e49f0d18a0b0894d94e28705b2465148e21d6ddb	Spec 2003: archives and paths (#1881, #1880, #1979, #1977, #1856)
+2171	2026-12-24T15:54:36Z	5a1c702fbc7607353b429aff068b5453729127e8	Spec 2002: the three formats agree on datasets, optional edges and supplement services (#1653, #1854, #1984)
+2169	2026-12-24T15:42:33Z	d72495025fce279279396c50bf8edc31cbdc5c4e	Spec 2001: one subject across formats, and its name and warnings agree with it (#1634, #1507, #2059, #2060, #1804)
+2168	2026-12-24T15:21:33Z	ec8a76f56ebf3ba75b3ed4e3dfc4a3b2e935a9a6	Spec 2000: the document's subject and its completeness, from the right components (#2149, #1867, #1585)
+2167	2026-12-24T13:01:53Z	9115f2f636fca1c765f6fd2779ca7ef9922ce368	Integration tests as one binary (#1714)
+2166	2026-12-24T04:40:52Z	f0266420bb4cdeaab0a6c4280fbf5ca1dbd385cc	CI time: heavy nix-closure targets off dispatches, one corpus run per change, Windows suite nightly
+2165	2026-12-24T04:09:22Z	04018237e62472faef5ccb3bf3e3f531b8d574a7	Spec 1999: pip's document says what its requirements say, II (#2103, #2110, #1551)
+2163	2026-12-24T02:57:55Z	817bf4c4ed054c998f137bf71d6213a4a070ff7d	Spec 1998: npm's document says what its manifests and lockfiles say, II (#2151, #2147, #2031, #1323)
+2160	2026-12-23T23:59:38Z	a1e1f7df3dea63a484b75f76933ad5ce895efa7e	Spec 1997: Erlang and Elixir projects are where they are, with what they declare (#1873, #1298, #1299)
+2159	2026-12-23T22:40:30Z	9eac1c5c0e395fee061dc9243a901ebe8d12fa0d	Spec 1996: a Helm subchart is read as the chart it is (#2154, #1870, #1869, #1871)
+2158	2026-12-23T21:21:16Z	90c29ffb442a802685cba20905bad811e260d2e9	Spec 1995: a completeness claim covers every component (#2146, #1207, #1584, #2126)
+2155	2026-12-23T18:39:39Z	7168698c43ebfe7824b229cf42dd4077d6b92b8d	Spec 1994: truthful claims and flags (#1864, #1339, #1982, #1876, #1863, #1978)
+2153	2026-12-23T16:03:21Z	4bef4384aff021f677e867aad7c35d5fa3e7869b	Let the agent run the speckit workflow skills (goal mode)
+2148	2026-12-23T14:59:49Z	ce8275e34ca7739d3f1f4d520dbbd338838e70cf	Spec 1993: component names (#2109, #2107, #1211, #1781, #1829)
+2145	2026-12-23T06:43:16Z	24eb73c88a17d87b18a08ced9568b0fb8454b69d	Spec 1992: JavaScript lockfile truth (#2111, #1874, #1773, #1875)

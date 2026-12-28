@@ -66,18 +66,16 @@ fn component_property<'a>(c: &'a serde_json::Value, name: &str) -> Option<&'a st
 /// Contract 1: MODULE.bazel `bazel_dep` emits `pkg:bazel/<name>@<version>`.
 /// Standards-native CDX `scope` field MUST reflect the dev_dependency
 /// flag per Principle V (FR-002 / FR-012).
-#[test]
-fn bazel_module_emits_pkg_bazel_purls_with_native_scope() {
-    let sbom = scan_fixture();
+fn bazel_module_emits_pkg_bazel_purls_with_native_scope(sbom: &serde_json::Value) {
 
-    let abseil = components_by_prefix(&sbom, "pkg:bazel/abseil-cpp");
+    let abseil = components_by_prefix(sbom, "pkg:bazel/abseil-cpp");
     assert_eq!(abseil.len(), 1);
     assert_eq!(
         abseil[0]["purl"].as_str(),
         Some("pkg:bazel/abseil-cpp@20240722.0")
     );
 
-    let googletest = components_by_prefix(&sbom, "pkg:bazel/googletest");
+    let googletest = components_by_prefix(sbom, "pkg:bazel/googletest");
     assert_eq!(googletest.len(), 1);
     assert_eq!(
         googletest[0]["purl"].as_str(),
@@ -95,10 +93,8 @@ fn bazel_module_emits_pkg_bazel_purls_with_native_scope() {
 }
 
 /// Contract 2: WORKSPACE.bazel http_archive emits URL + sha256 + archive-name.
-#[test]
-fn bazel_workspace_http_archive_emits_url_and_sha() {
-    let sbom = scan_fixture();
-    let rules_python = components_by_prefix(&sbom, "pkg:bazel/rules_python");
+fn bazel_workspace_http_archive_emits_url_and_sha(sbom: &serde_json::Value) {
+    let rules_python = components_by_prefix(sbom, "pkg:bazel/rules_python");
     assert_eq!(rules_python.len(), 1);
     assert_eq!(
         component_property(rules_python[0], "waybill:download-url"),
@@ -119,10 +115,8 @@ fn bazel_workspace_http_archive_emits_url_and_sha() {
 }
 
 /// Contract 3: git_repository commit truncates to short-SHA in PURL.
-#[test]
-fn bazel_workspace_git_repository_short_sha() {
-    let sbom = scan_fixture();
-    let rules_foo = components_by_prefix(&sbom, "pkg:bazel/rules_foo");
+fn bazel_workspace_git_repository_short_sha(sbom: &serde_json::Value) {
+    let rules_foo = components_by_prefix(sbom, "pkg:bazel/rules_foo");
     assert_eq!(rules_foo.len(), 1);
     assert_eq!(
         rules_foo[0]["purl"].as_str(),
@@ -137,10 +131,8 @@ fn bazel_workspace_git_repository_short_sha() {
 }
 
 /// FR-010: every Bazel component carries `waybill:source-files`.
-#[test]
-fn bazel_components_carry_source_files() {
-    let sbom = scan_fixture();
-    let bazel_components = components_by_prefix(&sbom, "pkg:bazel/");
+fn bazel_components_carry_source_files(sbom: &serde_json::Value) {
+    let bazel_components = components_by_prefix(sbom, "pkg:bazel/");
     assert!(
         !bazel_components.is_empty(),
         "expected ≥1 pkg:bazel/ component"
@@ -153,4 +145,20 @@ fn bazel_components_carry_source_files() {
             "source-files must point at a Bazel manifest; got {source:?}"
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_fixture()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_fixture();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("bazel_module_emits_pkg_bazel_purls_with_native_scope", bazel_module_emits_pkg_bazel_purls_with_native_scope),
+            ("bazel_workspace_http_archive_emits_url_and_sha", bazel_workspace_http_archive_emits_url_and_sha),
+            ("bazel_workspace_git_repository_short_sha", bazel_workspace_git_repository_short_sha),
+            ("bazel_components_carry_source_files", bazel_components_carry_source_files),
+        ],
+    );
 }

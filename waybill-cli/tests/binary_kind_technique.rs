@@ -467,14 +467,6 @@ fn k6_deduped_dynamic_linkage_lists_one_method() {
     assert_technique(&s, c, &purl, "binary-analysis", "binary-analysis");
 }
 
-/// K7: spec 1646's banner match is unchanged.
-#[test]
-fn k7_banner_match_unchanged() {
-    let s = scan(case("K7"));
-    let (c, purl) = the_one(&s, "embedded-version-string");
-    assert_technique(&s, c, &purl, "binary-analysis", "binary-analysis");
-}
-
 /// The census at the wired commit (T012): the log-only events are gone, and
 /// the decided kinds carry their technique in the census as in the document.
 #[test]

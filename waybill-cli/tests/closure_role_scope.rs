@@ -559,9 +559,7 @@ fn m1277_what_the_fixture_actually_produces() {
 /// The `artifact-input` and `both` rows are the ones that make this test
 /// more than a tautology: a pass that marked everything would satisfy the
 /// first two assertions and fail these.
-#[test]
-fn m1277_only_the_roles_that_do_not_ship_are_classified() {
-    let s = scan();
+fn m1277_only_the_roles_that_do_not_ship_are_classified(s: &Scan) {
 
     // FR-001 — nix referenced it only through a tooling field.
     assert_eq!(s.role("waybill-fixture-roletool"), Some("build-tooling"));
@@ -622,9 +620,7 @@ fn m1277_only_the_roles_that_do_not_ship_are_classified() {
 /// scope it found rather than leaving it: the value must be the propagation's,
 /// unchanged. A test using a member with *no* prior scope cannot tell the two
 /// apart.
-#[test]
-fn m1277_an_artifact_input_member_keeps_the_scope_the_propagation_gave_it() {
-    let s = scan();
+fn m1277_an_artifact_input_member_keeps_the_scope_the_propagation_gave_it(s: &Scan) {
     assert_eq!(s.role("waybill-fixture-roletest"), Some("artifact-input"));
     assert_eq!(
         s.scope("waybill-fixture-roletest"),
@@ -646,9 +642,7 @@ fn m1277_an_artifact_input_member_keeps_the_scope_the_propagation_gave_it() {
 /// scope, so it proves the pass does not disturb a scope it did not set;
 /// and `base` is a milestone-1275 synthetic compiler-supplied component,
 /// which has no role because it is not a closure member at all.
-#[test]
-fn m1277_a_component_with_no_closure_role_is_not_touched() {
-    let s = scan();
+fn m1277_a_component_with_no_closure_role_is_not_touched(s: &Scan) {
     assert_eq!(s.role("nixpkgs"), None, "the nixpkgs component carries no role");
     assert_eq!(
         s.scope("nixpkgs"),
@@ -681,9 +675,7 @@ fn m1277_a_component_with_no_closure_role_is_not_touched() {
 /// and exempting it overrode the evidence that scoped it. So the nulled name
 /// no longer exempts it, and it must be classified exactly like its control.
 /// The exemption's positive case, GHC's copy carrying C218, is a unit test.
-#[test]
-fn m1478_a_closure_build_of_a_nulled_name_is_classified_like_any_member() {
-    let s = scan();
+fn m1478_a_closure_build_of_a_nulled_name_is_classified_like_any_member(s: &Scan) {
 
     assert_eq!(s.role("waybill-fixture-roletoolboot"), Some("build-tooling"));
     assert_eq!(
@@ -705,9 +697,7 @@ fn m1478_a_closure_build_of_a_nulled_name_is_classified_like_any_member() {
 /// FR-005a and FR-006. Every C182 value survives unchanged, across all four
 /// roles rather than only the exempt one — FR-006 says "every", and
 /// asserting it for one role would leave three untested.
-#[test]
-fn m1277_every_closure_role_annotation_survives_unchanged() {
-    let s = scan();
+fn m1277_every_closure_role_annotation_survives_unchanged(s: &Scan) {
     for (name, role) in [
         ("waybill-fixture-roletext", "artifact-input"),
         ("waybill-fixture-roletest", "artifact-input"),
@@ -734,9 +724,7 @@ fn m1277_every_closure_role_annotation_survives_unchanged() {
 /// every document, and the gate caught it as 35 byte-identity failures across
 /// 11 ecosystems. The absence assertions below are the cheap version of that
 /// gate, and they run in 1.5 seconds rather than 25 minutes.
-#[test]
-fn m1277_the_classification_source_has_three_states_and_absence_is_one() {
-    let s = scan();
+fn m1277_the_classification_source_has_three_states_and_absence_is_one(s: &Scan) {
 
     // (1) the closure role alone.
     assert_eq!(s.source("waybill-fixture-roletool"), Some("closure-role"));
@@ -784,9 +772,7 @@ fn m1277_the_classification_source_has_three_states_and_absence_is_one() {
 /// On the corpus the population is **zero** today — the ten already-scoped
 /// components on `nix-closure-moat` are all in roles this feature skips — so
 /// the corpus cannot stand in for this fixture.
-#[test]
-fn m1277_the_both_analyses_value_is_reachable_and_not_dead_code() {
-    let s = scan();
+fn m1277_the_both_analyses_value_is_reachable_and_not_dead_code(s: &Scan) {
     let c = s.require("waybill-fixture-roletoolhask");
     assert_eq!(s.role("waybill-fixture-roletoolhask"), Some("build-tooling"));
     assert_eq!(
@@ -898,9 +884,7 @@ impl Scan {
 /// `root usesTool member`, because the two vocabularies put the subject on
 /// opposite sides. Both accessors normalise to "the member that is a tool",
 /// which is the claim.
-#[test]
-fn m1277_both_spdx_formats_name_the_same_build_tools() {
-    let s = scan();
+fn m1277_both_spdx_formats_name_the_same_build_tools(s: &Scan) {
     let expected: BTreeSet<String> = [
         "waybill-fixture-roletool",
         "waybill-fixture-rolepatch",
@@ -929,9 +913,7 @@ fn m1277_both_spdx_formats_name_the_same_build_tools() {
 /// itself. This was the check that the exemption held in all three; since
 /// #1478 the member it used is classified, so the same three emitters are
 /// checked the other way: none of them may still honour the old exemption.
-#[test]
-fn m1478_a_closure_build_of_a_nulled_name_is_a_build_tool_in_all_three_formats() {
-    let s = scan();
+fn m1478_a_closure_build_of_a_nulled_name_is_a_build_tool_in_all_three_formats(s: &Scan) {
     let name = "waybill-fixture-roletoolboot";
 
     assert_eq!(s.scope(name), Some("excluded"), "CycloneDX");
@@ -948,9 +930,7 @@ fn m1478_a_closure_build_of_a_nulled_name_is_a_build_tool_in_all_three_formats()
 /// key off the closure role directly rather than off the classification the
 /// pass made — a plausible shortcut, and wrong, because it would skip both
 /// the exemption and FR-002.
-#[test]
-fn m1277_an_artifact_member_is_not_named_a_build_tool_in_either_format() {
-    let s = scan();
+fn m1277_an_artifact_member_is_not_named_a_build_tool_in_either_format(s: &Scan) {
     for name in ["waybill-fixture-roletext", "waybill-fixture-roledual"] {
         assert!(!s.spdx23_build_tools().contains(name), "SPDX 2.3 named {name}");
         assert!(!s.spdx3_build_tools().contains(name), "SPDX 3 named {name}");
@@ -971,9 +951,7 @@ fn m1277_an_artifact_member_is_not_named_a_build_tool_in_either_format() {
 /// Skips with a warning when the validator is absent, and fails hard under
 /// `WAYBILL_REQUIRE_SPDX3_VALIDATOR=1`, which is how CI runs it — the
 /// milestone-078 pattern, copied rather than reinvented.
-#[test]
-fn m1277_spdx3_validate_accepts_the_tool_relationships() {
-    let s = scan();
+fn m1277_spdx3_validate_accepts_the_tool_relationships(s: &Scan) {
     // Written where the validator can read it; `scan()`'s tempdir is alive
     // for the lifetime of `s`, so the path stays valid.
     let out = s.dir.path().join("conformance.spdx3.json");
@@ -1042,9 +1020,7 @@ fn m1277_spdx3_validate_accepts_the_tool_relationships() {
 /// The normalisation below is a transcription of the harness's own, because
 /// a local re-implementation that happened to be laxer would pass while the
 /// corpus failed.
-#[test]
-fn m1277_the_tool_edges_do_not_disturb_cross_format_dependency_parity() {
-    let s = scan();
+fn m1277_the_tool_edges_do_not_disturb_cross_format_dependency_parity(s: &Scan) {
 
     // The inverse types the harness normalises, verbatim from
     // `corpus_harness_195/invariants/checks/mod.rs`.
@@ -1226,5 +1202,29 @@ fn i1445_c184_component_counts_follow_exclude_scope() {
         rec["components-without-member-role"].as_u64(),
         Some((members.len() - with_member_role) as u64),
         "{rec}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_closure_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1277_only_the_roles_that_do_not_ship_are_classified", m1277_only_the_roles_that_do_not_ship_are_classified),
+            ("m1277_an_artifact_input_member_keeps_the_scope_the_propagation_gave_it", m1277_an_artifact_input_member_keeps_the_scope_the_propagation_gave_it),
+            ("m1277_a_component_with_no_closure_role_is_not_touched", m1277_a_component_with_no_closure_role_is_not_touched),
+            ("m1478_a_closure_build_of_a_nulled_name_is_classified_like_any_member", m1478_a_closure_build_of_a_nulled_name_is_classified_like_any_member),
+            ("m1277_every_closure_role_annotation_survives_unchanged", m1277_every_closure_role_annotation_survives_unchanged),
+            ("m1277_the_classification_source_has_three_states_and_absence_is_one", m1277_the_classification_source_has_three_states_and_absence_is_one),
+            ("m1277_the_both_analyses_value_is_reachable_and_not_dead_code", m1277_the_both_analyses_value_is_reachable_and_not_dead_code),
+            ("m1277_both_spdx_formats_name_the_same_build_tools", m1277_both_spdx_formats_name_the_same_build_tools),
+            ("m1478_a_closure_build_of_a_nulled_name_is_a_build_tool_in_all_three_formats", m1478_a_closure_build_of_a_nulled_name_is_a_build_tool_in_all_three_formats),
+            ("m1277_an_artifact_member_is_not_named_a_build_tool_in_either_format", m1277_an_artifact_member_is_not_named_a_build_tool_in_either_format),
+            ("m1277_spdx3_validate_accepts_the_tool_relationships", m1277_spdx3_validate_accepts_the_tool_relationships),
+            ("m1277_the_tool_edges_do_not_disturb_cross_format_dependency_parity", m1277_the_tool_edges_do_not_disturb_cross_format_dependency_parity),
+        ],
     );
 }

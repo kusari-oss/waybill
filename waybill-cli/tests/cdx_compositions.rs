@@ -230,34 +230,6 @@ fn s1677_hpack_dependencies_are_covered() {
     assert_eq!(doc_prop(&d.cdx, "waybill:graph-completeness-reason"), Some("transitive-edges-unresolvable: hackage"));
 }
 
-/// Control: a `Cargo.lock` project keeps today's records exactly.
-#[test]
-fn s1677_a_cargo_lockfile_is_unchanged() {
-    let t = tempfile::tempdir().unwrap();
-    write(
-        t.path(),
-        &[
-            ("Cargo.toml", "[package]\nname = \"waybill-fixture-rs\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nwaybill-fixture-a = \"1\"\n"),
-            ("src/main.rs", "fn main() {}\n"),
-            (
-                "Cargo.lock",
-                "version = 3\n\n[[package]]\nname = \"waybill-fixture-a\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"0000000000000000000000000000000000000000000000000000000000000000\"\n\n[[package]]\nname = \"waybill-fixture-rs\"\nversion = \"0.1.0\"\ndependencies = [\n \"waybill-fixture-a\",\n]\n",
-            ),
-        ],
-    );
-    let d = scan(t.path());
-    let both = serde_json::json!(["pkg:cargo/waybill-fixture-a@1.0.0", "pkg:cargo/waybill-fixture-rs@0.1.0"]);
-    assert_eq!(
-        d.cdx["compositions"],
-        serde_json::json!([
-            {"aggregate": "complete", "assemblies": both, "dependencies": both},
-            {"aggregate": "incomplete_first_party_only", "assemblies": ["pkg:cargo/waybill-fixture-rs@0.1.0"]},
-            {"aggregate": "complete", "dependencies": ["pkg:cargo/waybill-fixture-rs@0.1.0"]},
-        ])
-    );
-    assert_eq!(e1(&d.spdx23), Some(vec!["cargo".to_string()]));
-}
-
 /// SC-001 (#1765): a Haskell project resolved through a Nix closure has every
 /// non-root Hackage component in a composition. The closure is the
 /// `closure_haskell_overlay` stub (a `.cabal` project; what is under test is

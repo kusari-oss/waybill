@@ -186,16 +186,12 @@ fn scan_with(closure_json: &str, rows: &str, extra: &[&str]) -> Scan {
 // ---------------------------------------------------------------- US1
 
 /// T020 / US1 scenario 1 — the feature, at its simplest.
-#[test]
-fn a_member_declared_mit_carries_the_spdx_identifier() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn a_member_declared_mit_carries_the_spdx_identifier(s: &Scan) {
     assert_eq!(s.cdx_licenses("waybill-fixture-alpha"), vec!["MIT"]);
 }
 
 /// T021 / US1 scenario 2, FR-005 — all of them, not the first.
-#[test]
-fn several_declared_licenses_are_all_carried() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn several_declared_licenses_are_all_carried(s: &Scan) {
     assert_eq!(
         s.cdx_licenses("waybill-fixture-beta"),
         vec!["Apache-2.0", "MIT"],
@@ -209,9 +205,7 @@ fn several_declared_licenses_are_all_carried() {
 /// are licensed differently. A name join gives both the same license and
 /// nothing in the document says which one is wrong; this is the `autoconf269`
 /// case from research R5, reduced to a fixture.
-#[test]
-fn the_join_is_the_store_path_and_not_the_name() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn the_join_is_the_store_path_and_not_the_name(s: &Scan) {
     let one = s.cdx_licenses("waybill-fixture-twin");
     assert!(
         one == vec!["BSD-3-Clause"] || one == vec!["GPL-3.0-only"],
@@ -242,9 +236,7 @@ fn the_join_is_the_store_path_and_not_the_name() {
 }
 
 /// T022 / US1 scenario 3, FR-010, SC-004.
-#[test]
-fn two_scans_of_one_closure_emit_identical_license_sets() {
-    let a = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn two_scans_of_one_closure_emit_identical_license_sets(a: &Scan) {
     let b = scan(&fixture("closure.json"), &fixture("rows.json"));
     let licenses = |s: &Scan| -> Vec<(String, Vec<String>)> {
         let mut v: Vec<(String, Vec<String>)> = s
@@ -263,14 +255,12 @@ fn two_scans_of_one_closure_emit_identical_license_sets() {
         v.sort();
         v
     };
-    assert_eq!(licenses(&a), licenses(&b));
+    assert_eq!(licenses(a), licenses(&b));
 }
 
 /// T049 / FR-009, Constitution Principle V — the native construct in all
 /// three formats, and no `waybill:` property carrying a license.
-#[test]
-fn licenses_land_in_each_formats_native_construct() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn licenses_land_in_each_formats_native_construct(s: &Scan) {
 
     assert_eq!(s.cdx_licenses("waybill-fixture-alpha"), vec!["MIT"]);
     assert_eq!(
@@ -303,9 +293,7 @@ fn licenses_land_in_each_formats_native_construct() {
 
 /// T029 / US2 scenario 1, FR-003 — `publicDomain` has no SPDX identifier and
 /// must not acquire an invented one.
-#[test]
-fn a_declaration_without_an_spdx_id_is_preserved_not_faked() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn a_declaration_without_an_spdx_id_is_preserved_not_faked(s: &Scan) {
     let got = s.cdx_licenses("waybill-fixture-gamma");
     assert_eq!(got, vec!["Public Domain"], "the declaration must survive");
     assert_eq!(
@@ -318,9 +306,7 @@ fn a_declaration_without_an_spdx_id_is_preserved_not_faked() {
 
 /// T030 / US2 scenario 2 — the mappable case still maps, so the test above
 /// is not passing merely because nothing canonicalises.
-#[test]
-fn a_mappable_declaration_still_reaches_the_id_slot() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn a_mappable_declaration_still_reaches_the_id_slot(s: &Scan) {
     assert_eq!(s.cdx_license_slots("waybill-fixture-alpha"), vec!["id"]);
 }
 
@@ -370,9 +356,7 @@ fn an_empty_result_reports_zero_coverage_explicitly_rather_than_silence() {
 
 /// The successful case records coverage too — otherwise the two tests above
 /// would pass against a build that never records anything but zero.
-#[test]
-fn a_successful_lookup_reports_what_it_licensed() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn a_successful_lookup_reports_what_it_licensed(s: &Scan) {
     let cov = s.coverage();
     assert_eq!(
         cov["received"].as_u64(),
@@ -382,19 +366,6 @@ fn a_successful_lookup_reports_what_it_licensed() {
     assert!(cov["wanted"].as_u64().unwrap_or(0) >= 5);
     assert_eq!(cov["withheld-ambiguous"].as_u64(), Some(0));
     assert!(cov["degraded"].is_null());
-}
-
-/// T037 / US3 scenario 2, FR-007 — without `--nix-closure` the tier must not
-/// run at all, so nothing it contributes can reach the document.
-#[test]
-fn a_scan_without_the_closure_flag_carries_no_closure_licenses() {
-    let s = scan_with(&fixture("closure.json"), &fixture("rows.json"), &[]);
-    assert!(
-        !s.components()
-            .iter()
-            .any(|c| c["name"].as_str() == Some("waybill-fixture-alpha")),
-        "the closure tier must not have run"
-    );
 }
 
 /// T031 / SC-003 — every emitted identifier traces to an authority.
@@ -442,9 +413,7 @@ fn every_emitted_identifier_came_from_the_declaration() {
 /// Not every closure member is a nixpkgs package; bootstrap and fetch
 /// derivations are not. Absence of a license here is a fact about the member,
 /// and the coverage record is what separates it from absence of a lookup.
-#[test]
-fn a_member_nixpkgs_does_not_describe_is_unlicensed_but_accounted_for() {
-    let s = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn a_member_nixpkgs_does_not_describe_is_unlicensed_but_accounted_for(s: &Scan) {
     assert!(
         s.cdx_licenses("waybill-fixture-delta").is_empty(),
         "no row describes delta, so it must carry no license"
@@ -467,9 +436,7 @@ fn a_member_nixpkgs_does_not_describe_is_unlicensed_but_accounted_for() {
 /// llvm-exception) ]`, the shape `llvm`, `lld` and `clang-wrapper` declare)
 /// was emitted with no license at all. It must reach each format's native
 /// expression construct, operator and exception intact.
-#[test]
-fn a_compound_license_reaches_every_format_as_one_expression() {
-    let s = scan(&fixture("closure.json"), &fixture("rows-compound.json"));
+fn a_compound_license_reaches_every_format_as_one_expression(s: &Scan) {
     let want = "NCSA AND (Apache-2.0 WITH LLVM-exception)";
 
     let licenses = s.component("waybill-fixture-alpha")["licenses"].clone();
@@ -484,9 +451,7 @@ fn a_compound_license_reaches_every_format_as_one_expression() {
 
 /// #1404 — an OR is a choice, and a choice must not be split into entries
 /// that read as "both apply".
-#[test]
-fn a_disjunction_keeps_its_operator_in_every_format() {
-    let s = scan(&fixture("closure.json"), &fixture("rows-compound.json"));
+fn a_disjunction_keeps_its_operator_in_every_format(s: &Scan) {
     let want = "MIT OR Apache-2.0";
     assert_eq!(s.cdx_licenses("waybill-fixture-beta"), vec![want]);
     assert_eq!(s.cdx_license_slots("waybill-fixture-beta"), vec!["other"]);
@@ -499,9 +464,7 @@ fn a_disjunction_keeps_its_operator_in_every_format() {
 /// that canonicalise, and nothing in any format names an identifier the
 /// declaration does not state (nixpkgs' own `toSPDX` would say
 /// `LicenseRef-nixos-publicDomain`).
-#[test]
-fn a_compound_member_without_an_spdx_id_is_preserved_not_faked() {
-    let s = scan(&fixture("closure.json"), &fixture("rows-compound.json"));
+fn a_compound_member_without_an_spdx_id_is_preserved_not_faked(s: &Scan) {
     let stated = "MIT AND Public Domain";
     assert_eq!(s.cdx_licenses("waybill-fixture-gamma"), vec![stated]);
     assert_eq!(
@@ -528,9 +491,7 @@ fn a_compound_member_without_an_spdx_id_is_preserved_not_faked() {
     );
 }
 
-#[test]
-fn a_plus_license_is_emitted_as_the_or_later_form() {
-    let s = scan(&fixture("closure.json"), &fixture("rows-compound.json"));
+fn a_plus_license_is_emitted_as_the_or_later_form(s: &Scan) {
     let twins: Vec<Vec<String>> = s
         .components()
         .iter()
@@ -565,9 +526,7 @@ fn a_plus_license_is_emitted_as_the_or_later_form() {
 
 /// #1404 — the coverage record counts compound-licensed members as received;
 /// before the fix only the one plain row did.
-#[test]
-fn compound_licensed_members_count_as_received() {
-    let s = scan(&fixture("closure.json"), &fixture("rows-compound.json"));
+fn compound_licensed_members_count_as_received(s: &Scan) {
     assert_eq!(s.coverage()["received"].as_u64(), Some(5), "{}", s.coverage());
 }
 
@@ -579,9 +538,7 @@ fn compound_licensed_members_count_as_received() {
 /// licenses themselves. If the component set or the C182 role census moves,
 /// the feature is doing something it was not asked to do; and no component
 /// may end up with *fewer* licenses than the run that acquired none.
-#[test]
-fn the_feature_adds_licenses_and_changes_nothing_else() {
-    let with = scan(&fixture("closure.json"), &fixture("rows.json"));
+fn the_feature_adds_licenses_and_changes_nothing_else(with: &Scan) {
     let without = scan(&fixture("closure.json"), "");
 
     let identities = |s: &Scan| -> Vec<String> {
@@ -594,7 +551,7 @@ fn the_feature_adds_licenses_and_changes_nothing_else() {
         v
     };
     assert_eq!(
-        identities(&with),
+        identities(with),
         identities(&without),
         "SC-007: the component set must be identical"
     );
@@ -613,12 +570,12 @@ fn the_feature_adds_licenses_and_changes_nothing_else() {
         m
     };
     assert_eq!(
-        census(&with),
+        census(with),
         census(&without),
         "SC-007: the C182 role census must be unchanged"
     );
     assert!(
-        !census(&with).is_empty(),
+        !census(with).is_empty(),
         "a census of nothing would make the assertion above vacuous"
     );
 
@@ -632,4 +589,43 @@ fn the_feature_adds_licenses_and_changes_nothing_else() {
             "{name} carried {before} licenses without the lookup and {after} with it"
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan(&fixture("closure.json"), &fixture("rows.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_1_passes_every_check() {
+    let scan = scan(&fixture("closure.json"), &fixture("rows.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("a_member_declared_mit_carries_the_spdx_identifier", a_member_declared_mit_carries_the_spdx_identifier),
+            ("several_declared_licenses_are_all_carried", several_declared_licenses_are_all_carried),
+            ("the_join_is_the_store_path_and_not_the_name", the_join_is_the_store_path_and_not_the_name),
+            ("two_scans_of_one_closure_emit_identical_license_sets", two_scans_of_one_closure_emit_identical_license_sets),
+            ("licenses_land_in_each_formats_native_construct", licenses_land_in_each_formats_native_construct),
+            ("a_declaration_without_an_spdx_id_is_preserved_not_faked", a_declaration_without_an_spdx_id_is_preserved_not_faked),
+            ("a_mappable_declaration_still_reaches_the_id_slot", a_mappable_declaration_still_reaches_the_id_slot),
+            ("a_successful_lookup_reports_what_it_licensed", a_successful_lookup_reports_what_it_licensed),
+            ("a_member_nixpkgs_does_not_describe_is_unlicensed_but_accounted_for", a_member_nixpkgs_does_not_describe_is_unlicensed_but_accounted_for),
+            ("the_feature_adds_licenses_and_changes_nothing_else", the_feature_adds_licenses_and_changes_nothing_else),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan(&fixture("closure.json"), &fixture("rows-compound.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_2_passes_every_check() {
+    let scan = scan(&fixture("closure.json"), &fixture("rows-compound.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("a_compound_license_reaches_every_format_as_one_expression", a_compound_license_reaches_every_format_as_one_expression),
+            ("a_disjunction_keeps_its_operator_in_every_format", a_disjunction_keeps_its_operator_in_every_format),
+            ("a_compound_member_without_an_spdx_id_is_preserved_not_faked", a_compound_member_without_an_spdx_id_is_preserved_not_faked),
+            ("a_plus_license_is_emitted_as_the_or_later_form", a_plus_license_is_emitted_as_the_or_later_form),
+            ("compound_licensed_members_count_as_received", compound_licensed_members_count_as_received),
+        ],
+    );
 }

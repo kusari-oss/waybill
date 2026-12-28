@@ -128,13 +128,6 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn fixture_present() {
-    let f = fixture();
-    assert!(f.join("Cargo.toml").exists(), "missing Cargo.toml at {}", f.display());
-    assert!(f.join("Cargo.lock").exists(), "missing Cargo.lock at {}", f.display());
-}
-
-#[test]
 fn transitive_edges_match_baseline() {
     // waybill is always available (it's the test binary itself).
     let mikebom_edges = run_mikebom(&fixture());
@@ -165,45 +158,6 @@ fn transitive_edges_match_baseline() {
             "expected representative edge missing: {from_prefix} → {to_prefix}"
         );
     }
-}
-
-#[test]
-fn cross_tool_parity_check() {
-    if let Some(reason) = maybe_skip(&["trivy", "syft"]) {
-        eprintln!("transitive_parity_cargo::cross_tool_parity_check skipped: {reason}");
-        return;
-    }
-    let waybill = run_mikebom(&fixture());
-    let trivy = run_trivy(&fixture());
-    let syft = run_syft(&fixture());
-    let diff = compute_edge_diff(&waybill, &trivy, &syft);
-
-    eprintln!("\n=== cargo audit (clap-rs/clap @ v4.5.21) ===");
-    eprintln!(
-        "edge counts: waybill={} trivy={} syft={}",
-        waybill.len(),
-        trivy.len(),
-        syft.len()
-    );
-    eprintln!("diff:\n{}", format_edge_diff(&diff));
-
-    // The audit is observation-only per FR-010; we don't fail when
-    // tools disagree, we just log the divergence so research.md and
-    // any follow-up issue have evidence. The MUST-pass invariant is
-    // the per-tool count + representative-edge sample (covered by
-    // `transitive_edges_match_baseline`). Future milestones may
-    // promote this to a hard parity assertion once each ecosystem's
-    // findings are triaged.
-}
-
-#[test]
-fn graceful_skip_when_tools_absent() {
-    // Sanity: running maybe_skip with a tool that doesn't exist
-    // returns Some(reason) when strict mode is off. Already covered
-    // by transitive_parity_common_sanity but repeated here for
-    // per-ecosystem documentation.
-    std::env::remove_var("WAYBILL_REQUIRE_TRANSITIVE_PARITY");
-    assert!(maybe_skip(&["this-tool-definitely-does-not-exist"]).is_some());
 }
 
 /// Strip the `@<version>` suffix from a PURL for representative-edge

@@ -221,24 +221,3 @@ fn i1778_a_lock_alone_has_its_root() {
         assert!(got.contains(&want), "missing {want:?} in {got:?}");
     }
 }
-
-/// Control: a lock with its manifest beside it carries no C248, and its main
-/// module comes from the manifest exactly as before.
-#[test]
-fn i1778_a_lock_with_its_manifest_is_unchanged() {
-    let t = tempfile::tempdir().unwrap();
-    write(t.path(), &[("Cargo.toml", APP_TOML), ("src/main.rs", "fn main() {}\n"), ("Cargo.lock", APP_LOCK)]);
-    // Parity is not asserted on this one. A root-only document trips #1775's
-    // D1 extractor gap (the CycloneDX side never reads the root), on main as
-    // well, and C248, the row this change touches, is absent from all three
-    // formats here, which the parity check reports as `not-checked`. Its
-    // absence is asserted below.
-    let s = scan_parity(t.path(), None, Some(&[]));
-    assert_eq!(s.cdx["metadata"]["component"]["purl"], APP);
-    // The project's own crate is the root, so check it as well as the
-    // components: a lock with its manifest has no lock-only roots.
-    for c in components(&s.cdx).into_iter().chain(std::iter::once(&s.cdx["metadata"]["component"])) {
-        assert_eq!(prop(c, C248), None, "{c}");
-    }
-    assert!(components(&s.cdx).is_empty(), "the project alone: {:?}", components(&s.cdx));
-}

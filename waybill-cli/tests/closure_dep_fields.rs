@@ -319,9 +319,7 @@ fn scan_closure(closure_json: &str) -> Scan {
 /// nothing. Prove first that the closure was read and that something was
 /// referenced — including through an attribute this milestone added, since
 /// that is the claim the rest of the suite rests on.
-#[test]
-fn m1279_t015_the_closure_was_read_and_a_new_attribute_resolved() {
-    let s = scan_closure(&closure("newly_consulted.json"));
+fn m1279_t015_the_closure_was_read_and_a_new_attribute_resolved(s: &Scan) {
     // Scoped to this fixture's own members. The scanned project contributes
     // components of its own (`waybill-fixture-roletest` and friends, from the
     // m1277 flake this suite reuses), so a count over every
@@ -374,9 +372,7 @@ fn m1279_t015_the_closure_was_read_and_a_new_attribute_resolved() {
 
 /// T009 / contract P1. One member per attribute, so each attribute's effect
 /// is separable rather than a union nobody can attribute.
-#[test]
-fn m1279_t009_each_newly_consulted_attribute_credits_its_own_side() {
-    let s = scan_closure(&closure("newly_consulted.json"));
+fn m1279_t009_each_newly_consulted_attribute_credits_its_own_side(s: &Scan) {
     for (member, expected, attribute) in [
         ("waybill-fixture-tt", "artifact-input", "depsTargetTarget"),
         ("waybill-fixture-ttp", "artifact-input", "depsTargetTargetPropagated"),
@@ -394,9 +390,7 @@ fn m1279_t009_each_newly_consulted_attribute_credits_its_own_side() {
 
 /// T010 / contract P6. The deliberate remainder: stdenv's own machinery is
 /// disclosed, never classified.
-#[test]
-fn m1279_t010_a_stdenv_default_earns_the_marker_and_no_role() {
-    let s = scan_closure(&closure("stdenv_only.json"));
+fn m1279_t010_a_stdenv_default_earns_the_marker_and_no_role(s: &Scan) {
     for (member, attribute) in [
         ("waybill-fixture-dnbi", "defaultNativeBuildInputs"),
         ("waybill-fixture-dbi", "defaultBuildInputs"),
@@ -423,9 +417,7 @@ fn m1279_t010_a_stdenv_default_earns_the_marker_and_no_role() {
 /// T011 / contract P3. A declared-but-empty attribute credits nothing and is
 /// not a gap. Four attributes are declared on every derivation of the darwin
 /// closure and hold zero paths.
-#[test]
-fn m1279_t011_a_declared_but_empty_attribute_is_not_a_gap() {
-    let s = scan_closure(&closure("attribute_states.json"));
+fn m1279_t011_a_declared_but_empty_attribute_is_not_a_gap(s: &Scan) {
     let unconsulted = s.fields_unconsulted();
     // CONTROL: the disclosure exists at all, so "not in it" is a real
     // observation rather than a missing document.
@@ -458,9 +450,7 @@ fn m1279_t011_a_declared_but_empty_attribute_is_not_a_gap() {
 /// consulted-vs-unconsulted fixture would have missed. `depsBuildHost` and
 /// `nativeCheckInputs` are consulted but declared on zero derivations of
 /// either measured closure.
-#[test]
-fn m1279_t012_a_consulted_but_undeclared_attribute_is_not_a_gap() {
-    let s = scan_closure(&closure("attribute_states.json"));
+fn m1279_t012_a_consulted_but_undeclared_attribute_is_not_a_gap(s: &Scan) {
     let unconsulted = s.fields_unconsulted();
     for undeclared in ["depsBuildHost", "nativeCheckInputs"] {
         assert!(
@@ -475,9 +465,7 @@ fn m1279_t012_a_consulted_but_undeclared_attribute_is_not_a_gap() {
 /// ways `both` rather than a coin toss; three members move
 /// `artifact-input`→`both` on the pinned closure, and the widening must not
 /// disturb it.
-#[test]
-fn m1279_t013_the_union_rule_is_unchanged_by_the_widening() {
-    let s = scan_closure(&closure("attribute_states.json"));
+fn m1279_t013_the_union_rule_is_unchanged_by_the_widening(s: &Scan) {
     assert_eq!(s.role("waybill-fixture-art"), Some("artifact-input"));
     assert_eq!(s.role("waybill-fixture-tool"), Some("build-tooling"));
     assert_eq!(
@@ -490,9 +478,7 @@ fn m1279_t013_the_union_rule_is_unchanged_by_the_widening() {
 /// T014 / FR-013 — the marker **names** the attributes, and a member named by
 /// two carries both. "Referenced by something waybill does not classify"
 /// without saying what is a smaller version of the same defect.
-#[test]
-fn m1279_t014_the_marker_names_every_attribute_that_reached_the_member() {
-    let s = scan_closure(&closure("stdenv_only.json"));
+fn m1279_t014_the_marker_names_every_attribute_that_reached_the_member(s: &Scan) {
     assert_eq!(
         s.marker("waybill-fixture-two"),
         Some(vec![
@@ -509,9 +495,7 @@ fn m1279_t014_the_marker_names_every_attribute_that_reached_the_member() {
 /// role, and every test above uses a member whose *only* reference is
 /// unclassified. So a gating rule that emitted the marker only for
 /// `unreferenced` members would pass all of them. This is that row.
-#[test]
-fn m1279_t044_a_member_with_a_role_still_carries_the_marker() {
-    let s = scan_closure(&closure("attribute_states.json"));
+fn m1279_t044_a_member_with_a_role_still_carries_the_marker(s: &Scan) {
     assert_eq!(
         s.role("waybill-fixture-both"),
         Some("both"),
@@ -534,9 +518,7 @@ fn m1279_t044_a_member_with_a_role_still_carries_the_marker() {
 // ---------------------------------------------------------------------
 
 /// T022 — the direct case.
-#[test]
-fn m1279_t022_a_directly_propagated_native_input_is_tooling() {
-    let s = scan_closure(&closure("propagation_chain.json"));
+fn m1279_t022_a_directly_propagated_native_input_is_tooling(s: &Scan) {
     assert_eq!(s.role("waybill-fixture-mid"), Some("build-tooling"));
 }
 
@@ -546,9 +528,7 @@ fn m1279_t022_a_directly_propagated_native_input_is_tooling() {
 /// not local: it propagates to consumers, so leaving it unread understated
 /// reachability by more than its own declaration count. A direct-only test
 /// would miss that, so the fixture puts the member two hops away.
-#[test]
-fn m1279_t023_a_member_two_hops_of_propagation_away_is_still_tooling() {
-    let s = scan_closure(&closure("propagation_chain.json"));
+fn m1279_t023_a_member_two_hops_of_propagation_away_is_still_tooling(s: &Scan) {
     assert_eq!(
         s.role("waybill-fixture-leaf"),
         Some("build-tooling"),
@@ -565,9 +545,7 @@ fn m1279_t023_a_member_two_hops_of_propagation_away_is_still_tooling() {
 /// cover. The classifier could read an attribute the disclosure still
 /// reports as unconsulted, and a consumer would be told a gap exists where it
 /// does not.
-#[test]
-fn m1279_t025_the_disclosure_is_the_exact_complement_of_the_consulted_set() {
-    let s = scan_closure(&closure("attribute_states.json"));
+fn m1279_t025_the_disclosure_is_the_exact_complement_of_the_consulted_set(s: &Scan) {
     let unconsulted = s.fields_unconsulted();
     for consulted in [
         "buildInputs",
@@ -599,9 +577,7 @@ fn m1279_t025_the_disclosure_is_the_exact_complement_of_the_consulted_set() {
 
 /// T026 — the remaining gap stays visible rather than being silently closed,
 /// and an unpopulated attribute is correctly not a gap (FR-005).
-#[test]
-fn m1279_t026_every_populated_stdenv_default_is_still_disclosed() {
-    let s = scan_closure(&closure("stdenv_only.json"));
+fn m1279_t026_every_populated_stdenv_default_is_still_disclosed(s: &Scan) {
     let unconsulted = s.fields_unconsulted();
     for populated in [
         "defaultNativeBuildInputs",
@@ -625,9 +601,7 @@ fn m1279_t026_every_populated_stdenv_default_is_still_disclosed() {
 
 /// T027 — a closure with nothing left unconsulted emits no disclosure at all.
 /// Absence must mean "nothing was skipped", never "not checked".
-#[test]
-fn m1279_t027_nothing_unconsulted_emits_no_disclosure() {
-    let s = scan_closure(&closure("newly_consulted.json"));
+fn m1279_t027_nothing_unconsulted_emits_no_disclosure(s: &Scan) {
     assert_eq!(
         s.doc_prop(DISCLOSURE),
         None,
@@ -669,9 +643,7 @@ fn m1279_t030_an_attribute_nixpkgs_does_not_yet_emit_is_still_reported() {
 /// applied to the closure instead: rename the attribute to a name that is not
 /// a dependency attribute at all, and the roles it was crediting must vanish.
 /// That is the same claim — the role exists *because* that attribute is read.
-#[test]
-fn m1279_t031_mutation_the_propagation_roles_depend_on_the_widened_set() {
-    let healthy = scan_closure(&closure("propagation_chain.json"));
+fn m1279_t031_mutation_the_propagation_roles_depend_on_the_widened_set(healthy: &Scan) {
     assert_eq!(healthy.role("waybill-fixture-leaf"), Some("build-tooling"));
     assert_eq!(healthy.role("waybill-fixture-mid"), Some("build-tooling"));
 
@@ -693,9 +665,7 @@ fn m1279_t031_mutation_the_propagation_roles_depend_on_the_widened_set() {
 /// **same role** with and without the marker. This is what keeps the census
 /// attributable to the four consulted attributes alone: if the marker could
 /// move a role, the before/after figures would mix two changes.
-#[test]
-fn m1279_t032_the_marker_does_not_move_a_role() {
-    let with = scan_closure(&closure("stdenv_only.json"));
+fn m1279_t032_the_marker_does_not_move_a_role(with: &Scan) {
     // The same closure with the attribute renamed to something that is not a
     // dependency attribute by nixpkgs' convention, so no marker is emitted.
     let without = scan_closure(
@@ -722,9 +692,7 @@ fn m1279_t032_the_marker_does_not_move_a_role() {
 /// `SymmetricEqual`). A row differing in shape between formats forces its
 /// extractor to compensate, which is how `c19_cdx` came to hand-split a
 /// pipe-string.
-#[test]
-fn m1279_the_marker_is_identical_in_all_three_formats() {
-    let s = scan_closure(&closure("stdenv_only.json"));
+fn m1279_the_marker_is_identical_in_all_three_formats(s: &Scan) {
     let cdx = s.prop("waybill-fixture-two", MARKER).map(str::to_string);
     assert!(cdx.is_some(), "CDX must carry it for the comparison to mean anything");
     assert_eq!(
@@ -743,5 +711,69 @@ fn m1279_the_marker_is_identical_in_all_three_formats() {
     assert_eq!(
         s.spdx23_annotation("waybill-fixture-dbi", MARKER).as_deref(),
         Some(r#"["defaultBuildInputs"]"#)
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(&closure("newly_consulted.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_1_passes_every_check() {
+    let scan = scan_closure(&closure("newly_consulted.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1279_t015_the_closure_was_read_and_a_new_attribute_resolved", m1279_t015_the_closure_was_read_and_a_new_attribute_resolved),
+            ("m1279_t009_each_newly_consulted_attribute_credits_its_own_side", m1279_t009_each_newly_consulted_attribute_credits_its_own_side),
+            ("m1279_t027_nothing_unconsulted_emits_no_disclosure", m1279_t027_nothing_unconsulted_emits_no_disclosure),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(&closure("stdenv_only.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_2_passes_every_check() {
+    let scan = scan_closure(&closure("stdenv_only.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1279_t010_a_stdenv_default_earns_the_marker_and_no_role", m1279_t010_a_stdenv_default_earns_the_marker_and_no_role),
+            ("m1279_t014_the_marker_names_every_attribute_that_reached_the_member", m1279_t014_the_marker_names_every_attribute_that_reached_the_member),
+            ("m1279_t026_every_populated_stdenv_default_is_still_disclosed", m1279_t026_every_populated_stdenv_default_is_still_disclosed),
+            ("m1279_t032_the_marker_does_not_move_a_role", m1279_t032_the_marker_does_not_move_a_role),
+            ("m1279_the_marker_is_identical_in_all_three_formats", m1279_the_marker_is_identical_in_all_three_formats),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(&closure("attribute_states.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_3_passes_every_check() {
+    let scan = scan_closure(&closure("attribute_states.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1279_t011_a_declared_but_empty_attribute_is_not_a_gap", m1279_t011_a_declared_but_empty_attribute_is_not_a_gap),
+            ("m1279_t012_a_consulted_but_undeclared_attribute_is_not_a_gap", m1279_t012_a_consulted_but_undeclared_attribute_is_not_a_gap),
+            ("m1279_t013_the_union_rule_is_unchanged_by_the_widening", m1279_t013_the_union_rule_is_unchanged_by_the_widening),
+            ("m1279_t044_a_member_with_a_role_still_carries_the_marker", m1279_t044_a_member_with_a_role_still_carries_the_marker),
+            ("m1279_t025_the_disclosure_is_the_exact_complement_of_the_consulted_set", m1279_t025_the_disclosure_is_the_exact_complement_of_the_consulted_set),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(&closure("propagation_chain.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_4_passes_every_check() {
+    let scan = scan_closure(&closure("propagation_chain.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1279_t022_a_directly_propagated_native_input_is_tooling", m1279_t022_a_directly_propagated_native_input_is_tooling),
+            ("m1279_t023_a_member_two_hops_of_propagation_away_is_still_tooling", m1279_t023_a_member_two_hops_of_propagation_away_is_still_tooling),
+            ("m1279_t031_mutation_the_propagation_roles_depend_on_the_widened_set", m1279_t031_mutation_the_propagation_roles_depend_on_the_widened_set),
+        ],
     );
 }

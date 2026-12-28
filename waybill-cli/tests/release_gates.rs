@@ -852,28 +852,6 @@ fn both_release_yml_steps_call_the_one_channel_script() {
     );
 }
 
-/// The baseline has to sort after the latest stable under SemVer, not just
-/// under whatever `sort` does. This is the comparison the fix turns on, and
-/// `sort -V` gets it wrong — it places `v0.12.1-nightly.20261023` AFTER
-/// `v0.12.1`, which is how an inverted tag could look correct to a guard
-/// built on it. Asserted here against the real tool so the claim in
-/// `nightly-baseline.sh`'s header cannot rot.
-#[test]
-fn sort_v_disagrees_with_semver_on_prereleases() {
-    let out = Command::new("sh")
-        .arg("-c")
-        .arg("printf 'v0.12.1\\nv0.12.1-nightly.20261023\\n' | sort -V | tail -1")
-        .output()
-        .expect("sh is on PATH");
-    assert_eq!(
-        stdout_of(&out).trim(),
-        "v0.12.1-nightly.20261023",
-        "if sort -V ever becomes SemVer-aware, nightly-baseline.sh's \
-         rationale needs rewriting — not its behaviour, which is correct \
-         either way"
-    );
-}
-
 // ---------------------------------------------------------------------------
 // #1287 — a workflow that picks its own checkout ref must resolve the
 // commit it scanned

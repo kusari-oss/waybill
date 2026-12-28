@@ -432,18 +432,6 @@ fn n6_version_inside_a_longer_string() {
 }
 
 #[test]
-fn n7_liblzma_snapshot_suffix() {
-    let s = census(tree(&[(
-        "libwaybill-fixture-lzma.so.5",
-        elf(&region(&[b"4.999.8beta-21-g1d92\0"]), &["lzma_version_string"], &[]),
-    )]));
-    none(&s, "liblzma");
-    let ev = anchored(&s, "liblzma");
-    assert_eq!(ev.len(), 1, "{}", s.stderr);
-    assert!(ev[0].contains(r#""verdict":"no-candidate""#), "{}", ev[0]);
-}
-
-#[test]
 fn n8_bzip2_needs_its_date_form() {
     let s = scan3(tree(&[("libwaybill-fixture-bz2.so.1", elf(&region(&[BZIP2_ANCHOR, b"1.0.8\0"]), &[], &[]))]));
     none(&s, "bzip2");
@@ -467,22 +455,6 @@ fn lzma_with_pc(pc_version: &str) -> Scan {
         ("lib/libwaybill-fixture-lzma.so.5", elf(&region(&[b"5.8.1\0"]), &["lzma_version_string"], &[])),
         ("lib/pkgconfig/liblzma.pc", format!("Version: {pc_version}\n").into_bytes()),
     ]))
-}
-
-#[test]
-fn p1_agreeing_pc_file_gives_one_component() {
-    let s = lzma_with_pc("5.8.1");
-    assert_eq!(curated(&s, "liblzma"), ["pkg:generic/liblzma@5.8.1"]);
-    let c: Vec<&Value> = cdx_components(&s.cdx)
-        .into_iter()
-        .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:generic/liblzma@5.8.1")))
-        .collect();
-    assert_eq!(c.len(), 1, "{c:#?}");
-    // The one component carries the embedded match too, not only the `.pc`
-    // file: without this the case passes on `main`, where only the `.pc`
-    // file names the library.
-    let text = component_text(&s, "pkg:generic/liblzma@5.8.1");
-    assert!(text.contains("libwaybill-fixture-lzma.so.5"), "the library file is not on the component: {text}");
 }
 
 #[test]

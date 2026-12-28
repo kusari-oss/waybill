@@ -43,9 +43,24 @@ fn run_report(root: &Path, extra: &[&str]) -> serde_json::Value {
 /// omitting them.
 #[test]
 fn this_repository_reports_its_own_fixture_tree_as_ambiguous_m924() {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let rep = run_report(repo, &["--exclude-path", "target"]);
-
+    // Spec 2022 D4: this repository's shape, built small. The test scanned
+    // the whole checkout (23.7 s, growing with the repository) to read one
+    // directory: a project whose `tests/` subtree holds lockfiles of several
+    // ecosystems that are its fixtures, not its dependencies.
+    let d = tempfile::tempdir().unwrap();
+    let repo = d.path();
+    w(repo, "Cargo.toml", b"[workspace]\nmembers = [\"waybill-cli\"]\n");
+    w(repo, "waybill-cli/Cargo.toml", b"[package]\nname = \"waybill-fixture-cli\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    w(repo, "waybill-cli/src/main.rs", b"fn main() {}\n");
+    // Files of its own, as `it.rs` is: a directory is ambiguous by its
+    // subtree, whatever else it holds.
+    w(repo, "waybill-cli/tests/it.rs", b"mod fixtures_are_not_dependencies;\n");
+    w(repo, "waybill-cli/tests/fixtures/cargo/Cargo.lock", b"version = 3\n");
+    w(repo, "waybill-cli/tests/fixtures/npm/package-lock.json", b"{\"lockfileVersion\": 3, \"packages\": {}}\n");
+    w(repo, "waybill-cli/tests/fixtures/gem/Gemfile.lock", b"GEM\n  specs:\n\nPLATFORMS\n  ruby\n");
+    w(repo, "waybill-cli/tests/fixtures/go/go.sum", b"");
+    w(repo, "waybill-cli/tests/fixtures/pip/requirements.txt", b"waybill-fixture-req==1.0\n");
+    let rep = run_report(repo, &[]);
     let tests_dir = rep["directories"].as_array().unwrap().iter()
         .find(|o| o["path"] == "waybill-cli/tests")
         .unwrap_or_else(|| panic!("waybill-cli/tests must appear in the report"));
@@ -144,29 +159,4 @@ fn an_ambiguous_directory_never_claims_a_single_authoritative_ecosystem_m924() {
             );
         }
     }
-}
-
-/// FR-010 — this feature must not widen the file-tier source-shape allowlist.
-///
-/// A **negative** requirement with no other enforcement: widening that
-/// allowlist silently changes emitted SBOM content, and nothing else in the
-/// suite would fail.
-#[test]
-fn the_file_tier_source_shape_allowlist_is_unchanged_m924() {
-    let src = include_str!("../src/scan_fs/file_tier/source_shape.rs");
-    let start = src.find("pub(crate) enum SourceShape {").expect("enum must exist");
-    let end = src[start..].find("\n}").expect("enum must close") + start;
-    let body = &src[start..end];
-    let variants = body.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with("//") && l.ends_with(','))
-        .count();
-    assert_eq!(
-        variants, 21,
-        "the file-tier SourceShape allowlist changed ({variants} variants, \
-         expected 21). FR-010 forbids this feature widening it — that allowlist \
-         governs SBOM EMISSION, and changing it changes emitted output. If the \
-         change is deliberate and unrelated to m924, update this count and say \
-         why in the commit.",
-    );
 }

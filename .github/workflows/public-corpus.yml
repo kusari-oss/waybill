@@ -227,6 +227,46 @@ jobs:
             --sbom "$sbom" --system x86_64-linux \
             --json corpus-artifacts/nix-oracle.json
 
+      # Spec 2022: the integration tests that run real `nix` (about 45 s
+      # together) are `#[ignore]`d in the per-change gate and run here, where
+      # nix is installed. Each fails without nix rather than skipping. Names
+      # are matched exactly, so the step requires libtest to report all four
+      # passed: a renamed test would otherwise filter to nothing and pass.
+      - name: Integration tests that need real nix
+        # Scheduled runs only: on a PR's dispatched run this step would add
+        # about 3 minutes (a release build of `it`; measured on run
+        # 52327097813), and every PR's corpus check runs this workflow.
+        if: always() && github.event_name == 'schedule'
+        run: |
+          set -o pipefail
+          cargo test --release -p waybill --test it -- --ignored --exact --nocapture \
+            nixpkgs_declarations::with_nix_closure_one_scan_runs_degrades_grades_agrees_and_needs_no_advisory_database \
+            nix_config_closure::t008_real_nix_sole_darwin_configuration \
+            nix_config_closure::t012_real_nix_two_configurations \
+            nix_config_closure::t017_real_nix_package_and_configuration \
+            2>&1 | tee corpus-artifacts/real-nix-tests.log
+          grep -q '^test result: ok\. 4 passed; 0 failed' corpus-artifacts/real-nix-tests.log \
+            || { echo "::error::the four real-nix integration tests did not all run and pass"; exit 1; }
+
+      # Spec 2022: scan_determinism's seven 20-scan cases (about 70 s of
+      # test time) are `#[ignore]`d in the per-change gate: none failed in
+      # 654 CI runs (specs/2022-test-suite-diet/measurements/ci-history/).
+      # They run here every night instead; its control still runs per change.
+      # `--ignored` with the module prefix selects exactly the seven, and the
+      # step requires all seven passed, so a rename cannot pass by matching
+      # nothing.
+      - name: Determinism suite
+        # Scheduled runs only: on a PR's dispatched run this step would add
+        # about 3 minutes (a release build of `it`; measured on run
+        # 52327097813), and every PR's corpus check runs this workflow.
+        if: always() && github.event_name == 'schedule'
+        run: |
+          set -o pipefail
+          cargo test --release -p waybill --test it -- --ignored --nocapture scan_determinism:: \
+            2>&1 | tee corpus-artifacts/determinism-suite.log
+          grep -q '^test result: ok\. 7 passed; 0 failed' corpus-artifacts/determinism-suite.log \
+            || { echo "::error::the seven scan_determinism cases did not all run and pass"; exit 1; }
+
       # #918 — refuse to report success having compared nothing.
       #
       # The corpus targets are `#[ignore]`d so a local `cargo test` cannot

@@ -8,16 +8,21 @@
 # target/ over WAYBILL_TARGET_MAX_GB (default 40) or a disk over
 # WAYBILL_DISK_MAX_PCT full (default 85) is cleaned (`cargo clean`): a large
 # target/ slows every build and test, and a full disk breaks them (it reached
-# 129 GB and the disk 99% on 2026-12-26). Steps:
+# 129 GB and the disk 99% on 2026-12-26). Steps, cheapest first (spec 2022):
 #
+#   0b. the static checks: homoglyphs, walker audit, held temp paths and test
+#      hygiene, in seconds and before any build;
 #   1. build HEAD's binary, and BASE_REF's in a worktree (target/verify-base,
 #      kept so its builds stay warm, unless step 0 cleaned target/);
 #   2. the tests near the change: every changed test file's module, and every
 #      test whose name holds a changed source file's stem (a cheap first pass,
 #      so a predictable failure costs seconds, not a whole gate);
-#   3. the gate (`scripts/gate.sh … scripts/pre-pr.sh`, clippy included);
-#   4. the spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`,
-#      through `scripts/verify/mutate.py`), when the spec has them;
+#   3. the spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`,
+#      through `scripts/verify/mutate.py`), when the spec has them: before the
+#      gate, so a surviving mutation is found without it;
+#   4. the gate (`scripts/gate.sh … scripts/pre-pr.sh`, clippy included), then
+#      the integration tests' scan budget: how often each ran waybill
+#      (`scripts/verify/scan-budget.py`, `waybill-cli/tests/scan-budget.tsv`);
 #   5. the local corpus diff (`scripts/corpus-diff-local.sh BASE_REF`);
 #   6. the committed fixtures, whole documents, base against head
 #      (`scripts/verify/fixture-diff.py`);
@@ -26,13 +31,14 @@
 #   8. the quality bands with HEAD's binary (`xtask quality`, gated).
 #
 # Verification is linear (docs/development/verify.md): each step runs on a
-# tree nothing after it will change. So a failing step 2, 3 or 4 stops the run:
+# tree nothing after it will change. So a failing step 0b to 4 stops the run:
 # a failing test or a surviving mutation is answered by a commit, and every
 # measurement after it would be of a tree that is about to change. The
 # mutations run alone, since they and the corpus diff both build target/debug.
 # Steps 5 to 8 all run, and 6 and 7 run beside 5.
 # Results go to target/verify/; target/verify/summary.txt has one line per
-# step, `PASS`, `FAIL` or `DIFFERS`, and the run exits 1 if any step failed.
+# step, `PASS`, `FAIL` or `DIFFERS`, with the step's duration last, and the run
+# exits 1 if any step failed.
 # Differences in steps 5 to 7 are reported, not failures: whether they were
 # predicted is the spec's question (its `predictions.md`).
 set -uo pipefail
@@ -49,7 +55,11 @@ summary=$V/summary.txt
 : > "$summary"
 failed=0
 
-note() { echo "$1	$2	$3" | tee -a "$summary"; }
+# Spec 2022 (FR-008): the fourth field is the step's duration in seconds,
+# from `step_start` (verify-pr reads fields 1 to 3).
+step_t0=$SECONDS
+step_start() { step_t0=$SECONDS; }
+note() { echo "$1	$2	$3	$((SECONDS - step_t0))s" | tee -a "$summary"; }
 stop() { note "$1" FAIL "$2"; echo "stopped; see $V" | tee -a "$summary"; exit 1; }
 
 echo "verify-local: HEAD ${head_sha:0:9} against ${base_sha:0:9}; results in $V"
@@ -70,7 +80,17 @@ else
   note target PASS "target/ ${target_gb} GB, disk ${disk_pct}% full (limits ${max_gb} GB, ${max_pct}%)"
 fi
 
+# 0b. The static checks, cheapest first (spec 2022): seconds, no toolchain.
+# pre-pr.sh runs them again inside the gate, where CI runs them too.
+step_start
+for check in "python3 scripts/check-homoglyphs.py" "bash scripts/check-walker-audit.sh" \
+    "python3 -I -B scripts/check-held-temp-paths.py" "python3 -I -B scripts/check-test-hygiene.py"; do
+  $check >> "$V/static.log" 2>&1 || stop static "$check failed; see static.log"
+done
+note static PASS "homoglyphs, walker audit, held temp paths, test hygiene"
+
 # 1. Binaries.
+step_start
 cargo build -p waybill > "$V/build-head.log" 2>&1 || stop build-head "see build-head.log"
 cp target/debug/waybill "$V/head-waybill"
 wt=$repo/target/verify-base-worktree
@@ -82,6 +102,7 @@ git worktree remove --force "$wt"
 note build PASS "head ${head_sha:0:9}, base ${base_sha:0:9}"
 
 # 2. The tests near the change.
+step_start
 filters=()
 while IFS= read -r f; do
   case "$f" in
@@ -92,6 +113,8 @@ done < <(git diff --name-only "$base_sha" HEAD)
 if [ "${#filters[@]}" -gt 0 ]; then
   expr=$(IFS='|'; echo "${filters[*]}" | sed 's/|/ | /g')
   cargo nextest run -p waybill --no-fail-fast --color never --lib --bins --test it -E "$expr" > "$V/near.log" 2>&1
+  # Spec 2022: what the local run caught, for later decisions about tests.
+  python3 -I scripts/verify/record-failures.py near-tests "$V/near.log" "$head_sha" >> "$V/ledger.out" 2>&1 || true
   line=$(grep -E '^ +Summary \[' "$V/near.log" | tail -1)
   if grep -qE '^ +Summary \[.* [1-9][0-9]* failed' "$V/near.log" || [ -z "$line" ]; then
     stop near-tests "${line:-no Summary line; see near.log}"
@@ -107,21 +130,13 @@ else
   note near-tests PASS "no changed source or test file"
 fi
 
-# 3. The gate.
-./scripts/gate.sh \
-  --expect '>>> all pre-PR checks passed\.' \
-  --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' \
-  prepr -- ./scripts/pre-pr.sh > "$V/gate.out" 2>&1
-gate=$?
-line=$(grep -E '^ +Summary \[' target/gate/prepr.log | tail -1 | sed 's/^ *//')
-[ "$gate" -eq 0 ] || stop gate "${line:-see target/gate/prepr.log}"
-note gate PASS "$line"
-
-# 4. Mutations. The spec's directory is the branch's name, with or without
+# 3. Mutations, before the gate (spec 2022): they need only the near
+# tests, so a surviving one is found without the gate first. The spec's directory is the branch's name, with or without
 # its number (`specs/2014-verify-automation` for branch `verify-automation`).
 branch=$(git rev-parse --abbrev-ref HEAD)
 mdir=specs/$branch/measurements/mutations
 for d in specs/[0-9]*-"$branch"; do [ -f "$d/measurements/mutations/mutations.py" ] && mdir=$d/measurements/mutations; done
+step_start
 if [ -f "$mdir/mutations.py" ]; then
   before=$(git status --porcelain; git diff | git hash-object --stdin)
   python3 -I scripts/verify/mutate.py "$mdir" "$V/mutations" > "$V/mutations.out" 2>&1
@@ -136,7 +151,28 @@ else
   note mutations PASS "none ($mdir/mutations.py absent)"
 fi
 
+# 4. The gate, then the integration tests' scan budget (spec 2022 FR-006):
+# how often each ran waybill, as the gate's debug waybill recorded it.
+step_start
+rm -rf "$repo/target/invocation-count"
+./scripts/gate.sh \
+  --expect '>>> all pre-PR checks passed\.' \
+  --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' \
+  prepr -- ./scripts/pre-pr.sh > "$V/gate.out" 2>&1
+gate=$?
+python3 -I scripts/verify/record-failures.py gate target/gate/prepr.log "$head_sha" >> "$V/ledger.out" 2>&1 || true
+line=$(grep -E '^ +Summary \[' target/gate/prepr.log | tail -1 | sed 's/^ *//')
+[ "$gate" -eq 0 ] || stop gate "${line:-see target/gate/prepr.log}"
+note gate PASS "$line"
+step_start
+if python3 -I scripts/verify/scan-budget.py target/invocation-count > "$V/budget.out" 2>&1; then
+  note budget PASS "$(tail -1 "$V/budget.out")"
+else
+  stop budget "$(grep -c . "$V/budget.out") line(s); see budget.out"
+fi
+
 # 5 to 7. Measurements, 6 and 7 beside 5.
+step_start
 python3 -I scripts/verify/fixture-diff.py "$V/base-waybill" "$V/head-waybill" waybill-cli/tests/fixtures "$V/fixtures" > "$V/fixtures.out" 2>&1 &
 fx=$!
 scripts/verify/quality-diff.sh "$V/base-waybill" "$V/head-waybill" "$V/quality" > "$V/quality.out" 2>&1 &
@@ -165,6 +201,7 @@ if wait $qd; then
 else note quality-diff FAIL "see quality.out"; failed=1; fi
 
 # 8. The bands.
+step_start
 if cargo run -q -p xtask -- quality --waybill-bin "$V/head-waybill" --output "$V/bands.md" > "$V/bands.out" 2>&1 \
     && grep -qE '^No violations' "$V/bands.out"; then
   note bands PASS "$(grep -E '^No violations' "$V/bands.out" | cut -c1-200)"

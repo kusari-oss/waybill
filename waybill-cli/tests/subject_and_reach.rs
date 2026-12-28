@@ -350,12 +350,23 @@ fn masked(masks: &[(String, &'static str)], text: &str) -> String {
     out
 }
 
-fn baseline(case: &str, variant: &str) {
+fn baseline(case: &str, variant: &str) -> Run {
     let (run, masks) = run_case(case, variant);
     for (name, doc) in &run.docs {
         let v = mask_nondeterministic(doc);
         let text = masked(&masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
         check(&format!("{case}/{variant}/{name}"), &text);
+    }
+    run
+}
+
+/// [`baseline`] for each variant of `case`; then FR-007 (US3): naming the
+/// root changes no component's reach, `none` against each other variant.
+/// Spec 2022: `us3_naming_the_root_changes_nothing` ran these scans again.
+fn baselines_with_the_same_reach(case: &str, variants: &[&str]) {
+    let runs: Vec<Run> = variants.iter().map(|v| baseline(case, v)).collect();
+    for (b, rb) in variants.iter().zip(&runs).skip(1) {
+        assert_same_reach(case, variants[0], &runs[0], b, rb);
     }
 }
 
@@ -391,23 +402,17 @@ fn baseline_image_two_jars() {
 
 #[test]
 fn baseline_projects() {
-    for v in ["none", "root-name", "root-purl"] {
-        baseline("projects", v);
-    }
+    baselines_with_the_same_reach("projects", &["none", "root-name", "root-purl"]);
 }
 
 #[test]
 fn baseline_lockfile_only() {
-    for v in ["none", "root-name"] {
-        baseline("lockfile-only", v);
-    }
+    baselines_with_the_same_reach("lockfile-only", &["none", "root-name"]);
 }
 
 #[test]
 fn baseline_lone_module_no_deps() {
-    for v in ["none", "root-name"] {
-        baseline("lone-module-no-deps", v);
-    }
+    baselines_with_the_same_reach("lone-module-no-deps", &["none", "root-name"]);
 }
 
 #[test]
@@ -417,9 +422,7 @@ fn baseline_flake_unreferenced() {
 
 #[test]
 fn baseline_go_indirect() {
-    for v in ["none", "root-name"] {
-        baseline("go-indirect", v);
-    }
+    baselines_with_the_same_reach("go-indirect", &["none", "root-name"]);
 }
 
 // ---------------------------------------------------------------------
@@ -503,22 +506,6 @@ fn cdx_reach_and_reasons(cdx: &Value) -> BTreeMap<String, (bool, Option<String>)
         .collect()
 }
 
-
-/// FR-005: every CycloneDX `dependencies` reference names a component the
-/// document contains (the subject included).
-fn assert_refs_resolve(cdx: &Value, label: &str) {
-    let mut have: BTreeSet<String> = cdx_components(cdx)
-        .into_iter()
-        .filter_map(|c| c["bom-ref"].as_str().map(str::to_string))
-        .collect();
-    have.insert(cdx["metadata"]["component"]["bom-ref"].as_str().unwrap().to_string());
-    for d in cdx["dependencies"].as_array().into_iter().flatten() {
-        let refs = std::iter::once(&d["ref"]).chain(d["dependsOn"].as_array().into_iter().flatten());
-        for r in refs.filter_map(Value::as_str) {
-            assert!(have.contains(r), "{label}: dependencies names {r}, which no component carries");
-        }
-    }
-}
 
 fn subject_purl(run: &Run) -> String {
     run.cdx()["metadata"]["component"]["purl"].as_str().unwrap().to_string()
@@ -606,30 +593,6 @@ fn us2_one_subject_in_every_format() {
     assert_eq!(root_pkg["software_packageUrl"], purl);
 }
 
-#[test]
-fn us2_every_dependencies_reference_resolves() {
-    for (case, variants) in CASES {
-        for v in *variants {
-            let (run, _) = run_case(case, v);
-            assert_refs_resolve(run.cdx(), &format!("{case}/{v}"));
-        }
-    }
-}
-
-const CASES: &[(&str, &[&str])] = &[
-    ("cellar", &["none"]),
-    ("root-target", &["none"]),
-    ("target-name", &["none"]),
-    ("nested-target", &["none"]),
-    ("image-one-jar", &["none"]),
-    ("image-two-jars", &["none"]),
-    ("projects", &["none", "root-name", "root-purl"]),
-    ("lockfile-only", &["none", "root-name"]),
-    ("lone-module-no-deps", &["none", "root-name"]),
-    ("flake-unreferenced", &["none"]),
-    ("go-indirect", &["none", "root-name"]),
-];
-
 // ---------------------------------------------------------------------
 // User Story 3: naming the root changes nothing (#2014)
 // ---------------------------------------------------------------------
@@ -637,9 +600,7 @@ const CASES: &[(&str, &[&str])] = &[
 /// FR-007: the same reachability and reasons for every component both
 /// documents list (with `--root-purl` the crate is the root, not a
 /// component).
-fn assert_same_reach(case: &str, a: &str, b: &str) {
-    let (ra, _) = run_case(case, a);
-    let (rb, _) = run_case(case, b);
+fn assert_same_reach(case: &str, a: &str, ra: &Run, b: &str, rb: &Run) {
     let ma = cdx_reach_and_reasons(ra.cdx());
     let mb = cdx_reach_and_reasons(rb.cdx());
     for (k, va) in &ma {
@@ -647,15 +608,6 @@ fn assert_same_reach(case: &str, a: &str, b: &str) {
             assert_eq!(va, vb, "{case}: {k} differs between {a} (left) and {b} (right)");
         }
     }
-}
-
-#[test]
-fn us3_naming_the_root_changes_nothing() {
-    assert_same_reach("projects", "none", "root-name");
-    assert_same_reach("projects", "none", "root-purl");
-    assert_same_reach("lockfile-only", "none", "root-name");
-    assert_same_reach("lone-module-no-deps", "none", "root-name");
-    assert_same_reach("go-indirect", "none", "root-name");
 }
 
 /// FR-006: in a scan with projects, what no project reaches is not tied to

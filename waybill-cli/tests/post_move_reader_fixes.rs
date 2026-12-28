@@ -323,18 +323,14 @@ fn documents(run: &Run) -> [String; 5] {
     ]
 }
 
-/// Scans the tree three times, requires the three results identical and
-/// the three formats to hold the same packages, and compares the three
+/// Scans the tree once (spec 2022 D2: the saved baseline is the repeat
+/// check), requires the three formats to hold the same packages, and compares the three
 /// documents, the warnings and the exit status with the saved baseline.
 fn case_how(name: &str, build: impl Fn(&Path), how: How<'_>) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, how);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    for _ in 0..2 {
-        let again = scan(&root, how);
-        assert_eq!(docs, documents(&again), "{name}: two scans of one tree differ");
-    }
     assert_same_packages(name, &run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);

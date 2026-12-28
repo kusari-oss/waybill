@@ -55,12 +55,6 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn fixture_present() {
-    let f = fixture();
-    assert!(f.join("pom.xml").exists(), "missing pom.xml at {}", f.display());
-}
-
-#[test]
 fn transitive_edges_match_baseline() {
     let mikebom_edges = run_mikebom(&fixture());
     assert_eq!(
@@ -69,24 +63,4 @@ fn transitive_edges_match_baseline() {
         "waybill edge count drifted from the alpha.24 baseline. \
          maven currently under-emits — see research.md §8."
     );
-}
-
-#[test]
-fn cross_tool_parity_check() {
-    if let Some(reason) = maybe_skip(&["trivy", "syft"]) {
-        eprintln!("transitive_parity_maven::cross_tool_parity_check skipped: {reason}");
-        return;
-    }
-    let waybill = run_mikebom(&fixture());
-    let trivy = run_trivy(&fixture());
-    let syft = run_syft(&fixture());
-    let diff = compute_edge_diff(&waybill, &trivy, &syft);
-    eprintln!("\n=== maven audit (apache/commons-lang @ 3.14.0) ===");
-    eprintln!(
-        "edge counts: waybill={} trivy={} syft={}",
-        waybill.len(),
-        trivy.len(),
-        syft.len()
-    );
-    eprintln!("diff:\n{}", format_edge_diff(&diff));
 }

@@ -99,13 +99,6 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn fixture_present() {
-    let f = fixture();
-    assert!(f.join("go.mod").exists(), "missing go.mod at {}", f.display());
-    assert!(f.join("go.sum").exists(), "missing go.sum at {}", f.display());
-}
-
-#[test]
 fn transitive_edges_match_baseline() {
     let mikebom_edges = run_mikebom(&fixture());
     assert_eq!(
@@ -132,26 +125,6 @@ fn transitive_edges_match_baseline() {
     }
 }
 
-#[test]
-fn cross_tool_parity_check() {
-    if let Some(reason) = maybe_skip(&["trivy", "syft"]) {
-        eprintln!("transitive_parity_go::cross_tool_parity_check skipped: {reason}");
-        return;
-    }
-    let waybill = run_mikebom(&fixture());
-    let trivy = run_trivy(&fixture());
-    let syft = run_syft(&fixture());
-    let diff = compute_edge_diff(&waybill, &trivy, &syft);
-    eprintln!("\n=== go audit (kubernetes-sigs/cri-tools @ v1.32.0) ===");
-    eprintln!(
-        "edge counts: waybill={} trivy={} syft={}",
-        waybill.len(),
-        trivy.len(),
-        syft.len()
-    );
-    eprintln!("diff:\n{}", format_edge_diff(&diff));
-}
-
 fn strip_version(purl: &str) -> &str {
     match purl.rfind('@') {
         Some(i) => &purl[..i],
@@ -171,73 +144,14 @@ fn strip_version(purl: &str) -> &str {
 // SPDX 2.3, and SPDX 3 (catalog row C60, SymmetricEqual).
 // ============================================================
 
-#[test]
-fn build_inclusion_marker_cross_format_consistency() {
-    use std::process::Command;
-
-    let bin = env!("CARGO_BIN_EXE_waybill");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let spdx23_path = tmp.path().join("out.spdx.json");
-    let spdx3_path = tmp.path().join("out.spdx3.json");
-    let fake_home = tempfile::tempdir().expect("fake-home");
-    let mut cmd = Command::new(bin);
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    let output = cmd
-        .arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(fixture())
-        .arg("--format")
-        .arg("cyclonedx-json,spdx-2.3-json,spdx-3-json")
-        .arg("--output")
-        .arg(format!("cyclonedx-json={}", cdx_path.to_string_lossy()))
-        .arg("--output")
-        .arg(format!("spdx-2.3-json={}", spdx23_path.to_string_lossy()))
-        .arg("--output")
-        .arg(format!("spdx-3-json={}", spdx3_path.to_string_lossy()))
-        .arg("--no-deep-hash")
-        .output()
-        .expect("waybill invokes");
-    assert!(
-        output.status.success(),
-        "scan failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    let parse = |p: &std::path::Path| -> serde_json::Value {
-        serde_json::from_slice(&std::fs::read(p).expect("read output")).expect("parse JSON")
-    };
-    let cdx = parse(&cdx_path);
-    let spdx23 = parse(&spdx23_path);
-    let spdx3 = parse(&spdx3_path);
-
-    let cdx_marked = cdx_marked_purls(&cdx, "waybill:build-inclusion", "unknown");
-    let spdx23_marked = spdx23_marked_purls(&spdx23, "waybill:build-inclusion", "unknown");
-    let spdx3_marked = spdx3_marked_purls(&spdx3, "waybill:build-inclusion", "unknown");
-
-    assert!(
-        !cdx_marked.is_empty(),
-        "offline + cache-empty cri-tools scan must produce go-sum-fallback \
-         components carrying waybill:build-inclusion: unknown"
-    );
-    assert_eq!(
-        cdx_marked, spdx23_marked,
-        "C60 marked-component set must match between CDX and SPDX 2.3"
-    );
-    assert_eq!(
-        cdx_marked, spdx3_marked,
-        "C60 marked-component set must match between CDX and SPDX 3"
-    );
-}
-
 // ============================================================
 // Shared cross-format extraction helpers (C60/C61/C62) — given an
 // annotation key + value, return the PURL set of components carrying
 // it in each format's native carrier.
 // ============================================================
 
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn is_annotation_envelope(comment: &str, field: &str, value: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(comment).is_ok_and(|env| {
         env["field"].as_str() == Some(field) && env["value"].as_str() == Some(value)
@@ -245,6 +159,8 @@ fn is_annotation_envelope(comment: &str, field: &str, value: &str) -> bool {
 }
 
 /// CDX: PURLs of components carrying the property.
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn cdx_marked_purls(
     cdx: &serde_json::Value,
     field: &str,
@@ -265,6 +181,8 @@ fn cdx_marked_purls(
 
 /// SPDX 2.3: PURLs (externalRefs purl locator) of packages with the
 /// annotation envelope.
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn spdx23_marked_purls(
     spdx23: &serde_json::Value,
     field: &str,
@@ -295,6 +213,8 @@ fn spdx23_marked_purls(
 }
 
 /// SPDX 3: Annotation elements → subject spdxId → package PURL.
+// Spec 2022: only the Unix-only module below uses this.
+#[cfg(unix)]
 fn spdx3_marked_purls(
     spdx3: &serde_json::Value,
     field: &str,

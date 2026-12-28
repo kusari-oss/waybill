@@ -297,7 +297,7 @@ fn compare(name: &str, build: impl Fn(&Path)) -> Run {
     let run = scan(&root);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    assert_eq!(docs, documents(&scan(&root)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
@@ -308,14 +308,19 @@ fn compare(name: &str, build: impl Fn(&Path)) -> Run {
 // Baselines
 // ---------------------------------------------------------------------
 
+/// Both pin trees match their baselines, and the two readers agree on every
+/// exact pin. (Spec 2022: the agreement was a separate test that scanned
+/// both trees again; it now reads these runs.)
 #[test]
-fn s1707_pins_tree() {
-    compare("pins", pins_tree);
-}
-
-#[test]
-fn s1707_pins_pyproject_tree() {
-    compare("pins_pyproject", pins_pyproject_tree);
+fn s1707_pins_trees_and_both_readers_agree_on_exact_pins() {
+    let req = compare("pins", pins_tree);
+    let py = compare("pins_pyproject", pins_pyproject_tree);
+    assert_no_wildcard_version(&py);
+    let pinned = |v: String| (v != "unresolved" && !v.is_empty()).then_some(v);
+    for d in DECLARATIONS {
+        let name = d.split(|c: char| "=<>!~ ".contains(c)).next().unwrap();
+        assert_eq!(pinned(version_of(&req.cdx, name)), pinned(version_of(&py.cdx, name)), "{d}");
+    }
 }
 
 #[test]
@@ -421,20 +426,6 @@ fn s1707_us1_a_wildcard_is_not_a_version() {
     }
     assert_eq!(version_of(&run.cdx, "waybill-fixture-c"), "2.0");
     assert_eq!(version_of(&run.cdx, "waybill-fixture-m"), "1.0", "a `*` in a marker is not the operand");
-}
-
-/// SC-004: both Python readers agree on which declarations are exact pins.
-#[test]
-fn s1707_us1_both_readers_agree_on_exact_pins() {
-    let (_d1, r1) = tree(pins_tree);
-    let (_d2, r2) = tree(pins_pyproject_tree);
-    let (req, py) = (scan(&r1), scan(&r2));
-    assert_no_wildcard_version(&py);
-    let pinned = |v: String| (v != "unresolved" && !v.is_empty()).then_some(v);
-    for d in DECLARATIONS {
-        let name = d.split(|c: char| "=<>!~ ".contains(c)).next().unwrap();
-        assert_eq!(pinned(version_of(&req.cdx, name)), pinned(version_of(&py.cdx, name)), "{d}");
-    }
 }
 
 /// A tree, its builder, and (note package name, expected purl) rows.

@@ -250,11 +250,9 @@ fn t007_a_sole_configuration_is_selected() {
 }
 
 #[test]
+#[ignore = "real nix evaluation: runs nightly in public-corpus.yml (spec 2022)"]
 fn t008_real_nix_sole_darwin_configuration() {
-    if !nix_on_path() {
-        eprintln!("skipping: no nix on PATH");
-        return;
-    }
+    assert!(nix_on_path(), "no `nix` on PATH: this test needs it, and was asked to run");
     let s = run(&fixture("one_darwin"), None, &[]);
     assert_eq!(
         s.closure_attribute().as_deref(),
@@ -342,11 +340,9 @@ fn t011d_an_unsafe_full_path_never_reaches_nix() {
 }
 
 #[test]
+#[ignore = "real nix evaluation: runs nightly in public-corpus.yml (spec 2022)"]
 fn t012_real_nix_two_configurations() {
-    if !nix_on_path() {
-        eprintln!("skipping: no nix on PATH");
-        return;
-    }
+    assert!(nix_on_path(), "no `nix` on PATH: this test needs it, and was asked to run");
     let s = run(&fixture("two_configs"), None, &[]);
     assert!(s.stderr.contains("several-system-configurations"), "{}", s.stderr);
     assert_eq!(s.closure_attribute(), None);
@@ -428,11 +424,9 @@ fn t017a_the_choice_does_not_depend_on_the_host() {
 }
 
 #[test]
+#[ignore = "real nix evaluation: runs nightly in public-corpus.yml (spec 2022)"]
 fn t017_real_nix_package_and_configuration() {
-    if !nix_on_path() {
-        eprintln!("skipping: no nix on PATH");
-        return;
-    }
+    assert!(nix_on_path(), "no `nix` on PATH: this test needs it, and was asked to run");
     let s = run(&fixture("package_and_config"), None, &[]);
     assert_eq!(s.closure_attribute().as_deref(), Some("default"), "stderr: {}", s.stderr);
 }

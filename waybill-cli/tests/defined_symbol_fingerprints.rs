@@ -30,14 +30,14 @@ const LIBCURL: [&str; 10] = [
     "curl_easy_init", "curl_easy_setopt", "curl_easy_perform", "curl_easy_cleanup", "curl_easy_getinfo", "curl_multi_init",
     "curl_multi_add_handle", "curl_global_init", "curl_version", "curl_slist_append",
 ];
+
+/// zlib's version banner, as the version-string scanner reads it
+/// (`tests/merged_binary_evidence.rs`).
 const PCRE2: [&str; 10] = [
     "pcre2_compile_8", "pcre2_match_8", "pcre2_match_data_create_8", "pcre2_substring_get_byname_8",
     "pcre2_substring_get_bynumber_8", "pcre2_get_ovector_pointer_8", "pcre2_code_free_8", "pcre2_match_data_free_8",
     "pcre2_compile_context_create_8", "pcre2_set_compile_extra_options_8",
 ];
-
-/// zlib's version banner, as the version-string scanner reads it
-/// (`tests/merged_binary_evidence.rs`).
 const ZLIB_BANNER: &[u8] = b"waybill-fixture-leading\0 deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler \0";
 
 fn unrelated(n: usize) -> Vec<String> {
@@ -117,8 +117,15 @@ fn matched(docs: &Docs, library: &str, file: &str) -> Option<String> {
 
 #[test]
 fn s1688_pe_builder_exports_are_read() {
-    let docs = scan(&[("bin/waybill-fixture-z.dll", pe_dll_with_exports(&ZLIB))]);
+    let docs = scan(&[
+        ("bin/waybill-fixture-z.dll", pe_dll_with_exports(&ZLIB)),
+        ("bin/waybill-fixture-pcre2.dll", pe_dll_with_exports(&PCRE2)),
+    ]);
     assert!(identified(&docs, "zlib", "waybill-fixture-z.dll"), "a DLL exporting zlib's API is identified as zlib");
+    // The pcre2 record, end to end, with every symbol counted (spec 2022:
+    // formerly in `s1688_us2_defined_copies_are_identified_in_every_format`,
+    // the only test that ran this record).
+    assert_eq!(matched(&docs, "pcre2", "waybill-fixture-pcre2.dll").as_deref(), Some("10/10"));
 }
 
 // ---------------------------------------------------------------------
@@ -190,20 +197,6 @@ fn s1688_us1_linkage_edges_are_unchanged() {
 // ---------------------------------------------------------------------
 // US2: a file that contains one of the 7 is still identified
 // ---------------------------------------------------------------------
-
-#[test]
-fn s1688_us2_defined_copies_are_identified_in_every_format() {
-    let docs = scan(&[
-        ("lib/libwaybill-fixture-z.so.1", elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", &ZLIB, &[])),
-        // Spec 1965: sqlite, not OpenSSL. The retired shared `openssl`
-        // record's 10 symbols are not OpenSSL's own set (User Story 1).
-        ("lib/libwaybill-fixture-sql.dylib", macho_dylib_with_symbols(b"waybill-fixture\0", &SQLITE, &[])),
-        ("bin/waybill-fixture-pcre2.dll", pe_dll_with_exports(&PCRE2)),
-    ]);
-    assert_eq!(matched(&docs, "zlib", "libwaybill-fixture-z.so.1").as_deref(), Some("10/10"));
-    assert_eq!(matched(&docs, "sqlite", "libwaybill-fixture-sql.dylib").as_deref(), Some("10/10"));
-    assert_eq!(matched(&docs, "pcre2", "waybill-fixture-pcre2.dll").as_deref(), Some("10/10"));
-}
 
 /// Only defined symbols count: 8 defined and 2 imported reaches the required
 /// count; 7 defined and 3 imported does not.

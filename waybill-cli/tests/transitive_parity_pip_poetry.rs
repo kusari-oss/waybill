@@ -69,13 +69,6 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn fixture_present() {
-    let f = fixture();
-    assert!(f.join("pyproject.toml").exists(), "missing pyproject.toml at {}", f.display());
-    assert!(f.join("poetry.lock").exists(), "missing poetry.lock at {}", f.display());
-}
-
-#[test]
 fn transitive_edges_match_baseline() {
     let mikebom_edges = run_mikebom(&fixture());
     assert_eq!(
@@ -93,26 +86,6 @@ fn transitive_edges_match_baseline() {
             "expected representative edge missing: {from_prefix} → {to_prefix}"
         );
     }
-}
-
-#[test]
-fn cross_tool_parity_check() {
-    if let Some(reason) = maybe_skip(&["trivy", "syft"]) {
-        eprintln!("transitive_parity_pip_poetry::cross_tool_parity_check skipped: {reason}");
-        return;
-    }
-    let waybill = run_mikebom(&fixture());
-    let trivy = run_trivy(&fixture());
-    let syft = run_syft(&fixture());
-    let diff = compute_edge_diff(&waybill, &trivy, &syft);
-    eprintln!("\n=== pip-poetry audit (python-poetry/poetry @ 1.8.4) ===");
-    eprintln!(
-        "edge counts: waybill={} trivy={} syft={}",
-        waybill.len(),
-        trivy.len(),
-        syft.len()
-    );
-    eprintln!("diff:\n{}", format_edge_diff(&diff));
 }
 
 fn strip_version(purl: &str) -> &str {

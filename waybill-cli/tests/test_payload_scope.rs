@@ -367,7 +367,7 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let run = scan(&root, extra);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    assert_eq!(docs, documents(&scan(&root, extra)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
@@ -377,51 +377,6 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
 // ---------------------------------------------------------------------
 // Baselines
 // ---------------------------------------------------------------------
-
-#[test]
-fn s1715_named_same_dir() {
-    compare("named_same_dir", named_same_dir, &[]);
-}
-
-#[test]
-fn s1715_named_by_segment() {
-    compare("named_by_segment", named_by_segment, &[]);
-}
-
-#[test]
-fn s1715_runtime_holds() {
-    compare("runtime_holds", runtime_holds, &[]);
-}
-
-#[test]
-fn s1715_helper_chain() {
-    compare("helper_chain", helper_chain, &[]);
-}
-
-#[test]
-fn s1715_copies() {
-    compare("copies", copies, &[]);
-}
-
-#[test]
-fn s1715_examples() {
-    compare("examples", examples, &[]);
-}
-
-#[test]
-fn s1715_examples_unrecognised() {
-    compare("examples_unrecognised", examples_unrecognised, &[]);
-}
-
-#[test]
-fn s1715_unlinked_neighbour() {
-    compare("unlinked_neighbour", unlinked_neighbour, &[]);
-}
-
-#[test]
-fn s1715_no_inputs() {
-    compare("no_inputs", no_inputs, &[]);
-}
 
 // ---------------------------------------------------------------------
 // Assertions (T015, T019, T021)

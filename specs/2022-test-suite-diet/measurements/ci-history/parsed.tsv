@@ -1,0 +1,216 @@
+109662402409.log	FAILED	nix_repo_report_census::unread_nix_expression_files_are_attributed_to_the_nix_ecosystem
+109662402409.log	RERUN	-p waybill --test nix_repo_report_census
+110349090193.log	FAILED	nix_repo_report_census::the_nix_reader_matches_the_lockfile
+110349090193.log	RERUN	-p waybill --test nix_repo_report_census
+110687832665.log	FAILED	public_corpus::corpus_harness_195::manifest::every_target_has_committed_goldens
+110687832665.log	RERUN	-p waybill --test public_corpus
+110687832681.log	FAILED	public_corpus::corpus_harness_195::manifest::every_target_has_committed_goldens
+110687832681.log	RERUN	-p waybill --test public_corpus
+111140570332.log	FAILED	scan_windows_smoke::smoke_polyglot_monorepo
+111140570332.log	RERUN	-p waybill --test scan_windows_smoke
+111145128275.log	FAILED	scan_windows_smoke::smoke_cargo_fixture
+111145128275.log	RERUN	-p waybill --test scan_windows_smoke
+111302430908.log	FAILED	waybill(bin) scan_fs::package_db::pants::m868_resolve_component_tests::t008_no_resolve_component_without_a_declaration
+111302430908.log	RERUN	-p waybill --bin waybill
+111937211464.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout
+111937211464.log	RERUN	-p waybill --bin waybill
+122292498176.log	FAILED	binary_source_paths::every_source_path_is_relative_and_separate
+122292498176.log	RERUN	-p waybill --test binary_source_paths
+125539170871.log	FAILED	waybill(bin) scan_fs::oci_pull::auth::tests::run_credential_helper_program_parses_helper_stdout
+125539170871.log	RERUN	-p waybill --bin waybill
+126181702741.log	FAILED	public_corpus::corpus_harness_195::invariants::checks::orphan_explained::tests::the_version_absence_arm_moves_no_cell_on_any_corpus_target
+126181702741.log	RERUN	-p waybill --test public_corpus
+126181702933.log	FAILED	public_corpus::corpus_harness_195::invariants::checks::orphan_explained::tests::the_version_absence_arm_moves_no_cell_on_any_corpus_target
+126181702933.log	RERUN	-p waybill --test public_corpus
+126796641128.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+126796641128.log	RERUN	-p waybill --test nix_eval_tier
+126818765662.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+126818765662.log	FAILED	nix_eval_tier::an_absent_nix_degrades_and_the_scan_succeeds
+126818765662.log	FAILED	nix_eval_tier::degraded_output_differs_from_flag_off_only_by_tier_metadata
+126818765662.log	RERUN	-p waybill --test nix_eval_tier
+126831438713.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+126831438713.log	FAILED	nix_eval_tier::an_absent_nix_degrades_and_the_scan_succeeds
+126831438713.log	FAILED	nix_eval_tier::evaluation_failed_when_nix_exits_non_zero
+126831438713.log	FAILED	nix_eval_tier::no_evaluable_attribute_when_nix_reports_a_missing_attribute
+126831438713.log	FAILED	nix_eval_tier::offline_refuses_the_tier_rather_than_reaching_the_network
+126831438713.log	FAILED	nix_eval_tier::revision_unfetchable_when_nix_cannot_acquire_the_pinned_revision
+126831438713.log	FAILED	nix_eval_tier::tool_unusable_when_the_preflight_itself_cannot_run
+126831438713.log	RERUN	-p waybill --test nix_eval_tier
+126831438778.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+126831438778.log	FAILED	nix_eval_tier::an_absent_nix_degrades_and_the_scan_succeeds
+126831438778.log	FAILED	nix_eval_tier::evaluation_failed_when_nix_exits_non_zero
+126831438778.log	FAILED	nix_eval_tier::no_evaluable_attribute_when_nix_reports_a_missing_attribute
+126831438778.log	FAILED	nix_eval_tier::offline_refuses_the_tier_rather_than_reaching_the_network
+126831438778.log	FAILED	nix_eval_tier::revision_unfetchable_when_nix_cannot_acquire_the_pinned_revision
+126831438778.log	FAILED	nix_eval_tier::tool_unusable_when_the_preflight_itself_cannot_run
+126831438778.log	RERUN	-p waybill --test nix_eval_tier
+127246161540.log	FAILED	workspace_visibility::t759_binary_tier_components_are_not_workspace_members
+127246161540.log	RERUN	-p waybill --test workspace_visibility
+127253681246.log	FAILED	workspace_visibility::t759_binary_tier_components_are_not_workspace_members
+127253681246.log	RERUN	-p waybill --test workspace_visibility
+127348696791.log	FAILED	workspace_visibility::t759_binary_tier_components_are_not_workspace_members
+127348696791.log	RERUN	-p waybill --test workspace_visibility
+127348885467.log	FAILED	workspace_visibility::t759_binary_tier_components_are_not_workspace_members
+127348885467.log	RERUN	-p waybill --test workspace_visibility
+127373289679.log	FAILED	workspace_visibility::t759_binary_tier_components_are_not_workspace_members
+127373289679.log	RERUN	-p waybill --test workspace_visibility
+129669993407.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout
+129669993407.log	RERUN	-p waybill --bin waybill
+129915295230.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+129915295230.log	RERUN	-p waybill --test nix_eval_tier
+129943993787.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+129943993787.log	RERUN	-p waybill --test nix_eval_tier
+129944283376.log	FAILED	nix_eval_tier::a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+129944283376.log	FAILED	nix_eval_tier::an_absent_nix_degrades_and_the_scan_succeeds
+129944283376.log	FAILED	nix_eval_tier::degraded_output_differs_from_flag_off_only_by_tier_metadata
+129944283376.log	RERUN	-p waybill --test nix_eval_tier
+130006906771.log	FAILED	nix_eval_tier::offline_refuses_the_tier_rather_than_reaching_the_network
+130006906771.log	RERUN	-p waybill --test nix_eval_tier
+130006906848.log	FAILED	nix_eval_tier::offline_refuses_the_tier_rather_than_reaching_the_network
+130006906848.log	RERUN	-p waybill --test nix_eval_tier
+130522210230.log	FAILED	go_proxy_fetch_bounds::t010_unreachable_proxy_is_reported_and_loses_nothing
+130522210230.log	RERUN	-p waybill --test go_proxy_fetch_bounds
+130678593086.log	FAILED	waybill(bin) enrich::depsdev_source::batch_tests::batch_chunks_after_the_first_run_concurrently
+130678593086.log	RERUN	-p waybill --bin waybill
+130808278748.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t014_budget_stops_new_requests
+130808278748.log	RERUN	-p waybill --bin waybill
+132186976379.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout
+132186976379.log	RERUN	-p waybill --bin waybill
+134798549044.log	FAILED	cdx_regression::cdx_regression_bazel
+134798549044.log	FAILED	cdx_regression::cdx_regression_cargo
+134798549044.log	FAILED	cdx_regression::cdx_regression_cmake
+134798549044.log	FAILED	cdx_regression::cdx_regression_gem
+134798549044.log	FAILED	cdx_regression::cdx_regression_golang
+134798549044.log	FAILED	cdx_regression::cdx_regression_maven
+134798549044.log	FAILED	cdx_regression::cdx_regression_npm
+134798549044.log	FAILED	cdx_regression::cdx_regression_pip
+134798549044.log	FAILED	cisa_2026_coverage_matrix::test_matrix_parses
+134798549044.log	FAILED	cmake_fetch_wrappers::w16_first_declaration_wins_over_a_wrapped_call
+134798549044.log	FAILED	cmake_fetch_wrappers::w23_a_wrapped_fallback_merges_into_the_submodule
+134798549044.log	FAILED	waybill(bin) scan_fs::binary::tests::python_source_tree_object_file_still_collapses
+134798549044.log	FAILED	waybill(bin) scan_fs::cmake_fetch_attach::tests::a_submodule_owns_the_fetches_in_its_tree_and_the_rest_are_root_anchors
+134798549044.log	FAILED	waybill(bin) scan_fs::declared_attach::tests::a_file_under_a_submodule_goes_to_the_submodule
+134798549044.log	FAILED	waybill(bin) scan_fs::file_tier::walker::tests::dedupe_index_path_match_skips_file
+134798549044.log	FAILED	waybill(bin) scan_fs::file_tier::walker::tests::m934_skip_is_scoped_to_directory_names
+134798549044.log	FAILED	waybill(bin) scan_fs::file_tier::walker::tests::walker_preserves_similar_names
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::cargo::tests::discover_workspace_manifests_is_scoped_to_the_declared_workspace
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::cmake::links::tests::a_target_link_pairs_with_its_own_directories_only
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::cmake::links::tests::an_include_carries_its_site_conditions_and_its_own_directories
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::cmake::links::tests::link_directories_apply_to_later_links_of_any_target
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::cmake::links::tests::list_dir_is_the_included_files_own_directory
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::golang::legacy::tests::read_inventories_a_goroot_as_stdlib_at_its_version
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::npm::tests::nameless_secondary_pkgjson_deps_attach_to_primary_main_module
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::npm::yarn_lock::tests::m1271_us3_yarn_excluded_member_is_announced
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::npm::yarn_lock::tests::m1271_us3_yarn_unreadable_member_manifest_is_announced
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::pip::tests::s1537_a_package_pinned_in_two_files_keeps_both_paths
+134798549044.log	FAILED	waybill(bin) scan_fs::package_db::tests::os_claimed_paths_hold_os_package_claims_only
+134798549044.log	FAILED	waybill(bin) scan_fs::podman_source::tests::discover_storage_root_honors_graphroot_override
+134798549044.log	FAILED	waybill(bin) scan_fs::test_scope::tests::a_declaration_scopes_in_any_tree
+134798549044.log	FAILED	waybill(bin) scan_fs::test_scope::tests::every_path_must_match
+134798549044.log	FAILED	waybill(bin) trace::cwd::tests::chdir_absolute_relative_and_against_unknown
+134798549044.log	FAILED	waybill(bin) trace::cwd::tests::dotdot_is_kept_verbatim
+134798549044.log	FAILED	waybill(bin) trace::cwd::tests::fork_from_a_worker_thread_inherits_the_process_directory
+134798549044.log	FAILED	waybill(bin) trace::cwd::tests::fork_inherits_and_unknown_parent_gives_unknown
+134798549044.log	FAILED	waybill(bin) trace::cwd::tests::unseen_pid_is_unknown_but_absolute_paths_always_resolve
+134798549044.log	RERUN	-p waybill --bin waybill
+134798549044.log	RERUN	-p waybill --test cdx_regression
+134798549044.log	RERUN	-p waybill --test cisa_2026_coverage_matrix
+134798549044.log	RERUN	-p waybill --test cmake_fetch_wrappers
+135024557105.log	FAILED	go_proxy_fetch_bounds::t010_unreachable_proxy_is_reported_and_loses_nothing
+135024557105.log	RERUN	-p waybill --test go_proxy_fetch_bounds
+136514765359.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t014_budget_stops_new_requests
+136514765359.log	RERUN	-p waybill --bin waybill
+139657159442.log	FAIL	scan_pip::scan_pip_dynamic_version_uses_placeholder
+139749230574.log	FAIL	backtrace_resolves_source::a_panic_backtrace_names_this_file_and_line
+139749230813.log	FAIL	backtrace_resolves_source::a_panic_backtrace_names_this_file_and_line
+139759896574.log	FAIL	backtrace_resolves_source::a_panic_backtrace_names_this_file_and_line
+139759896992.log	FAIL	backtrace_resolves_source::a_panic_backtrace_names_this_file_and_line
+145560718620.log	FAIL	cataloger_errors::an_unsupported_cargo_lock_stops_the_scan_as_before
+145560718820.log	FAIL	cataloger_errors::an_unsupported_cargo_lock_stops_the_scan_as_before
+146266470406.log	FAIL	file_tier_archive_catalogers::an_invalid_flag_pair_is_an_error
+146266470406.log	FAIL	file_tier_archive_catalogers::tree_root_excluded_orphan
+146266470444.log	FAIL	file_tier_archive_catalogers::an_invalid_flag_pair_is_an_error
+146344925202.log	FAIL	nix_closure_cataloger::require_root_contents_missing_is_an_error
+146344925202.log	FAIL	nix_closure_cataloger::tree_closure_eval_error
+146344925202.log	FAIL	nix_closure_cataloger::tree_closure_ifd_allowed
+146344925202.log	FAIL	nix_closure_cataloger::tree_closure_only
+146344925202.log	FAIL	nix_closure_cataloger::tree_closure_timeout
+146344925202.log	FAIL	nix_closure_cataloger::tree_eval_and_closure
+146344925202.log	FAIL	nix_closure_cataloger::tree_flake_in_tar
+146344925202.log	FAIL	nix_closure_cataloger::tree_no_flake
+146344925202.log	FAIL	nix_closure_cataloger::tree_no_package_db_closure
+146873854467.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+146873854467.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+146873854467.log	RERUN	-p waybill --bin waybill
+147161603903.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+147161603903.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+147161603903.log	RERUN	-p waybill --bin waybill
+147451230469.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+147451230469.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+147451230469.log	RERUN	-p waybill --bin waybill
+147557883935.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+147557883935.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+147557883935.log	RERUN	-p waybill --bin waybill
+147687512097.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+147687512097.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+147687512097.log	RERUN	-p waybill --bin waybill
+147749083760.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+147749083760.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+147749083760.log	RERUN	-p waybill --bin waybill
+147933646126.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+147933646126.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+147933646126.log	RERUN	-p waybill --bin waybill
+148003389817.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148003389817.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148003389817.log	RERUN	-p waybill --bin waybill
+148585351848.log	FAIL	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout
+148633962624.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148633962624.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148633962624.log	RERUN	-p waybill --bin waybill
+148808742526.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148808742526.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148808742526.log	RERUN	-p waybill --bin waybill
+148842605489.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148842605489.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148842605489.log	RERUN	-p waybill --bin waybill
+148843219204.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148843219204.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148843219204.log	RERUN	-p waybill --bin waybill
+148843465804.log	FAIL	waybill(bin) scan_fs::package_db::nuget::pe_clr::tests::fingerprint_license_new_arms_all_canonicalize
+148843465952.log	FAIL	waybill(bin) scan_fs::package_db::nuget::pe_clr::tests::fingerprint_license_new_arms_all_canonicalize
+148927085489.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148927085489.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148927085489.log	RERUN	-p waybill --bin waybill
+148952307880.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_fall_through_with_404_proxy
+148952307880.log	FAILED	waybill(bin) scan_fs::package_db::golang::graph_resolver::wiremock_integration::ladder_step3_only_argo_fixture
+148952307880.log	RERUN	-p waybill --bin waybill
+150762390605.log	FAIL	pre_join_passes::s1720_every_operator_input_valid
+150762390646.log	FAIL	pre_join_passes::s1720_an_image_scan_bound_to_its_source
+150950345951.log	FAIL	document_facts::s1722_archive_members_combine_by_their_rules
+151023849706.log	FAIL	document_facts::s1722_archive_members_combine_by_their_rules
+151023925377.log	FAILED	document_facts::s1722_archive_members_combine_by_their_rules
+151023925377.log	RERUN	-p waybill --test document_facts
+151030795480.log	FAIL	document_facts::s1722_archive_members_combine_by_their_rules
+151030873762.log	FAILED	document_facts::s1722_archive_members_combine_by_their_rules
+151030873762.log	RERUN	-p waybill --test document_facts
+151953949842.log	FAIL	waybill(bin) scan_fs::catalog::plugin::tests::s1959_runner_failures
+152995832596.log	FAIL	waybill(bin) scan_fs::package_db::nuget::pe_clr::tests::fingerprint_license_new_arms_all_canonicalize
+152995832723.log	FAIL	waybill(bin) scan_fs::package_db::nuget::pe_clr::tests::fingerprint_license_new_arms_all_canonicalize
+154928023628.log	FAIL	artifact_contents::us4_the_configuration_is_recorded
+154928023728.log	FAIL	artifact_contents::us3_a_configuration_scopes_the_crate_s_build
+154936404474.log	FAIL	artifact_contents::us3_a_configuration_scopes_the_crate_s_build
+154936404513.log	FAIL	artifact_contents::us3_features_and_targets_select_crates
+154936404513.log	FAIL	artifact_contents::us4_the_configuration_is_recorded
+155179186271.log	FAIL	read_only_scan::us1_go_scans_leave_the_tree_unchanged
+156030288789.log	FAIL	corpus_harness_self_tests::expectations_i3_tests::pants_targets_agree_across_formats
+156030288887.log	FAIL	corpus_harness_self_tests::expectations_i3_tests::pants_targets_agree_across_formats
+156035505440.log	FAIL	corpus_harness_self_tests::expectations_i3_tests::pants_targets_agree_across_formats
+156035505440.log	FAIL	waybill(bin) scan_fs::declared_attach::tests::a_compiled_file_gives_its_project_only_the_pins_no_sibling_reaches
+156035505440.log	FAIL	waybill(bin) scan_fs::declared_attach::tests::directness_is_decided_per_file
+156035505504.log	FAIL	corpus_harness_self_tests::expectations_i3_tests::pants_targets_agree_across_formats
+156035505504.log	FAIL	waybill(bin) scan_fs::declared_attach::tests::a_compiled_file_gives_its_project_only_the_pins_no_sibling_reaches
+156035505504.log	FAIL	waybill(bin) scan_fs::declared_attach::tests::directness_is_decided_per_file
+156323523409.log	FAIL	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout
+159461521451.log	FAILED	cisa_2026_signing::m1980_a_rejection_after_a_loaded_trust_root_returns_false
+159461521451.log	RERUN	-p waybill --test cisa_2026_signing
+159930122956.log	FAIL	waybill(bin) scan_fs::package_db::golang::graph_resolver::m1065_bounds_tests::t007b_hanging_entry_costs_about_one_timeout

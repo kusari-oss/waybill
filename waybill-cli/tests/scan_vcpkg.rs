@@ -56,10 +56,8 @@ fn components_by_prefix<'a>(
 
 /// Contract 7 (FR-007, SC-003): vcpkg.json `dependencies[]` produces
 /// `pkg:vcpkg/<name>[@<version>]` components.
-#[test]
-fn vcpkg_simple_dependency_emits_no_version() {
-    let sbom = scan_fixture();
-    let zlibs = components_by_prefix(&sbom, "pkg:vcpkg/zlib");
+fn vcpkg_simple_dependency_emits_no_version(sbom: &serde_json::Value) {
+    let zlibs = components_by_prefix(sbom, "pkg:vcpkg/zlib");
     assert_eq!(
         zlibs.len(),
         1,
@@ -72,12 +70,10 @@ fn vcpkg_simple_dependency_emits_no_version() {
     );
 }
 
-#[test]
-fn vcpkg_detailed_dependency_with_version_ge_is_versionless() {
+fn vcpkg_detailed_dependency_with_version_ge_is_versionless(sbom: &serde_json::Value) {
     // Spec 1981 (#2079): `version>=` is a floor, not the version built; it
     // is the component's requirement range, and the component is versionless.
-    let sbom = scan_fixture();
-    let openssl = components_by_prefix(&sbom, "pkg:vcpkg/openssl");
+    let openssl = components_by_prefix(sbom, "pkg:vcpkg/openssl");
     assert_eq!(openssl.len(), 1, "expected one pkg:vcpkg/openssl");
     let purl = openssl[0]["purl"].as_str().unwrap_or("");
     assert_eq!(purl, "pkg:vcpkg/openssl", "a floor is not the version");
@@ -89,10 +85,8 @@ fn vcpkg_detailed_dependency_with_version_ge_is_versionless() {
     assert!(ranges.contains(">=3.0.0"), "the floor is the requirement range: {ranges}");
 }
 
-#[test]
-fn vcpkg_components_carry_source_files_annotation() {
-    let sbom = scan_fixture();
-    let openssl = components_by_prefix(&sbom, "pkg:vcpkg/openssl");
+fn vcpkg_components_carry_source_files_annotation(sbom: &serde_json::Value) {
+    let openssl = components_by_prefix(sbom, "pkg:vcpkg/openssl");
     let props = openssl[0]["properties"]
         .as_array()
         .expect("properties array");
@@ -107,5 +101,20 @@ fn vcpkg_components_carry_source_files_annotation() {
     assert!(
         val.contains("vcpkg.json"),
         "source-files MUST point at vcpkg.json; got {val}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_fixture()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_fixture();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("vcpkg_simple_dependency_emits_no_version", vcpkg_simple_dependency_emits_no_version),
+            ("vcpkg_detailed_dependency_with_version_ge_is_versionless", vcpkg_detailed_dependency_with_version_ge_is_versionless),
+            ("vcpkg_components_carry_source_files_annotation", vcpkg_components_carry_source_files_annotation),
+        ],
     );
 }

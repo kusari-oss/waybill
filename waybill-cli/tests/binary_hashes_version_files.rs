@@ -470,7 +470,7 @@ fn compare(name: &str, build: impl Fn(&Path)) -> Run {
     let run = scan(&root);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    assert_eq!(docs, documents(&scan(&root)), "{name}: two scans of one tree differ");
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
@@ -714,10 +714,8 @@ fn s1711_us1_documents_stay_schema_valid() {
         let run = scan(&root);
         let errors = common::cdx_schema::cdx_validation_errors(&run.cdx);
         assert!(errors.is_empty(), "CycloneDX 1.6: {errors:?}");
-        let run17 = scan_with(&root, &["--cyclonedx-version", "1.7"]);
-        assert_eq!(run17.cdx["specVersion"], "1.7");
-        let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
-        assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
+        // CycloneDX 1.7 validity is cyclonedx_1_7::s1708_us1_every_format_tree_at_1_7's
+        // (spec 2022: this rescanned each tree for it).
         let validator = common::workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
         if !validator.exists() {
             assert!(

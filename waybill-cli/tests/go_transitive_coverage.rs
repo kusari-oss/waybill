@@ -82,18 +82,16 @@ fn component_property<'a>(component: &'a serde_json::Value, name: &str) -> Optio
 }
 
 /// SC-005 + SC-006: doc-scope C110 == "unknown" + C111 reason "offline-mode:...".
-#[test]
-fn t039_offline_scan_emits_unknown_coverage_with_reason() {
-    let sbom = scan_offline(&fixture("simple-module"));
+fn t039_offline_scan_emits_unknown_coverage_with_reason(sbom: &serde_json::Value) {
 
-    let c110 = doc_property(&sbom, "waybill:go-transitive-coverage");
+    let c110 = doc_property(sbom, "waybill:go-transitive-coverage");
     assert_eq!(
         c110,
         Some("unknown"),
         "SC-006: offline scan MUST emit C110 = unknown; got {c110:?}"
     );
 
-    let c111 = doc_property(&sbom, "waybill:go-transitive-coverage-reason");
+    let c111 = doc_property(sbom, "waybill:go-transitive-coverage-reason");
     let c111_str = c111.expect("SC-006: C111 must accompany unknown-value C110");
     assert!(
         c111_str.starts_with("offline-mode:"),
@@ -105,10 +103,8 @@ fn t039_offline_scan_emits_unknown_coverage_with_reason() {
 /// (universal per Q2). The synthetic `pkg:golang/stdlib@vX.Y.Z` component is
 /// exempt — it's not a go.sum-declared module and doesn't flow through the
 /// resolver ladder.
-#[test]
-fn t039_every_go_component_has_transitive_source_annotation() {
-    let sbom = scan_offline(&fixture("simple-module"));
-    let go_comps: Vec<&serde_json::Value> = go_components(&sbom)
+fn t039_every_go_component_has_transitive_source_annotation(sbom: &serde_json::Value) {
+    let go_comps: Vec<&serde_json::Value> = go_components(sbom)
         .into_iter()
         .filter(|c| {
             !c["purl"]
@@ -144,10 +140,8 @@ fn t039_every_go_component_has_transitive_source_annotation() {
 /// FR-003: C109 (`waybill:go-transitive-unresolved-reason`) MUST accompany C108
 /// exactly when C108 == "unresolved". In offline mode step 5 claims every
 /// module, so no C109 should be emitted anywhere.
-#[test]
-fn t039_c109_absent_when_no_component_is_unresolved_in_offline() {
-    let sbom = scan_offline(&fixture("simple-module"));
-    for c in go_components(&sbom) {
+fn t039_c109_absent_when_no_component_is_unresolved_in_offline(sbom: &serde_json::Value) {
+    for c in go_components(sbom) {
         let c108 = component_property(c, "waybill:go-transitive-source");
         let c109 = component_property(c, "waybill:go-transitive-unresolved-reason");
         if c108 == Some("unresolved") {
@@ -164,4 +158,19 @@ fn t039_c109_absent_when_no_component_is_unresolved_in_offline() {
             );
         }
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_offline(&fixture("simple-module"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_offline(&fixture("simple-module"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t039_offline_scan_emits_unknown_coverage_with_reason", t039_offline_scan_emits_unknown_coverage_with_reason),
+            ("t039_every_go_component_has_transitive_source_annotation", t039_every_go_component_has_transitive_source_annotation),
+            ("t039_c109_absent_when_no_component_is_unresolved_in_offline", t039_c109_absent_when_no_component_is_unresolved_in_offline),
+        ],
+    );
 }

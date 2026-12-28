@@ -47,3 +47,7 @@ WAYBILL_DEPS_DEV_NO_CACHE = "1"
 # that clears its child's environment sets the variable itself. An empty
 # value turns it off. Release builds never read it.
 WAYBILL_CHECK_SCAN_ROOT_UNCHANGED = "1"
+# Spec 2022 (FR-006): a debug waybill run by a nextest test records the test
+# (see `record_invocation` in waybill-cli/src/main.rs), for
+# scripts/verify/scan-budget.py.
+WAYBILL_INVOCATION_COUNT_DIR = { value = "target/invocation-count", relative = true }

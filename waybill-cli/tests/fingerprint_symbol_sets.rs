@@ -16,7 +16,7 @@ use common::installed_lib::{
     components, elf_shared_lib, elf_shared_lib_with_dynsym, elf_with_local_symtab, elf_with_symtab, macho_dylib_with_symbols,
     pe_dll_with_exports, prop, scan_with, source_files, symbols_matched, Docs,
 };
-use serde_json::{json, Value};
+use serde_json::Value;
 
 const ET_EXEC: u16 = 2;
 /// The retired built-in `openssl` record's symbols: every fork's
@@ -119,17 +119,6 @@ fn forks_on(docs: &Docs, file: &str) -> Vec<&'static str> {
 /// A shared library defining `symbols` in `.dynsym`.
 fn lib(symbols: &[String]) -> Vec<u8> {
     elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", &refs(symbols), &[])
-}
-
-/// An SPDX 2.3 package's annotation value for `field`, by package URL.
-fn spdx23_annotation(doc: &Value, purl: &str, field: &str) -> Option<Value> {
-    let p = doc["packages"].as_array()?.iter().find(|p| {
-        p["externalRefs"].as_array().into_iter().flatten().any(|r| r["referenceLocator"].as_str() == Some(purl))
-    })?;
-    p["annotations"].as_array()?.iter().find_map(|a| {
-        let v: Value = serde_json::from_str(a["comment"].as_str()?).ok()?;
-        (v["field"] == field).then(|| v["value"].clone())
-    })
 }
 
 // ---------------------------------------------------------------------
@@ -256,30 +245,6 @@ fn s1965_us2_curl() {
     assert_eq!(on_banner.len(), 1, "{on_banner:?}");
     assert_eq!(on_banner[0]["purl"], "pkg:generic/curl@8.5.0");
     assert_eq!(symbols_matched(on_banner[0]).as_deref(), Some("10/10"));
-}
-
-/// FR-016: a fingerprint-only component keeps today's shape in all three
-/// formats, and writes none of the retired corpus keys.
-#[test]
-fn s1965_us2_output_unchanged() {
-    let (_d, docs) = scan(&[("lib/libwaybill-fixture-z.so", lib(&set_of("zlib", "libz")))]);
-    let c = holders(&docs, "zlib", "libwaybill-fixture-z.so");
-    assert_eq!(c.len(), 1, "{}", docs.stderr);
-    let c = c[0];
-    assert_eq!(c["purl"], "pkg:generic/zlib");
-    assert_eq!(prop(c, "waybill:evidence-kind"), Some("symbol-fingerprint"));
-    assert_eq!(symbols_matched(c).as_deref(), Some("10/10"));
-    for retired in ["waybill:fingerprint-corpus-sha", "waybill:fingerprint-confidence", "waybill:fingerprint-also-matched"] {
-        assert_eq!(prop(c, retired), None, "{retired}");
-    }
-    let ident = &c["evidence"]["identity"][0];
-    assert_eq!(ident["methods"][0]["technique"], "binary-analysis");
-    // Spec 1966 (FR-002): symbol evidence alone is at 0.8.
-    assert_eq!(ident["confidence"], 0.8);
-    assert_eq!(
-        spdx23_annotation(&docs.spdx23, "pkg:generic/zlib", "evidence.identity"),
-        Some(json!({"confidence": 0.8, "technique": "binary-analysis"}))
-    );
 }
 
 // ---------------------------------------------------------------------

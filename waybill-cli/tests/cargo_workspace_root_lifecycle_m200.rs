@@ -78,13 +78,11 @@ fn property_value<'a>(component: &'a serde_json::Value, key: &str) -> Option<&'a
 
 /// FR-002 + SC-001: workspace-root [package] emits with `scope: null`
 /// and no `waybill:lifecycle-scope: "development"` annotation.
-#[test]
-fn scan_cargo_workspace_root_is_runtime_m200() {
-    let sbom = scan_path(&fixture_root());
+fn scan_cargo_workspace_root_is_runtime_m200(sbom: &serde_json::Value) {
     // The `app` component might land in `components[]` OR as
     // `metadata.component` depending on whether it wins the m127 root
     // election. Check both locations.
-    let root_component = find_component(&sbom, "app")
+    let root_component = find_component(sbom, "app")
         .or_else(|| {
             let meta = &sbom["metadata"]["component"];
             if meta["name"].as_str() == Some("app") {
@@ -119,9 +117,7 @@ fn scan_cargo_workspace_root_is_runtime_m200() {
 /// cargo-workspace-member candidates each may be tagged
 /// is_workspace_root=true depending on their manifest location). That
 /// broader case is out of m200 scope; see follow-up issue.
-#[test]
-fn scan_cargo_workspace_root_wins_root_election_m200() {
-    let sbom = scan_path(&fixture_root());
+fn scan_cargo_workspace_root_wins_root_election_m200(sbom: &serde_json::Value) {
     let meta_name = sbom["metadata"]["component"]["name"].as_str();
     let meta_purl = sbom["metadata"]["component"]["purl"].as_str();
     assert_eq!(
@@ -156,9 +152,7 @@ fn scan_cargo_workspace_root_wins_root_election_m200() {
 /// alone doesn't prove the fix. Only heuristic name proves the RepoRoot
 /// ladder branch fired (post-m201) rather than falling through to
 /// ecosystem-priority (pre-m201).
-#[test]
-fn scan_cargo_workspace_root_wins_multi_ecosystem_m201() {
-    let sbom = scan_path(&fixture_root());
+fn scan_cargo_workspace_root_wins_multi_ecosystem_m201(sbom: &serde_json::Value) {
     let meta_name = sbom["metadata"]["component"]["name"].as_str();
     let meta_purl = sbom["metadata"]["component"]["purl"].as_str();
     assert_eq!(
@@ -206,13 +200,27 @@ fn scan_cargo_workspace_root_wins_multi_ecosystem_m201() {
 /// FR-007: the new internal-only annotation `waybill:is-cargo-workspace-toplevel`
 /// MUST NOT appear anywhere in emitted SBOM output (filtered by extended
 /// `is_internal_emission_key` at root_selector.rs).
-#[test]
-fn scan_cargo_new_internal_annotation_is_filtered_from_output_m201() {
-    let sbom = scan_path(&fixture_root());
+fn scan_cargo_new_internal_annotation_is_filtered_from_output_m201(sbom: &serde_json::Value) {
     let raw = serde_json::to_string(&sbom).unwrap();
     assert!(
         !raw.contains("waybill:is-cargo-workspace-toplevel"),
         "internal-only annotation MUST NOT leak into emitted SBOM (FR-007); \
          found in serialized output"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_path(&fixture_root())`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_path(&fixture_root());
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("scan_cargo_workspace_root_is_runtime_m200", scan_cargo_workspace_root_is_runtime_m200),
+            ("scan_cargo_workspace_root_wins_root_election_m200", scan_cargo_workspace_root_wins_root_election_m200),
+            ("scan_cargo_workspace_root_wins_multi_ecosystem_m201", scan_cargo_workspace_root_wins_multi_ecosystem_m201),
+            ("scan_cargo_new_internal_annotation_is_filtered_from_output_m201", scan_cargo_new_internal_annotation_is_filtered_from_output_m201),
+        ],
     );
 }
