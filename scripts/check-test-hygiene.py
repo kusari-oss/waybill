@@ -9,7 +9,8 @@ Three rules over `waybill-cli/tests/**/*.rs` (not `tests/fixtures/`):
               helper scans once (D2).
   host-path   A string literal naming a path under a real home directory
               (`/Users/<name>/`, `/home/<name>/`): a test reads only what it
-              builds or the fixtures directory holds (Constitution VII).
+              builds or the fixtures directory holds; one under a single
+              developer's home checks nothing anywhere else (spec 2022 FR-003).
   silent-skip A `#[test]` without `#[ignore]` that reads an environment
               variable and returns early: it reports a pass having checked
               nothing. Mark it `#[ignore = "<reason>"]` (D5).

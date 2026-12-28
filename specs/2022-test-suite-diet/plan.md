@@ -69,7 +69,6 @@ Each file is read again and changed by the pattern the audit names. The audit ro
 
 ## Constitution
 
-- **VII (test isolation):** there are no host paths left.
-- **IX (accuracy):** no assertion is dropped.
+- **VII (test isolation):** no eBPF or privilege-gated test changes. The privilege gating VII asks for is unchanged. The host-path rule is FR-003's, not VII's.
+- **IX (accuracy) and V (specification compliance):** waybill's output is unchanged (FR-009). The corpus diff, fixture diff and quality diff show no change, so what an SBOM lists and how it conforms are as before. Tests are dropped only when another test or golden catches the same regression (FR-010).
 - **4.1.0 (the gate):** its three commands are unchanged; one check is added to `pre-pr.sh`.
-- **Principle V:** no output change.

@@ -74,7 +74,7 @@ The audit's claims are predictions read from the code. Of 6 spot-checked, 5 held
 - **D3, one expensive scan per test.** Tests that each rerun the same expensive scan become one test that runs it once and makes all their assertions. Each assertion's message names its property, so a failure still says what broke.
 - **D4, a smaller input only where it reaches the same code.** A fixture is shrunk (`holistic_parity`'s image) or made synthetic (`repo_report_ambiguity`'s checkout) only if the same catalogue rows or assertions still fire. That is shown by the test failing under the same mutation before and after.
 - **D5, an opt-in test is `#[ignore]`d, not silent.** A test that needs something no lane provides is marked `#[ignore]`, with the reason, so nextest reports it as skipped and it runs with `--run-ignored`. A test skipping because a tool is absent on one lane (Go, nix) is left alone: it runs where the tool is.
-- **D6, no host paths.** A test reads only what it builds or what the fixtures directory holds (Constitution VII). `rpm_components_carry_raw_version_property` moves to the synthetic sqlite rpm database `os_readers_on_trait` already uses.
+- **D6, no host paths.** A test reads only what it builds or what the fixtures directory holds. A path under one developer's home checks nothing on any other machine (US2). No constitution principle covers this; VII is about separating privileged eBPF tests from unit tests. `rpm_components_carry_raw_version_property` moves to the synthetic sqlite rpm database `os_readers_on_trait` already uses.
 
 ## User scenarios
 
