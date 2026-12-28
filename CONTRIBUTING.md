@@ -79,10 +79,17 @@ This single script runs, in order:
 1. `python3 scripts/check-homoglyphs.py` — no confusable characters.
 2. `bash scripts/check-walker-audit.sh` — the walker allow-list is current
    (see [Walker-audit CI gate](#walker-audit-ci-gate) below).
-3. `cargo clippy --workspace --all-targets -- -D warnings` — zero
+3. `python3 -I -B scripts/check-held-temp-paths.py` — no held temporary
+   paths.
+4. `python3 -I -B scripts/check-test-hygiene.py` — no new repeat loop,
+   host path or silent environment skip in a test (spec 2022; exceptions
+   in `waybill-cli/tests/test-hygiene.allowlist`, each with its reason).
+5. `cargo clippy --workspace --all-targets -- -D warnings` — zero
    clippy warnings (warnings become errors).
-4. `cargo test --workspace --no-fail-fast` — every test suite must
-   report `N passed; 0 failed`.
+6. `cargo nextest run --workspace --no-fail-fast --color never` — the
+   `Summary` line names no failure.
+7. `cargo test --workspace --doc` — every doctest suite reports
+   `0 failed`.
 
 These are what CI enforces; running the script locally first saves a CI
 round-trip.
