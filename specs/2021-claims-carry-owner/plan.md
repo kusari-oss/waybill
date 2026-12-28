@@ -41,7 +41,7 @@
 - **brew:**
   - a formula: `Purl → Under(keg)`;
   - a cask: `Purl → Under(Caskroom/<token>/<version>)`.
-- **Walk:** `Under` is walked with `symlink_metadata`. It never follows a directory symlink, and it lists file symlinks so that spec 2019's D6 counts them as `not_regular`.
+- **Walk:** `Under` is walked by `scan_fs::walk::safe_walk`, rooted at the owned directory. No symlink out of it is followed (spec 2020). File symlinks inside it are listed, so spec 2019's D6 counts them as `not_regular`. No new walker exception (walker audit).
 
 ### Plumbing
 `ClaimUnions.ownership` travels the same way as `os_claimed_paths`, which reaches `test_scope::Inputs` today:
@@ -72,7 +72,6 @@
 - **Mutations:** about 15, at the decision points. Examples:
   - the lookup order between `Source` and `Package`;
   - `skip_dirs`;
-  - the walk refusing directory symlinks;
   - the gem stem;
   - the extensions glob;
   - the opkg `var/lib` fallback;

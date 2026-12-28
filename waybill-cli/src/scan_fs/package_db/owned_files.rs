@@ -147,22 +147,35 @@ fn owner_lists(root: &Path, components: &[ResolvedComponent], ownership: &Owners
     out
 }
 
-/// The paths an [`Owned`] names. A directory is walked without following a
-/// directory symlink, so nothing outside it is listed; its file symlinks
-/// are listed, and skipped as not regular.
+/// The paths an [`Owned`] names. A directory is walked by `safe_walk`
+/// rooted at it, so no symlink out of it is followed (spec 2020); its file
+/// symlinks inside it are listed, and skipped as not regular.
 fn expand(owned: &Owned, rel: &dyn Fn(&Path) -> String) -> Vec<String> {
     match owned {
         Owned::Files(f) => f.clone(),
         Owned::Under { dir, skip_dirs } => {
-            let mut out = Vec::new();
+            let mut out: Vec<PathBuf> = Vec::new();
             if std::fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir()) {
-                walk_under(dir, skip_dirs, &mut out);
+                let skip = |candidate: &Path, _: &Path| candidate.file_name().is_some_and(|n| skip_dirs.iter().any(|s| n == *s));
+                let none = super::exclude_path::ExclusionSet::default();
+                let cfg = crate::scan_fs::walk::WalkConfig { max_depth: MAX_OWNED_DEPTH, should_skip: &skip, exclude_set: &none };
+                crate::scan_fs::walk::safe_walk(dir, &cfg, |p| {
+                    if std::fs::symlink_metadata(p).is_ok_and(|m| !m.is_dir()) {
+                        out.push(p.to_path_buf());
+                    }
+                });
             }
             out.sort();
+            out.dedup();
             out.iter().map(|p| rel(p)).collect()
         }
     }
 }
+
+/// How deep an owned directory is walked: npm's nesting is under the
+/// package's `node_modules/`, which is skipped, so a package's own tree is
+/// shallow; a bound, not a limit any measured package reaches.
+const MAX_OWNED_DEPTH: usize = 32;
 
 /// A reader's absolute path, relative to the root as given or as resolved
 /// (a reader may have joined either; macOS's temporary directory is behind
@@ -173,20 +186,6 @@ fn rootfs_relative(root: &Path, canonical_root: Option<&Path>, p: &Path) -> Stri
         _ => root,
     };
     crate::scan_fs::sbom_path::normalize_sbom_path_relative(&p.to_string_lossy(), Some(base))
-}
-
-fn walk_under(dir: &Path, skip_dirs: &[&str], out: &mut Vec<PathBuf>) {
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
-    for e in rd.flatten() {
-        let Ok(t) = e.file_type() else { continue };
-        if t.is_dir() {
-            if !skip_dirs.iter().any(|s| e.file_name() == *s) {
-                walk_under(&e.path(), skip_dirs, out);
-            }
-        } else {
-            out.push(e.path());
-        }
-    }
 }
 
 /// A path as the database wrote it, rootfs-relative.
@@ -415,7 +414,7 @@ mod tests {
     /// Spec 2021: a component's listing is found by the file it was read
     /// from, else by its OS package name (`<name>`, then `<name>:<arch>`);
     /// a directory is walked less its skipped directories, and a directory
-    /// symlink is not followed.
+    /// symlink out of it is not followed.
     #[test]
     fn listings_by_source_then_package_and_directories_walked_in_place() {
         let t = tempfile::tempdir().unwrap();
@@ -447,13 +446,11 @@ mod tests {
         let lists = owner_lists(root, &components, &ownership);
         assert_eq!(lists.len(), 2, "{lists:?}");
         assert_eq!(lists[0].0, 0);
-        let mut want = vec![
+        // `linked` leaves the package directory, so it is not walked.
+        let want = vec![
             "app/node_modules/waybill-fixture-n/lib/a.js".to_string(),
             "app/node_modules/waybill-fixture-n/package.json".to_string(),
         ];
-        #[cfg(unix)]
-        want.push("app/node_modules/waybill-fixture-n/linked".to_string());
-        want.sort();
         assert_eq!(lists[0].1, want);
         assert_eq!(lists[1], (1, vec!["/usr/bin/d".to_string()]));
     }
