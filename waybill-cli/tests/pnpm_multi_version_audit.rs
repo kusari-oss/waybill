@@ -53,6 +53,7 @@ fn scan(path: &std::path::Path) -> serde_json::Value {
 }
 
 #[test]
+#[ignore = "spec 2022 D5: an opt-in audit of a large fixture: WAYBILL_PNPM_MULTIVER_AUDIT=1"]
 fn t020_podman_desktop_multi_version_orphans_and_bfs_within_thresholds() {
     let Some(path) = should_run() else {
         eprintln!(

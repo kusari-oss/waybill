@@ -91,6 +91,20 @@ fn scan_all_formats(path: &std::path::Path, extra: &[&str]) -> EmittedSboms {
 /// Extract the CDX `metadata.properties[].value` for a given property
 /// name. Returns `None` when the property is absent (byte-identity
 /// default path). Returns `Some(String)` when present.
+/// The `pkg:golang/*` PURLs among a CycloneDX document's components.
+fn golang_purls(sbom: &serde_json::Value) -> Vec<String> {
+    sbom["components"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|c| c["purl"].as_str())
+                .filter(|p| p.starts_with("pkg:golang/"))
+                .map(|p| p.to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn cdx_property_value(sbom: &serde_json::Value, name: &str) -> Option<String> {
     sbom["metadata"]["properties"]
         .as_array()?
@@ -176,8 +190,33 @@ fn binary_scan_suppressed_annotation_parity_across_formats() {
         baseline_spdx3,
     );
 
+    // SC-005 (moved from no_binary_scan_us1_registration_skip by spec 2022,
+    // which ran these two scans again): without the flag the m003 fixture
+    // yields >= 3 pkg:golang components (main + cobra + logrus).
+    let baseline_purls = golang_purls(&baseline.cdx);
+    assert!(
+        baseline_purls.len() >= 3,
+        "SC-005 baseline: expected >= 3 pkg:golang/* components without the flag, got {}: {:?}",
+        baseline_purls.len(),
+        baseline_purls,
+    );
+    assert!(
+        baseline_purls.iter().any(|p| p.contains("github.com/spf13/cobra")),
+        "SC-005 baseline: expected cobra in {baseline_purls:?}",
+    );
+
     // ---- Flagged: --no-binary-scan=go ----
     let suppressed = scan_all_formats(&path, &["--no-binary-scan=go"]);
+    // SC-005: every pkg:golang/* came from binary probing; the fixture has
+    // no go.mod, so the set drops to zero.
+    let suppressed_purls = golang_purls(&suppressed.cdx);
+    assert_eq!(
+        suppressed_purls.len(),
+        0,
+        "SC-005: --no-binary-scan=go should suppress every pkg:golang/* component derived from binary probing, got {}: {:?}",
+        suppressed_purls.len(),
+        suppressed_purls,
+    );
     let sup_cdx = cdx_property_value(&suppressed.cdx, "waybill:binary-scan-suppressed");
     let sup_spdx23 =
         spdx23_envelope_value(&suppressed.spdx23, "waybill:binary-scan-suppressed");

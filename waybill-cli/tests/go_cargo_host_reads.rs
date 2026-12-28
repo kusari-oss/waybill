@@ -585,6 +585,7 @@ fn us3_an_online_cargo_scan_reads_no_cargo_home() {
 /// only: set `WAYBILL_TEST_CARGO_HOME` to a cargo home holding the fixture's
 /// crates.
 #[test]
+#[ignore = "spec 2022 D5: needs a populated cargo home: WAYBILL_TEST_CARGO_HOME"]
 fn us3_with_the_flag_cargo_metadata_reads_the_cargo_home() {
     let Some(cargo_home) = std::env::var_os("WAYBILL_TEST_CARGO_HOME").map(PathBuf::from) else {
         eprintln!("skipped: WAYBILL_TEST_CARGO_HOME is not set");
@@ -708,6 +709,7 @@ fn us4_the_flag_with_an_empty_cache_changes_nothing() {
 /// T017: under `--cargo-host-cache`, each crate whose scope came from `cargo
 /// metadata` records it. Local only, as `us3_with_the_flag_...`.
 #[test]
+#[ignore = "spec 2022 D5: needs a populated cargo home: WAYBILL_TEST_CARGO_HOME"]
 fn us4_cargo_metadatas_scopes_are_recorded() {
     let Some(cargo_home) = std::env::var_os("WAYBILL_TEST_CARGO_HOME").map(PathBuf::from) else {
         eprintln!("skipped: WAYBILL_TEST_CARGO_HOME is not set");

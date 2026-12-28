@@ -51,6 +51,7 @@ fn timeout_omitted_does_not_kill_quick_invocation() {
 }
 
 #[test]
+#[ignore = "spec 2022 D5: needs a deliberately slow scan path: WAYBILL_GLOBAL_TIMEOUT_SLOW_TEST=1"]
 fn timeout_fires_on_long_running_work_with_exit_code_124() {
     // Run a deliberately-long-running scan (image-mode pull against
     // a fake registry path that will block) under `--timeout 1`.

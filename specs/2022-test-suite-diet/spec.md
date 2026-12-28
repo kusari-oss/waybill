@@ -48,6 +48,7 @@ The audit's claims are predictions read from the code. Of 6 spot-checked, 5 held
     - `no_binary_scan_us1_registration_skip.rs` into `no_binary_scan_us3_annotation.rs`, moving its PURL assertions.
   - **`#[ignore]`:** `global_timeout::timeout_fires_on_long_running_work_with_exit_code_124`, with its reason (D5), instead of deleting it.
   - **Kept:** `scan_cmake_findpackage_negative.rs`. Its "duplicate" tests the same rule on a different fixture and package.
+  - **Not merged, found at implement time:** `file_tier_orphan_emit.rs`. `file_tier_archive_catalogers::the_modes_report_what_they_should` checks only file names. This file also checks the file-tier component's shape, the default mode, and that a bad `--file-inventory` value exits non-zero, so the merge would drop those checks.
 
 ### Decided by default (agent), for review in the PR
 

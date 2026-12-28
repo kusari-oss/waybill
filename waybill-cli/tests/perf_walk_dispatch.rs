@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 /// WAYBILL_PERF_TEST_ENABLED=1 cargo test --release --test it -- perf_walk_dispatch::sc005
 /// ```
 #[test]
+#[ignore = "spec 2022 D5: a release-mode perf bound: WAYBILL_PERF_TEST_ENABLED=1, --release"]
 fn sc005_synthetic_10k_file_tree_p95_dispatch_overhead() {
     if std::env::var_os("WAYBILL_PERF_TEST_ENABLED").is_none() {
         eprintln!(
@@ -185,6 +186,7 @@ fn sc005_synthetic_10k_file_tree_p95_dispatch_overhead() {
 /// substantially exceed the 3.5s bound; the test warns + skips if it
 /// detects a debug-mode binary invocation.
 #[test]
+#[ignore = "spec 2022 D5: needs a local checkout: WAYBILL_PERF_ANSIBLE_DIR"]
 fn us1_ansible_wall_time() {
     let Some(ansible_dir) = std::env::var_os("WAYBILL_PERF_ANSIBLE_DIR") else {
         eprintln!(
@@ -302,6 +304,7 @@ fn us1_ansible_wall_time() {
 /// m664 lib-boundary constraint prevents `walk_registry_integration.rs`
 /// from spawning the binary. Same collocation as `us1_ansible_wall_time`.
 #[test]
+#[ignore = "spec 2022 D5: needs a local checkout: WAYBILL_PERF_PYTORCH_DIR"]
 fn us2_pytorch_wall_time() {
     let Some(pytorch_dir) = std::env::var_os("WAYBILL_PERF_PYTORCH_DIR") else {
         eprintln!(
@@ -407,6 +410,7 @@ fn us2_pytorch_wall_time() {
 /// m664 lib-boundary constraint prevents `walk_registry_integration.rs`
 /// from spawning the binary.
 #[test]
+#[ignore = "spec 2022 D5: needs a local checkout: WAYBILL_PERF_MONGO_DIR"]
 fn us2_mongo_wall_time() {
     let Some(mongo_dir) = std::env::var_os("WAYBILL_PERF_MONGO_DIR") else {
         eprintln!(
@@ -517,6 +521,7 @@ fn us2_mongo_wall_time() {
 /// WAYBILL_PERF_MONGO_DIR=/tmp/mongo cargo test --release --test it -- perf_walk_dispatch::us1_mongo_no_binary_scan
 /// ```
 #[test]
+#[ignore = "spec 2022 D5: needs a local checkout: WAYBILL_PERF_MONGO_DIR"]
 fn us1_mongo_no_binary_scan() {
     let Some(mongo_dir) = std::env::var_os("WAYBILL_PERF_MONGO_DIR") else {
         eprintln!(
@@ -630,6 +635,7 @@ fn us1_mongo_no_binary_scan() {
 /// WAYBILL_PERF_PYTORCH_DIR=/tmp/pytorch cargo test --release --test it -- perf_walk_dispatch::us1_pytorch_no_binary_scan
 /// ```
 #[test]
+#[ignore = "spec 2022 D5: needs a local checkout: WAYBILL_PERF_PYTORCH_DIR"]
 fn us1_pytorch_no_binary_scan() {
     let Some(pytorch_dir) = std::env::var_os("WAYBILL_PERF_PYTORCH_DIR") else {
         eprintln!(
@@ -739,6 +745,7 @@ fn us1_pytorch_no_binary_scan() {
 /// WAYBILL_PERF_ANSIBLE_DIR=/tmp/ansible cargo test --release --test it -- perf_walk_dispatch::us1_ansible_no_binary_scan
 /// ```
 #[test]
+#[ignore = "spec 2022 D5: needs a local checkout: WAYBILL_PERF_ANSIBLE_DIR"]
 fn us1_ansible_no_binary_scan() {
     let Some(ansible_dir) = std::env::var_os("WAYBILL_PERF_ANSIBLE_DIR") else {
         eprintln!(

@@ -202,26 +202,8 @@ fn t003_advisory_silent_on_suppression_env_var() {
     );
 }
 
-/// SC-005 gate — advisory fires under `--offline` on a design-tier
-/// scan. `scan_with_env` already passes `--offline`, so t001 already
-/// covers this; documenting it explicitly here locks in FR-002's
-/// offline-orthogonality contract.
-#[test]
-fn t004_advisory_fires_under_offline() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_pip_requirements_fixture(tmp.path());
-
-    // scan_with_env passes --offline unconditionally.
-    let stderr = scan_with_env(tmp.path(), None);
-
-    let hits = advisory_hit_count(&stderr);
-    assert_eq!(
-        hits, 1,
-        "SC-005 + FR-002: advisory MUST fire under --offline on a design-tier scan \
-         (m175 is orthogonal to --offline, unlike m173 warming advisory); got {hits}. \
-         Full stderr:\n{stderr}"
-    );
-}
+// t004 (`--offline` is orthogonal to the advisory) is t001: `scan_with_env`
+// passes `--offline` on every scan (spec 2022: the duplicate was deleted).
 
 /// Edge case per spec §Edge Cases — empty scan target (no manifests)
 /// emits zero components, so the advisory MUST NOT fire (predicate 2:
