@@ -295,7 +295,7 @@ pub(crate) enum Owner {
     /// A language package, by its PURL: an installed package whose entry
     /// the reader folded into another of the same PURL (a gemspec behind a
     /// `Gemfile.lock` entry) is still found.
-    Purl(String),
+    Purl(waybill_common::types::purl::Purl),
 }
 
 /// Spec 2021: the files an [`Owner`] owns.

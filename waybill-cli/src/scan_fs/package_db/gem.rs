@@ -208,7 +208,7 @@ fn installed_ownership(gemspecs: &[PathBuf]) -> crate::scan_fs::catalog::Ownersh
         };
         let Some(fields) = std::fs::read_to_string(spec).ok().and_then(|t| parse_gemspec_full(&t)) else { continue };
         let Some(purl) = build_gem_purl(&fields.name, &fields.version) else { continue };
-        let owner = Owner::Purl(purl.as_str().to_string());
+        let owner = Owner::Purl(purl);
         out.push(owner.clone(), Owned::Under { dir: home.join("gems").join(stem), skip_dirs: &[] });
         let platforms = std::fs::read_dir(home.join("extensions")).into_iter().flatten().flatten();
         for platform in platforms {

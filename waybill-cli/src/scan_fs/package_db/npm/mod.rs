@@ -396,7 +396,7 @@ fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::O
         }
         let Some(dir) = manifest.parent() else { continue };
         out.push(
-            Owner::Purl(e.purl.as_str().to_string()),
+            Owner::Purl(e.purl.clone()),
             Owned::Under { dir: dir.to_path_buf(), skip_dirs: &["node_modules"] },
         );
     }

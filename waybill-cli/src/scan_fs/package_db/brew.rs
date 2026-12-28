@@ -668,7 +668,7 @@ fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::O
             })
         };
         if let Some(dir) = dir {
-            out.push(Owner::Purl(e.purl.as_str().to_string()), Owned::Under { dir, skip_dirs: &[] });
+            out.push(Owner::Purl(e.purl.clone()), Owned::Under { dir, skip_dirs: &[] });
         }
     }
     out
