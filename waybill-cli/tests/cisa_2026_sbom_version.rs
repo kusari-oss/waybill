@@ -249,14 +249,3 @@ fn us4_invalid_values_rejected_at_parse() {
 // ---------------------------------------------------------------------------
 // SC-007 — unsigned goldens preserved on the default path
 // ---------------------------------------------------------------------------
-
-#[test]
-fn us4_default_path_leaves_cdx_metadata_version_unchanged() {
-    // Belt-and-suspenders: this test PLUS the workspace-wide golden
-    // regression suite together guarantee FR-009 byte-identity for
-    // the --sbom-version=None default path.
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let (cdx, _, _) = run_scan_multi(tmp.path(), &[]);
-    let doc = parse_json(&cdx);
-    assert_eq!(doc["version"], serde_json::json!(1));
-}

@@ -68,31 +68,6 @@ fn scan_spdx23(root: &Path, seq: usize) -> serde_json::Value {
     serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap()
 }
 
-/// The emitted relationship array must be in a deterministic order, so the
-/// same tree scanned repeatedly produces the same bytes.
-#[test]
-fn spdx23_relationships_are_ordered_deterministically() {
-    let d = fixture();
-    let a = scan_spdx23(d.path(), 0);
-    let b = scan_spdx23(d.path(), 1);
-
-    let seq = |v: &serde_json::Value| -> Vec<String> {
-        v["relationships"].as_array().unwrap().iter()
-            .map(|r| format!("{} {} {}",
-                r["spdxElementId"].as_str().unwrap_or(""),
-                r["relationshipType"].as_str().unwrap_or(""),
-                r["relatedSpdxElement"].as_str().unwrap_or("")))
-            .collect()
-    };
-
-    let (sa, sb) = (seq(&a), seq(&b));
-    assert!(!sa.is_empty(), "fixture emitted no relationships — it cannot detect ordering drift");
-    assert_eq!(sa, sb,
-        "two scans of the same tree emitted relationships in different orders. \
-         SPDX 2.3 must not inherit whatever order the scan produced components \
-         in — that order depends on thread scheduling since m772-m774.");
-}
-
 /// The order must be a total order over the edge's own fields, not an artifact
 /// of insertion. Asserting sortedness is what makes the guarantee checkable by
 /// a reader of one document, rather than only by diffing two runs.

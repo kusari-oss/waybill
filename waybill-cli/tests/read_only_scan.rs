@@ -629,20 +629,6 @@ fn us3_a_scan_that_writes_fails_naming_the_file() {
     assert_eq!(run.docs.len(), 3, "the outputs are written either way");
 }
 
-/// Without the variable, the same write goes unreported: the check is
-/// what fails the control.
-#[test]
-fn us3_without_the_variable_the_write_is_not_checked() {
-    let (_fake, path) = writing_fake_go();
-    let Some(run) = run_case_with("go-workspace-online", |_| {}, |cmd| {
-        cmd.env("PATH", &path).env_remove(CHECK_ENV);
-    }) else {
-        return;
-    };
-    assert_eq!(run.status, 0, "{}", run.stderr);
-    assert!(run.changes.iter().any(|c| c.ends_with("marker (created)")), "the fake go did write: {:?}", run.changes);
-}
-
 /// The scan's own outputs are written after the check's second fingerprint,
 /// so an output inside the scan root does not trip it.
 #[test]

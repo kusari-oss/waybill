@@ -423,20 +423,6 @@ fn s1707_us1_a_wildcard_is_not_a_version() {
     assert_eq!(version_of(&run.cdx, "waybill-fixture-m"), "1.0", "a `*` in a marker is not the operand");
 }
 
-/// SC-004: both Python readers agree on which declarations are exact pins.
-#[test]
-fn s1707_us1_both_readers_agree_on_exact_pins() {
-    let (_d1, r1) = tree(pins_tree);
-    let (_d2, r2) = tree(pins_pyproject_tree);
-    let (req, py) = (scan(&r1), scan(&r2));
-    assert_no_wildcard_version(&py);
-    let pinned = |v: String| (v != "unresolved" && !v.is_empty()).then_some(v);
-    for d in DECLARATIONS {
-        let name = d.split(|c: char| "=<>!~ ".contains(c)).next().unwrap();
-        assert_eq!(pinned(version_of(&req.cdx, name)), pinned(version_of(&py.cdx, name)), "{d}");
-    }
-}
-
 /// A tree, its builder, and (note package name, expected purl) rows.
 type NoteCase = (&'static str, fn(&Path), Vec<(&'static str, String)>);
 

@@ -533,7 +533,8 @@ fn sc011_submodule_and_fetchcontent_same_commit_merge() {
         v
     };
     let first = masked(docs.cdx.clone());
-    for i in 1..10 {
+    // Spec 2022 D1: 3 scans in all, not 10.
+    for i in 1..3 {
         let again = masked(scan(&fx, &app).cdx);
         if again != first {
             let diff: Vec<String> = diff_paths(&first, &again, "");

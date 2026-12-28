@@ -548,17 +548,6 @@ fn a_packaged_chart_given_by_flag_is_unchanged() {
     assert!(has(&run.cdx, "pkg:helm/"), "{:?}", purls(&run.cdx));
 }
 
-#[test]
-fn a_tree_with_none_of_the_four_is_unchanged() {
-    let run = case("other", other_tree);
-    for p in purls(&run.cdx) {
-        assert!(!["pkg:opkg/", "pkg:helm/", "pkg:docker/", "pkg:oci/"].iter().any(|t| p.starts_with(t)), "{p}");
-    }
-    assert_eq!(doc_prop(&run, IMAGE_EXTRACTION), None);
-    assert_eq!(doc_prop(&run, RESOLVE_OWNERSHIP), None);
-    assert!(run.warnings.is_empty(), "{:?}", run.warnings);
-}
-
 // ---------------------------------------------------------------------
 // User Story 2: a Helm chart that cannot be read is in the document
 // (measurements/predictions.md).

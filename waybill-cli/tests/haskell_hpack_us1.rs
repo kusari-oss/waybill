@@ -533,6 +533,28 @@ fn m1273_us1_manifest_wins_over_generated_cabal() {
         "the document must record that the manifest was the source read; \
          document-scope properties were:\n{text}"
     );
+    // Spec 2022: formerly `m1273_us1_disagreement_warning_still_fires`, which ran the same scan.
+    {
+        let s = &s;
+        // Measured: `emit_hpack_warnings` iterates `cabal_manifests`, so this
+        // warning fires ONLY where a generated sibling exists -- which is why
+        // FR-001's gap and this behaviour are separate code paths, and fixing one
+        // does not fix the other. FR-004 keeps it; FR-004a changes its advice.
+        assert!(
+            s.stderr.contains("package.yaml"),
+            "the disagreement must stay visible to the operator; stderr:\n{}",
+            s.stderr
+        );
+        // FR-004a / C21: the old advice cannot be true any more. waybill reads the
+        // manifest, so regenerating the *.cabal changes nothing about the
+        // document, and telling an operator to do it looks like a remedy.
+        assert!(
+            !s.stderr.contains("regenerate before scanning"),
+            "FR-004a: the advice to regenerate is no longer true under FR-002; \
+             stderr:\n{}",
+            s.stderr
+        );
+    }
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -737,26 +759,3 @@ fn m1273_us1_generated_cabal_warning_fires_when_the_manifest_is_unreadable() {
 // ───────────────────────────────────────────────────────────────────────
 // T030 / C22 / FR-004 — the disagreement warning still fires
 // ───────────────────────────────────────────────────────────────────────
-
-#[test]
-fn m1273_us1_disagreement_warning_still_fires() {
-    let s = scan(&fixture("manifest_and_generated_cabal"));
-    // Measured: `emit_hpack_warnings` iterates `cabal_manifests`, so this
-    // warning fires ONLY where a generated sibling exists -- which is why
-    // FR-001's gap and this behaviour are separate code paths, and fixing one
-    // does not fix the other. FR-004 keeps it; FR-004a changes its advice.
-    assert!(
-        s.stderr.contains("package.yaml"),
-        "the disagreement must stay visible to the operator; stderr:\n{}",
-        s.stderr
-    );
-    // FR-004a / C21: the old advice cannot be true any more. waybill reads the
-    // manifest, so regenerating the *.cabal changes nothing about the
-    // document, and telling an operator to do it looks like a remedy.
-    assert!(
-        !s.stderr.contains("regenerate before scanning"),
-        "FR-004a: the advice to regenerate is no longer true under FR-002; \
-         stderr:\n{}",
-        s.stderr
-    );
-}

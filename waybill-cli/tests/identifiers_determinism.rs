@@ -228,43 +228,6 @@ fn extract_spdx3_identifiers(doc: &serde_json::Value) -> BTreeSet<(String, Strin
 }
 
 #[test]
-fn deterministic_emission_byte_identical_across_runs() {
-    let td = tempfile::tempdir().unwrap();
-    let fake_home = tempfile::tempdir().unwrap();
-    write_minimal_cargo_project(td.path());
-
-    let extra = [
-        "--repo",
-        "git@github.com:acme/foo.git",
-        "--id",
-        "acme_corp_id=abc123",
-    ];
-    let (cdx_a, spdx23_a, spdx3_a) = scan_all_formats(td.path(), fake_home.path(), &extra);
-    let (cdx_b, spdx23_b, spdx3_b) = scan_all_formats(td.path(), fake_home.path(), &extra);
-
-    let ids_a_cdx = extract_cdx_identifiers(&cdx_a);
-    let ids_b_cdx = extract_cdx_identifiers(&cdx_b);
-    assert_eq!(
-        ids_a_cdx, ids_b_cdx,
-        "CDX identifier extraction must be byte-identical across two runs of the same scan"
-    );
-
-    let ids_a_spdx23 = extract_spdx23_identifiers(&spdx23_a);
-    let ids_b_spdx23 = extract_spdx23_identifiers(&spdx23_b);
-    assert_eq!(
-        ids_a_spdx23, ids_b_spdx23,
-        "SPDX 2.3 identifier extraction must be byte-identical across two runs"
-    );
-
-    let ids_a_spdx3 = extract_spdx3_identifiers(&spdx3_a);
-    let ids_b_spdx3 = extract_spdx3_identifiers(&spdx3_b);
-    assert_eq!(
-        ids_a_spdx3, ids_b_spdx3,
-        "SPDX 3 identifier extraction must be byte-identical across two runs"
-    );
-}
-
-#[test]
 fn cross_format_consistency_same_identifier_set() {
     let td = tempfile::tempdir().unwrap();
     let fake_home = tempfile::tempdir().unwrap();

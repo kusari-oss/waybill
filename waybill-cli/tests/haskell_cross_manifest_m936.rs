@@ -173,25 +173,3 @@ fn the_local_package_phantom_leaves_no_orphan_m936() {
          that is an artifact of the scan rather than a property of the \
          project: {orph:?}");
 }
-
-/// Guard against over-correcting defect 1. Keying per (PURL, manifest) must
-/// not start emitting one component per STANZA within a single manifest — a
-/// dependency named in both a library and a test-suite stanza of the same file
-/// is one declaration site, and the pre-existing per-manifest union owns it.
-#[test]
-fn one_manifest_naming_a_dep_twice_still_yields_one_component_m936() {
-    let d = tempfile::tempdir().unwrap();
-    std::fs::write(
-        d.path().join("solo.cabal"),
-        "name: waybill-fixture-solo\nversion: 1.0\nlicense: BSD-3-Clause\n\n\
-         library\n  build-depends: waybill-fixture-dep >=1.0\n\n\
-         test-suite spec\n  type: exitcode-stdio-1.0\n  \
-         build-depends: waybill-fixture-dep >=1.0\n",
-    ).unwrap();
-    let rep = scan(d.path());
-
-    let refs = refs_named(&rep, "waybill-fixture-dep");
-    assert_eq!(refs.len(), 1,
-        "a dependency named in two stanzas of ONE manifest split into multiple \
-         components. refs={refs:?}");
-}

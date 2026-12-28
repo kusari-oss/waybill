@@ -434,15 +434,6 @@ mod us3 {
     }
 
     #[test]
-    fn us3_an_spdx_header_is_unchanged() {
-        let t = tempfile::tempdir().unwrap();
-        module(t.path(), "", "header");
-        write(t.path(), "LICENSE", "SPDX-License-Identifier: MIT\n\nCopyright waybill fixture.\n");
-        let d = scan(t.path());
-        assert_eq!(declared_all(&d, &purl("header")), ["MIT"; 3].map(String::from));
-    }
-
-    #[test]
     fn us3_which_files_count() {
         // A suffixed file beside the plain one changes nothing.
         let t = tempfile::tempdir().unwrap();

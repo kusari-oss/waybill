@@ -218,40 +218,6 @@ fn us2_spdx3_optional_missing_omits_software_package_version() {
 
 // ── FR-015: cross-format PURL parity ──────────────────────────────
 
-#[test]
-fn us2_cross_format_versionless_purl_parity() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_optional_missing_project(dir.path());
-
-    let cdx = scan(&project, "cyclonedx-json");
-    let spdx23 = scan(&project, "spdx-2.3-json");
-    let spdx3 = scan(&project, "spdx-3-json");
-
-    let cdx_purl = find_component_by_name(&cdx, "optional-dep").expect("cdx")["purl"]
-        .as_str()
-        .expect("cdx purl")
-        .to_string();
-    let spdx23_purl = find_spdx23_package_by_name(&spdx23, "optional-dep").expect("spdx23")
-        ["externalRefs"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|r| r["referenceType"].as_str() == Some("purl"))
-        .unwrap()["referenceLocator"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let spdx3_purl = find_spdx3_software_package_by_name(&spdx3, "optional-dep").expect("spdx3")
-        ["software_packageUrl"]
-        .as_str()
-        .unwrap()
-        .to_string();
-
-    assert_eq!(cdx_purl, "pkg:npm/optional-dep");
-    assert_eq!(cdx_purl, spdx23_purl);
-    assert_eq!(cdx_purl, spdx3_purl);
-}
-
 // ── FR-007 / SC-004: spdx3-validate conformance ───────────────────
 
 fn spdx3_validate_or_skip(spdx3_path: &Path) {

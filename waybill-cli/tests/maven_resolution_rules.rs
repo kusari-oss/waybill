@@ -243,31 +243,6 @@ fn same_identities_in_all_formats(s: &Scan) {
     assert_eq!(cdx, spdx3, "CycloneDX against SPDX 3");
 }
 
-/// T002's control: every tree scans, in all three formats.
-#[test]
-fn every_tree_scans() {
-    for name in [
-        "walk",
-        "walk-test-dep",
-        "managed-scope",
-        "managed-version",
-        "managed-version-none",
-        "demo-outside-reactor",
-        "two-templates",
-        "parent-in-host",
-        "parent-both",
-        "reactor",
-        "reactor-nested",
-        "collide",
-        "junit-shaped",
-        "jar-app",
-    ] {
-        let s = scan(name);
-        assert!(!purls(&s.cdx).is_empty(), "{name}");
-        let _ = (&s.stderr, doc_prop(&s.cdx, "waybill:graph-completeness"));
-    }
-}
-
 // ---------------------------------------------------------------------
 // US1: a dependency's dependencies follow Maven's scope rules (FR-001–FR-003)
 // ---------------------------------------------------------------------

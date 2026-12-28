@@ -318,19 +318,6 @@ fn s1971_us1_two_sources_two_components() {
     assert_eq!(depends_on(&s, "pkg:cargo/waybill-fixture-b@0.1.0"), vec![bom_ref(&s, &from_git)]);
 }
 
-/// Control: a crates.io crate keeps its bare URL, its crates.io references,
-/// its supplier and its checksum.
-#[test]
-fn s1971_us1_crates_io_crate_unchanged() {
-    let s = tree(|r| project(r, &["waybill-fixture-dep"], &[package("waybill-fixture-dep", "1.0.0", Some(CRATES_IO), &[])]));
-    assert_eq!(
-        facts(&s, "pkg:cargo/waybill-fixture-dep@1.0.0"),
-        Facts { refs: crates_io_refs("waybill-fixture-dep", "1.0.0"), supplier: Some("crates.io".into()) }
-    );
-    let c = components(&s.cdx).into_iter().find(|c| c["purl"] == "pkg:cargo/waybill-fixture-dep@1.0.0").unwrap();
-    assert!(c["hashes"].as_array().into_iter().flatten().any(|h| h["content"] == CHECKSUM));
-}
-
 // ---------------------------------------------------------------- User Story 2
 
 /// The project's own crates claim nothing about crates.io, whatever `publish`

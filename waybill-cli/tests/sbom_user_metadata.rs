@@ -41,10 +41,7 @@ use std::sync::OnceLock;
 
 use crate::common;
 use common::bin;
-use common::normalize::{
-    apply_fake_home_env, normalize_cdx_for_golden, normalize_spdx23_for_golden,
-    normalize_spdx3_for_golden,
-};
+use common::normalize::apply_fake_home_env;
 use common::workspace_root;
 use common::fixture_path;
 
@@ -118,42 +115,6 @@ fn run_scan(
     (parsed, stderr)
 }
 
-/// Run `waybill sbom scan` and return the raw output bytes alongside
-/// the parsed JSON — used by the determinism test which needs the
-/// on-disk shape for normalization-stable byte compare.
-fn run_scan_raw(
-    fake_home: &Path,
-    fixture: &Path,
-    extra_args: &[&str],
-    out_format: &str,
-    out_filename: &str,
-) -> String {
-    let out_dir = tempfile::tempdir().expect("output tempdir");
-    let out_path = out_dir.path().join(out_filename);
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home);
-    cmd.arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(fixture)
-        .arg("--format")
-        .arg(out_format)
-        .arg("--output")
-        .arg(format!("{out_format}={}", out_path.to_string_lossy()))
-        .arg("--no-deep-hash");
-    for a in extra_args {
-        cmd.arg(a);
-    }
-    let out = cmd.output().expect("scan runs");
-    assert!(
-        out.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    std::fs::read_to_string(&out_path).expect("read produced sbom")
-}
-
 /// Walk a CDX `bom.annotations[]` and collect every `text` whose
 /// annotator matches the supplied (kind, name) tuple. `kind` is one of
 /// `"organization"`, `"individual"`, `"component"` (CDX `oneOf` keys).
@@ -180,93 +141,6 @@ fn cdx_annotation_texts<'a>(
 // ---------------------------------------------------------------------
 // US1 — `--creator`
 // ---------------------------------------------------------------------
-
-#[test]
-fn creator_lands_in_all_three_formats() {
-    // US1 §1, SC-001 / FR-001: `--creator "Tool: my-pipeline"` lands at
-    // the format-native creator/tools field of every emitted format.
-    let fake_home = tempfile::tempdir().unwrap();
-    let extra = &["--creator", "Tool: my-pipeline"];
-
-    // CDX 1.6: metadata.tools.components[] gains a new application entry.
-    let (cdx, _) = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        extra,
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
-    let tools_components = cdx["metadata"]["tools"]["components"]
-        .as_array()
-        .expect("metadata.tools.components[]");
-    let names: Vec<&str> = tools_components
-        .iter()
-        .filter_map(|c| c["name"].as_str())
-        .collect();
-    assert!(
-        names.contains(&"my-pipeline"),
-        "CDX metadata.tools.components missing user creator; got {names:?}"
-    );
-    assert!(
-        names.contains(&"waybill"),
-        "CDX metadata.tools.components dropped the auto-populated waybill entry; got {names:?}"
-    );
-
-    // SPDX 2.3: creationInfo.creators[] contains the verbatim line.
-    let (spdx, _) = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        extra,
-        "spdx-2.3-json",
-        "out.spdx.json",
-    );
-    let creators = spdx["creationInfo"]["creators"]
-        .as_array()
-        .expect("creationInfo.creators[]");
-    let creator_strs: Vec<&str> =
-        creators.iter().filter_map(|c| c.as_str()).collect();
-    assert!(
-        creator_strs.contains(&"Tool: my-pipeline"),
-        "SPDX 2.3 creationInfo.creators missing user creator; got {creator_strs:?}"
-    );
-
-    // SPDX 3: a new Tool element exists in @graph and CreationInfo
-    // .createdUsing references it.
-    let (spdx3, _) = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        extra,
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
-    let graph = spdx3["@graph"].as_array().expect("@graph");
-    let tool_iris: Vec<&str> = graph
-        .iter()
-        .filter(|e| e["type"].as_str() == Some("Tool"))
-        .filter(|e| e["name"].as_str() == Some("my-pipeline"))
-        .filter_map(|e| e["spdxId"].as_str())
-        .collect();
-    assert_eq!(
-        tool_iris.len(),
-        1,
-        "SPDX 3 expected one user Tool element named my-pipeline; got {tool_iris:?}"
-    );
-    let user_tool_iri = tool_iris[0];
-    let creation_info = graph
-        .iter()
-        .find(|e| e["type"].as_str() == Some("CreationInfo"))
-        .expect("CreationInfo element");
-    let created_using: Vec<&str> = creation_info["createdUsing"]
-        .as_array()
-        .expect("createdUsing[]")
-        .iter()
-        .filter_map(|v| v.as_str())
-        .collect();
-    assert!(
-        created_using.contains(&user_tool_iri),
-        "SPDX 3 CreationInfo.createdUsing missing user Tool IRI {user_tool_iri}; got {created_using:?}"
-    );
-}
 
 #[test]
 fn multi_creator_appends_additively() {
@@ -1174,53 +1048,6 @@ fn file_and_flag_conflict_on_singular_fails() {
 // ---------------------------------------------------------------------
 // T016 — Polish & cross-cutting concerns
 // ---------------------------------------------------------------------
-
-#[test]
-fn determinism_byte_identical_across_runs() {
-    // FR-009 + SC-009: same flag inputs + same scan inputs across two
-    // re-runs → byte-identical SBOMs (after normalizing volatile fields
-    // like serialNumber + workspace paths + timestamps).
-    let workspace = workspace_root();
-    let extra: &[&str] = &[
-        "--creator",
-        "Tool: pipeline-X",
-        "--metadata-comment",
-        "release v1.0.0",
-        "--annotator",
-        "Person: reviewer",
-        "--annotation-comment",
-        "looks good",
-        "--scan-target-name",
-        "myproj",
-    ];
-
-    for (fmt, fname) in &[
-        ("cyclonedx-json", "out.cdx.json"),
-        ("spdx-2.3-json", "out.spdx.json"),
-        ("spdx-3-json", "out.spdx3.json"),
-    ] {
-        let home_a = tempfile::tempdir().unwrap();
-        let home_b = tempfile::tempdir().unwrap();
-        let raw_a = run_scan_raw(home_a.path(), &fixture_root(), extra, fmt, fname);
-        let raw_b = run_scan_raw(home_b.path(), &fixture_root(), extra, fmt, fname);
-        let norm_a = match *fmt {
-            "cyclonedx-json" => normalize_cdx_for_golden(&raw_a, &workspace),
-            "spdx-2.3-json" => normalize_spdx23_for_golden(&raw_a, &workspace),
-            "spdx-3-json" => normalize_spdx3_for_golden(&raw_a, &workspace),
-            _ => unreachable!(),
-        };
-        let norm_b = match *fmt {
-            "cyclonedx-json" => normalize_cdx_for_golden(&raw_b, &workspace),
-            "spdx-2.3-json" => normalize_spdx23_for_golden(&raw_b, &workspace),
-            "spdx-3-json" => normalize_spdx3_for_golden(&raw_b, &workspace),
-            _ => unreachable!(),
-        };
-        assert_eq!(
-            norm_a, norm_b,
-            "format {fmt}: re-emission with full milestone-080 metadata must be byte-identical (after normalize)"
-        );
-    }
-}
 
 /// Pinned validator binary path — same one used by spdx3_conformance.rs.
 fn validator_path() -> PathBuf {

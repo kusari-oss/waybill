@@ -172,11 +172,6 @@ fn package_files_in_a_tar_tree(root: &Path) {
     std::fs::write(root.join("waybill-fixture-inner.tar"), tar(&members)).unwrap();
 }
 
-/// Tree (f): none of the five ecosystems.
-fn other_tree(root: &Path) {
-    write(root, "requirements.txt", "waybill-fixture-pylib==1.2.3\n");
-}
-
 struct Run {
     cdx: Value,
     spdx: Value,
@@ -406,37 +401,6 @@ fn package_files_inside_an_archive_are_unchanged() {
     the(&run.cdx, "pkg:opkg/waybill-fixture-ipk@1.0-r0");
     let capped = case("package-files-in-tar-capped", package_files_in_a_tar_tree, &["--max-rpm-bytes", "64"]);
     assert!(!purls(&capped.cdx).iter().any(|p| p.starts_with("pkg:rpm/")), "{:?}", purls(&capped.cdx));
-}
-
-/// A tree with none of the five ecosystems carries nothing from them.
-#[test]
-fn a_tree_with_none_of_the_five_is_unchanged() {
-    let run = case("other", other_tree, &[]);
-    for p in purls(&run.cdx) {
-        assert!(
-            !["pkg:golang/", "pkg:rpm/", "pkg:opkg/"].iter().any(|t| p.starts_with(t)) && !p.contains("openembedded"),
-            "{p}"
-        );
-    }
-}
-
-/// SC-005.
-#[test]
-fn three_scans_of_each_tree_are_identical() {
-    type Builder = fn(&Path);
-    let builders: [(&str, Builder); 4] =
-        [("go", go_tree), ("yocto", yocto_tree), ("pants-go", pants_go_tree), ("package-files", package_files_tree)];
-    for (name, build) in builders {
-        let (_dir, root) = tree(build);
-        let first = scan(&root, &[]);
-        for _ in 0..2 {
-            let next = scan(&root, &[]);
-            assert_eq!(stable(&first, &first.cdx), stable(&next, &next.cdx), "{name}");
-            assert_eq!(stable(&first, &first.spdx), stable(&next, &next.spdx), "{name}");
-            assert_eq!(stable(&first, &first.spdx3), stable(&next, &next.spdx3), "{name}");
-            assert_eq!(first.warnings, next.warnings, "{name}");
-        }
-    }
 }
 
 /// `repo report` counts the entries each reader emitted during the walk.

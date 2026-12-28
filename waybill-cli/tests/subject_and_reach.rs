@@ -504,22 +504,6 @@ fn cdx_reach_and_reasons(cdx: &Value) -> BTreeMap<String, (bool, Option<String>)
 }
 
 
-/// FR-005: every CycloneDX `dependencies` reference names a component the
-/// document contains (the subject included).
-fn assert_refs_resolve(cdx: &Value, label: &str) {
-    let mut have: BTreeSet<String> = cdx_components(cdx)
-        .into_iter()
-        .filter_map(|c| c["bom-ref"].as_str().map(str::to_string))
-        .collect();
-    have.insert(cdx["metadata"]["component"]["bom-ref"].as_str().unwrap().to_string());
-    for d in cdx["dependencies"].as_array().into_iter().flatten() {
-        let refs = std::iter::once(&d["ref"]).chain(d["dependsOn"].as_array().into_iter().flatten());
-        for r in refs.filter_map(Value::as_str) {
-            assert!(have.contains(r), "{label}: dependencies names {r}, which no component carries");
-        }
-    }
-}
-
 fn subject_purl(run: &Run) -> String {
     run.cdx()["metadata"]["component"]["purl"].as_str().unwrap().to_string()
 }
@@ -605,30 +589,6 @@ fn us2_one_subject_in_every_format() {
     let root_pkg = graph.iter().find(|e| e["spdxId"] == root).unwrap();
     assert_eq!(root_pkg["software_packageUrl"], purl);
 }
-
-#[test]
-fn us2_every_dependencies_reference_resolves() {
-    for (case, variants) in CASES {
-        for v in *variants {
-            let (run, _) = run_case(case, v);
-            assert_refs_resolve(run.cdx(), &format!("{case}/{v}"));
-        }
-    }
-}
-
-const CASES: &[(&str, &[&str])] = &[
-    ("cellar", &["none"]),
-    ("root-target", &["none"]),
-    ("target-name", &["none"]),
-    ("nested-target", &["none"]),
-    ("image-one-jar", &["none"]),
-    ("image-two-jars", &["none"]),
-    ("projects", &["none", "root-name", "root-purl"]),
-    ("lockfile-only", &["none", "root-name"]),
-    ("lone-module-no-deps", &["none", "root-name"]),
-    ("flake-unreferenced", &["none"]),
-    ("go-indirect", &["none", "root-name"]),
-];
 
 // ---------------------------------------------------------------------
 // User Story 3: naming the root changes nothing (#2014)

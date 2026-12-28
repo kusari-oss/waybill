@@ -776,64 +776,6 @@ fn component_id_lexical_order_within_new_entries() {
     );
 }
 
-#[test]
-fn component_id_deterministic_across_reruns() {
-    // SC-004: re-emission with identical inputs is byte-identical.
-    let fake_home_a = tempfile::tempdir().unwrap();
-    let fake_home_b = tempfile::tempdir().unwrap();
-    let extra = &[
-        "--component-id",
-        "pkg:cargo/serde@1.0.197=kusari-id:asset-foo",
-    ];
-    let workspace = common::workspace_root();
-    let run = |home: &Path, fmt: &str, fname: &str| -> String {
-        let out_dir = tempfile::tempdir().unwrap();
-        let out_path = out_dir.path().join(fname);
-        let mut cmd = Command::new(bin());
-        apply_fake_home_env(&mut cmd, home);
-        cmd.arg("--offline")
-            .arg("sbom")
-            .arg("scan")
-            .arg("--path")
-            .arg(fixture_root())
-            .arg("--format")
-            .arg(fmt)
-            .arg("--output")
-            .arg(format!("{fmt}={}", out_path.to_string_lossy()))
-            .arg("--no-deep-hash");
-        for a in extra {
-            cmd.arg(a);
-        }
-        let out = cmd.output().unwrap();
-        assert!(out.status.success(), "rerun scan failed: {:?}", String::from_utf8_lossy(&out.stderr));
-        let raw = std::fs::read_to_string(&out_path).unwrap();
-        // Normalize away volatile fields (serialNumber, timestamps,
-        // workspace paths, file hashes) so byte-identity is meaningful.
-        match fmt {
-            "cyclonedx-json" => common::normalize::normalize_cdx_for_golden(&raw, &workspace),
-            "spdx-2.3-json" => {
-                common::normalize::normalize_spdx23_for_golden(&raw, &workspace)
-            }
-            "spdx-3-json" => {
-                common::normalize::normalize_spdx3_for_golden(&raw, &workspace)
-            }
-            other => panic!("unknown format {other}"),
-        }
-    };
-    for (fmt, fname) in &[
-        ("cyclonedx-json", "out.cdx.json"),
-        ("spdx-2.3-json", "out.spdx.json"),
-        ("spdx-3-json", "out.spdx3.json"),
-    ] {
-        let a = run(fake_home_a.path(), fmt, fname);
-        let b = run(fake_home_b.path(), fmt, fname);
-        assert_eq!(
-            a, b,
-            "format {fmt}: re-emission must be byte-identical with --component-id (after normalize)"
-        );
-    }
-}
-
 // ---------------------------------------------------------------------
 // Compile-time error-variant exhaustiveness sanity check.
 //

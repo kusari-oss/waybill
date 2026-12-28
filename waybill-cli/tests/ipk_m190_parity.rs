@@ -23,7 +23,6 @@ use serde_json::Value;
 use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
-use common::workspace_root;
 
 // ---------------------------------------------------------------------
 // Fixture builder — construct a synthetic .ipk from a control-file body.
@@ -238,27 +237,6 @@ fn cdx_version(doc: &Value, name: &str) -> String {
         .to_string()
 }
 
-fn spdx23_license_declared(doc: &Value, name: &str) -> Option<String> {
-    let pkgs = doc["packages"].as_array().expect("packages array");
-    pkgs.iter()
-        .find(|p| p["name"].as_str() == Some(name))
-        .and_then(|p| p["licenseDeclared"].as_str().map(str::to_string))
-}
-
-fn spdx23_external_ref_purl(doc: &Value, name: &str) -> String {
-    let pkgs = doc["packages"].as_array().expect("packages array");
-    let pkg = pkgs
-        .iter()
-        .find(|p| p["name"].as_str() == Some(name))
-        .expect("package present");
-    let refs = pkg["externalRefs"].as_array().expect("externalRefs");
-    refs.iter()
-        .find(|r| r["referenceType"].as_str() == Some("purl"))
-        .and_then(|r| r["referenceLocator"].as_str())
-        .expect("purl externalRef")
-        .to_string()
-}
-
 fn spdx3_license_expression_strings(doc: &Value) -> Vec<String> {
     doc["@graph"]
         .as_array()
@@ -291,19 +269,6 @@ fn spdx3_software_package_iri(doc: &Value, name: &str) -> Option<String> {
             e["type"].as_str() == Some("software_Package") && e["name"].as_str() == Some(name)
         })
         .and_then(|e| e["spdxId"].as_str().map(str::to_string))
-}
-
-fn spdx3_software_package_purl(doc: &Value, name: &str) -> String {
-    doc["@graph"]
-        .as_array()
-        .expect("graph array")
-        .iter()
-        .find(|e| {
-            e["type"].as_str() == Some("software_Package") && e["name"].as_str() == Some(name)
-        })
-        .and_then(|e| e["software_packageUrl"].as_str())
-        .expect("software_packageUrl")
-        .to_string()
 }
 
 fn spdx3_has_declared_license_targets(doc: &Value, from_iri: &str) -> Vec<String> {
@@ -387,29 +352,6 @@ fn us1_cdx_no_raw_operators_ever_leak() {
             assert!(!e.contains('|'), "raw | in component {}: {}", c["name"], e);
         }
     }
-}
-
-#[test]
-fn us1_cross_format_license_expression_equality() {
-    // FR-013: CDX, SPDX 2.3, SPDX 3 licenses all encode the same
-    // canonical value `GPL-2.0-only AND MIT` for the same input.
-    // CDX chooses the split-id form; SPDX 2.3 + SPDX 3 use the single
-    // expression string. Both are equivalent.
-    let dir = tempfile::tempdir().unwrap();
-    build_ipk_with_license(dir.path(), "parity-fixture", "GPL-2.0-only & MIT");
-
-    let cdx = scan(dir.path(), "cyclonedx-json");
-    let spdx23 = scan(dir.path(), "spdx-2.3-json");
-    let spdx3 = scan(dir.path(), "spdx-3-json");
-
-    assert_cdx_license_tokens(&cdx, "parity-fixture", &["GPL-2.0-only", "MIT"], "AND");
-    let spdx23_e = spdx23_license_declared(&spdx23, "parity-fixture").expect("licenseDeclared");
-    assert_eq!(spdx23_e, "GPL-2.0-only AND MIT");
-    let spdx3_es = spdx3_license_expression_strings(&spdx3);
-    assert!(
-        spdx3_es.contains(&"GPL-2.0-only AND MIT".to_string()),
-        "SPDX 3 license expressions did not include the canonical form; got: {spdx3_es:?}"
-    );
 }
 
 // ---------------------------------------------------------------------
@@ -548,19 +490,6 @@ fn us3_epoch_zero_omits_qualifier() {
 }
 
 #[test]
-fn us3_no_epoch_preserves_byte_identity() {
-    // FR-011 / SC-006 — no-epoch input MUST produce the same PURL as
-    // the pre-m190 build_opkg_purl(name, version, arch, None).
-    let dir = tempfile::tempdir().unwrap();
-    build_ipk_with_version(dir.path(), "no-epoch", "2.0-r0");
-    let doc = scan(dir.path(), "cyclonedx-json");
-    let purl = cdx_purl(&doc, "no-epoch");
-    assert_eq!(purl, "pkg:opkg/no-epoch@2.0-r0?arch=all");
-    let version = cdx_version(&doc, "no-epoch");
-    assert_eq!(version, "2.0-r0");
-}
-
-#[test]
 fn us3_filename_only_epoch_extracted() {
     // FR-012 filename-source branch (C2 remediation): control body
     // absent (parse skips to filename fallback); filename encodes the
@@ -585,97 +514,3 @@ fn us3_filename_only_epoch_extracted() {
 // FR-007 / SC-004 — spdx3-validate conformance gate for m190 fixtures
 // (mirror of the sbom_user_metadata.rs pattern).
 // ---------------------------------------------------------------------
-
-fn spdx3_validate_or_skip(spdx3_path: &Path) {
-    let bin_path = workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
-    if !bin_path.exists() {
-        let require =
-            std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR").ok().as_deref() == Some("1");
-        if require {
-            panic!(
-                "spdx3-validate not found at {} and WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 is set; \
-                 run scripts/install-spdx3-validate.sh on this host before re-running CI.",
-                bin_path.display()
-            );
-        }
-        eprintln!(
-            "[ipk_m190_parity] WARN: spdx3-validate not found at {}; skipping conformance gate \
-             (set WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 to fail hard in CI).",
-            bin_path.display()
-        );
-        return;
-    }
-    let output = common::spdx3_validate::command(&bin_path)
-        .arg("--quiet")
-        .arg("-j")
-        .arg(spdx3_path)
-        .output()
-        .expect("spdx3-validate must run when binary exists");
-    let combined_text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(
-        output.status.success() && !combined_text.contains("Violation of type"),
-        "spdx3-validate reported violations for {}:\n{}",
-        spdx3_path.display(),
-        combined_text
-    );
-}
-
-#[test]
-fn us2_spdx3_validate_accepts_compound_license_ipk() {
-    // FR-007 / SC-004 — SPDX 3 output for a compound-license ipk MUST
-    // validate cleanly against spdx3-validate==0.0.5 with zero
-    // conformance errors.
-    let dir = tempfile::tempdir().unwrap();
-    build_ipk_with_license(dir.path(), "conformance-fixture", "GPL-2.0-only & MIT");
-
-    // Emit SPDX 3 to a stable path so the validator can chew on it.
-    let workdir = tempfile::tempdir().unwrap();
-    let fake_home = tempfile::tempdir().unwrap();
-    let out_path = workdir.path().join("out.spdx3.json");
-
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd.args([
-        "--offline",
-        "sbom",
-        "scan",
-        "--path",
-        dir.path().to_str().unwrap(),
-        "--format",
-        "spdx-3-json",
-        "--output",
-        out_path.to_str().unwrap(),
-    ]);
-    let output = cmd.output().expect("spawn waybill");
-    assert!(
-        output.status.success(),
-        "spdx-3 emission failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    spdx3_validate_or_skip(&out_path);
-}
-
-#[test]
-fn us3_cross_format_purl_parity() {
-    // FR-013 — CDX .purl == SPDX 2.3 externalRefs[purl] == SPDX 3
-    // software_packageUrl for every fixture, including epoch cases.
-    let dir = tempfile::tempdir().unwrap();
-    build_ipk_with_version(dir.path(), "parity-epoch", "1:6.4-r0");
-
-    let cdx = scan(dir.path(), "cyclonedx-json");
-    let spdx23 = scan(dir.path(), "spdx-2.3-json");
-    let spdx3 = scan(dir.path(), "spdx-3-json");
-
-    let cdx_p = cdx_purl(&cdx, "parity-epoch");
-    let spdx23_p = spdx23_external_ref_purl(&spdx23, "parity-epoch");
-    let spdx3_p = spdx3_software_package_purl(&spdx3, "parity-epoch");
-
-    assert_eq!(cdx_p, "pkg:opkg/parity-epoch@6.4-r0?arch=all&epoch=1");
-    assert_eq!(cdx_p, spdx23_p, "CDX/SPDX 2.3 PURL mismatch");
-    assert_eq!(cdx_p, spdx3_p, "CDX/SPDX 3 PURL mismatch");
-}

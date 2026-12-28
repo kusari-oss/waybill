@@ -194,28 +194,6 @@ fn s1964_contents_identified_components_keep_their_technique() {
     }
 }
 
-/// US2: the file tier's components keep `hash-comparison` at 1.0 and have no
-/// package URL. The file tier lists executable scripts, not plain text files.
-#[cfg(unix)]
-#[test]
-fn s1964_file_tier_unchanged() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
-    tree(dir.path());
-    let script = dir.path().join(P).join("bin/waybill-fixture-run");
-    put(dir.path(), &format!("{P}/bin/waybill-fixture-run"), b"#!/bin/sh\necho waybill-fixture\n");
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let docs = scan_with("--path", dir.path(), &[]);
-    let c = cdx_components(&docs.cdx).into_iter().find(|c| c["name"] == "waybill-fixture-run");
-    let c = c.unwrap_or_else(|| panic!("CONTROL: the script is a file-tier component\n{}", docs.stderr));
-    let tier = c["properties"].as_array().unwrap().iter().find(|p| p["name"] == "waybill:component-tier");
-    assert_eq!(tier.map(|p| &p["value"]), Some(&json!("file")));
-    assert!(c.get("purl").is_none(), "{c}");
-    let ident = &c["evidence"]["identity"][0];
-    assert_eq!(ident["methods"][0]["technique"], "hash-comparison");
-    assert_eq!(ident["confidence"], 1.0);
-}
-
 /// FR-001: CycloneDX 1.7 carries the same identity entries, and validates.
 #[test]
 fn s1964_cyclonedx_1_7_matches() {

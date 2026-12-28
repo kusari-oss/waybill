@@ -22,9 +22,7 @@ silent-skip	corpus_harness_self_tests/manifest_audit_tests.rs::every_target_has_
 repeat	declared_url_credentials.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
 silent-skip	example_plugin.rs::s1958_us4_the_script_reproduces_its_output	skips only when python3 is absent, and fails on a CI runner that has it
 silent-skip	fingerprint_identity_output.rs::s1966_us2_validation_with_negative_controls	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
-repeat	five_readers.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 silent-skip	ghc_boot_libraries_db.rs::ghc_boot_libraries_match_every_available_package_db	skips only when no GHC package database is installed; the corpus workflow sets WAYBILL_REQUIRE_GHC_PACKAGE_DB
-repeat	gpu_device_code.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	installed_lib_targets.rs	builds nested test data, not a repeated scan
 repeat	installed_record_scope.rs:20	one repeat test per fixture family (spec 2022 D1(a))
 repeat	installed_test_scope.rs	builds nested test data, not a repeated scan
@@ -43,7 +41,6 @@ repeat	scan_nested_req_scope.rs:20	one repeat test per fixture family (spec 2022
 repeat	scan_split_basic.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	scan_therock_last_orphans.rs:20	one repeat test per fixture family (spec 2022 D1(a))
 repeat	shipped_binaries_complete.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
-silent-skip	truthful_identities.rs::us4_each_template_is_listed_and_warned	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 silent-skip	truthful_licences.rs::s1979_documents_with_the_new_records_validate	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 repeat	test_hygiene.rs:20	plants violations: the check's positive controls
 host-path	test_hygiene.rs	plants violations: the check's positive controls

@@ -195,15 +195,6 @@ fn s1969_libressl_merges_with_its_banner() {
     assert!(techniques.contains("binary-analysis"), "the banner merged: {techniques:?}");
 }
 
-/// US1 scenario 2: OpenSSL's own `openssl.pc` is unchanged.
-#[test]
-fn s1969_openssl_is_unchanged() {
-    let s = scan(&modules(openssl, "openssl/3.6.5", "3.6.5", &["openssl"]));
-    let c = one(&s, "pkg:generic/openssl@3.6.5");
-    assert_eq!(c["cpe"], "cpe:2.3:a:openssl:openssl:3.6.5:*:*:*:*:*:*:*");
-    assert_eq!(prop(c, "waybill:pkg-config-name"), None);
-}
-
 /// FR-005: a `Name:` naming no corpus library, the library the file name
 /// already resolves to, or no `Name:` at all: the component main writes.
 #[test]

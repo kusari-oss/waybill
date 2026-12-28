@@ -169,27 +169,26 @@ fn baseline_path() -> PathBuf {
 }
 
 #[test]
-fn c249_names_every_compiler_in_all_formats() {
-    let s = scan_942();
-    assert_eq!(
-        c249(&s),
-        Some(json!({"compilers": ["ghc-9.4.2", "ghc-binary-9.2.4"], "ecosystem": "GHC", "reason": "no-purl-type", "schema": 1}))
-    );
-}
-
-#[test]
 fn c249_compilers_match_c219() {
     let s = scan_942();
     let rows = &doc_rows(&s)[0];
     let c219: Value = serde_json::from_str(rows.get(C219).unwrap()).unwrap();
     let c219: BTreeSet<String> = c219["compilers"].as_object().unwrap().keys().cloned().collect();
-    let c249: BTreeSet<String> = c249(&s).unwrap()["compilers"]
+    let c249_names: BTreeSet<String> = c249(&s).unwrap()["compilers"]
         .as_array()
         .unwrap()
         .iter()
         .map(|v| v.as_str().unwrap().to_string())
         .collect();
-    assert_eq!(c219, c249);
+    assert_eq!(c219, c249_names);
+    // Spec 2022: formerly `c249_names_every_compiler_in_all_formats`, which ran the same scan.
+    {
+        let s = &s;
+        assert_eq!(
+            c249(s),
+            Some(json!({"compilers": ["ghc-9.4.2", "ghc-binary-9.2.4"], "ecosystem": "GHC", "reason": "no-purl-type", "schema": 1}))
+        );
+    }
 }
 
 #[test]

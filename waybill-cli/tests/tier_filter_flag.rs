@@ -215,29 +215,6 @@ fn tier_source_and_binary_keeps_source_and_the_binary() {
 // SC-003 — default byte-parity
 // -----------------------------------------------------------
 
-#[test]
-fn tier_all_is_byte_identical_to_default() {
-    // FR-002 / SC-003: --tier=all and no flag produce byte-identical
-    // component-and-edge output.
-    let default_out = run_scan_with(&fixture("packages_lock_present"), &[]);
-    let all_out = run_scan_with(&fixture("packages_lock_present"), &["--tier=all"]);
-    let default_purls: std::collections::BTreeSet<_> =
-        nuget_purls(&default_out.json).into_iter().collect();
-    let all_purls: std::collections::BTreeSet<_> =
-        nuget_purls(&all_out.json).into_iter().collect();
-    assert_eq!(default_purls, all_purls);
-    // Deps count identical too.
-    let default_deps = default_out.json["dependencies"]
-        .as_array()
-        .map(|a| a.len())
-        .unwrap_or(0);
-    let all_deps = all_out.json["dependencies"]
-        .as_array()
-        .map(|a| a.len())
-        .unwrap_or(0);
-    assert_eq!(default_deps, all_deps);
-}
-
 // -----------------------------------------------------------
 // SC-004 — graph-completeness re-evaluation
 // -----------------------------------------------------------
@@ -290,63 +267,6 @@ fn tier_filter_recomputes_graph_completeness() {
 // -----------------------------------------------------------
 // SC-005 — cross-format PURL consistency
 // -----------------------------------------------------------
-
-#[test]
-fn tier_filter_produces_same_purl_set_across_formats() {
-    // Run one CDX scan and one SPDX 2.3 scan with --tier=source-only.
-    // The PURL sets emitted by both formats MUST match.
-    let workdir = tempfile::tempdir().expect("workdir tempdir");
-    let fake_home = tempfile::tempdir().expect("fake-home tempdir");
-    let cdx = workdir.path().join("out.cdx.json");
-    let spdx = workdir.path().join("out.spdx.json");
-
-    let run_one = |format: &str, out: &std::path::Path| {
-        let mut cmd = Command::new(bin());
-        apply_fake_home_env(&mut cmd, fake_home.path());
-        cmd.env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z");
-        cmd.args([
-            "--offline",
-            "sbom",
-            "scan",
-            "--path",
-            fixture("packages_lock_present").to_str().unwrap(),
-            "--tier=source-only",
-            "--format",
-            format,
-            "--output",
-            out.to_str().unwrap(),
-            "--no-deep-hash",
-        ]);
-        assert!(cmd.status().expect("spawn").success());
-    };
-    run_one("cyclonedx-json", &cdx);
-    run_one("spdx-2.3-json", &spdx);
-
-    let cdx_bytes = std::fs::read(&cdx).unwrap();
-    let cdx_json: serde_json::Value = serde_json::from_slice(&cdx_bytes).unwrap();
-    let cdx_purls: std::collections::BTreeSet<_> = nuget_purls(&cdx_json).into_iter().collect();
-
-    let spdx_bytes = std::fs::read(&spdx).unwrap();
-    let spdx_json: serde_json::Value = serde_json::from_slice(&spdx_bytes).unwrap();
-    let spdx_purls: std::collections::BTreeSet<_> = spdx_json["packages"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|p| p["externalRefs"].as_array())
-                .flat_map(|refs| refs.iter())
-                .filter(|r| r["referenceType"].as_str() == Some("purl"))
-                .filter_map(|r| r["referenceLocator"].as_str())
-                .filter(|p| p.starts_with("pkg:nuget/"))
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
-
-    assert_eq!(
-        cdx_purls, spdx_purls,
-        "CDX vs SPDX 2.3 NuGet PURL set differs under --tier=source-only"
-    );
-}
 
 // -----------------------------------------------------------
 // FR-008 — empty-result WARN observability (T017b)

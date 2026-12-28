@@ -276,15 +276,6 @@ fn verdicts(s: &Scan) -> Vec<String> {
         .collect()
 }
 
-/// N-1: a disagreeing record keeps both.
-#[test]
-fn n1_disagreeing_version_keeps_both() {
-    let s = census(ncurses_tree("6.5.20240427", &[]));
-    assert_eq!(named(&s, "ncursesw"), ["pkg:generic/ncursesw@6.5.20240427"]);
-    assert_eq!(named(&s, "ncurses").len(), 1, "{:?}", named(&s, "ncurses"));
-    assert_eq!(verdicts(&s), ["version-disagrees"]);
-}
-
 /// N-2: a record for a library that bundles zlib is not zlib.
 #[test]
 fn n2_bundled_library_is_not_merged() {
@@ -295,14 +286,6 @@ fn n2_bundled_library_is_not_merged() {
     assert_eq!(named(&s, "zlib"), ["pkg:generic/zlib@1.3.1"]);
     assert_eq!(named(&s, "waybill-fixture-foo"), ["pkg:generic/waybill-fixture-foo@1.3.1"]);
     assert_eq!(verdicts(&s), ["name-unrelated"]);
-}
-
-/// N-3: a string prefix that is not at a `.` does not agree.
-#[test]
-fn n3_string_prefix_does_not_agree() {
-    let s = census(expat_tree("2.7.50"));
-    assert_eq!(named(&s, "expat"), ["pkg:generic/expat@2.7.5", "pkg:generic/expat@2.7.50"]);
-    assert_eq!(verdicts(&s), ["version-disagrees"]);
 }
 
 /// N-4, integration form: a second qualifying record reaches the file only

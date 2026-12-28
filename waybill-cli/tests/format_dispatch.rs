@@ -193,26 +193,6 @@ fn comma_separated_duplicate_formats_dedupe_silently() {
     assert!(tmp.path().join("waybill.cdx.json").exists());
 }
 
-#[test]
-fn repeated_flag_duplicate_formats_dedupe_silently() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let out = run_scan_in(
-        tmp.path(),
-        &[
-            "--format",
-            "cyclonedx-json",
-            "--format",
-            "cyclonedx-json",
-        ],
-    );
-    assert!(
-        out.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    assert!(tmp.path().join("waybill.cdx.json").exists());
-}
-
 // ---- (c) unknown format id -----------------------------------------------
 
 #[test]

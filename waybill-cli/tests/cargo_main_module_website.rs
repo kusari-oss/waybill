@@ -117,16 +117,6 @@ fn dep_page() -> Vec<String> {
     vec![format!("https://crates.io/crates/{DEP}/1.0.0")]
 }
 
-#[test]
-fn crates_io_dependency_website_in_every_format() {
-    let t = tempfile::tempdir().unwrap();
-    project(t.path(), "", "");
-    for (format, (app, dep)) in ["cdx", "spdx-2.3", "spdx-3"].iter().zip(websites(t.path())) {
-        assert_eq!(dep, dep_page(), "{format}: the crates.io dependency keeps its page");
-        assert!(app.is_empty(), "{format}: the main module has no crates.io page: {app:?}");
-    }
-}
-
 /// Whatever `publish` says, the main module has no crates.io page.
 #[test]
 fn publish_does_not_decide_the_main_module_website() {

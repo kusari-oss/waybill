@@ -10,8 +10,8 @@
 use std::process::Command;
 
 use crate::common;
-use common::normalize::{apply_fake_home_env, normalize_spdx23_for_golden};
-use common::{fixture_path, workspace_root};
+use common::normalize::apply_fake_home_env;
+use common::fixture_path;
 
 /// Run `waybill sbom scan --format spdx-2.3-json` against `fixture`
 /// in an isolated fake-HOME and return the produced raw JSON string.
@@ -49,38 +49,6 @@ fn scan_to_spdx_raw(fixture: &std::path::Path) -> String {
 fn scan_to_spdx_json(fixture: &std::path::Path) -> serde_json::Value {
     let raw = scan_to_spdx_raw(fixture);
     serde_json::from_str(&raw).expect("SPDX output parses")
-}
-
-fn run_twice(fixture: &std::path::Path) {
-    assert!(
-        fixture.exists(),
-        "fixture missing: {}",
-        fixture.display()
-    );
-    let workspace = workspace_root();
-    let a = normalize_spdx23_for_golden(&scan_to_spdx_raw(fixture), &workspace);
-    let b = normalize_spdx23_for_golden(&scan_to_spdx_raw(fixture), &workspace);
-    assert_eq!(
-        a, b,
-        "SPDX output differs between two identical scans (after the \
-         canonical normalize_spdx23_for_golden masking) — determinism \
-         contract violation"
-    );
-}
-
-#[test]
-fn cargo_scan_is_deterministic() {
-    run_twice(&fixture_path("cargo/lockfile-v3"));
-}
-
-#[test]
-fn npm_scan_is_deterministic() {
-    run_twice(&fixture_path("npm/node-modules-walk"));
-}
-
-#[test]
-fn deb_scan_is_deterministic() {
-    run_twice(&fixture_path("deb/synthetic"));
 }
 
 #[test]

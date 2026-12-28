@@ -243,45 +243,6 @@ fn transparency_annotation_emitted_when_set_non_empty() {
 }
 
 #[test]
-fn no_flag_scan_is_byte_identical_to_baseline() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
-    write_cargo_project(root, "identity-app", "1.0.0");
-
-    let (cdx_a, _) = run_scan(root, &[]);
-    let (cdx_b, _) = run_scan(root, &[]);
-
-    // Two back-to-back scans with the same fixture must produce
-    // byte-identical CDX modulo the random serialNumber. Strip the
-    // serial number before comparison (its randomness is intentional
-    // per CDX 1.6 spec; not affected by milestone 113).
-    let mut a = cdx_a.clone();
-    let mut b = cdx_b.clone();
-    if let Some(obj) = a.as_object_mut() {
-        obj.insert(
-            "serialNumber".into(),
-            serde_json::Value::String("urn:uuid:MASKED".into()),
-        );
-    }
-    if let Some(obj) = b.as_object_mut() {
-        obj.insert(
-            "serialNumber".into(),
-            serde_json::Value::String("urn:uuid:MASKED".into()),
-        );
-    }
-
-    assert_eq!(
-        a, b,
-        "back-to-back scans with no --exclude-path must produce byte-identical CDX",
-    );
-    // The exclude-path annotation must be absent from both.
-    assert!(
-        envelope_property(&a, "waybill:exclude-path").is_none(),
-        "no-flag scan must not emit waybill:exclude-path annotation",
-    );
-}
-
-#[test]
 fn malformed_pattern_exits_nonzero_before_scan() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();

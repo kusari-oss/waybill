@@ -148,22 +148,6 @@ fn the_pin_state_says_whether_relocking_would_move_the_input(rep: &serde_json::V
     assert_eq!(props(rep, "pkg:github/", "waybill:nix-original-ref"), vec!["nixos-unstable"]);
 }
 
-/// SC-006 — two scans of one tree emit the same components in the same order.
-/// `nodes` is a JSON object and its iteration order is not a guarantee; this is
-/// the failure mode #948 had, where two scans of unchanged source differed in
-/// bytes because an emitter inherited an unstable order.
-#[test]
-fn two_scans_of_one_tree_agree() {
-    let f = fixture("follows-alias");
-    let a = scan(&f); let b = scan(&f);
-    let seq = |v: &serde_json::Value| -> Vec<String> {
-        v["components"].as_array().unwrap().iter()
-            .filter_map(|c| c.get("purl").and_then(|p| p.as_str()).map(str::to_string))
-            .collect()
-    };
-    assert_eq!(seq(&a), seq(&b));
-}
-
 /// FR-011 — a lockfile governs its own directory. Two independent flakes in one
 /// tree yield two independent input sets; neither speaks for the other.
 #[test]

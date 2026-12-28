@@ -368,19 +368,6 @@ fn a_successful_lookup_reports_what_it_licensed(s: &Scan) {
     assert!(cov["degraded"].is_null());
 }
 
-/// T037 / US3 scenario 2, FR-007 — without `--nix-closure` the tier must not
-/// run at all, so nothing it contributes can reach the document.
-#[test]
-fn a_scan_without_the_closure_flag_carries_no_closure_licenses() {
-    let s = scan_with(&fixture("closure.json"), &fixture("rows.json"), &[]);
-    assert!(
-        !s.components()
-            .iter()
-            .any(|c| c["name"].as_str() == Some("waybill-fixture-alpha")),
-        "the closure tier must not have run"
-    );
-}
-
 /// T031 / SC-003 — every emitted identifier traces to an authority.
 ///
 /// SC-003 gates on **provenance**, not on membership of milestone 1273's

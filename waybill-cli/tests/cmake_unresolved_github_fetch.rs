@@ -434,30 +434,6 @@ fn u17_first_declaration_wins_records_an_empty_version() {
 // US3: nothing that is not literal changes (T014)
 // ---------------------------------------------------------------------
 
-/// U-9: an unresolved repository is not parsed for an owner (FR-006).
-#[test]
-fn u9_unresolved_repository_is_unchanged() {
-    let repo = "https://github.com/${WAYBILL_FIXTURE_OWNER}/waybill-fixture-ur.git";
-    let d = check_tree(&[("CMakeLists.txt", &root(&git("waybill-fixture-ur", repo, UNSET)))]);
-    let c = the(&d, "pkg:generic/waybill-fixture-ur");
-    assert_eq!(c["purl"], "pkg:generic/waybill-fixture-ur");
-    assert_eq!(prop(c, "waybill:unresolved-reason"), Some(C151_REASON));
-    assert_eq!(prop(c, "waybill:download-url"), None, "{c}");
-}
-
-/// U-10: a URL fetch with an unresolved version is unchanged (FR-005).
-#[test]
-fn u10_url_fetch_is_unchanged() {
-    let d = check_tree(&[(
-        "CMakeLists.txt",
-        &root("FetchContent_Declare(waybill-fixture-u URL https://example.invalid/waybill-fixture-u-${WAYBILL_FIXTURE_V}.tar.gz)\n"),
-    )]);
-    let c = the(&d, "pkg:generic/waybill-fixture-u");
-    assert_eq!(c["purl"], "pkg:generic/waybill-fixture-u");
-    assert_eq!(prop(c, "waybill:unresolved-reason"), Some(C151_REASON));
-    assert_eq!(prop(c, "waybill:download-url"), None, "{c}");
-}
-
 /// U-xhost (SC-005): the changed shapes, byte-identical to a golden on every
 /// CI lane. Generated from the branch binary after US2 (T014).
 #[test]

@@ -433,6 +433,14 @@ fn m926_no_flake_lock_leaves_the_document_unchanged() {
     );
     assert!(!mentions(&with.cdx, "waybill:nixpkgs-resolved-via"));
     assert!(!mentions(&with.cdx, "waybill:haskell-version-unresolved-reason"));
+    // Spec 2022: formerly `m973_a_scan_without_the_pass_records_nothing`, which ran the same scan.
+    {
+        let d = &with;
+        assert!(
+            !mentions(&d.cdx, "waybill:nixpkgs-haskell-resolution"),
+            "C174 must be absent when the pass never ran"
+        );
+    }
 }
 
 /// T044 / contract C7: a degraded pass records it at **document scope**, not
@@ -1097,17 +1105,6 @@ fn m973_a_successful_pass_is_recorded_at_document_scope() {
 fn m973_a_degraded_pass_records_both_rows(d: &Docs) {
     assert!(mentions(&d.cdx, "waybill:nixpkgs-haskell-degraded"), "C173 expected");
     assert!(mentions(&d.cdx, "waybill:nixpkgs-haskell-resolution"), "C174 expected");
-}
-
-/// #973: the pass never ran, so it records nothing. Keeps every non-Haskell
-/// document byte-identical.
-#[test]
-fn m973_a_scan_without_the_pass_records_nothing() {
-    let d = scan(&fixture("no_flake"), None, &[]);
-    assert!(
-        !mentions(&d.cdx, "waybill:nixpkgs-haskell-resolution"),
-        "C174 must be absent when the pass never ran"
-    );
 }
 
 /// A clean pass records no degradation — the row must not appear just because

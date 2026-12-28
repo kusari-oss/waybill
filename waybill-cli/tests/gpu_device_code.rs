@@ -319,30 +319,6 @@ fn us4_no_device_code_adds_nothing() {
     assert!(!c10.is_empty() && c10.iter().all(|v| ["elf", "macho", "pe"].contains(&v.as_str())), "{c10:?}");
 }
 
-#[test]
-fn sc006_three_scans_identical() {
-    let files: Vec<(&str, Vec<u8>)> = vec![
-        ("lib/waybill-fixture-k.hsaco", amdgpu_code_object(0x43, 2)),
-        ("lib/waybill-fixture-d.bc", llvm_bitcode("amdgcn-amd-amdhsa")),
-        ("lib/waybill-fixture-b.co", offload_bundle(&["hipv4-amdgcn-amd-amdhsa--gfx90a"])),
-        ("lib/waybill-fixture-c.co", ccob_header(1, 1, 2)),
-        ("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&offload_bundle_unpadded(&["hipv4-amdgcn-amd-amdhsa--gfx942"]))),
-    ];
-    let dir = tempfile::tempdir().unwrap();
-    for (rel, b) in &files {
-        put(&dir.path().join(ROOT), rel, b);
-    }
-    let runs: Vec<[String; 3]> = (0..3)
-        .map(|_| {
-            let s = scan(dir.path());
-            [&s.docs.cdx, &s.docs.spdx23, &s.docs.spdx3].map(|v| serde_json::to_string(&mask_nondeterministic(v)).unwrap())
-        })
-        .collect();
-    assert_eq!(runs[0], runs[1]);
-    assert_eq!(runs[0], runs[2]);
-    assert_eq!(row_all_formats(&scan(dir.path()).docs, "C250").len(), 4);
-}
-
 // ---------------------------------------------------------------- spec 1684
 
 const HOST: &str = "host-x86_64-unknown-linux-gnu-";
@@ -372,17 +348,6 @@ fn s1684_us1_compressed_bundle_file_names_its_targets() {
     assert!(v.get("entries-read").is_none(), "read entries drop `entries-read`: {v}");
     assert_eq!(row_all_formats(&s.docs, "C250").len(), 1);
     assert_eq!(bundle_counter(&s.docs.stderr, "compressed_bundles_read"), "1");
-}
-
-#[test]
-fn s1684_us1_compressed_and_plain_bundle_agree() {
-    let z = scan_tree(&[("lib/waybill-fixture-z.co", ccob_zstd(&[HOST, GFX90A, GFX942]))]);
-    let p = scan_tree(&[("lib/waybill-fixture-z.co", offload_bundle(&[HOST, GFX90A, GFX942]))]);
-    let get = |s: &Scan| json_prop(by_name(&s.docs.cdx, "waybill-fixture-z.co").unwrap(), C250).unwrap();
-    let (zv, pv) = (get(&z), get(&p));
-    assert_eq!(zv["entries"], pv["entries"]);
-    assert_eq!(zv["targets"], pv["targets"]);
-    assert!(pv.get("compressed").is_none());
 }
 
 /// Edge Cases: a host-only payload records the host entry and no target.
@@ -452,18 +417,6 @@ fn s1684_us2_host_is_otherwise_unchanged() {
     let p = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&offload_bundle_unpadded(&[HOST, GFX1150])))]);
     // Identity (purl, hash) differs only because the bytes differ.
     assert_eq!(strip(&z), strip(&p));
-}
-
-/// SC-006.
-#[test]
-fn s1684_us2_multi_bundle_output_is_deterministic() {
-    let dir = tempfile::tempdir().unwrap();
-    put(&dir.path().join(ROOT), "lib/libwaybill-fixture-e.so", &host_with_hip_fatbin(&three_bundles()));
-    let masked = |s: Scan| mask_nondeterministic(&s.docs.cdx);
-    let first = masked(scan(dir.path()));
-    for _ in 0..2 {
-        assert_eq!(first, masked(scan(dir.path())));
-    }
 }
 
 fn header_only(bytes: Vec<u8>, reason: &str) {

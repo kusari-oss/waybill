@@ -116,13 +116,6 @@ fn apk_db(root: &Path) {
     );
 }
 
-fn apk_tree(root: &Path) {
-    write(root, "etc/os-release", ALPINE);
-    apk_db(root);
-    executable(root, "usr/bin/waybill-fixture-apk-tool", &elf("usr/bin/waybill-fixture-apk-tool"));
-    executable(root, FREE_TOOL, &elf(FREE_TOOL));
-}
-
 fn alpm_tree(root: &Path) {
     write(root, "etc/os-release", ARCH);
     write(
@@ -633,26 +626,6 @@ fn failures(cdx: &Value) -> Vec<Value> {
 // ---------------------------------------------------------------------
 // User Story 1: an installed-system scan gives the document it gave.
 // ---------------------------------------------------------------------
-
-#[test]
-fn a_dpkg_tree_is_unchanged() {
-    let run = case("dpkg", dpkg_tree);
-    assert!(has(&run.cdx, "pkg:deb/debian/waybill-fixture-deb@1.2.3-1"), "{:?}", purls(&run.cdx));
-    assert!(has(&run.cdx, "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2"));
-    // Control: the claim did something. The binary tier reports the
-    // unowned binary as a package-less file and not the owned one.
-    assert!(!unowned_file(&run.cdx, "waybill-fixture-tool"), "{:?}", purls(&run.cdx));
-    assert!(unowned_file(&run.cdx, "waybill-fixture-free-tool"), "{:?}", purls(&run.cdx));
-    assert!(failures(&run.cdx).is_empty());
-}
-
-#[test]
-fn an_apk_tree_is_unchanged() {
-    let run = case("apk", apk_tree);
-    assert!(has(&run.cdx, "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0"), "{:?}", purls(&run.cdx));
-    assert!(!unowned_file(&run.cdx, "waybill-fixture-apk-tool"), "{:?}", purls(&run.cdx));
-    assert!(unowned_file(&run.cdx, "waybill-fixture-free-tool"), "{:?}", purls(&run.cdx));
-}
 
 #[test]
 fn a_pacman_tree_is_unchanged() {

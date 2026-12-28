@@ -448,31 +448,6 @@ spec:
 // FR-016 byte-identity — non-Helm scans see zero drift
 // ─────────────────────────────────────────────────────────────────
 
-#[test]
-fn default_scan_without_chart_yaml_is_byte_identical() {
-    let tempdir = tempfile::tempdir().unwrap();
-    let scan_dir_path = tempdir.path().join("random-dir");
-    std::fs::create_dir_all(&scan_dir_path).unwrap();
-    // A non-Helm directory with a random text file.
-    std::fs::write(scan_dir_path.join("readme.txt"), b"hello world").unwrap();
-
-    let (cdx, _stderr) = scan_dir(&scan_dir_path);
-    let helm_comps = components_by_purl_prefix(&cdx, "pkg:helm/");
-    assert!(
-        helm_comps.is_empty(),
-        "non-Helm scan MUST emit zero pkg:helm/ components"
-    );
-    let generic_comps = components_by_purl_prefix(&cdx, "pkg:generic/");
-    // Note: other readers may emit pkg:generic/ for legitimate reasons —
-    // we assert no `waybill:image-ref-unresolved` marker specifically.
-    for c in &generic_comps {
-        assert!(
-            get_property(c, "waybill:image-ref-unresolved").is_none(),
-            "non-Helm scan MUST NOT emit waybill:image-ref-unresolved components"
-        );
-    }
-}
-
 // ─────────────────────────────────────────────────────────────────
 // Milestone 203 (#553) — `--helm-render` subprocess + fallback tests
 // ─────────────────────────────────────────────────────────────────

@@ -18,7 +18,9 @@ use common::installed_lib::{components, prop, row_all_formats, scan_with, Docs};
 use corpus_harness_195::layer2_golden::{mask_nondeterministic, masked_difference};
 use serde_json::Value;
 
-const SCANS: usize = 20;
+/// Spec 2022 D1: 3 scans of the family's richest tree; `scan_determinism.rs`
+/// keeps the 20-scan suite.
+const SCANS: usize = 3;
 const C62: &str = "waybill:lifecycle-scope-derivation";
 
 // ---------------------------------------------------------------------

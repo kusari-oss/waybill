@@ -1114,29 +1114,6 @@ impl Scan {
     }
 }
 
-/// T010 (US1, FR-001, FR-006) — the listed patch is `source` and its
-/// unlisted twin `fragment`, identically in all three formats.
-///
-/// Spec 1503 (#1511): the twin's fixture carries a `kaem` builder, so the
-/// listing stays the only difference between the two. A builder-less twin is
-/// the `package` default, an edge endpoint, which this pair would not isolate.
-#[test]
-fn s1492_a_listed_local_patch_is_source_in_every_format() {
-    let s = scan_local_patch();
-    let roles = s.role_by_name();
-    assert_eq!(roles.get(PATCH).map(String::as_str), Some("source"), "{roles:?}");
-    assert_eq!(roles.get(TWIN).map(String::as_str), Some("fragment"), "{roles:?}");
-
-    let e = waybill::parity::extractors::EXTRACTORS
-        .iter()
-        .find(|e| e.row_id == "C206")
-        .expect("C206 registered");
-    let (a, b, c) = ((e.cdx)(&s.cdx), (e.spdx23)(&s.spdx23), (e.spdx3)(&s.spdx3));
-    assert!(!a.is_empty(), "C206: CycloneDX extractor found nothing");
-    assert_eq!(a, b, "C206: CycloneDX and SPDX 2.3 disagree");
-    assert_eq!(a, c, "C206: CycloneDX and SPDX 3 disagree");
-}
-
 /// T013 (US2, FR-004) — the walk stops at the listed patch, so it is an edge
 /// target, and the edge past it starts at it. Identical in all three formats.
 ///
@@ -1164,6 +1141,22 @@ fn s1492_a_listed_local_patch_is_an_edge_target_in_every_format() {
     let not_endpoint = Some("closure-member-not-an-edge-endpoint".to_string());
     assert_ne!(s.orphan_reason_of(s.component_named(PATCH)), not_endpoint);
     assert_eq!(s.orphan_reason_of(s.component_named(TWIN)), not_endpoint, "CONTROL");
+    // Spec 2022: formerly `s1492_a_listed_local_patch_is_source_in_every_format`, which ran the same scan.
+    {
+        let s = &s;
+        let roles = s.role_by_name();
+        assert_eq!(roles.get(PATCH).map(String::as_str), Some("source"), "{roles:?}");
+        assert_eq!(roles.get(TWIN).map(String::as_str), Some("fragment"), "{roles:?}");
+
+        let e = waybill::parity::extractors::EXTRACTORS
+            .iter()
+            .find(|e| e.row_id == "C206")
+            .expect("C206 registered");
+        let (a, b, c) = ((e.cdx)(&s.cdx), (e.spdx23)(&s.spdx23), (e.spdx3)(&s.spdx3));
+        assert!(!a.is_empty(), "C206: CycloneDX extractor found nothing");
+        assert_eq!(a, b, "C206: CycloneDX and SPDX 2.3 disagree");
+        assert_eq!(a, c, "C206: CycloneDX and SPDX 3 disagree");
+    }
 }
 
 /// Spec 2022: the checks above, each formerly its own test running `scan()`,

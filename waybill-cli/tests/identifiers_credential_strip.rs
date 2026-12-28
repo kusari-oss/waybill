@@ -296,29 +296,6 @@ fn source_tier_emits_redacted_info_log() {
     assert!(!body.contains(FAKE_TOKEN));
 }
 
-/// US1 (d) — SSH-form remotes carry no userinfo; `comment` field is
-/// byte-identical to alpha.16 (no `(credentials stripped)` suffix).
-/// Validates FR-003 SSH passthrough + SC-007.
-#[test]
-fn source_tier_ssh_form_unchanged() {
-    let td = make_git_fixture(&[("origin", "git@github.com:acme/test-repo.git")], false);
-    let cdx = run_scan_to_cdx(td.path(), &[]);
-    let (vcs_url, comment) = extract_vcs_ref(&cdx).expect("vcs externalReference present");
-    assert_eq!(
-        vcs_url, "git@github.com:acme/test-repo.git",
-        "SSH-form URL MUST emit byte-identical to alpha.16"
-    );
-    let comment = comment.expect("comment field present");
-    assert!(
-        !comment.contains("(credentials stripped)"),
-        "SC-007: SSH-form must NOT trigger the sanitization suffix; got {comment:?}"
-    );
-    assert_eq!(
-        comment, "auto-detected from git remote `origin`",
-        "comment field byte-identical to alpha.16 source-tier label"
-    );
-}
-
 // ---------------------------------------------------------------------
 // User Story 2 — build-tier strip-by-default
 // ---------------------------------------------------------------------

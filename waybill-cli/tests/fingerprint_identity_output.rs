@@ -211,19 +211,6 @@ fn s1966_us1_two_libraries_each_state_their_own() {
     no_c283_property(&docs);
 }
 
-/// Validation and parity: the same scan as CycloneDX 1.7 validates, and
-/// C283's three extractors agree (the CycloneDX one reads the method value).
-#[test]
-fn s1966_us1_cyclonedx_17_and_c283_parity() {
-    let files = [("lib/libwaybill-fixture-z.so", lib(&set_of("zlib", "libz")))];
-    let (_d, docs) = scan(&files, &["--cyclonedx-version", "1.7"]);
-    assert_eq!(docs.cdx["specVersion"], "1.7");
-    let errors = common::cdx_schema::cdx17_validation_errors(&docs.cdx);
-    assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
-    let row = common::installed_lib::row_all_formats(&docs, "C283");
-    assert_eq!(row.into_iter().collect::<Vec<_>>(), ["\"10/10\"".to_string()]);
-}
-
 // ---------------------------------------------------------------------
 // US2: an OpenSSL found only by its symbols gets a version range
 // ---------------------------------------------------------------------

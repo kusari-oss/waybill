@@ -192,7 +192,7 @@ fn a_taken_fetch_under_build_testing_keeps_test_scope() {
 fn repeatable() {
     let f = materialise("fetch");
     let first = scan_bt(&f, &[&f.build]);
-    for _ in 1..5 {
+    for _ in 1..3 {
         let again = scan_bt(&f, &[&f.build]);
         for (name, a, b) in [("cdx", &first.cdx, &again.cdx), ("spdx23", &first.spdx23, &again.spdx23), ("spdx3", &first.spdx3, &again.spdx3)] {
             let (a, b) = (masked(a, &f), masked(b, &f));

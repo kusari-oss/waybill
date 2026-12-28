@@ -222,7 +222,8 @@ fn repeated_scans_are_identical_and_absence_carries_no_record() {
         (c, d.spdx23.clone(), d.spdx3.clone())
     };
     let first = mask(&scan(&root));
-    for i in 1..10 {
+    // Spec 2022 D1: 3 scans in all, not 10.
+    for i in 1..3 {
         assert!(mask(&scan(&root)) == first, "run {i} differs");
     }
 
