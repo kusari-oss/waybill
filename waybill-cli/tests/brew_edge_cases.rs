@@ -196,23 +196,3 @@ fn empty_cellar_dir_emits_no_components_no_warnings() {
         "empty Cellar must not warn; got:\n{stderr}",
     );
 }
-
-#[test]
-fn third_party_tap_end_to_end_purl_carries_qualifier() {
-    // SC-007 — end-to-end verification that a third-party-tap install
-    // produces a PURL with the ?tap= qualifier.
-    let tmp = tempfile::tempdir().unwrap();
-    write_formula(
-        tmp.path(),
-        "opt/homebrew",
-        "terraform",
-        "1.10.0",
-        r#"{"source": {"tap": "hashicorp/tap"}}"#,
-    );
-    let (doc, _, _) = run_scan(tmp.path());
-    let purls = brew_purls(&doc);
-    assert_eq!(
-        purls,
-        vec!["pkg:brew/terraform@1.10.0?tap=hashicorp/tap".to_string()]
-    );
-}

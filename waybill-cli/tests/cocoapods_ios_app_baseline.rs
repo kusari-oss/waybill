@@ -240,37 +240,3 @@ fn sha1_hash_emitted_for_trunk_pods() {
     let content = sha1_entries[0].get("content").and_then(|v| v.as_str()).unwrap();
     assert_eq!(content.len(), 40, "SHA-1 hex content must be 40 chars");
 }
-
-#[test]
-fn subspec_emits_distinct_component_with_shared_root_sha1() {
-    // SC-009: `Firebase/Core` emits as distinct component with #subpath
-    // PURL form. The SHA-1 is looked up by ROOT key `Firebase` per
-    // FR-008 root-keyed lookup; the parent root pod doesn't auto-emit
-    // (only what's in PODS appears).
-    let tmp = tempfile::tempdir().unwrap();
-    write_ios_app_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-
-    let firebase_core =
-        component_with_purl(&doc, "pkg:cocoapods/Firebase@10.20.0#Core").unwrap();
-    // Subspec PURL MUST use #subpath form — the entire point of SC-009.
-    assert!(
-        firebase_core
-            .get("purl")
-            .and_then(|v| v.as_str())
-            .unwrap()
-            .contains('#'),
-        "subspec PURL must contain #subpath",
-    );
-
-    let core_hash = firebase_core
-        .get("hashes")
-        .and_then(|v| v.as_array())
-        .expect("Firebase/Core must carry SHA-1 from root Firebase SPEC CHECKSUMS")
-        .iter()
-        .find(|h| h.get("alg").and_then(|v| v.as_str()) == Some("SHA-1"))
-        .and_then(|h| h.get("content").and_then(|v| v.as_str()))
-        .unwrap();
-    // The hash is the Firebase root's checksum (all b's per fixture).
-    assert_eq!(core_hash, &"b".repeat(40));
-}

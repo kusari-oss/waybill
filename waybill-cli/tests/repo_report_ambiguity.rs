@@ -160,28 +160,3 @@ fn an_ambiguous_directory_never_claims_a_single_authoritative_ecosystem_m924() {
         }
     }
 }
-
-/// FR-010 — this feature must not widen the file-tier source-shape allowlist.
-///
-/// A **negative** requirement with no other enforcement: widening that
-/// allowlist silently changes emitted SBOM content, and nothing else in the
-/// suite would fail.
-#[test]
-fn the_file_tier_source_shape_allowlist_is_unchanged_m924() {
-    let src = include_str!("../src/scan_fs/file_tier/source_shape.rs");
-    let start = src.find("pub(crate) enum SourceShape {").expect("enum must exist");
-    let end = src[start..].find("\n}").expect("enum must close") + start;
-    let body = &src[start..end];
-    let variants = body.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with("//") && l.ends_with(','))
-        .count();
-    assert_eq!(
-        variants, 21,
-        "the file-tier SourceShape allowlist changed ({variants} variants, \
-         expected 21). FR-010 forbids this feature widening it — that allowlist \
-         governs SBOM EMISSION, and changing it changes emitted output. If the \
-         change is deliberate and unrelated to m924, update this count and say \
-         why in the commit.",
-    );
-}

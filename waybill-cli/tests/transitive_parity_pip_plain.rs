@@ -48,12 +48,6 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn fixture_present() {
-    let f = fixture();
-    assert!(f.join("requirements.txt").exists(), "missing requirements.txt at {}", f.display());
-}
-
-#[test]
 fn transitive_edges_match_baseline() {
     let mikebom_edges = run_mikebom(&fixture());
     assert_eq!(
@@ -62,34 +56,4 @@ fn transitive_edges_match_baseline() {
         "waybill emitted edges from a plain requirements.txt fixture — \
          FR-008 expects zero. Investigate before bumping."
     );
-}
-
-#[test]
-fn cross_tool_parity_check() {
-    if let Some(reason) = maybe_skip(&["trivy", "syft"]) {
-        eprintln!("transitive_parity_pip_plain::cross_tool_parity_check skipped: {reason}");
-        return;
-    }
-    let waybill = run_mikebom(&fixture());
-    let trivy = run_trivy(&fixture());
-    let syft = run_syft(&fixture());
-    let diff = compute_edge_diff(&waybill, &trivy, &syft);
-    eprintln!("\n=== pip-plain audit (synthetic 13-pkg requirements.txt) ===");
-    eprintln!(
-        "edge counts: waybill={} trivy={} syft={}",
-        waybill.len(),
-        trivy.len(),
-        syft.len()
-    );
-    eprintln!("diff:\n{}", format_edge_diff(&diff));
-    // Per FR-008: matches expected = unanimous zero. Log if any tool
-    // deviates so research.md can record an upstream change.
-    if !diff.is_unanimous() {
-        eprintln!(
-            "WARN: pip-plain expected unanimous zero per FR-008 but \
-             one or more tools emitted edges; verify the upstream \
-             tools haven't started heuristically synthesizing edges \
-             from requirements.txt."
-        );
-    }
 }

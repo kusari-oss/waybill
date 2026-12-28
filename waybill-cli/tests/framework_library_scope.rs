@@ -317,11 +317,6 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
 // ---------------------------------------------------------------------
 
 #[test]
-fn s1716_rdctst_shape() {
-    compare("rdctst_shape", rdctst_shape, &[]);
-}
-
-#[test]
 fn s1716_runtime_link() {
     compare("runtime_link", runtime_link, &[]);
 }

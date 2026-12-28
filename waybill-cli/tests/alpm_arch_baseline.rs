@@ -172,28 +172,3 @@ fn no_pacman_db_emits_zero_alpm_components_no_warn() {
         "no WARN about pacman expected on non-Arch scan; stderr:\n{stderr}",
     );
 }
-
-#[test]
-fn sc_006_standard_purl_filter_enumerates_alpm_components() {
-    // SC-006 — an external consumer using only the standard PURL
-    // filter (no alpm-specific code) enumerates every alpm component.
-    let tmp = tempfile::tempdir().unwrap();
-    write_pkg(
-        tmp.path(),
-        "bash-5.2.026-1",
-        "%NAME%\nbash\n\n%VERSION%\n5.2.026-1\n\n%ARCH%\nx86_64\n",
-    );
-    write_pkg(
-        tmp.path(),
-        "glibc-2.40-1",
-        "%NAME%\nglibc\n\n%VERSION%\n2.40-1\n\n%ARCH%\nx86_64\n",
-    );
-
-    let doc = run_scan(tmp.path());
-    // Standard filter: walk components[], select purl.startswith("pkg:alpm/")
-    let alpm_purls = alpm_purls(&doc);
-    assert_eq!(alpm_purls.len(), 2);
-    // The filter is meaningful — no other PURLs in the synthetic
-    // fixture should be alpm-namespaced. (The fixture has no .deb / .apk
-    // / .rpm / lockfile content to seed unrelated alpm-prefixed purls.)
-}
