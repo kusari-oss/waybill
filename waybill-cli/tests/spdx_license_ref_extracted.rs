@@ -10,63 +10,15 @@
 //! did. Per Q1: all-or-nothing rule — any non-canonicalizable term
 //! in a multi-term expression triggers LicenseRef for the whole.
 //!
-//! One `#[test]` per ecosystem so a failure names the offender.
+//! One check per ecosystem, run by `spdx_annotation_fidelity`'s shared
+//! test for that ecosystem's scan, so a failure names the offender.
 //! Plus a shape-correctness test (synthetic input that exercises
 //! the mixed-canonicalizable path) and a dedup-test (same raw
 //! expression on two components).
 
 use std::collections::BTreeSet;
-use std::process::Command;
 
-
-use crate::common;
-use common::normalize::apply_fake_home_env;
-use common::{case_fixture_path, EcosystemCase, CASES};
-
-struct Scan {
-    cdx: serde_json::Value,
-    spdx23: serde_json::Value,
-}
-
-fn dual_scan(case: &EcosystemCase) -> Scan {
-    let fixture = case_fixture_path(case);
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let fake_home = tempfile::tempdir().expect("fake-home");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let spdx23_path = tmp.path().join("out.spdx.json");
-    let bin = env!("CARGO_BIN_EXE_waybill");
-    let mut cmd = Command::new(bin);
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd
-        .arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(&fixture)
-        .arg("--format")
-        .arg("cyclonedx-json,spdx-2.3-json")
-        .arg("--output")
-        .arg(format!("cyclonedx-json={}", cdx_path.to_string_lossy()))
-        .arg("--output")
-        .arg(format!("spdx-2.3-json={}", spdx23_path.to_string_lossy()))
-        .arg("--no-deep-hash");
-    if let Some(code) = case.deb_codename {
-        cmd.arg("--deb-codename").arg(code);
-    }
-    let out = cmd.output().expect("waybill runs");
-    assert!(
-        out.status.success(),
-        "scan failed for {}: stderr={}",
-        case.label,
-        String::from_utf8_lossy(&out.stderr)
-    );
-    Scan {
-        cdx: serde_json::from_str(&std::fs::read_to_string(&cdx_path).unwrap())
-            .expect("cdx valid JSON"),
-        spdx23: serde_json::from_str(&std::fs::read_to_string(&spdx23_path).unwrap())
-            .expect("spdx23 valid JSON"),
-    }
-}
+use crate::spdx_annotation_fidelity::CaseScan;
 
 /// Count CDX components (flattened) carrying non-empty `licenses[]`.
 fn cdx_components_with_license(doc: &serde_json::Value) -> usize {
@@ -109,12 +61,14 @@ fn spdx23_packages_with_license(doc: &serde_json::Value) -> usize {
         .count()
 }
 
-fn assert_license_ref_shape_correctness(case: &EcosystemCase) {
-    let s = dual_scan(case);
+/// Run, per ecosystem, by `spdx_annotation_fidelity`'s shared test for that
+/// ecosystem's scan.
+pub(crate) fn assert_license_ref_shape_correctness(scan: &CaseScan) {
+    let (case, s) = (scan.case, &scan.s);
 
     // Per-ecosystem count parity — FR-007 + SC-005.
     let cdx_count = cdx_components_with_license(&s.cdx);
-    let spdx_count = spdx23_packages_with_license(&s.spdx23);
+    let spdx_count = spdx23_packages_with_license(&s.spdx);
     assert_eq!(
         cdx_count, spdx_count,
         "{}: CDX components-with-license count ({cdx_count}) != \
@@ -127,11 +81,11 @@ fn assert_license_ref_shape_correctness(case: &EcosystemCase) {
     // the document-level `hasExtractedLicensingInfos[]` with the
     // same `licenseId`, non-empty `extractedText`, and non-empty
     // `name`.
-    let Some(pkgs) = s.spdx23.get("packages").and_then(|v| v.as_array()) else {
+    let Some(pkgs) = s.spdx.get("packages").and_then(|v| v.as_array()) else {
         return;
     };
     let extracted = s
-        .spdx23
+        .spdx
         .get("hasExtractedLicensingInfos")
         .and_then(|v| v.as_array())
         .cloned()
@@ -208,13 +162,3 @@ fn assert_license_ref_shape_correctness(case: &EcosystemCase) {
         }
     }
 }
-
-#[test] fn license_ref_apk()    { assert_license_ref_shape_correctness(&CASES[0]); }
-#[test] fn license_ref_cargo()  { assert_license_ref_shape_correctness(&CASES[1]); }
-#[test] fn license_ref_deb()    { assert_license_ref_shape_correctness(&CASES[2]); }
-#[test] fn license_ref_gem()    { assert_license_ref_shape_correctness(&CASES[3]); }
-#[test] fn license_ref_golang() { assert_license_ref_shape_correctness(&CASES[4]); }
-#[test] fn license_ref_maven()  { assert_license_ref_shape_correctness(&CASES[5]); }
-#[test] fn license_ref_npm()    { assert_license_ref_shape_correctness(&CASES[6]); }
-#[test] fn license_ref_pip()    { assert_license_ref_shape_correctness(&CASES[7]); }
-#[test] fn license_ref_rpm()    { assert_license_ref_shape_correctness(&CASES[8]); }

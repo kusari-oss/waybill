@@ -320,6 +320,11 @@ fn the_alias_scans_pass_every_check() {
                 "scenario_8_mikebom_no_deprecation_notice_env_suppresses_stderr_warning",
                 scenario_8_mikebom_no_deprecation_notice_env_suppresses_stderr_warning,
             ),
+            ("spdx3_schema_validation::validates_npm", |s: &AliasScans| {
+                crate::spdx3_schema_validation::validates_npm(
+                    &serde_json::from_slice(&s.stable.0).expect("emitted SPDX 3 is valid JSON"),
+                )
+            }),
         ],
     );
 }

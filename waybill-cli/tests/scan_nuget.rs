@@ -67,11 +67,9 @@ fn nuget_purls(json: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn csproj_legacy_emits_nuget_components() {
-    let path = fixture("csproj_legacy");
-    let json = run_scan(&path);
-    let purls = nuget_purls(&json);
+/// Run by `nuget_main_module_parity::the_unlocked_scan_passes_every_check`.
+pub(crate) fn csproj_legacy_emits_nuget_components(json: &serde_json::Value) {
+    let purls = nuget_purls(json);
     assert!(
         purls.contains(&"pkg:nuget/MikebomFixture.SampleLib@1.2.3".to_string()),
         "expected SampleLib in output; got: {purls:?}",
@@ -137,11 +135,9 @@ fn private_assets_all_tags_build_scope() {
     assert_eq!(analyzer["scope"].as_str(), Some("excluded"));
 }
 
-#[test]
-fn packages_lock_overrides_csproj_and_emits_transitives() {
-    let path = fixture("packages_lock_present");
-    let json = run_scan(&path);
-    let purls = nuget_purls(&json);
+/// Run by `nuget_main_module_parity::the_shared_scan_passes_every_check`.
+pub(crate) fn packages_lock_overrides_csproj_and_emits_transitives(json: &serde_json::Value) {
+    let purls = nuget_purls(json);
     // Lockfile's "resolved": "1.2.4" wins over csproj's "[1.2.3, )".
     assert!(
         purls.contains(&"pkg:nuget/MikebomFixture.SampleLib@1.2.4".to_string()),

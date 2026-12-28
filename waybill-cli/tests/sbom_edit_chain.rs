@@ -101,12 +101,12 @@ fn tamper(path: &Path, needle: &str, replacement: &str) {
     std::fs::write(path, text.replacen(needle, replacement, 1)).unwrap();
 }
 
-#[test]
-fn the_record_and_native_link_are_present_in_each_format() {
+/// Run by `sbom_edit_filter::the_development_drops_pass_every_check`.
+pub(crate) fn the_record_and_native_link_are_present_in_each_format(drops: &crate::sbom_edit_filter::DevelopmentDrops) {
     for (label, file) in FORMATS {
         let input = std::fs::read(fixture(file)).unwrap();
-        let out = edit(&fixture(file), &["--drop", "scope=development"]).assert_ok().json();
-        let record = derivation(&out).unwrap_or_else(|| panic!("{label}: no record"));
+        let out = drops.get(label);
+        let record = derivation(out).unwrap_or_else(|| panic!("{label}: no record"));
         assert_eq!(record["schema"], "waybill-derivation/v1", "{label}");
         assert_eq!(record["original"]["sha256"], json!(sha256_hex(&input)), "{label}");
         assert_eq!(record["original"]["signature"], json!({"kind": "none"}), "{label}");
@@ -128,7 +128,7 @@ fn the_record_and_native_link_are_present_in_each_format() {
         };
         assert!(link, "{label}: native derivation link missing");
         let input_doc = read_json(&fixture(file));
-        assert_conforms_like(&input_doc, &out, label);
+        assert_conforms_like(&input_doc, out, label);
     }
 }
 

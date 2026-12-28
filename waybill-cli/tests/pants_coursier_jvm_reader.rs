@@ -653,23 +653,19 @@ fn corrupt_lockfile_produces_warn_and_continues() {
 // (byte-identity regression guard)
 // ---------------------------------------------------------------------
 
-#[test]
-fn no_pants_jvm_no_lockfiles_produces_no_reader_activity() {
+/// Run by `pants_pex_reader::the_minimal_python_scan_passes_every_check`.
+pub(crate) fn no_pants_jvm_no_lockfiles_produces_no_reader_activity(scan: &crate::pants_pex_reader::MinimalPython) {
     // Reuse a totally non-JVM fixture from another test suite; the
     // pants_pex/minimal_python case has 3rdparty/python but no
     // 3rdparty/jvm/ tree, so pants_jvm::read returns early.
-    let fixture_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/pants_pex/minimal_python");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+    let (out, cdx_path) = (&scan.out, &scan.cdx_path);
     assert!(
         out.status.success(),
         "waybill nonzero. stderr:\n{}",
         String::from_utf8_lossy(&out.stderr),
     );
 
-    let cdx = read_cdx(&cdx_path);
+    let cdx = read_cdx(cdx_path);
     let jvm = pants_jvm_components(&cdx);
     assert!(
         jvm.is_empty(),

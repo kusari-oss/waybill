@@ -87,10 +87,9 @@ fn go_sum_module_count(fixture_sub: &str) -> usize {
 
 // --- T029: source-tree scan --------------------------------------------
 
-#[test]
-fn scan_go_source_tree_emits_canonical_purls() {
-    let sbom = scan_path(&fixture("simple-module"));
-    let purls = golang_purls(&sbom);
+/// Run by `go_transitive_coverage::the_shared_scan_passes_every_check`.
+pub(crate) fn scan_go_source_tree_emits_canonical_purls(sbom: &serde_json::Value) {
+    let purls = golang_purls(sbom);
     let gosum_modules = go_sum_module_count("simple-module");
     // SC-001 tolerance: we expect at least gosum_modules components
     // (plus the main module from go.mod). The scanner might drop one

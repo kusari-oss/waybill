@@ -353,6 +353,7 @@ mod pants_private_index_pypi;
 mod pants_resolve_anchoring_m868;
 mod pants_resolve_membership;
 mod pants_resolve_ownership;
+mod pants_resolve_scans;
 mod pants_resolve_scoped_edges;
 mod pants_shell_reader;
 mod pants_split_identity;

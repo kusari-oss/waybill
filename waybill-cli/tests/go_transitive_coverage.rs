@@ -171,6 +171,7 @@ fn the_shared_scan_passes_every_check() {
             ("t039_offline_scan_emits_unknown_coverage_with_reason", t039_offline_scan_emits_unknown_coverage_with_reason),
             ("t039_every_go_component_has_transitive_source_annotation", t039_every_go_component_has_transitive_source_annotation),
             ("t039_c109_absent_when_no_component_is_unresolved_in_offline", t039_c109_absent_when_no_component_is_unresolved_in_offline),
+            ("scan_go::scan_go_source_tree_emits_canonical_purls", crate::scan_go::scan_go_source_tree_emits_canonical_purls),
         ],
     );
 }

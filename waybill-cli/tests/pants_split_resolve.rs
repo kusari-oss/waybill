@@ -10,52 +10,12 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+use crate::pants_resolve_scans::Split;
+
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
         .join(name)
-}
-
-struct Split {
-    _dir: tempfile::TempDir,
-    docs: Vec<(String, serde_json::Value)>,
-    manifest: Option<serde_json::Value>,
-}
-
-fn split(name: &str) -> Split {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            fixture(name).to_str().expect("fixture"),
-            "--offline",
-            "--format",
-            "cyclonedx-json",
-            "--split=resolve",
-            "--output-dir",
-            dir.path().to_str().expect("outdir"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success(), "scan failed: {status}");
-
-    let mut docs = Vec::new();
-    let mut manifest = None;
-    for e in std::fs::read_dir(dir.path()).expect("read outdir") {
-        let p = e.expect("entry").path();
-        let fname = p.file_name().expect("name").to_string_lossy().to_string();
-        let bytes = std::fs::read(&p).expect("read");
-        let v: serde_json::Value = serde_json::from_slice(&bytes).expect("parse");
-        if fname == "split-manifest.json" {
-            manifest = Some(v);
-        } else {
-            docs.push((fname, v));
-        }
-    }
-    docs.sort_by(|a, b| a.0.cmp(&b.0));
-    Split { _dir: dir, docs, manifest }
 }
 
 fn membership(doc: &serde_json::Value, purl: &str) -> Option<Vec<String>> {
@@ -97,18 +57,14 @@ const SHARED_1: &str = "pkg:pypi/waybill-fixture-shared@1.0.0";
 const SHARED_2: &str = "pkg:pypi/waybill-fixture-shared@2.0.0";
 
 /// SC-007 — one document per resolve.
-#[test]
-fn one_document_per_resolve() {
-    let s = split("pants_resolve_edges");
+pub(crate) fn one_document_per_resolve(s: &Split) {
     let names: Vec<&str> = s.docs.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, vec!["app.generic.cdx.json", "tools.generic.cdx.json"]);
 }
 
 /// SC-007 / FR-011 — a shared package appears in every document whose resolve
 /// pins it.
-#[test]
-fn a_shared_package_appears_in_every_document_that_pins_it() {
-    let s = split("pants_resolve_edges");
+pub(crate) fn a_shared_package_appears_in_every_document_that_pins_it(s: &Split) {
     for (name, doc) in &s.docs {
         assert!(
             membership(doc, COMMON).is_some(),
@@ -123,9 +79,7 @@ fn a_shared_package_appears_in_every_document_that_pins_it() {
 /// from component scope to document scope and unrecoverable without the
 /// unsplit document. A consumer triaging one resolve's SBOM must be able to
 /// see that the same fix lands in another.
-#[test]
-fn a_shared_package_keeps_its_full_membership_in_every_document() {
-    let s = split("pants_resolve_edges");
+pub(crate) fn a_shared_package_keeps_its_full_membership_in_every_document(s: &Split) {
     for (name, doc) in &s.docs {
         assert_eq!(
             membership(doc, COMMON).as_deref(),
@@ -141,9 +95,7 @@ fn a_shared_package_keeps_its_full_membership_in_every_document() {
 /// The unsplit document carries BOTH edges from the two-resolve component
 /// (FR-011b); each per-resolve document must carry exactly the one that
 /// belongs to it.
-#[test]
-fn each_document_carries_only_its_own_resolves_edge() {
-    let s = split("pants_resolve_edges");
+pub(crate) fn each_document_carries_only_its_own_resolves_edge(s: &Split) {
     for (name, doc) in &s.docs {
         let e = edges(doc);
         let (want, unwanted) = if name.starts_with("app") {
@@ -170,9 +122,7 @@ fn each_document_carries_only_its_own_resolves_edge() {
 /// has none until the anchor is promoted, and without that promotion every
 /// sub-SBOM claims to be the whole monorepo — the failure m215 hit where 23
 /// of 25 sub-SBOMs named the repository instead of themselves.
-#[test]
-fn each_document_names_its_own_resolve_when_the_resolve_is_declared() {
-    let s = split("pants_resolve_edges");
+pub(crate) fn each_document_names_its_own_resolve_when_the_resolve_is_declared(s: &Split) {
     for (name, doc) in &s.docs {
         let root = doc["metadata"]["component"]["name"]
             .as_str()
@@ -191,9 +141,7 @@ fn each_document_names_its_own_resolve_when_the_resolve_is_declared() {
 ///
 /// If this fails, the decision not to anchor discovered resolves has to be
 /// reopened rather than worked around.
-#[test]
-fn a_repository_with_no_anchors_still_partitions() {
-    let s = split("pants_discovered_resolves");
+pub(crate) fn a_repository_with_no_anchors_still_partitions(s: &Split) {
     let names: Vec<&str> = s.docs.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(
         names,
@@ -209,10 +157,8 @@ fn a_repository_with_no_anchors_still_partitions() {
 
 /// The manifest names the resolve behind each file, which is what lets a
 /// consumer map a document back to its resolve without opening it.
-#[test]
-fn the_manifest_identifies_each_document_by_resolve() {
-    let s = split("pants_discovered_resolves");
-    let m = s.manifest.expect("split-manifest.json");
+pub(crate) fn the_manifest_identifies_each_document_by_resolve(s: &Split) {
+    let m = s.manifest.as_ref().expect("split-manifest.json");
     let ids: Vec<&str> = m["entries"]
         .as_array()
         .expect("entries")

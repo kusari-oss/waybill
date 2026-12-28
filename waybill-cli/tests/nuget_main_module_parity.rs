@@ -214,13 +214,11 @@ fn graph_completeness_no_longer_flags_nuget_partial_root(json: &serde_json::Valu
     );
 }
 
-#[test]
-fn unlocked_fixture_still_edges_root_to_direct() {
+fn unlocked_fixture_still_edges_root_to_direct(json: &serde_json::Value) {
     // SC-005 — csproj_legacy has no packages.lock.json; the design-tier
     // fallback (US2) MUST still emit main-module edges to the declared
     // <PackageReference> targets.
-    let json = run_scan(&fixture("csproj_legacy"));
-    let has_incoming = refs_with_incoming_edges(&json);
+    let has_incoming = refs_with_incoming_edges(json);
     let sample_ref = json["components"]
         .as_array()
         .unwrap()
@@ -253,6 +251,22 @@ fn the_shared_scan_passes_every_check() {
             ("one_main_module_per_project_locked_fixture", one_main_module_per_project_locked_fixture),
             ("preserves_pre_m230_package_component_purls", preserves_pre_m230_package_component_purls),
             ("graph_completeness_no_longer_flags_nuget_partial_root", graph_completeness_no_longer_flags_nuget_partial_root),
+            ("scan_nuget::packages_lock_overrides_csproj_and_emits_transitives", crate::scan_nuget::packages_lock_overrides_csproj_and_emits_transitives),
+        ],
+    );
+}
+
+/// Spec 2023: the unlocked fixture's checks, here and in `scan_nuget`, each
+/// formerly its own test scanning `csproj_legacy`, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn the_unlocked_scan_passes_every_check() {
+    let scan = run_scan(&fixture("csproj_legacy"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("unlocked_fixture_still_edges_root_to_direct", unlocked_fixture_still_edges_root_to_direct),
+            ("scan_nuget::csproj_legacy_emits_nuget_components", crate::scan_nuget::csproj_legacy_emits_nuget_components),
         ],
     );
 }

@@ -499,13 +499,12 @@ fn us3_scope_development_no_longer_matches_bare_excluded() {
 /// The confusion must not run the other way either. CycloneDX writes those
 /// development components as `scope: excluded` too, and `scope=excluded`
 /// takes none of them, as it takes none from SPDX.
-#[test]
-fn us3_real_lifecycle_scopes_unchanged() {
+fn us3_real_lifecycle_scopes_unchanged(drops: &DevelopmentDrops) {
     let fixture_dev: StrSet = ["jest-lite", "pretty-format-lite"].map(String::from).into();
     for (label, file) in FORMATS {
         let input = read_json(&fixture(file));
-        let out = edit(&fixture(file), &["--drop", "scope=development"]).assert_ok().json();
-        let dropped: StrSet = names(&input).difference(&names(&out)).cloned().collect();
+        let out = drops.get(label);
+        let dropped: StrSet = names(&input).difference(&names(out)).cloned().collect();
         assert_eq!(dropped, fixture_dev, "{label}: `scope=development` changed");
         assert!(dropped_purls(&input, "scope=excluded", label).is_empty(), "{label}: development read as excluded");
     }
@@ -572,4 +571,34 @@ fn i1454_an_edit_that_drops_components_drops_the_openvex_reference() {
         // closure_runtime_scope::us4 on a 40 KB document; on this 8 MB one it
         // took 24 s and caught nothing the schema check above does not (#1725).
     }
+}
+
+/// `--drop scope=development` applied once to each format's fixture, by
+/// format label.
+pub(crate) struct DevelopmentDrops(Vec<(&'static str, Value)>);
+
+impl DevelopmentDrops {
+    pub(crate) fn get(&self, label: &str) -> &Value {
+        self.0.iter().find(|(l, _)| *l == label).map(|(_, d)| d).unwrap_or_else(|| panic!("no {label} edit"))
+    }
+}
+
+/// Spec 2023: the checks of these edits, here and in `sbom_edit_chain`, each
+/// formerly its own test running them, run against one edit per format; a
+/// failure names every check that failed.
+#[test]
+fn the_development_drops_pass_every_check() {
+    let drops = DevelopmentDrops(
+        FORMATS
+            .iter()
+            .map(|(label, file)| (*label, edit(&fixture(file), &["--drop", "scope=development"]).assert_ok().json()))
+            .collect(),
+    );
+    common::checks::run(
+        &drops,
+        &[
+            ("us3_real_lifecycle_scopes_unchanged", us3_real_lifecycle_scopes_unchanged),
+            ("sbom_edit_chain::the_record_and_native_link_are_present_in_each_format", crate::sbom_edit_chain::the_record_and_native_link_are_present_in_each_format),
+        ],
+    );
 }

@@ -50,10 +50,10 @@ fn cargo_purls(sbom_path: &Path) -> Vec<String> {
 
 // --- T069: v3 + v4 conformant SBOMs -----------------------------------
 
-#[test]
-fn scan_cargo_v3_git_source_carries_source_type_property() {
-    let (_output, _tmp, sbom_path) = run_scan_with_output(&fixture("lockfile-v3"));
-    let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");
+/// Run by `language_ecosystem_path_coverage::the_lockfile_v3_scan_passes_every_check`.
+pub(crate) fn scan_cargo_v3_git_source_carries_source_type_property(scan: &(tempfile::TempDir, PathBuf)) {
+    let (_tmp, sbom_path) = scan;
+    let raw = std::fs::read_to_string(sbom_path).expect("read sbom");
     let sbom: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON");
     let my_fork = sbom["components"]
         .as_array()

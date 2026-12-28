@@ -549,19 +549,15 @@ fn edge_malformed_build_partial_enriches_valid_targets(scan: &FixtureScan) {
 // Edge T030 — non-Pants-Go fixture: no enrichment activity
 // ---------------------------------------------------------------------
 
-#[test]
-fn edge_no_pants_no_build_files_produces_no_enrichment() {
+/// Run by `pants_pex_reader::the_minimal_python_scan_passes_every_check`.
+pub(crate) fn edge_no_pants_no_build_files_produces_no_enrichment(scan: &crate::pants_pex_reader::MinimalPython) {
     // Reuse pants_pex/minimal_python. It DOES have a BUILD file (for
     // pex targets), so pants_go's enrichment DOES run — but there are
     // zero pkg:golang/* components to enrich because that fixture has
     // no Go code. The FR-010 log should show components_annotated=0.
-    let fixture_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/pants_pex/minimal_python");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+    let (out, cdx_path) = (&scan.out, &scan.cdx_path);
     assert!(out.status.success());
-    let cdx = read_cdx(&cdx_path);
+    let cdx = read_cdx(cdx_path);
     for c in golang_components(&cdx) {
         assert!(
             get_property(c, "waybill:pants-target").is_none(),

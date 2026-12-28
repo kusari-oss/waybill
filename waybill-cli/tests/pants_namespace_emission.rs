@@ -7,36 +7,9 @@
 //! document before, because membership carries bare names.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
-use std::process::Command;
 
 const NS: &str = "waybill:pants-resolve-namespace";
 const MEMBERSHIP: &str = "waybill:pants-resolve";
-
-fn scan(fixture: &str, format: &str, file: &str) -> serde_json::Value {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let path = dir.path().join(file);
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("tests/fixtures")
-                .join(fixture)
-                .to_str()
-                .expect("fixture"),
-            "--offline",
-            "--format",
-            format,
-            "--output",
-            path.to_str().expect("out"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success(), "scan failed: {status}");
-    serde_json::from_slice(&std::fs::read(&path).expect("read")).expect("parse")
-}
 
 /// purl -> (namespace, membership) from CycloneDX.
 fn cdx_pairs(doc: &serde_json::Value) -> BTreeMap<String, (String, Vec<String>)> {
@@ -63,10 +36,8 @@ fn cdx_pairs(doc: &serde_json::Value) -> BTreeMap<String, (String, Vec<String>)>
 /// SC-006. **The US2 headline**: one unsplit document, partitioned by
 /// (namespace, resolve), separates the two namespaces. Before this, both rows
 /// read `["default"]` with nothing beside them and the partition was one group.
-#[test]
-fn an_unsplit_document_partitions_into_two_namespaces() {
-    let doc = scan("pants_namespace_collision", "cyclonedx-json", "a.cdx.json");
-    let pairs = cdx_pairs(&doc);
+pub(crate) fn an_unsplit_document_partitions_into_two_namespaces(doc: &serde_json::Value) {
+    let pairs = cdx_pairs(doc);
 
     let mut groups: BTreeSet<(String, String)> = BTreeSet::new();
     for (ns, names) in pairs.values() {
@@ -95,10 +66,8 @@ fn an_unsplit_document_partitions_into_two_namespaces() {
 /// C-2, against the case research R2 measured. A **Python** resolve routinely
 /// contains `pkg:generic/*` members, so if the namespace were inferred from
 /// ecosystem those would be unclassifiable. They must read `python`.
-#[test]
-fn generic_purl_members_of_a_python_resolve_read_python() {
-    let doc = scan("pants_resolve_edges", "cyclonedx-json", "b.cdx.json");
-    let pairs = cdx_pairs(&doc);
+pub(crate) fn generic_purl_members_of_a_python_resolve_read_python(doc: &serde_json::Value) {
+    let pairs = cdx_pairs(doc);
 
     let generics: Vec<(&String, &(String, Vec<String>))> = pairs
         .iter()

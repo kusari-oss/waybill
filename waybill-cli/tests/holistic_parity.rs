@@ -15,7 +15,7 @@
 
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use waybill::parity::{catalog, extractors};
@@ -44,16 +44,29 @@ fn triple_scan_at_path(
     deb_codename: Option<&str>,
     input: InputKind,
 ) -> TripleScan {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    triple_scan_into(tmp.path(), "out", label, fixture, deb_codename, input)
+}
+
+/// [`triple_scan_at_path`], writing `<stem>.cdx.json`, `<stem>.spdx.json`
+/// and `<stem>.spdx3.json` into `dir`.
+fn triple_scan_into(
+    dir: &Path,
+    stem: &str,
+    label: &str,
+    fixture: &PathBuf,
+    deb_codename: Option<&str>,
+    input: InputKind,
+) -> TripleScan {
     assert!(
         fixture.exists(),
         "fixture missing for {label}: {}",
         fixture.display()
     );
-    let tmp = tempfile::tempdir().expect("tempdir");
     let fake_home = tempfile::tempdir().expect("fake-home");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let spdx23_path = tmp.path().join("out.spdx.json");
-    let spdx3_path = tmp.path().join("out.spdx3.json");
+    let cdx_path = dir.join(format!("{stem}.cdx.json"));
+    let spdx23_path = dir.join(format!("{stem}.spdx.json"));
+    let spdx3_path = dir.join(format!("{stem}.spdx3.json"));
     let bin = env!("CARGO_BIN_EXE_waybill");
     let mut cmd = Command::new(bin);
     let input_flag = match input {
@@ -273,29 +286,65 @@ fn assert_holistic_parity(label: &str, scan: &TripleScan) {
     }
 }
 
-fn run_ecosystem(case: &EcosystemCase) {
-    let fixture = case_fixture_path(case);
-    let scan = triple_scan_at_path(case.label, &fixture, case.deb_codename, InputKind::Path);
-    assert_holistic_parity(case.label, &scan);
+/// One ecosystem's triple-format scan, with the case it scanned and the
+/// directory holding its documents as `waybill.cdx.json`,
+/// `waybill.spdx.json` and `waybill.spdx3.json`, the names
+/// `waybill sbom parity-check --scan-dir` reads.
+pub(crate) struct CaseScan {
+    pub(crate) case: &'static EcosystemCase,
+    pub(crate) dir: tempfile::TempDir,
+    triple: TripleScan,
 }
+
+fn run_ecosystem(scan: &CaseScan) {
+    assert_holistic_parity(scan.case.label, &scan.triple);
+}
+
+/// Spec 2023: `parity_<ecosystem>` and the checks of the same scan in
+/// `sbomqs_parity` (and, for npm, `parity_cmd`), each formerly its own test
+/// or loop iteration running the same triple-format scan, run against one
+/// scan per ecosystem; a failure names every check that failed.
+fn the_triple_scan_passes_every_check(case: &'static EcosystemCase, checks: &[common::checks::Check<'_, CaseScan>]) {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let fixture = case_fixture_path(case);
+    let triple = triple_scan_into(dir.path(), "waybill", case.label, &fixture, case.deb_codename, InputKind::Path);
+    common::checks::run(&CaseScan { case, dir, triple }, checks);
+}
+
+const SBOMQS: common::checks::Check<'static, CaseScan> = (
+    "sbomqs_parity::sbomqs_spdx_score_meets_or_beats_cdx_across_ecosystems",
+    crate::sbomqs_parity::sbomqs_spdx_score_meets_or_beats_cdx_across_ecosystems,
+);
 
 // Milestone 100: apk + deb + rpm production readers are
 // `#[cfg(unix)]`-gated (Linux-only OS package managers); on Windows
 // the emitted SBOM has no `pkg:{apk,deb,rpm}` components, so the
 // parity assertions can't hold. Same gating rationale as the
-// {cdx,spdx,spdx3}_regression tests.
+// {cdx,spdx,spdx3}_regression tests. (sbomqs, the other check, is
+// provisioned on Linux CI only.)
 #[cfg(unix)]
-#[test] fn parity_apk()    { run_ecosystem(&CASES[0]); }
-#[test] fn parity_cargo()  { run_ecosystem(&CASES[1]); }
+#[test] fn the_apk_scan_passes_every_check()    { the_triple_scan_passes_every_check(&CASES[0], &[("parity_apk", run_ecosystem), SBOMQS]); }
+#[test] fn the_cargo_scan_passes_every_check()  { the_triple_scan_passes_every_check(&CASES[1], &[("parity_cargo", run_ecosystem), SBOMQS]); }
 #[cfg(unix)]
-#[test] fn parity_deb()    { run_ecosystem(&CASES[2]); }
-#[test] fn parity_gem()    { run_ecosystem(&CASES[3]); }
-#[test] fn parity_golang() { run_ecosystem(&CASES[4]); }
-#[test] fn parity_maven()  { run_ecosystem(&CASES[5]); }
-#[test] fn parity_npm()    { run_ecosystem(&CASES[6]); }
-#[test] fn parity_pip()    { run_ecosystem(&CASES[7]); }
+#[test] fn the_deb_scan_passes_every_check()    { the_triple_scan_passes_every_check(&CASES[2], &[("parity_deb", run_ecosystem), SBOMQS]); }
+#[test] fn the_gem_scan_passes_every_check()    { the_triple_scan_passes_every_check(&CASES[3], &[("parity_gem", run_ecosystem), SBOMQS]); }
+#[test] fn the_golang_scan_passes_every_check() { the_triple_scan_passes_every_check(&CASES[4], &[("parity_golang", run_ecosystem), SBOMQS]); }
+#[test] fn the_maven_scan_passes_every_check()  { the_triple_scan_passes_every_check(&CASES[5], &[("parity_maven", run_ecosystem), SBOMQS]); }
+#[test]
+fn the_npm_scan_passes_every_check() {
+    the_triple_scan_passes_every_check(
+        &CASES[6],
+        &[
+            ("parity_npm", run_ecosystem),
+            SBOMQS,
+            ("parity_cmd::parity_check_exit_code_zero_table_output", crate::parity_cmd::parity_check_exit_code_zero_table_output),
+            ("parity_cmd::parity_check_exit_code_two_when_input_missing", crate::parity_cmd::parity_check_exit_code_two_when_input_missing),
+        ],
+    );
+}
+#[test] fn the_pip_scan_passes_every_check()    { the_triple_scan_passes_every_check(&CASES[7], &[("parity_pip", run_ecosystem), SBOMQS]); }
 #[cfg(unix)]
-#[test] fn parity_rpm()    { run_ecosystem(&CASES[8]); }
+#[test] fn the_rpm_scan_passes_every_check()    { the_triple_scan_passes_every_check(&CASES[8], &[("parity_rpm", run_ecosystem), SBOMQS]); }
 
 #[test]
 fn parity_synthetic_container_image() {
