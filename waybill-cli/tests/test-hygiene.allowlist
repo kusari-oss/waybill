@@ -13,7 +13,7 @@ repeat	cataloger_inputs.rs	a repeated scan the audit marks REDUCE; the remaining
 repeat	cmake_build_tree.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	cmake_conditional_scope.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
 silent-skip	cmake_declared_datasets.rs::us2_datasets_are_native_data_kinds	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
-repeat	cmake_project_components.rs:20	one repeat test per fixture family (spec 2022 D1(a))
+repeat	cmake_project_components.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	compiler_advisory_identity.rs::component_identities_unchanged	returns after regenerating its baseline (an update mode, not a skip)
 silent-skip	corpus_harness_self_tests/manifest_audit_tests.rs::every_target_has_committed_goldens	returns while goldens are being regenerated (an update mode, not a skip)
 repeat	declared_url_credentials.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
@@ -21,22 +21,22 @@ silent-skip	example_plugin.rs::s1958_us4_the_script_reproduces_its_output	skips 
 silent-skip	fingerprint_identity_output.rs::s1966_us2_validation_with_negative_controls	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 silent-skip	ghc_boot_libraries_db.rs::ghc_boot_libraries_match_every_available_package_db	skips only when no GHC package database is installed; the corpus workflow sets WAYBILL_REQUIRE_GHC_PACKAGE_DB
 repeat	installed_lib_targets.rs	builds nested test data, not a repeated scan
-repeat	installed_record_scope.rs:20	one repeat test per fixture family (spec 2022 D1(a))
+repeat	installed_record_scope.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 repeat	installed_test_scope.rs	builds nested test data, not a repeated scan
 repeat	listed_binary_ownership.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	llvm_runtime_ownership.rs	builds nested test data, not a repeated scan
 silent-skip	plugin_runs.rs::s1959_us4_the_example_runs_as_a_plugin	skips only when python3 is absent, and fails on a CI runner that has it
-repeat	propagation_seeds.rs:20	one repeat test per fixture family (spec 2022 D1(a))
+repeat	propagation_seeds.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	public_corpus.rs::byte_identity_across_two_runs	opt-in, set nowhere: doubles the corpus run; the corpus workflow runs --include-ignored, so #[ignore] would not change it (#2216)
 repeat	requirements_owner.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
 repeat	rocm_versions_graph.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	root_when_reader_lost.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 repeat	scan_determinism.rs:20	the dedicated determinism file (spec 2022 D1)
-repeat	scan_dot_directory_manifests.rs:20	one repeat test per fixture family (spec 2022 D1(a))
+repeat	scan_dot_directory_manifests.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 silent-skip	scan_go.rs::scan_go_source_tree_emits_transitive_edges_when_cache_present	skips only when no Go module cache exists under $HOME (a tool's cache, as D5)
-repeat	scan_nested_req_scope.rs:20	one repeat test per fixture family (spec 2022 D1(a))
+repeat	scan_nested_req_scope.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 repeat	scan_split_basic.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
-repeat	scan_therock_last_orphans.rs:20	one repeat test per fixture family (spec 2022 D1(a))
+repeat	scan_therock_last_orphans.rs:3	one repeat test per fixture family, 3 scans (spec 2022 D1(a), amended)
 repeat	shipped_binaries_complete.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
 silent-skip	truthful_licences.rs::s1979_documents_with_the_new_records_validate	skips only when the spdx3-validate tool is absent; CI sets WAYBILL_REQUIRE_SPDX3_VALIDATOR=1, which makes absence a failure
 repeat	test_hygiene.rs:20	plants violations: the check's positive controls

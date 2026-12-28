@@ -60,11 +60,13 @@ The audit's claims are predictions read from the code. Of 6 spot-checked, 5 held
 
 ### Decided by default (agent), for review in the PR
 
+- **D1, amended in the second phase.** Every per-feature repeat check runs 3 scans, and none keeps its old 10–20. The files are `scan_therock_last_orphans` (W-7, L-9), `propagation_seeds`, `cmake_project_components`, `installed_record_scope`, `scan_dot_directory_manifests`, `scan_nested_req_scope`, `cmake_build_tree`, `installed_lib_us1` and `git_submodule_reader`. The 20-scan suite is `scan_determinism.rs`, nightly (FR-011), which none of 654 CI runs saw fail. The cost per run is the arithmetic in (b) below.
+
 - **D1, where determinism is checked.**
-  - **(a)** Where tests each call a repeat check, one test per fixture family keeps it, at its existing count, on the family's richest tree. Every other test scans once. This applies to `scan_therock_last_orphans`, which keeps W-7 and L-9.
+  - **(a)** Where tests each call a repeat check, one test per fixture family keeps it, on the family's richest tree. Every other test scans once. This applies to `scan_therock_last_orphans`, which keeps W-7 and L-9. That test scans 3 times, not its old 20 (amended in the second phase, below).
   - **(b)** Where the repeat sits inside a helper that every case calls, each case is scanned 3 times in all instead of 10. That applies to `cmake_conditional_scope`, `declared_url_credentials`, `requirements_owner` and `also_detected_via`. Every case keeps a determinism check, which a single combined tree would only give by rewriting each file.
-  - **The cost of (b), worked out, not measured:** for a nondeterminism that shows in 1 of 3 scans, one run catches it about 67% of the time instead of about 98%. It still shows within a few CI runs, and `scan_determinism.rs` keeps its 20 scans.
-  - **`propagation_seeds`** already keeps its repeat in one test (`p_rep_repeatable`), so it is unchanged.
+  - **The cost of (a) and (b), worked out, not measured:** for a nondeterminism that shows in 1 of 3 scans, one run catches it about 67% of the time instead of about 98%. It still shows within a few CI runs, and `scan_determinism.rs` keeps its 20 scans, nightly (FR-011).
+  - **`propagation_seeds`** already kept its repeat in one test (`p_rep_repeatable`). In the second phase that test went from 20 scans to 3.
 - **D2, golden helpers scan once.**
   - A helper that compares every run with a saved baseline scans each tree once.
   - The baseline is the repeat check: a scan whose output varies fails against it on the run where it varies.
@@ -100,7 +102,7 @@ A developer runs the gate. Every assertion that ran before still runs. The repea
 | 12 | `os_readers_on_trait.rs` | 33.4 | 18 |
 | 13 | `binary_tier_cataloger.rs` | 31.7 | 18 |
 | 14 | `test_payload_scope.rs` | 22.3 | 16 |
-| 15 | `propagation_seeds.rs` | 21.6 | 0 (D1(a): already one repeat test; unchanged) |
+| 15 | `propagation_seeds.rs` | 21.6 | 0 (D1(a): already one repeat test; its 20 scans became 3 in the second phase) |
 | 16 | `joined_entry_passes.rs` | 25.1 | 16 |
 | 17 | `dependency_claims.rs` | 36.2 | 15.5 |
 | 18 | `sbom_edit_filter.rs` | 22.5 | 15 |

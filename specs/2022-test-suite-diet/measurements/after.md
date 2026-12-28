@@ -82,7 +82,7 @@ The maintainer chose to count runs instead. A debug waybill run under nextest re
 - **`file_tier_orphan_emit` is not merged.** The target checks only file names; this file also checks the component's shape, the default mode, and that a bad flag value exits non-zero.
 - **`sbom_edit_filter::i1454`** needs a merge into another file, which was not on the approved list.
 - **`spdx3_conformance`:** the validator's multi-file mode works (11 goldens in one call exit 0; one malformed document among three makes it exit 1, naming the file), but it is no faster: 8 s for the 11 in one call against 9 s one by one. So the test was left as it is.
-- **`propagation_seeds`** already keeps its repeat in one test (D1(a)).
+- **`propagation_seeds`** already kept its repeat in one test (D1(a)); in the second phase it scans 3 times, not 20.
 - **`public_corpus::byte_identity_across_two_runs`** still passes silently in CI. The corpus workflow runs `--include-ignored`, so `#[ignore]` would not change it. It is on the allowlist (#2216).
 - **Unread fixtures, not on the approved list:** `fixtures/fingerprints_v2/{archives,binaries,golden}` and `contracts/corpus-record-v2.schema.json`.
 
