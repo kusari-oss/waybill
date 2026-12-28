@@ -1,6 +1,6 @@
 # Spec 2022: after
 
-The `it` binary on an 18-core Mac: `cargo nextest run -p waybill --test it --no-fail-fast --color never`. Base: this branch's base code (`base-it.txt`, `base-test-times.tsv`). After: the head with T002–T008 (`after-test-times.tsv`; and at 9 threads, `after9-test-times.tsv`).
+The `it` binary on an 18-core Mac: `cargo nextest run -p waybill --test it --no-fail-fast --color never`. Base: this branch's base code (`base-it.txt`, `base-test-times.tsv.gz`). After: the head with T002–T008 (`after-test-times.tsv.gz`; and at 9 threads, `after9-test-times.tsv.gz`).
 
 ## SC-001: not met by the first phase (met after the second, below)
 
@@ -96,7 +96,7 @@ The maintainer chose to count runs instead. A debug waybill run under nextest re
 The maintainer asked, file by file, whether the tests were worth having at all
 (2026-12-28). What followed, in order:
 
-**A value review of 591 tests** (`value-review/verdicts.tsv`). Each verdict had
+**A value review of 591 tests** (`value-review/verdicts.tsv.gz`). Each verdict had
 to name the test or golden that already fails on the same regression on the
 same tree. 157 DROP, 99 FOLD, 335 KEEP. Applied: the high and medium DROPs (115,
 and 8 files left empty), except the SPDX 2.3 and SPDX 3 schema tests, which
@@ -145,4 +145,4 @@ max); the base is the single run above.
 - Wall time −37.5% (SC-001 asks 25%); summed test time −1,455 s (it asks 800 s).
 - 42 skipped: the opt-in tests, the four real-`nix` tests and the seven
   determinism cases, all `#[ignore]`d with their reason.
-- Per-test times of run 2: `final-test-times.tsv`.
+- Per-test times of run 2: `final-test-times.tsv.gz`.

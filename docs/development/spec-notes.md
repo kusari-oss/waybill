@@ -11,7 +11,7 @@ which then belongs here.
 
 ## Recent Changes
 - 2022-test-suite-diet: refs #2216.
-  - **Audit:** `measurements/audit.tsv` covers all 541 test files.
+  - **Audit:** `measurements/audit.tsv.gz` covers all 541 test files.
   - **Changed tests:** D1 repeat loops (`assert_repeatable` kept in W-7/L-9; `REPEATS` 10 → 3 in four files). D2 golden `compare()`/`case()` helpers scan once in 11 files. D3: `nixpkgs_declarations::with_nix_closure_one_scan_…`, and `dependency_claims::ONLY_HERE` with `every_tree_is_named_by_a_test`. D4: `repo_report_ambiguity`'s synthetic repository, `common::synthetic_image::build_parity_fixture`. `cataloger_reachability::direct_calls` searches each line once; `mutation_tests::first_passing` loads goldens lazily.
   - **US2:** 15 `#[ignore = "spec 2022 D5: …"]`; `scan_binary`'s rpm test reads the fixtures repository.
   - **Guards:** `scripts/check-test-hygiene.py` with `waybill-cli/tests/test-hygiene.allowlist`, in `pre-pr.sh` and CI's lint job. `scripts/verify/scan-budget.py` with `waybill-cli/tests/scan-budget.tsv`; `record_invocation` in `main.rs` and `WAYBILL_INVOCATION_COUNT_DIR` in `.cargo/config.toml`. `scripts/verify-local.sh` adds step `static`, moves mutations before the gate, adds a `budget` step and gives each step's duration as the fourth field.

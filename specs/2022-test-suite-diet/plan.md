@@ -2,8 +2,8 @@
 
 ## Base
 
-- **T001** runs the `it` binary on main's code: `measurements/base-test-times.tsv` and `base-it.txt`, with wall, user and sys times.
-- The audit's per-file times (`audit.tsv`) came from the gate on `640d2fe58`. The base is re-measured on this branch's own base, so SC-001's comparison uses one machine and one tree.
+- **T001** runs the `it` binary on main's code: `measurements/base-test-times.tsv.gz` and `base-it.txt`, with wall, user and sys times.
+- The audit's per-file times (`audit.tsv.gz`) came from the gate on `640d2fe58`. The base is re-measured on this branch's own base, so SC-001's comparison uses one machine and one tree.
 
 ## US1: the 25 files (D1–D4)
 

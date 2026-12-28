@@ -10,7 +10,7 @@
 On main `640d2fe58`, an 18-core Mac:
 
 - **The gate's nextest run takes 217 s.** 95% of its test time is the `it` integration binary: 4,593 tests, 3,685 s of test time, with a median of 0.44 s per test.
-- **An audit read all 541 test files** (`measurements/audit.tsv`, one row per file). It found 454 to keep, 78 to reduce, 2 to merge and 7 to delete, with a predicted saving of 1,208 s.
+- **An audit read all 541 test files** (`measurements/audit.tsv.gz`, one row per file). It found 454 to keep, 78 to reduce, 2 to merge and 7 to delete, with a predicted saving of 1,208 s.
 - **The waste is repeated work inside tests**, not tests that should not exist:
   - **Determinism loops.** 11 files scan the same input 10–20 times; together they take 881 s.
   - **Golden helpers that scan every tree 2–3 times** before comparing with a saved baseline, which already fails on varying output. About 20 files do this.

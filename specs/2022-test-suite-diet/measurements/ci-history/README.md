@@ -11,8 +11,8 @@ attribution covers 165 failed attempts, about 90 days.
   `FAIL [` lines after); `classify.py` sorts each failed attempt; `xcheck*.py`
   check the parse against each log's own counts.
 - `test-failures.tsv`: per failing test id, runs failed, distinct SHAs and
-  branches, main vs PR, first and last date. `runs.tsv`: per failed attempt,
-  its category and failing tests. `attempts.tsv`, `failed-jobs.tsv`,
+  branches, main vs PR, first and last date. `runs.tsv.gz`: per failed attempt,
+  its category and failing tests. `attempts.tsv`, `failed-jobs.tsv.gz`,
   `parsed.tsv`: the intermediate tables.
 
 ## Result

@@ -1,12 +1,12 @@
 """Replay merged PRs against the measured test map (spec 2022 measurement).
 
-Inputs beside this script: out/<file>.tsv (run_all.sh), it-times.tsv (one
-timed gate run), prs.tsv and pr-files.tsv. Usage: python3 -I replay.py <map commit>
+Inputs beside this script: out/<file>.tsv (run_all.sh), it-times.tsv.gz (one
+timed gate run), prs.tsv and pr-files.tsv.gz. Usage: python3 -I replay.py <map commit>
 
 For each PR (merge commit M, base M^1): which `it` test files would a
 change-scoped gate have run, and what share of the suite's test time is that?
 """
-import collections, glob, os, re, subprocess, sys
+import collections, glob, gzip, os, re, subprocess, sys
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
 import fnspans
 REPO = subprocess.run(['git', '-C', D, 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip()
@@ -17,7 +17,7 @@ def git(*a):
 
 # test time per file, from the timed full run
 tt = collections.Counter()
-for l in open(os.path.join(D, 'it-times.tsv')):
+for l in gzip.open(os.path.join(D, 'it-times.tsv.gz'), 'rt'):
     t, name = l.rstrip('\n').split('\t'); tt[name.split('::')[0]] += float(t)
 TOTAL = sum(tt.values())
 
@@ -50,7 +50,7 @@ def hunks(base, m, path):
 
 rows = []
 nomap = [0]
-for l in open(os.path.join(D, 'pr-files.tsv')):
+for l in gzip.open(os.path.join(D, 'pr-files.tsv.gz'), 'rt'):
     num, when, nfiles, files, title = l.rstrip('\n').split('\t', 4)
     sha = [x for x in open(os.path.join(D, 'prs.tsv')) if x.startswith(num + '\t')][0].split('\t')[2]
     base = sha + '^1'

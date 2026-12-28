@@ -1,7 +1,7 @@
 # Spec 2022: exceptions to scripts/check-test-hygiene.py, one per line:
 # <rule>\t<file>[:<max>]\t<reason>. An entry that matches nothing fails the check, so
 # the list only shrinks. The `repeat` entries marked "#2216" are the audit's remaining
-# rows (measurements/audit.tsv); reducing one removes its line.
+# rows (measurements/audit.tsv.gz); reducing one removes its line.
 
 repeat	also_detected_via.rs:3	each case scanned 3 times in all (spec 2022 D1(b))
 repeat	archives.rs	a repeated scan the audit marks REDUCE; the remaining rows are #2216's follow-up
