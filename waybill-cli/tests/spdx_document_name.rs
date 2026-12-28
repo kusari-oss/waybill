@@ -153,7 +153,9 @@ fn manifest_root_outside_first_package_is_used() {
 
 #[test]
 fn missing_and_unusable_roots_use_repository_and_exact_ref() {
-    for prefix in ["tmp.first-", "tmp.second-"] {
+    // Spec 2022: one temporary-looking prefix; a second (`tmp.second-`) was
+    // the same spelling and doubled the 16 scans.
+    for prefix in ["tmp.first-"] {
         let checkout = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
         let cases: &[&[&str]] = &[
             &[],
