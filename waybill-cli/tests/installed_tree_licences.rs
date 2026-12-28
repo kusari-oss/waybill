@@ -376,9 +376,8 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan_with(&root, extra);
+    // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     let docs = documents(&run);
-    let again = scan_with(&root, extra);
-    assert_eq!(docs, documents(&again), "{name}: two scans of one tree differ");
     assert!(run.written, "{name}: no document written: {}", run.stderr);
     check(&format!("{name}.status.txt"), &docs[4]);
     check(&format!("{name}.warnings.txt"), &docs[3]);

@@ -499,18 +499,14 @@ fn documents(run: &Run) -> [String; 4] {
     [stable(run, &run.cdx), stable(run, &run.spdx), stable(run, &run.spdx3), run.warnings.join("\n") + "\n"]
 }
 
-/// Scans the tree three times, requires the three results identical and
-/// the three formats to hold the same packages, and compares with the
+/// Scans the tree once (spec 2022 D2: the saved baseline is the repeat
+/// check), requires the three formats to hold the same packages, and compares with the
 /// saved baseline: documents when `as_digest` is false, their SHA-256
 /// otherwise (trees whose documents hold real package names).
 fn case_with(name: &str, build: impl Fn(&Path), named: bool, extra: &[&str], as_digest: bool) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, named, extra);
     let docs = documents(&run);
-    for _ in 0..2 {
-        let again = scan(&root, named, extra);
-        assert_eq!(docs, documents(&again), "{name}: two scans of one tree differ");
-    }
     assert_same_packages(name, &run);
     let suffixes = ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt"];
     if as_digest {

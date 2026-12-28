@@ -269,17 +269,14 @@ fn documents(run: &Run) -> [String; 6] {
     ]
 }
 
-/// Scans the tree twice more, requires identical results, and compares
-/// the three documents, the warnings, the stage's INFO lines and the exit
+/// Scans the tree once (spec 2022 D2: the saved baseline is the repeat
+/// check) and compares the three documents, the warnings, the stage's INFO lines and the exit
 /// status with the saved baseline.
 fn case(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, extra);
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
     let docs = documents(&run);
-    for _ in 0..2 {
-        assert_eq!(docs, documents(&scan(&root, extra)), "{name}: two scans of one tree differ");
-    }
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "info.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }

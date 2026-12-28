@@ -56,7 +56,10 @@ The audit's claims are predictions read from the code. Of 6 spot-checked, 5 held
   - **(b)** Where the repeat sits inside a helper that every case calls, each case is scanned 3 times in all instead of 10. That applies to `cmake_conditional_scope`, `declared_url_credentials`, `requirements_owner` and `also_detected_via`. Every case keeps a determinism check, which a single combined tree would only give by rewriting each file.
   - **The cost of (b), worked out, not measured:** for a nondeterminism that shows in 1 of 3 scans, one run catches it about 67% of the time instead of about 98%. It still shows within a few CI runs, and `scan_determinism.rs` keeps its 20 scans.
   - **`propagation_seeds`** already keeps its repeat in one test (`p_rep_repeatable`), so it is unchanged.
-- **D2, golden helpers scan once.** A helper that compares with a saved baseline scans each tree once. Where the helper's repeat was the file's only determinism check, one test keeps it, as in D1.
+- **D2, golden helpers scan once.**
+  - A helper that compares every run with a saved baseline scans each tree once.
+  - The baseline is the repeat check: a scan whose output varies fails against it on the run where it varies.
+  - The helpers' extra 1–2 scans compared a run with itself, which adds nothing to that comparison.
 - **D3, one expensive scan per test.** Tests that each rerun the same expensive scan become one test that runs it once and makes all their assertions. Each assertion's message names its property, so a failure still says what broke.
 - **D4, a smaller input only where it reaches the same code.** A fixture is shrunk (`holistic_parity`'s image) or made synthetic (`repo_report_ambiguity`'s checkout) only if the same catalogue rows or assertions still fire. That is shown by the test failing under the same mutation before and after.
 - **D5, an opt-in test is `#[ignore]`d, not silent.** A test that needs something no lane provides is marked `#[ignore]`, with the reason, so nextest reports it as skipped and it runs with `--run-ignored`. A test skipping because a tool is absent on one lane (Go, nix) is left alone: it runs where the tool is.

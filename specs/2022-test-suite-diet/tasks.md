@@ -2,7 +2,7 @@
 
 - [X] T001 Base: `it` on this branch's base code; `measurements/base-test-times.tsv`, `measurements/base-it.txt`
 - [X] T002 [US1] D1 repeat loops: `scan_therock_last_orphans`, `cmake_conditional_scope`, `declared_url_credentials`, `requirements_owner`, `also_detected_via` (D1(a) and (b); `propagation_seeds` unchanged)
-- [ ] T003 [US1] D2 golden helpers scan once: `file_tier_archive_catalogers`, `os_readers_on_trait`, `binary_tier_cataloger`, `joined_entry_passes`, `post_move_reader_fixes`, `nix_closure_cataloger`, `last_four_readers`, `installed_tree_licences`, `llvm_runtime_ownership`
+- [X] T003 [US1] D2 golden helpers scan once: `file_tier_archive_catalogers`, `os_readers_on_trait`, `binary_tier_cataloger`, `joined_entry_passes`, `post_move_reader_fixes`, `nix_closure_cataloger`, `last_four_readers`, `installed_tree_licences`, `llvm_runtime_ownership`
 - [ ] T004 [US1] D3 one expensive scan: `nixpkgs_declarations`, `test_payload_scope`, `framework_library_scope`, `dependency_claims`, `sbom_edit_filter`
 - [ ] T005 [US1] D4 smaller inputs: `repo_report_ambiguity`, `holistic_parity` (mutation before and after)
 - [ ] T006 [US1] Others: `corpus_harness_self_tests`, `cataloger_reachability`, `spdx3_conformance` (measure the validator's multi-file mode first)
