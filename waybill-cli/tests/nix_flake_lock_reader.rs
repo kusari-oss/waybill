@@ -86,9 +86,7 @@ fn a_tarball_input_is_identified_via_generic_not_dropped() {
 
 /// C-3 — the component's version IS the locked revision, not `lastModified`
 /// and not a truncation. A different slot from the identifier.
-#[test]
-fn the_component_version_is_the_locked_revision_verbatim() {
-    let rep = scan(&fixture("single-github"));
+fn the_component_version_is_the_locked_revision_verbatim(rep: &serde_json::Value) {
     let v: Vec<_> = rep["components"].as_array().unwrap().iter()
         .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:github/")))
         .filter_map(|c| c["version"].as_str())
@@ -111,9 +109,7 @@ fn no_pkg_nix_identifier_is_emitted() {
 }
 
 /// C-4 — the NAR hash is annotated, never a native checksum.
-#[test]
-fn the_nar_hash_is_annotated_and_no_native_hash_is_emitted() {
-    let rep = scan(&fixture("single-github"));
+fn the_nar_hash_is_annotated_and_no_native_hash_is_emitted(rep: &serde_json::Value) {
     let native: usize = rep["components"].as_array().unwrap().iter()
         .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:github/")))
         .map(|c| c["hashes"].as_array().map(|a| a.len()).unwrap_or(0))
@@ -125,7 +121,7 @@ fn the_nar_hash_is_annotated_and_no_native_hash_is_emitted() {
          hex — filling one would be a false statement a verifier would act on"
     );
     assert_eq!(
-        props(&rep, "pkg:github/", "waybill:nix-nar-hash"),
+        props(rep, "pkg:github/", "waybill:nix-nar-hash"),
         vec!["sha256-3av0pIjlOWQ6rDbNOmpUSvbNnJkGORQKKjb4LtCZsIY="],
         "the SRI prefix is preserved so the value stays self-describing"
     );
@@ -147,11 +143,9 @@ fn a_follows_alias_adds_an_edge_not_a_component() {
 
 /// FR-006 / FR-007a companion — pin state is emitted for every moving input,
 /// and the ref name only where one was written.
-#[test]
-fn the_pin_state_says_whether_relocking_would_move_the_input() {
-    let rep = scan(&fixture("single-github"));
-    assert_eq!(props(&rep, "pkg:github/", "waybill:nix-original-pin-state"), vec!["branch-or-tag"]);
-    assert_eq!(props(&rep, "pkg:github/", "waybill:nix-original-ref"), vec!["nixos-unstable"]);
+fn the_pin_state_says_whether_relocking_would_move_the_input(rep: &serde_json::Value) {
+    assert_eq!(props(rep, "pkg:github/", "waybill:nix-original-pin-state"), vec!["branch-or-tag"]);
+    assert_eq!(props(rep, "pkg:github/", "waybill:nix-original-ref"), vec!["nixos-unstable"]);
 }
 
 /// SC-006 — two scans of one tree emit the same components in the same order.
@@ -180,5 +174,20 @@ fn two_flakes_in_one_tree_are_scoped_independently() {
         nix.len(), 2,
         "each flake pins nixpkgs at a different revision; both must survive. \
          One winning would be the #938 defect in a new place. got {nix:?}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan(&fixture("single-github"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan(&fixture("single-github"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("the_component_version_is_the_locked_revision_verbatim", the_component_version_is_the_locked_revision_verbatim),
+            ("the_nar_hash_is_annotated_and_no_native_hash_is_emitted", the_nar_hash_is_annotated_and_no_native_hash_is_emitted),
+            ("the_pin_state_says_whether_relocking_would_move_the_input", the_pin_state_says_whether_relocking_would_move_the_input),
+        ],
     );
 }

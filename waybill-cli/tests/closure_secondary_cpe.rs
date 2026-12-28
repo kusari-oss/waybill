@@ -118,9 +118,7 @@ fn spdx3_cpes(s: &Scan, name: &str) -> Vec<String> {
 /// CONTROL for every test below: the closure was read and both components
 /// carry their curated primary CPE. Without it a degraded tier would pass
 /// "zlib has no secondary carrier" over an empty document.
-#[test]
-fn i1430_control_the_curated_primaries_are_emitted() {
-    let s = scan();
+fn i1430_control_the_curated_primaries_are_emitted(s: &Scan) {
     assert!(
         s.cdx["metadata"]["properties"]
             .as_array()
@@ -130,45 +128,37 @@ fn i1430_control_the_curated_primaries_are_emitted() {
         "C184 absent: the closure tier degraded, so nothing here is evidence\n{}",
         s.stderr
     );
-    assert_eq!(component(&s, "unzip")["cpe"].as_str(), Some(PRIMARY));
-    assert_eq!(component(&s, "zlib")["cpe"].as_str(), Some(ZLIB));
+    assert_eq!(component(s, "unzip")["cpe"].as_str(), Some(PRIMARY));
+    assert_eq!(component(s, "zlib")["cpe"].as_str(), Some(ZLIB));
     assert_eq!(
-        properties(component(&s, "unzip"), "waybill:cpe-candidates"),
+        properties(component(s, "unzip"), "waybill:cpe-candidates"),
         vec![serde_json::to_string(&[PRIMARY, SECOND]).unwrap()],
         "C19 is unchanged"
     );
 }
 
 /// The second vendor rides `syft:cpe23` in CycloneDX.
-#[test]
-fn i1430_the_second_vendor_rides_syft_cpe23() {
-    let s = scan();
-    assert_eq!(properties(component(&s, "unzip"), "syft:cpe23"), vec![SECOND]);
+fn i1430_the_second_vendor_rides_syft_cpe23(s: &Scan) {
+    assert_eq!(properties(component(s, "unzip"), "syft:cpe23"), vec![SECOND]);
 }
 
 /// A single-vendor row has nothing to add.
-#[test]
-fn i1430_a_single_vendor_row_gets_no_syft_cpe23() {
-    let s = scan();
-    assert!(properties(component(&s, "zlib"), "syft:cpe23").is_empty());
+fn i1430_a_single_vendor_row_gets_no_syft_cpe23(s: &Scan) {
+    assert!(properties(component(s, "zlib"), "syft:cpe23").is_empty());
 }
 
 /// SPDX 2.3 carries every curated vendor as a `cpe23Type` reference, the
 /// primary first; SPDX 3 already did.
-#[test]
-fn i1430_both_spdx_formats_carry_every_vendor() {
-    let s = scan();
-    assert_eq!(spdx23_cpes(&s, "unzip"), vec![PRIMARY, SECOND]);
-    assert_eq!(spdx23_cpes(&s, "zlib"), vec![ZLIB]);
+fn i1430_both_spdx_formats_carry_every_vendor(s: &Scan) {
+    assert_eq!(spdx23_cpes(s, "unzip"), vec![PRIMARY, SECOND]);
+    assert_eq!(spdx23_cpes(s, "zlib"), vec![ZLIB]);
     // `spdx3_cpes` sorts, so this compares the set, in sorted order.
-    assert_eq!(spdx3_cpes(&s, "unzip"), vec![SECOND, PRIMARY]);
+    assert_eq!(spdx3_cpes(s, "unzip"), vec![SECOND, PRIMARY]);
 }
 
 /// A12's parity extractor sees the further vendor in CycloneDX, and every
 /// CycloneDX CPE is in both SPDX documents (A12 is `CdxSubsetOfSpdx`).
-#[test]
-fn i1430_a12_parity_covers_the_second_vendor() {
-    let s = scan();
+fn i1430_a12_parity_covers_the_second_vendor(s: &Scan) {
     let a12 = waybill::parity::extractors::EXTRACTORS
         .iter()
         .find(|e| e.row_id == "A12")
@@ -182,9 +172,25 @@ fn i1430_a12_parity_covers_the_second_vendor() {
 }
 
 /// The CycloneDX document stays schema-valid.
-#[test]
-fn i1430_the_cyclonedx_document_is_schema_valid() {
-    let s = scan();
+fn i1430_the_cyclonedx_document_is_schema_valid(s: &Scan) {
     let errors = common::cdx_schema::cdx_validation_errors(&s.cdx);
     assert!(errors.is_empty(), "{errors:#?}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("i1430_control_the_curated_primaries_are_emitted", i1430_control_the_curated_primaries_are_emitted),
+            ("i1430_the_second_vendor_rides_syft_cpe23", i1430_the_second_vendor_rides_syft_cpe23),
+            ("i1430_a_single_vendor_row_gets_no_syft_cpe23", i1430_a_single_vendor_row_gets_no_syft_cpe23),
+            ("i1430_both_spdx_formats_carry_every_vendor", i1430_both_spdx_formats_carry_every_vendor),
+            ("i1430_a12_parity_covers_the_second_vendor", i1430_a12_parity_covers_the_second_vendor),
+            ("i1430_the_cyclonedx_document_is_schema_valid", i1430_the_cyclonedx_document_is_schema_valid),
+        ],
+    );
 }

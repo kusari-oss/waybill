@@ -929,9 +929,7 @@ impl Scan {
 }
 
 /// T011 — every member's C206 value, in CycloneDX.
-#[test]
-fn s1380_each_member_carries_the_role_it_is() {
-    let s = scan_roles();
+fn s1380_each_member_carries_the_role_it_is(s: &Scan) {
     let want: std::collections::BTreeMap<String, String> = [
         ("waybill-fixture-fix-16.patch", "source"),
         // Spec 1492 (#1502): listed in the consumer's `patches`, so a patch,
@@ -953,9 +951,7 @@ fn s1380_each_member_carries_the_role_it_is() {
 }
 
 /// US1 — filtering C206 on `package` yields packages only.
-#[test]
-fn s1380_filtering_package_yields_packages_only() {
-    let s = scan_roles();
+fn s1380_filtering_package_yields_packages_only(s: &Scan) {
     let packages: Vec<String> = s
         .role_by_name()
         .into_iter()
@@ -970,9 +966,7 @@ fn s1380_filtering_package_yields_packages_only() {
 
 /// FR-007 — the role is the same in all three formats (C206 parity), and
 /// C184 counts each of the five values.
-#[test]
-fn s1380_the_role_and_its_count_agree_across_formats() {
-    let s = scan_roles();
+fn s1380_the_role_and_its_count_agree_across_formats(s: &Scan) {
     let e = waybill::parity::extractors::EXTRACTORS
         .iter()
         .find(|e| e.row_id == "C206")
@@ -995,9 +989,7 @@ fn s1380_the_role_and_its_count_agree_across_formats() {
 /// `source` now, so the walk stops at it and it is an edge target; before, it
 /// was walked through and named by no edge. This replaces
 /// `s1380_the_graph_is_unchanged`.
-#[test]
-fn s1492_the_graph_gains_only_the_listed_bare_patch() {
-    let s = scan_roles();
+fn s1492_the_graph_gains_only_the_listed_bare_patch(s: &Scan) {
     let name_of: std::collections::HashMap<String, String> = s
         .components()
         .iter()
@@ -1199,6 +1191,22 @@ fn the_closure_scan_passes_every_check() {
             ("m1282_t035_the_c182_census_is_untouched", m1282_t035_the_c182_census_is_untouched),
             ("m1282_t055_the_component_count_reconciles_without_the_census", m1282_t055_the_component_count_reconciles_without_the_census),
             ("m1282_t033_the_edge_figure_is_carried", m1282_t033_the_edge_figure_is_carried),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_roles()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_roles();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("s1380_each_member_carries_the_role_it_is", s1380_each_member_carries_the_role_it_is),
+            ("s1380_filtering_package_yields_packages_only", s1380_filtering_package_yields_packages_only),
+            ("s1380_the_role_and_its_count_agree_across_formats", s1380_the_role_and_its_count_agree_across_formats),
+            ("s1492_the_graph_gains_only_the_listed_bare_patch", s1492_the_graph_gains_only_the_listed_bare_patch),
         ],
     );
 }

@@ -111,13 +111,11 @@ fn is_main_module(component: &serde_json::Value) -> bool {
         })
 }
 
-#[test]
-fn main_module_reaches_lockfile_direct_dep() {
+fn main_module_reaches_lockfile_direct_dep(json: &serde_json::Value) {
     // SC-001 + SC-002 — the pre-m230 reader emitted MikebomFixture.SampleLib
     // as a Direct lockfile entry with ZERO incoming edges. Post-m230, a
     // main-module component MUST edge to it.
-    let json = run_scan(&fixture("packages_lock_present"));
-    let has_incoming = refs_with_incoming_edges(&json);
+    let has_incoming = refs_with_incoming_edges(json);
     let sample_lib_ref = json["components"]
         .as_array()
         .unwrap()
@@ -138,15 +136,13 @@ fn main_module_reaches_lockfile_direct_dep() {
     );
 }
 
-#[test]
-fn one_main_module_per_project_locked_fixture() {
+fn one_main_module_per_project_locked_fixture(json: &serde_json::Value) {
     // SC-001 — the locked fixture has exactly one .csproj so exactly one
     // main-module component MUST be emitted. When there's a single
     // main-module for the scan, m127's root selector promotes it to
     // `metadata.component` (the document subject) rather than listing
     // it in `components[]` — matching every other single-main-module
     // ecosystem's emission shape.
-    let json = run_scan(&fixture("packages_lock_present"));
     let subject = &json["metadata"]["component"];
     assert!(
         is_main_module(subject),
@@ -174,14 +170,12 @@ fn one_main_module_per_project_locked_fixture() {
     );
 }
 
-#[test]
-fn preserves_pre_m230_package_component_purls() {
+fn preserves_pre_m230_package_component_purls(json: &serde_json::Value) {
     // SC-003 — the pre-m230 NuGet package component set is a strict
     // subset of the post-m230 set (m230 only adds; never renames or
     // deletes). Check every package component the pre-m230 reader
     // would have emitted for this fixture is still present.
-    let json = run_scan(&fixture("packages_lock_present"));
-    let purls: std::collections::BTreeSet<_> = nuget_components(&json)
+    let purls: std::collections::BTreeSet<_> = nuget_components(json)
         .iter()
         .filter(|c| !is_main_module(c))
         .filter_map(|c| c["purl"].as_str().map(str::to_string))
@@ -200,13 +194,11 @@ fn preserves_pre_m230_package_component_purls() {
     );
 }
 
-#[test]
-fn graph_completeness_no_longer_flags_nuget_partial_root() {
+fn graph_completeness_no_longer_flags_nuget_partial_root(json: &serde_json::Value) {
     // SC-004 — the pre-m230 reader emitted no main-modules, so the
     // graph-completeness classifier at bfs.rs:87 lacked a per-ecosystem
     // root for nuget and fired `multi-ecosystem-partial-root: nuget`.
     // Post-m230 the annotation MUST NOT contain that substring.
-    let json = run_scan(&fixture("packages_lock_present"));
     let reason = json["metadata"]["properties"]
         .as_array()
         .into_iter()
@@ -246,5 +238,21 @@ fn unlocked_fixture_still_edges_root_to_direct() {
         "unlocked SampleLib still orphaned post-m230; \
          incoming-edge set: {:?}",
         has_incoming
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `run_scan(&fixture("packages_lock_present"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = run_scan(&fixture("packages_lock_present"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("main_module_reaches_lockfile_direct_dep", main_module_reaches_lockfile_direct_dep),
+            ("one_main_module_per_project_locked_fixture", one_main_module_per_project_locked_fixture),
+            ("preserves_pre_m230_package_component_purls", preserves_pre_m230_package_component_purls),
+            ("graph_completeness_no_longer_flags_nuget_partial_root", graph_completeness_no_longer_flags_nuget_partial_root),
+        ],
     );
 }

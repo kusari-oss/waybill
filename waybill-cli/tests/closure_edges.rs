@@ -352,9 +352,7 @@ fn scan_without_closure() -> Scan {
 /// Before this milestone the closure contributed **zero** dependency edges, so
 /// every assertion below would have passed over an empty set. Prove first that
 /// edges exist and that they reach closure components.
-#[test]
-fn m1280_t017_the_closure_contributes_edges_that_reach_its_components() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1280_t017_the_closure_contributes_edges_that_reach_its_components(s: &Scan) {
     let closure_purls = s.closure_purls();
     assert!(
         !closure_purls.is_empty(),
@@ -380,9 +378,7 @@ fn m1280_t017_the_closure_contributes_edges_that_reach_its_components() {
 /// `pkgb` is referenced by no declared attribute and is emitted only because
 /// it applies a patch, so an edge to it can only come from walking *through*
 /// the fetch derivation between it and `pkga`.
-#[test]
-fn m1280_t018_a_member_behind_a_fetch_is_reachable() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1280_t018_a_member_behind_a_fetch_is_reachable(s: &Scan) {
     let edges = s.cdx_edges();
     let pkga = "pkg:generic/waybill-fixture-pkga@1.0";
     let pkgb = "pkg:generic/waybill-fixture-pkgb@1.0";
@@ -446,9 +442,7 @@ fn m1280_t018_a_member_behind_a_fetch_is_reachable() {
 /// endpoints alongside identities (#980/#981). A test pinning the call site
 /// would have encoded that wrong reason and still passed. This one holds
 /// whatever the sequencing and whatever the rename convention.
-#[test]
-fn m1280_t026_every_edge_endpoint_resolves_to_a_component() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1280_t026_every_edge_endpoint_resolves_to_a_component(s: &Scan) {
     let mut known = s.purls();
     // The subject is a legitimate endpoint and is not a component.
     known.extend(s.doc_root_refs());
@@ -534,9 +528,7 @@ fn m1280_t021_the_role_does_not_select_a_relationship_type() {
 
 /// T022 / FR-007 — the edges appear in all three formats, natively, and in no
 /// `waybill:` annotation.
-#[test]
-fn m1280_t022_the_edges_are_native_in_all_three_formats() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1280_t022_the_edges_are_native_in_all_three_formats(s: &Scan) {
     assert!(!s.cdx_edges().is_empty(), "CycloneDX carries none");
     let t23 = s.spdx23_relationship_types();
     assert!(
@@ -636,9 +628,7 @@ fn m1280_t019_a_root_with_no_component_drops_its_edges_rather_than_faking_them()
 /// known, which is the one thing `aggregate: "complete"` denies. Asserted on
 /// both formats because the change had to be made in both, and the first
 /// attempt made it in one.
-#[test]
-fn m1378_unread_members_withhold_the_completeness_claim_in_both_formats() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1378_unread_members_withhold_the_completeness_claim_in_both_formats(s: &Scan) {
     let cdx_complete = s.cdx["compositions"].as_array().is_some_and(|cs| {
         cs.iter().any(|c| {
             c.get("dependencies").is_some() && c["aggregate"].as_str() == Some("complete")
@@ -718,9 +708,7 @@ fn m1280_t033_the_code_appears_on_no_other_population() {
 ///
 /// What this test protects now is the *bound* on that change: the graph may
 /// only fill the gap the attributes leave.
-#[test]
-fn m1280_t037_the_graph_fills_only_the_gap_the_attributes_leave() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1280_t037_the_graph_fills_only_the_gap_the_attributes_leave(s: &Scan) {
     // `pkgb` is named by NO declared attribute and by `fetch.drv`'s
     // `inputs.drvs`. Before milestone 1372 it was `unreferenced`; it is now
     // tooling, because the build consumed it.
@@ -740,9 +728,7 @@ fn m1280_t037_the_graph_fills_only_the_gap_the_attributes_leave() {
 /// T038 — both endpoints of a closure edge still carry their role, so a
 /// consumer can partition the graph by role without waybill having
 /// pre-partitioned it.
-#[test]
-fn m1280_t038_both_endpoints_of_a_closure_edge_carry_their_role() {
-    let s = scan_closure(&closure("through_fetch.json"));
+fn m1280_t038_both_endpoints_of_a_closure_edge_carry_their_role(s: &Scan) {
     let cl = s.closure_purls();
     let mut checked = 0;
     for (from, to) in s.cdx_edges() {
@@ -1042,4 +1028,23 @@ fn i1445_c184_counts_are_what_the_document_holds() {
     );
     // Pinned, so the equality above cannot hold over two empty sets.
     assert_eq!(pairs.len(), 2, "{pairs:?}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(&closure("through_fetch.json"))`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_closure(&closure("through_fetch.json"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1280_t017_the_closure_contributes_edges_that_reach_its_components", m1280_t017_the_closure_contributes_edges_that_reach_its_components),
+            ("m1280_t018_a_member_behind_a_fetch_is_reachable", m1280_t018_a_member_behind_a_fetch_is_reachable),
+            ("m1280_t026_every_edge_endpoint_resolves_to_a_component", m1280_t026_every_edge_endpoint_resolves_to_a_component),
+            ("m1280_t022_the_edges_are_native_in_all_three_formats", m1280_t022_the_edges_are_native_in_all_three_formats),
+            ("m1378_unread_members_withhold_the_completeness_claim_in_both_formats", m1378_unread_members_withhold_the_completeness_claim_in_both_formats),
+            ("m1280_t037_the_graph_fills_only_the_gap_the_attributes_leave", m1280_t037_the_graph_fills_only_the_gap_the_attributes_leave),
+            ("m1280_t038_both_endpoints_of_a_closure_edge_carry_their_role", m1280_t038_both_endpoints_of_a_closure_edge_carry_their_role),
+        ],
+    );
 }

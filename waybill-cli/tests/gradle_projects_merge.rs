@@ -228,9 +228,7 @@ fn m(artifact: &str, version: &str) -> String {
 // Foundational (#1843): a declaration cites its build file.
 // ---------------------------------------------------------------------
 
-#[test]
-fn foundation_a_declaration_cites_its_build_file() {
-    let s = scan("edges");
+fn foundation_a_declaration_cites_its_build_file(s: &Scan) {
     assert_eq!(files(one(&s.cdx, "waybill-fixture-rootdep")), ["build.gradle"]);
     for name in ["waybill-fixture-impl", "waybill-fixture-testdep", "waybill-fixture-compileonly"] {
         assert_eq!(files(one(&s.cdx, name)), ["svc/build.gradle"], "{name}");
@@ -260,9 +258,7 @@ fn foundation_a_declaration_cites_its_build_file() {
 const ROOT: &str = "pkg:generic/waybill-fixture-root";
 const SVC: &str = "pkg:generic/svc";
 
-#[test]
-fn us1_projects_are_components_and_declarations_hang_off_them() {
-    let s = scan("edges");
+fn us1_projects_are_components_and_declarations_hang_off_them(s: &Scan) {
     for (purl, dir, build) in [(ROOT, ".", "build.gradle"), (SVC, "svc", "svc/build.gradle")] {
         let p = by_purl(&s.cdx, purl);
         // No role: a project is no candidate for the subject (subject.md).
@@ -293,7 +289,7 @@ fn us1_projects_are_components_and_declarations_hang_off_them() {
     assert_eq!(s.cdx["metadata"]["component"]["purl"], "pkg:generic/edges@0.0.0");
     let subject = s.cdx["metadata"]["component"]["purl"].as_str().unwrap().to_string();
     assert_eq!(edges_from(&s.cdx, &subject), BTreeSet::from([ROOT.to_string()]));
-    same_identities_in_all_formats(&s);
+    same_identities_in_all_formats(s);
 }
 
 #[test]
@@ -510,9 +506,7 @@ fn us3_the_cache_tier_cites_the_build_file() {
 // US4: a configuration's scope is what Gradle gives it.
 // ---------------------------------------------------------------------
 
-#[test]
-fn us4_compile_only_is_optional() {
-    let s = scan("edges");
+fn us4_compile_only_is_optional(s: &Scan) {
     let c = one(&s.cdx, "waybill-fixture-compileonly");
     assert_eq!(c["scope"], "excluded");
     assert_eq!(prop(c, "waybill:lifecycle-scope"), Some("optional"));
@@ -571,4 +565,19 @@ fn us5_the_groovy_control_is_unchanged() {
     let u = unnamed(&s.cdx);
     assert_eq!(u.len(), 1, "{u:?}");
     assert_eq!(u[0]["reason"], "gradle-notation-unread");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan("edges")`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan("edges");
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("foundation_a_declaration_cites_its_build_file", foundation_a_declaration_cites_its_build_file),
+            ("us1_projects_are_components_and_declarations_hang_off_them", us1_projects_are_components_and_declarations_hang_off_them),
+            ("us4_compile_only_is_optional", us4_compile_only_is_optional),
+        ],
+    );
 }

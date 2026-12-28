@@ -248,9 +248,7 @@ fn hackage(name: &str, version: &str) -> String {
 
 // ---- US1 ----
 
-#[test]
-fn design_tier_base_takes_the_project_compilers_version() {
-    let s = main_scan();
+fn design_tier_base_takes_the_project_compilers_version(s: &Scan) {
     let purl = hackage("base", &version("9.10.3", "base"));
     let base = one(&s.cdx, &purl);
     assert_eq!(base["version"], version("9.10.3", "base"));
@@ -266,13 +264,11 @@ fn design_tier_base_takes_the_project_compilers_version() {
     let process = one(&s.cdx, &hackage("process", &version("9.10.3", "process")));
     assert_eq!(prop(process, C218).as_deref(), Some("ghc-9.10.3"));
     // SC-006: all three formats name the compiler.
-    let c218 = c218_by_purl(&s);
+    let c218 = c218_by_purl(s);
     assert_eq!(c218.get(&purl).map(String::as_str), Some("ghc-9.10.3"));
 }
 
-#[test]
-fn bootstrap_member_edge_points_at_its_own_compilers_base() {
-    let s = main_scan();
+fn bootstrap_member_edge_points_at_its_own_compilers_base(s: &Scan) {
     let (b10, b8) = (version("9.10.3", "base"), version("9.8.4", "base"));
     assert_ne!(b10, b8, "the fixture needs a library the two compilers ship differently");
     let (p10, p8) = (hackage("base", &b10), hackage("base", &b8));
@@ -304,9 +300,7 @@ fn bootstrap_member_edge_points_at_its_own_compilers_base() {
     }
 }
 
-#[test]
-fn a_library_both_compilers_ship_identically_is_one_component() {
-    let s = main_scan();
+fn a_library_both_compilers_ship_identically_is_one_component(s: &Scan) {
     let v = version("9.10.3", "stm");
     assert_eq!(v, version("9.8.4", "stm"), "the fixture needs a library both ship identically");
     let stm = named(&s.cdx, "stm");
@@ -318,9 +312,7 @@ fn a_library_both_compilers_ship_identically_is_one_component() {
     assert!(depends_on(&s.cdx, BOOTTOOL).contains(&purl));
 }
 
-#[test]
-fn win32_is_never_versioned_on_linux() {
-    let s = main_scan();
+fn win32_is_never_versioned_on_linux(s: &Scan) {
     let win32 = named(&s.cdx, "Win32");
     assert_eq!(win32.len(), 1, "{win32:?}");
     assert_eq!(win32[0]["purl"], "pkg:hackage/Win32");
@@ -480,10 +472,8 @@ fn an_unknown_compiler_changes_nothing_and_says_so() {
     );
 }
 
-#[test]
-fn c219_names_both_compilers_and_the_table_date() {
-    let s = main_scan();
-    let v: Value = serde_json::from_str(&doc_row(&s, C219).expect("C219 on a closure scan")).unwrap();
+fn c219_names_both_compilers_and_the_table_date(s: &Scan) {
+    let v: Value = serde_json::from_str(&doc_row(s, C219).expect("C219 on a closure scan")).unwrap();
     assert_eq!(v["compilers"]["ghc-9.10.3"], "in-table");
     assert_eq!(v["compilers"]["ghc-binary-9.8.4"], "in-table");
     assert_eq!(v["compilers"].as_object().unwrap().len(), 2);
@@ -535,4 +525,21 @@ fn c219_present_on_a_closure_only_scan() {
     let keys: BTreeSet<String> = v["compilers"].as_object().unwrap().keys().cloned().collect();
     let c218: BTreeSet<String> = c218_by_purl(&s).into_values().collect();
     assert_eq!(keys, c218, "C219's compilers are the document's C218 values");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `main_scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = main_scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("design_tier_base_takes_the_project_compilers_version", design_tier_base_takes_the_project_compilers_version),
+            ("bootstrap_member_edge_points_at_its_own_compilers_base", bootstrap_member_edge_points_at_its_own_compilers_base),
+            ("a_library_both_compilers_ship_identically_is_one_component", a_library_both_compilers_ship_identically_is_one_component),
+            ("win32_is_never_versioned_on_linux", win32_is_never_versioned_on_linux),
+            ("c219_names_both_compilers_and_the_table_date", c219_names_both_compilers_and_the_table_date),
+        ],
+    );
 }

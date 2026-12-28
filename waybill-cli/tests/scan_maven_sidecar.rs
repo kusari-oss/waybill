@@ -61,10 +61,8 @@ fn maven_purls(sbom: &serde_json::Value) -> Vec<String> {
 /// - /usr/share/maven-poms/aopalliance.pom         (plain <name>.pom)
 /// - /usr/share/maven-poms/guice-parent.pom        (parent POM)
 /// - /usr/share/maven-poms/guice-child.pom         (child, inherits groupId)
-#[test]
-fn jpp_prefixed_sidecar_resolves_to_maven_component() {
-    let sbom = scan_path(&fedora_fixture_root());
-    let purls = maven_purls(&sbom);
+fn jpp_prefixed_sidecar_resolves_to_maven_component(sbom: &serde_json::Value) {
+    let purls = maven_purls(sbom);
     assert!(
         purls
             .iter()
@@ -73,20 +71,16 @@ fn jpp_prefixed_sidecar_resolves_to_maven_component() {
     );
 }
 
-#[test]
-fn plain_name_sidecar_resolves_to_maven_component() {
-    let sbom = scan_path(&fedora_fixture_root());
-    let purls = maven_purls(&sbom);
+fn plain_name_sidecar_resolves_to_maven_component(sbom: &serde_json::Value) {
+    let purls = maven_purls(sbom);
     assert!(
         purls.iter().any(|p| p == "pkg:maven/aopalliance/aopalliance@1.0"),
         "expected pkg:maven/aopalliance/aopalliance@1.0 in {purls:?}"
     );
 }
 
-#[test]
-fn parent_inheritance_resolves_missing_group_id() {
-    let sbom = scan_path(&fedora_fixture_root());
-    let purls = maven_purls(&sbom);
+fn parent_inheritance_resolves_missing_group_id(sbom: &serde_json::Value) {
+    let purls = maven_purls(sbom);
     // guice-child inherits groupId=com.google.inject and version=5.1.0
     // from guice-parent.pom.
     assert!(
@@ -97,10 +91,8 @@ fn parent_inheritance_resolves_missing_group_id() {
     );
 }
 
-#[test]
-fn orphan_jar_without_sidecar_is_not_emitted_as_maven_component() {
-    let sbom = scan_path(&fedora_fixture_root());
-    let purls = maven_purls(&sbom);
+fn orphan_jar_without_sidecar_is_not_emitted_as_maven_component(sbom: &serde_json::Value) {
+    let purls = maven_purls(sbom);
     assert!(
         !purls.iter().any(|p| p.contains("orphan")),
         "orphan-3.0.jar has no sidecar POM and must not appear as a Maven component; got {purls:?}"
@@ -118,5 +110,21 @@ fn scan_of_empty_rootfs_without_maven_poms_dir_is_clean() {
     assert!(
         purls.is_empty(),
         "empty rootfs produced Maven components: {purls:?}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_path(&fedora_fixture_root())`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_path(&fedora_fixture_root());
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("jpp_prefixed_sidecar_resolves_to_maven_component", jpp_prefixed_sidecar_resolves_to_maven_component),
+            ("plain_name_sidecar_resolves_to_maven_component", plain_name_sidecar_resolves_to_maven_component),
+            ("parent_inheritance_resolves_missing_group_id", parent_inheritance_resolves_missing_group_id),
+            ("orphan_jar_without_sidecar_is_not_emitted_as_maven_component", orphan_jar_without_sidecar_is_not_emitted_as_maven_component),
+        ],
     );
 }

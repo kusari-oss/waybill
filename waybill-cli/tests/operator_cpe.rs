@@ -378,10 +378,8 @@ fn s1491_us2_a_version_mismatch_is_emitted_with_a_warning() {
 
 /// US2 scenario 1 on a curated `pkg:generic` closure member: the operator
 /// beats the curated table, and C212 names the curated CPE.
-#[test]
-fn s1491_us2_a_supplement_cpe_replaces_a_curated_one() {
-    let plain = closure_scan(&[]);
-    let openssl = cdx_component(&plain, by_name("openssl"));
+fn s1491_us2_a_supplement_cpe_replaces_a_curated_one(plain: &Docs) {
+    let openssl = cdx_component(plain, by_name("openssl"));
     let purl = openssl["purl"].as_str().unwrap().to_string();
     let curated = openssl["cpe"].as_str().unwrap().to_string();
     // CONTROL: the curated table gave it the CPE.
@@ -405,10 +403,8 @@ fn s1491_us2_a_supplement_cpe_replaces_a_curated_one() {
 
 /// US2 scenario 2 (T023) — on a member with a nixpkgs-declared CPE, the
 /// operator wins and C212 names the declared CPE.
-#[test]
-fn s1491_us2_a_supplement_cpe_replaces_a_nixpkgs_declared_one() {
-    let plain = closure_scan(&[]);
-    let zlib = cdx_component(&plain, by_name("zlib"));
+fn s1491_us2_a_supplement_cpe_replaces_a_nixpkgs_declared_one(plain: &Docs) {
+    let zlib = cdx_component(plain, by_name("zlib"));
     let purl = zlib["purl"].as_str().unwrap().to_string();
     let declared = zlib["cpe"].as_str().unwrap().to_string();
     // CONTROL: nixpkgs' CPE is the one emitted without the supplement.
@@ -573,17 +569,15 @@ fn s1491_us3_a_map_row_applies_at_every_version() {
 /// US3 scenarios 2 and 3, FR-005 — on the closure: a row beats the curated
 /// table (openssl) and a nixpkgs-declared CPE (zlib), and applies to a name
 /// the built-in table has no row for; a supplement still beats a row.
-#[test]
-fn s1491_us3_map_precedence_on_a_closure() {
-    let plain = closure_scan(&[]);
-    let curated = cdx_component(&plain, by_name("openssl"))["cpe"].as_str().unwrap().to_string();
-    let declared = cdx_component(&plain, by_name("zlib"))["cpe"].as_str().unwrap().to_string();
-    let plain_purl = cdx_component(&plain, by_name("waybill-fixture-plain"))["purl"]
+fn s1491_us3_map_precedence_on_a_closure(plain: &Docs) {
+    let curated = cdx_component(plain, by_name("openssl"))["cpe"].as_str().unwrap().to_string();
+    let declared = cdx_component(plain, by_name("zlib"))["cpe"].as_str().unwrap().to_string();
+    let plain_purl = cdx_component(plain, by_name("waybill-fixture-plain"))["purl"]
         .as_str()
         .unwrap()
         .to_string();
     // CONTROL: this member has no CPE without the map.
-    assert!(cdx_component(&plain, by_name("waybill-fixture-plain"))["cpe"].is_null());
+    assert!(cdx_component(plain, by_name("waybill-fixture-plain"))["cpe"].is_null());
 
     let dir = tempfile::tempdir().unwrap();
     let m = map(
@@ -615,7 +609,7 @@ fn s1491_us3_map_precedence_on_a_closure() {
     }
 
     // A supplement for zlib's exact PURL beats the zlib row.
-    let zlib_purl = cdx_component(&plain, by_name("zlib"))["purl"].as_str().unwrap().to_string();
+    let zlib_purl = cdx_component(plain, by_name("zlib"))["purl"].as_str().unwrap().to_string();
     let want = op_cpe("zlib_supplied", "9.9.9");
     let supp = supplement(dir.path(), "zlib", &zlib_purl, &want);
     let both = closure_scan(&["--cpe-map", m.to_str().unwrap(), "--supplement-cdx", supp.to_str().unwrap()]);
@@ -663,4 +657,19 @@ fn s1491_us3_a_malformed_map_writes_nothing() {
     }
     let stderr = refused(root.path(), &["--cpe-map", "/nonexistent/waybill-fixture-map.toml"]);
     assert!(stderr.contains("--cpe-map"), "{stderr}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `closure_scan(&[])`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = closure_scan(&[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("s1491_us2_a_supplement_cpe_replaces_a_curated_one", s1491_us2_a_supplement_cpe_replaces_a_curated_one),
+            ("s1491_us2_a_supplement_cpe_replaces_a_nixpkgs_declared_one", s1491_us2_a_supplement_cpe_replaces_a_nixpkgs_declared_one),
+            ("s1491_us3_map_precedence_on_a_closure", s1491_us3_map_precedence_on_a_closure),
+        ],
+    );
 }

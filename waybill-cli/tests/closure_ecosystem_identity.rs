@@ -366,9 +366,7 @@ fn scan_closure_with(closure: &str, confirmation: Confirmation) -> Scan {
 ///
 /// A scan whose closure tier degraded emits no C208 at all, and would satisfy
 /// "nothing was re-identified" vacuously. Prove the closure was read first.
-#[test]
-fn m1366_the_closure_was_read() {
-    let s = scan_closure(&closure_json());
+fn m1366_the_closure_was_read(s: &Scan) {
     let summary = s
         .doc_prop("waybill:nix-closure")
         .expect("C184 absent — the closure tier degraded, so nothing below is evidence");
@@ -387,9 +385,7 @@ fn m1366_the_closure_was_read() {
 /// says it holds three and the pass was told not to look. A reader who cannot
 /// tell them apart cannot tell a clean result from a disabled one — which is
 /// the shape of `feedback_zero_results_can_mean_broken`.
-#[test]
-fn m1366_a_closure_with_no_candidates_differs_from_a_pass_that_did_not_run() {
-    let with = scan_closure(&closure_json());
+fn m1366_a_closure_with_no_candidates_differs_from_a_pass_that_did_not_run(with: &Scan) {
     let without = scan_closure(CLOSURE_WITHOUT_CANDIDATES);
 
     let a: Value = serde_json::from_str(&with.doc_prop(C208).expect("C208 absent")).unwrap();
@@ -407,9 +403,7 @@ fn m1366_a_closure_with_no_candidates_differs_from_a_pass_that_did_not_run() {
 }
 
 /// The counts add up, in the emitted document rather than only in the struct.
-#[test]
-fn m1366_the_emitted_counts_are_consistent() {
-    let s = scan_closure(&closure_json());
+fn m1366_the_emitted_counts_are_consistent(s: &Scan) {
     let v: Value = serde_json::from_str(&s.doc_prop(C208).expect("C208 absent")).unwrap();
     let n = |k: &str| v[k].as_u64().unwrap_or_default();
     assert_eq!(
@@ -426,9 +420,7 @@ fn m1366_the_emitted_counts_are_consistent() {
 // ---------------------------------------------------------------------
 
 /// SC — the same payload in all three formats.
-#[test]
-fn m1366_the_record_is_identical_in_all_three_formats() {
-    let s = scan_closure(&closure_json());
+fn m1366_the_record_is_identical_in_all_three_formats(s: &Scan) {
     let cdx = s.doc_prop(C208).expect("absent from CDX");
     let spdx23 = s.spdx23_annotation(C208).expect("absent from SPDX 2.3");
     let spdx3 = s.spdx3_annotation(C208).expect("absent from SPDX 3");
@@ -469,9 +461,7 @@ fn m1366_no_closure_means_no_record() {
 ///
 /// With confirmation disabled nothing may be re-identified, and in particular
 /// no component may acquire a `pkg:pypi` identifier or the C207 disclosure.
-#[test]
-fn m1366_with_confirmation_disabled_no_component_is_re_identified() {
-    let s = scan_closure(&closure_json());
+fn m1366_with_confirmation_disabled_no_component_is_re_identified(s: &Scan) {
 
     // CONTROL: the candidates ARE present as components, so "no pkg:pypi"
     // below is a statement about identity rather than about an empty document.
@@ -553,9 +543,7 @@ fn cdx_property(component: &Value, name: &str) -> Option<String> {
 
 /// #1442. Before the fix the C207 method object carried a key CycloneDX 1.6
 /// does not allow, and every confirmed component made the document invalid.
-#[test]
-fn m1442_a_closure_scan_carrying_c207_is_schema_valid_cyclonedx() {
-    let s = confirmed_scan();
+fn m1442_a_closure_scan_carrying_c207_is_schema_valid_cyclonedx(s: &Scan) {
     let errors = common::cdx_schema::cdx_validation_errors(&s.cdx);
     assert!(
         errors.is_empty(),
@@ -567,9 +555,7 @@ fn m1442_a_closure_scan_carrying_c207_is_schema_valid_cyclonedx() {
 
 /// #1442. Moving the carrier must not lose the value: C207 is on exactly the
 /// confirmed components, in CDX as in both SPDX formats.
-#[test]
-fn m1442_c207_is_still_carried_on_each_confirmed_component() {
-    let s = confirmed_scan();
+fn m1442_c207_is_still_carried_on_each_confirmed_component(s: &Scan) {
     for purl in [
         "pkg:pypi/waybill-fixture-alpha@1.2.3",
         "pkg:pypi/waybill-fixture-gamma@0.4",
@@ -630,9 +616,7 @@ fn m1442_c207_is_still_carried_on_each_confirmed_component() {
 
 /// #1442. The project's own parity check reads C207 from the new CDX carrier
 /// and finds it equal to both SPDX formats.
-#[test]
-fn m1442_parity_check_reports_c207_present_in_every_format() {
-    let s = confirmed_scan();
+fn m1442_parity_check_reports_c207_present_in_every_format(s: &Scan) {
     let dir = tempfile::tempdir().unwrap();
     for (f, v) in [
         ("waybill.cdx.json", &s.cdx),
@@ -665,4 +649,36 @@ fn m1442_parity_check_reports_c207_present_in_every_format() {
         assert_eq!(row[f]["value_count"], 1, "{row}");
     }
     assert_eq!(row["universal_parity"], true, "{row}");
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_closure(&closure_json())`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_1_passes_every_check() {
+    let scan = scan_closure(&closure_json());
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1366_the_closure_was_read", m1366_the_closure_was_read),
+            ("m1366_a_closure_with_no_candidates_differs_from_a_pass_that_did_not_run", m1366_a_closure_with_no_candidates_differs_from_a_pass_that_did_not_run),
+            ("m1366_the_emitted_counts_are_consistent", m1366_the_emitted_counts_are_consistent),
+            ("m1366_the_record_is_identical_in_all_three_formats", m1366_the_record_is_identical_in_all_three_formats),
+            ("m1366_with_confirmation_disabled_no_component_is_re_identified", m1366_with_confirmation_disabled_no_component_is_re_identified),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `confirmed_scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_2_passes_every_check() {
+    let scan = confirmed_scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("m1442_a_closure_scan_carrying_c207_is_schema_valid_cyclonedx", m1442_a_closure_scan_carrying_c207_is_schema_valid_cyclonedx),
+            ("m1442_c207_is_still_carried_on_each_confirmed_component", m1442_c207_is_still_carried_on_each_confirmed_component),
+            ("m1442_parity_check_reports_c207_present_in_every_format", m1442_parity_check_reports_c207_present_in_every_format),
+        ],
+    );
 }

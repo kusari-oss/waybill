@@ -118,11 +118,9 @@ fn declared(product: &str, version: &str) -> String {
 /// CONTROL for the replacement test below: without the meta evaluation,
 /// the curated table gives zlib its CPE. Otherwise "replaced" could pass
 /// against a build in which the curated table never fired.
-#[test]
-fn control_without_the_evaluation_the_curated_table_applies() {
-    let s = scan_with(Rows::Fail, project(), &[]);
+fn control_without_the_evaluation_the_curated_table_applies(s: &Scan) {
     assert_eq!(
-        cdx_cpe(&s, "zlib").as_deref(),
+        cdx_cpe(s, "zlib").as_deref(),
         Some("cpe:2.3:a:zlib:zlib:9.9.9:*:*:*:*:*:*:*")
     );
 }
@@ -189,9 +187,7 @@ fn the_subject_carries_its_declared_cpe(s: &Scan) {
 }
 
 /// US2 scenario 5 — no component that had a CPE loses it.
-#[test]
-fn no_component_loses_a_cpe() {
-    let without = scan_with(Rows::Fail, project(), &[]);
+fn no_component_loses_a_cpe(without: &Scan) {
     let with = scan();
     for c in without.cdx["components"].as_array().unwrap() {
         if c["cpe"].is_string() {
@@ -220,10 +216,8 @@ fn c184_records_identifier_coverage(s: &Scan) {
 }
 
 /// FR-009 — a failed evaluation degrades: nothing received, curated stays.
-#[test]
-fn a_failed_evaluation_records_nothing_received() {
-    let s = scan_with(Rows::Fail, project(), &[]);
-    let id = c184_identifiers(&s);
+fn a_failed_evaluation_records_nothing_received(s: &Scan) {
+    let id = c184_identifiers(s);
     assert_eq!(id["wanted"], 7, "{id}");
     assert_eq!(id["received"], 0, "{id}");
     assert_eq!(id["declared"], 0, "{id}");
@@ -514,6 +508,21 @@ fn the_closure_scan_passes_every_check() {
             ("c212_records_the_basis_and_the_overridden_curated_cpe", c212_records_the_basis_and_the_overridden_curated_cpe),
             ("c212_is_identical_in_all_three_formats", c212_is_identical_in_all_three_formats),
             ("parity_check_reports_c212_in_every_format", parity_check_reports_c212_in_every_format),
+        ],
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan_with(Rows::Fail, project(), &[])`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan_with(Rows::Fail, project(), &[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("control_without_the_evaluation_the_curated_table_applies", control_without_the_evaluation_the_curated_table_applies),
+            ("no_component_loses_a_cpe", no_component_loses_a_cpe),
+            ("a_failed_evaluation_records_nothing_received", a_failed_evaluation_records_nothing_received),
         ],
     );
 }

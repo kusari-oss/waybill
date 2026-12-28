@@ -72,10 +72,8 @@ fn prop(c: &serde_json::Value, key: &str) -> Option<String> {
 
 /// The fix. A wheel served from a host that is not `files.pythonhosted.org`
 /// is still a PyPI distribution of a named project at a pinned version.
-#[test]
-fn private_index_wheel_is_typed_pypi() {
-    let doc = scan();
-    let c = component_named(&doc, "waybill-fixture-url");
+fn private_index_wheel_is_typed_pypi(doc: &serde_json::Value) {
+    let c = component_named(doc, "waybill-fixture-url");
     assert_eq!(
         c["purl"].as_str(),
         Some("pkg:pypi/waybill-fixture-url@1.0.0"),
@@ -88,10 +86,8 @@ fn private_index_wheel_is_typed_pypi() {
 /// artifact URL is what lets someone later check whether that assertion holds.
 /// If this regresses, the collision question stops being answerable from the
 /// document at all.
-#[test]
-fn private_index_component_retains_its_artifact_url() {
-    let doc = scan();
-    let c = component_named(&doc, "waybill-fixture-url");
+fn private_index_component_retains_its_artifact_url(doc: &serde_json::Value) {
+    let c = component_named(doc, "waybill-fixture-url");
     let url = prop(c, "waybill:source-url").unwrap_or_else(|| {
         panic!("private-index component lost waybill:source-url:\n{c:#?}")
     });
@@ -103,10 +99,8 @@ fn private_index_component_retains_its_artifact_url() {
 
 /// A canonically-hosted wheel is unchanged: pypi, and no source-url, because
 /// there is nothing non-obvious to record about it.
-#[test]
-fn canonical_pypi_wheel_is_unchanged() {
-    let doc = scan();
-    let c = component_named(&doc, "waybill-fixture-normal");
+fn canonical_pypi_wheel_is_unchanged(doc: &serde_json::Value) {
+    let c = component_named(doc, "waybill-fixture-normal");
     assert_eq!(
         c["purl"].as_str(),
         Some("pkg:pypi/waybill-fixture-normal@1.0.0")
@@ -122,16 +116,14 @@ fn canonical_pypi_wheel_is_unchanged() {
 /// The policy widens which URLs mean PyPI. It must not swallow the two kinds
 /// that genuinely are not PyPI distributions — a VCS checkout and a local
 /// file — or the fix would trade one wrong identity for another.
-#[test]
-fn a_local_source_stays_generic_and_a_git_source_is_pypi_with_vcs_url() {
+fn a_local_source_stays_generic_and_a_git_source_is_pypi_with_vcs_url(doc: &serde_json::Value) {
     // Spec 1981 (clarify Q1): a named package from git is that project:
     // `pkg:pypi/<name>@<version>?vcs_url=…`. A local path stays generic.
-    let doc = scan();
     for (name, expected_type, url_prefix, purl_prefix) in [
         ("waybill-fixture-git", "git", "git+https://example.test/", "pkg:pypi/waybill-fixture-git@"),
         ("waybill-fixture-local", "local", "file:///", "pkg:generic/"),
     ] {
-        let c = component_named(&doc, name);
+        let c = component_named(doc, name);
         let purl = c["purl"].as_str().unwrap_or_default();
         assert!(purl.starts_with(purl_prefix), "{name}: expected {purl_prefix}…, got {purl}");
         if expected_type == "git" {
@@ -142,4 +134,20 @@ fn a_local_source_stays_generic_and_a_git_source_is_pypi_with_vcs_url() {
             .unwrap_or_default()
             .starts_with(url_prefix));
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("private_index_wheel_is_typed_pypi", private_index_wheel_is_typed_pypi),
+            ("private_index_component_retains_its_artifact_url", private_index_component_retains_its_artifact_url),
+            ("canonical_pypi_wheel_is_unchanged", canonical_pypi_wheel_is_unchanged),
+            ("a_local_source_stays_generic_and_a_git_source_is_pypi_with_vcs_url", a_local_source_stays_generic_and_a_git_source_is_pypi_with_vcs_url),
+        ],
+    );
 }

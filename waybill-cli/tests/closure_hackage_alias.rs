@@ -110,9 +110,7 @@ fn depends_on(cdx: &Value, from: &str) -> Vec<String> {
 /// `Cabal`'s shape: no default attribute, the closure's version held by
 /// `<name>_<version>` beside another alias. The identity, license, hash and
 /// declared edges all come from the alias that holds the version.
-#[test]
-fn an_alias_only_exact_pair_is_a_hackage_package() {
-    let s = scan();
+fn an_alias_only_exact_pair_is_a_hackage_package(s: &Scan) {
     let cabal = member(&s.cdx, "cabal");
     assert_eq!(cabal["purl"], "pkg:hackage/waybill-fixture-cabal@3.14.2.0");
     assert_eq!(prop(cabal, IDENTITY).as_deref(), Some("confirmed"));
@@ -134,9 +132,7 @@ fn an_alias_only_exact_pair_is_a_hackage_package() {
 
 /// `extensions`' shape: the default attribute holds another version and an
 /// alias holds the closure's.
-#[test]
-fn an_alias_beside_a_default_at_another_version_is_used() {
-    let s = scan();
+fn an_alias_beside_a_default_at_another_version_is_used(s: &Scan) {
     let ext = member(&s.cdx, "ext");
     assert_eq!(ext["purl"], "pkg:hackage/waybill-fixture-ext@0.1.1.0");
     assert_eq!(prop(ext, IDENTITY).as_deref(), Some("confirmed"));
@@ -150,9 +146,7 @@ fn an_alias_beside_a_default_at_another_version_is_used() {
 /// CONTROL: where the default attribute holds the closure's version, the
 /// default is what is read, and an alias at another version contributes
 /// nothing.
-#[test]
-fn the_default_attribute_wins_when_it_holds_the_version() {
-    let s = scan();
+fn the_default_attribute_wins_when_it_holds_the_version(s: &Scan) {
     let h = member(&s.cdx, "hashable");
     assert_eq!(h["purl"], "pkg:hackage/waybill-fixture-hashable@1.5.1.0");
     assert_eq!(license_ids(h), vec!["BSD-3-Clause"], "the default's, not the alias's mit");
@@ -165,13 +159,27 @@ fn the_default_attribute_wins_when_it_holds_the_version() {
 
 /// An alias at another version is not an exact pair (FR-004), and an exact
 /// alias pair without the GHC signal is not an identity (FR-005).
-#[test]
-fn an_alias_never_relaxes_the_version_or_ghc_rule() {
-    let s = scan();
+fn an_alias_never_relaxes_the_version_or_ghc_rule(s: &Scan) {
     let stale = member(&s.cdx, "stale");
     assert_eq!(stale["purl"], "pkg:generic/waybill-fixture-stale@9.9.9");
     assert_eq!(prop(stale, IDENTITY).as_deref(), Some("not-in-package-set"));
     let c = member(&s.cdx, "cnative");
     assert_eq!(c["purl"], "pkg:generic/waybill-fixture-cnative@2.0.0");
     assert_eq!(prop(c, IDENTITY).as_deref(), Some("signals-disagree"));
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan()`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = scan();
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("an_alias_only_exact_pair_is_a_hackage_package", an_alias_only_exact_pair_is_a_hackage_package),
+            ("an_alias_beside_a_default_at_another_version_is_used", an_alias_beside_a_default_at_another_version_is_used),
+            ("the_default_attribute_wins_when_it_holds_the_version", the_default_attribute_wins_when_it_holds_the_version),
+            ("an_alias_never_relaxes_the_version_or_ghc_rule", an_alias_never_relaxes_the_version_or_ghc_rule),
+        ],
+    );
 }

@@ -84,14 +84,12 @@ fn depends_of_mainmod(json: &serde_json::Value, mainmod_name: &str) -> Vec<Strin
 // x/text components emitted
 // -----------------------------------------------------------
 
-#[test]
-fn per_mainmod_dep_matches_own_gomod_all_mode() {
-    let json = run_scan("all");
+fn per_mainmod_dep_matches_own_gomod_all_mode(json: &serde_json::Value) {
     // Each main-module's x/text edge matches its own go.mod version.
-    let root_deps = depends_of_mainmod(&json, "example.com/root");
-    let hack_deps = depends_of_mainmod(&json, "example.com/hack");
-    let tools_deps = depends_of_mainmod(&json, "example.com/tools");
-    let deepthing_deps = depends_of_mainmod(&json, "example.com/deepthing");
+    let root_deps = depends_of_mainmod(json, "example.com/root");
+    let hack_deps = depends_of_mainmod(json, "example.com/hack");
+    let tools_deps = depends_of_mainmod(json, "example.com/tools");
+    let deepthing_deps = depends_of_mainmod(json, "example.com/deepthing");
 
     assert!(
         root_deps
@@ -192,12 +190,10 @@ fn per_mainmod_root_only_drops_nested_versions() {
 // SC-005 — no main-module dependsOn any other main-module
 // -----------------------------------------------------------
 
-#[test]
-fn no_main_module_depends_on_other_main_module() {
-    let json = run_scan("all");
+fn no_main_module_depends_on_other_main_module(json: &serde_json::Value) {
     let main_mods = ["example.com/root", "example.com/hack", "example.com/tools", "example.com/deepthing"];
     for src in &main_mods {
-        let deps = depends_of_mainmod(&json, src);
+        let deps = depends_of_mainmod(json, src);
         for dst in &main_mods {
             // Spec 1972 (FR-008): the subject (`example.com/root`, the
             // repo-root main module) reaches every other main module, as
@@ -220,11 +216,9 @@ fn no_main_module_depends_on_other_main_module() {
 // FR-005 (C1 remediation) — mode-invariance cross-check
 // -----------------------------------------------------------
 
-#[test]
-fn mode_invariance_root_only_vs_all() {
-    let all_json = run_scan("all");
+fn mode_invariance_root_only_vs_all(all_json: &serde_json::Value) {
     let root_json = run_scan("root-only");
-    let all_root_deps = depends_of_mainmod(&all_json, "example.com/root");
+    let all_root_deps = depends_of_mainmod(all_json, "example.com/root");
     let root_root_deps = depends_of_mainmod(&root_json, "example.com/root");
     // Compare as sets — root's OWN edges should be identical regardless
     // of project-discovery mode. project-discovery filters WHICH main-
@@ -248,8 +242,7 @@ fn mode_invariance_root_only_vs_all() {
 // FR-007 (C2 remediation) — graph-completeness reflects no leak orphans
 // -----------------------------------------------------------
 
-#[test]
-fn graph_completeness_no_leak_orphans() {
+fn graph_completeness_no_leak_orphans(json: &serde_json::Value) {
     // FR-007 / C2 remediation — verify the leak-attributable orphan
     // signature is gone: pre-233, root's OWN declared x/text@v0.40.0
     // ended up orphaned (because a sibling's v0.25.0 got wrongly
@@ -263,13 +256,28 @@ fn graph_completeness_no_leak_orphans() {
     // point at each other without `replace`. So this test focuses on
     // the SPECIFIC leak signature: root's declared version must have
     // an incoming edge from root.
-    let json = run_scan("all");
-    let root_deps = depends_of_mainmod(&json, "example.com/root");
+    let root_deps = depends_of_mainmod(json, "example.com/root");
     assert!(
         root_deps
             .iter()
             .any(|d| d == "pkg:golang/example.com/mikebomfixture/text@v0.40.0"),
         "root's declared v0.40.0 must have an incoming edge from root (pre-233 it was orphaned because sibling's v0.25.0 got wrongly attached instead); got {:?}",
         root_deps
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `run_scan("all")`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let scan = run_scan("all");
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("per_mainmod_dep_matches_own_gomod_all_mode", per_mainmod_dep_matches_own_gomod_all_mode),
+            ("no_main_module_depends_on_other_main_module", no_main_module_depends_on_other_main_module),
+            ("mode_invariance_root_only_vs_all", mode_invariance_root_only_vs_all),
+            ("graph_completeness_no_leak_orphans", graph_completeness_no_leak_orphans),
+        ],
     );
 }
