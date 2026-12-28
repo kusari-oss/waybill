@@ -382,8 +382,10 @@ pub fn read(
 /// Spec 2021 (D4): a package installed under `node_modules/[@scope/]<name>/`,
 /// read from its `package.json`, owns its directory less the `node_modules/`
 /// below it, whose packages own their own, by its PURL (two installs of one
-/// version are one component). A lockfile entry, or the project's
-/// own `package.json`, owns nothing listed. It claims nothing.
+/// version are one component). Only that walk gives an entry a
+/// `package.json` source: a project's own package and its workspace members
+/// carry their directory, and a lockfile entry its lockfile, so they own
+/// nothing listed. It claims nothing.
 fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::Ownership {
     use crate::scan_fs::catalog::{Owned, Owner};
     let mut out = crate::scan_fs::catalog::Ownership::default();
@@ -393,18 +395,10 @@ fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::O
             continue;
         }
         let Some(dir) = manifest.parent() else { continue };
-        let parent = dir.parent();
-        let in_node_modules = parent.is_some_and(|p| {
-            p.file_name().is_some_and(|n| n == "node_modules")
-                || p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('@'))
-                    && p.parent().and_then(|g| g.file_name()).is_some_and(|n| n == "node_modules")
-        });
-        if in_node_modules {
-            out.push(
-                Owner::Purl(e.purl.as_str().to_string()),
-                Owned::Under { dir: dir.to_path_buf(), skip_dirs: &["node_modules"] },
-            );
-        }
+        out.push(
+            Owner::Purl(e.purl.as_str().to_string()),
+            Owned::Under { dir: dir.to_path_buf(), skip_dirs: &["node_modules"] },
+        );
     }
     out
 }

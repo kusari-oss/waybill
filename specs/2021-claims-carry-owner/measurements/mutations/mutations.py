@@ -21,8 +21,7 @@ M = [
     ("G1 gem dir by name, not stem", G, '        out.push(owner.clone(), Owned::Under { dir: home.join("gems").join(stem), skip_dirs: &[] });', '        out.push(owner.clone(), Owned::Under { dir: home.join("gems").join(&fields.name), skip_dirs: &[] });', A),
     ("G2 no extensions", G, "                if d.is_dir() {\n                    out.push(owner.clone(), Owned::Under { dir: d, skip_dirs: &[] });", "                if false {\n                    out.push(owner.clone(), Owned::Under { dir: d, skip_dirs: &[] });", A),
     ("G3 no default gems", G, '        let dir = if dir.file_name().is_some_and(|n| n == "default") { dir.parent() } else { Some(dir) };', "        let dir = Some(dir);", A),
-    ("N1 a project owns its tree", N, "        if in_node_modules {", "        if true {", A),
-    ("N2 no scoped packages", N, "                || p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('@'))", "                || false", A),
+    ("N1 any npm source owns its parent", N, '        if manifest.file_name().is_none_or(|n| n != "package.json") {', "        if false {", A),
     ("B1 no casks", B, '            comps.iter().position(|c| c.as_os_str() == ".metadata").and_then(|i| {', '            comps.iter().position(|c| c.as_os_str() == ".metadata").filter(|_| false).and_then(|i| {', A),
     ("P1 pip owns nothing", PI, "            if !owned.is_empty() {\n                ownership.push(", "            if false {\n                ownership.push(", A),
 ]
