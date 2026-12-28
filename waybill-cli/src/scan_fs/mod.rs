@@ -146,6 +146,8 @@ pub struct ScanResult {
     /// this is an installed tree, the OS claims). Applied in `scan_cmd` after
     /// file-tier emission.
     pub(crate) test_scope_inputs: test_scope::Inputs,
+    /// Spec 2021: who owns which files (`catalog::Ownership`).
+    pub(crate) ownership: catalog::Ownership,
     /// Spec 1534 (C228): the bundled-tree count, as its wire value. `None`
     /// when no binary named a bundled tree.
     pub bundled_source_trees: Option<String>,
@@ -605,6 +607,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // Spec 1713 (C264): licence files attached and not, and Homebrew's counts.
     let mut licence_coverage = package_db::licence_files::attach::Coverage::default();
     let mut test_scope_inputs = test_scope::Inputs::default();
+    let mut ownership = catalog::Ownership::default();
     let mut bundled_source_trees: Option<String> = None;
     // Milestone 218 (waybill#633): scan-scoped cross-ecosystem edges
     // report. `None` when `--experimental-cross-ecosystem-edges` is
@@ -730,6 +733,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         cataloger_failures = scan_result.cataloger_failures.clone();
         document_facts = std::mem::take(&mut scan_result.document_facts);
         cataloger_statuses = std::mem::take(&mut scan_result.cataloger_statuses);
+        ownership = std::mem::take(&mut scan_result.ownership);
         // Milestone 664 US2 T047: capture the pilot-collected BUILD
         // file list before `scan_result.entries` is moved. Threaded to
         // `pants_go::enrich` below to skip the m226 double-walk.
@@ -1810,6 +1814,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         installed_library_coverage,
         licence_coverage,
         test_scope_inputs,
+        ownership,
         bundled_source_trees,
         cross_ecosystem_edges_report,
         cataloger_failures,

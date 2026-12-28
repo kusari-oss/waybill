@@ -172,15 +172,70 @@ fn read_status_d_dir(
 /// this function never errors — a failed claim-collection just means
 /// more binaries might emit redundant file-level components, not a
 /// scan failure.
+#[cfg(test)]
 pub fn collect_claimed_paths(
     rootfs: &Path,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
-    let info_dir = rootfs.join("var/lib/dpkg/info");
-    let Ok(entries) = std::fs::read_dir(&info_dir) else {
-        return;
+    claims_from(
+        rootfs,
+        &ownership(rootfs),
+        claimed,
+        #[cfg(unix)]
+        claimed_inodes,
+    );
+}
+
+/// Spec 2021: each `info/<pkg>[:arch].list`'s lines, owned by the package
+/// its stem names. Blank lines are dropped; `/.` is kept (it is a directory,
+/// which nothing reads as a file).
+pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+    list_ownership(rootfs, "var/lib/dpkg/info", "deb", false)
+}
+
+/// The `<dir>/*.list` files of a dpkg-style database (dpkg, opkg; opkg
+/// matches the extension in any case, as its claims always have).
+pub(crate) fn list_ownership(
+    rootfs: &Path,
+    dir: &str,
+    ecosystem: &'static str,
+    any_case: bool,
+) -> crate::scan_fs::catalog::Ownership {
+    let mut out = crate::scan_fs::catalog::Ownership::default();
+    let Ok(entries) = std::fs::read_dir(rootfs.join(dir)) else {
+        return out;
     };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if !(ext == "list" || any_case && ext.eq_ignore_ascii_case("list")) {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else { continue };
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let (name, arch) = match stem.split_once(':') {
+            Some((n, a)) => (n.to_string(), Some(a.to_string())),
+            None => (stem.to_string(), None),
+        };
+        let files = content.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect();
+        out.push(
+            crate::scan_fs::catalog::Owner::Package { ecosystem, name, arch },
+            crate::scan_fs::catalog::Owned::Files(files),
+        );
+    }
+    out
+}
+
+/// The claims a dpkg-style listing makes: each absolute path it names.
+pub(crate) fn claims_from(
+    rootfs: &Path,
+    ownership: &crate::scan_fs::catalog::Ownership,
+    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
+    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
+) {
     // Perf: reuse a single parent-canonicalization cache across every
     // path in every .list file. dpkg's .list entries cluster heavily
     // under a handful of parents (`/usr/bin/`, `/usr/lib/x86_64-linux-gnu/`,
@@ -191,20 +246,12 @@ pub fn collect_claimed_paths(
         std::path::PathBuf,
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("list") {
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        for line in content.lines() {
-            let line = line.trim();
-            if !line.starts_with('/') {
+    for (_, owned) in &ownership.0 {
+        let crate::scan_fs::catalog::Owned::Files(lines) = owned else { continue };
+        for line in lines {
+            let Some(stripped) = line.strip_prefix('/') else {
                 continue;
-            }
-            let stripped = line.strip_prefix('/').unwrap_or(line);
+            };
             let joined = rootfs.join(stripped);
             super::insert_claim_with_canonical_cached(
                 claimed,
@@ -571,14 +618,16 @@ impl crate::scan_fs::catalog::Cataloger for DpkgCataloger {
                 .at(ctx.root.join(DPKG_STATUS_PATH)));
             }
         };
+        let owned = ownership(ctx.root);
         let mut claims = crate::scan_fs::catalog::PathClaims::default();
-        collect_claimed_paths(
+        claims_from(
             ctx.root,
+            &owned,
             &mut claims.paths,
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims).with_ownership(owned))
     }
 }
 
@@ -587,6 +636,63 @@ impl crate::scan_fs::catalog::Cataloger for DpkgCataloger {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 2021 (FR-002): the claims derived from the listing equal the
+    /// claims of the producer before it (a frozen copy), on a tree with
+    /// the lines either form treats specially.
+    #[test]
+    fn claims_from_the_listing_equal_the_old_producers() {
+        fn old(rootfs: &Path, claimed: &mut HashSet<PathBuf>, #[cfg(unix)] inodes: &mut HashSet<(u64, u64)>) {
+            let mut cache = std::collections::HashMap::new();
+            for entry in std::fs::read_dir(rootfs.join("var/lib/dpkg/info")).unwrap().flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("list") {
+                    continue;
+                }
+                let Ok(content) = std::fs::read_to_string(&path) else { continue };
+                for line in content.lines() {
+                    let line = line.trim();
+                    if !line.starts_with('/') {
+                        continue;
+                    }
+                    let stripped = line.strip_prefix('/').unwrap_or(line);
+                    super::super::insert_claim_with_canonical_cached(
+                        claimed,
+                        #[cfg(unix)]
+                        inodes,
+                        rootfs.join(stripped),
+                        &mut cache,
+                    );
+                }
+            }
+        }
+        use std::collections::HashSet;
+        use std::path::PathBuf;
+        let d = tempfile::tempdir().unwrap();
+        let info = d.path().join("var/lib/dpkg/info");
+        std::fs::create_dir_all(&info).unwrap();
+        std::fs::create_dir_all(d.path().join("usr/bin")).unwrap();
+        std::fs::write(d.path().join("usr/bin/waybill-fixture-a"), "x").unwrap();
+        std::fs::write(info.join("waybill-fixture-a.list"), "/.\n/usr\n/usr/bin\n/usr/bin/waybill-fixture-a\n\n  /usr/bin/gone  \nrelative/line\n").unwrap();
+        std::fs::write(info.join("waybill-fixture-b:amd64.list"), "/usr/bin/waybill-fixture-a\n").unwrap();
+        std::fs::write(info.join("waybill-fixture-b.md5sums"), "/usr/bin/not-a-list\n").unwrap();
+        let (mut a, mut b) = (HashSet::new(), HashSet::new());
+        #[cfg(unix)]
+        let (mut ai, mut bi) = (HashSet::new(), HashSet::new());
+        old(d.path(), &mut a, #[cfg(unix)] &mut ai);
+        collect_claimed_paths(d.path(), &mut b, #[cfg(unix)] &mut bi);
+        assert_eq!(a, b);
+        #[cfg(unix)]
+        assert_eq!(ai, bi);
+        assert!(!a.is_empty());
+        let owned = ownership(d.path());
+        assert!(owned.0.iter().any(|(o, _)| *o
+            == crate::scan_fs::catalog::Owner::Package {
+                ecosystem: "deb",
+                name: "waybill-fixture-b".into(),
+                arch: Some("amd64".into())
+            }));
+    }
 
     const SOURCE: &str = "/var/lib/dpkg/status";
 

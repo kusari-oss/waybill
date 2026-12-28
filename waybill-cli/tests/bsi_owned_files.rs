@@ -371,3 +371,176 @@ fn a_listed_path_outside_the_root_is_never_read() {
     // CONTROL: the package's own files are still components.
     assert_eq!(owned(&cdx).len(), 3, "{:?}", owned(&cdx));
 }
+
+/// Spec 2021 (#2208): the profile's nested files under `owner`, by path.
+fn under(cdx: &Value, owner_prefix: &str) -> Vec<String> {
+    let mut v: Vec<String> = owned(cdx).into_iter().filter(|(o, _)| o.starts_with(owner_prefix)).flat_map(|(_, p)| p).collect();
+    v.sort();
+    v
+}
+
+const GEM_HOME: &str = "usr/local/lib/ruby/gems/3.3.0";
+
+/// A platform gem (its stem keeps the platform) owning a `#!` script, a Ruby
+/// file, a README and a compiled extension.
+fn gem_tree(root: &Path) {
+    dpkg_tree(root);
+    let stem = "waybill-fixture-gem-1.0.0-x86_64-linux";
+    put(
+        root,
+        &format!("{GEM_HOME}/specifications/{stem}.gemspec"),
+        b"Gem::Specification.new do |s|\n  s.name = \"waybill-fixture-gem\"\n  s.version = \"1.0.0\"\nend\n",
+    );
+    executable(root, &format!("{GEM_HOME}/gems/{stem}/exe/waybill-fixture-gem-tool"), b"#!/usr/bin/env ruby\nputs 1\n");
+    put(root, &format!("{GEM_HOME}/gems/{stem}/lib/waybill_fixture.rb"), b"module WaybillFixture; end\n");
+    put(root, &format!("{GEM_HOME}/gems/{stem}/README.md"), b"# waybill fixture\n");
+    executable(root, &format!("{GEM_HOME}/extensions/x86_64-linux/3.3.0/{stem}/waybill_fixture_ext.so"), &common::archives::elf());
+    // A default gem: its gemspec is in `specifications/default/`.
+    put(
+        root,
+        &format!("{GEM_HOME}/specifications/default/waybill-fixture-default-2.0.0.gemspec"),
+        b"Gem::Specification.new do |s|\n  s.name = \"waybill-fixture-default\"\n  s.version = \"2.0.0\"\nend\n",
+    );
+    executable(root, &format!("{GEM_HOME}/gems/waybill-fixture-default-2.0.0/exe/waybill-fixture-default"), b"#!/usr/bin/env ruby\nputs 2\n");
+}
+
+/// US1.1, D3, D8: the gem's script, Ruby file and extension are nested in
+/// the gem; the README is not. The extension, which the binary tier
+/// reports, is one component, contained in the gem. Without the profile,
+/// nothing is nested in the gem.
+#[test]
+fn a_gems_executable_files_are_in_the_gem() {
+    let t = tempfile::tempdir().unwrap();
+    gem_tree(t.path());
+    let (cdx, _, _) = scan(t.path(), true);
+    let stem = "waybill-fixture-gem-1.0.0-x86_64-linux";
+    let mut want = vec![
+        format!("{GEM_HOME}/extensions/x86_64-linux/3.3.0/{stem}/waybill_fixture_ext.so"),
+        format!("{GEM_HOME}/gems/{stem}/exe/waybill-fixture-gem-tool"),
+        format!("{GEM_HOME}/gems/{stem}/lib/waybill_fixture.rb"),
+        format!("{GEM_HOME}/gems/waybill-fixture-default-2.0.0/exe/waybill-fixture-default"),
+    ];
+    want.sort();
+    assert_eq!(under(&cdx, "pkg:gem/"), want);
+    assert_eq!(
+        under(&cdx, "pkg:gem/waybill-fixture-default@"),
+        vec![format!("{GEM_HOME}/gems/waybill-fixture-default-2.0.0/exe/waybill-fixture-default")]
+    );
+    let exts: Vec<_> = all(&cdx).into_iter().filter(|(c, _)| c["name"] == "waybill_fixture_ext.so").collect();
+    assert_eq!(exts.len(), 1, "{exts:#?}");
+    assert!(exts[0].1.is_some_and(|p| p.starts_with("pkg:gem/")), "{exts:#?}");
+    let (plain, _, _) = scan(t.path(), false);
+    assert!(under(&plain, "pkg:gem/").is_empty(), "{:?}", owned(&plain));
+    assert!(all(&plain).iter().any(|(c, p)| c["name"] == "waybill_fixture_ext.so" && p.is_none()), "control: the binary tier reports it");
+}
+
+/// US1.2, D4: an installed npm package owns its directory less its
+/// `node_modules/`; the nested package's file is never its parent's.
+#[test]
+fn an_npm_packages_files_are_in_it_and_not_its_dependencys() {
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    let pkg = "usr/local/lib/node_modules/waybill-fixture-n";
+    put(t.path(), &format!("{pkg}/package.json"), br#"{"name":"waybill-fixture-n","version":"1.0.0"}"#);
+    executable(t.path(), &format!("{pkg}/bin/cli.js"), b"#!/usr/bin/env node\nconsole.log(1)\n");
+    put(t.path(), &format!("{pkg}/lib/index.js"), b"module.exports = 1;\n");
+    put(t.path(), &format!("{pkg}/README.md"), b"# waybill fixture\n");
+    put(t.path(), &format!("{pkg}/node_modules/waybill-fixture-dep/package.json"), br#"{"name":"waybill-fixture-dep","version":"2.0.0"}"#);
+    put(t.path(), &format!("{pkg}/node_modules/waybill-fixture-dep/index.js"), b"module.exports = 2;\n");
+    let scoped = "usr/local/lib/node_modules/@waybill-fixture/scoped";
+    put(t.path(), &format!("{scoped}/package.json"), br#"{"name":"@waybill-fixture/scoped","version":"3.0.0"}"#);
+    put(t.path(), &format!("{scoped}/s.js"), b"module.exports = 3;\n");
+    // A project's own `package.json` is not an installed package, nor is a
+    // dependency known only from its lockfile (its source is the lockfile).
+    put(t.path(), "srv/waybill-fixture-app/package.json", br#"{"name":"waybill-fixture-app","version":"0.1.0","dependencies":{"waybill-fixture-locked":"^4.0.0"}}"#);
+    put(
+        t.path(),
+        "srv/waybill-fixture-app/package-lock.json",
+        br#"{"name":"waybill-fixture-app","version":"0.1.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"waybill-fixture-app","version":"0.1.0","dependencies":{"waybill-fixture-locked":"^4.0.0"}},"node_modules/waybill-fixture-locked":{"version":"4.0.0","resolved":"https://registry.npmjs.org/waybill-fixture-locked/-/waybill-fixture-locked-4.0.0.tgz"}}}"#,
+    );
+    put(t.path(), "srv/waybill-fixture-app/server.js", b"require('http');\n");
+    let (cdx, _, _) = scan(t.path(), true);
+    let mine = under(&cdx, "pkg:npm/waybill-fixture-n@");
+    assert_eq!(mine, vec![format!("{pkg}/bin/cli.js"), format!("{pkg}/lib/index.js")], "{:?}", owned(&cdx));
+    assert_eq!(under(&cdx, "pkg:npm/%40waybill-fixture/scoped@"), vec![format!("{scoped}/s.js")], "{:?}", owned(&cdx));
+    assert!(
+        all(&cdx).iter().any(|(c, _)| c["purl"].as_str().unwrap_or("").starts_with("pkg:npm/waybill-fixture-locked@")),
+        "control: the locked dependency is read"
+    );
+    assert!(owned(&cdx).iter().all(|(_, p)| !p.iter().any(|f| f.ends_with("server.js"))), "{:?}", owned(&cdx));
+    let (plain, _, _) = scan(t.path(), false);
+    assert!(under(&plain, "pkg:npm/").is_empty(), "{:?}", owned(&plain));
+}
+
+/// US1.3, D5, D8: a keg's binary is nested in its formula; the prefix's
+/// symlink to it is not a component of its own, only another path of the
+/// one (spec 1681).
+#[test]
+fn a_kegs_binary_is_in_its_formula() {
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    let keg = "opt/homebrew/Cellar/waybill-fixture-b/1.0";
+    put(t.path(), &format!("{keg}/INSTALL_RECEIPT.json"), br#"{"source": {"tap": "homebrew/core"}}"#);
+    executable(t.path(), &format!("{keg}/bin/waybill-fixture-b"), &common::archives::elf());
+    std::fs::create_dir_all(t.path().join("opt/homebrew/bin")).unwrap();
+    std::os::unix::fs::symlink("../Cellar/waybill-fixture-b/1.0/bin/waybill-fixture-b", t.path().join("opt/homebrew/bin/waybill-fixture-b")).unwrap();
+    let (cdx, _, _) = scan(t.path(), true);
+    assert_eq!(
+        under(&cdx, "pkg:brew/"),
+        vec![format!("{keg}/bin/waybill-fixture-b"), "opt/homebrew/bin/waybill-fixture-b".to_string()],
+        "{:?}",
+        owned(&cdx)
+    );
+    let bins: Vec<_> = all(&cdx)
+        .into_iter()
+        .filter(|(c, _)| c["name"] == "waybill-fixture-b" && c["purl"].as_str().unwrap_or("").contains("?file-sha256="))
+        .collect();
+    assert_eq!(bins.len(), 1, "{bins:#?}");
+    assert!(bins[0].1.is_some_and(|p| p.starts_with("pkg:brew/")), "{bins:#?}");
+    let (plain, _, _) = scan(t.path(), false);
+    assert!(under(&plain, "pkg:brew/").is_empty(), "{:?}", owned(&plain));
+}
+
+/// D5: a cask owns `Caskroom/<token>/<version>/`.
+#[test]
+fn a_casks_script_is_in_its_cask() {
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    let room = "opt/homebrew/Caskroom/waybill-fixture-c";
+    put(t.path(), &format!("{room}/.metadata/1.0/20260101000000.000/Casks/waybill-fixture-c.json"), br#"{"token":"waybill-fixture-c","version":"1.0"}"#);
+    executable(t.path(), &format!("{room}/1.0/waybill-fixture-c.sh"), b"#!/bin/sh\necho c\n");
+    let (cdx, _, _) = scan(t.path(), true);
+    let casks: Vec<_> = owned(&cdx).into_iter().filter(|(_, p)| p.iter().any(|f| f.ends_with("waybill-fixture-c.sh"))).collect();
+    assert_eq!(casks.len(), 1, "{:?}", owned(&cdx));
+    assert!(casks[0].0.contains("waybill-fixture-c"), "{casks:?}");
+}
+
+/// Spec 2019 R2, kept by spec 2021: opkg's `var/lib/opkg/info` lists are
+/// read for the profile when `usr/lib/opkg/info` has none. A dpkg database
+/// makes the tree an installed one: opkg's claims read `usr/lib` only, so a
+/// `var/lib`-only tree claims nothing and is not recognised (a follow-up).
+#[test]
+fn an_opkg_list_under_var_lib_is_read() {
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    put(t.path(), "var/lib/opkg/status", b"Package: waybill-fixture-opkg\nVersion: 1.2.3\nArchitecture: waybill-fixture-arch\nLicense: MIT\nDescription: waybill fixture\nStatus: install user installed\nInstalled-Time: 1700000000\n");
+    put(t.path(), "var/lib/opkg/info/waybill-fixture-opkg.list", b"/usr/bin/waybill-fixture-opkg-tool\n");
+    executable(t.path(), "usr/bin/waybill-fixture-opkg-tool", &common::archives::elf());
+    let (cdx, _, _) = scan(t.path(), true);
+    assert!(owned(&cdx).iter().any(|(o, p)| o.starts_with("pkg:opkg/") && p == &vec!["usr/bin/waybill-fixture-opkg-tool".to_string()]), "{:?}", owned(&cdx));
+}
+
+/// US3.2, D5 (spec 2019): a file both a deb and a gem list is one
+/// component, under the first owner by PURL (`pkg:deb` before `pkg:gem`).
+#[test]
+fn a_file_a_deb_and_a_gem_list_goes_to_the_first_by_purl() {
+    let t = tempfile::tempdir().unwrap();
+    gem_tree(t.path());
+    let shared = format!("/{GEM_HOME}/gems/waybill-fixture-gem-1.0.0-x86_64-linux/lib/waybill_fixture.rb");
+    let list = std::fs::read_to_string(t.path().join("var/lib/dpkg/info/waybill-fixture-deb.list")).unwrap();
+    put(t.path(), "var/lib/dpkg/info/waybill-fixture-deb.list", format!("{list}{shared}\n").as_bytes());
+    let (cdx, _, _) = scan(t.path(), true);
+    let rel = shared.trim_start_matches('/').to_string();
+    assert!(under(&cdx, DEB).contains(&rel), "{:?}", owned(&cdx));
+    assert!(!under(&cdx, "pkg:gem/").contains(&rel), "{:?}", owned(&cdx));
+}

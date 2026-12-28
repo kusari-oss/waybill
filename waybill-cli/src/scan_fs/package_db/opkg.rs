@@ -144,36 +144,56 @@ fn parse_info_dir_fallback(
 /// Read per-package `<rootfs>/usr/lib/opkg/info/<pkg>.list` files and
 /// insert each enumerated path into the binary walker's claim set.
 /// Mirrors `dpkg::collect_claimed_paths`.
+#[cfg(test)]
 pub fn collect_claimed_paths(
     rootfs: &Path,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) -> Result<()> {
-    let info_dir = rootfs.join(OPKG_INFO_DIR);
-    if !info_dir.is_dir() {
-        return Ok(());
+    claims_from(
+        rootfs,
+        &claimed_listing(rootfs),
+        claimed,
+        #[cfg(unix)]
+        claimed_inodes,
+    );
+    Ok(())
+}
+
+/// Spec 2021: the `usr/lib/opkg/info/*.list` listing, the one the claims
+/// come from.
+fn claimed_listing(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+    if !rootfs.join(OPKG_INFO_DIR).is_dir() {
+        return crate::scan_fs::catalog::Ownership::default();
     }
-    let Ok(read_dir) = std::fs::read_dir(&info_dir) else {
-        return Ok(());
-    };
-    for entry in read_dir.flatten() {
-        let path = entry.path();
-        let is_list = path
-            .extension()
-            .and_then(|s| s.to_str())
-            .map(|s| s.eq_ignore_ascii_case("list"))
-            .unwrap_or(false);
-        if !is_list {
-            continue;
+    super::dpkg::list_ownership(rootfs, OPKG_INFO_DIR, "opkg", true)
+}
+
+/// Spec 2021: who owns which files: the claimed listing, then
+/// `var/lib/opkg/info/*.list` for a package it lacks (spec 2019 read both;
+/// that the claims read only the first is tracked apart).
+pub(crate) fn ownership(rootfs: &Path, claimed: crate::scan_fs::catalog::Ownership) -> crate::scan_fs::catalog::Ownership {
+    let mut out = claimed;
+    let extra = super::dpkg::list_ownership(rootfs, "var/lib/opkg/info", "opkg", false);
+    for (owner, owned) in extra.0 {
+        if !out.0.iter().any(|(o, _)| *o == owner) {
+            out.push(owner, owned);
         }
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        for line in text.lines() {
-            let trimmed = line.trim();
-            if trimmed.is_empty() {
-                continue;
-            }
+    }
+    out
+}
+
+/// The claims of an opkg listing: each path it names, joined to the root,
+/// and its inode.
+fn claims_from(
+    rootfs: &Path,
+    listing: &crate::scan_fs::catalog::Ownership,
+    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
+    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
+) {
+    for (_, owned) in &listing.0 {
+        let crate::scan_fs::catalog::Owned::Files(lines) = owned else { continue };
+        for trimmed in lines {
             // Paths in opkg .list files are absolute (rooted at /);
             // join against rootfs to canonicalize.
             let relative = trimmed.strip_prefix('/').unwrap_or(trimmed);
@@ -188,7 +208,6 @@ pub fn collect_claimed_paths(
             claimed.insert(target);
         }
     }
-    Ok(())
 }
 
 fn parse(
@@ -467,14 +486,18 @@ impl crate::scan_fs::catalog::Cataloger for OpkgCataloger {
             )
             .at(unreadable.path)
         })?;
+        let listing = claimed_listing(ctx.root);
         let mut claims = crate::scan_fs::catalog::PathClaims::default();
-        let _ = collect_claimed_paths(
+        claims_from(
             ctx.root,
+            &listing,
             &mut claims.paths,
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims);
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_os_claims(claims)
+            .with_ownership(ownership(ctx.root, listing));
         if let Some(reason) = scan_context.ambiguity_reason() {
             output = output.with_fact(&SCAN_AMBIGUITY, reason.to_string());
         }

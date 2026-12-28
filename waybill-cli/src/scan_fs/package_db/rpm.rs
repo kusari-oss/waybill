@@ -171,6 +171,25 @@ pub fn read_file_lists(
     out
 }
 
+/// Spec 2021: each package's file list, owned by the package, in database
+/// order. A package with no files lists none (as `read_file_lists`).
+pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+    let mut out = crate::scan_fs::catalog::Ownership::default();
+    // `distro_version` isn't needed here — we only care about file
+    // paths, not PURLs. A database that gave nothing is recorded by the
+    // cataloger's own pass (`try_read`); this pass has nothing to add.
+    let _ = iter_rpmdb(rootfs, None, |entry, files| {
+        if files.is_empty() {
+            return;
+        }
+        out.push(
+            crate::scan_fs::catalog::Owner::Package { ecosystem: "rpm", name: entry.name.clone(), arch: None },
+            crate::scan_fs::catalog::Owned::Files(files.into_iter().map(|f| f.path.to_string_lossy().into_owned()).collect()),
+        );
+    });
+    out
+}
+
 /// Milestone 005 Phase B: feed rpm-owned file paths into the shared
 /// `claimed` / `claimed_inodes` sets so the binary walker can skip
 /// file-level + linkage emissions for binaries the rpmdb already
@@ -179,39 +198,36 @@ pub fn read_file_lists(
 /// Reads the same rpmdb.sqlite twice per scan (once in `read`, once
 /// here). The file is small (≈5 MB on RHEL) and memory-mapped; the
 /// duplication keeps both functions independent and side-effect-free.
-pub fn collect_claimed_paths(
+///
+/// Spec 2021: derived from the ownership listing.
+fn claims_from(
     rootfs: &Path,
+    listing: &crate::scan_fs::catalog::Ownership,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
-    // `distro_version` isn't needed here — we only care about file
-    // paths, not PURLs. Pass None to keep the helper signature
-    // uniform.
     // Perf: cache canonicalized parents across the whole rpm claim loop
-    // (see dpkg::collect_claimed_paths for rationale).
+    // (see dpkg::claims_from for rationale).
     let mut parent_cache: std::collections::HashMap<
         std::path::PathBuf,
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
-    // A database that gave nothing is recorded by the cataloger's own
-    // pass (`try_read`); this pass has nothing to add.
-    let _ = iter_rpmdb(rootfs, None, |_entry, files| {
-        for entry in files {
-            let rel = entry.path;
+    for (_, owned) in &listing.0 {
+        let crate::scan_fs::catalog::Owned::Files(files) = owned else { continue };
+        for rel in files {
             // `rel` is absolute on the packaged system (e.g.
             // `/usr/bin/bash`). Strip the leading `/` and join onto the
             // rootfs to get the on-disk path.
-            let tail = rel.strip_prefix("/").unwrap_or(&rel);
-            let abs = rootfs.join(tail);
+            let tail = rel.strip_prefix('/').unwrap_or(rel);
             super::insert_claim_with_canonical_cached(
                 claimed,
                 #[cfg(unix)]
                 claimed_inodes,
-                abs,
+                rootfs.join(tail),
                 &mut parent_cache,
             );
         }
-    });
+    }
 }
 
 /// Shared rpmdb iteration: opens the db, applies BDB / WAL diagnostics,
@@ -872,14 +888,18 @@ impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
             )
             .at(path),
         })?;
+        let owned = ownership(ctx.root);
         let mut claims = crate::scan_fs::catalog::PathClaims::default();
-        collect_claimed_paths(
+        claims_from(
             ctx.root,
+            &owned,
             &mut claims.paths,
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims);
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_os_claims(claims)
+            .with_ownership(owned);
         // Spec 1994 (#1864): what the read did not reach.
         for loss in partial {
             output = match loss {

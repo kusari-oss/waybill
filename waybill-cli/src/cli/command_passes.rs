@@ -95,6 +95,8 @@ pub(crate) struct CommandState {
     pub(crate) project_manifests: Vec<PathBuf>,
     pub(crate) failures: Vec<CatalogFailure>,
     pub(crate) test_scope_inputs: scan_fs::test_scope::Inputs,
+    /// Spec 2021: who owns which files.
+    pub(crate) ownership: scan_fs::catalog::Ownership,
     pub(crate) tier: TierMode,
     pub(crate) exclude_scope: Vec<LifecycleScope>,
     // Written by the passes.
@@ -124,7 +126,7 @@ use Resource::{
     ClosurePackageSetAvailable, ClosureScopeMethod, Components, CpeMap, EcosystemsWithRoot, ExcludeScope,
     Failures, FileInventoryStats, NixClosure, PropagationSummary, Relationships, ResolvedContext,
     RoleScopeSummary, Root, RootConfig as RootConfigRes, RootOverride, ScanTarget, Seeds, SecuritySummary,
-    Selection, SubjectCpes, SubmoduleAnchors, TestScopeCoverage, TestScopeInputs, TierConfig,
+    Ownership, Selection, SubjectCpes, SubmoduleAnchors, TestScopeCoverage, TestScopeInputs, TierConfig,
 };
 
 impl PassState for CommandState {
@@ -151,6 +153,7 @@ impl PassState for CommandState {
         BinaryTestInputsSkipped,
         Failures,
         TestScopeInputs,
+        Ownership,
         TierConfig,
         ExcludeScope,
     ];
@@ -739,7 +742,7 @@ static NIXPKGS_DECLARATIONS: Simple = Simple {
 /// a file-tier orphan.
 static BSI_OWNED_FILES: Simple = Simple {
     id: "pass:bsi-owned-files",
-    reads: &[Components, Root, TestScopeInputs],
+    reads: &[Components, Root, TestScopeInputs, Ownership],
     writes: &[Components],
     // Listed just before `pass:resolved-phase`; no anchor of its own (the
     // three anchors are research R7's, FR-010).
@@ -757,7 +760,7 @@ static BSI_OWNED_FILES: Simple = Simple {
             );
             return Ok(());
         }
-        let out = scan_fs::package_db::owned_files::components(&s.root_path, &s.components);
+        let out = scan_fs::package_db::owned_files::components(&s.root_path, &s.components, &s.ownership);
         let k = &out.skipped;
         tracing::info!(
             added = out.components.len(),
@@ -768,9 +771,13 @@ static BSI_OWNED_FILES: Simple = Simple {
             unreadable = k.unreadable,
             outside_root = k.outside_root,
             already_a_component = k.already_a_component,
+            adopted = k.adopted,
             another_path = k.another_path,
             "BSI profile: package-owned executable files as components"
         );
+        for (i, owner) in out.adopted {
+            s.components[i].parent_purl = Some(owner);
+        }
         s.components.extend(out.components);
         Ok(())
     },
@@ -1168,6 +1175,7 @@ mod tests {
             project_manifests: Vec::new(),
             failures: Vec::new(),
             test_scope_inputs: scan_fs::test_scope::Inputs::default(),
+            ownership: scan_fs::catalog::Ownership::default(),
             tier: TierMode::default(),
             exclude_scope: Vec::new(),
             subject_cpes: Vec::new(),

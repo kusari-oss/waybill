@@ -183,6 +183,9 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         installed_library_coverage,
         mut licence_coverage,
         test_scope_inputs,
+        // Spec 2021: an archive member's owned files are not the parent's
+        // installed packages' (spec 2019, out of scope).
+        ownership: _,
         bundled_source_trees,
         cross_ecosystem_edges_report,
         cataloger_failures,

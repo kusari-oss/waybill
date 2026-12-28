@@ -274,12 +274,51 @@ pub(crate) enum ClaimKind {
 
 /// The claim sets a scan ends with: what OS packages own, what imports
 /// claim (spec 1960), and every claim. The first two are subsets of the
-/// last.
+/// last. Spec 2021: beside them, who owns which files, which suppresses
+/// nothing.
 #[derive(Debug, Default)]
 pub(crate) struct ClaimUnions {
     pub(crate) os: PathClaims,
     pub(crate) imported: PathClaims,
     pub(crate) all: PathClaims,
+    pub(crate) ownership: Ownership,
+}
+
+/// Spec 2021: the package that owns some files, as the reader knew it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Owner {
+    /// An OS package, by its database's name (and dpkg/opkg architecture).
+    Package { ecosystem: &'static str, name: String, arch: Option<String> },
+    /// A language package, by the file its entry was read from (absolute,
+    /// as the entry's `source_path`).
+    Source(PathBuf),
+    /// A language package, by its PURL: an installed package whose entry
+    /// the reader folded into another of the same PURL (a gemspec behind a
+    /// `Gemfile.lock` entry) is still found.
+    Purl(waybill_common::types::purl::Purl),
+}
+
+/// Spec 2021: the files an [`Owner`] owns.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Owned {
+    /// Paths as the package database wrote them, rootfs-relative or with a
+    /// leading `/`.
+    Files(Vec<String>),
+    /// Every file under `dir`, except below a directory named in
+    /// `skip_dirs`. Walked only by a reader of ownership, so a scan that
+    /// does not need it walks nothing.
+    Under { dir: PathBuf, skip_dirs: &'static [&'static str] },
+}
+
+/// Spec 2021 (owned, not claimed): who owns which files. Unlike a claim it
+/// suppresses nothing.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct Ownership(pub(crate) Vec<(Owner, Owned)>);
+
+impl Ownership {
+    pub(crate) fn push(&mut self, owner: Owner, owned: Owned) {
+        self.0.push((owner, owned));
+    }
 }
 
 /// Everything one cataloger found. A cataloger builds it from the kinds it
@@ -292,6 +331,8 @@ pub(crate) struct CatalogOutput {
     claims: PathClaims,
     /// Spec 1696: claims on files an installed OS package owns.
     os_claims: PathClaims,
+    /// Spec 2021: who owns which files.
+    ownership: Ownership,
     /// Spec 1690: document-scope facts.
     facts: Vec<facts::Fact>,
     /// Spec 1961: cryptographic assets, beside the components (no package
@@ -368,6 +409,13 @@ impl CatalogOutput {
     /// [`ClaimKind::Other`] or [`ClaimKind::Imported`].
     pub(crate) fn with_claims(mut self, claims: PathClaims) -> Self {
         self.claims = claims;
+        self
+    }
+
+    /// Spec 2021: who owns which files. Any cataloger may report it; it is
+    /// not a claim.
+    pub(crate) fn with_ownership(mut self, ownership: Ownership) -> Self {
+        self.ownership = ownership;
         self
     }
 

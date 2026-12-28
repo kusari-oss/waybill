@@ -279,7 +279,24 @@ impl crate::scan_fs::catalog::Cataloger for PipCataloger {
                 marker,
             })
             .collect();
+        // Spec 2021: each installed distribution owns what its `RECORD`
+        // lists, by the `METADATA` it was read from.
+        let mut ownership = crate::scan_fs::catalog::Ownership::default();
+        for e in &entries {
+            let source = std::path::Path::new(&e.source_path);
+            let Some(dist_info) = source.parent().filter(|d| d.extension().is_some_and(|x| x == "dist-info")) else {
+                continue;
+            };
+            let owned = dist_info::record_files(ctx.root, dist_info);
+            if !owned.is_empty() {
+                ownership.push(
+                    crate::scan_fs::catalog::Owner::Source(source.to_path_buf()),
+                    crate::scan_fs::catalog::Owned::Files(owned),
+                );
+            }
+        }
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_ownership(ownership)
             .with_fact(&RECORD_OWNERS, collect_record_owners(ctx.root))
             .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed)
             .with_fact(&super::name_validation::REJECTED_TEMPLATES, templates))

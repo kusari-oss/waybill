@@ -179,7 +179,8 @@ impl crate::scan_fs::catalog::Cataloger for NpmCataloger {
         use crate::scan_fs::catalog::{CatalogOutput, KnownGap};
         let NpmRead { entries, skipped_v1, passed_over, project_manifests } =
             finalize(extract_paths(registration), ctx.root, ctx.scan_mode, ctx.exclude_set);
-        let mut output = CatalogOutput::from_entries(entries);
+        let ownership = installed_ownership(&entries);
+        let mut output = CatalogOutput::from_entries(entries).with_ownership(ownership);
         if !project_manifests.is_empty() {
             output = output.with_fact(&PROJECT_MANIFESTS, project_manifests);
         }
@@ -378,6 +379,30 @@ pub fn read(
 
 /// Post-walker entry — takes precomputed project_roots and runs the
 /// existing 4-tier discovery pipeline.
+/// Spec 2021 (D4): a package installed under `node_modules/[@scope/]<name>/`,
+/// read from its `package.json`, owns its directory less the `node_modules/`
+/// below it, whose packages own their own, by its PURL (two installs of one
+/// version are one component). Only that walk gives an entry a
+/// `package.json` source: a project's own package and its workspace members
+/// carry their directory, and a lockfile entry its lockfile, so they own
+/// nothing listed. It claims nothing.
+fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::Ownership {
+    use crate::scan_fs::catalog::{Owned, Owner};
+    let mut out = crate::scan_fs::catalog::Ownership::default();
+    for e in entries {
+        let manifest = std::path::Path::new(&e.source_path);
+        if manifest.file_name().is_none_or(|n| n != "package.json") {
+            continue;
+        }
+        let Some(dir) = manifest.parent() else { continue };
+        out.push(
+            Owner::Purl(e.purl.clone()),
+            Owned::Under { dir: dir.to_path_buf(), skip_dirs: &["node_modules"] },
+        );
+    }
+    out
+}
+
 fn finalize(
     paths: NpmDiscoveredPaths,
     rootfs: &Path,
