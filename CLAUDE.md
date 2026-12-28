@@ -207,6 +207,27 @@ A test's ID is `waybill::it <file>::<test>`. Run the suite with nextest, which
 gives each test its own process; `cargo test` would run all of them as threads
 of one process.
 
+### Writing integration tests (spec 2022)
+
+An audit of all 541 test files found that the waste was repeated work, not
+tests that should not exist. Three rules keep it out:
+
+- **A new test says what it checks that no existing test does.** Before
+  adding one, find the test that already scans this input or asserts this
+  property. Add its assertion there rather than scanning again.
+- **A golden helper scans once.** The saved baseline is the repeat check: a
+  scan whose output varies fails against it on the run where it varies.
+- **Determinism is checked once per fixture family**, in one test, or in
+  `scan_determinism.rs`. Never in a loop every case runs.
+
+`scripts/check-test-hygiene.py`, in `pre-pr.sh` and CI, fails on a repeat
+loop or `SCANS`/`REPEATS` constant, a path under a real home directory, or a
+`#[test]` that returns early on an unset environment variable without
+`#[ignore = "<reason>"]`, unless `waybill-cli/tests/test-hygiene.allowlist`
+lists it with a reason. `make verify-local` also fails an integration test
+over 5 s or a test file over 20 s, unless `waybill-cli/tests/time-budget.tsv`
+lists it with a measured ceiling.
+
 ### `.cargo/config.toml`: macOS debug-info packing (spec 1661)
 
 On macOS, cargo's default `split-debuginfo = "unpacked"` left about 31,100 new
