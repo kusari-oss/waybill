@@ -93,6 +93,17 @@ pub(crate) fn build_synthetic_image(files: &[ImageFile]) -> (tempfile::TempDir, 
 /// test case (research.md §R2: scale-realism coverage without
 /// checking a 60 MB image tarball into git).
 pub(crate) fn build_benchmark_fixture() -> (tempfile::TempDir, PathBuf) {
+    build_image_fixture(500, 1500)
+}
+
+/// Spec 2022 D4: the benchmark fixture's shape at a size for a parity
+/// check, which reads every component of a kind the same way.
+pub(crate) fn build_parity_fixture() -> (tempfile::TempDir, PathBuf) {
+    build_image_fixture(20, 60)
+}
+
+/// `debs` deb stanzas in one `dpkg/status` and `npms` 4 KB npm packages.
+fn build_image_fixture(debs: usize, npms: usize) -> (tempfile::TempDir, PathBuf) {
     let mut files: Vec<ImageFile> = Vec::new();
 
     files.push(ImageFile {
@@ -100,9 +111,9 @@ pub(crate) fn build_benchmark_fixture() -> (tempfile::TempDir, PathBuf) {
         content: b"ID=debian\nVERSION_ID=12\nVERSION_CODENAME=bookworm\n".to_vec(),
     });
 
-    // 500 deb packages — one big dpkg/status blob.
+    // The deb packages — one dpkg/status blob.
     let mut dpkg = String::new();
-    for i in 0..500 {
+    for i in 0..debs {
         use std::fmt::Write as _;
         write!(
             dpkg,
@@ -119,9 +130,9 @@ pub(crate) fn build_benchmark_fixture() -> (tempfile::TempDir, PathBuf) {
         content: dpkg.into_bytes(),
     });
 
-    // 1500 npm packages. 4 KB per package.json so the deep-hash
+    // The npm packages. 4 KB per package.json so the deep-hash
     // pass actually has work to do per component.
-    for i in 0..1500 {
+    for i in 0..npms {
         let content = format!(
             r#"{{"name":"pkg-{i:04}","version":"2.{i}.0","license":"MIT","description":"{repeat}"}}"#,
             repeat = "x".repeat(4096)

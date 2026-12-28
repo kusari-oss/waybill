@@ -299,7 +299,9 @@ fn run_ecosystem(case: &EcosystemCase) {
 
 #[test]
 fn parity_synthetic_container_image() {
-    let (_keep_alive, image_path) = common::synthetic_image::build_benchmark_fixture();
+    // Spec 2022 D4: 20 deb and 60 npm packages, not the benchmark's 500 and
+    // 1,500 (26.8 s); a parity check reads each component of a kind the same way.
+    let (_keep_alive, image_path) = common::synthetic_image::build_parity_fixture();
     let scan = triple_scan_at_path(
         "synthetic-container-image",
         &image_path,

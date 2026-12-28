@@ -43,9 +43,24 @@ fn run_report(root: &Path, extra: &[&str]) -> serde_json::Value {
 /// omitting them.
 #[test]
 fn this_repository_reports_its_own_fixture_tree_as_ambiguous_m924() {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let rep = run_report(repo, &["--exclude-path", "target"]);
-
+    // Spec 2022 D4: this repository's shape, built small. The test scanned
+    // the whole checkout (23.7 s, growing with the repository) to read one
+    // directory: a project whose `tests/` subtree holds lockfiles of several
+    // ecosystems that are its fixtures, not its dependencies.
+    let d = tempfile::tempdir().unwrap();
+    let repo = d.path();
+    w(repo, "Cargo.toml", b"[workspace]\nmembers = [\"waybill-cli\"]\n");
+    w(repo, "waybill-cli/Cargo.toml", b"[package]\nname = \"waybill-fixture-cli\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    w(repo, "waybill-cli/src/main.rs", b"fn main() {}\n");
+    // Files of its own, as `it.rs` is: a directory is ambiguous by its
+    // subtree, whatever else it holds.
+    w(repo, "waybill-cli/tests/it.rs", b"mod fixtures_are_not_dependencies;\n");
+    w(repo, "waybill-cli/tests/fixtures/cargo/Cargo.lock", b"version = 3\n");
+    w(repo, "waybill-cli/tests/fixtures/npm/package-lock.json", b"{\"lockfileVersion\": 3, \"packages\": {}}\n");
+    w(repo, "waybill-cli/tests/fixtures/gem/Gemfile.lock", b"GEM\n  specs:\n\nPLATFORMS\n  ruby\n");
+    w(repo, "waybill-cli/tests/fixtures/go/go.sum", b"");
+    w(repo, "waybill-cli/tests/fixtures/pip/requirements.txt", b"waybill-fixture-req==1.0\n");
+    let rep = run_report(repo, &[]);
     let tests_dir = rep["directories"].as_array().unwrap().iter()
         .find(|o| o["path"] == "waybill-cli/tests")
         .unwrap_or_else(|| panic!("waybill-cli/tests must appear in the report"));
