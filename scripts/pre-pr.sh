@@ -52,6 +52,20 @@ fi
 # The test-hygiene check (spec 2022) is the third: a repeated scan, a host
 # path or a silent environment skip in an integration test, against
 # waybill-cli/tests/test-hygiene.allowlist.
+
+# The tests' temporary files go to a fresh directory, removed afterwards
+# (#2225). With a shared $TMPDIR of 77,582 entries, the `it` suite took
+# 134.8 s on an 18-core Mac; with an empty one, 65.0 s (three runs each).
+# Every scan lists its root's parent and grandparent (#2221), and creating
+# files in one large directory serialises. The directory sits under the
+# canonical /tmp, whose parent is small, and outside the repository: a
+# test tree inside it finds the workspace Cargo.toml and Maven parent POMs.
+# WAYBILL_PREPR_KEEP_TMPDIR=1 keeps the caller's TMPDIR.
+if [[ -z "${WAYBILL_PREPR_KEEP_TMPDIR:-}" ]]; then
+    test_tmp=$(mktemp -d "$(cd /tmp && pwd -P)/waybill-tests.XXXXXX")
+    trap 'rm -rf "$test_tmp"' EXIT
+    export TMPDIR="$test_tmp/"
+fi
 steps=(
     "python3 scripts/check-homoglyphs.py"
     "bash scripts/check-walker-audit.sh"
