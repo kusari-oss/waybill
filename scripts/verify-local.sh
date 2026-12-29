@@ -11,7 +11,10 @@
 # 129 GB and the disk 99% on 2026-12-26). Steps, cheapest first (spec 2022):
 #
 #   0b. the static checks: homoglyphs, walker audit, held temp paths and test
-#      hygiene, in seconds and before any build;
+#      hygiene, in seconds and before any build; then the doc-impact report
+#      (`scripts/verify/doc-impact.py`, target/verify/doc-impact.txt): the
+#      document lines that name what the branch changes, a missing spec-notes
+#      entry, and a governing spec not amended. It reports; it fails nothing;
 #   1. build HEAD's binary, and BASE_REF's in a worktree (target/verify-base,
 #      kept so its builds stay warm, unless step 0 cleaned target/);
 #   2. the spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`,
@@ -86,6 +89,10 @@ for check in "python3 scripts/check-homoglyphs.py" "bash scripts/check-walker-au
   $check >> "$V/static.log" 2>&1 || stop static "$check failed; see static.log"
 done
 note static PASS "homoglyphs, walker audit, held temp paths, test hygiene"
+step_start
+impact=$(python3 -I scripts/verify/doc-impact.py "$base_sha" "$V/doc-impact.txt" 2> "$V/doc-impact.err") \
+  || stop doc-impact "the report did not run; see doc-impact.err"
+note doc-impact PASS "$impact; see doc-impact.txt"
 # The gate's pre-pr.sh skips them while the tree keeps this fingerprint; the
 # mutations step below must leave the tree as it found it.
 static_fp=$(bash scripts/verify/tree-fingerprint.sh) || stop static "no tree fingerprint"

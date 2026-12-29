@@ -10,6 +10,12 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2014-verify-automation, amended (the doc-impact report):
+  - **Report:** `scripts/verify/doc-impact.py BASE REPORT [REPO]` lists each document line, by section, naming a file, environment variable, workflow input or CLI flag the branch changes, or a name it removed from all code (`gone`), leaving out lines the branch edits and history. It notes a code change with no entry here, and a change to `scripts/verify*` or `scripts/pre-pr.sh` without an edit to `specs/2014-verify-automation/spec.md` (`GOVERNED`). It exits 0 whatever it finds.
+  - **verify-local:** step 0b runs it after the static checks; summary line `doc-impact`, report `target/verify/doc-impact.txt`.
+  - **Tests:** `waybill-cli/tests/doc_impact.rs` (two tests, a scratch git repository); 7 mutations in `specs/2014-verify-automation/measurements/doc-impact-mutations/`.
+  - **Measured:** on #2230's first commit, 43 lines in 13 documents, including the three stale passages its review found over three rounds, and both notes.
+
 - 2014-verify-automation, amended (fewer repeated steps, #2230):
   - **Near-tests removed:** `scripts/verify-local.sh` drops its "tests near the change" step (64–134 s), since the gate runs every test right after it in 45–60 s. Its steps are renumbered: mutations 2, gate 3, corpus diff 4, fixtures 5, quality diff 6, bands 7.
   - **Static checks once:** step 0b passes the gate `WAYBILL_PREPR_STATIC_CHECKED`, from `scripts/verify/tree-fingerprint.sh` (HEAD, `git status --porcelain`, `git diff`). `scripts/pre-pr.sh` skips its four static checks (22–24 s) only while the tree has that fingerprint, and logs `not run again`. Test: `release_gates::pre_pr_skips_the_static_checks_only_for_this_trees_fingerprint`.

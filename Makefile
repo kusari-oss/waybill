@@ -1,9 +1,9 @@
 # The project's verification steps, each one command (docs/development/verify.md).
 .PHONY: verify-local verify-pr mutate
 
-# Before a PR: the static checks, build base and head, the spec's mutations,
-# the gate, the local corpus diff, the fixture and quality diffs, the
-# quality bands.
+# Before a PR: the static checks, the doc-impact report, build base and head,
+# the spec's mutations, the gate, the local corpus diff, the fixture and
+# quality diffs, the quality bands.
 verify-local:
 	scripts/verify-local.sh $(BASE)
 
