@@ -82,7 +82,7 @@ is no separate major to escalate to, which is why step 2 of the list is not
 
 Question 1 is enforced, so you cannot skip it by accident:
 `scripts/check-release-version.py` refuses a patch whose changelog section has
-a non-empty `### Added`, and it runs in every CI lane via
+a non-empty `### Added`, and it runs in CI's Linux and macOS test lanes via
 `waybill-cli/tests/release_gates.rs`. Questions 2 and 3 are yours — no check
 can read an entry under *Fixed* and tell whether a consumer can observe it. The
 gate is a floor, not a verdict.
