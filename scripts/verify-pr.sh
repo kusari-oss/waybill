@@ -6,6 +6,9 @@
 #   1. the local checkout must be the PR's head, and `make verify-local` must
 #      have passed on that same head (its target/verify/summary.txt), mutations
 #      included;
+#   then a dry-run review, `swansong pr review <PR> --no-push` (no touch),
+#   starts in the background and is read after step 4: it reads the head that
+#   will land, which nothing below changes;
 #   2. one corpus regeneration run (`public-corpus.yml`, `regen_goldens=true`)
 #      and one quality run (`quality-corpus.yml`), both dispatched with
 #      `-f branch=` (main's copy of each workflow) and watched to the end.
@@ -14,14 +17,16 @@
 #      Haskell readers; otherwise the next nightly run on main checks them;
 #   3. `scripts/corpus-regen-matches.sh <run>`, and the quality run's
 #      `scanned commit:` line, each against the head;
-#   4. the PR's checks;
-#   5. last, a dry-run review, `swansong pr review <PR> --no-push` (no touch).
+#   4. the PR's checks.
 #
 # Verification is linear (docs/development/verify.md): each step runs on a
 # tree nothing after it will change. A failure at any step is answered by a
 # commit, which restarts at `make verify-local`, so the run stops there and
-# nothing after it runs. The review is last because it reads the final head:
-# the tree, its tasks and its measurements as they will land. Goldens the
+# nothing after it runs; the review's result is reported with that failure,
+# so one round answers both. The review starts only once verify-local passed
+# on the head, so it reads the tree, its tasks and its measurements as they
+# will land. It used to run after step 4, which put its 4 minutes after the
+# last check (spec 2014, amendment of 2026-12-29). Goldens the
 # regeneration run changed are not installed here; the run says so, and
 # `corpus-regen-matches.sh` fails until they are (see
 # docs/development/refreshing-corpus-goldens.md).
@@ -43,7 +48,22 @@ lines=$V/pr-lines.md
 : > "$lines"
 failed=0
 note() { echo "$1	$2	$3" | tee -a "$summary"; }
-stop() { note "$1" FAIL "$2"; echo "stopped; see $V" | tee -a "$summary"; exit 1; }
+review_pid=
+# The review's line, once it finishes; a finding fails the run, and is
+# answered by a commit, which restarts at verify-local.
+review_collect() {
+  [ -n "$review_pid" ] || return 0
+  wait "$review_pid"; local rc=$?; review_pid=
+  local review findings
+  review=$(grep -E 'finding\(s\) over' "$V/review.out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')
+  findings=$(echo "$review" | grep -oE '^[0-9]+')
+  if [ "$rc" -eq 0 ] && [ "${findings:-x}" = 0 ]; then
+    note review PASS "$review"; echo "- **Dry-run review:** $review" >> "$lines"
+  else
+    note review FAIL "${review:-exit $rc, no findings line; see review.out}"; failed=1
+  fi
+}
+stop() { note "$1" FAIL "$2"; review_collect; echo "stopped; see $V" | tee -a "$summary"; exit 1; }
 
 # 1. The head.
 # Right after a push, GitHub may still report the previous head; wait for it.
@@ -67,6 +87,10 @@ bad=$(grep -vE '^[a-z-]+	(PASS|DIFFERS)	|^bands	UNMEASURED	|^target	CLEANED	|^su
 grep -qE '^mutations	PASS	' "$local_sum" || stop verify-local "it has no mutations step (an older verify-local?)"
 note verify-local PASS "$(grep -E '^gate	' "$local_sum" | cut -f3)"
 echo "- **\`make verify-local\` on \`${head:0:9}\`:** gate \`$(grep -E '^gate	' "$local_sum" | cut -f3)\`; mutations: $(grep -E '^mutations	' "$local_sum" | cut -f3)." >> "$lines"
+
+# The dry-run review, beside steps 2 to 4 and read after them.
+swansong pr review "$pr" --no-push > "$V/review.out" 2>&1 &
+review_pid=$!
 
 # 2. Corpus regeneration and quality, on the head.
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -129,16 +153,8 @@ else
 fi
 
 [ "$(git rev-parse HEAD)" = "$head" ] || stop head "HEAD moved during the run"
-[ "$failed" -eq 0 ] || { echo "stopped before the review; see $V" | tee -a "$summary"; exit 1; }
-
-# 5. Dry-run review, last, on the head that will land.
-swansong pr review "$pr" --no-push > "$V/review.out" 2>&1 || stop review "see review.out"
-review=$(grep -E 'finding\(s\) over' "$V/review.out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')
-findings=$(echo "$review" | grep -oE '^[0-9]+')
-# A finding is answered by a commit, which restarts at verify-local.
-[ "${findings:-x}" = 0 ] || stop review "${review:-no findings line; see review.out}"
-note review PASS "$review"
-echo "- **Dry-run review:** $review" >> "$lines"
+review_collect
+[ "$failed" -eq 0 ] || { echo "stopped; see $V" | tee -a "$summary"; exit 1; }
 
 echo "summary: $summary; PR lines: $lines"
 exit 0

@@ -641,6 +641,22 @@ fn the_documented_gate_invocation_uses_this_summary_pattern() {
 /// The machinery of the second (development-bump) PR is gone, and the bump
 /// script no longer regenerates goldens. If any of it comes back, the
 /// release flow in RELEASING.md is wrong again.
+/// verify-pr's dry-run review starts once verify-local passed on the head,
+/// runs beside the corpus, quality and check steps, and is read after them,
+/// including when one of them stops the run (spec 2014, 2026-12-29).
+#[test]
+fn verify_pr_reviews_beside_the_runs_and_reads_the_review_last() {
+    let script = std::fs::read_to_string(repo_root().join("scripts/verify-pr.sh")).expect("verify-pr.sh");
+    let at = |needle: &str| script.find(needle).unwrap_or_else(|| panic!("verify-pr.sh lacks {needle:?}"));
+    let review = at("swansong pr review \"$pr\" --no-push > \"$V/review.out\" 2>&1 &\nreview_pid=$!");
+    assert!(at("note verify-local PASS") < review, "the review starts only after verify-local's check");
+    assert!(review < at("gh workflow run public-corpus.yml"), "the review starts before the runs are dispatched");
+    assert_eq!(script.matches("swansong pr review \"$pr\"").count(), 1, "one review per run");
+    let read = script.rfind("\nreview_collect\n").expect("review_collect after the checks");
+    assert!(at("note checks PASS") < read, "the review is read after the checks");
+    assert!(script.contains("stop() { note \"$1\" FAIL \"$2\"; review_collect;"), "a stop reports the review too");
+}
+
 #[test]
 fn the_development_bump_machinery_is_gone() {
     let root = repo_root();
