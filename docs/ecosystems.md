@@ -1231,7 +1231,7 @@ example, and troubleshooting matrix.
 
 ## apk
 
-**Module:** `waybill-cli/src/scan_fs/package_db/apk.rs`
+**Module:** `waybill-os-packages/src/apk.rs`
 
 **Detection:** stanza parser over `/lib/apk/db/installed`. Reads `P:`
 (name), `V:` (version), `A:` (arch), `D:` (direct dependencies).
@@ -1373,7 +1373,7 @@ flows through to CycloneDX `components[].hashes[]`.
 
 ## deb
 
-**Module:** `waybill-cli/src/scan_fs/package_db/dpkg.rs`, with DEP-5
+**Module:** `waybill-os-packages/src/dpkg.rs`, with DEP-5
 copyright parsing in `scan_fs/package_db/copyright.rs` and per-file deep
 hashing in `scan_fs/package_db/file_hashes.rs`.
 
@@ -2866,8 +2866,8 @@ for a walkthrough.
 
 ## rpm
 
-**Modules:** `waybill-cli/src/scan_fs/package_db/rpm.rs`,
-`waybill-cli/src/scan_fs/package_db/rpmdb_sqlite/`
+**Modules:** `waybill-os-packages/src/rpm.rs`,
+`waybill-os-packages/src/rpmdb_sqlite/`
 
 **Detection:** pure-Rust SQLite reader over
 `/var/lib/rpm/rpmdb.sqlite`. No C dependency on librpm (per the project
@@ -2926,8 +2926,8 @@ Waybill can use. This is why rpm scans score 6.1/10 on sbomqs (Integrity
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/opkg.rs`
-+ `waybill-cli/src/scan_fs/package_db/yocto/{context,manifest,recipe}.rs`
+**Module:** `waybill-os-packages/src/opkg.rs`
++ `waybill-os-packages/src/yocto/{context,manifest,recipe}.rs`
 
 Yocto / OpenEmbedded coverage (milestone 107). Three complementary
 readers cover the embedded-Linux scan shapes that Waybill previously
@@ -2940,7 +2940,7 @@ largest C/C++ source coverage gap that was deferred from milestone 105
 
 **Detection:** stanza parser over `/var/lib/opkg/status` (byte-identical
 RFC-822 control-file syntax to dpkg; shares the
-`package_db/control_file.rs` helper). Plus per-package
+`waybill-os-packages/src/control_file.rs` helper). Plus per-package
 `/usr/lib/opkg/info/<pkg>.list` files for binary-walker claim
 collection (prevents duplicate `pkg:generic/<basename>` emissions for
 files already owned by an opkg package).

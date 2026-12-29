@@ -33,12 +33,14 @@ Measured on main 690363ab1.
 
 ### Decided by the maintainer
 
+- **D8** (2026-12-29): after phase 2's measurements (an edit rebuild 22–25 s against 19–21 s on main, `measurements/phase-2b.md`), continue to the thin binary: land phase 2 as the foundation, and measure each phase after it.
+
 - **D1** (2026-12-29): work on the crate layout next, after the macOS lane change (spec 2024).
 
 ### Decided by default (agent), for review
 
 - **D2, no behaviour changes.** The command line, its output, and every SBOM byte stay as they are. A step that changes a corpus golden, a fixture document or a quality measurement is wrong.
-- **D3, one crate per pull request,** each measured on its own, in the order of FR-006.
+- **D3, one crate per pull request,** each measured on its own, in the order of FR-006. Phase 2's two crates (`waybill-catalog`, `waybill-os-packages`) land in one PR, because 2b's measurement decided whether 2a was worth landing.
 - **D4, unit tests move with their code.** Every test runs in the crate that owns the code it tests. No test is deleted or merged in this spec.
 - **D5, the crates are internal.** None is published, and their names are a working choice.
 - **D6, reader granularity** (the maintainer, 2026-12-29): one crate per family of ecosystems that share code, about 12 to 15, with each ecosystem a module. Small ecosystems with no family share one crate, and a large one, such as Nix, may be a family of its own. The maintainer: "if one of the crates is entirely too big we can always split it up further in the future." One family, the OS package databases, is built first as a measured prototype before the rest follow. The maintainer rejected a crate per ecosystem, because about 60 crates would be hard for people and agents to follow, and grouping by size, because a crate should follow responsibility (`research.md` R1 to R4).

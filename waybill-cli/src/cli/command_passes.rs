@@ -811,7 +811,7 @@ fn resolved_phase(
             deselected: &s.deselected,
             dump: s.dump.as_deref(),
             flags: s.flags,
-            ..scan_fs::catalog::CatalogContext::for_resolved_phase(
+            ..scan_fs::catalog::for_resolved_phase(
                 &s.root_path,
                 &s.exclude_set,
                 &s.file_tier_options,

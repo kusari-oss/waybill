@@ -47,7 +47,7 @@
 
 pub(crate) mod content_shape;
 pub(crate) mod dedupe;
-pub(crate) mod source_shape;
+pub(crate) use waybill_catalog::source_shape;
 pub(crate) mod walker;
 
 use std::collections::BTreeMap;
@@ -300,114 +300,9 @@ impl FileTierEntry {
     }
 }
 
-/// Operator-facing file-inventory mode per FR-015. Wired through
-/// from the `--file-inventory` CLI flag to the orphan walker.
-///
-/// **Milestone 671**: added [`FileInventoryMode::SourceTree`] variant.
-/// Because the new variant carries an `Option<SourceShapeSet>` (a
-/// `BTreeSet`, not `Copy`), the enum no longer derives `Copy`.
-/// Existing call sites in `scan_cmd.rs` compare via `!=` /  `match`
-/// / borrow — no by-value dispatch broke.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FileInventoryMode {
-    /// **Default (US1.B)**: no file-tier emission. Preserves
-    /// byte-identity with pre-milestone-133 SBOMs. US1.C flips
-    /// this default to [`FileInventoryMode::Orphan`].
-    Off,
-    /// **US1.C default (planned)**: emit file-tier components for
-    /// content surviving the FR-005 allowlist AND failing the
-    /// FR-011 hybrid dedupe.
-    Orphan,
-    /// **US3**: emit a file-tier component for every regular file
-    /// surviving the FR-005 allowlist, regardless of dedupe
-    /// coverage. Used by forensic / compliance consumers cataloguing
-    /// every hash on disk.
-    Full,
-    /// **Milestone 671** — surfaces source-code file extensions
-    /// (`.py`, `.c`, `.h`, etc., per `source_shape::SourceShape::ALL`)
-    /// as file-tier components. Opt-in only; default-mode byte-
-    /// identity preserved (FR-007).
-    ///
-    /// - `restriction: None` → all 21 FR-002 shapes eligible.
-    /// - `restriction: Some(set)` → only shapes in the set are
-    ///   eligible; remaining FR-002 extensions get `shape_skipped`.
-    ///
-    /// The restriction subset arrives via a companion CLI flag
-    /// (`--file-inventory-source-shapes`, wired by T009 in
-    /// `scan_cmd.rs`). The [`Self::parse`] function's string layer
-    /// only handles the mode value (`"source-tree"`); the CLI
-    /// combines the two flag values into the final variant.
-    SourceTree {
-        restriction: Option<source_shape::SourceShapeSet>,
-    },
-}
+pub use waybill_catalog::options::FileInventoryMode;
 
-impl FileInventoryMode {
-    /// Parse the operator-facing string form. Accepts `off`,
-    /// `orphan`, `full`, `source-tree` case-insensitively. Returns
-    /// `None` for unknown values so the CLI layer can produce a
-    /// clap-style error message.
-    ///
-    /// The `source-tree` value maps to `SourceTree { restriction: None }`;
-    /// the restriction subset arrives via `--file-inventory-source-shapes`
-    /// and is combined at the CLI layer.
-    pub fn parse(s: &str) -> Option<Self> {
-        match s.to_ascii_lowercase().as_str() {
-            "off" => Some(Self::Off),
-            "orphan" => Some(Self::Orphan),
-            "full" => Some(Self::Full),
-            "source-tree" => Some(Self::SourceTree { restriction: None }),
-            _ => None,
-        }
-    }
-}
-
-/// The file tier's options for one scan (spec 1700): built and validated
-/// once, before the scan, and read by every run of the file tier (the
-/// scan's and each opened archive's).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FileTierOptions {
-    /// `--file-inventory`, with `--file-inventory-source-shapes` folded
-    /// into `SourceTree`.
-    pub mode: FileInventoryMode,
-    /// `--file-inventory-size-limit`.
-    pub size_limit_bytes: u64,
-    /// #934: honour the default-descent skip set (`build/`, `dist/`, …):
-    /// `true` for a directory scan, `false` for an image rootfs.
-    pub skip_build_dirs: bool,
-}
-
-impl FileTierOptions {
-    /// No file tier: a context built outside a scan.
-    pub(crate) const OFF: FileTierOptions =
-        FileTierOptions { mode: FileInventoryMode::Off, size_limit_bytes: 0, skip_build_dirs: true };
-
-    /// The options from the flags. An unknown mode, or a shape
-    /// restriction under any mode but `source-tree`, is an error; the
-    /// texts are the ones the scan command has always printed.
-    pub fn from_flags(
-        mode: &str,
-        source_shapes: Option<source_shape::SourceShapeSet>,
-        size_limit_bytes: u64,
-        image_scan: bool,
-    ) -> Result<Self, String> {
-        let parsed = FileInventoryMode::parse(mode).ok_or_else(|| {
-            format!("--file-inventory expects one of: off, orphan, full, source-tree (got: {mode:?})")
-        })?;
-        let mode = match (parsed, source_shapes) {
-            (FileInventoryMode::SourceTree { .. }, restriction) => FileInventoryMode::SourceTree { restriction },
-            (_, Some(_)) => {
-                return Err(format!(
-                    "--file-inventory-source-shapes is only meaningful when \
-                     --file-inventory=source-tree (got: --file-inventory={mode:?}). \
-                     See specs/671-file-tier-cpython/contracts/source_shape_restriction.md."
-                ));
-            }
-            (other, None) => other,
-        };
-        Ok(FileTierOptions { mode, size_limit_bytes, skip_build_dirs: !image_scan })
-    }
-}
+pub use waybill_catalog::options::FileTierOptions;
 
 /// The file tier's skip counters (C93 to C95, C168). Internal: the scan
 /// command takes the scan's; an opened archive's are dropped (spec 1700

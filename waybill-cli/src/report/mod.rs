@@ -29,7 +29,7 @@
 //! - Transmit a report anywhere (FR-023).
 //! - Resolve genuine ambiguity by preference (FR-014).
 
-pub(crate) mod census;
+pub(crate) use waybill_catalog::census;
 pub(crate) mod content_kind;
 pub(crate) mod ecosystems;
 pub(crate) mod schema;
@@ -102,7 +102,7 @@ pub(crate) fn build(
         include_test_binaries: false,
         file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
         resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
-        nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+        nix_closure: crate::scan_fs::package_db::nix::closure::closure_options_off(),
         deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         dump: None,
         identity: crate::scan_fs::binary::identity::embedded(),

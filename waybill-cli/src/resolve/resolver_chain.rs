@@ -71,8 +71,7 @@ pub const RESOLVER_REGISTRY: &[(&str, u32)] = &[
 /// the panic message identifying this file. Reverted; compile-time
 /// check confirmed active. A doctest-style compile-fail assertion
 /// isn't possible here because the waybill-cli lib crate doesn't
-/// expose `resolve::resolver_chain` (Constitution Principle VI —
-/// resolvers stay crate-internal).
+/// expose `resolve::resolver_chain` (resolvers stay crate-internal).
 pub const fn assert_registry_priorities_unique(reg: &[(&str, u32)]) {
     let mut i = 0;
     while i < reg.len() {

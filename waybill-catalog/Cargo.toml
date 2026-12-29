@@ -1,0 +1,27 @@
+[package]
+name = "waybill-catalog"
+description = "The cataloger interface every waybill reader implements, and the helpers readers share (Constitution Principle VI, layer 6)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+# The synthetic cataloger (`catalog::testing`), for other crates' tests.
+testing = []
+
+[dependencies]
+anyhow.workspace = true
+globset = "0.4"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+waybill-common = { path = "../waybill-common", features = ["std"] }
+thiserror.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+tracing-subscriber.workspace = true

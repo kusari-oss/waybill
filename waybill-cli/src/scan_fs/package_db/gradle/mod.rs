@@ -218,46 +218,9 @@ fn extract_paths(registration: &ReaderRegistration) -> GradleDiscoveredPaths {
     std::mem::take(&mut *guard)
 }
 
+pub use waybill_catalog::options::GradleOptions;
 
-/// The reader's options (spec 1690). Filled where the `CatalogContext` is
-/// built; this module names none of the variables they travel in.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GradleOptions {
-    /// `--gradle-resolve`: run the wrapper for transitive dependencies.
-    pub resolve: bool,
-    /// `--gradle-resolve-buildscript`.
-    pub resolve_buildscript: bool,
-    /// `--gradle-daemon`: do not pass `--no-daemon`.
-    pub daemon: bool,
-    /// `--gradle-timeout-secs`.
-    pub timeout_secs: u64,
-    /// `--gradle-extra-configurations`.
-    pub extra_configurations: Vec<String>,
-    /// `--gradle-host-cache` (spec 1987, #2120): read the host's Gradle cache.
-    pub host_cache: bool,
-}
-
-impl GradleOptions {
-    /// Everything off, the default timeout.
-    pub const OFF: GradleOptions = GradleOptions {
-        resolve: false,
-        resolve_buildscript: false,
-        daemon: false,
-        timeout_secs: 300,
-        extra_configurations: Vec::new(),
-        host_cache: false,
-    };
-}
-
-/// [`GradleOptions::OFF`] with a `'static` address, for a context that
-/// borrows its options: a test's, and the resolved phase's (spec 1700).
-pub static OPTIONS_OFF: GradleOptions = GradleOptions::OFF;
-
-impl Default for GradleOptions {
-    fn default() -> Self {
-        Self::OFF
-    }
-}
+pub use waybill_catalog::options::OPTIONS_OFF;
 
 /// Post-walker entry — takes discovered project dirs and runs the
 /// m235 ladder + m106 lockfile pass per dir. Mutates `diagnostics`

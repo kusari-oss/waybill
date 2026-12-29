@@ -105,7 +105,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "image reference in the rendered chart; the image itself is not read",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/yocto/recipe.rs",
+            "waybill-os-packages/src/yocto/recipe.rs",
             "recipe .bb declaration; no PV/PR resolution",
         ),
         // US3 (PR #705).

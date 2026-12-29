@@ -33,16 +33,7 @@ impl Unattached {
     }
 }
 
-/// Homebrew's part of C264 (FR-012).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct HomebrewCoverage {
-    /// Formula sources read.
-    pub(crate) read: usize,
-    /// Of those, with no `license` stanza.
-    pub(crate) absent: usize,
-    /// `(formula, reason)`, for a stanza not read.
-    pub(crate) unread: Vec<(String, &'static str)>,
-}
+pub use waybill_catalog::licence_coverage::HomebrewCoverage;
 
 /// C264's value (research R7).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

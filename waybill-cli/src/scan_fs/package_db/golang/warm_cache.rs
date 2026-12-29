@@ -31,39 +31,7 @@ use std::thread;
 
 use serde::Serialize;
 
-/// Effective cache-warming mode after CLI + `--offline` reconciliation.
-///
-/// Set once at CLI parse time from the `--warm-go-cache` flag (`Off`
-/// or `PerWorkspace`). If `--offline` is also set + user picked
-/// `PerWorkspace`, the mode is upgraded to `OfflineInhibited` before
-/// the warmer would have run.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CacheWarmingMode {
-    /// Default. No warming performed. C117 (`waybill:go-transitive-
-    /// fallback-count`) reflects whatever state the operator's env is
-    /// in.
-    Off,
-    /// One `go mod download` invocation per discovered `go.mod`
-    /// workspace before the transitive resolver runs.
-    PerWorkspace,
-    /// Internal-only variant. Set when the operator requested
-    /// `--warm-go-cache=per-workspace` but `--offline` is also set.
-    /// The warmer skips all work; the C118 annotation surfaces the
-    /// override for operator awareness (FR-003 + FR-011).
-    OfflineInhibited,
-}
-
-impl CacheWarmingMode {
-    /// Wire-string value for the FR-011 doc-scope annotation.
-    pub fn as_wire_str(&self) -> &'static str {
-        match self {
-            Self::Off => "off",
-            Self::PerWorkspace => "per-workspace",
-            Self::OfflineInhibited => "offline-inhibited",
-        }
-    }
-}
+pub use waybill_catalog::options::CacheWarmingMode;
 
 /// Closed enum of per-workspace warming failure classes (FR-007).
 ///

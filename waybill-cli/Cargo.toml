@@ -125,6 +125,8 @@ oci-registry = [
 
 [dependencies]
 waybill-common = { path = "../waybill-common", features = ["std"] }
+waybill-catalog = { path = "../waybill-catalog" }
+waybill-os-packages = { path = "../waybill-os-packages" }
 
 flate2 = "1"
 serde_yaml = "0.9"
@@ -135,30 +137,27 @@ uuid = { version = "1", features = ["v4"] }
 
 # Milestone 152 (closes issue #481) — per-operand SPDX license id /
 # exception id / imprecise-synonym lookups for the new LicenseRef
-# escape-hatch fallback in `scan_fs/package_db/rpm_file.rs`. Already a
+# escape-hatch fallback in `waybill-os-packages/src/rpm_file.rs`. Already a
 # transitive dep via `waybill-common`'s `std` feature; promoted to a
-# direct dep per Constitution Principle VI "no new runtime crates"
-# (already in the lockfile). Pinned to the same version waybill-common
-# uses to avoid lockfile fork.
+# direct dep, not a new runtime crate (already in the lockfile). Pinned
+# to the same version waybill-common uses to avoid lockfile fork.
 spdx = "0.10"
 
 base64 = "0.22"
 # Milestone 010 — RFC 4648 base32 encoding for deterministic SPDX IDs
 # (SPDXRef-Package-<base32(SHA-256(purl))[..16]>) and document
 # namespaces. Already present as a transitive dep via
-# `jsonschema` and `asn1-rs`; promoted here to a direct dep per
-# Constitution Principle VI "no new runtime crates" (not new —
-# already in the lockfile).
+# `jsonschema` and `asn1-rs`; promoted here to a direct dep, not a new
+# runtime crate (already in the lockfile).
 data-encoding = "2"
 
 # Milestone 013 — regex parser for the canonical SBOM-format-mapping
 # datum catalog (`docs/reference/sbom-format-mapping.md`).
 # `parity::catalog::parse_mapping_doc` uses three small patterns to
 # extract row IDs, property names, and path segments. Already
-# present as a transitive dep via `jsonschema`; promoted here per
-# Constitution Principle VI "no new runtime crates" (not new —
-# already in the lockfile). Plan.md / spec Primary Dependencies
-# explicitly names regex.
+# present as a transitive dep via `jsonschema`; promoted here to a
+# direct dep, not a new runtime crate (already in the lockfile).
+# Plan.md / spec Primary Dependencies explicitly names regex.
 regex = "1"
 # Substring search for the Go build-info marker in binaries
 # (`scan_fs/package_db/go_binary.rs`). Already in the lockfile through
@@ -249,6 +248,7 @@ url.workspace = true
 oci-spec = { version = "0.9", default-features = false, features = ["distribution", "image"], optional = true }
 
 [dev-dependencies]
+waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }
 serde_json.workspace = true
 tempfile = "3"
 # Milestone 010 — pure-Rust JSON Schema validator used in tests to check

@@ -10,6 +10,17 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 2b (`waybill-os-packages`, layer 5):
+  - **Crate:** `waybill-os-packages/` holds the OS package database readers: `alpm`, `apk`, `brew`, `brew_licence`, `control_file`, `dpkg`, `ipk_file`, `opkg`, `rpm`, `rpm_file`, `rpmdb_sqlite`, `yocto`. `package_db/mod.rs` re-exports them. The helpers they share with other readers (`forge`, `dependency_hints` with pip's `has_environment_marker`, `os_release` with `rpm_vendor_from_id`, `insert_claim_with_canonical_cached`, `root_path::relative`, `licence_coverage::HomebrewCoverage`, `identifiers`, `os_source_package`) moved to `waybill-catalog`.
+  - **Log targets:** every moved `tracing` call names its old module path (`target: "waybill::scan_fs::package_db::rpm_file"`), so stderr and `RUST_LOG` filters are unchanged.
+  - **Tests:** `package_db/rpm_fixture_tests.rs` keeps rpm's three fixtures-cache tests in `waybill-cli`, which sets `WAYBILL_FIXTURES_DIR`; `ipk_file`'s tests read `waybill-cli/tests/fixtures/ipk-files`. `scripts/check-walker-audit.sh` searches every program crate's `src`.
+  - **Measured:** a one-line dpkg edit rebuilds in 22–25 s against 19–21 s on main, because the binary still depends on, and recompiles after, every crate (`measurements/phase-2b.md`). The gain needs a thin binary (phases 3 to 5).
+- 2025-crate-split, phase 2a (`waybill-catalog`, layer 6):
+  - **Crate:** `waybill-catalog/` holds the cataloger interface: `catalog` (`Cataloger`, `CatalogContext`, `CatalogOutput`, `CatalogError`, `Reason`, `PathClaims`, `is_path_claimed`, and `document`, `failures`, `inputs`, `flags::FlagState`, `testing`), `facts`, `losses`, `tags`, `options` (every reader option `CatalogContext` carries, `ScanMode`, the file-tier and nix closure options), `entry::PackageDbEntry`, `walk_registry` with its walker, `census`, `walk`, `exclude_path`, `project_roots`, `root_path::resolve_in_root`, `source_shape`. Each is re-exported at its old `waybill-cli` path.
+  - **Inversions:** `CatalogContext::identity` is `&'static (dyn Any + Send + Sync)`, which `binary/mod.rs` downcasts to `IdentityCatalog`. `catalog::for_resolved_phase` and `catalog::flag_state` replace `CatalogContext::for_resolved_phase` and `FlagState::new`. `nix::closure::{closure_options_from_flags, closure_options_off, closure_config_from_flags}` replace the closure types' constructors. `document()` takes `waybill_version`.
+  - **Test helpers across crates:** the `testing` feature exposes `catalog::testing` and `CatalogOutput::test_only_kind` to `waybill-cli`'s tests (a dev-dependency); `waybill-cli`'s `catalog::testing::test_facts()` adds `DECLARED_FACTS` to `synthetic_facts()`.
+  - **Guards:** `scripts/check-walker-audit.sh` also searches `waybill-catalog/src/`; `tests/common::program_src_dirs()` lists every program crate's `src`, and `cataloger_reachability` walks them.
+
 - 2025-crate-split, first PR (Principle VI):
   - **Constitution 5.0.0** (MAJOR): Principle VI, "Crates by Responsibility". The layers, top to bottom: cli, features, document writers, scan, ecosystem families (each ecosystem a module; a family may be one ecosystem, and a crate grown too large splits further), the cataloger interface, `waybill-common`. Dependencies point down only; `waybill-ebpf` and `xtask` sit outside.
   - **Map:** `docs/architecture/crates.md`: each layer's job, today's crates, where to change what, and the `crate<TAB>layer` table after `<!-- crate-layers -->`.

@@ -33,7 +33,6 @@ pub mod version_strings;
 
 use std::path::Path;
 
-
 use super::package_db::PackageDbEntry;
 
 mod discover;
@@ -319,7 +318,9 @@ impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
                 lookup: embedded_paths::Lookup { names: &embedded_names, submodules: submodule_paths },
                 findings: &mut findings,
             }),
-            ctx.identity,
+            ctx.identity
+                .downcast_ref::<identity::IdentityCatalog>()
+                .expect("CatalogContext::identity holds the scanner's IdentityCatalog"),
         );
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
             .with_fact(&OWNED, owned_binaries)
@@ -344,51 +345,7 @@ use predicates::{
 };
 use scan::is_go_binary;
 
-/// Check whether the walker's discovered path is covered by a claim
-/// recorded by any installed-package-db reader.
-///
-/// Three independent matching layers, checked in order of cheapness:
-/// 1. **Raw path match** — works on plain (non-usrmerge) rootfs
-/// 2. **Canonical path match** — handles directory-level symlinks
-///    (`/bin → usr/bin` in Debian usrmerge)
-/// 3. **(device, inode) match** — handles hard links, final-component
-///    symlinks, and canonicalize output-form differences
-///
-/// Layer 3 is the robust invariant: if walker path and any claim
-/// point to the same physical file, their `(dev, ino)` match
-/// regardless of how the path was constructed.
-///
-/// All three layers degrade to "not claimed" on `stat`/canonicalize
-/// failure. Safe default: worst case a redundant `pkg:generic/`
-/// component emits, matching pre-fix behaviour.
-pub(crate) fn is_path_claimed(
-    walker_path: &std::path::Path,
-    claimed: &std::collections::HashSet<std::path::PathBuf>,
-    #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
-) -> bool {
-    // Layer 1: raw form — matches plain directory layouts.
-    if claimed.contains(walker_path) {
-        return true;
-    }
-    // Layer 2: canonical form — resolves symlinks on usrmerged rootfs.
-    if let Ok(canonical) = std::fs::canonicalize(walker_path) {
-        if claimed.contains(&canonical) {
-            return true;
-        }
-    }
-    // Layer 3: (device, inode) — handles hard links + any path-form
-    // quirk canonicalize didn't normalise to the stored form.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if let Ok(meta) = std::fs::metadata(walker_path) {
-            if claimed_inodes.contains(&(meta.dev(), meta.ino())) {
-                return true;
-            }
-        }
-    }
-    false
-}
+pub use waybill_catalog::catalog::is_path_claimed;
 
 /// Recursively scan `rootfs` for ELF / Mach-O / PE binaries, emit
 /// file-level + linkage-evidence + ELF-note-package components, and
@@ -446,7 +403,6 @@ pub fn read(
     // which binaries get dropped by which rule (regression-diagnosis
     // workflow on real fixtures). Gated to zero cost when unset.
     let walker_debug = std::env::var_os("WAYBILL_WALKER_DEBUG").is_some();
-
 
     // #1611 follow-up: where the binary tier's time goes, one INFO line per
     // scan. Wall time per stage, summed over binaries.
@@ -1269,10 +1225,6 @@ pub fn read(
     (out, owned_out, archive_findings)
 }
 
-
-
-
-
 /// Binaries prepared per parallel batch: bounds the parsed scans held at once.
 const PREPARE_CHUNK: usize = 64;
 
@@ -1892,18 +1844,9 @@ mod tests {
         }
     }
 
-
-
-
     /// purl-spec § Character encoding: `+` in the ELF-note name must
     /// percent-encode to `%2B` just like the rpmdb path. Mirror of the
     /// regression tests in `scan_fs::package_db::rpm::tests`.
-
-
-
-
-
-
 
     #[test]
     fn empty_rootfs_yields_zero_binary_components() {
@@ -2034,7 +1977,6 @@ mod tests {
         .0
         .is_empty());
     }
-
 
     /// Regression test for the Docker-image usrmerge failure mode
     /// (reported: 917 of 954 `pkg:generic/` FPs had basename matches in

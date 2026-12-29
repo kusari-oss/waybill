@@ -61,10 +61,17 @@ fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
 fn s1954_production_writes_the_mechanism_only_through_its_setter() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut files = Vec::new();
-    source_files(&src, &mut files);
+    for dir in crate::testing::program_src_dirs() {
+        source_files(&dir, &mut files);
+    }
     let mut found = Vec::new();
     for f in &files {
-        let rel = f.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
+        // Another crate's file keeps its crate in the path, so no exemption,
+        // written relative to this crate's `src`, matches it by accident.
+        let rel = match f.strip_prefix(&src) {
+            Ok(r) => r.to_string_lossy().replace('\\', "/"),
+            Err(_) => f.strip_prefix(src.parent().unwrap().parent().unwrap()).unwrap().to_string_lossy().replace('\\', "/"),
+        };
         if EXEMPT_DIRS.iter().any(|d| rel.starts_with(d)) || TEST_ONLY_FILES.contains(&rel.as_str()) {
             continue;
         }

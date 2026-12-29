@@ -14,6 +14,11 @@ fn src() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
 }
 
+/// Where the cataloger interface (`CatalogError`, `Reason`) is defined.
+fn catalog_def() -> PathBuf {
+    crate::common::workspace_root().join("waybill-catalog/src/catalog/mod.rs")
+}
+
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).unwrap() {
         let p = e.unwrap().path();
@@ -83,7 +88,9 @@ fn direct_calls(files: &[(PathBuf, String)], modules: &[String]) -> Vec<String> 
 
 fn sources() -> Vec<(PathBuf, String)> {
     let mut files = Vec::new();
-    rust_files(&src(), &mut files);
+    for dir in crate::common::program_src_dirs() {
+        rust_files(&dir, &mut files);
+    }
     files.into_iter().map(|p| (p.clone(), std::fs::read_to_string(&p).unwrap())).collect()
 }
 
@@ -475,7 +482,7 @@ fn no_cataloger_error_is_built_without_a_kind_and_a_reason() {
         .iter()
         .filter(|(_, text)| text.contains("CatalogError::new(") || text.contains("CatalogError {"))
         // The type's own definition and constructors.
-        .filter(|(p, _)| *p != src().join("scan_fs/catalog/mod.rs"))
+        .filter(|(p, _)| *p != catalog_def())
         // A different type of the same name, private to the kotlin reader.
         .filter(|(p, _)| !p.ends_with("kotlin_dsl/version_catalog.rs"))
         .map(|(p, _)| p.display().to_string())
@@ -489,16 +496,17 @@ fn no_cataloger_error_is_built_without_a_kind_and_a_reason() {
     assert!(text("scan_fs/package_db/helm.rs").contains("CatalogError::recoverable("));
     assert!(text("scan_fs/package_db/cargo.rs").contains("CatalogError::fatal("));
     // And the definition has exactly the two constructors.
-    let def = text("scan_fs/catalog/mod.rs");
-    assert!(!def.contains("pub(crate) fn new("), "a kind-less constructor is back");
+    let def = std::fs::read_to_string(catalog_def()).unwrap();
+    assert!(def.contains("pub fn recoverable(") && def.contains("pub fn fatal("), "the two constructors moved");
+    assert!(!def.contains("fn new("), "a kind-less constructor is back");
 }
 
 /// Spec 1692 (FR-005): every reason a failure can carry is listed in the
 /// catalog row that carries it.
 #[test]
 fn every_failure_reason_is_in_the_catalog_row() {
-    let def = std::fs::read_to_string(src().join("scan_fs/catalog/mod.rs")).unwrap();
-    let body = def.split("pub(crate) fn wire(self) -> &'static str {").nth(1).unwrap().split("\n    }\n").next().unwrap();
+    let def = std::fs::read_to_string(catalog_def()).unwrap();
+    let body = def.split("pub fn wire(self) -> &'static str {").nth(1).unwrap().split("\n    }\n").next().unwrap();
     let reasons: Vec<&str> = body
         .lines()
         .filter_map(|l| l.split("=> \"").nth(1))
