@@ -10,6 +10,12 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- ci.yml, docs-only pull requests (no spec):
+  - **Classifier:** `scripts/changed-code.sh` reads changed paths and prints `code=false` only when each is Markdown outside `waybill-cli/`, `waybill-ebpf/`, `xtask/`, `examples/` and `tests/`, or under `docs/` or `specs/`; an empty list is `code=true`.
+  - **ci.yml:** the `changes` job lists a pull request's files (`dorny/paths-filter`, `list-files: json`) and exports `code`. `lint-macos`, `lint-and-test-macos`, `lint-and-test-windows` and `lint-and-test-keyless-sbom` need `changes` and are skipped on `code == 'false'`; `ci-ok` counts a skip as a pass. Push and dispatch runs leave `code` empty, so every lane runs.
+  - **Tests:** `waybill-cli/tests/changed_code.rs` (Unix only): six classifier cases, and the four lanes gated with nothing else.
+  - **Measured:** 20 of the 370 PRs merged in the 60 days to 2026-12-29 were docs and specs only; `changes` takes 10–12 s.
+
 - 2014-verify-automation, amended (the doc-impact report):
   - **Report:** `scripts/verify/doc-impact.py BASE REPORT [REPO]` lists each document line, by section, naming a file, environment variable, workflow input or CLI flag the branch changes, or a name it removed from all code (`gone`), leaving out lines the branch edits and history (`HISTORY`, and paths containing `/fixtures/`). It notes a code change with no entry here, and a change to `scripts/verify*` or `scripts/pre-pr.sh` without an edit to `specs/2014-verify-automation/spec.md` (`GOVERNED`). It exits 0 whatever it finds.
   - **verify-local:** step 0b runs it after the static checks; summary line `doc-impact`, report `target/verify/doc-impact.txt`.

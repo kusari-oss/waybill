@@ -79,6 +79,7 @@ mod cdx_graph_root_matches_subject;
 mod cdx_ref_closure_invariant;
 mod cdx_regression;
 mod cdx_validity;
+mod changed_code;
 mod checkout_and_same_names;
 mod cisa_2026_coverage_matrix;
 mod cisa_2026_generation_context;

@@ -137,7 +137,11 @@ so test locally before a release PR.
 
 `main` requires four checks — `ci-ok`, `realistic-ok`, `bpf-linker pin
 consistency` and `review-gate`. The first three are the ones your own work
-has to satisfy. `review-gate` passes only when a maintainer has reviewed
+has to satisfy. On a pull request that changes only documentation and spec
+records (Markdown outside the crates, examples and test trees, and anything
+under `docs/` or `specs/`; `scripts/changed-code.sh`), `ci-ok` skips the
+macOS, Windows and keyless lanes and needs only Linux's lint and tests, which
+include the tests that read the docs. Every lane still runs on `main`. `review-gate` passes only when a maintainer has reviewed
 the pull request and signed an approval of its exact content with a
 hardware-held key. The approval is published in the repository's own refs
 and verified from there, so it needs no secrets and behaves the same for

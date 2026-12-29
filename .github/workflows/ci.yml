@@ -37,6 +37,8 @@ jobs:
   #                                  dispatch only since 2026-12-10, #1322)
   #   - lint-and-test-keyless-sbom (Linux, Sigstore staging, id-token: write)
   #   - ci-ok                      (aggregate of the above minus ebpf; the required check)
+  #   A pull request of docs and specs only skips the macOS, Windows and
+  #   keyless lanes (`changes`, scripts/changed-code.sh).
   #   - main-red                   (push-to-main only; files a deduped issue when any
   #                                 lane fails, including the ones ci-ok does not gate)
   #
@@ -58,6 +60,7 @@ jobs:
       pull-requests: read
     outputs:
       ebpf: ${{ steps.filter.outputs.ebpf }}
+      code: ${{ steps.code.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,6 +82,26 @@ jobs:
               - '.github/actions/install-bpf-linker/**'
               - '.github/actions/setup-ebpf-build/**'
               - '.github/workflows/ci.yml'
+      # A pull request that changes only docs and spec records skips the
+      # macOS, Windows and keyless lanes; Linux's lint and tests still run,
+      # since about 30 tests read the docs and specs. 20 of the 370 PRs
+      # merged in the 60 days to 2026-12-29 were docs and specs only. On one,
+      # #2226, the macOS test parts took 15 to 28 minutes and Linux's 6 to 8.
+      # Push and dispatch runs leave `code` empty, so every lane runs.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: files
+        if: github.event_name == 'pull_request'
+        with:
+          list-files: json
+          filters: |
+            all:
+              - '**'
+      - name: Code outside the docs and specs
+        id: code
+        if: github.event_name == 'pull_request'
+        env:
+          FILES: ${{ steps.files.outputs.all_files }}
+        run: jq -r '.[]' <<< "$FILES" | bash scripts/changed-code.sh >> "$GITHUB_OUTPUT"
 
   # #1952: Linux's one-off checks run in their own job, beside the three
   # test parts below: the four source checks, clippy and the
@@ -578,6 +601,9 @@ jobs:
   # (see #1957 there), so both build the same dependencies.
   lint-macos:
     name: Clippy (macos-latest)
+    needs: changes
+    # Skipped on a pull request of docs and specs only (`changes`).
+    if: needs.changes.outputs.code != 'false'
     runs-on: macos-latest
     timeout-minutes: 30
     env:
@@ -662,6 +688,9 @@ jobs:
   # jobs. `ci-ok` needs the matrix job, so any failing part fails it.
   lint-and-test-macos:
     name: Test (macos-latest, part ${{ matrix.part }}/3)
+    needs: changes
+    # Skipped on a pull request of docs and specs only (`changes`).
+    if: needs.changes.outputs.code != 'false'
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -788,6 +817,9 @@ jobs:
   # See specs/100-windows-host-build/.
   lint-and-test-windows:
     name: Lint + test (windows-latest)
+    needs: changes
+    # Skipped on a pull request of docs and specs only (`changes`).
+    if: needs.changes.outputs.code != 'false'
     runs-on: windows-latest
     # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 26 min.
     timeout-minutes: 60
@@ -1075,6 +1107,9 @@ jobs:
   # path scoped out of v1, no OIDC endpoint is called in this lane.
   lint-and-test-keyless-sbom:
     name: Lint + test keyless SBOM signing (regression guard)
+    needs: changes
+    # Skipped on a pull request of docs and specs only (`changes`).
+    if: needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 2 min.
     timeout-minutes: 15
