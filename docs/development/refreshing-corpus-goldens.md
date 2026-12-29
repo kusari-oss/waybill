@@ -15,7 +15,10 @@ change that moves some goldens on purpose (a spec, a fix) takes a shorter
 path, and one corpus run is its evidence:
 
 1. Push the branch and dispatch the regeneration:
-   `gh workflow run public-corpus.yml -f branch=<branch> -f regen_goldens=true`.
+   `gh workflow run public-corpus.yml -f branch=<branch> -f regen_goldens=true`,
+   adding `-f nix_closures=always` when the branch changes
+   `scan_fs/package_db/{nix,haskell}`, the corpus harness or the
+   nix-closure goldens, since otherwise the three heavy targets are skipped.
 2. Read every changed golden against the change's predictions (steps 3
    and 4 below).
 3. Install exactly that run's goldens (step 8), and commit them, with
@@ -152,8 +155,11 @@ gh run view <run-id> --log-failed
 
 ```bash
 gh workflow run "Public corpus regression" \
-  -f branch=<your-branch> -f regen_goldens=true
+  -f branch=<your-branch> -f regen_goldens=true -f nix_closures=always
 ```
+
+`nix_closures=always` includes the three heavy nix-closure targets, which a
+dispatch otherwise skips; a wholesale refresh regenerates every target.
 
 The workflow sets the update flag, the harness overwrites the goldens in
 the CI workspace, and the job uploads the fixture tree as the
