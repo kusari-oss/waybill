@@ -11,7 +11,7 @@ which then belongs here.
 
 ## Recent Changes
 - 2014-verify-automation, amended (the doc-impact report):
-  - **Report:** `scripts/verify/doc-impact.py BASE REPORT [REPO]` lists each document line, by section, naming a file, environment variable, workflow input or CLI flag the branch changes, or a name it removed from all code (`gone`), leaving out lines the branch edits and history. It notes a code change with no entry here, and a change to `scripts/verify*` or `scripts/pre-pr.sh` without an edit to `specs/2014-verify-automation/spec.md` (`GOVERNED`). It exits 0 whatever it finds.
+  - **Report:** `scripts/verify/doc-impact.py BASE REPORT [REPO]` lists each document line, by section, naming a file, environment variable, workflow input or CLI flag the branch changes, or a name it removed from all code (`gone`), leaving out lines the branch edits and history (`HISTORY`, and paths containing `/fixtures/`). It notes a code change with no entry here, and a change to `scripts/verify*` or `scripts/pre-pr.sh` without an edit to `specs/2014-verify-automation/spec.md` (`GOVERNED`). It exits 0 whatever it finds.
   - **verify-local:** step 0b runs it after the static checks; summary line `doc-impact`, report `target/verify/doc-impact.txt`.
   - **Tests:** `waybill-cli/tests/doc_impact.rs` (two tests, a scratch git repository); 7 mutations in `specs/2014-verify-automation/measurements/mutations/mutations.py` (`make mutate SPEC=2014-verify-automation`).
   - **Measured:** on #2230's first commit, 43 lines in 13 documents, including the three stale passages its review found over three rounds, and both notes.

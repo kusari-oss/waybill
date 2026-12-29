@@ -15,9 +15,11 @@ Compares the working tree with BASE_REF. It lists:
   - a workflow input whose definition the branch changes;
   - a name the branch removed from every file outside Markdown, marked
     `gone`.
-  Lines the branch already edits are left out. History is not searched:
-  `specs/`, the changelog, `spec-notes.md`, fixtures, dated audits and
-  designs, and the Spec Kit templates;
+  Lines the branch already edits are left out. History, not kept current,
+  is not searched: `specs/`, `CHANGELOG.md`, `docs/development/spec-notes.md`,
+  `docs/audits/`, `docs/design/`, `docs/research/`, `docs/migration/`,
+  `.claude/`, `.specify/templates/` (HISTORY), and any path containing
+  `/fixtures/`;
 - a change outside Markdown with no edit to `docs/development/spec-notes.md`
   (CLAUDE.md: each spec adds its note there);
 - a change to a file a spec governs, without an edit to that spec's
