@@ -13,6 +13,7 @@ which then belongs here.
 - 2024-macos-no-unit-tests:
   - **ci.yml:** the macOS Tests step runs `cargo nextest run --workspace --lib --test '*'`: the libraries' unit tests and every integration test, not the `waybill` binary's 6,485 unit tests, which Linux's parts still run. macOS clippy still covers `--all-targets`.
   - **Why:** the three large rustc processes (5.75 GB unit tests, 3.72 GB binary, 2.68 GB `it`) swapped the 7 GB runner. On CI the build took 717–759 s with that build and 276–283 s without it (`measurements/results.md`, run 52529818445).
+  - **Constitution 4.2.1** (PATCH): Pre-PR Verification says its commands are what CI's Linux lane executes, and what the macOS and Windows lanes run.
   - **Tests:** `waybill-cli/tests/macos_lane.rs`; 2 mutations.
 
 - 2023-ci-docs-only-skip:
