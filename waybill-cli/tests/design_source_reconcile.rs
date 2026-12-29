@@ -119,26 +119,16 @@ fn property_value(component: &Value, name: &str) -> Option<String> {
 
 // ── US1 acceptance #1: exactly one component per reconciled pair ──
 
-#[test]
-fn us1_reconciled_pair_yields_exactly_one_component() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_fixture_a(dir.path());
-    let doc = scan(&project, "cyclonedx-json");
-
-    let count = count_components_named(&doc, "commander");
+fn us1_reconciled_pair_yields_exactly_one_component(doc: &Value) {
+    let count = count_components_named(doc, "commander");
     assert_eq!(
         count, 1,
         "post-m191 reconciliation must collapse design+source into 1 component; got {count}"
     );
 }
 
-#[test]
-fn us1_reconciled_component_uses_source_tier_purl_and_version() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_fixture_a(dir.path());
-    let doc = scan(&project, "cyclonedx-json");
-
-    let component = find_component(&doc, "commander");
+fn us1_reconciled_component_uses_source_tier_purl_and_version(doc: &Value) {
+    let component = find_component(doc, "commander");
     assert_eq!(
         component["purl"].as_str(),
         Some("pkg:npm/commander@11.1.0"),
@@ -151,8 +141,7 @@ fn us1_reconciled_component_uses_source_tier_purl_and_version() {
     );
 }
 
-#[test]
-fn us1_reconciled_component_marked_source_tier() {
+fn us1_reconciled_component_marked_source_tier(doc: &Value) {
     // Note: the simple lockfile-resolved fixture used by Fixture A does
     // NOT trigger emission of BOTH a design-tier component AND a source-
     // tier component pre-m191 — the npm reader emits only source-tier
@@ -170,11 +159,8 @@ fn us1_reconciled_component_marked_source_tier() {
     // A follow-up milestone (or a more elaborate cross-workspace
     // fixture per m163) is required to reproduce the design/source
     // duplicate emission that the customer React Native scan exhibits.
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_fixture_a(dir.path());
-    let doc = scan(&project, "cyclonedx-json");
 
-    let component = find_component(&doc, "commander");
+    let component = find_component(doc, "commander");
     let sbom_tier = property_value(component, "waybill:sbom-tier").expect("sbom-tier present");
     assert_eq!(
         sbom_tier, "source",
@@ -184,12 +170,7 @@ fn us1_reconciled_component_marked_source_tier() {
 
 // ── FR-005: no dep-graph edge dangles ────────────────────────────
 
-#[test]
-fn us1_no_dep_graph_edge_targets_removed_design_purl() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = build_fixture_a(dir.path());
-    let doc = scan(&project, "cyclonedx-json");
-
+fn us1_no_dep_graph_edge_targets_removed_design_purl(doc: &Value) {
     // Grep every dependencies[].dependsOn entry — no entry may point at
     // the versionless `pkg:npm/commander` (the removed design-tier PURL).
     let deps = doc["dependencies"].as_array().expect("dependencies array");
@@ -208,3 +189,22 @@ fn us1_no_dep_graph_edge_targets_removed_design_purl() {
 }
 
 // ── FR-015: cross-format reconciliation consistency ──────────────
+
+/// Spec 2022: the checks above, each formerly its own test scanning fixture
+/// A as CycloneDX, run against one scan; a failure names every check that
+/// failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = build_fixture_a(dir.path());
+    let doc = scan(&project, "cyclonedx-json");
+    common::checks::run(
+        &doc,
+        &[
+            ("us1_reconciled_pair_yields_exactly_one_component", us1_reconciled_pair_yields_exactly_one_component),
+            ("us1_reconciled_component_uses_source_tier_purl_and_version", us1_reconciled_component_uses_source_tier_purl_and_version),
+            ("us1_reconciled_component_marked_source_tier", us1_reconciled_component_marked_source_tier),
+            ("us1_no_dep_graph_edge_targets_removed_design_purl", us1_no_dep_graph_edge_targets_removed_design_purl),
+        ],
+    );
+}

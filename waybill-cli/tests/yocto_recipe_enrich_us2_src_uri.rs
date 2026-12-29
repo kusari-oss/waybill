@@ -132,10 +132,7 @@ fn us2_fr002a_github_git_uri_emits_host_typed_purl() {
 }
 
 #[test]
-fn us2_fr018_autoinc_version_derives_from_srcrev() {
-    // gadget_0.0.4.AUTOINC+f597fb026637.bb has AUTOINC in PV.
-    // FR-018: derive version from SRCREV first 12 hex chars.
-    // SRC_URI is not set on this recipe → FR-011 fallback (pkg:generic/).
+fn the_autoinc_version_scan_passes_every_check() {
     let fake_home = tempfile::Builder::new()
         .prefix("mb128-home-")
         .tempdir()
@@ -146,6 +143,19 @@ fn us2_fr018_autoinc_version_derives_from_srcrev() {
         "cyclonedx-json",
         "out.cdx.json",
     );
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("us2_fr018_autoinc_version_derives_from_srcrev", us2_fr018_autoinc_version_derives_from_srcrev),
+            ("us2_fr018_literal_git_version_derives_from_srcrev", us2_fr018_literal_git_version_derives_from_srcrev),
+        ],
+    );
+}
+
+fn us2_fr018_autoinc_version_derives_from_srcrev(cdx: &serde_json::Value) {
+    // gadget_0.0.4.AUTOINC+f597fb026637.bb has AUTOINC in PV.
+    // FR-018: derive version from SRCREV first 12 hex chars.
+    // SRC_URI is not set on this recipe → FR-011 fallback (pkg:generic/).
     // PURL should NOT contain "AUTOINC" — the version must be SRCREV-derived.
     let comps = cdx.pointer("/components").and_then(|c| c.as_array()).unwrap();
     let bad: Vec<_> = comps
@@ -170,20 +180,9 @@ fn us2_fr018_autoinc_version_derives_from_srcrev() {
     assert_eq!(version, "f597fb026637");
 }
 
-#[test]
-fn us2_fr018_literal_git_version_derives_from_srcrev() {
+fn us2_fr018_literal_git_version_derives_from_srcrev(cdx: &serde_json::Value) {
     // gadget-git_git.bb has PV literal = "git". FR-018 rejects the
     // "version: git" anti-pattern; derives from SRCREV.
-    let fake_home = tempfile::Builder::new()
-        .prefix("mb128-home-")
-        .tempdir()
-        .unwrap();
-    let cdx = run_scan(
-        fake_home.path(),
-        &fixture("autoinc_version"),
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
     let comps = cdx.pointer("/components").and_then(|c| c.as_array()).unwrap();
     // No component may have version == "git".
     let bad: Vec<_> = comps

@@ -376,15 +376,33 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan_with(&root, extra);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparison of one scan with `name`'s files.
+fn compare_run(name: &str, run: &Run) {
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
-    let docs = documents(&run);
+    let docs = documents(run);
     assert!(run.written, "{name}: no document written: {}", run.stderr);
     check(&format!("{name}.status.txt"), &docs[4]);
     check(&format!("{name}.warnings.txt"), &docs[3]);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
+}
+
+/// A tree and one scan of it, kept until the checks have read them.
+struct TreeRun {
+    _d: tempfile::TempDir,
+    root: PathBuf,
+    run: Run,
+}
+
+fn tree_run(build: impl Fn(&Path), extra: &[&str]) -> TreeRun {
+    let (_d, root) = tree(build);
+    let run = scan_with(&root, extra);
+    TreeRun { _d, root, run }
 }
 
 // ---------------------------------------------------------------------
@@ -403,19 +421,58 @@ macro_rules! baseline {
 }
 
 baseline! {
-    s1713_doc_text => "doc_text", doc_text_tree, &[];
-    s1713_doc_text_concluded => "doc_text.concluded", doc_text_tree, &["--conclude-licenses"];
-    s1713_doc_text_bsi => "doc_text.bsi", doc_text_tree, &["--profile", "bsi-tr-03183"];
-    s1713_doc_ids => "doc_ids", doc_ids_tree, &[];
-    s1713_doc_unmatched => "doc_unmatched", doc_unmatched_tree, &[];
-    s1713_doc_prefix => "doc_prefix", doc_prefix_tree, &[];
-    s1713_doc_already => "doc_already", doc_already_tree, &[];
-    s1713_doc_dpkg => "doc_dpkg", doc_dpkg_tree, &[];
-    s1713_brew_forms => "brew_forms", brew_forms_tree, &[];
-    s1713_therock_root => "therock_root", therock_root_tree, &[];
-    s1713_therock_root_named => "therock_root.named", therock_root_tree, &["--root-name", "waybill-fixture-root"];
-    s1713_therock_nested => "therock_nested", therock_nested_tree, &[];
     s1713_no_inputs => "no_inputs", no_inputs_tree, &[];
+}
+
+// The other baselines are checks of the scans their semantic tests share
+// (spec 2022): one scan per tree and mode.
+
+fn s1713_doc_text(s: &DocText) {
+    compare_run("doc_text", &s.text.run);
+}
+
+fn s1713_doc_text_concluded(s: &DocText) {
+    compare_run("doc_text.concluded", &s.concluded);
+}
+
+fn s1713_doc_text_bsi(s: &DocText) {
+    compare_run("doc_text.bsi", &s.bsi);
+}
+
+fn s1713_doc_ids(t: &TreeRun) {
+    compare_run("doc_ids", &t.run);
+}
+
+fn s1713_doc_unmatched(t: &TreeRun) {
+    compare_run("doc_unmatched", &t.run);
+}
+
+fn s1713_doc_prefix(t: &TreeRun) {
+    compare_run("doc_prefix", &t.run);
+}
+
+fn s1713_doc_already(s: &Existing) {
+    compare_run("doc_already", &s.already.run);
+}
+
+fn s1713_doc_dpkg(s: &Existing) {
+    compare_run("doc_dpkg", &s.dpkg.run);
+}
+
+fn s1713_brew_forms(t: &TreeRun) {
+    compare_run("brew_forms", &t.run);
+}
+
+fn s1713_therock_root(s: &Therock) {
+    compare_run("therock_root", &s.root.run);
+}
+
+fn s1713_therock_root_named(s: &Therock) {
+    compare_run("therock_root.named", &s.named);
+}
+
+fn s1713_therock_nested(s: &Therock) {
+    compare_run("therock_nested", &s.nested.run);
 }
 
 // ---------------------------------------------------------------------
@@ -476,13 +533,100 @@ fn assert_rows_pass(run: &Run, rows: &[&str]) {
 // US1 (T014)
 // ---------------------------------------------------------------------
 
-/// Scenario 1, edge cases "several files" and "one text, one reference".
+/// `doc_text_tree` scanned once by default, once with `--conclude-licenses`
+/// and once under the BSI profile.
+struct DocText {
+    text: TreeRun,
+    concluded: Run,
+    bsi: Run,
+}
+
 #[test]
-fn s1713_us1_text_licences_carry_their_text_and_file_in_every_format() {
-    let (_d, root) = tree(doc_text_tree);
-    let run = scan(&root);
-    let a = cdx_licences(cdx_component(&run, "waybill-fixture-a"));
-    let e = cdx_licences(cdx_component(&run, "waybill-fixture-e"));
+fn the_doc_text_scans_pass_every_check() {
+    let text = tree_run(doc_text_tree, &[]);
+    let concluded = scan_with(&text.root, &["--conclude-licenses"]);
+    let bsi = scan_with(&text.root, &["--profile", "bsi-tr-03183"]);
+    let scans = DocText { text, concluded, bsi };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("s1713_doc_text", s1713_doc_text),
+            ("s1713_doc_text_concluded", s1713_doc_text_concluded),
+            ("s1713_doc_text_bsi", s1713_doc_text_bsi),
+            ("s1713_us1_text_licences_carry_their_text_and_file_in_every_format", s1713_us1_text_licences_carry_their_text_and_file_in_every_format),
+            ("s1713_us1_concluded_only_by_the_operator", s1713_us1_concluded_only_by_the_operator),
+            ("s1713_us1_output_is_schema_valid", doc_text_output_is_schema_valid),
+        ],
+    );
+}
+
+fn doc_text_output_is_schema_valid(s: &DocText) {
+    s1713_us1_output_is_schema_valid(&s.text);
+}
+
+#[test]
+fn the_doc_ids_scan_passes_every_check() {
+    let t = tree_run(doc_ids_tree, &[]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1713_doc_ids", s1713_doc_ids),
+            ("s1713_us1_stated_licences_become_spdx_ids", s1713_us1_stated_licences_become_spdx_ids),
+            ("s1713_us1_output_is_schema_valid", s1713_us1_output_is_schema_valid),
+        ],
+    );
+}
+
+#[test]
+fn the_doc_unmatched_scan_passes_every_check() {
+    let t = tree_run(doc_unmatched_tree, &[]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1713_doc_unmatched", s1713_doc_unmatched),
+            ("s1713_us1_unattached_files_are_reported_with_reasons", s1713_us1_unattached_files_are_reported_with_reasons),
+            ("s1713_us1_output_is_schema_valid", s1713_us1_output_is_schema_valid),
+        ],
+    );
+}
+
+#[test]
+fn the_doc_prefix_scan_passes_every_check() {
+    let t = tree_run(doc_prefix_tree, &[]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1713_doc_prefix", s1713_doc_prefix),
+            ("s1713_us1_a_prefix_and_letter_case", s1713_us1_a_prefix_and_letter_case),
+            ("s1713_us1_output_is_schema_valid", s1713_us1_output_is_schema_valid),
+        ],
+    );
+}
+
+/// `doc_already_tree` and `doc_dpkg_tree`, each scanned once.
+struct Existing {
+    already: TreeRun,
+    dpkg: TreeRun,
+}
+
+#[test]
+fn the_existing_licence_scans_pass_every_check() {
+    let scans = Existing { already: tree_run(doc_already_tree, &[]), dpkg: tree_run(doc_dpkg_tree, &[]) };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("s1713_doc_already", s1713_doc_already),
+            ("s1713_doc_dpkg", s1713_doc_dpkg),
+            ("s1713_us1_existing_licences_and_os_claims_are_left_alone", s1713_us1_existing_licences_and_os_claims_are_left_alone),
+        ],
+    );
+}
+
+/// Scenario 1, edge cases "several files" and "one text, one reference".
+fn s1713_us1_text_licences_carry_their_text_and_file_in_every_format(s: &DocText) {
+    let run = &s.text.run;
+    let a = cdx_licences(cdx_component(run, "waybill-fixture-a"));
+    let e = cdx_licences(cdx_component(run, "waybill-fixture-e"));
     assert_eq!(a.len(), 2);
     assert_eq!(a[0].2.as_deref(), Some("share/doc/waybill-fixture-a/LICENSE"));
     assert_eq!(a[0].3.as_deref(), Some(TEXT_A));
@@ -491,35 +635,31 @@ fn s1713_us1_text_licences_carry_their_text_and_file_in_every_format() {
     assert_eq!(e[0].0, a[0].0, "identical bytes give one reference");
     for (id, _, _, text) in a.iter().chain(&e) {
         assert!(id.starts_with("LicenseRef-"), "{id}");
-        assert_eq!(extracted(&run, id), text.clone(), "SPDX 2.3 carries the text, not the placeholder");
-        assert_eq!(spdx3_custom(&run, id), text.clone(), "SPDX 3 carries the text");
+        assert_eq!(extracted(run, id), text.clone(), "SPDX 2.3 carries the text, not the placeholder");
+        assert_eq!(spdx3_custom(run, id), text.clone(), "SPDX 3 carries the text");
     }
     assert!(a.iter().all(|l| l.1 == "declared"));
-    assert_eq!(spdx_package(&run, "waybill-fixture-a")["licenseDeclared"], format!("{} AND {}", a[0].0, a[1].0));
-    assert_eq!(spdx_package(&run, "waybill-fixture-a")["licenseConcluded"], "NOASSERTION", "FR-006");
-    assert_eq!(coverage(&run).unwrap(), serde_json::json!({"attached": 3, "unattributed": []}));
-    assert_rows_pass(&run, &["C263", "C264"]);
+    assert_eq!(spdx_package(run, "waybill-fixture-a")["licenseDeclared"], format!("{} AND {}", a[0].0, a[1].0));
+    assert_eq!(spdx_package(run, "waybill-fixture-a")["licenseConcluded"], "NOASSERTION", "FR-006");
+    assert_eq!(coverage(run).unwrap(), serde_json::json!({"attached": 3, "unattributed": []}));
+    assert_rows_pass(run, &["C263", "C264"]);
 }
 
 /// Scenarios 2–3 and an invalid header.
-#[test]
-fn s1713_us1_stated_licences_become_spdx_ids() {
-    let (_d, root) = tree(doc_ids_tree);
-    let run = scan(&root);
-    let h = cdx_licences(cdx_component(&run, "waybill-fixture-h"));
+fn s1713_us1_stated_licences_become_spdx_ids(t: &TreeRun) {
+    let run = &t.run;
+    let h = cdx_licences(cdx_component(run, "waybill-fixture-h"));
     assert_eq!(h, vec![("MIT".into(), "declared".into(), Some("share/doc/waybill-fixture-h/LICENSE".into()), None)]);
-    let d = cdx_licences(cdx_component(&run, "waybill-fixture-d"));
+    let d = cdx_licences(cdx_component(run, "waybill-fixture-d"));
     assert_eq!(d, vec![("Apache-2.0".into(), "declared".into(), Some("share/doc/waybill-fixture-d/copyright".into()), None)]);
-    let x = cdx_licences(cdx_component(&run, "waybill-fixture-x"));
+    let x = cdx_licences(cdx_component(run, "waybill-fixture-x"));
     assert!(x[0].0.starts_with("LicenseRef-") && x[0].3.is_some(), "an invalid header is text: {x:?}");
-    assert_rows_pass(&run, &["C263", "C264"]);
+    assert_rows_pass(run, &["C263", "C264"]);
 }
 
 /// Scenarios 4–5, `NOTICES.txt`, non-UTF-8, over the size limit.
-#[test]
-fn s1713_us1_unattached_files_are_reported_with_reasons() {
-    let (_d, root) = tree(doc_unmatched_tree);
-    let run = scan(&root);
+fn s1713_us1_unattached_files_are_reported_with_reasons(t: &TreeRun) {
+    let run = &t.run;
     for c in run.cdx["components"].as_array().unwrap() {
         assert!(c.get("licenses").is_none(), "{}", c["name"]);
     }
@@ -530,91 +670,92 @@ fn s1713_us1_unattached_files_are_reported_with_reasons() {
         {"path": "share/doc/waybill-fixture-proj/LICENSE", "reason": "no-component"},
         {"path": "share/doc/waybill-fixture-u/LICENSE", "reason": "not-utf8"},
     ]});
-    assert_eq!(coverage(&run).unwrap(), want);
-    assert_rows_pass(&run, &["C264"]);
+    assert_eq!(coverage(run).unwrap(), want);
+    assert_rows_pass(run, &["C264"]);
 }
 
 /// Scenario 6 and the letter-case rule (FR-003).
-#[test]
-fn s1713_us1_a_prefix_and_letter_case() {
-    let (_d, root) = tree(doc_prefix_tree);
-    let run = scan(&root);
+fn s1713_us1_a_prefix_and_letter_case(t: &TreeRun) {
+    let run = &t.run;
     let comps = run.cdx["components"].as_array().unwrap();
     let z = |purl: &str| comps.iter().find(|c| c["purl"] == purl).unwrap();
     assert_eq!(cdx_licences(z("pkg:generic/waybill-fixture-z@2.0.0"))[0].2.as_deref(), Some("lib/sysdeps/share/doc/waybill-fixture-z/COPYING"));
     assert!(z("pkg:pypi/waybill-fixture-z@1.0.0").get("licenses").is_none(), "the package outside the prefix");
-    assert_eq!(cdx_licences(cdx_component(&run, "waybill-fixture-c"))[0].2.as_deref(), Some("share/doc/Waybill-Fixture-C/LICENSE"));
+    assert_eq!(cdx_licences(cdx_component(run, "waybill-fixture-c"))[0].2.as_deref(), Some("share/doc/Waybill-Fixture-C/LICENSE"));
 }
 
 /// Scenario 7 (FR-008) and FR-010 (dpkg, including a symlinked doc directory).
-#[test]
-fn s1713_us1_existing_licences_and_os_claims_are_left_alone() {
-    let (_d, root) = tree(doc_already_tree);
-    let run = scan(&root);
-    assert_eq!(cdx_licences(cdx_component(&run, "waybill-fixture-pkg")).iter().map(|l| l.0.as_str()).collect::<Vec<_>>(), ["MIT"]);
+fn s1713_us1_existing_licences_and_os_claims_are_left_alone(s: &Existing) {
+    let run = &s.already.run;
+    assert_eq!(cdx_licences(cdx_component(run, "waybill-fixture-pkg")).iter().map(|l| l.0.as_str()).collect::<Vec<_>>(), ["MIT"]);
     assert_eq!(
-        coverage(&run).unwrap()["unattributed"],
+        coverage(run).unwrap()["unattributed"],
         serde_json::json!([{"path": "share/doc/waybill-fixture-pkg/LICENSE", "reason": "already-licensed"}])
     );
-    let (_d, root) = tree(doc_dpkg_tree);
-    let run = scan(&root);
-    assert!(coverage(&run).is_none(), "both copyright files are dpkg's (one through a symlinked directory)");
+    let (root, run) = (&s.dpkg.root, &s.dpkg.run);
+    assert!(coverage(run).is_none(), "both copyright files are dpkg's (one through a symlinked directory)");
     assert!(std::fs::symlink_metadata(root.join("usr/share/doc/waybill-fixture-deb-dep")).unwrap().file_type().is_symlink(), "control");
     let (_d, root) = tree(doc_dpkg_unlisted_link_tree);
-    let run = scan(&root);
-    assert!(coverage(&run).is_none(), "an unlisted link to dpkg's file is dpkg's");
+    let run = &scan(&root);
+    assert!(coverage(run).is_none(), "an unlisted link to dpkg's file is dpkg's");
     assert!(std::fs::symlink_metadata(root.join("usr/share/doc/waybill-fixture-deb-dep/copyright")).unwrap().file_type().is_symlink(), "control");
 }
 
 /// FR-006 and clarification 2: only the operator concludes.
-#[test]
-fn s1713_us1_concluded_only_by_the_operator() {
-    let (_d, root) = tree(doc_text_tree);
-    let concluded = scan_with(&root, &["--conclude-licenses"]);
-    let a = spdx_package(&concluded, "waybill-fixture-a");
+fn s1713_us1_concluded_only_by_the_operator(s: &DocText) {
+    let concluded = &s.concluded;
+    let a = spdx_package(concluded, "waybill-fixture-a");
     assert_eq!(a["licenseConcluded"], a["licenseDeclared"]);
-    let bsi = scan_with(&root, &["--profile", "bsi-tr-03183"]);
-    assert_eq!(spdx_package(&bsi, "waybill-fixture-a")["licenseConcluded"], "NOASSERTION");
-    let cdx = cdx_licences(cdx_component(&concluded, "waybill-fixture-a"));
+    let bsi = &s.bsi;
+    assert_eq!(spdx_package(bsi, "waybill-fixture-a")["licenseConcluded"], "NOASSERTION");
+    let cdx = cdx_licences(cdx_component(concluded, "waybill-fixture-a"));
     assert!(cdx.iter().filter(|l| l.1 == "concluded").all(|l| l.2.is_none() && l.3.is_none()), "{cdx:?}");
 }
 
-/// SC-007: schema validity of US1 output.
-#[test]
-fn s1713_us1_output_is_schema_valid() {
-    for build in [doc_text_tree as fn(&Path), doc_ids_tree, doc_unmatched_tree, doc_prefix_tree] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
-        let errors = common::cdx_schema::cdx_validation_errors(&run.cdx);
-        assert!(errors.is_empty(), "CycloneDX 1.6: {errors:?}");
-        let run17 = scan_with(&root, &["--cyclonedx-version", "1.7"]);
-        let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
-        assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
-        let validator = common::workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
-        if !validator.exists() {
-            assert!(std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR").ok().as_deref() != Some("1"));
-            eprintln!("[installed_tree_licences] S1713-SPDX3-VALIDATOR-SKIPPED");
-            continue;
-        }
-        let out = tempfile::tempdir().unwrap();
-        let doc = out.path().join("d.spdx3.json");
-        std::fs::write(&doc, serde_json::to_vec(&run.spdx3).unwrap()).unwrap();
-        let o = common::spdx3_validate::command(&validator).arg("--quiet").arg("-j").arg(&doc).output().unwrap();
-        let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
-        assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
+/// SC-007: schema validity of US1 output, for each of `doc_text_tree`,
+/// `doc_ids_tree`, `doc_unmatched_tree` and `doc_prefix_tree`, checked
+/// against that tree's shared scan.
+fn s1713_us1_output_is_schema_valid(t: &TreeRun) {
+    let (root, run) = (&t.root, &t.run);
+    let errors = common::cdx_schema::cdx_validation_errors(&run.cdx);
+    assert!(errors.is_empty(), "CycloneDX 1.6: {errors:?}");
+    let run17 = scan_with(root, &["--cyclonedx-version", "1.7"]);
+    let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
+    assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
+    let validator = common::workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
+    if !validator.exists() {
+        assert!(std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR").ok().as_deref() != Some("1"));
+        eprintln!("[installed_tree_licences] S1713-SPDX3-VALIDATOR-SKIPPED");
+        return;
     }
+    let out = tempfile::tempdir().unwrap();
+    let doc = out.path().join("d.spdx3.json");
+    std::fs::write(&doc, serde_json::to_vec(&run.spdx3).unwrap()).unwrap();
+    let o = common::spdx3_validate::command(&validator).arg("--quiet").arg("-j").arg(&doc).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
 }
 
 // ---------------------------------------------------------------------
 // US2 (T017)
 // ---------------------------------------------------------------------
 
-/// Scenarios 1–5, the keg without a source, and the #1928 exposure.
 #[test]
-fn s1713_us2_formula_licences() {
-    let (_d, root) = tree(brew_forms_tree);
-    let run = scan(&root);
-    let declared = |name: &str| spdx_package(&run, name)["licenseDeclared"].as_str().unwrap().to_string();
+fn the_brew_forms_scan_passes_every_check() {
+    let t = tree_run(brew_forms_tree, &[]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("s1713_brew_forms", s1713_brew_forms),
+            ("s1713_us2_formula_licences", s1713_us2_formula_licences),
+        ],
+    );
+}
+
+/// Scenarios 1–5, the keg without a source, and the #1928 exposure.
+fn s1713_us2_formula_licences(t: &TreeRun) {
+    let (root, run) = (&t.root, &t.run);
+    let declared = |name: &str| spdx_package(run, name)["licenseDeclared"].as_str().unwrap().to_string();
     assert_eq!(declared("waybill-fixture-string"), "MIT");
     assert_eq!(declared("waybill-fixture-anyof"), "LGPL-3.0-or-later OR GPL-2.0-or-later");
     assert_eq!(declared("waybill-fixture-allof"), "MIT AND BSD-3-Clause");
@@ -625,19 +766,19 @@ fn s1713_us2_formula_licences() {
         assert_eq!(declared(none), "NOASSERTION", "{none}");
     }
     for name in ["waybill-fixture-string", "waybill-fixture-anyof"] {
-        assert_eq!(spdx_package(&run, name)["licenseConcluded"], "NOASSERTION", "FR-006");
+        assert_eq!(spdx_package(run, name)["licenseConcluded"], "NOASSERTION", "FR-006");
     }
     assert_eq!(
-        coverage(&run).unwrap(),
+        coverage(run).unwrap(),
         serde_json::json!({"attached": 0, "homebrew": {"absent": 1, "read": 9, "unread": [
             {"formula": "waybill-fixture-block", "reason": "unsupported-form"},
             {"formula": "waybill-fixture-symbol", "reason": "unsupported-form"},
         ]}, "unattributed": []})
     );
-    assert_rows_pass(&run, &["C264"]);
+    assert_rows_pass(run, &["C264"]);
     // #1928: `HPND-export2-US` is in CycloneDX 1.7's licence list and not in
     // 1.6's. 1.7 validates; 1.6 is recorded, not asserted valid (SC-007).
-    let run17 = scan_with(&root, &["--cyclonedx-version", "1.7"]);
+    let run17 = scan_with(root, &["--cyclonedx-version", "1.7"]);
     let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
     assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
 }
@@ -646,12 +787,36 @@ fn s1713_us2_formula_licences() {
 // US3 (T020)
 // ---------------------------------------------------------------------
 
+/// `therock_root_tree` scanned by default and with an operator root, and
+/// `therock_nested_tree` scanned by default.
+struct Therock {
+    root: TreeRun,
+    named: Run,
+    nested: TreeRun,
+}
+
+#[test]
+fn the_therock_scans_pass_every_check() {
+    let root = tree_run(therock_root_tree, &[]);
+    let named = scan_with(&root.root, &["--root-name", "waybill-fixture-root"]);
+    let nested = tree_run(therock_nested_tree, &[]);
+    let scans = Therock { root, named, nested };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("s1713_therock_root", s1713_therock_root),
+            ("s1713_therock_root_named", s1713_therock_root_named),
+            ("s1713_therock_nested", s1713_therock_nested),
+            ("s1713_us3_a_manifest_at_the_scan_root_names_the_release", s1713_us3_a_manifest_at_the_scan_root_names_the_release),
+            ("s1713_us3_operator_root_and_nested_manifest", s1713_us3_operator_root_and_nested_manifest),
+        ],
+    );
+}
+
 /// Scenario 1 in all three formats. `rocm` is the only main module here, so
 /// no root-selection record is written (none is at base either).
-#[test]
-fn s1713_us3_a_manifest_at_the_scan_root_names_the_release() {
-    let (_d, root) = tree(therock_root_tree);
-    let run = scan(&root);
+fn s1713_us3_a_manifest_at_the_scan_root_names_the_release(s: &Therock) {
+    let run = &s.root.run;
     let rocm = "pkg:generic/rocm@9.9.0a20260101";
     let therock = "pkg:github/rocm/therock@1111111111111111111111111111111111111111";
     let vcs = "git+https://github.com/ROCm/TheRock@1111111111111111111111111111111111111111";
@@ -659,7 +824,7 @@ fn s1713_us3_a_manifest_at_the_scan_root_names_the_release() {
     assert_eq!(run.cdx["metadata"]["component"]["externalReferences"], serde_json::json!([{"type": "vcs", "url": vcs}]));
     let deps = run.cdx["dependencies"].as_array().unwrap();
     assert!(deps.iter().any(|d| d["ref"] == rocm && d["dependsOn"].as_array().unwrap().iter().any(|t| t == therock)));
-    let pkg = spdx_package(&run, "rocm");
+    let pkg = spdx_package(run, "rocm");
     assert_eq!(pkg["versionInfo"], "9.9.0a20260101");
     assert!(pkg["externalRefs"].as_array().unwrap().iter().any(|r| r["referenceType"] == "vcs" && r["referenceLocator"] == vcs));
     let described = run.spdx["documentDescribes"].as_array().unwrap();
@@ -689,16 +854,13 @@ fn s1713_us3_the_rule_is_recorded_when_main_modules_compete() {
 
 /// Scenarios 2–3: an operator root wins and `rocm` is demoted; a nested
 /// manifest names nothing.
-#[test]
-fn s1713_us3_operator_root_and_nested_manifest() {
-    let (_d, root) = tree(therock_root_tree);
-    let run = scan_with(&root, &["--root-name", "waybill-fixture-root"]);
+fn s1713_us3_operator_root_and_nested_manifest(s: &Therock) {
+    let run = &s.named;
     assert_eq!(run.cdx["metadata"]["component"]["name"], "waybill-fixture-root");
     let rocm = run.cdx["components"].as_array().unwrap().iter().find(|c| c["name"] == "rocm").unwrap();
     assert_eq!(rocm["type"], "library");
     assert!(rocm["properties"].as_array().unwrap().iter().any(|p| p["name"] == "waybill:demoted-from-main-module"));
-    let (_d, root) = tree(therock_nested_tree);
-    let run = scan(&root);
+    let run = &s.nested.run;
     assert!(run.cdx["components"].as_array().unwrap().iter().all(|c| c["name"] != "rocm"));
     assert_eq!(run.cdx["metadata"]["component"]["name"], "waybill-fixture-root");
 }

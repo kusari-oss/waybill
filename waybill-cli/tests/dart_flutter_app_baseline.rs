@@ -173,15 +173,27 @@ fn write_flutter_app_fixture(root: &Path) {
     .unwrap();
 }
 
+/// One scan of the Flutter app fixture, shared by the checks that read it.
 #[test]
-fn flutter_app_baseline_emits_lockfile_count_plus_main_module() {
-    // SC-001: 3 direct + 2 transitive + 1 main-module = 6 dart-derived
-    // components in the emitted CDX.
+fn the_flutter_app_scan_passes_every_check() {
     let tmp = tempfile::tempdir().unwrap();
     write_flutter_app_fixture(tmp.path());
 
     let doc = run_scan(tmp.path());
-    let purls = pub_purls(&doc);
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("flutter_app_baseline_emits_lockfile_count_plus_main_module", flutter_app_baseline_emits_lockfile_count_plus_main_module),
+            ("main_module_emission", main_module_emission),
+            ("main_module_depends_lists_direct_deps", main_module_depends_lists_direct_deps),
+        ],
+    );
+}
+
+fn flutter_app_baseline_emits_lockfile_count_plus_main_module(doc: &Value) {
+    // SC-001: 3 direct + 2 transitive + 1 main-module = 6 dart-derived
+    // components in the emitted CDX.
+    let purls = pub_purls(doc);
 
     // 5 lockfile entries + 1 main-module = 6.
     let dart_purls: Vec<&String> = purls
@@ -210,15 +222,10 @@ fn flutter_app_baseline_emits_lockfile_count_plus_main_module() {
     }
 }
 
-#[test]
-fn main_module_emission() {
+fn main_module_emission(doc: &Value) {
     // SC-008: main-module component carries the expected PURL +
     // component-role annotation.
-    let tmp = tempfile::tempdir().unwrap();
-    write_flutter_app_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:pub/my_flutter_app@1.2.3")
+    let main = component_with_purl(doc, "pkg:pub/my_flutter_app@1.2.3")
         .expect("main-module component must exist");
     assert_eq!(
         property_value(main, "waybill:component-role"),
@@ -227,15 +234,10 @@ fn main_module_emission() {
     );
 }
 
-#[test]
-fn main_module_depends_lists_direct_deps() {
+fn main_module_depends_lists_direct_deps(doc: &Value) {
     // US1 acceptance scenario 4 + SC-008: dependencies[] entry for
     // main-module bom-ref targets each direct dep's bom-ref.
-    let tmp = tempfile::tempdir().unwrap();
-    write_flutter_app_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:pub/my_flutter_app@1.2.3").unwrap();
+    let main = component_with_purl(doc, "pkg:pub/my_flutter_app@1.2.3").unwrap();
     let main_ref = main
         .get("bom-ref")
         .and_then(|v| v.as_str())
@@ -261,7 +263,7 @@ fn main_module_depends_lists_direct_deps() {
         "pkg:pub/provider@6.1.1",
         "pkg:pub/shared_preferences@2.2.2",
     ] {
-        let direct = component_with_purl(&doc, direct_purl)
+        let direct = component_with_purl(doc, direct_purl)
             .unwrap_or_else(|| panic!("direct dep {direct_purl} component missing"));
         let direct_ref = direct.get("bom-ref").and_then(|v| v.as_str()).unwrap();
         assert!(

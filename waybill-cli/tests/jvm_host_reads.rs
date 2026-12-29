@@ -275,15 +275,14 @@ fn assert_same_documents(a: &Scan, b: &Scan, what: &str) {
 
 /// T007: without `--gradle-host-cache`, no location of the host's Gradle cache
 /// changes the document, in any format.
-#[test]
-fn us1_default_gradle_scan_reads_no_host_cache() {
-    let empty = scan("gradle-tree", Home::Empty, &[]);
+fn us1_default_gradle_scan_reads_no_host_cache(d: &DefaultScans) {
+    let empty = &d.empty;
+    assert_same_documents(&d.copy, empty, "HOME with a Gradle cache");
     for (home, what) in [
-        (Home::Copy("gradle-home"), "HOME with a Gradle cache"),
         (Home::GradleUserDir("gradle-home"), "GRADLE_USER_HOME"),
         (Home::TestOverride("gradle-home"), "WAYBILL_TEST_GRADLE_CACHE alone"),
     ] {
-        assert_same_documents(&scan("gradle-tree", home, &[]), &empty, what);
+        assert_same_documents(&scan("gradle-tree", home, &[]), empty, what);
     }
     let c = &empty.cdx;
     assert!(find(c, LEAF).is_none(), "{:?}", purls(c));
@@ -308,9 +307,8 @@ fn cache_record(from: &str) -> Value {
 
 /// T011: the opt-in's document is the static tier's, plus the cache's edges and
 /// components, each recorded with a path relative to the cache.
-#[test]
-fn us2_the_opt_in_adds_and_records() {
-    let plain = scan("gradle-tree", Home::Copy("gradle-home"), &[]);
+fn us2_the_opt_in_adds_and_records(d: &DefaultScans) {
+    let plain = &d.copy;
     let s = scan("gradle-tree", Home::Copy("gradle-home"), &["--gradle-host-cache"]);
     let c = &s.cdx;
     assert_eq!(edges_from(c, APP), BTreeSet::from([DEP.to_string()]), "the project component keeps its edge");
@@ -333,6 +331,31 @@ fn us2_the_opt_in_adds_and_records() {
         let text = raw.to_string();
         assert!(!text.contains(".gradle/caches"), "format {i} names the host's cache directory");
     }
+}
+
+/// Default scans of `gradle-tree`: with an empty `HOME`, and with `HOME` a
+/// copy of `gradle-home`.
+struct DefaultScans {
+    empty: Scan,
+    copy: Scan,
+}
+
+/// Spec 2022: US1 and US2's T011, each formerly its own test running the
+/// default scan of `gradle-tree` with `HOME` a copy of `gradle-home`, share
+/// one; a failure names every check that failed.
+#[test]
+fn the_default_gradle_scans_pass_every_check() {
+    let d = DefaultScans {
+        empty: scan("gradle-tree", Home::Empty, &[]),
+        copy: scan("gradle-tree", Home::Copy("gradle-home"), &[]),
+    };
+    crate::common::checks::run(
+        &d,
+        &[
+            ("us1_default_gradle_scan_reads_no_host_cache", us1_default_gradle_scan_reads_no_host_cache),
+            ("us2_the_opt_in_adds_and_records", us2_the_opt_in_adds_and_records),
+        ],
+    );
 }
 
 /// T011: the static tier's C341 records survive the opt-in.

@@ -52,7 +52,7 @@ struct ScanResult {
     stderr: String,
     /// Held to keep the tempdir alive for the test lifetime so the
     /// emitted file stays readable for follow-up validator shellouts.
-    _out_dir: tempfile::TempDir,
+    out_dir: tempfile::TempDir,
 }
 
 fn run_scan(
@@ -92,7 +92,7 @@ fn run_scan(
     ScanResult {
         parsed,
         stderr,
-        _out_dir: out_dir,
+        out_dir,
     }
 }
 
@@ -139,19 +139,10 @@ fn find_spdx_document(doc: &serde_json::Value) -> Option<&serde_json::Value> {
 // US1 + US2 (regression) — auto-detection paths
 // ---------------------------------------------------------------------
 
-#[test]
-fn spdx3_sbomtype_emitted_natively_for_source_tier() {
+fn spdx3_sbomtype_emitted_natively_for_source_tier(res: &ScanResult) {
     // The cargo lockfile-v3 fixture is a manifest-only source-tier
     // scan. Expected SPDX 3 emission: software_Sbom element with
     // software_sbomType: ["source"].
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &[],
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
     let sbom_el = find_software_sbom(&res.parsed)
         .expect("software_Sbom element must exist for source-tier scan");
     let sbom_types: Vec<&str> = sbom_el["software_sbomType"]
@@ -167,19 +158,76 @@ fn spdx3_sbomtype_emitted_natively_for_source_tier() {
     );
 }
 
+/// The `--sbom-type build` scan of the fixture, as CycloneDX and as SPDX 3.
+struct BuildScans {
+    cdx: ScanResult,
+    spdx3: ScanResult,
+    _fake_home: tempfile::TempDir,
+}
+
+/// Every scan of the fixture with the same arguments the checks share: the
+/// `--sbom-type build` scans, and the plain (no `--sbom-type`) SPDX 2.3 and
+/// SPDX 3 scans, with a second plain SPDX 2.3 scan for the determinism checks.
+struct Scans {
+    build: BuildScans,
+    spdx23: ScanResult,
+    spdx23_again: ScanResult,
+    spdx3: ScanResult,
+}
+
+/// Spec 2022/2023: the checks of the scans in [`Scans`], here and in
+/// `openvex_sidecar`, `spdx_determinism` and `spdx3_schema_validation`,
+/// each formerly its own test running one of those scans, run against one
+/// scan each; a failure names every check that failed.
 #[test]
-fn spdx3_sbomtype_emitted_natively_for_build_tier() {
-    // Force build-tier via the operator override. Establishes that
-    // the `--sbom-type build` path produces software_sbomType:
-    // ["build"] regardless of per-component auto-detection.
+fn the_shared_scans_pass_every_check() {
     let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
+    let cdx = run_scan(
+        fake_home.path(),
+        &fixture_root(),
+        &["--sbom-type", "build"],
+        "cyclonedx-json",
+        "out.cdx.json",
+    );
+    let spdx3 = run_scan(
         fake_home.path(),
         &fixture_root(),
         &["--sbom-type", "build"],
         "spdx-3-json",
         "out.spdx3.json",
     );
+    // Each plain scan in its own `$HOME`, as each was when it was its own test.
+    let plain = |format: &str, file: &str| {
+        let home = tempfile::tempdir().unwrap();
+        run_scan(home.path(), &fixture_root(), &[], format, file)
+    };
+    let spdx23 = plain("spdx-2.3-json", "out.spdx.json");
+    let spdx23_again = plain("spdx-2.3-json", "out.spdx.json");
+    let plain_spdx3 = plain("spdx-3-json", "out.spdx3.json");
+    common::checks::run(
+        &Scans { build: BuildScans { cdx, spdx3, _fake_home: fake_home }, spdx23, spdx23_again, spdx3: plain_spdx3 },
+        &[
+            ("spdx3_sbomtype_emitted_natively_for_build_tier", |s: &Scans| spdx3_sbomtype_emitted_natively_for_build_tier(&s.build)),
+            ("sbom_type_flag_overrides_spdx3_native", |s: &Scans| sbom_type_flag_overrides_spdx3_native(&s.build)),
+            ("sbom_type_flag_overrides_cdx_lifecycles", |s: &Scans| sbom_type_flag_overrides_cdx_lifecycles(&s.build)),
+            ("sbom_type_flag_preserves_per_component_tiers", |s: &Scans| sbom_type_flag_preserves_per_component_tiers(&s.build)),
+            ("schema_validation_passes_per_format", schema_validation_passes_per_format),
+            ("spdx3_sbomtype_emitted_natively_for_source_tier", |s: &Scans| spdx3_sbomtype_emitted_natively_for_source_tier(&s.spdx3)),
+            ("spdx3_sbomtype_aggregates_mixed_tiers", |s: &Scans| spdx3_sbomtype_aggregates_mixed_tiers(&s.spdx3)),
+            ("spdx3_comment_aggregation_continues_alongside_native_field", |s: &Scans| spdx3_comment_aggregation_continues_alongside_native_field(&s.spdx3)),
+            ("spdx3_schema_validation::validates_cargo", |s: &Scans| crate::spdx3_schema_validation::validates_cargo(&s.spdx3.parsed)),
+            ("openvex_sidecar::no_sidecar_for_cargo", |s: &Scans| crate::openvex_sidecar::no_sidecar_for_cargo(s.spdx23.out_dir.path(), &s.spdx23.parsed)),
+            ("spdx_determinism::document_namespace_is_stable_across_runs", |s: &Scans| crate::spdx_determinism::document_namespace_is_stable_across_runs(&s.spdx23.parsed, &s.spdx23_again.parsed)),
+            ("spdx_determinism::spdxids_are_stable_across_runs", |s: &Scans| crate::spdx_determinism::spdxids_are_stable_across_runs(&s.spdx23.parsed, &s.spdx23_again.parsed)),
+        ],
+    );
+}
+
+fn spdx3_sbomtype_emitted_natively_for_build_tier(build: &BuildScans) {
+    // Force build-tier via the operator override. Establishes that
+    // the `--sbom-type build` path produces software_sbomType:
+    // ["build"] regardless of per-component auto-detection.
+    let res = &build.spdx3;
     let sbom_el = find_software_sbom(&res.parsed)
         .expect("software_Sbom element must exist when --sbom-type is set");
     let sbom_types: Vec<&str> = sbom_el["software_sbomType"]
@@ -195,22 +243,13 @@ fn spdx3_sbomtype_emitted_natively_for_build_tier() {
     );
 }
 
-#[test]
-fn spdx3_sbomtype_aggregates_mixed_tiers() {
+fn spdx3_sbomtype_aggregates_mixed_tiers(res: &ScanResult) {
     // The polyglot-monorepo fixture exercises multi-ecosystem +
     // multi-tier emission. Per Q1 mixed-tier clarification: the
     // SPDX 3 software_sbomType[] array is multi-element when
     // components span tiers, sorted lex. This test verifies the
     // aggregation path against the standard fixture (which produces
     // at least pre-build / source tier signals from manifest data).
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &[],
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
     let sbom_el = find_software_sbom(&res.parsed)
         .expect("software_Sbom element must exist on non-empty scan");
     let sbom_types: Vec<&str> = sbom_el["software_sbomType"]
@@ -241,19 +280,11 @@ fn spdx3_sbomtype_aggregates_mixed_tiers() {
 // US3 — `--sbom-type` operator-assert flag
 // ---------------------------------------------------------------------
 
-#[test]
-fn sbom_type_flag_overrides_spdx3_native() {
+fn sbom_type_flag_overrides_spdx3_native(build: &BuildScans) {
     // SC-004 — `--sbom-type build` collapses the SPDX 3 native
     // field to a single-element array regardless of per-component
     // auto-detection.
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &["--sbom-type", "build"],
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
+    let res = &build.spdx3;
     let sbom_el = find_software_sbom(&res.parsed)
         .expect("software_Sbom element must exist when override is set");
     let sbom_types: Vec<&str> = sbom_el["software_sbomType"]
@@ -270,18 +301,10 @@ fn sbom_type_flag_overrides_spdx3_native() {
     );
 }
 
-#[test]
-fn sbom_type_flag_overrides_cdx_lifecycles() {
+fn sbom_type_flag_overrides_cdx_lifecycles(build: &BuildScans) {
     // SC-004 — same override path, CDX side: --sbom-type build →
     // metadata.lifecycles: [{phase: "build"}].
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &["--sbom-type", "build"],
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
+    let res = &build.cdx;
     let lifecycles: Vec<&str> = res.parsed["metadata"]["lifecycles"]
         .as_array()
         .expect("metadata.lifecycles must be an array")
@@ -296,22 +319,14 @@ fn sbom_type_flag_overrides_cdx_lifecycles() {
     );
 }
 
-#[test]
-fn sbom_type_flag_preserves_per_component_tiers() {
+fn sbom_type_flag_preserves_per_component_tiers(build: &BuildScans) {
     // SC-005 / VR-081-005 — `--sbom-type build` is document-level
     // ONLY; per-component `waybill:sbom-tier` annotations preserve
     // auto-detected values. Verify on the SPDX 3 emission path: at
     // least one Annotation element MUST carry a waybill:sbom-tier
     // value that is NOT the operator-asserted `build` (the cargo
     // fixture's deps auto-detect to `source`).
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &["--sbom-type", "build"],
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
+    let res = &build.spdx3;
     let mut found_source_tier = false;
     if let Some(graph) = res.parsed["@graph"].as_array() {
         for el in graph {
@@ -437,22 +452,30 @@ fn spdx3_validator() -> &'static jsonschema::Validator {
     })
 }
 
-#[test]
-fn schema_validation_passes_per_format() {
+fn schema_validation_passes_per_format(scans: &Scans) {
     // FR-010 — emit fresh CDX 1.6 + SPDX 2.3 + SPDX 3 SBOMs; validate
     // each against its respective bundled schema. Run twice: once
     // without `--sbom-type` (auto-detection path) and once with
     // `--sbom-type build` (operator-assert path) to cover both
-    // emission shapes per VR-081-004.
+    // emission shapes per VR-081-004. The `--sbom-type build`
+    // CycloneDX and SPDX 3 documents and the plain SPDX 2.3 and SPDX 3
+    // documents are the shared scans.
+    let build = &scans.build;
     let fake_home = tempfile::tempdir().unwrap();
     for extra in [&[][..], &["--sbom-type", "build"][..]] {
-        let cdx = run_scan(
-            fake_home.path(),
-            &fixture_root(),
-            extra,
-            "cyclonedx-json",
-            "out.cdx.json",
-        );
+        let own_cdx;
+        let cdx = if extra.is_empty() {
+            own_cdx = run_scan(
+                fake_home.path(),
+                &fixture_root(),
+                extra,
+                "cyclonedx-json",
+                "out.cdx.json",
+            );
+            &own_cdx
+        } else {
+            &build.cdx
+        };
         let cdx_errors: Vec<String> = common::cdx_schema::cdx_validator()
             .iter_errors(&cdx.parsed)
             .map(|e| format!("{}: {}", e.instance_path(), e))
@@ -464,13 +487,19 @@ fn schema_validation_passes_per_format() {
             cdx_errors.join("\n")
         );
 
-        let spdx = run_scan(
-            fake_home.path(),
-            &fixture_root(),
-            extra,
-            "spdx-2.3-json",
-            "out.spdx.json",
-        );
+        let own_spdx;
+        let spdx = if extra.is_empty() {
+            &scans.spdx23
+        } else {
+            own_spdx = run_scan(
+                fake_home.path(),
+                &fixture_root(),
+                extra,
+                "spdx-2.3-json",
+                "out.spdx.json",
+            );
+            &own_spdx
+        };
         let spdx_errors: Vec<String> = spdx23_validator()
             .iter_errors(&spdx.parsed)
             .map(|e| format!("{}: {}", e.instance_path(), e))
@@ -482,13 +511,11 @@ fn schema_validation_passes_per_format() {
             spdx_errors.join("\n")
         );
 
-        let spdx3 = run_scan(
-            fake_home.path(),
-            &fixture_root(),
-            extra,
-            "spdx-3-json",
-            "out.spdx3.json",
-        );
+        let spdx3 = if extra.is_empty() {
+            &scans.spdx3
+        } else {
+            &build.spdx3
+        };
         let spdx3_errors: Vec<String> = spdx3_validator()
             .iter_errors(&spdx3.parsed)
             .map(|e| format!("{}: {}", e.instance_path(), e))
@@ -508,20 +535,11 @@ fn schema_validation_passes_per_format() {
 // software_Sbom.software_sbomType[] native field.
 // ---------------------------------------------------------------------
 
-#[test]
-fn spdx3_comment_aggregation_continues_alongside_native_field() {
+fn spdx3_comment_aggregation_continues_alongside_native_field(res: &ScanResult) {
     // The SpdxDocument element retains the milestone-047 comment
     // aggregation as a backwards-compat signal for pre-081 consumers.
     // The new software_Sbom element provides the native field for
     // post-081 consumers.
-    let fake_home = tempfile::tempdir().unwrap();
-    let res = run_scan(
-        fake_home.path(),
-        &fixture_root(),
-        &[],
-        "spdx-3-json",
-        "out.spdx3.json",
-    );
     let doc_el = find_spdx_document(&res.parsed)
         .expect("SpdxDocument element must exist");
     let comment = doc_el["comment"]

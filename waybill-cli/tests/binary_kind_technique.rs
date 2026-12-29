@@ -382,19 +382,17 @@ fn assert_technique(s: &Scan, c: &Value, purl: &str, technique: &str, spdx: &str
 }
 
 /// K1: a library named by another binary's imports reports binary analysis.
-#[test]
-fn k1_dynamic_linkage_is_binary_analysis() {
-    let s = scan(case("K1"));
-    let (c, purl) = the_one(&s, "dynamic-linkage");
-    assert_technique(&s, c, &purl, "binary-analysis", "binary-analysis");
+fn k1_dynamic_linkage_is_binary_analysis(scans: &CensusCases) {
+    let s = &scans.k1;
+    let (c, purl) = the_one(s, "dynamic-linkage");
+    assert_technique(s, c, &purl, "binary-analysis", "binary-analysis");
 }
 
 /// K2: a package named by embedded source paths reports binary analysis.
-#[test]
-fn k2_embedded_source_path_is_binary_analysis() {
-    let s = scan(case("K2"));
-    let (c, purl) = the_one(&s, "embedded-source-path");
-    assert_technique(&s, c, &purl, "binary-analysis", "binary-analysis");
+fn k2_embedded_source_path_is_binary_analysis(scans: &CensusCases) {
+    let s = &scans.k2;
+    let (c, purl) = the_one(s, "embedded-source-path");
+    assert_technique(s, c, &purl, "binary-analysis", "binary-analysis");
 }
 
 /// K3: cargo-auditable's embedded manifest keeps manifest analysis.
@@ -460,24 +458,45 @@ fn k5_go_buildinfo_keeps_manifest_analysis() {
 /// aggregator combines the two imports before the deduplicator runs, so this
 /// is not a deduplicator merge (`log_only_census_reports_what_will_change`);
 /// the merge rule itself is a deduplicator unit test (T014).
-#[test]
-fn k6_deduped_dynamic_linkage_lists_one_method() {
-    let s = scan(case("K6b"));
-    let (c, purl) = the_one(&s, "dynamic-linkage");
-    assert_technique(&s, c, &purl, "binary-analysis", "binary-analysis");
+fn k6_deduped_dynamic_linkage_lists_one_method(scans: &CensusCases) {
+    let s = &scans.k6b;
+    let (c, purl) = the_one(s, "dynamic-linkage");
+    assert_technique(s, c, &purl, "binary-analysis", "binary-analysis");
 }
 
 /// The census at the wired commit (T012): the log-only events are gone, and
 /// the decided kinds carry their technique in the census as in the document.
-#[test]
-fn wired_census_has_no_log_only_events() {
-    for id in ["K1", "K2", "K6b"] {
-        let s = scan(case(id));
-        assert!(census(&s, "kind_technique_change").is_empty(), "{id}: {}", s.stderr);
-        assert!(census(&s, "kind_merge").is_empty(), "{id}: {}", s.stderr);
-        let ev = census(&s, "binary_derived_kind");
+fn wired_census_has_no_log_only_events(scans: &CensusCases) {
+    for (id, s) in [("K1", &scans.k1), ("K2", &scans.k2), ("K6b", &scans.k6b)] {
+        assert!(census(s, "kind_technique_change").is_empty(), "{id}: {}", s.stderr);
+        assert!(census(s, "kind_merge").is_empty(), "{id}: {}", s.stderr);
+        let ev = census(s, "binary_derived_kind");
         assert!(!ev.is_empty() && ev.iter().all(|e| e["technique"] == "binary-analysis"), "{id}: {ev:#?}");
     }
+}
+
+/// The scans of the cases the census check reads.
+struct CensusCases {
+    k1: Scan,
+    k2: Scan,
+    k6b: Scan,
+}
+
+/// Spec 2022: K1, K2 and K6, each formerly its own test scanning a case the
+/// census test also scanned, share one scan of each case with it; a failure
+/// names every check that failed.
+#[test]
+fn the_census_cases_pass_every_check() {
+    let scans = CensusCases { k1: scan(case("K1")), k2: scan(case("K2")), k6b: scan(case("K6b")) };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("k1_dynamic_linkage_is_binary_analysis", k1_dynamic_linkage_is_binary_analysis),
+            ("k2_embedded_source_path_is_binary_analysis", k2_embedded_source_path_is_binary_analysis),
+            ("k6_deduped_dynamic_linkage_lists_one_method", k6_deduped_dynamic_linkage_lists_one_method),
+            ("wired_census_has_no_log_only_events", wired_census_has_no_log_only_events),
+        ],
+    );
 }
 
 /// Control (T008, T013): this binary and another

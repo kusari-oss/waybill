@@ -248,19 +248,7 @@ fn us1_minimal_python_lockfile_emits_3_pypi_components() {
 // US1 (T012) — multi-resolve tags scope by allowlist
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_multi_resolve_tags_scope_per_allowlist() {
-    let fixture = pants_fixture("multi_resolve");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let output = tmp.path().join("us1_multi.cdx.json");
-    let out = run_scan(&fixture, &output, &[]);
-    assert!(
-        out.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-
-    let cdx = read_cdx(&output);
+fn us1_multi_resolve_tags_scope_per_allowlist(cdx: &serde_json::Value) {
     let all: Vec<&serde_json::Value> = cdx
         .get("components")
         .and_then(|c| c.as_array())
@@ -485,20 +473,16 @@ fn us3_pants_toml_custom_path_discovery() {
 /// `3rdparty/python/default.lock` discovers via the default glob.
 /// Regression guard for the fallback contract — if config discovery
 /// somehow becomes MANDATORY, this test fails.
-#[test]
-fn us3_missing_pants_toml_falls_back_to_default_glob() {
+fn us3_missing_pants_toml_falls_back_to_default_glob(scan: &MinimalPython) {
     // Reuse the US1 minimal_python fixture — it has no pants.toml,
     // so this is a pure fallback exercise.
-    let fixture = pants_fixture("minimal_python");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let output = tmp.path().join("us3_fallback.cdx.json");
-    let out = run_scan(&fixture, &output, &[]);
+    let (out, output) = (&scan.out, &scan.cdx_path);
     assert!(
         out.status.success(),
         "scan failed: stderr={}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let cdx = read_cdx(&output);
+    let cdx = read_cdx(output);
     let count = cdx
         .get("components")
         .and_then(|c| c.as_array())
@@ -802,12 +786,8 @@ fn no_pants_no_lockfiles_produces_no_reader_activity() {
 // US1 (T017a) — FR-010 INFO log emits all 4 structured fields
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_fr010_info_log_emits_all_four_structured_fields() {
-    let fixture = pants_fixture("minimal_python");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let output = tmp.path().join("us1_log.cdx.json");
-    let out = run_scan(&fixture, &output, &[]);
+fn us1_fr010_info_log_emits_all_four_structured_fields(scan: &MinimalPython) {
+    let out = &scan.out;
     assert!(
         out.status.success(),
         "scan failed: stderr={}",
@@ -1077,13 +1057,64 @@ fn unconfigured_python_default_is_named_python_default_and_declared() {
 }
 
 /// US3 — no `pants.toml`, no Pants repository, no built-in default.
-#[test]
-fn no_pants_toml_keeps_stem_names() {
-    let cdx = scan_pex_fixture("multi_resolve");
-    let o = ownership(&cdx).expect("statement present");
+fn no_pants_toml_keeps_stem_names(cdx: &serde_json::Value) {
+    let o = ownership(cdx).expect("statement present");
     assert_eq!(o["declared"], serde_json::json!([]));
     assert_eq!(
         o["discovered"],
         serde_json::json!(["python:default", "python:mypy", "python:pytest"])
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `multi_resolve` with no extra arguments,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_multi_resolve_scan_passes_every_check() {
+    let fixture = pants_fixture("multi_resolve");
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let output = tmp.path().join("us1_multi.cdx.json");
+    let out = run_scan(&fixture, &output, &[]);
+    assert!(
+        out.status.success(),
+        "scan failed: stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let cdx = read_cdx(&output);
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("us1_multi_resolve_tags_scope_per_allowlist", us1_multi_resolve_tags_scope_per_allowlist),
+            ("no_pants_toml_keeps_stem_names", no_pants_toml_keeps_stem_names),
+        ],
+    );
+}
+
+/// `minimal_python` scanned with no extra arguments: the scan's output and
+/// its CycloneDX document's path.
+pub(crate) struct MinimalPython {
+    pub(crate) out: std::process::Output,
+    pub(crate) cdx_path: PathBuf,
+    _tmp: tempfile::TempDir,
+}
+
+/// Spec 2023: the checks of `minimal_python` scanned with no extra
+/// arguments, here and in the other Pants reader files, each formerly its own
+/// test, run against one scan; a failure names every check that failed.
+#[test]
+fn the_minimal_python_scan_passes_every_check() {
+    let fixture = pants_fixture("minimal_python");
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let cdx_path = tmp.path().join("out.cdx.json");
+    let out = run_scan(&fixture, &cdx_path, &[]);
+    crate::common::checks::run(
+        &MinimalPython { out, cdx_path, _tmp: tmp },
+        &[
+            ("us3_missing_pants_toml_falls_back_to_default_glob", us3_missing_pants_toml_falls_back_to_default_glob),
+            ("us1_fr010_info_log_emits_all_four_structured_fields", us1_fr010_info_log_emits_all_four_structured_fields),
+            ("pants_coursier_jvm_reader::no_pants_jvm_no_lockfiles_produces_no_reader_activity", crate::pants_coursier_jvm_reader::no_pants_jvm_no_lockfiles_produces_no_reader_activity),
+            ("pants_go_reader::edge_no_pants_no_build_files_produces_no_enrichment", crate::pants_go_reader::edge_no_pants_no_build_files_produces_no_enrichment),
+            ("pants_shell_reader::edge_no_pants_no_build_files_produces_no_reader_activity", crate::pants_shell_reader::edge_no_pants_no_build_files_produces_no_reader_activity),
+        ],
     );
 }

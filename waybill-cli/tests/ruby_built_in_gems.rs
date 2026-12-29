@@ -103,25 +103,22 @@ fn component_property<'a>(
 }
 
 /// SC-002 spot-check: bundler-audit → bundler edge present.
-#[test]
-fn t024_bundler_audit_to_bundler_edge_present() {
-    let fixture = write_ruby_fixture();
-    let sbom = scan(fixture.path());
+fn t024_bundler_audit_to_bundler_edge_present(sbom: &serde_json::Value) {
 
     // (a) bundler-audit is a real component
     assert!(
-        find_component(&sbom, "pkg:gem/bundler-audit@0.9.3").is_some(),
+        find_component(sbom, "pkg:gem/bundler-audit@0.9.3").is_some(),
         "SC-002: bundler-audit@0.9.3 must be present"
     );
 
     // (b) thor is a real component
     assert!(
-        find_component(&sbom, "pkg:gem/thor@1.4.0").is_some(),
+        find_component(sbom, "pkg:gem/thor@1.4.0").is_some(),
         "SC-002: thor@1.4.0 must be present"
     );
 
     // (c) bundler is a synthetic component with versionless PURL
-    let bundler = find_component(&sbom, "pkg:gem/bundler")
+    let bundler = find_component(sbom, "pkg:gem/bundler")
         .expect("SC-002: pkg:gem/bundler (versionless) must be present");
     assert_eq!(
         component_property(bundler, "waybill:synthetic-built-in"),
@@ -165,12 +162,9 @@ fn t024_bundler_audit_to_bundler_edge_present() {
 
 /// SC-004 dual invariant: every synthetic component has versionless
 /// PURL + C113 annotation; every real component has @version PURL + no C113.
-#[test]
-fn t024_dual_invariant_holds() {
-    let fixture = write_ruby_fixture();
-    let sbom = scan(fixture.path());
+fn t024_dual_invariant_holds(sbom: &serde_json::Value) {
 
-    for component in gem_components(&sbom) {
+    for component in gem_components(sbom) {
         let purl = component["purl"].as_str().unwrap_or("");
         let has_at = purl.contains('@');
         let has_c113 =
@@ -180,4 +174,19 @@ fn t024_dual_invariant_holds() {
             "SC-004 dual invariant violated for {purl}: has_at={has_at}, has_c113={has_c113}"
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the Ruby fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_ruby_fixture_scan_passes_every_check() {
+    let fixture = write_ruby_fixture();
+    let sbom = scan(fixture.path());
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("t024_bundler_audit_to_bundler_edge_present", t024_bundler_audit_to_bundler_edge_present),
+            ("t024_dual_invariant_holds", t024_dual_invariant_holds),
+        ],
+    );
 }

@@ -327,13 +327,18 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path)) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparison of one scan with `name`'s files.
+fn compare_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
+    let docs = documents(run);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 // ---------------------------------------------------------------------
@@ -352,19 +357,211 @@ macro_rules! baseline {
 }
 
 baseline! {
-    s1709_soname_tree => "soname", soname_tree;
-    s1709_soname_ambiguous_tree => "soname_ambiguous", soname_ambiguous_tree;
-    s1709_soname_external_tree => "soname_external", soname_external_tree;
     s1709_soname_runpath_ok_tree => "soname_runpath_ok", soname_runpath_ok_tree;
-    s1709_soname_build_runpath_tree => "soname_build_runpath", soname_build_runpath_tree;
-    s1709_soname_copies_tree => "soname_copies", soname_copies_tree;
-    s1709_archives_tree => "archives", archives_tree;
-    s1709_archive_in_tar_tree => "archive_in_tar", archive_in_tar_tree;
-    s1709_package_ar_tree => "package_ar", package_ar_tree;
-    s1709_copies_one_dir_tree => "copies_one_dir", copies_one_dir_tree;
-    s1709_copies_two_dirs_tree => "copies_two_dirs", copies_two_dirs_tree;
-    s1709_copy_and_symlink_tree => "copy_and_symlink", copy_and_symlink_tree;
     s1709_control_tree_is_unchanged => "control", control_tree;
+}
+
+// The other baselines are checks of the scans their semantic tests share
+// (spec 2022): one scan per tree.
+
+/// One scan of `soname_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_soname_tree_scan_passes_every_check() {
+    let (_d, root) = tree(soname_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_soname_tree", s1709_soname_tree),
+            ("s1709_us1_a_shipped_library_its_runpath_misses_is_linked_to_its_file", s1709_us1_a_shipped_library_its_runpath_misses_is_linked_to_its_file),
+        ],
+    );
+}
+
+fn s1709_soname_tree(run: &Run) {
+    compare_run("soname", run);
+}
+
+/// One scan of `soname_ambiguous_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_soname_ambiguous_tree_scan_passes_every_check() {
+    let (_d, root) = tree(soname_ambiguous_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_soname_ambiguous_tree", s1709_soname_ambiguous_tree),
+            ("s1709_us1_an_ambiguous_soname_keeps_its_stand_in_and_says_why", s1709_us1_an_ambiguous_soname_keeps_its_stand_in_and_says_why),
+        ],
+    );
+}
+
+fn s1709_soname_ambiguous_tree(run: &Run) {
+    compare_run("soname_ambiguous", run);
+}
+
+/// One scan of `soname_external_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_soname_external_tree_scan_passes_every_check() {
+    let (_d, root) = tree(soname_external_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_soname_external_tree", s1709_soname_external_tree),
+            ("s1709_us1_a_library_no_file_declares_keeps_todays_form", s1709_us1_a_library_no_file_declares_keeps_todays_form),
+        ],
+    );
+}
+
+fn s1709_soname_external_tree(run: &Run) {
+    compare_run("soname_external", run);
+}
+
+/// One scan of `soname_build_runpath_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_soname_build_runpath_tree_scan_passes_every_check() {
+    let (_d, root) = tree(soname_build_runpath_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_soname_build_runpath_tree", s1709_soname_build_runpath_tree),
+            ("s1709_us1_a_build_machine_runpath_is_not_followed", s1709_us1_a_build_machine_runpath_is_not_followed),
+        ],
+    );
+}
+
+fn s1709_soname_build_runpath_tree(run: &Run) {
+    compare_run("soname_build_runpath", run);
+}
+
+/// One scan of `soname_copies_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_soname_copies_tree_scan_passes_every_check() {
+    let (_d, root) = tree(soname_copies_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_soname_copies_tree", s1709_soname_copies_tree),
+            ("s1709_us1_identical_copies_are_one_candidate", s1709_us1_identical_copies_are_one_candidate),
+        ],
+    );
+}
+
+fn s1709_soname_copies_tree(run: &Run) {
+    compare_run("soname_copies", run);
+}
+
+/// One scan of `archives_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_archives_tree_scan_passes_every_check() {
+    let (_d, root) = tree(archives_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_archives_tree", s1709_archives_tree),
+            ("s1709_us2_every_static_library_is_a_library_with_its_hash", s1709_us2_every_static_library_is_a_library_with_its_hash),
+            ("s1709_us2_a_listed_static_library_is_contained_in_its_package", s1709_us2_a_listed_static_library_is_contained_in_its_package),
+            ("s1709_us2_a_static_library_is_never_opened", s1709_us2_a_static_library_is_never_opened),
+        ],
+    );
+}
+
+fn s1709_archives_tree(run: &Run) {
+    compare_run("archives", run);
+}
+
+/// One scan of `archive_in_tar_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_archive_in_tar_tree_scan_passes_every_check() {
+    let (_d, root) = tree(archive_in_tar_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_archive_in_tar_tree", s1709_archive_in_tar_tree),
+            ("s1709_us2_a_static_library_inside_an_opened_archive_has_its_member_path", s1709_us2_a_static_library_inside_an_opened_archive_has_its_member_path),
+        ],
+    );
+}
+
+fn s1709_archive_in_tar_tree(run: &Run) {
+    compare_run("archive_in_tar", run);
+}
+
+/// One scan of `package_ar_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_package_ar_tree_scan_passes_every_check() {
+    let (_d, root) = tree(package_ar_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_package_ar_tree", s1709_package_ar_tree),
+            ("s1709_us2_a_package_is_not_a_static_library_whatever_its_name", s1709_us2_a_package_is_not_a_static_library_whatever_its_name),
+        ],
+    );
+}
+
+fn s1709_package_ar_tree(run: &Run) {
+    compare_run("package_ar", run);
+}
+
+/// One scan of `copies_one_dir_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_copies_one_dir_tree_scan_passes_every_check() {
+    let (_d, root) = tree(copies_one_dir_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_copies_one_dir_tree", s1709_copies_one_dir_tree),
+            ("s1709_us3_identical_copies_in_one_directory_are_one_component", s1709_us3_identical_copies_in_one_directory_are_one_component),
+        ],
+    );
+}
+
+fn s1709_copies_one_dir_tree(run: &Run) {
+    compare_run("copies_one_dir", run);
+}
+
+/// One scan of `copies_two_dirs_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_copies_two_dirs_tree_scan_passes_every_check() {
+    let (_d, root) = tree(copies_two_dirs_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_copies_two_dirs_tree", s1709_copies_two_dirs_tree),
+            ("s1709_us3_same_named_copies_in_two_directories_stay_one_component", s1709_us3_same_named_copies_in_two_directories_stay_one_component),
+        ],
+    );
+}
+
+fn s1709_copies_two_dirs_tree(run: &Run) {
+    compare_run("copies_two_dirs", run);
+}
+
+/// One scan of `copy_and_symlink_tree`, shared by its baseline and the checks that read it.
+#[test]
+fn the_copy_and_symlink_tree_scan_passes_every_check() {
+    let (_d, root) = tree(copy_and_symlink_tree);
+    let run = scan(&root);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1709_copy_and_symlink_tree", s1709_copy_and_symlink_tree),
+            ("s1709_us3_a_copy_and_a_link_join_one_component", s1709_us3_a_copy_and_a_link_join_one_component),
+        ],
+    );
+}
+
+fn s1709_copy_and_symlink_tree(run: &Run) {
+    compare_run("copy_and_symlink", run);
 }
 
 // ---------------------------------------------------------------------
@@ -490,10 +687,7 @@ fn library(sha: &str) -> [Option<Stated>; 3] {
 // US2 (T008): every static library is present
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1709_us2_every_static_library_is_a_library_with_its_hash() {
-    let (_d, root) = tree(archives_tree);
-    let run = scan(&root);
+fn s1709_us2_every_static_library_is_a_library_with_its_hash(run: &Run) {
     let expected = [
         ("libwaybill-fixture-unlisted.a", static_lib("unlisted")),
         ("libwaybill-fixture-listed.a", static_lib("listed")),
@@ -501,7 +695,7 @@ fn s1709_us2_every_static_library_is_a_library_with_its_hash() {
         ("libwaybill-fixture-thin.a", b"!<thin>\n".to_vec()),
     ];
     for (name, bytes) in &expected {
-        assert_eq!(stated(&run, name), library(&sha256(bytes)), "{name}");
+        assert_eq!(stated(run, name), library(&sha256(bytes)), "{name}");
         let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == *name).unwrap();
         assert_eq!(cdx_prop(c, "waybill:binary-class"), Some("ar"), "{name}: C10");
     }
@@ -555,12 +749,9 @@ fn containment(run: &Run) -> [std::collections::BTreeSet<(String, String)>; 3] {
 
 /// Spec 1709 gave a listed static library spec 1705's edge to its package;
 /// since spec 1714 (FR-018) the package contains it instead.
-#[test]
-fn s1709_us2_a_listed_static_library_is_contained_in_its_package() {
-    let (_d, root) = tree(archives_tree);
-    let run = scan(&root);
+fn s1709_us2_a_listed_static_library_is_contained_in_its_package(run: &Run) {
     let want = ("waybillfixturep".to_string(), "libwaybill-fixture-listed.a".to_string());
-    for (i, (c, e)) in containment(&run).iter().zip(edges(&run).iter()).enumerate() {
+    for (i, (c, e)) in containment(run).iter().zip(edges(run).iter()).enumerate() {
         assert!(c.contains(&want), "format {i}: {c:?}");
         assert!(!e.contains(&(want.1.clone(), want.0.clone())), "format {i}: the edge is gone");
         assert!(!c.iter().any(|(_, b)| b == "libwaybill-fixture-unlisted.a"), "format {i}: the unlisted one has no owner");
@@ -568,20 +759,14 @@ fn s1709_us2_a_listed_static_library_is_contained_in_its_package() {
     }
 }
 
-#[test]
-fn s1709_us2_a_static_library_is_never_opened() {
-    let (_d, root) = tree(archives_tree);
-    let run = scan(&root);
+fn s1709_us2_a_static_library_is_never_opened(run: &Run) {
     let all = format!("{}{}{}", run.cdx, run.spdx, run.spdx3);
     assert!(!all.contains("waybill-fixture.o"), "a member of the archive appears in a document");
 }
 
-#[test]
-fn s1709_us2_a_static_library_inside_an_opened_archive_has_its_member_path() {
-    let (_d, root) = tree(archive_in_tar_tree);
-    let run = scan(&root);
+fn s1709_us2_a_static_library_inside_an_opened_archive_has_its_member_path(run: &Run) {
     let name = "libwaybill-fixture-inner.a";
-    assert_eq!(stated(&run, name), library(&sha256(&static_lib("inner"))));
+    assert_eq!(stated(run, name), library(&sha256(&static_lib("inner"))));
     let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).unwrap();
     assert_eq!(
         cdx_prop(c, "waybill:source-files"),
@@ -589,11 +774,8 @@ fn s1709_us2_a_static_library_inside_an_opened_archive_has_its_member_path() {
     );
 }
 
-#[test]
-fn s1709_us2_a_package_is_not_a_static_library_whatever_its_name() {
-    let (_d, root) = tree(package_ar_tree);
-    let run = scan(&root);
-    assert!(stated(&run, "waybill-fixture.a").iter().all(Option::is_none), "the .a-named package");
+fn s1709_us2_a_package_is_not_a_static_library_whatever_its_name(run: &Run) {
+    assert!(stated(run, "waybill-fixture.a").iter().all(Option::is_none), "the .a-named package");
     assert!(cdx_components(&run.cdx).iter().all(|c| cdx_prop(c, "waybill:binary-class") != Some("ar")));
 }
 
@@ -615,24 +797,18 @@ fn source_files(run: &Run, name: &str) -> Vec<String> {
     serde_json::from_str(cdx_prop(c, "waybill:source-files").unwrap()).unwrap()
 }
 
-#[test]
-fn s1709_us3_identical_copies_in_one_directory_are_one_component() {
-    let (_d, root) = tree(copies_one_dir_tree);
-    let run = scan(&root);
-    assert_eq!(count_named(&run, "libwaybill-fixture-c"), [1, 1, 1]);
+fn s1709_us3_identical_copies_in_one_directory_are_one_component(run: &Run) {
+    assert_eq!(count_named(run, "libwaybill-fixture-c"), [1, 1, 1]);
     let lib = format!("{P}/lib");
     assert_eq!(
-        source_files(&run, "libwaybill-fixture-c.so"),
+        source_files(run, "libwaybill-fixture-c.so"),
         [format!("{lib}/libwaybill-fixture-c.so"), format!("{lib}/libwaybill-fixture-c.so.2"), format!("{lib}/libwaybill-fixture-c.so.2.0")]
     );
 }
 
-#[test]
-fn s1709_us3_same_named_copies_in_two_directories_stay_one_component() {
-    let (_d, root) = tree(copies_two_dirs_tree);
-    let run = scan(&root);
-    assert_eq!(count_named(&run, "libwaybill-fixture-d"), [1, 1, 1]);
-    assert_eq!(source_files(&run, "libwaybill-fixture-d.so.1").len(), 2);
+fn s1709_us3_same_named_copies_in_two_directories_stay_one_component(run: &Run) {
+    assert_eq!(count_named(run, "libwaybill-fixture-d"), [1, 1, 1]);
+    assert_eq!(source_files(run, "libwaybill-fixture-d.so.1").len(), 2);
 }
 
 /// Differently named copies in different directories are not folded
@@ -648,12 +824,9 @@ fn s1709_us3_differently_named_copies_in_two_directories_stay_separate() {
     assert_eq!(count_named(&run, "libwaybill-fixture-f"), [2, 2, 2]);
 }
 
-#[test]
-fn s1709_us3_a_copy_and_a_link_join_one_component() {
-    let (_d, root) = tree(copy_and_symlink_tree);
-    let run = scan(&root);
-    assert_eq!(count_named(&run, "libwaybill-fixture-e"), [1, 1, 1]);
-    assert_eq!(source_files(&run, "libwaybill-fixture-e.so.1").len(), 3);
+fn s1709_us3_a_copy_and_a_link_join_one_component(run: &Run) {
+    assert_eq!(count_named(run, "libwaybill-fixture-e"), [1, 1, 1]);
+    assert_eq!(source_files(run, "libwaybill-fixture-e.so.1").len(), 3);
 }
 
 // ---------------------------------------------------------------------
@@ -703,60 +876,45 @@ fn c260(run: &Run, name: &str) -> [Option<Value>; 3] {
     [cdx, spdx, spdx3]
 }
 
-#[test]
-fn s1709_us1_a_shipped_library_its_runpath_misses_is_linked_to_its_file() {
-    let (_d, root) = tree(soname_tree);
-    let run = scan(&root);
-    assert_eq!(stand_ins(&run), ["libc.so.6"], "no stand-in for the shipped library");
-    for (i, e) in edges(&run).iter().enumerate() {
+fn s1709_us1_a_shipped_library_its_runpath_misses_is_linked_to_its_file(run: &Run) {
+    assert_eq!(stand_ins(run), ["libc.so.6"], "no stand-in for the shipped library");
+    for (i, e) in edges(run).iter().enumerate() {
         assert!(e.contains(&edge("waybill-fixture-tool", "libwaybill-fixture.so.1.0")), "format {i}: {e:?}");
     }
 }
 
-#[test]
-fn s1709_us1_identical_copies_are_one_candidate() {
-    let (_d, root) = tree(soname_copies_tree);
-    let run = scan(&root);
-    assert!(stand_ins(&run).is_empty());
-    for (i, e) in edges(&run).iter().enumerate() {
+fn s1709_us1_identical_copies_are_one_candidate(run: &Run) {
+    assert!(stand_ins(run).is_empty());
+    for (i, e) in edges(run).iter().enumerate() {
         assert!(e.contains(&edge("waybill-fixture-tool", "libwaybill-fixture.so")), "format {i}: {e:?}");
     }
-    assert_eq!(c260(&run, "libwaybill-fixture.so.1"), [None, None, None]);
+    assert_eq!(c260(run, "libwaybill-fixture.so.1"), [None, None, None]);
 }
 
-#[test]
-fn s1709_us1_an_ambiguous_soname_keeps_its_stand_in_and_says_why() {
-    let (_d, root) = tree(soname_ambiguous_tree);
-    let run = scan(&root);
-    assert_eq!(stand_ins(&run), ["libwaybill-fixture.so.1"]);
+fn s1709_us1_an_ambiguous_soname_keeps_its_stand_in_and_says_why(run: &Run) {
+    assert_eq!(stand_ins(run), ["libwaybill-fixture.so.1"]);
     let want = serde_json::json!({
         "reason": "ambiguous",
         "candidates": [format!("{P}/lib/a/libwaybill-fixture.so.1.0"), format!("{P}/lib/b/libwaybill-fixture.so.1.0")],
     });
-    assert_eq!(c260(&run, "libwaybill-fixture.so.1"), [Some(want.clone()), Some(want.clone()), Some(want)]);
-    for (i, e) in edges(&run).iter().enumerate() {
+    assert_eq!(c260(run, "libwaybill-fixture.so.1"), [Some(want.clone()), Some(want.clone()), Some(want)]);
+    for (i, e) in edges(run).iter().enumerate() {
         assert!(!e.iter().any(|(a, _)| a == "waybill-fixture-tool"), "format {i}: no edge to either: {e:?}");
     }
 }
 
 /// A RUNPATH naming the build machine is never followed, and the soname
 /// rule still applies.
-#[test]
-fn s1709_us1_a_build_machine_runpath_is_not_followed() {
-    let (_d, root) = tree(soname_build_runpath_tree);
-    let run = scan(&root);
-    assert!(stand_ins(&run).is_empty());
-    for (i, e) in edges(&run).iter().enumerate() {
+fn s1709_us1_a_build_machine_runpath_is_not_followed(run: &Run) {
+    assert!(stand_ins(run).is_empty());
+    for (i, e) in edges(run).iter().enumerate() {
         assert!(e.contains(&edge("waybill-fixture-tool", "libwaybill-fixture.so.1.0")), "format {i}: {e:?}");
     }
 }
 
-#[test]
-fn s1709_us1_a_library_no_file_declares_keeps_todays_form() {
-    let (_d, root) = tree(soname_external_tree);
-    let run = scan(&root);
-    assert_eq!(stand_ins(&run), ["libwaybill-fixture-absent.so.3"]);
-    assert_eq!(c260(&run, "libwaybill-fixture-absent.so.3"), [None, None, None]);
+fn s1709_us1_a_library_no_file_declares_keeps_todays_form(run: &Run) {
+    assert_eq!(stand_ins(run), ["libwaybill-fixture-absent.so.3"]);
+    assert_eq!(c260(run, "libwaybill-fixture-absent.so.3"), [None, None, None]);
 }
 
 /// Static libraries and GPU bitcode files take their own paths through the

@@ -127,12 +127,22 @@ fn component_property<'a>(
 // =========================================================================
 
 #[test]
-fn us3_polyglot_scan_emits_both_pkg_maven_and_pkg_swift_components() {
+fn the_kmp_polyglot_scan_passes_every_check() {
     let fixture = workspace_fixture("kmp_polyglot");
     let (cdx, _out) = run_scan(&fixture);
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("us3_polyglot_scan_emits_both_pkg_maven_and_pkg_swift_components", us3_polyglot_scan_emits_both_pkg_maven_and_pkg_swift_components),
+            ("us3_kmp_workspace_root_and_kmp_source_set_provenance_present", us3_kmp_workspace_root_and_kmp_source_set_provenance_present),
+            ("us3_swift_log_emits_with_pkg_swift_namespace_alongside_maven_deps", us3_swift_log_emits_with_pkg_swift_namespace_alongside_maven_deps),
+        ],
+    );
+}
 
-    let maven_count = count_ecosystem(&cdx, "pkg:maven/");
-    let swift_count = count_ecosystem(&cdx, "pkg:swift/");
+fn us3_polyglot_scan_emits_both_pkg_maven_and_pkg_swift_components(cdx: &serde_json::Value) {
+    let maven_count = count_ecosystem(cdx, "pkg:maven/");
+    let swift_count = count_ecosystem(cdx, "pkg:swift/");
     assert!(
         maven_count > 0,
         "expected at least one pkg:maven/... component; got 0"
@@ -144,25 +154,21 @@ fn us3_polyglot_scan_emits_both_pkg_maven_and_pkg_swift_components() {
 
     // Spot-check the Android side: androidx.core/core-ktx must emerge.
     assert!(
-        component_by_purl(&cdx, "pkg:maven/androidx.core/core-ktx@1.12.0").is_some(),
+        component_by_purl(cdx, "pkg:maven/androidx.core/core-ktx@1.12.0").is_some(),
         "androidx.core:core-ktx Maven dep missing"
     );
     // Spot-check the iOS side: Alamofire must emerge.
     assert!(
-        component_by_purl(&cdx, "pkg:swift/github.com/Alamofire/Alamofire@5.9.0")
+        component_by_purl(cdx, "pkg:swift/github.com/Alamofire/Alamofire@5.9.0")
             .is_some(),
         "Alamofire Swift dep missing"
     );
 }
 
-#[test]
-fn us3_kmp_workspace_root_and_kmp_source_set_provenance_present() {
-    let fixture = workspace_fixture("kmp_polyglot");
-    let (cdx, _out) = run_scan(&fixture);
-
+fn us3_kmp_workspace_root_and_kmp_source_set_provenance_present(cdx: &serde_json::Value) {
     // The Gradle workspace synthesizes pkg:generic/kmp-app@0.0.0 with the
     // workspace-root role.
-    let root = component_by_purl(&cdx, "pkg:generic/kmp-app@0.0.0")
+    let root = component_by_purl(cdx, "pkg:generic/kmp-app@0.0.0")
         .expect("workspace-root component pkg:generic/kmp-app@0.0.0");
     assert_eq!(
         component_property(root, "waybill:component-role"),
@@ -172,7 +178,7 @@ fn us3_kmp_workspace_root_and_kmp_source_set_provenance_present() {
     // kotlinx-serialization-json is declared in commonMain inside the
     // shared/ module — the kmp-source-set provenance rides through.
     let kx = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-serialization-json@1.6.2",
     )
     .expect("kotlinx-serialization-json (shared module commonMain)");
@@ -192,17 +198,13 @@ fn us3_kmp_workspace_root_and_kmp_source_set_provenance_present() {
     );
 }
 
-#[test]
-fn us3_swift_log_emits_with_pkg_swift_namespace_alongside_maven_deps() {
+fn us3_swift_log_emits_with_pkg_swift_namespace_alongside_maven_deps(cdx: &serde_json::Value) {
     // Pure-Swift cross-check: iosApp/'s swift-log must emerge as
     // pkg:swift/... without colliding with anything from the Android
     // side. There's no `swift-log` on Maven; this test confirms the
     // Swift reader's contribution surfaces independently of Kotlin's.
-    let fixture = workspace_fixture("kmp_polyglot");
-    let (cdx, _out) = run_scan(&fixture);
-
     let swift_log = component_by_purl(
-        &cdx,
+        cdx,
         "pkg:swift/github.com/apple/swift-log@1.5.4",
     )
     .expect("swift-log Swift dep");
@@ -214,7 +216,7 @@ fn us3_swift_log_emits_with_pkg_swift_namespace_alongside_maven_deps() {
     // And there should be no Maven entry shadowing it (sanity check
     // against any future cross-ecosystem dedup change).
     assert!(
-        components(&cdx)
+        components(cdx)
             .into_iter()
             .filter(|c| {
                 c.get("purl")

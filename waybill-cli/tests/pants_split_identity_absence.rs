@@ -90,29 +90,9 @@ fn a_directory_split_document_carries_no_resolve_identity() {
 
 /// SC-008, unsplit. An unsplit document represents EVERY resolve rather than
 /// one, so it has no single identity to state.
-#[test]
-fn an_unsplit_document_carries_no_resolve_identity() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let out = dir.path().join("u.cdx.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            fixture("pants_discovered_resolves").to_str().expect("fixture"),
-            "--offline",
-            "--format",
-            "cyclonedx-json",
-            "--output",
-            out.to_str().expect("out"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success());
-    let doc: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&out).expect("read")).expect("parse");
-
-    assert!(!has_identity(&doc), "an unsplit document has no single resolve");
+/// Run by `pants_resolve_scans::the_unsplit_scans_pass_every_check`.
+pub(crate) fn an_unsplit_document_carries_no_resolve_identity(doc: &serde_json::Value) {
+    assert!(!has_identity(doc), "an unsplit document has no single resolve");
 
     // But it DOES still carry the repository-wide ownership statement — the
     // two are separately readable (SC-009), and removing one leaves the other

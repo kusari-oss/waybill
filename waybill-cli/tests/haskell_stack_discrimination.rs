@@ -113,21 +113,17 @@ packages:
     .unwrap();
 }
 
-#[test]
-fn sc002_stack_baseline_four_components() {
-    let dir = tempfile::tempdir().unwrap();
-    write_stack_fixture(dir.path());
-    let doc = run_scan(dir.path());
+fn sc002_stack_baseline_four_components(doc: &Value) {
 
     // 2 hackage-stack-lock extra-deps
-    let stack_lock_components: Vec<&Value> = all_components(&doc)
+    let stack_lock_components: Vec<&Value> = all_components(doc)
         .into_iter()
         .filter(|c| property_value(c, "waybill:source-type") == Some("hackage-stack-lock"))
         .collect();
     assert_eq!(stack_lock_components.len(), 2, "expected 2 hackage-stack-lock components");
 
     // 1 hackage-snapshot placeholder
-    let snapshot_components: Vec<&Value> = all_components(&doc)
+    let snapshot_components: Vec<&Value> = all_components(doc)
         .into_iter()
         .filter(|c| property_value(c, "waybill:source-type") == Some("hackage-snapshot"))
         .collect();
@@ -138,20 +134,16 @@ fn sc002_stack_baseline_four_components() {
     // waybill:source-type "hackage-main-module" annotation gets stripped
     // on promotion per the metadata.rs curated allowlist — same gap as
     // milestones 141/142).
-    let main_module_components: Vec<&Value> = all_components(&doc)
+    let main_module_components: Vec<&Value> = all_components(doc)
         .into_iter()
         .filter(|c| property_value(c, "waybill:component-role") == Some("main-module"))
         .collect();
     assert_eq!(main_module_components.len(), 1, "expected 1 main-module");
 }
 
-#[test]
-fn sc010_snapshot_placeholder_purl_and_annotations() {
-    let dir = tempfile::tempdir().unwrap();
-    write_stack_fixture(dir.path());
-    let doc = run_scan(dir.path());
+fn sc010_snapshot_placeholder_purl_and_annotations(doc: &Value) {
     let purl = "pkg:generic/stackage-lts-22.0@5cf7f73716ab1bff7c0e34dee5e6b69077c93e3c447bb71e2ae3a45f0b5c1018";
-    let snap = component_with_purl(&doc, purl).expect("snapshot placeholder PURL must emit");
+    let snap = component_with_purl(doc, purl).expect("snapshot placeholder PURL must emit");
     assert_eq!(
         property_value(snap, "waybill:source-type"),
         Some("hackage-snapshot"),
@@ -159,6 +151,22 @@ fn sc010_snapshot_placeholder_purl_and_annotations() {
     assert_eq!(
         property_value(snap, "waybill:stackage-resolver"),
         Some("lts-22.0"),
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the stack fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_stack_fixture_scan_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    write_stack_fixture(dir.path());
+    let doc = run_scan(dir.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("sc002_stack_baseline_four_components", sc002_stack_baseline_four_components),
+            ("sc010_snapshot_placeholder_purl_and_annotations", sc010_snapshot_placeholder_purl_and_annotations),
+        ],
     );
 }
 

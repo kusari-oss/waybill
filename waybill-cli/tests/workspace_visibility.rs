@@ -154,17 +154,13 @@ fn purls_in_workspace(sbom: &serde_json::Value, workspace: &str) -> Vec<String> 
 ///   (acceptance scenarios 1 + 2).
 /// * The shared dep (`shared-dep`) appears in ALL THREE workspaces'
 ///   filters via array-containment (acceptance scenario 3).
-#[test]
-fn t007_us1_per_component_workspace_member_annotation() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_three_workspace_pip_fixture(tmp.path());
-
-    let (sbom, _stderr) = scan_cdx(tmp.path());
+fn t007_us1_per_component_workspace_member_annotation(scan: &(serde_json::Value, String)) {
+    let (sbom, _stderr) = scan;
 
     // Acceptance scenarios 1 + 2 + SC-006 — the union of all
     // per-component workspace-member values equals the three
     // fixture workspaces exactly.
-    let distinct = component_workspace_paths(&sbom);
+    let distinct = component_workspace_paths(sbom);
     let expected = vec![
         ".".to_string(),
         "subproject_a".to_string(),
@@ -181,7 +177,7 @@ fn t007_us1_per_component_workspace_member_annotation() {
     // Each workspace should have at least ONE component tagged to it
     // (the manifest-derived main-module component at minimum).
     for workspace in &expected {
-        let purls = purls_in_workspace(&sbom, workspace);
+        let purls = purls_in_workspace(sbom, workspace);
         assert!(
             !purls.is_empty(),
             "acceptance scenario: workspace {workspace:?} filter returned zero \
@@ -238,14 +234,10 @@ fn write_n_workspace_pip_fixture(root: &Path, n: usize) {
 
 /// FR-004 + SC-002 gate — 3-workspace scan emits exactly one advisory
 /// log line whose body contains all three workspace paths.
-#[test]
-fn t008_us2_advisory_log_fires_once_on_monorepo() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_three_workspace_pip_fixture(tmp.path());
+fn t008_us2_advisory_log_fires_once_on_monorepo(scan: &(serde_json::Value, String)) {
+    let (_sbom, stderr) = scan;
 
-    let (_sbom, stderr) = scan_cdx(tmp.path());
-
-    let hits = advisory_hit_count(&stderr);
+    let hits = advisory_hit_count(stderr);
     assert_eq!(
         hits, 1,
         "FR-004: expected exactly one advisory line matching {ADVISORY_SUBSTRING:?} on a \
@@ -365,14 +357,10 @@ fn doc_scope_workspaces_detected(sbom: &serde_json::Value) -> Option<Vec<String>
 
 /// FR-003 gate — 3-workspace scan emits the doc-scope annotation with
 /// an alphabetically-sorted array containing all 3 workspace paths.
-#[test]
-fn t012_us3_doc_scope_workspaces_detected_annotation() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_three_workspace_pip_fixture(tmp.path());
+fn t012_us3_doc_scope_workspaces_detected_annotation(scan: &(serde_json::Value, String)) {
+    let (sbom, _stderr) = scan;
 
-    let (sbom, _stderr) = scan_cdx(tmp.path());
-
-    let detected = doc_scope_workspaces_detected(&sbom).expect(
+    let detected = doc_scope_workspaces_detected(sbom).expect(
         "FR-003: doc-scope waybill:workspaces-detected MUST be present when N >= 1",
     );
     assert_eq!(
@@ -410,21 +398,37 @@ fn t013_us3_absent_when_zero_workspaces() {
 /// `waybill:workspaces-detected` value equals the sorted-deduplicated
 /// union of every per-component `waybill:workspace-member` value.
 /// Verified against the 3-workspace fixture.
-#[test]
-fn t014_us3_c121_equals_union_of_c120() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_three_workspace_pip_fixture(tmp.path());
+fn t014_us3_c121_equals_union_of_c120(scan: &(serde_json::Value, String)) {
+    let (sbom, _stderr) = scan;
 
-    let (sbom, _stderr) = scan_cdx(tmp.path());
-
-    let doc_scope = doc_scope_workspaces_detected(&sbom).expect(
+    let doc_scope = doc_scope_workspaces_detected(sbom).expect(
         "FR-012 prerequisite: doc-scope aggregate must be present on 3-workspace scan",
     );
-    let component_union = component_workspace_paths(&sbom);
+    let component_union = component_workspace_paths(sbom);
     assert_eq!(
         doc_scope, component_union,
         "FR-012 invariant violated: doc-scope C121 aggregate {doc_scope:?} \
          does not equal the union of per-component C120 values {component_union:?}"
+    );
+}
+
+/// Spec 2022: the checks reading the 3-workspace fixture's scan, each
+/// formerly its own test scanning it, run against one scan; a failure names
+/// every check that failed.
+#[test]
+fn the_three_workspace_scan_passes_every_check() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    write_three_workspace_pip_fixture(tmp.path());
+
+    let scan = scan_cdx(tmp.path());
+    common::checks::run(
+        &scan,
+        &[
+            ("t007_us1_per_component_workspace_member_annotation", t007_us1_per_component_workspace_member_annotation),
+            ("t008_us2_advisory_log_fires_once_on_monorepo", t008_us2_advisory_log_fires_once_on_monorepo),
+            ("t012_us3_doc_scope_workspaces_detected_annotation", t012_us3_doc_scope_workspaces_detected_annotation),
+            ("t014_us3_c121_equals_union_of_c120", t014_us3_c121_equals_union_of_c120),
+        ],
     );
 }
 

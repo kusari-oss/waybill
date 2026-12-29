@@ -47,11 +47,22 @@ fn scan(extra_args: &[&str]) -> (bool, String) {
     (out.status.success(), stderr)
 }
 
+#[test]
+fn the_no_deps_dev_scan_passes_every_check() {
+    let scan = scan(&["--no-deps-dev"]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("us1_no_deps_dev_scan_succeeds_and_fires_migration_log_m207", us1_no_deps_dev_scan_succeeds_and_fires_migration_log_m207),
+            ("fr006_migration_info_log_fires_when_aggregate_flag_used_alone_m207", fr006_migration_info_log_fires_when_aggregate_flag_used_alone_m207),
+        ],
+    );
+}
+
 // ── T010 US1 — aggregate flag scan succeeds + FR-006 log fires ──
 
-#[test]
-fn us1_no_deps_dev_scan_succeeds_and_fires_migration_log_m207() {
-    let (ok, stderr) = scan(&["--no-deps-dev"]);
+fn us1_no_deps_dev_scan_succeeds_and_fires_migration_log_m207(scan: &(bool, String)) {
+    let (ok, stderr) = (scan.0, &scan.1);
     assert!(ok, "FR-007 no new failure modes: scan should exit 0. stderr:\n{stderr}");
     assert!(
         stderr.contains("m207 aggregate semantic"),
@@ -61,9 +72,8 @@ fn us1_no_deps_dev_scan_succeeds_and_fires_migration_log_m207() {
 
 // ── T011 US1 — log fires-alone (positive isolation) ──
 
-#[test]
-fn fr006_migration_info_log_fires_when_aggregate_flag_used_alone_m207() {
-    let (ok, stderr) = scan(&["--no-deps-dev"]);
+fn fr006_migration_info_log_fires_when_aggregate_flag_used_alone_m207(scan: &(bool, String)) {
+    let (ok, stderr) = (scan.0, &scan.1);
     assert!(ok);
     assert!(
         stderr.contains("m207 aggregate semantic"),

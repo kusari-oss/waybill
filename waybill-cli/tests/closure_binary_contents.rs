@@ -289,6 +289,14 @@ fn scan(store: &Path, extra: &[&str]) -> Run {
     Run { output, cdx_path, spdx23_path, spdx3_path, _dir: dir, _cache: cache }
 }
 
+/// One plain scan (no extra arguments) of `populated_store()` and one of an
+/// empty store, which several checks below share.
+struct Stores {
+    populated: Run,
+    empty: Run,
+    _stores: [tempfile::TempDir; 2],
+}
+
 // ---- document readers ---------------------------------------------------
 
 /// `metadata.component`, when it is a component, then `components[]`. Since
@@ -447,10 +455,8 @@ fn expected_modules() -> BTreeSet<String> {
 
 // ---- User Story 1 -------------------------------------------------------
 
-#[test]
-fn us1_modules_compiled_into_present_outputs_are_the_members_dependencies() {
-    let store = populated_store();
-    let run = scan(store.path(), &[]);
+fn us1_modules_compiled_into_present_outputs_are_the_members_dependencies(s: &Stores) {
+    let run = &s.populated;
     assert!(run.output.status.success(), "{}", run.stderr());
     let cdx = run.cdx();
 
@@ -474,10 +480,8 @@ fn us1_modules_compiled_into_present_outputs_are_the_members_dependencies() {
 }
 
 /// FR-010 — what a build tool embeds does not ship.
-#[test]
-fn us1_a_build_tools_modules_are_not_presented_as_shipped() {
-    let store = populated_store();
-    let cdx = scan(store.path(), &[]).cdx();
+fn us1_a_build_tools_modules_are_not_presented_as_shipped(s: &Stores) {
+    let cdx = s.populated.cdx();
     assert_eq!(
         cdx_component(&cdx, "waybill-fixture-cratea")["scope"].as_str(),
         Some("excluded"),
@@ -504,10 +508,8 @@ fn us1_a_build_tools_modules_are_not_presented_as_shipped() {
 
 // ---- User Story 2 -------------------------------------------------------
 
-#[test]
-fn us2_an_empty_store_recovers_nothing_succeeds_and_says_so() {
-    let store = tempfile::tempdir().unwrap();
-    let run = scan(store.path(), &[]);
+fn us2_an_empty_store_recovers_nothing_succeeds_and_says_so(s: &Stores) {
+    let run = &s.empty;
     assert!(run.output.status.success(), "an absent output is not a failure: {}", run.stderr());
     let cdx = run.cdx();
 
@@ -535,12 +537,9 @@ fn us2_an_empty_store_recovers_nothing_succeeds_and_says_so() {
 
 /// SC-009 — the present-store document and the empty-store document differ
 /// in recovered modules, and the read record accounts for it.
-#[test]
-fn us2_the_read_record_explains_the_difference_between_two_machines() {
-    let full = populated_store();
-    let empty = tempfile::tempdir().unwrap();
-    let with = scan(full.path(), &[]).cdx();
-    let without = scan(empty.path(), &[]).cdx();
+fn us2_the_read_record_explains_the_difference_between_two_machines(s: &Stores) {
+    let with = s.populated.cdx();
+    let without = s.empty.cdx();
 
     let a = cdx_doc_prop(&with, C213).unwrap();
     assert_eq!(a["read"], 2);
@@ -581,10 +580,8 @@ fn us2_the_read_record_explains_the_difference_between_two_machines() {
     assert_eq!(identity(&with), identity(&without));
 }
 
-#[test]
-fn us2_the_read_record_is_the_same_in_all_three_formats() {
-    let store = populated_store();
-    let run = scan(store.path(), &[]);
+fn us2_the_read_record_is_the_same_in_all_three_formats(s: &Stores) {
+    let run = &s.populated;
     let expected = cdx_doc_prop(&run.cdx(), C213).unwrap();
     // The record's own bytes, wherever each format put them.
     fn find(v: &Value, out: &mut Vec<Value>) {
@@ -691,10 +688,8 @@ fn us2_the_strict_flag_requires_the_closure_flag() {
 
 /// With the registry not consulted, a binary's self-description is recorded
 /// and the member keeps the identifier the closure gave it.
-#[test]
-fn us3_an_unconfirmed_identity_is_recorded_and_not_promoted() {
-    let store = populated_store();
-    let cdx = scan(store.path(), &[]).cdx();
+fn us3_an_unconfirmed_identity_is_recorded_and_not_promoted(s: &Stores) {
+    let cdx = s.populated.cdx();
 
     let app = cdx_component(&cdx, "waybill-fixture-app");
     assert_eq!(app["purl"].as_str(), Some("pkg:generic/waybill-fixture-app@1.2.3"));
@@ -721,10 +716,8 @@ fn us3_an_unconfirmed_identity_is_recorded_and_not_promoted() {
 
 // ---- User Story 4 -------------------------------------------------------
 
-#[test]
-fn us4_go_and_rust_contents_are_both_flat_top_level_dependencies() {
-    let store = populated_store();
-    let cdx = scan(store.path(), &[]).cdx();
+fn us4_go_and_rust_contents_are_both_flat_top_level_dependencies(s: &Stores) {
+    let cdx = s.populated.cdx();
     let modules: Vec<&Value> = cdx_components(&cdx)
         .into_iter()
         .filter(|c| c["purl"].as_str().is_some_and(is_module))
@@ -744,6 +737,27 @@ fn us4_go_and_rust_contents_are_both_flat_top_level_dependencies() {
             "a plain bom-ref, not a composite naming a parent binary"
         );
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test that built and
+/// scanned `populated_store()` or an empty store with no extra arguments,
+/// run against one scan of each; a failure names every check that failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let (full, none) = (populated_store(), tempfile::tempdir().unwrap());
+    let s = Stores { populated: scan(full.path(), &[]), empty: scan(none.path(), &[]), _stores: [full, none] };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us1_modules_compiled_into_present_outputs_are_the_members_dependencies", us1_modules_compiled_into_present_outputs_are_the_members_dependencies),
+            ("us1_a_build_tools_modules_are_not_presented_as_shipped", us1_a_build_tools_modules_are_not_presented_as_shipped),
+            ("us2_an_empty_store_recovers_nothing_succeeds_and_says_so", us2_an_empty_store_recovers_nothing_succeeds_and_says_so),
+            ("us2_the_read_record_explains_the_difference_between_two_machines", us2_the_read_record_explains_the_difference_between_two_machines),
+            ("us2_the_read_record_is_the_same_in_all_three_formats", us2_the_read_record_is_the_same_in_all_three_formats),
+            ("us3_an_unconfirmed_identity_is_recorded_and_not_promoted", us3_an_unconfirmed_identity_is_recorded_and_not_promoted),
+            ("us4_go_and_rust_contents_are_both_flat_top_level_dependencies", us4_go_and_rust_contents_are_both_flat_top_level_dependencies),
+        ],
+    );
 }
 
 /// Spec 1656 (#1720), the neither-gap control. `populated_store()` leaves

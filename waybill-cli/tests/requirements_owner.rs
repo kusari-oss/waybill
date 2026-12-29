@@ -9,7 +9,8 @@
 //!   (`waybill:workspace-member`);
 //! - parity of A1, C18, C42, C62 and C120 across the formats;
 //! - CycloneDX validity and unique `bom-ref`s;
-//! - 10 byte-identical scans.
+//! - repeatability, [`REPEATS`] scans, once for the family on its richest
+//!   tree (O-13; spec 2022 D1).
 //!
 //! `WAYBILL_REQUIREMENTS_OWNER_BIN` runs a case against another binary,
 //! such as `main`'s, for the controls (`measurements/control.md`) and for
@@ -28,8 +29,8 @@ use common::git_fixture::GitFixture;
 use corpus_harness_195::layer2_golden::{mask_nondeterministic, masked_difference};
 use serde_json::Value;
 
-/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
-/// `scan_determinism.rs` keeps the 20-scan check.
+/// Spec 2022 D1: 3 scans of the family's richest tree; `scan_determinism.rs`
+/// keeps the 20-scan check.
 const REPEATS: usize = 3;
 const ROWS: &[&str] = &["A1", "C18", "C42", "C62", "C120"];
 
@@ -235,6 +236,14 @@ fn check(fx: &GitFixture) -> Scan {
     let path = fx.path("tree");
     let s = scan3(fx, &path);
     parity(&s);
+    s
+}
+
+/// [`check`], and repeatability: the family's one determinism check.
+fn check_repeatable(fx: &GitFixture) -> Scan {
+    let path = fx.path("tree");
+    let s = scan3(fx, &path);
+    parity(&s);
     assert_repeatable(fx, &path, &s);
     s
 }
@@ -342,6 +351,9 @@ fn o4_a_project_owns_its_own_directory() {
 /// module, which is why O-4 does not exercise the index (found at T016,
 /// mutation M8). It still owns its own directory (research R2,
 /// implementation amendment).
+///
+/// The file's determinism check (spec 2022 D1): a merge whose paths are
+/// sorted, under an owner found by walking up.
 #[test]
 fn o13_a_project_owns_its_directory_after_a_merge_sorts_its_paths() {
     let mut f: Vec<(String, String)> = files_1640("waybill-fixture-zdevtool")
@@ -354,7 +366,7 @@ fn o13_a_project_owns_its_directory_after_a_merge_sorts_its_paths() {
         }
     }
     f.push(("app/devtool/extra/requirements.txt".into(), "waybill-fixture-other==1.0\n".into()));
-    let s = check(&build(&f));
+    let s = check_repeatable(&build(&f));
     assert_eq!(edge_sources(&s, "pkg:pypi/waybill-fixture-other@"), set(&["pkg:pypi/waybill-fixture-zdevtool@0.1.0"]));
 }
 

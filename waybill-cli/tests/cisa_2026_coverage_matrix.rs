@@ -107,8 +107,8 @@ fn test_matrix_parses() {
 // T016 — native-verdict jq recipes resolve to non-empty values
 // ---------------------------------------------------------------------------
 
-#[test]
-fn test_native_verdicts_have_non_empty_values() {
+/// Run by `cisa_2026_generation_context::the_shared_scan_passes_every_check`.
+pub(crate) fn test_native_verdicts_have_non_empty_values(scan: &ScanOutputs) {
     if !jq_available() {
         eprintln!(
             "INFO: cisa_2026_coverage_matrix::test_native_verdicts_have_non_empty_values skipped: jq not on PATH"
@@ -123,8 +123,6 @@ fn test_native_verdicts_have_non_empty_values() {
         "Appendix A should contain >=30 jq recipes across the 14 native elements × 3 emitters; found {}",
         recipes.len()
     );
-
-    let scan = ScanOutputs::produce();
 
     // Some elements are populated by enrichment (deps.dev / ClearlyDefined)
     // and are legitimately empty when the scan runs in `--offline` mode
@@ -506,10 +504,10 @@ fn parse_appendix_a(doc: &str) -> Vec<(String, Emitter, String)> {
     out
 }
 
-struct ScanOutputs {
-    cdx: PathBuf,
-    spdx23: PathBuf,
-    spdx3: PathBuf,
+pub(crate) struct ScanOutputs {
+    pub(crate) cdx: PathBuf,
+    pub(crate) spdx23: PathBuf,
+    pub(crate) spdx3: PathBuf,
     // keep the tempdir alive for the duration of the test
     _tmp: tempfile::TempDir,
 }
@@ -528,7 +526,7 @@ impl ScanOutputs {
     /// via the `common::fixture_path("cmake")` helper if the m090 cache has
     /// the transitive_parity/cargo tree; otherwise falls back to a small
     /// vendored fixture directory (this test is deliberately tolerant).
-    fn produce() -> Self {
+    pub(crate) fn produce() -> Self {
         let tmp = tempfile::tempdir().expect("tempdir");
         let cdx = tmp.path().join("scan.cdx.json");
         let spdx23 = tmp.path().join("scan.spdx.json");

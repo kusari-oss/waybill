@@ -145,17 +145,40 @@ fn c230(docs: &common::installed_lib::Docs) -> Option<serde_json::Value> {
     common::installed_lib::doc_field_all_formats(docs, C230)
 }
 
+/// `waybill-fixture-pkg` holding the zlib library, in each layout, scanned
+/// once: three checks below read both (spec 2022).
+struct Layouts {
+    wheel: (tempfile::TempDir, common::installed_lib::Docs),
+    site: (tempfile::TempDir, common::installed_lib::Docs),
+}
+
+impl Layouts {
+    fn new() -> Self {
+        let one = |layout| {
+            let dir = tempfile::tempdir().unwrap();
+            package(dir.path(), layout, &[(LIB, zlib_library())], &[]);
+            let docs = scan(dir.path());
+            (dir, docs)
+        };
+        Layouts { wheel: one(Layout::Wheel), site: one(Layout::Site) }
+    }
+
+    fn of(&self, layout: Layout) -> &common::installed_lib::Docs {
+        match layout {
+            Layout::Wheel => &self.wheel.1,
+            Layout::Site => &self.site.1,
+        }
+    }
+}
+
 /// US1 scenarios 1 and 2, and contract C-1, C-2 and C-4.
-#[test]
-fn us1_owned_library_nests_under_its_package_with_its_identification() {
+fn us1_owned_library_nests_under_its_package_with_its_identification(s: &Layouts) {
     for layout in [Layout::Wheel, Layout::Site] {
-        let dir = tempfile::tempdir().unwrap();
-        package(dir.path(), layout, &[(LIB, zlib_library())], &[]);
-        let docs = scan(dir.path());
+        let docs = s.of(layout);
         // Spec 2022: formerly `us1_documents_are_conformant`, which scanned
         // the Site layout again for this.
         if matches!(layout, Layout::Site) {
-            assert_conformant(&docs, "us1");
+            assert_conformant(docs, "us1");
         }
         let cdx = &docs.cdx;
 
@@ -186,17 +209,14 @@ fn us1_owned_library_nests_under_its_package_with_its_identification() {
             .filter(|c| c["type"] == "file" && c["name"].as_str().is_some_and(|n| n.contains("libwaybill-fixture-z")))
             .count();
         assert_eq!(file_tier, 0, "{layout:?}: no file-tier duplicate");
-        assert_eq!(c230(&docs), Some(serde_json::json!({"analysed": 1, "identified": 1})), "{layout:?}");
+        assert_eq!(c230(docs), Some(serde_json::json!({"analysed": 1, "identified": 1})), "{layout:?}");
     }
 }
 
 /// US1 scenario 3 and FR-004: package → library → {zlib, linked library}.
-#[test]
-fn us1_edges_form_a_chain_from_the_package() {
+fn us1_edges_form_a_chain_from_the_package(s: &Layouts) {
     for layout in [Layout::Wheel, Layout::Site] {
-        let dir = tempfile::tempdir().unwrap();
-        package(dir.path(), layout, &[(LIB, zlib_library())], &[]);
-        let docs = scan(dir.path());
+        let docs = s.of(layout);
         let cdx = &docs.cdx;
         let lib = bom_ref_of(cdx, "pkg:generic/libwaybill-fixture-z.dylib");
         assert!(depends_on_refs(cdx, &package_ref(cdx)).iter().any(|d| d == lib), "{layout:?}: package → library");
@@ -267,8 +287,7 @@ fn us1_unidentified_owned_library_still_appears_once() {
 
 /// FR-006: both layouts give the same components and edges below the
 /// package, the root aside.
-#[test]
-fn us1_both_layouts_give_the_same_tree() {
+fn us1_both_layouts_give_the_same_tree(s: &Layouts) {
     type Shape = (Vec<(String, Option<String>)>, Vec<(String, String)>);
     fn shape(cdx: &serde_json::Value) -> Shape {
         let strip = |r: &str| r.split('#').next().unwrap().to_string();
@@ -292,14 +311,26 @@ fn us1_both_layouts_give_the_same_tree() {
     }
     let shapes: Vec<_> = [Layout::Wheel, Layout::Site]
         .into_iter()
-        .map(|layout| {
-            let dir = tempfile::tempdir().unwrap();
-            package(dir.path(), layout, &[(LIB, zlib_library())], &[]);
-            shape(&scan(dir.path()).cdx)
-        })
+        .map(|layout| shape(&s.of(layout).cdx))
         .collect();
     assert!(!shapes[0].0.is_empty() && !shapes[0].1.is_empty(), "control: a tree to compare");
     assert_eq!(shapes[0], shapes[1]);
+}
+
+/// Spec 2022: the checks above, each formerly its own test building and
+/// scanning the zlib package in both layouts, run against one scan of each;
+/// a failure names every check that failed.
+#[test]
+fn the_zlib_package_passes_every_check() {
+    let s = Layouts::new();
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us1_owned_library_nests_under_its_package_with_its_identification", us1_owned_library_nests_under_its_package_with_its_identification),
+            ("us1_edges_form_a_chain_from_the_package", us1_edges_form_a_chain_from_the_package),
+            ("us1_both_layouts_give_the_same_tree", us1_both_layouts_give_the_same_tree),
+        ],
+    );
 }
 
 fn assert_conformant(docs: &common::installed_lib::Docs, label: &str) {

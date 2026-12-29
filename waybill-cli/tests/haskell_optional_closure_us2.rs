@@ -225,10 +225,7 @@ fn resolution_record(doc: &Value) -> Option<Value> {
 // T032 / C11 / SC-003 — the mark survives when only the seed reaches it
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_mark_survives_when_only_the_seed_reaches_it() {
-    let cache = seed_cache();
-    let with_lock = scan(&fixture("optional_closure"), Some(cache.path()));
+fn m1273_us2_mark_survives_when_only_the_seed_reaches_it(with_lock: &Scan) {
 
     for name in ["waybill-fixture-marked-a", "waybill-fixture-marked-b"] {
         let (scope, deriv) = classification(&with_lock.doc, name);
@@ -248,10 +245,7 @@ fn m1273_us2_mark_survives_when_only_the_seed_reaches_it() {
 // T033 / C11 — the positive control: a justified withdrawal still happens
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_mark_is_withdrawn_on_genuine_non_seed_reach() {
-    let cache = seed_cache();
-    let s = scan(&fixture("optional_closure"), Some(cache.path()));
+fn m1273_us2_mark_is_withdrawn_on_genuine_non_seed_reach(s: &Scan) {
 
     // `contested` is declared by the disabled stanza AND reached through
     // `kept`, which the library declares and which is built. Without this
@@ -274,10 +268,7 @@ fn m1273_us2_mark_is_withdrawn_on_genuine_non_seed_reach() {
 // T034 / C12 / FR-007 — a withdrawal names what justified it
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_withdrawal_names_its_justification() {
-    let cache = seed_cache();
-    let s = scan(&fixture("optional_closure"), Some(cache.path()));
+fn m1273_us2_withdrawal_names_its_justification(s: &Scan) {
     let record = resolution_record(&s.doc)
         .expect("the nixpkgs pass emits a document-scope record");
     let rendered = record.to_string();
@@ -298,13 +289,10 @@ fn m1273_us2_withdrawal_names_its_justification() {
 // T035 / C13 / FR-008 — three states, not one
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_ran_and_withdrew_nothing_differs_from_did_not_run() {
+fn m1273_us2_ran_and_withdrew_nothing_differs_from_did_not_run(ran: &Scan) {
     // (a) did not run: no flake.lock, so the pass never opens.
     let no_lock = scan(&fixture("optional_closure_nolock"), None);
-    // (b) ran and withdrew something: the full fixture.
-    let cache = seed_cache();
-    let ran = scan(&fixture("optional_closure"), Some(cache.path()));
+    // (b) ran and withdrew something: the full fixture, `ran`.
 
     let a = resolution_record(&no_lock.doc);
     let b = resolution_record(&ran.doc)
@@ -330,10 +318,7 @@ fn m1273_us2_ran_and_withdrew_nothing_differs_from_did_not_run() {
 // T036 / C14 / FR-009 — a declined withdrawal keeps BOTH
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_declined_withdrawal_keeps_scope_and_derivation() {
-    let cache = seed_cache();
-    let s = scan(&fixture("optional_closure"), Some(cache.path()));
+fn m1273_us2_declined_withdrawal_keeps_scope_and_derivation(s: &Scan) {
 
     // Restoring one without the other publishes a scope with no account of
     // where it came from, so both halves are asserted on the same component.
@@ -349,10 +334,7 @@ fn m1273_us2_declined_withdrawal_keeps_scope_and_derivation() {
 // T037 / FR-006 — the blast radius, not just the marked pair
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_fanout_below_a_marked_component_is_not_published_as_runtime() {
-    let cache = seed_cache();
-    let s = scan(&fixture("optional_closure"), Some(cache.path()));
+fn m1273_us2_fanout_below_a_marked_component_is_not_published_as_runtime(s: &Scan) {
 
     // Probe D measured 8 non-boot components reachable from the root ONLY
     // through the marked pair on the public library #955 was filed against.
@@ -390,10 +372,7 @@ fn m1273_us2_fanout_below_a_marked_component_is_not_published_as_runtime() {
 ///
 /// Mutation M31 found exactly that hole: demoting the reconciliation's
 /// `info!` to `debug!` changed nothing any test observed.
-#[test]
-fn m1273_us2_reconciliation_is_logged_at_info() {
-    let cache = seed_cache();
-    let s = scan(&fixture("optional_closure"), Some(cache.path()));
+fn m1273_us2_reconciliation_is_logged_at_info(s: &Scan) {
     assert!(
         s.stderr.contains("optional-mark reconciliation"),
         "FR-020 — the reconciliation must report at INFO, which is what \
@@ -414,15 +393,12 @@ fn m1273_us2_reconciliation_is_logged_at_info() {
 // FR-015 / C25 — the dev axis is untouched
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us2_development_axis_is_unchanged() {
+fn m1273_us2_development_axis_is_unchanged(s: &Scan) {
     // Milestone 1272 measured that folding an extra section into a runtime
     // seed silently reassigns a component from Optional to Development. This
     // milestone touches an optional seed set, so the same failure shape is
     // available: the re-seeded closure must remove the marked names and
     // change nothing else about the seed.
-    let cache = seed_cache();
-    let s = scan(&fixture("optional_closure"), Some(cache.path()));
     for name in [
         "waybill-fixture-marked-a",
         "waybill-fixture-marked-b",
@@ -439,5 +415,27 @@ fn m1273_us2_development_axis_is_unchanged() {
         !s.stderr.contains("panicked"),
         "stderr: {}",
         s.stderr
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning
+/// `optional_closure` with a seeded cache, run against one scan; a failure
+/// names every check that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let cache = seed_cache();
+    let s = scan(&fixture("optional_closure"), Some(cache.path()));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("m1273_us2_mark_survives_when_only_the_seed_reaches_it", m1273_us2_mark_survives_when_only_the_seed_reaches_it),
+            ("m1273_us2_mark_is_withdrawn_on_genuine_non_seed_reach", m1273_us2_mark_is_withdrawn_on_genuine_non_seed_reach),
+            ("m1273_us2_withdrawal_names_its_justification", m1273_us2_withdrawal_names_its_justification),
+            ("m1273_us2_ran_and_withdrew_nothing_differs_from_did_not_run", m1273_us2_ran_and_withdrew_nothing_differs_from_did_not_run),
+            ("m1273_us2_declined_withdrawal_keeps_scope_and_derivation", m1273_us2_declined_withdrawal_keeps_scope_and_derivation),
+            ("m1273_us2_fanout_below_a_marked_component_is_not_published_as_runtime", m1273_us2_fanout_below_a_marked_component_is_not_published_as_runtime),
+            ("m1273_us2_reconciliation_is_logged_at_info", m1273_us2_reconciliation_is_logged_at_info),
+            ("m1273_us2_development_axis_is_unchanged", m1273_us2_development_axis_is_unchanged),
+        ],
     );
 }

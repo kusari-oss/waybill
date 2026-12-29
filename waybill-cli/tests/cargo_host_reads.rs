@@ -285,16 +285,28 @@ fn assert_nothing_from_the_host(s: &Scan, what: &str) {
 // FR-002).
 // ---------------------------------------------------------------------------
 
+/// One default scan of the tree with an empty `HOME`, shared by the checks
+/// that compare against it.
+#[test]
+fn the_cold_default_scan_passes_every_check() {
+    let cold = scan(Source::Tree, Cache::Cold, &[]);
+    common::checks::run(
+        &cold,
+        &[
+            ("us1_default_cargo_scan_reads_no_host_cache", us1_default_cargo_scan_reads_no_host_cache),
+            ("us2_the_opt_in_with_an_empty_cargo_home_adds_nothing", us2_the_opt_in_with_an_empty_cargo_home_adds_nothing),
+        ],
+    );
+}
+
 /// T006: without the flag, no location of a warm cargo home changes the
 /// document, in any format.
-#[test]
-fn us1_default_cargo_scan_reads_no_host_cache() {
-    let empty = scan(Source::Tree, Cache::Cold, &[]);
-    assert_nothing_from_the_host(&empty, "empty HOME");
+fn us1_default_cargo_scan_reads_no_host_cache(empty: &Scan) {
+    assert_nothing_from_the_host(empty, "empty HOME");
     for home in [Cache::InHome, Cache::InCargoHome] {
         let warm = scan(Source::Tree, home, &[]);
         assert_nothing_from_the_host(&warm, &format!("{home:?}"));
-        assert_same_documents(&empty, &warm, &format!("{home:?} against an empty HOME"));
+        assert_same_documents(empty, &warm, &format!("{home:?} against an empty HOME"));
     }
 }
 
@@ -368,12 +380,10 @@ fn us2_the_opt_in_records_authors_as_authors() {
 }
 
 /// T011: the flag with nothing cached adds nothing (spec Edge Cases).
-#[test]
-fn us2_the_opt_in_with_an_empty_cargo_home_adds_nothing() {
-    let without = scan(Source::Tree, Cache::Cold, &[]);
+fn us2_the_opt_in_with_an_empty_cargo_home_adds_nothing(without: &Scan) {
     let with = scan(Source::Tree, Cache::Cold, &[FLAG]);
     assert_nothing_from_the_host(&with, "the flag, empty HOME");
-    assert_same_documents(&without, &with, "the flag against none, empty HOME");
+    assert_same_documents(without, &with, "the flag against none, empty HOME");
 }
 
 fn spdx23_validation_errors(doc: &Value) -> Vec<String> {

@@ -158,10 +158,19 @@ fn component_property(
 // -----------------------------------------------------------
 
 #[test]
-fn us1_wrapper_single_subproject_transitive_edge() {
+fn the_wrapper_single_subproject_scan_passes_every_check() {
     let json = run_scan_with_gradle_resolve();
+    crate::common::checks::run(
+        &json,
+        &[
+            ("us1_wrapper_single_subproject_transitive_edge", us1_wrapper_single_subproject_transitive_edge),
+            ("us4_tier_annotation_present_on_subprocess_scan", us4_tier_annotation_present_on_subprocess_scan),
+        ],
+    );
+}
 
-    let purls = maven_purls(&json);
+fn us1_wrapper_single_subproject_transitive_edge(json: &serde_json::Value) {
+    let purls = maven_purls(json);
     let direct = "pkg:maven/com.example.waybillfixture/direct@1.0.0";
     let transitive = "pkg:maven/com.example.waybillfixture/transitive@0.5.0";
     let test_only = "pkg:maven/com.example.waybillfixture/test-only@2.0.0";
@@ -184,7 +193,7 @@ fn us1_wrapper_single_subproject_transitive_edge() {
     // tier surfaces parent → child relationships that m106 lockfile
     // reading cannot.
     assert!(
-        has_edge(&json, direct, transitive),
+        has_edge(json, direct, transitive),
         "expected dependencies[] edge {direct} -> {transitive}; got: {}",
         serde_json::to_string_pretty(&json["dependencies"]).unwrap_or_default()
     );
@@ -265,14 +274,12 @@ fn without_gradle_resolve_transitive_edge_absent() {
 // scans (subprocess variant).
 // -----------------------------------------------------------
 
-#[test]
-fn us4_tier_annotation_present_on_subprocess_scan() {
-    let json = run_scan_with_gradle_resolve();
+fn us4_tier_annotation_present_on_subprocess_scan(json: &serde_json::Value) {
     // FR-006: every scan touching a Gradle project MUST carry the
     // `waybill:gradle-resolution-tier` document-scope annotation.
     // With `--gradle-resolve` set and the mock wrapper emitting real
     // dependency output, the tier MUST be `subprocess`.
-    let tier = doc_scope_property(&json, "waybill:gradle-resolution-tier");
+    let tier = doc_scope_property(json, "waybill:gradle-resolution-tier");
     assert_eq!(
         tier.as_deref(),
         Some("subprocess"),
@@ -412,7 +419,7 @@ fn no_wrapper_with_lockfile_emits_lockfile_only_tier() {
 // -----------------------------------------------------------
 
 #[test]
-fn mixed_tier_fixture_produces_mixed_tier_annotation() {
+fn the_mixed_tier_scan_passes_every_check() {
     let workdir = tempfile::tempdir().expect("workdir tempdir");
     let fake_home = tempfile::tempdir().expect("fake-home tempdir");
     let out_path = workdir.path().join("sbom.cdx.json");
@@ -449,10 +456,19 @@ fn mixed_tier_fixture_produces_mixed_tier_annotation() {
     );
     let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
     let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
+    crate::common::checks::run(
+        &json,
+        &[
+            ("mixed_tier_fixture_produces_mixed_tier_annotation", mixed_tier_fixture_produces_mixed_tier_annotation),
+            ("c148_mixed_tier_fixture_tags_components_with_subproject_tier", c148_mixed_tier_fixture_tags_components_with_subproject_tier),
+        ],
+    );
+}
 
+fn mixed_tier_fixture_produces_mixed_tier_annotation(json: &serde_json::Value) {
     // Both subprojects' expected components should appear (FR-009 for
     // the lockfile-only side; US1 subprocess for the wrapper side).
-    let purls = maven_purls(&json);
+    let purls = maven_purls(json);
     assert!(
         purls
             .iter()
@@ -468,7 +484,7 @@ fn mixed_tier_fixture_produces_mixed_tier_annotation() {
 
     // FR-006 + FR-007: aggregate tier MUST be `mixed` when subprojects
     // resolved via different tiers.
-    let tier = doc_scope_property(&json, "waybill:gradle-resolution-tier");
+    let tier = doc_scope_property(json, "waybill:gradle-resolution-tier");
     assert_eq!(
         tier.as_deref(),
         Some("mixed"),
@@ -481,14 +497,17 @@ fn mixed_tier_fixture_produces_mixed_tier_annotation() {
 // ladder degrades to `LockfileOnly` when subprocess is killed.
 // -----------------------------------------------------------
 
-#[test]
-fn sc005_subprocess_timeout_degrades_gracefully() {
-    // Fixture's mock `./gradlew` sleeps 15s on any `:dependencies`
-    // call. With `--gradle-timeout-secs 3` the scan MUST return
-    // within a bounded time (5s cap gives generous CI headroom over
-    // the 3s timeout + wait-thread + walker overhead) AND fall back
-    // to `LockfileOnly` since no components were parsed.
+/// One `--gradle-resolve --gradle-timeout-secs 3` scan of `timeout_wrapper`:
+/// the run's output, how long it took, and where its document is.
+struct TimeoutScan {
+    _workdir: tempfile::TempDir,
+    out_path: PathBuf,
+    output: std::process::Output,
+    elapsed: std::time::Duration,
+}
 
+#[test]
+fn the_timeout_wrapper_scan_passes_every_check() {
     let workdir = tempfile::tempdir().expect("workdir tempdir");
     let fake_home = tempfile::tempdir().expect("fake-home tempdir");
     let out_path = workdir.path().join("sbom.cdx.json");
@@ -526,6 +545,22 @@ fn sc005_subprocess_timeout_degrades_gracefully() {
     let start = std::time::Instant::now();
     let output = cmd.output().expect("spawn waybill");
     let elapsed = start.elapsed();
+    crate::common::checks::run(
+        &TimeoutScan { _workdir: workdir, out_path, output, elapsed },
+        &[
+            ("sc005_subprocess_timeout_degrades_gracefully", sc005_subprocess_timeout_degrades_gracefully),
+            ("c147_subprocess_timeout_emits_fallback_reason_annotation", c147_subprocess_timeout_emits_fallback_reason_annotation),
+        ],
+    );
+}
+
+fn sc005_subprocess_timeout_degrades_gracefully(scan: &TimeoutScan) {
+    // Fixture's mock `./gradlew` sleeps 15s on any `:dependencies`
+    // call. With `--gradle-timeout-secs 3` the scan MUST return
+    // within a bounded time (5s cap gives generous CI headroom over
+    // the 3s timeout + wait-thread + walker overhead) AND fall back
+    // to `LockfileOnly` since no components were parsed.
+    let (output, elapsed, out_path) = (&scan.output, scan.elapsed, &scan.out_path);
 
     assert!(
         output.status.success(),
@@ -548,7 +583,7 @@ fn sc005_subprocess_timeout_degrades_gracefully() {
          (would take 15s+ if timeout didn't kill subprocess); took {elapsed:?}"
     );
 
-    let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
+    let bytes = std::fs::read(out_path).expect("read emitted SBOM");
     let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
 
     // FR-003 / FR-015: on subprocess timeout, ladder degrades
@@ -582,51 +617,20 @@ fn sc005_subprocess_timeout_degrades_gracefully() {
 // `waybill:gradle-fallback-reason = "subprocess:timeout"` at doc scope.
 // -----------------------------------------------------------
 
-#[test]
-fn c147_subprocess_timeout_emits_fallback_reason_annotation() {
+fn c147_subprocess_timeout_emits_fallback_reason_annotation(scan: &TimeoutScan) {
     // Same fixture as sc005 — mock gradlew sleeps 15s; --gradle-resolve
     // with --gradle-timeout-secs 3 kills the subprocess, the ladder
     // degrades, and the fallback_history captures (Subprocess, Timeout).
     // C147 aggregates that into `subprocess:timeout` at doc scope
     // (excluding pure operator-opt-out reasons).
-
-    let workdir = tempfile::tempdir().expect("workdir tempdir");
-    let fake_home = tempfile::tempdir().expect("fake-home tempdir");
-    let out_path = workdir.path().join("sbom.cdx.json");
-    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("golden_inputs")
-        .join("gradle")
-        .join("timeout_wrapper");
-
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd.env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z");
-    cmd.args([
-        "--offline",
-        "sbom",
-        "scan",
-        "--path",
-        fixture_path.to_str().unwrap(),
-        "--format",
-        "cyclonedx-json",
-        "--output",
-        out_path.to_str().unwrap(),
-        "--gradle-resolve",
-        "--gradle-timeout-secs",
-        "3",
-        "--no-deep-hash",
-    ]);
-
-    let output = cmd.output().expect("spawn waybill");
+    let (output, out_path) = (&scan.output, &scan.out_path);
     assert!(
         output.status.success(),
         "scan MUST succeed even when subprocess times out. stderr={}",
         String::from_utf8_lossy(&output.stderr),
     );
 
-    let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
+    let bytes = std::fs::read(out_path).expect("read emitted SBOM");
     let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
 
     let reason = doc_scope_property(&json, "waybill:gradle-fallback-reason");
@@ -728,7 +732,7 @@ fn c147_without_the_gate_names_no_cache_outcome() {
 // -----------------------------------------------------------
 
 #[test]
-fn us2_warm_cache_produces_transitive_edge_and_cache_tier() {
+fn the_warm_cache_scan_passes_every_check() {
     let workdir = tempfile::tempdir().expect("workdir tempdir");
     let fake_home = tempfile::tempdir().expect("fake-home tempdir");
     let out_path = workdir.path().join("sbom.cdx.json");
@@ -771,8 +775,17 @@ fn us2_warm_cache_produces_transitive_edge_and_cache_tier() {
     );
     let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
     let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
+    crate::common::checks::run(
+        &json,
+        &[
+            ("us2_warm_cache_produces_transitive_edge_and_cache_tier", us2_warm_cache_produces_transitive_edge_and_cache_tier),
+            ("c149_warm_cache_emits_cache_freshness_annotation", c149_warm_cache_emits_cache_freshness_annotation),
+        ],
+    );
+}
 
-    let purls = maven_purls(&json);
+fn us2_warm_cache_produces_transitive_edge_and_cache_tier(json: &serde_json::Value) {
+    let purls = maven_purls(json);
     let root = "pkg:maven/com.example.waybillfixture/cache-root@1.0.0";
     let leaf = "pkg:maven/com.example.waybillfixture/cache-leaf@2.0.0";
 
@@ -790,13 +803,13 @@ fn us2_warm_cache_produces_transitive_edge_and_cache_tier() {
     // Transitive edge from root → leaf synthesized via scan_fs's
     // depends-resolution.
     assert!(
-        has_edge(&json, root, leaf),
+        has_edge(json, root, leaf),
         "expected dependencies[] edge {root} -> {leaf}; got: {}",
         serde_json::to_string_pretty(&json["dependencies"]).unwrap_or_default()
     );
 
     // FR-006: doc-scope tier annotation MUST be `cache`.
-    let tier = doc_scope_property(&json, "waybill:gradle-resolution-tier");
+    let tier = doc_scope_property(json, "waybill:gradle-resolution-tier");
     assert_eq!(
         tier.as_deref(),
         Some("cache"),
@@ -960,57 +973,16 @@ fn c150_platform_import_tags_components_and_omits_bom_from_components() {
 // `waybill:cache-freshness` per-component on cache-tier components.
 // -----------------------------------------------------------
 
-#[test]
-fn c149_warm_cache_emits_cache_freshness_annotation() {
+fn c149_warm_cache_emits_cache_freshness_annotation(json: &serde_json::Value) {
     // Same fixture + env-override as us2_warm_cache_produces_transitive_edge.
     // The mock cache tree's .pom mtimes are set at fixture-materialization
     // time (i.e., NOW) — build.gradle is committed to git so its mtime
     // is at checkout time (older). Cache-freshness comparison: newest
     // .pom > build.gradle → `fresh`.
-
-    let workdir = tempfile::tempdir().expect("workdir tempdir");
-    let fake_home = tempfile::tempdir().expect("fake-home tempdir");
-    let out_path = workdir.path().join("sbom.cdx.json");
-    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("golden_inputs")
-        .join("gradle")
-        .join("no_wrapper_warm_cache");
-    let cache_path = fixture_path.join("gradle-cache");
-
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd.env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z");
-    cmd.env("WAYBILL_TEST_GRADLE_CACHE", cache_path.to_str().unwrap());
-    // Spec 1987 (#2120): the override names the cache; `--gradle-host-cache`
-    // (below) opens it.
-    cmd.args([
-        "--offline",
-        "sbom",
-        "scan",
-        "--path",
-        fixture_path.to_str().unwrap(),
-        "--format",
-        "cyclonedx-json",
-        "--output",
-        out_path.to_str().unwrap(),
-        "--no-deep-hash",
-    ]);
-    cmd.arg("--gradle-host-cache");
-    let output = cmd.output().expect("spawn waybill");
-    assert!(
-        output.status.success(),
-        "scan failed:\n  stderr={}",
-        String::from_utf8_lossy(&output.stderr),
-    );
-    let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
-    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
-
     // C149 present on both the direct seed AND the transitive leaf
     // (both came from cache-tier resolution).
     let root_freshness = component_property(
-        &json,
+        json,
         "pkg:maven/com.example.waybillfixture/cache-root@1.0.0",
         "waybill:cache-freshness",
     );
@@ -1019,7 +991,7 @@ fn c149_warm_cache_emits_cache_freshness_annotation() {
         "expected C149 waybill:cache-freshness on cache-root; got {root_freshness:?}"
     );
     let leaf_freshness = component_property(
-        &json,
+        json,
         "pkg:maven/com.example.waybillfixture/cache-leaf@2.0.0",
         "waybill:cache-freshness",
     );
@@ -1041,48 +1013,10 @@ fn c149_warm_cache_emits_cache_freshness_annotation() {
 // ladder tier that produced it (`subprocess` vs `lockfile-only`).
 // -----------------------------------------------------------
 
-#[test]
-fn c148_mixed_tier_fixture_tags_components_with_subproject_tier() {
-    let workdir = tempfile::tempdir().expect("workdir tempdir");
-    let fake_home = tempfile::tempdir().expect("fake-home tempdir");
-    let out_path = workdir.path().join("sbom.cdx.json");
-    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("golden_inputs")
-        .join("gradle")
-        .join("mixed_tier");
-
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd.env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z");
-    cmd.args([
-        "--offline",
-        "sbom",
-        "scan",
-        "--path",
-        fixture_path.to_str().unwrap(),
-        "--format",
-        "cyclonedx-json",
-        "--output",
-        out_path.to_str().unwrap(),
-        "--gradle-resolve",
-        "--gradle-timeout-secs",
-        "30",
-        "--no-deep-hash",
-    ]);
-    let output = cmd.output().expect("spawn waybill");
-    assert!(
-        output.status.success(),
-        "scan failed:\n  stderr={}",
-        String::from_utf8_lossy(&output.stderr),
-    );
-    let bytes = std::fs::read(&out_path).expect("read emitted SBOM");
-    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse JSON");
-
+fn c148_mixed_tier_fixture_tags_components_with_subproject_tier(json: &serde_json::Value) {
     // Wrapper-project component came from US1 subprocess.
     let wrapper_tier = component_property(
-        &json,
+        json,
         "pkg:maven/com.example.waybillfixture/wrapper-direct@1.0.0",
         "waybill:gradle-subproject-tier",
     );
@@ -1094,7 +1028,7 @@ fn c148_mixed_tier_fixture_tags_components_with_subproject_tier() {
 
     // Lockfile-project component came from the m106 lockfile pass.
     let lockfile_tier = component_property(
-        &json,
+        json,
         "pkg:maven/com.example.waybillfixture/mixed-lockfile-dep@2.0.0",
         "waybill:gradle-subproject-tier",
     );

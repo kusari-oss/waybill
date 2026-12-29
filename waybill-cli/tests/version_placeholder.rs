@@ -98,12 +98,10 @@ fn stated_versions(d: &Docs) -> [String; 3] {
     [cdx_version, creator, tool3]
 }
 
-#[test]
-fn a_real_scan_states_the_builds_version_in_every_format() {
+fn a_real_scan_states_the_builds_version_in_every_format(d: &Docs) {
     let real = real_version();
     assert_ne!(real, PLACEHOLDER);
-    let d = scan(false);
-    assert_eq!(stated_versions(&d), [real.clone(), real.clone(), real]);
+    assert_eq!(stated_versions(d), [real.clone(), real.clone(), real]);
     for text in [&d.cdx_text, &d.spdx_text, &d.spdx3_text] {
         assert!(!text.contains(PLACEHOLDER), "a real scan states the placeholder");
     }
@@ -134,10 +132,8 @@ fn with_the_switch_a_debug_build_states_the_placeholder_and_never_the_real_versi
 /// FR-006: `sbom edit` and `repo report` state what `sbom scan` and
 /// `--version` do. Before spec 1691 they read the manifest version
 /// directly and ignored the build-time override.
-#[test]
-fn one_build_states_one_version() {
+fn one_build_states_one_version(d: &Docs) {
     let real = real_version();
-    let d = scan(false);
 
     let edited = d.cdx.with_file_name("edited.cdx.json");
     let o = Command::new(common::bin())
@@ -154,7 +150,9 @@ fn one_build_states_one_version() {
     assert!(text.contains(&format!("waybill {real}")), "sbom edit's derivation record does not name waybill {real}");
 
     let root = d.cdx.parent().unwrap().join("waybill-fixture-root");
-    let report = std::env::temp_dir().join(format!("waybill-fixture-report-{}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let report_dir = tempfile::tempdir().unwrap();
+    let report = report_dir.path().join("out.json");
     let o = Command::new(common::bin())
         .env_remove("WAYBILL_PLACEHOLDER_VERSION")
         .args(["repo", "report", "--path"])
@@ -174,6 +172,20 @@ fn one_build_states_one_version() {
         }
     }
     assert_eq!(find(&v, "tool_version"), Some(real.as_str()));
+}
+
+/// Spec 2022: the checks above, each formerly its own test making a scan without the placeholder switch,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn a_real_scan_passes_every_check() {
+    let d = scan(false);
+    crate::common::checks::run(
+        &d,
+        &[
+            ("a_real_scan_states_the_builds_version_in_every_format", a_real_scan_states_the_builds_version_in_every_format),
+            ("one_build_states_one_version", one_build_states_one_version),
+        ],
+    );
 }
 
 fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {

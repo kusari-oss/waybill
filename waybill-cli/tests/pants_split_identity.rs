@@ -12,62 +12,9 @@
 //! repository can declare `default` in both, and a bare name would let a
 //! document claim to be `default` without saying which (FR-001a).
 
-use std::path::PathBuf;
-use std::process::Command;
-
 const IDENTITY: &str = "waybill:document-resolve";
 
-fn fixture(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(name)
-}
-
-struct Split {
-    _dir: tempfile::TempDir,
-    dir: PathBuf,
-    docs: Vec<(String, serde_json::Value)>,
-}
-
-/// Run a split in `mode` over `fixture`, in one format.
-fn split_mode(name: &str, mode: &str, format: &str, ext: &str) -> Split {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            fixture(name).to_str().expect("fixture"),
-            "--offline",
-            "--format",
-            format,
-            &format!("--split={mode}"),
-            "--output-dir",
-            dir.path().to_str().expect("outdir"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success(), "scan failed: {status}");
-
-    let mut docs = Vec::new();
-    for e in std::fs::read_dir(dir.path()).expect("read outdir") {
-        let p = e.expect("entry").path();
-        let fname = p.file_name().expect("name").to_string_lossy().to_string();
-        if fname == "split-manifest.json" || !fname.ends_with(ext) {
-            continue;
-        }
-        let v: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&p).expect("read")).expect("parse");
-        docs.push((fname, v));
-    }
-    docs.sort_by(|a, b| a.0.cmp(&b.0));
-    let path = dir.path().to_path_buf();
-    Split { _dir: dir, dir: path, docs }
-}
-
-fn split(name: &str) -> Split {
-    split_mode(name, "resolve", "cyclonedx-json", ".cdx.json")
-}
+use crate::pants_resolve_scans::Split;
 
 /// The DECODED identity. CycloneDX spec'es `properties[].value` as a string,
 /// so the array arrives as JSON-in-string here while SPDX carries a real
@@ -101,9 +48,7 @@ fn root_name(doc: &serde_json::Value) -> Option<String> {
 
 /// SC-001 + SC-002. The headline: each document from a convention-only
 /// repository names its OWN resolve, from its own bytes.
-#[test]
-fn each_discovered_resolve_document_states_its_own_resolve() {
-    let s = split("pants_discovered_resolves");
+pub(crate) fn each_discovered_resolve_document_states_its_own_resolve(s: &Split) {
     assert_eq!(s.docs.len(), 2, "expected one document per resolve");
 
     let ids: Vec<Option<Vec<String>>> =
@@ -121,9 +66,7 @@ fn each_discovered_resolve_document_states_its_own_resolve() {
 /// the identity is what closes the gap, not a fabricated root. If this ever
 /// starts naming the resolve, someone has synthesised the anchor m868
 /// declined to emit.
-#[test]
-fn a_discovered_resolve_document_still_has_no_invented_root() {
-    let s = split("pants_discovered_resolves");
+pub(crate) fn a_discovered_resolve_document_still_has_no_invented_root(s: &Split) {
     for (name, doc) in &s.docs {
         assert_eq!(
             root_name(doc).as_deref(),
@@ -137,9 +80,7 @@ fn a_discovered_resolve_document_still_has_no_invented_root() {
 /// to a ticket, or ingested by a scanner keeps it — which is the entire
 /// scenario the feature exists for, since the manifest and the filename slug
 /// both answer it only while they travel with the file.
-#[test]
-fn renaming_a_document_does_not_change_the_answer() {
-    let s = split("pants_discovered_resolves");
+pub(crate) fn renaming_a_document_does_not_change_the_answer(s: &Split) {
     let (orig_name, doc) = &s.docs[0];
     let before = identity_cdx(doc).expect("identity present");
 
@@ -155,9 +96,7 @@ fn renaming_a_document_does_not_change_the_answer() {
 /// every one of its documents is in the failing case, declared or not. A
 /// Python-only fixture would let a Python-only implementation look complete
 /// while this entire ecosystem stayed broken.
-#[test]
-fn a_jvm_repository_identifies_its_resolves_too() {
-    let s = split("pants_coursier_jvm/multi_resolve");
+pub(crate) fn a_jvm_repository_identifies_its_resolves_too(s: &Split) {
     assert_eq!(s.docs.len(), 3, "three JVM resolves");
     let ids: Vec<Vec<String>> = s
         .docs
@@ -182,9 +121,7 @@ fn a_jvm_repository_identifies_its_resolves_too() {
 /// document represents both, so stating either alone would be false and it
 /// states both (C-6). Self-correcting: once #919 lands the state cannot arise
 /// and this expectation becomes two documents with one identity each.
-#[test]
-fn same_name_in_two_namespaces_is_distinguishable() {
-    let s = split("pants_namespace_collision");
+pub(crate) fn same_name_in_two_namespaces_is_distinguishable(s: &Split) {
 
     // **Inverted by #919 (m922), exactly as m912's contract C-6 predicted.**
     //
@@ -229,9 +166,7 @@ fn same_name_in_two_namespaces_is_distinguishable() {
 /// pinning. With only the two same-named resolves the split sees one group,
 /// decides the repository is not partitionable, and emits a single SBOM with
 /// no split at all — so #919 hides behind the degenerate-split fallback.
-#[test]
-fn the_collision_fixture_needs_its_third_resolve_to_split_at_all() {
-    let s = split("pants_namespace_collision");
+pub(crate) fn the_collision_fixture_needs_its_third_resolve_to_split_at_all(s: &Split) {
     // **Rewritten by #919 (m922).** This asserted TWO documents — the merged
     // `default` plus `lint` — and existed to stop anyone deleting `lint`, which
     // would have made the split degenerate and hidden the bug entirely.
@@ -260,9 +195,7 @@ fn the_collision_fixture_needs_its_third_resolve_to_split_at_all() {
 /// narrowing C161 to the document's own resolve instead of adding C163. That
 /// would make the documents differ, at the cost of the reader's view of what
 /// else the repository contains.
-#[test]
-fn the_repository_wide_ownership_statement_stays_repository_wide() {
-    let s = split("pants_discovered_resolves");
+pub(crate) fn the_repository_wide_ownership_statement_stays_repository_wide(s: &Split) {
     let a = ownership_cdx(&s.docs[0].1).expect("ownership on doc 0");
     let b = ownership_cdx(&s.docs[1].1).expect("ownership on doc 1");
     assert_eq!(a, b, "C161 must remain identical across split documents");
@@ -279,9 +212,7 @@ fn the_repository_wide_ownership_statement_stays_repository_wide() {
 /// would make the identity trivial to derive and would pass every other test
 /// in this file. Component counts are what catches it. Baseline measured
 /// pre-change: default=2, lint=1 (the `default` lockfile is now `app`, m1064).
-#[test]
-fn no_document_gains_a_component() {
-    let s = split("pants_discovered_resolves");
+pub(crate) fn no_document_gains_a_component(s: &Split) {
     let counts: Vec<usize> = s
         .docs
         .iter()
@@ -317,9 +248,7 @@ fn no_document_gains_a_component() {
 ///
 /// This session has already produced two instances of that class: the C143
 /// mis-parse risk and the C161 double-encoding.
-#[test]
-fn where_a_root_also_names_the_resolve_the_two_agree() {
-    let s = split("pants_resolve_edges");
+pub(crate) fn where_a_root_also_names_the_resolve_the_two_agree(s: &Split) {
     assert_eq!(s.docs.len(), 2, "two declared resolves");
 
     for (name, doc) in &s.docs {
@@ -343,8 +272,7 @@ fn where_a_root_also_names_the_resolve_the_two_agree() {
 /// a declared-resolve document, and a JVM document. Without this a consumer
 /// must first determine whether a resolve was declared in order to know where
 /// to read its identity — which is the question it came to ask.
-#[test]
-fn one_reading_procedure_answers_for_every_provenance() {
+pub(crate) fn one_reading_procedure_answers_for_every_provenance(splits: &crate::pants_resolve_scans::Splits) {
     // Discovered (no anchor), declared (anchor promoted to root), and JVM
     // (no anchoring mechanism at all — R3).
     let cases = [
@@ -354,7 +282,7 @@ fn one_reading_procedure_answers_for_every_provenance() {
     ];
 
     for (fixture_name, expected_first) in cases {
-        let s = split(fixture_name);
+        let s = splits.get(fixture_name);
         // The identical expression in all three cases.
         let ids: Vec<Vec<String>> = s
             .docs

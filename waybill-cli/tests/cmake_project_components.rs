@@ -120,9 +120,10 @@ fn tree() -> tempfile::TempDir {
     tempfile::tempdir().unwrap()
 }
 
+/// `first` and `SCANS - 1` more scans of `root` agree.
 #[allow(dead_code)]
-fn assert_repeatable(root: &Path) {
-    let docs: Vec<Docs> = (0..SCANS).map(|_| scan_with("--path", root, &[])).collect();
+fn assert_repeatable(root: &Path, first: Docs) {
+    let docs: Vec<Docs> = std::iter::once(first).chain((1..SCANS).map(|_| scan_with("--path", root, &[]))).collect();
     for (f, name) in ["CycloneDX", "SPDX 2.3", "SPDX 3"].iter().enumerate() {
         let mut variants: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for (i, d) in docs.iter().enumerate() {
@@ -507,8 +508,11 @@ fn p13_a_cmake_only_tree_has_its_top_project_as_root() {
 /// Root PURL and C69 of a scan, for comparing against the same tree
 /// without its `CMakeLists.txt` files.
 fn root_and_heuristic(root: &Path) -> (Option<String>, Option<String>) {
-    let d = scan(root);
-    (root_of(&d)["purl"].as_str().map(str::to_string), prop_doc(&d, "waybill:root-selection-heuristic").map(str::to_string))
+    root_and_heuristic_of(&scan(root))
+}
+
+fn root_and_heuristic_of(d: &Docs) -> (Option<String>, Option<String>) {
+    (root_of(d)["purl"].as_str().map(str::to_string), prop_doc(d, "waybill:root-selection-heuristic").map(str::to_string))
 }
 
 fn without_cmake(root: &Path) {
@@ -540,8 +544,8 @@ const PYPROJECT: &str = "[project]\nname = \"waybill-fixture-py\"\nversion = \"0
 fn p14_a_scan_root_python_project_keeps_the_root() {
     let t = top_tree();
     write(t.path(), "pyproject.toml", PYPROJECT);
-    let with = root_and_heuristic(t.path());
     let d = scan(t.path());
+    let with = root_and_heuristic_of(&d);
     let py = root_of(&d)["bom-ref"].as_str().unwrap().to_string();
     assert!(edges_from(&d, &py).contains(&TOP.to_string()), "{:?}", edges_from(&d, &py));
     without_cmake(t.path());
@@ -674,7 +678,7 @@ fn p09_a_first_party_project_carries_neither() {
 // P-rep (T020, FR-013)
 // ---------------------------------------------------------------------
 
-/// The cases in one tree, scanned 20 times: identical each time.
+/// The cases in one tree, scanned `SCANS` times: identical each time.
 #[test]
 fn p_rep_repeatable() {
     let t = tree();
@@ -712,7 +716,7 @@ fn p_rep_repeatable() {
         ]
     );
     assert_eq!(unreachable(&d), Vec::<String>::new());
-    assert_repeatable(r);
+    assert_repeatable(r, d);
 }
 
 /// P-20 (research R5): with `--include-vendored`, a `third_party/<n>`

@@ -105,12 +105,37 @@ fn find_metadata_property<'a>(
         .find(|p| p["name"].as_str() == Some(name))
 }
 
+/// One fixture's scans, each run once: under `root-only`, and under the
+/// mode its checks compare against.
+struct ModeScans {
+    root_only: (Vec<u8>, String),
+    other: (Vec<u8>, String),
+}
+
 // ---------------- US1: shallow scan (SC-001, SC-002, SC-008, SC-009) ----------------
 
+/// The polyglot fixture scanned once under `root-only` and once by default,
+/// shared by the US1 checks.
 #[test]
-fn us1_root_only_drops_nested_independent_projects() {
-    let (bytes, _log) = run_scan(&fixture_polyglot_nested(), Some("root-only"));
-    let cdx = parse_cdx(&bytes);
+fn the_polyglot_scans_pass_every_check() {
+    let scans = ModeScans {
+        root_only: run_scan(&fixture_polyglot_nested(), Some("root-only")),
+        other: run_scan(&fixture_polyglot_nested(), None),
+    };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("us1_root_only_drops_nested_independent_projects", us1_root_only_drops_nested_independent_projects),
+            ("us1_all_mode_default_includes_all_ecosystems", us1_all_mode_default_includes_all_ecosystems),
+            ("us1_root_only_emits_c140_doc_scope_annotation", us1_root_only_emits_c140_doc_scope_annotation),
+            ("us1_info_log_carries_mode_and_counts", us1_info_log_carries_mode_and_counts),
+        ],
+    );
+}
+
+fn us1_root_only_drops_nested_independent_projects(scans: &ModeScans) {
+    let (bytes, _log) = &scans.root_only;
+    let cdx = parse_cdx(bytes);
     let purls = component_purls(&cdx);
     assert!(
         !purls.iter().any(|p| p.starts_with("pkg:npm/")),
@@ -127,10 +152,9 @@ fn us1_root_only_drops_nested_independent_projects() {
     );
 }
 
-#[test]
-fn us1_all_mode_default_includes_all_ecosystems() {
-    let (bytes, _log) = run_scan(&fixture_polyglot_nested(), None);
-    let cdx = parse_cdx(&bytes);
+fn us1_all_mode_default_includes_all_ecosystems(scans: &ModeScans) {
+    let (bytes, _log) = &scans.other;
+    let cdx = parse_cdx(bytes);
     let purls = component_purls(&cdx);
     // SC-002 sanity: default mode covers all 3 ecosystems' components.
     let has_cargo = purls.iter().any(|p| p.starts_with("pkg:cargo/"));
@@ -143,10 +167,9 @@ fn us1_all_mode_default_includes_all_ecosystems() {
     );
 }
 
-#[test]
-fn us1_root_only_emits_c140_doc_scope_annotation() {
-    let (bytes, _log) = run_scan(&fixture_polyglot_nested(), Some("root-only"));
-    let cdx = parse_cdx(&bytes);
+fn us1_root_only_emits_c140_doc_scope_annotation(scans: &ModeScans) {
+    let (bytes, _log) = &scans.root_only;
+    let cdx = parse_cdx(bytes);
     let prop = find_metadata_property(&cdx, "waybill:project-discovery-mode")
         .expect("SC-008: C140 annotation MUST be present under --project-discovery=root-only");
     assert_eq!(
@@ -156,17 +179,16 @@ fn us1_root_only_emits_c140_doc_scope_annotation() {
     );
 
     // And confirm the annotation is ABSENT under default (SC-005).
-    let (bytes_default, _) = run_scan(&fixture_polyglot_nested(), None);
-    let cdx_default = parse_cdx(&bytes_default);
+    let (bytes_default, _) = &scans.other;
+    let cdx_default = parse_cdx(bytes_default);
     assert!(
         find_metadata_property(&cdx_default, "waybill:project-discovery-mode").is_none(),
         "SC-005: C140 annotation MUST be absent under default (`all`) mode"
     );
 }
 
-#[test]
-fn us1_info_log_carries_mode_and_counts() {
-    let (_bytes, log) = run_scan(&fixture_polyglot_nested(), Some("root-only"));
+fn us1_info_log_carries_mode_and_counts(scans: &ModeScans) {
+    let (_bytes, log) = &scans.root_only;
     assert!(
         log.contains("mode=root-only"),
         "FR-012: INFO log MUST contain `mode=root-only`. Log: {log}"
@@ -225,10 +247,23 @@ fn us2_all_mode_includes_independent_gemfile() {
 
 // ---------------- US3: Strict mode (SC-006) ----------------
 
+/// One `strict` scan of the cargo workspace fixture, shared by the US3
+/// checks that read it.
 #[test]
-fn us3_strict_drops_workspace_members() {
-    let (bytes, _log) = run_scan(&fixture_cargo_ws(), Some("strict"));
-    let cdx = parse_cdx(&bytes);
+fn the_strict_scan_passes_every_check() {
+    let scan = run_scan(&fixture_cargo_ws(), Some("strict"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("us3_strict_drops_workspace_members", us3_strict_drops_workspace_members),
+            ("us3_strict_c140_annotation_value_is_strict", us3_strict_c140_annotation_value_is_strict),
+        ],
+    );
+}
+
+fn us3_strict_drops_workspace_members(scan: &(Vec<u8>, String)) {
+    let (bytes, _log) = scan;
+    let cdx = parse_cdx(bytes);
     let purls = component_purls(&cdx);
     // Workspace-member crates MUST be absent under Strict.
     assert!(
@@ -246,10 +281,9 @@ fn us3_strict_drops_workspace_members() {
     );
 }
 
-#[test]
-fn us3_strict_c140_annotation_value_is_strict() {
-    let (bytes, _log) = run_scan(&fixture_cargo_ws(), Some("strict"));
-    let cdx = parse_cdx(&bytes);
+fn us3_strict_c140_annotation_value_is_strict(scan: &(Vec<u8>, String)) {
+    let (bytes, _log) = scan;
+    let cdx = parse_cdx(bytes);
     let prop = find_metadata_property(&cdx, "waybill:project-discovery-mode")
         .expect("C140 annotation MUST be present under --project-discovery=strict");
     assert_eq!(
@@ -406,14 +440,30 @@ fn fixture_requirements_only() -> PathBuf {
 /// never came back. Reported against 0.9.0 and 0.10.0-alpha.2 with a real
 /// project that ingested with 0 dependencies and 0 vulnerabilities, and
 /// nothing raised an error.
+/// The requirements-only fixture scanned once under `root-only` and once
+/// under `all`, shared by the #1045 checks.
 #[test]
-fn issue_1045_empty_root_fallback_emits_the_same_packages_as_all() {
+fn the_requirements_only_scans_pass_every_check() {
     let fixture = fixture_requirements_only();
-    let (root_only_bytes, logs) = run_scan(&fixture, Some("root-only"));
-    let (all_bytes, _) = run_scan(&fixture, Some("all"));
+    let scans = ModeScans {
+        root_only: run_scan(&fixture, Some("root-only")),
+        other: run_scan(&fixture, Some("all")),
+    };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("issue_1045_empty_root_fallback_emits_the_same_packages_as_all", issue_1045_empty_root_fallback_emits_the_same_packages_as_all),
+            ("issue_1045_fallback_emits_more_than_the_manifest_file_itself", issue_1045_fallback_emits_more_than_the_manifest_file_itself),
+        ],
+    );
+}
 
-    let mut root_only = component_purls(&parse_cdx(&root_only_bytes));
-    let mut all = component_purls(&parse_cdx(&all_bytes));
+fn issue_1045_empty_root_fallback_emits_the_same_packages_as_all(scans: &ModeScans) {
+    let (root_only_bytes, logs) = &scans.root_only;
+    let (all_bytes, _) = &scans.other;
+
+    let mut root_only = component_purls(&parse_cdx(root_only_bytes));
+    let mut all = component_purls(&parse_cdx(all_bytes));
     root_only.sort();
     all.sort();
 
@@ -443,10 +493,9 @@ fn issue_1045_empty_root_fallback_emits_the_same_packages_as_all() {
 /// The bug's visible symptom was an SBOM carrying exactly one component --
 /// `requirements.txt` itself -- which looks like a successful scan of a
 /// project with no dependencies.
-#[test]
-fn issue_1045_fallback_emits_more_than_the_manifest_file_itself() {
-    let (bytes, _) = run_scan(&fixture_requirements_only(), Some("root-only"));
-    let cdx = parse_cdx(&bytes);
+fn issue_1045_fallback_emits_more_than_the_manifest_file_itself(scans: &ModeScans) {
+    let (bytes, _) = &scans.root_only;
+    let cdx = parse_cdx(bytes);
     let purls = component_purls(&cdx);
     assert!(
         purls.iter().any(|p| p.starts_with("pkg:pypi/")),

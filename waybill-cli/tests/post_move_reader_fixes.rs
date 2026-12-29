@@ -329,13 +329,70 @@ fn documents(run: &Run) -> [String; 5] {
 fn case_how(name: &str, build: impl Fn(&Path), how: How<'_>) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, how);
+    case_run(name, &run);
+    run
+}
+
+/// `case_how`'s comparisons, of a scan already run (spec 2022).
+fn case_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
-    assert_same_packages(name, &run);
+    let docs = documents(run);
+    assert_same_packages(name, run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
+}
+
+/// A baseline tree the checks below share: its builder and how it is
+/// scanned, by baseline name.
+fn shared_tree(name: &str) -> (fn(&Path), How<'static>) {
+    match name {
+        "npm-v3-then-v1" => (|r: &Path| npm_v3_then_v1(r, V1::Present), How::default()),
+        "npm-v3-then-v1-removed" => (|r: &Path| npm_v3_then_v1(r, V1::Removed), How::default()),
+        "npm-v1-then-v3" => (|r: &Path| npm_v1_then_v3(r, V1::Present), How::default()),
+        "npm-v1-then-v3-removed" => (|r: &Path| npm_v1_then_v3(r, V1::Removed), How::default()),
+        "npm-v1-alone" => (|r: &Path| npm_v1_alone(r, V1::Present), How::default()),
+        "npm-v1-alone-removed" => (|r: &Path| npm_v1_alone(r, V1::Removed), How::default()),
+        "npm-v1-with-yarn" => (|r: &Path| npm_v1_with_yarn(r, V1::Present), How::default()),
+        "npm-v1-with-yarn-removed" => (|r: &Path| npm_v1_with_yarn(r, V1::Removed), How::default()),
+        "npm-v1-workspace" => (|r: &Path| npm_v1_workspace(r, V1::Present), How::default()),
+        "npm-v1-workspace-removed" => (|r: &Path| npm_v1_workspace(r, V1::Removed), How::default()),
+        "npm-two-v1" => (|r: &Path| npm_two_v1(r, V1::Present), How::default()),
+        "npm-two-v1-removed" => (|r: &Path| npm_two_v1(r, V1::Removed), How::default()),
+        "failing-reader" => (failing_reader_tree, How::default()),
+        "erlang-sub-with-loss" => (|r: &Path| erlang_sub_with_loss(r, V1::Present), UNNAMED),
+        "erlang-sub-with-loss-removed" => (|r: &Path| erlang_sub_with_loss(r, V1::Removed), UNNAMED),
+        _ => panic!("no shared tree {name}"),
+    }
+}
+
+/// Baseline trees built and scanned once each, by baseline name (spec
+/// 2022): a tree's baseline and every check that reads it share its scan.
+struct Trees(Vec<(&'static str, tempfile::TempDir, PathBuf, Run)>);
+
+impl Trees {
+    fn scan(names: &[&'static str]) -> Self {
+        Trees(
+            names
+                .iter()
+                .map(|&name| {
+                    let (build, how) = shared_tree(name);
+                    let (dir, root) = tree(build);
+                    let run = scan(&root, how);
+                    (name, dir, root, run)
+                })
+                .collect(),
+        )
+    }
+
+    fn get(&self, name: &str) -> (&Path, &Run) {
+        let (_, _, root, run) = self.0.iter().find(|(n, ..)| *n == name).unwrap_or_else(|| panic!("no shared scan of {name}"));
+        (root, run)
+    }
+
+    fn run(&self, name: &str) -> &Run {
+        self.get(name).1
+    }
 }
 
 fn case(name: &str, build: impl Fn(&Path)) -> Run {
@@ -496,28 +553,69 @@ macro_rules! baseline {
     };
 }
 
-baseline!(tree_npm_v3_then_v1, "npm-v3-then-v1", |r: &Path| npm_v3_then_v1(r, V1::Present));
-baseline!(tree_npm_v3_then_v1_removed, "npm-v3-then-v1-removed", |r: &Path| npm_v3_then_v1(r, V1::Removed));
-baseline!(tree_npm_v1_then_v3, "npm-v1-then-v3", |r: &Path| npm_v1_then_v3(r, V1::Present));
-baseline!(tree_npm_v1_then_v3_removed, "npm-v1-then-v3-removed", |r: &Path| npm_v1_then_v3(r, V1::Removed));
-baseline!(tree_npm_v1_alone, "npm-v1-alone", |r: &Path| npm_v1_alone(r, V1::Present));
-baseline!(tree_npm_v1_alone_removed, "npm-v1-alone-removed", |r: &Path| npm_v1_alone(r, V1::Removed));
-baseline!(tree_npm_v1_with_yarn, "npm-v1-with-yarn", |r: &Path| npm_v1_with_yarn(r, V1::Present));
-baseline!(tree_npm_v1_with_yarn_removed, "npm-v1-with-yarn-removed", |r: &Path| npm_v1_with_yarn(r, V1::Removed));
-baseline!(tree_npm_v1_workspace, "npm-v1-workspace", |r: &Path| npm_v1_workspace(r, V1::Present));
-baseline!(tree_npm_v1_workspace_removed, "npm-v1-workspace-removed", |r: &Path| npm_v1_workspace(r, V1::Removed));
-baseline!(tree_npm_two_v1, "npm-two-v1", |r: &Path| npm_two_v1(r, V1::Present));
-baseline!(tree_npm_two_v1_removed, "npm-two-v1-removed", |r: &Path| npm_two_v1(r, V1::Removed));
 baseline!(tree_erlang_umbrella, "erlang-umbrella", erlang_umbrella);
 baseline!(tree_erlang_flat, "erlang-flat", erlang_flat);
 baseline!(tree_erlang_config_only, "erlang-config-only", erlang_config_only);
 baseline!(tree_other, "other", other_tree);
-baseline!(tree_failing_reader, "failing-reader", failing_reader_tree);
 
-#[test]
-fn tree_erlang_sub_with_loss() {
-    case_how("erlang-sub-with-loss", |r: &Path| erlang_sub_with_loss(r, V1::Present), UNNAMED);
-    case_how("erlang-sub-with-loss-removed", |r: &Path| erlang_sub_with_loss(r, V1::Removed), UNNAMED);
+// Spec 2022: the baselines of the trees the checks below read too. Each is
+// a check of the one scan its tree's shared test runs.
+
+fn tree_npm_v3_then_v1(t: &Trees) {
+    case_run("npm-v3-then-v1", t.run("npm-v3-then-v1"));
+}
+
+fn tree_npm_v3_then_v1_removed(t: &Trees) {
+    case_run("npm-v3-then-v1-removed", t.run("npm-v3-then-v1-removed"));
+}
+
+fn tree_npm_v1_then_v3(t: &Trees) {
+    case_run("npm-v1-then-v3", t.run("npm-v1-then-v3"));
+}
+
+fn tree_npm_v1_then_v3_removed(t: &Trees) {
+    case_run("npm-v1-then-v3-removed", t.run("npm-v1-then-v3-removed"));
+}
+
+fn tree_npm_v1_alone(t: &Trees) {
+    case_run("npm-v1-alone", t.run("npm-v1-alone"));
+}
+
+fn tree_npm_v1_alone_removed(t: &Trees) {
+    case_run("npm-v1-alone-removed", t.run("npm-v1-alone-removed"));
+}
+
+fn tree_npm_v1_with_yarn(t: &Trees) {
+    case_run("npm-v1-with-yarn", t.run("npm-v1-with-yarn"));
+}
+
+fn tree_npm_v1_with_yarn_removed(t: &Trees) {
+    case_run("npm-v1-with-yarn-removed", t.run("npm-v1-with-yarn-removed"));
+}
+
+fn tree_npm_v1_workspace(t: &Trees) {
+    case_run("npm-v1-workspace", t.run("npm-v1-workspace"));
+}
+
+fn tree_npm_v1_workspace_removed(t: &Trees) {
+    case_run("npm-v1-workspace-removed", t.run("npm-v1-workspace-removed"));
+}
+
+fn tree_npm_two_v1(t: &Trees) {
+    case_run("npm-two-v1", t.run("npm-two-v1"));
+}
+
+fn tree_npm_two_v1_removed(t: &Trees) {
+    case_run("npm-two-v1-removed", t.run("npm-two-v1-removed"));
+}
+
+fn tree_failing_reader(t: &Trees) {
+    case_run("failing-reader", t.run("failing-reader"));
+}
+
+fn tree_erlang_sub_with_loss(t: &Trees) {
+    case_run("erlang-sub-with-loss", t.run("erlang-sub-with-loss"));
+    case_run("erlang-sub-with-loss-removed", t.run("erlang-sub-with-loss-removed"));
 }
 
 // ---------------------------------------------------------------------
@@ -572,29 +670,27 @@ fn inventory(run: &Run) -> [String; 4] {
 /// FR-009 and the contract's first two points: `tree` holds exactly what
 /// its twin without the version 1 lockfiles holds, names each lockfile,
 /// and does not state npm complete.
-fn assert_reads_as_its_twin(name: &str, build: fn(&Path, V1), lockfiles: &[&str]) {
-    let (_a, with) = tree(|r| build(r, V1::Present));
-    let (_b, without) = tree(|r| build(r, V1::Removed));
-    let (run, twin) = (scan(&with, How::default()), scan(&without, How::default()));
-    assert_eq!(inventory(&run), inventory(&twin), "{name}: not what the tree holds with the lockfile removed");
+fn assert_reads_as_its_twin(t: &Trees, name: &str, lockfiles: &[&str]) {
+    let (run, twin) = (t.run(name), t.run(&format!("{name}-removed")));
+    assert_eq!(inventory(run), inventory(twin), "{name}: not what the tree holds with the lockfile removed");
     assert!(purls(&run.cdx).iter().any(|p| p.starts_with("pkg:npm/")), "{name}: control: no npm package at all");
 
     // One record per lockfile, the same in three formats.
     let want: Vec<Value> = lockfiles.iter().map(|f| npm_record(f)).collect();
-    assert_eq!(c255_everywhere(&run), want, "{name}");
-    assert!(c255_everywhere(&twin).is_empty(), "{name}: control: the twin records a loss");
+    assert_eq!(c255_everywhere(run), want, "{name}");
+    assert!(c255_everywhere(twin).is_empty(), "{name}: control: the twin records a loss");
 
     // npm is not stated complete.
-    let (value, reason) = completeness(&run);
+    let (value, reason) = completeness(run);
     assert_eq!(value, "partial", "{name}");
-    let (_, twin_reason) = completeness(&twin);
+    let (_, twin_reason) = completeness(twin);
     let expected = if twin_reason.is_empty() {
         "cataloger-input-unsupported: npm".to_string()
     } else {
         format!("{twin_reason}; cataloger-input-unsupported: npm")
     };
     assert_eq!(reason, expected, "{name}");
-    assert_npm_is_not_stated_complete(name, &run);
+    assert_npm_is_not_stated_complete(name, run);
 
     // One warning per lockfile, naming it; the twin's warnings otherwise.
     let v1: Vec<&String> = run.warnings.iter().filter(|w| w.contains(V1_WARNING)).collect();
@@ -656,16 +752,14 @@ fn assert_npm_is_not_stated_complete(name: &str, run: &Run) {
     assert!(from_them >= 1, "{name}: control: no SPDX 3 relationship states completeness for npm or the root");
 }
 
-#[test]
-fn a_v1_lockfile_does_not_hide_the_other_npm_projects() {
+fn a_v1_lockfile_does_not_hide_the_other_npm_projects(t: &Trees) {
     // SC-001: both walk orders hold the readable project's dependency.
-    for (name, build, lockfile) in [
-        ("npm-v3-then-v1", npm_v3_then_v1 as fn(&Path, V1), "b-legacy/package-lock.json"),
-        ("npm-v1-then-v3", npm_v1_then_v3, "a-legacy/package-lock.json"),
+    for (name, lockfile) in [
+        ("npm-v3-then-v1", "b-legacy/package-lock.json"),
+        ("npm-v1-then-v3", "a-legacy/package-lock.json"),
     ] {
-        assert_reads_as_its_twin(name, build, &[lockfile]);
-        let (_d, root) = tree(|r| build(r, V1::Present));
-        let run = scan(&root, How::default());
+        assert_reads_as_its_twin(t, name, &[lockfile]);
+        let run = t.run(name);
         for format in [purls(&run.cdx), spdx_purls(&run.spdx), spdx3_purls(&run.spdx3)] {
             assert!(format.contains(&"pkg:npm/waybill-fixture-new@1.0.4".to_string()), "{name}: {format:?}");
             assert!(format.contains(&"pkg:npm/waybill-fixture-web@1.0.0".to_string()), "{name}: {format:?}");
@@ -676,27 +770,23 @@ fn a_v1_lockfile_does_not_hide_the_other_npm_projects() {
     }
 }
 
-#[test]
-fn a_v1_project_is_read_as_one_without_its_lockfile() {
-    assert_reads_as_its_twin("npm-v1-alone", npm_v1_alone, &["legacy/package-lock.json"]);
-    assert_reads_as_its_twin("npm-v1-workspace", npm_v1_workspace, &["mono/package-lock.json"]);
+fn a_v1_project_is_read_as_one_without_its_lockfile(t: &Trees) {
+    assert_reads_as_its_twin(t, "npm-v1-alone", &["legacy/package-lock.json"]);
+    assert_reads_as_its_twin(t, "npm-v1-workspace", &["mono/package-lock.json"]);
 }
 
 /// The project's other lockfile is read (spec edge case): the version
 /// comes from `yarn.lock`, not from the version 1 `package-lock.json`.
-#[test]
-fn a_v1_project_with_another_lockfile_is_read_from_that_lockfile() {
-    assert_reads_as_its_twin("npm-v1-with-yarn", npm_v1_with_yarn, &["legacy/package-lock.json"]);
-    let (_d, root) = tree(|r| npm_v1_with_yarn(r, V1::Present));
-    let run = scan(&root, How::default());
+fn a_v1_project_with_another_lockfile_is_read_from_that_lockfile(t: &Trees) {
+    assert_reads_as_its_twin(t, "npm-v1-with-yarn", &["legacy/package-lock.json"]);
+    let run = t.run("npm-v1-with-yarn");
     assert!(has(&run.cdx, "pkg:npm/waybill-fixture-old@1.0.7"), "{:?}", purls(&run.cdx));
 }
 
-#[test]
-fn every_v1_lockfile_is_named() {
+fn every_v1_lockfile_is_named(t: &Trees) {
     assert_reads_as_its_twin(
+        t,
         "npm-two-v1",
-        npm_two_v1,
         &["a-legacy/package-lock.json", "b-legacy/package-lock.json"],
     );
 }
@@ -705,12 +795,10 @@ fn every_v1_lockfile_is_named() {
 /// recorded. Spec 1992 (#1874): the lockfile-less project's declaration is a
 /// design-tier component in either read order, so npm is `partial`, as its
 /// `npm-v1-then-v3` twin always read.
-#[test]
-fn a_tree_with_no_v1_lockfile_records_nothing() {
-    let (_d, root) = tree(|r| npm_v3_then_v1(r, V1::Removed));
-    let run = scan(&root, How::default());
-    assert!(c255_everywhere(&run).is_empty());
-    assert_eq!(completeness(&run), ("partial".to_string(), "transitive-edges-unresolvable: npm".to_string()));
+fn a_tree_with_no_v1_lockfile_records_nothing(t: &Trees) {
+    let run = t.run("npm-v3-then-v1-removed");
+    assert!(c255_everywhere(run).is_empty());
+    assert_eq!(completeness(run), ("partial".to_string(), "transitive-edges-unresolvable: npm".to_string()));
     assert!(!run.warnings.iter().any(|w| w.contains(V1_WARNING)));
 }
 
@@ -737,8 +825,20 @@ const VARIABLE: How<'static> = How { extra: &[], env: &[("WAYBILL_FAIL_ON_LOST_R
 fn statuses(name: &str, build: impl Fn(&Path)) -> (i32, i32) {
     let (_d, root) = tree(build);
     let (plain, flagged) = (scan(&root, How::default()), scan(&root, FLAG));
+    compared_statuses(name, &plain, &flagged)
+}
+
+/// `statuses` of a shared tree, whose plain scan is the shared one (spec
+/// 2022); the flagged scan is of the same tree.
+fn statuses_of(t: &Trees, name: &str) -> (i32, i32) {
+    let (root, plain) = t.get(name);
+    let flagged = scan(root, FLAG);
+    compared_statuses(name, plain, &flagged)
+}
+
+fn compared_statuses(name: &str, plain: &Run, flagged: &Run) -> (i32, i32) {
     assert!(plain.written && flagged.written, "{name}: a document is missing: {}", flagged.stderr);
-    assert_eq!(documents(&plain)[..4], documents(&flagged)[..4], "{name}: the flag changed a document or a warning");
+    assert_eq!(documents(plain)[..4], documents(flagged)[..4], "{name}: the flag changed a document or a warning");
     (plain.status, flagged.status)
 }
 
@@ -748,20 +848,16 @@ fn a_clean_scan_exits_0_with_the_flag() {
     assert_eq!(statuses("npm-v1-alone-removed", |r: &Path| npm_v1_alone(r, V1::Removed)), (0, 0));
 }
 
-#[test]
-fn a_known_gap_exits_3_with_the_flag_and_0_without() {
-    let (_d, root) = tree(|r| npm_v1_alone(r, V1::Present));
-    assert!(!failures(&scan(&root, How::default()).cdx).is_empty(), "control: the tree records a loss");
-    assert_eq!(statuses("npm-v1-alone", |r: &Path| npm_v1_alone(r, V1::Present)), (0, 3));
+fn a_known_gap_exits_3_with_the_flag_and_0_without(t: &Trees) {
+    assert!(!failures(&t.run("npm-v1-alone").cdx).is_empty(), "control: the tree records a loss");
+    assert_eq!(statuses_of(t, "npm-v1-alone"), (0, 3));
 }
 
-#[test]
-fn a_failed_reader_exits_3_with_the_flag_and_0_without() {
-    let (_d, root) = tree(failing_reader_tree);
-    let run = scan(&root, How::default());
+fn a_failed_reader_exits_3_with_the_flag_and_0_without(t: &Trees) {
+    let run = t.run("failing-reader");
     assert_eq!(failures(&run.cdx), [record("helm", "unreadable-input", Some("Chart.yaml"), None)], "control");
-    assert_eq!(completeness(&run).0, "unknown", "control: a failure, not a known gap");
-    assert_eq!(statuses("failing-reader", failing_reader_tree), (0, 3));
+    assert_eq!(completeness(run).0, "unknown", "control: a failure, not a known gap");
+    assert_eq!(statuses_of(t, "failing-reader"), (0, 3));
 }
 
 #[test]
@@ -874,23 +970,20 @@ const HINT: &str = "waybill:manifest-dir";
 
 /// SC-004: a loss inside the Erlang project's directory, outside `src/`,
 /// does not withdraw the project as the root.
-#[test]
-fn an_erlang_project_contains_a_loss_beside_its_src() {
-    let (_d, root) = tree(|r| erlang_sub_with_loss(r, V1::Present));
-    let run = scan(&root, UNNAMED);
+fn an_erlang_project_contains_a_loss_beside_its_src(t: &Trees) {
+    let run = t.run("erlang-sub-with-loss");
     // Controls: the loss is recorded, it is where the tree put it, and it
     // adds no npm package that could be the root in the project's place.
-    assert_eq!(c255_everywhere(&run), [npm_record("sub/erl/assets/package-lock.json")]);
+    assert_eq!(c255_everywhere(run), [npm_record("sub/erl/assets/package-lock.json")]);
     assert!(!purls(&run.cdx).iter().any(|p| p.starts_with("pkg:npm/")), "{:?}", purls(&run.cdx));
 
-    assert_eq!(root_purl(&run), ERLANG_APP);
+    assert_eq!(root_purl(run), ERLANG_APP);
     let heuristic = prop(&run.cdx["metadata"], "waybill:root-selection-heuristic").unwrap_or_default();
     assert!(!heuristic.contains("lost-catalogers"), "the choice was withdrawn: {heuristic}");
     assert!(!run.warnings.iter().any(|w| w.contains("synthetic-placeholder")), "{:?}", run.warnings);
 
     // What it is without the loss.
-    let (_t, twin) = tree(|r| erlang_sub_with_loss(r, V1::Removed));
-    assert_eq!(root_purl(&scan(&twin, UNNAMED)), ERLANG_APP, "control: the twin");
+    assert_eq!(root_purl(t.run("erlang-sub-with-loss-removed")), ERLANG_APP, "control: the twin");
 }
 
 /// Control: a loss outside the Erlang project still withdraws it. The
@@ -908,17 +1001,132 @@ fn an_erlang_project_does_not_contain_a_loss_outside_it() {
 }
 
 /// The hint is internal: no document of any tree carries it.
-#[test]
-fn the_directory_hint_is_in_no_document() {
-    for build in [erlang_umbrella as fn(&Path), erlang_flat, |r: &Path| erlang_sub_with_loss(r, V1::Present)] {
-        let (_d, root) = tree(build);
-        let run = scan(&root, UNNAMED);
+fn the_directory_hint_is_in_no_document(t: &Trees) {
+    for build in [Some(erlang_umbrella as fn(&Path)), Some(erlang_flat), None] {
+        let own;
+        let run = match build {
+            Some(build) => {
+                let (_d, root) = tree(build);
+                own = scan(&root, UNNAMED);
+                &own
+            }
+            // `erlang_sub_with_loss(_, V1::Present)`, unnamed: the shared scan.
+            None => t.run("erlang-sub-with-loss"),
+        };
         assert!(
-            has(&run.cdx, "pkg:hex/") || root_purl(&run).starts_with("pkg:hex/"),
+            has(&run.cdx, "pkg:hex/") || root_purl(run).starts_with("pkg:hex/"),
             "control: an Erlang project was read"
         );
         for doc in [&run.cdx, &run.spdx, &run.spdx3] {
             assert!(!doc.to_string().contains(HINT));
         }
     }
+}
+
+// ---------------------------------------------------------------------
+// Shared scans (spec 2022)
+// ---------------------------------------------------------------------
+
+// `a_clean_scan_exits_0_with_the_flag` also reads `npm-v1-alone-removed`; it
+// keeps its own scan, so that no test here runs more than six.
+
+/// Spec 2022: these trees' baselines and the checks that read them, each
+/// formerly its own test building and scanning a tree, run against one scan
+/// of each; a failure names every check that failed.
+#[test]
+fn failing_reader_passes_every_check() {
+    let t = Trees::scan(&["failing-reader"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("tree_failing_reader", tree_failing_reader),
+            ("a_failed_reader_exits_3_with_the_flag_and_0_without", a_failed_reader_exits_3_with_the_flag_and_0_without),
+        ],
+    );
+}
+
+/// Spec 2022: these trees' baselines and the checks that read them, each
+/// formerly its own test building and scanning a tree, run against one scan
+/// of each; a failure names every check that failed.
+#[test]
+fn v1_alone_and_workspace_trees_pass_every_check() {
+    let t = Trees::scan(&["npm-v1-alone", "npm-v1-alone-removed", "npm-v1-workspace", "npm-v1-workspace-removed"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("tree_npm_v1_alone", tree_npm_v1_alone),
+            ("tree_npm_v1_alone_removed", tree_npm_v1_alone_removed),
+            ("tree_npm_v1_workspace", tree_npm_v1_workspace),
+            ("tree_npm_v1_workspace_removed", tree_npm_v1_workspace_removed),
+            ("a_v1_project_is_read_as_one_without_its_lockfile", a_v1_project_is_read_as_one_without_its_lockfile),
+            ("a_known_gap_exits_3_with_the_flag_and_0_without", a_known_gap_exits_3_with_the_flag_and_0_without),
+        ],
+    );
+}
+
+/// Spec 2022: these trees' baselines and the checks that read them, each
+/// formerly its own test building and scanning a tree, run against one scan
+/// of each; a failure names every check that failed.
+#[test]
+fn walk_order_trees_pass_every_check() {
+    let t = Trees::scan(&["npm-v3-then-v1", "npm-v3-then-v1-removed", "npm-v1-then-v3", "npm-v1-then-v3-removed"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("tree_npm_v3_then_v1", tree_npm_v3_then_v1),
+            ("tree_npm_v3_then_v1_removed", tree_npm_v3_then_v1_removed),
+            ("tree_npm_v1_then_v3", tree_npm_v1_then_v3),
+            ("tree_npm_v1_then_v3_removed", tree_npm_v1_then_v3_removed),
+            ("a_v1_lockfile_does_not_hide_the_other_npm_projects", a_v1_lockfile_does_not_hide_the_other_npm_projects),
+            ("a_tree_with_no_v1_lockfile_records_nothing", a_tree_with_no_v1_lockfile_records_nothing),
+        ],
+    );
+}
+
+/// Spec 2022: these trees' baselines and the checks that read them, each
+/// formerly its own test building and scanning a tree, run against one scan
+/// of each; a failure names every check that failed.
+#[test]
+fn yarn_trees_pass_every_check() {
+    let t = Trees::scan(&["npm-v1-with-yarn", "npm-v1-with-yarn-removed"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("tree_npm_v1_with_yarn", tree_npm_v1_with_yarn),
+            ("tree_npm_v1_with_yarn_removed", tree_npm_v1_with_yarn_removed),
+            ("a_v1_project_with_another_lockfile_is_read_from_that_lockfile", a_v1_project_with_another_lockfile_is_read_from_that_lockfile),
+        ],
+    );
+}
+
+/// Spec 2022: these trees' baselines and the checks that read them, each
+/// formerly its own test building and scanning a tree, run against one scan
+/// of each; a failure names every check that failed.
+#[test]
+fn two_v1_trees_pass_every_check() {
+    let t = Trees::scan(&["npm-two-v1", "npm-two-v1-removed"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("tree_npm_two_v1", tree_npm_two_v1),
+            ("tree_npm_two_v1_removed", tree_npm_two_v1_removed),
+            ("every_v1_lockfile_is_named", every_v1_lockfile_is_named),
+        ],
+    );
+}
+
+/// Spec 2022: these trees' baselines and the checks that read them, each
+/// formerly its own test building and scanning a tree, run against one scan
+/// of each; a failure names every check that failed.
+#[test]
+fn erlang_sub_with_loss_trees_pass_every_check() {
+    let t = Trees::scan(&["erlang-sub-with-loss", "erlang-sub-with-loss-removed"]);
+    crate::common::checks::run(
+        &t,
+        &[
+            ("tree_erlang_sub_with_loss", tree_erlang_sub_with_loss),
+            ("an_erlang_project_contains_a_loss_beside_its_src", an_erlang_project_contains_a_loss_beside_its_src),
+            ("the_directory_hint_is_in_no_document", the_directory_hint_is_in_no_document),
+        ],
+    );
 }

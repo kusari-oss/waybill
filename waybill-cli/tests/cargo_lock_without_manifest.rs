@@ -162,11 +162,7 @@ const LEAF: &str = "pkg:cargo/waybill-fixture-leaf@1.2.3";
 
 /// #1778 shape 1: with `--root-name`, the lock's root is anchored to the
 /// document root like a manifest's main module, so its tree is reachable.
-#[test]
-fn i1778_with_a_root_name_the_lock_root_is_anchored() {
-    let t = tempfile::tempdir().unwrap();
-    issue_tree(t.path());
-    let s = scan(t.path(), Some("waybill-fixture-mono"));
+fn i1778_with_a_root_name_the_lock_root_is_anchored(s: &Scan) {
     let mono = s.cdx["metadata"]["component"]["purl"].as_str().unwrap().to_string();
     let got = edges(&s.cdx);
     for want in [e(&mono, APP), e(&mono, HELPER), e(HELPER, LIB), e(LIB, LEAF)] {
@@ -196,11 +192,7 @@ fn i1778_without_a_root_name_the_lock_root_is_a_main_module() {
 /// Only the lock's tops are its roots: a sourceless member another member
 /// depends on (`lib`, a path dependency) is not a main module, and neither is
 /// a registry crate.
-#[test]
-fn i1778_only_tops_are_roots() {
-    let t = tempfile::tempdir().unwrap();
-    issue_tree(t.path());
-    let s = scan(t.path(), Some("waybill-fixture-mono"));
+fn i1778_only_tops_are_roots(s: &Scan) {
     for purl in [LIB, LEAF] {
         let c = component(&s.cdx, purl);
         assert_eq!(prop(c, C248), None, "{purl}");
@@ -220,4 +212,21 @@ fn i1778_a_lock_alone_has_its_root() {
     for want in [e(HELPER, LIB), e(LIB, LEAF)] {
         assert!(got.contains(&want), "missing {want:?} in {got:?}");
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `issue_tree` with
+/// the root name `waybill-fixture-mono`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_issue_tree_with_a_root_name_passes_every_check() {
+    let t = tempfile::tempdir().unwrap();
+    issue_tree(t.path());
+    let s = scan(t.path(), Some("waybill-fixture-mono"));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("i1778_only_tops_are_roots", i1778_only_tops_are_roots),
+            ("i1778_with_a_root_name_the_lock_root_is_anchored", i1778_with_a_root_name_the_lock_root_is_anchored),
+        ],
+    );
 }

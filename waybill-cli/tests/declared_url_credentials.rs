@@ -9,8 +9,10 @@
 //!   `trace`;
 //! - the field still carries the clean URL (the control on the branch);
 //! - the redacted warning names the fixture's manifest;
-//! - the formats agree, CycloneDX validates, `bom-ref`s are unique, and 10
-//!   scans are byte-identical.
+//! - the formats agree, CycloneDX validates, and `bom-ref`s are unique.
+//!
+//! C-ctl, the tree holding every manifest, is scanned 3 times to the same
+//! masked output (FR-008).
 
 #![allow(clippy::unwrap_used)]
 
@@ -29,8 +31,8 @@ const USER: &str = "wbfxuser";
 const TOKEN: &str = "wbfxtoken7c41";
 const CRED: &str = "wbfxuser:wbfxtoken7c41@";
 const WARNING: &str = "stripped credentials from URL";
-/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
-/// `scan_determinism.rs` keeps the 20-scan check.
+/// Spec 2022 D1: C-ctl, the richest tree, is scanned this many times in all;
+/// every other case once. `scan_determinism.rs` keeps the 20-scan check.
 const REPEATS: usize = 3;
 /// Rows whose formats must agree on every fixture (FR-007): PURL, the
 /// VCS and distribution references, and the URL-bearing annotations.
@@ -179,7 +181,6 @@ fn d_case(files: &[(&str, &str)], manifest: &str) -> Scan {
     assert_no_cred(&s);
     assert_warned(&s, manifest);
     parity(&s);
-    assert_repeatable(&fx, &path, &[], &s);
     s
 }
 
@@ -229,10 +230,22 @@ fn d01u_cmake_url() {
     assert_reaches(&s, "https://dl.example/waybill-fixture-cred-1.0.0.tar.gz");
 }
 
+/// One D-case scan of the credentialled GitHub fetch, shared by D-03 and
+/// I-2.
 #[test]
-fn d03_cmake_github_repository() {
+fn the_cmake_github_scan_passes_every_check() {
     let s = d_case(&[("CMakeLists.txt", &cmake(CMAKE_GH))], "CMakeLists.txt");
-    one(&s, "pkg:github/waybill-org/waybill-fixture-cred@v1.0.0");
+    crate::common::checks::run(
+        &s,
+        &[
+            ("d03_cmake_github_repository", d03_cmake_github_repository),
+            ("i2_a_credentialled_github_fetch_keeps_its_purl", i2_a_credentialled_github_fetch_keeps_its_purl),
+        ],
+    );
+}
+
+fn d03_cmake_github_repository(s: &Scan) {
+    one(s, "pkg:github/waybill-org/waybill-fixture-cred@v1.0.0");
 }
 
 const DATASET: &str = "set(TEST_MATRICES\n  WaybillFixtureA/waybill-fixture-m1\n)\nset(TEST_MD5HASH\n  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n)\nlist(LENGTH TEST_MATRICES len)\nmath(EXPR len1 \"${len} - 1\")\nforeach(i RANGE 0 ${len1})\n  list(GET TEST_MATRICES ${i} m)\n  list(GET TEST_MD5HASH ${i} md5)\n  file(DOWNLOAD https://{CRED}dl.example/MM/${m}.tar.gz ${CMAKE_MATRICES_DIR}/m.tar.gz)\n  file(MD5 ${CMAKE_MATRICES_DIR}/m.tar.gz hash)\nendforeach()\n";
@@ -596,6 +609,8 @@ fn ctl_files() -> Vec<(String, String)> {
     f
 }
 
+/// C-ctl, and the file's one determinism check (FR-008): every manifest of
+/// the D-cases in one tree.
 #[test]
 fn c_ctl_clean_urls_are_byte_identical_to_main() {
     let files = ctl_files();
@@ -604,6 +619,7 @@ fn c_ctl_clean_urls_are_byte_identical_to_main() {
     let s = scan3(&fx, &path, &[]);
     assert_not_warned(&s);
     parity(&s);
+    assert_repeatable(&fx, &path, &[], &s);
     let dir = golden_dir();
     let docs = [("cdx.json", &s.cdx), ("spdx-2.3.json", &s.spdx23), ("spdx-3.json", &s.spdx3)];
     if std::env::var_os(GOLDEN_ENV).is_some() {
@@ -704,11 +720,10 @@ fn i1_a_credentialled_fetch_merges_with_its_submodule() {
     assert_same(&cred, &clean, "I-1");
 }
 
-#[test]
-fn i2_a_credentialled_github_fetch_keeps_its_purl() {
-    let (fx_c, p_c) = tree(&[("CMakeLists.txt", &cmake(CMAKE_GH))], CRED);
+/// `cred` is the credentialled tree's scan, shared with D-03.
+fn i2_a_credentialled_github_fetch_keeps_its_purl(cred: &Scan) {
     let (fx_n, p_n) = tree(&[("CMakeLists.txt", &cmake(CMAKE_GH))], "");
-    assert_same(&scan3(&fx_c, &p_c, &[]), &scan3(&fx_n, &p_n, &[]), "I-2");
+    assert_same(cred, &scan3(&fx_n, &p_n, &[]), "I-2");
 }
 
 /// Research R3: host case, default port and dot segments survive stripping.

@@ -25,8 +25,9 @@
 //!    a "canonicalization" that was never specified. With no merge there
 //!    is no C56 (`waybill:also-detected-via`, spec 1639).
 //!
-//! 3. `dedup_collision_repository_scans_deterministically`: 10 scans of
-//!    that repository, byte-identical.
+//! 3. `dedup_collision_repository_scans_deterministically`: 3 scans of
+//!    that repository, byte-identical (spec 2022 D1: `scan_determinism.rs`
+//!    keeps the 20-scan suite).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -123,14 +124,14 @@ fn dedup_collision_conan_and_submodule_stay_two_components() {
     );
 }
 
-/// SC-005: ten scans of the collision repository are byte-identical.
+/// SC-005: three scans of the collision repository are byte-identical.
 #[test]
 fn dedup_collision_repository_scans_deterministically() {
     let fx = GitFixture::new();
     let tree = collision_repo(&fx);
     let workdir = tempfile::tempdir().expect("workdir tempdir");
     let first = scan_tree_cdx(&fx, &tree, &workdir.path().join("run-0.cdx.json"));
-    for i in 1..10 {
+    for i in 1..3 {
         let bytes = scan_tree_cdx(&fx, &tree, &workdir.path().join(format!("run-{i}.cdx.json")));
         assert!(first == bytes, "run {i} differs from run 0");
     }

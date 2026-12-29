@@ -231,41 +231,29 @@ mod us1 {
         t
     }
 
-    #[test]
-    fn us1_no_line_is_named_unknown() {
-        let t = lines_tree();
-        let d = scan(t.path());
-        for (i, set) in purls(&d).iter().enumerate() {
+    fn us1_no_line_is_named_unknown(d: &Docs) {
+        for (i, set) in purls(d).iter().enumerate() {
             assert!(!set.iter().any(|p| p.starts_with("pkg:pypi/unknown")), "format {i}: {set:#?}");
         }
     }
 
-    #[test]
-    fn us1_a_path_line_to_a_scanned_project_is_that_project() {
-        let t = lines_tree();
-        let d = scan(t.path());
+    fn us1_a_path_line_to_a_scanned_project_is_that_project(d: &Docs) {
         let alpha = component(&d.cdx, "pkg:pypi/waybill-fixture-alpha");
         assert_eq!(alpha["purl"], "pkg:pypi/waybill-fixture-alpha@1.0.0");
         assert_eq!(property(alpha, "waybill:component-role"), Some("main-module"), "{alpha}");
         assert_ne!(property(alpha, "waybill:source-type"), Some("local"), "the requirement must not relabel the project: {alpha}");
-        assert_in_all(&d, "pkg:pypi/waybill-fixture-beta@2.0.0");
+        assert_in_all(d, "pkg:pypi/waybill-fixture-beta@2.0.0");
     }
 
-    #[test]
-    fn us1_an_unnamed_vcs_line_is_its_repository() {
-        let t = lines_tree();
-        let d = scan(t.path());
+    fn us1_an_unnamed_vcs_line_is_its_repository(d: &Docs) {
         let c = component(&d.cdx, "pkg:github/example/waybill-fixture-gitpkg");
         assert_eq!(c["purl"], "pkg:github/example/waybill-fixture-gitpkg@v1.0");
         assert_eq!(property(c, C151), Some("distribution name not in the requirement"), "{c}");
         assert!(registry_claims(c).is_empty(), "{c}");
-        assert_in_all(&d, "pkg:github/example/waybill-fixture-gitpkg@v1.0");
+        assert_in_all(d, "pkg:github/example/waybill-fixture-gitpkg@v1.0");
     }
 
-    #[test]
-    fn us1_a_named_vcs_line_keeps_its_ref_out_of_the_version() {
-        let t = lines_tree();
-        let d = scan(t.path());
+    fn us1_a_named_vcs_line_keeps_its_ref_out_of_the_version(d: &Docs) {
         for (name, rf) in [("waybill-fixture-egg", "v2.0"), ("waybill-fixture-named", SHA)] {
             let c = component(&d.cdx, &format!("pkg:pypi/{name}"));
             let purl = c["purl"].as_str().unwrap();
@@ -274,14 +262,11 @@ mod us1 {
             assert!(c["version"].is_null(), "a ref is not a version: {c}");
             assert!(c["cpe"].is_null(), "no CPE from a ref: {c}");
             assert!(registry_claims(c).is_empty(), "{c}");
-            assert_in_all(&d, purl);
+            assert_in_all(d, purl);
         }
     }
 
-    #[test]
-    fn us1_archive_urls_are_named_by_their_filename() {
-        let t = lines_tree();
-        let d = scan(t.path());
+    fn us1_archive_urls_are_named_by_their_filename(d: &Docs) {
         for (prefix, version, url) in [
             ("pkg:pypi/waybill-fixture-wheel@2.1.0?download_url=", "2.1.0", "https://example.com/dist/waybill_fixture_wheel-2.1.0-py3-none-any.whl"),
             ("pkg:pypi/waybill-fixture-sdist@3.0.0?download_url=", "3.0.0", "https://example.com/dist/waybill_fixture_sdist-3.0.0.tar.gz"),
@@ -291,15 +276,12 @@ mod us1 {
             assert!(registry_claims(c).is_empty(), "{c}");
             let distribution = c["externalReferences"].as_array().into_iter().flatten().any(|r| r["type"] == "distribution" && r["url"] == url);
             assert!(distribution, "the download location is the URL: {c}");
-            assert_in_all(&d, c["purl"].as_str().unwrap());
+            assert_in_all(d, c["purl"].as_str().unwrap());
         }
     }
 
-    #[test]
-    fn us1_unnameable_lines_are_recorded() {
-        let t = lines_tree();
-        let d = scan(t.path());
-        let row = doc_row_all(&d, C341).expect("C341");
+    fn us1_unnameable_lines_are_recorded(d: &Docs) {
+        let row = doc_row_all(d, C341).expect("C341");
         let items: Vec<(String, String, String)> = row
             .as_array()
             .unwrap()
@@ -316,15 +298,33 @@ mod us1 {
         );
     }
 
-    #[test]
-    fn us1_two_lines_naming_one_package_give_one_component() {
-        let t = lines_tree();
-        let d = scan(t.path());
+    fn us1_two_lines_naming_one_package_give_one_component(d: &Docs) {
         let n = cdx_components(&d.cdx)
             .iter()
             .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:github/example/waybill-fixture-gitpkg")))
             .count();
         assert_eq!(n, 1);
+    }
+
+    /// Spec 2022: the checks above, each formerly its own test scanning
+    /// `lines_tree()`, run against one scan; a failure names every check that
+    /// failed.
+    #[test]
+    fn us1_the_shared_scan_passes_every_check() {
+        let t = lines_tree();
+        let d = scan(t.path());
+        crate::common::checks::run(
+            &d,
+            &[
+                ("us1_no_line_is_named_unknown", us1_no_line_is_named_unknown),
+                ("us1_a_path_line_to_a_scanned_project_is_that_project", us1_a_path_line_to_a_scanned_project_is_that_project),
+                ("us1_an_unnamed_vcs_line_is_its_repository", us1_an_unnamed_vcs_line_is_its_repository),
+                ("us1_a_named_vcs_line_keeps_its_ref_out_of_the_version", us1_a_named_vcs_line_keeps_its_ref_out_of_the_version),
+                ("us1_archive_urls_are_named_by_their_filename", us1_archive_urls_are_named_by_their_filename),
+                ("us1_unnameable_lines_are_recorded", us1_unnameable_lines_are_recorded),
+                ("us1_two_lines_naming_one_package_give_one_component", us1_two_lines_naming_one_package_give_one_component),
+            ],
+        );
     }
 
     /// A nested project's requirements file names a sibling project: the
@@ -415,11 +415,9 @@ mod us2 {
     /// The git dependency, for each tool: `vcs_url` names the repository
     /// and commit, the version is the lock's (bun records none), and no
     /// registry claim is made.
-    #[test]
-    fn us2_a_git_dependency_carries_its_repository_and_commit() {
+    fn us2_a_git_dependency_carries_its_repository_and_commit(scans: &Tools) {
         for (tool, version, commit) in [("npm", Some("5.0.0"), SHA), ("yarn", Some("5.0.0"), SHA), ("pnpm", Some("5.0.0"), SHA), ("bun", None, "ba9a447")] {
-            let t = copy_fixture(tool);
-            let d = scan(t.path());
+            let d = scans.of(tool);
             let gits = components_named(&d.cdx, "waybill-fixture-gitdep");
             assert_eq!(gits.len(), 1, "{tool}: {gits:#?}");
             let c = gits[0];
@@ -432,17 +430,15 @@ mod us2 {
             let vcs = waybill_common::types::purl::Purl::new(purl).unwrap().qualifier("vcs_url").unwrap();
             assert!(vcs.contains("waybill-fixture-org/waybill-fixture-gitdep") && vcs.ends_with(&format!("@{commit}")), "{tool}: {vcs}");
             assert!(registry_claims(c).is_empty(), "{tool}: {c}");
-            assert_in_all(&d, purl);
+            assert_in_all(d, purl);
         }
     }
 
     /// The `file:` dependency is the project it names, once (pnpm and bun
     /// listed it twice); the registry dependency is unchanged.
-    #[test]
-    fn us2_a_local_dependency_is_its_project_and_the_registry_one_is_unchanged() {
+    fn us2_a_local_dependency_is_its_project_and_the_registry_one_is_unchanged(scans: &Tools) {
         for tool in ["npm", "yarn", "pnpm", "bun"] {
-            let t = copy_fixture(tool);
-            let d = scan(t.path());
+            let d = scans.of(tool);
             let locals = components_named(&d.cdx, "waybill-fixture-local");
             assert_eq!(locals.len(), 1, "{tool}: {locals:#?}");
             assert_eq!(locals[0]["purl"], "pkg:npm/waybill-fixture-local@0.3.0", "{tool}");
@@ -453,16 +449,39 @@ mod us2 {
     }
 
     /// No component of any tool's lockfile has a specifier as its version.
-    #[test]
-    fn us2_no_specifier_is_a_version() {
+    fn us2_no_specifier_is_a_version(scans: &Tools) {
         for tool in ["npm", "yarn", "pnpm", "bun"] {
-            let t = copy_fixture(tool);
-            let d = scan(t.path());
+            let d = scans.of(tool);
             for c in cdx_components(&d.cdx) {
                 let v = c["version"].as_str().unwrap_or_default();
                 assert!(!(v.contains(':') || v.contains('/') || v.contains('#')), "{tool}: {v} in {}", c["purl"]);
             }
         }
+    }
+
+    /// Each tool's committed lockfile fixture, scanned once.
+    struct Tools(Vec<(&'static str, Docs)>);
+
+    impl Tools {
+        fn of(&self, tool: &str) -> &Docs {
+            &self.0.iter().find(|(t, _)| *t == tool).unwrap_or_else(|| panic!("no shared scan of {tool}")).1
+        }
+    }
+
+    /// Spec 2022: the checks above, each formerly its own test scanning every
+    /// tool's fixture, run against one scan of each; a failure names every check
+    /// that failed.
+    #[test]
+    fn us2_the_shared_scans_pass_every_check() {
+        let scans = Tools(["npm", "yarn", "pnpm", "bun"].into_iter().map(|tool| (tool, scan(copy_fixture(tool).path()))).collect());
+        crate::common::checks::run(
+            &scans,
+            &[
+                ("us2_a_git_dependency_carries_its_repository_and_commit", us2_a_git_dependency_carries_its_repository_and_commit),
+                ("us2_a_local_dependency_is_its_project_and_the_registry_one_is_unchanged", us2_a_local_dependency_is_its_project_and_the_registry_one_is_unchanged),
+                ("us2_no_specifier_is_a_version", us2_no_specifier_is_a_version),
+            ],
+        );
     }
 
     /// yarn Berry's protocols (the committed spec 1271 fixture).
@@ -676,11 +695,8 @@ mod us4 {
         t
     }
 
-    #[test]
-    fn us4_no_component_is_named_after_a_placeholder() {
-        let t = templates_tree();
-        let d = scan(t.path());
-        for (i, set) in purls(&d).iter().enumerate() {
+    fn us4_no_component_is_named_after_a_placeholder(d: &Docs) {
+        for (i, set) in purls(d).iter().enumerate() {
             for p in set {
                 assert!(!MARKERS.iter().any(|m| p.contains(m) || p.contains(&m.replace('{', "%7B").replace('}', "%7D"))), "format {i}: {p}");
             }
@@ -689,15 +705,12 @@ mod us4 {
             let name = c["name"].as_str().unwrap_or_default();
             assert!(!MARKERS.iter().any(|m| name.contains(m)), "{name}");
         }
-        assert!(!purls(&d)[0].iter().any(|p| p.contains("waybill-fixture-tpldep")), "the template's lockfile goes with it");
+        assert!(!purls(d)[0].iter().any(|p| p.contains("waybill-fixture-tpldep")), "the template's lockfile goes with it");
         assert_eq!(d.cdx["metadata"]["component"]["name"], "waybill-fixture-real", "the subject is the real project");
     }
 
-    #[test]
-    fn us4_each_template_is_listed_and_warned() {
-        let t = templates_tree();
-        let d = scan(t.path());
-        let row = doc_row_all(&d, C342).expect("C342");
+    fn us4_each_template_is_listed_and_warned(d: &Docs) {
+        let row = doc_row_all(d, C342).expect("C342");
         let files: Vec<&str> = row.as_array().unwrap().iter().map(|i| i["file"].as_str().unwrap()).collect();
         assert_eq!(
             files,
@@ -722,6 +735,22 @@ mod us4 {
                 d.stderr.lines().filter(|l| l.contains("WARN")).collect::<Vec<_>>().join("\n")
             );
         }
+    }
+
+    /// Spec 2022: the checks above, each formerly its own test scanning
+    /// `templates_tree()`, run against one scan; a failure names every check
+    /// that failed.
+    #[test]
+    fn us4_the_shared_scan_passes_every_check() {
+        let t = templates_tree();
+        let d = scan(t.path());
+        crate::common::checks::run(
+            &d,
+            &[
+                ("us4_no_component_is_named_after_a_placeholder", us4_no_component_is_named_after_a_placeholder),
+                ("us4_each_template_is_listed_and_warned", us4_each_template_is_listed_and_warned),
+            ],
+        );
     }
 
     /// Control: a lockfile of another ecosystem in a template's directory

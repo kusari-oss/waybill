@@ -202,24 +202,21 @@ fn helpers_mark_symbols_defined_and_undefined() {
 // T005: only a DEFINED anchor symbol anchors, on ELF and Mach-O
 // ---------------------------------------------------------------------
 
-#[test]
-fn defined_anchor_symbol_anchors_elf_and_macho() {
-    let r = region(&[b"5.8.1\0"]);
+fn defined_anchor_symbol_anchors_elf_and_macho(scans: &Lzma) {
     // Spec 1647 adds the table and binding each symbol anchor was read from.
-    for (name, bytes, anchor) in [
+    for (name, s, anchor) in [
         (
             "libwaybill-fixture-lzma.so.5",
-            elf(&r, &["lzma_version_string"], &[]),
+            &scans.lzma_elf,
             r#"{"binding":"global","kind":"symbol","table":"dynsym","value":"lzma_version_string"}"#,
         ),
         (
             "libwaybill-fixture-lzma.5.dylib",
-            macho_dylib_with_symbols(&r, &["lzma_version_string"], &[]),
+            &scans.lzma_macho,
             r#"{"binding":"global","kind":"symbol","table":"macho-symtab","value":"lzma_version_string"}"#,
         ),
     ] {
-        let s = census(tree(&[(name, bytes)]));
-        let ev = anchored(&s, "liblzma");
+        let ev = anchored(s, "liblzma");
         assert_eq!(ev.len(), 1, "{name}: {ev:?}\n{}", s.stderr);
         assert!(ev[0].contains(anchor), "{name}: {}", ev[0]);
     }
@@ -243,10 +240,9 @@ fn imported_or_unlisted_symbol_anchors_nothing() {
 // T007: census positive control (C-1) and its negative (C-2)
 // ---------------------------------------------------------------------
 
-#[test]
-fn c1_census_reports_an_anchored_library() {
-    let s = census(tree(&[("libwaybill-fixture-gmp.so.10", elf(&region(&[GMP_ANCHOR, b"6.3.0\0"]), &[], &[]))]));
-    let ev = anchored(&s, "gmp");
+fn c1_census_reports_an_anchored_library(scans: &TextAnchored) {
+    let s = &scans.gmp;
+    let ev = anchored(s, "gmp");
     assert_eq!(ev.len(), 1, "{ev:?}\n{}", s.stderr);
     for needle in [r#""kind":"text""#, r#""value":"GNU MP:""#, r#""verdict":"versioned""#, r#""version":"6.3.0""#] {
         assert!(ev[0].contains(needle), "{needle} missing from {}", ev[0]);
@@ -255,24 +251,19 @@ fn c1_census_reports_an_anchored_library() {
 
 /// FR-006's census: bzip2's date form in a binary without its anchor is
 /// reported as `unanchored`, and never emitted.
-#[test]
-fn c3_census_reports_bzip2_form_without_anchor() {
-    let s = census(tree(&[("libwaybill-fixture-bz2.so.1", elf(&region(&[BZIP2_VERSION]), &[], &[]))]));
+fn c3_census_reports_bzip2_form_without_anchor(scans: &TextAnchored) {
+    let s = &scans.bz2_unanchored;
     let ev: Vec<&str> = s.stderr.lines().filter(|l| l.contains("unanchored=")).collect();
     assert_eq!(ev.len(), 1, "{}", s.stderr);
     assert!(ev[0].contains(r#""value":"1.0.8, 13-Jul-2019""#), "{}", ev[0]);
-    none(&s, "bzip2");
+    none(s, "bzip2");
 }
 
 /// G-1 (census): GMP's TheRock layout, `6.3.0\0` straight after a binary
 /// table in `.rodata` (`measurements/census.md`), is a candidate.
-#[test]
-fn g1_census_gmp_after_binary_data() {
-    let s = census(tree(&[(
-        "libwaybill-fixture-gmp.so.10",
-        elf(&region(&[GMP_ANCHOR, b"\x9d\x07\x89\xff", b"6.3.0\0"]), &[], &[]),
-    )]));
-    let ev = anchored(&s, "gmp");
+fn g1_census_gmp_after_binary_data(scans: &TextAnchored) {
+    let s = &scans.gmp_after_binary;
+    let ev = anchored(s, "gmp");
     assert_eq!(ev.len(), 1, "{}", s.stderr);
     for needle in [r#""verdict":"versioned""#, r#""preceding":"binary""#] {
         assert!(ev[0].contains(needle), "{needle} missing from {}", ev[0]);
@@ -295,19 +286,14 @@ fn a1_bzip2() {
     assert_eq!(curated(&s, "bzip2"), ["pkg:generic/bzip2@1.0.8"]);
 }
 
-#[test]
-fn a2_gmp() {
-    let s = scan3(tree(&[("libwaybill-fixture-gmp.so.10", elf(&region(&[GMP_ANCHOR, b"6.3.0\0"]), &[], &[]))]));
-    assert_eq!(curated(&s, "gmp"), ["pkg:generic/gmp@6.3.0"]);
+fn a2_gmp(scans: &TextAnchored) {
+    let s = &scans.gmp;
+    assert_eq!(curated(s, "gmp"), ["pkg:generic/gmp@6.3.0"]);
 }
 
-#[test]
-fn a3_liblzma() {
-    let s = scan3(tree(&[(
-        "libwaybill-fixture-lzma.so.5",
-        elf(&region(&[b"5.8.1\0"]), &["lzma_version_string"], &[]),
-    )]));
-    assert_eq!(curated(&s, "liblzma"), ["pkg:generic/liblzma@5.8.1"]);
+fn a3_liblzma(scans: &Lzma) {
+    let s = &scans.lzma_elf;
+    assert_eq!(curated(s, "liblzma"), ["pkg:generic/liblzma@5.8.1"]);
 }
 
 #[test]
@@ -319,13 +305,9 @@ fn a4_liblzma_prerelease() {
     assert_eq!(curated(&s, "liblzma"), ["pkg:generic/liblzma@5.7.1alpha"]);
 }
 
-#[test]
-fn a5_liblzma_macho() {
-    let s = scan3(tree(&[(
-        "libwaybill-fixture-lzma.5.dylib",
-        macho_dylib_with_symbols(&region(&[b"5.8.1\0"]), &["lzma_version_string"], &[]),
-    )]));
-    assert_eq!(curated(&s, "liblzma"), ["pkg:generic/liblzma@5.8.1"]);
+fn a5_liblzma_macho(scans: &Lzma) {
+    let s = &scans.lzma_macho;
+    assert_eq!(curated(s, "liblzma"), ["pkg:generic/liblzma@5.8.1"]);
 }
 
 /// T012: each versioned library carries the curated table's CPEs
@@ -350,13 +332,9 @@ fn a_cpe_candidates() {
 }
 
 /// G-1: the same layout gives the versioned component.
-#[test]
-fn g1_gmp_after_binary_data() {
-    let s = scan3(tree(&[(
-        "libwaybill-fixture-gmp.so.10",
-        elf(&region(&[GMP_ANCHOR, b"\x9d\x07\x89\xff", b"6.3.0\0"]), &[], &[]),
-    )]));
-    assert_eq!(curated(&s, "gmp"), ["pkg:generic/gmp@6.3.0"]);
+fn g1_gmp_after_binary_data(scans: &TextAnchored) {
+    let s = &scans.gmp_after_binary;
+    assert_eq!(curated(s, "gmp"), ["pkg:generic/gmp@6.3.0"]);
 }
 
 // ---------------------------------------------------------------------
@@ -368,10 +346,74 @@ fn none(s: &Scan, slug: &str) {
     assert!(curated(s, slug).is_empty(), "{slug}: {:?}", curated(s, slug));
 }
 
+fn n1_bzip2_without_anchor(scans: &TextAnchored) {
+    let s = &scans.bz2_unanchored;
+    none(s, "bzip2");
+}
+
+/// The liblzma trees a census check and a document check both read, each
+/// scanned once with the census logged.
+struct Lzma {
+    lzma_elf: Scan,
+    lzma_macho: Scan,
+}
+
+/// The GMP and bzip2 trees a census check and a document check both read,
+/// each scanned once with the census logged.
+struct TextAnchored {
+    gmp: Scan,
+    bz2_unanchored: Scan,
+    gmp_after_binary: Scan,
+}
+
+// Spec 2022: the checks of these two tests, each formerly its own test,
+// scanned five trees twice each: once for the census
+// (`RUST_LOG=waybill::version_census=debug`) and once for the document
+// (`RUST_LOG=warn`). The log filter changes only stderr, so one census scan of
+// each tree serves both. Two tests, because each scan also runs the parity
+// check: five scans in one test would run waybill ten times.
+
+/// The liblzma symbol-anchor checks; a failure names every check that failed.
 #[test]
-fn n1_bzip2_without_anchor() {
-    let s = scan3(tree(&[("libwaybill-fixture-bz2.so.1", elf(&region(&[BZIP2_VERSION]), &[], &[]))]));
-    none(&s, "bzip2");
+fn the_lzma_trees_pass_every_check() {
+    let r = region(&[b"5.8.1\0"]);
+    let scans = Lzma {
+        lzma_elf: census(tree(&[("libwaybill-fixture-lzma.so.5", elf(&r, &["lzma_version_string"], &[]))])),
+        lzma_macho: census(tree(&[("libwaybill-fixture-lzma.5.dylib", macho_dylib_with_symbols(&r, &["lzma_version_string"], &[]))])),
+    };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("defined_anchor_symbol_anchors_elf_and_macho", defined_anchor_symbol_anchors_elf_and_macho),
+            ("a3_liblzma", a3_liblzma),
+            ("a5_liblzma_macho", a5_liblzma_macho),
+        ],
+    );
+}
+
+/// The GMP and bzip2 text-anchor checks; a failure names every check that
+/// failed.
+#[test]
+fn the_text_anchored_trees_pass_every_check() {
+    let scans = TextAnchored {
+        gmp: census(tree(&[("libwaybill-fixture-gmp.so.10", elf(&region(&[GMP_ANCHOR, b"6.3.0\0"]), &[], &[]))])),
+        bz2_unanchored: census(tree(&[("libwaybill-fixture-bz2.so.1", elf(&region(&[BZIP2_VERSION]), &[], &[]))])),
+        gmp_after_binary: census(tree(&[(
+            "libwaybill-fixture-gmp.so.10",
+            elf(&region(&[GMP_ANCHOR, b"\x9d\x07\x89\xff", b"6.3.0\0"]), &[], &[]),
+        )])),
+    };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("c1_census_reports_an_anchored_library", c1_census_reports_an_anchored_library),
+            ("c3_census_reports_bzip2_form_without_anchor", c3_census_reports_bzip2_form_without_anchor),
+            ("g1_census_gmp_after_binary_data", g1_census_gmp_after_binary_data),
+            ("a2_gmp", a2_gmp),
+            ("g1_gmp_after_binary_data", g1_gmp_after_binary_data),
+            ("n1_bzip2_without_anchor", n1_bzip2_without_anchor),
+        ],
+    );
 }
 
 #[test]

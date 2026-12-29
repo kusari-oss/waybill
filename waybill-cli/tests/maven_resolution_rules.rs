@@ -270,9 +270,7 @@ fn us1_a_dependencys_non_transitive_scopes_are_not_followed() {
 }
 
 /// junit 4.13.2's shape: hamcrest-core at compile, hamcrest-library at test.
-#[test]
-fn us1_a_junit_shaped_dependency_keeps_its_compile_dependency_only() {
-    let s = scan("junit-shaped");
+fn us1_a_junit_shaped_dependency_keeps_its_compile_dependency_only(s: &Scan) {
     let unit = ext("waybill-fixture-unit", "4.13.2");
     assert_eq!(edges_from(&s.cdx, &unit), BTreeSet::from([ext("waybill-fixture-core", "1.3")]));
     assert!(edges_to(&s.cdx, &ext("waybill-fixture-library", "1.3")).is_empty(), "{:?}", purls(&s.cdx));
@@ -827,9 +825,7 @@ fn generic_jars(cdx: &Value) -> BTreeSet<String> {
 /// no POM identifies is still a file. `library` (test scope, no longer
 /// walked) is still identified by the walk over the repository itself, which
 /// cites its JAR rather than the scan root's absolute path.
-#[test]
-fn us6_a_repository_jar_is_its_components() {
-    let s = scan("junit-shaped");
+fn us6_a_repository_jar_is_its_components(s: &Scan) {
     let repo = format!("root/.m2/repository/{}", X.replace('.', "/"));
     for (a, v) in [("waybill-fixture-unit", "4.13.2"), ("waybill-fixture-core", "1.3"), ("waybill-fixture-library", "1.3")] {
         let c = by_purl(&s.cdx, &ext(a, v));
@@ -845,6 +841,20 @@ fn us6_a_repository_jar_is_its_components() {
             assert!(!text.contains(p), "a document holds the scan root's path");
         }
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `junit-shaped`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_junit_shaped_scan_passes_every_check() {
+    let s = scan("junit-shaped");
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us1_a_junit_shaped_dependency_keeps_its_compile_dependency_only", us1_a_junit_shaped_dependency_keeps_its_compile_dependency_only),
+            ("us6_a_repository_jar_is_its_components", us6_a_repository_jar_is_its_components),
+        ],
+    );
 }
 
 /// A JAR identified by its `pom.properties` is one component.

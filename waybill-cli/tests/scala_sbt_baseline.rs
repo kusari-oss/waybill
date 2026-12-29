@@ -143,13 +143,23 @@ libraryDependencies ++= Seq(
 }
 
 #[test]
-fn sc001_baseline_seven_components() {
+fn the_sbt_fixture_scan_passes_every_check() {
     let dir = tempfile::tempdir().unwrap();
     write_sbt_fixture(dir.path());
     let doc = run_scan(dir.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("sc001_baseline_seven_components", sc001_baseline_seven_components),
+            ("sc001_inner_sha256_hash_emitted", sc001_inner_sha256_hash_emitted),
+            ("sc001_source_type_annotation", sc001_source_type_annotation),
+        ],
+    );
+}
 
+fn sc001_baseline_seven_components(doc: &Value) {
     // 7 lockfile-derived components carry waybill:source-type = scala-sbt-lock.
-    let lock_components: Vec<&Value> = scala_components(&doc)
+    let lock_components: Vec<&Value> = scala_components(doc)
         .into_iter()
         .filter(|c| {
             c.get("properties")
@@ -170,12 +180,8 @@ fn sc001_baseline_seven_components() {
     );
 }
 
-#[test]
-fn sc001_inner_sha256_hash_emitted() {
-    let dir = tempfile::tempdir().unwrap();
-    write_sbt_fixture(dir.path());
-    let doc = run_scan(dir.path());
-    let cats = component_with_name(&doc, "cats-core_2.13").expect("cats-core_2.13 component");
+fn sc001_inner_sha256_hash_emitted(doc: &Value) {
+    let cats = component_with_name(doc, "cats-core_2.13").expect("cats-core_2.13 component");
     let hashes = cats
         .get("hashes")
         .and_then(|v| v.as_array())
@@ -187,12 +193,8 @@ fn sc001_inner_sha256_hash_emitted() {
     assert_eq!(content, "a".repeat(64));
 }
 
-#[test]
-fn sc001_source_type_annotation() {
-    let dir = tempfile::tempdir().unwrap();
-    write_sbt_fixture(dir.path());
-    let doc = run_scan(dir.path());
-    let cats = component_with_name(&doc, "cats-core_2.13").expect("cats-core_2.13 component");
+fn sc001_source_type_annotation(doc: &Value) {
+    let cats = component_with_name(doc, "cats-core_2.13").expect("cats-core_2.13 component");
     let props = cats.get("properties").and_then(|v| v.as_array()).unwrap();
     let st = props
         .iter()

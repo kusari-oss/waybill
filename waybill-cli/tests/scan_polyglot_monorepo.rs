@@ -97,11 +97,9 @@ fn polyglot_monorepo_emits_both_python_and_npm_components() {
     assert!(npm_names.contains(&"frontend"), "milestone 066: package.json `name` emits a main-module");
 }
 
-#[test]
-fn polyglot_monorepo_default_surfaces_both_ecosystems_dev_deps() {
+fn polyglot_monorepo_default_surfaces_both_ecosystems_dev_deps(sbom: &serde_json::Value) {
     // Milestone 052/part-3: default mode emits ALL lifecycle scopes.
-    let sbom = scan(false);
-    let npm = components_by_prefix(&sbom, "pkg:npm/");
+    let npm = components_by_prefix(sbom, "pkg:npm/");
     let names: Vec<&str> = npm.iter().filter_map(|c| c["name"].as_str()).collect();
     assert!(
         names.contains(&"vite"),
@@ -109,14 +107,12 @@ fn polyglot_monorepo_default_surfaces_both_ecosystems_dev_deps() {
     );
 }
 
-#[test]
-fn polyglot_monorepo_marks_both_ecosystems_authoritative_when_pinned() {
+fn polyglot_monorepo_marks_both_ecosystems_authoritative_when_pinned(sbom: &serde_json::Value) {
     // Frontend has a lockfile → npm is source-tier → complete.
     // Backend has pinned requirements.txt (all `==`) → pypi is
     // also source-tier → complete. Pinned requirements.txt is
     // authoritative for the versions it carries (same semantics as
     // a lockfile for the purpose of `aggregate: complete`).
-    let sbom = scan(false);
     let compositions = sbom["compositions"].as_array().expect("compositions array");
 
     let has_complete_for = |ecosystem_prefix: &str| -> bool {
@@ -140,5 +136,20 @@ fn polyglot_monorepo_marks_both_ecosystems_authoritative_when_pinned() {
     assert!(
         has_complete_for("pkg:pypi/"),
         "pypi ecosystem must be aggregate=complete when requirements.txt is fully pinned"
+    );
+}
+
+/// Spec 2022: the checks reading the default-mode scan, each formerly its own
+/// test running it, run against one scan; a failure names every check that
+/// failed.
+#[test]
+fn the_default_scan_passes_every_check() {
+    let sbom = scan(false);
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("polyglot_monorepo_default_surfaces_both_ecosystems_dev_deps", polyglot_monorepo_default_surfaces_both_ecosystems_dev_deps),
+            ("polyglot_monorepo_marks_both_ecosystems_authoritative_when_pinned", polyglot_monorepo_marks_both_ecosystems_authoritative_when_pinned),
+        ],
     );
 }

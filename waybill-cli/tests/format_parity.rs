@@ -58,34 +58,42 @@ fn cmake_tree(t: &Path) {
 
 /// US1 (#1653, #1854): a declared dataset is counted in SPDX 3, so the
 /// identity rows agree in all three formats, datasets included.
-#[test]
-fn datasets_are_counted_in_spdx3() {
-    let dir = tempfile::tempdir().unwrap();
-    cmake_tree(dir.path());
-    let s = scan(dir.path(), &[]);
+fn datasets_are_counted_in_spdx3(s: &Scan) {
     for id in ["A1", "A2", "A6"] {
-        let [cdx, spdx2, spdx3] = row(id, &s);
+        let [cdx, spdx2, spdx3] = row(id, s);
         assert_eq!(cdx, spdx2, "{id}");
         assert_eq!(cdx, spdx3, "{id}");
     }
-    let [a1, _, _] = row("A1", &s);
+    let [a1, _, _] = row("A1", s);
     assert!(a1.iter().any(|p| p.contains("waybill-fixture-m1")), "the dataset is not in A1: {a1:?}");
 }
 
 /// US2 (#1854): a guarded fetch is an optional dependency. It is a
 /// non-runtime edge (B2) in all three formats, and in no format a runtime one.
-#[test]
-fn an_optional_edge_is_b2_everywhere() {
-    let dir = tempfile::tempdir().unwrap();
-    cmake_tree(dir.path());
-    let s = scan(dir.path(), &[]);
-    let [b1c, b1s2, b1s3] = row("B1", &s);
+fn an_optional_edge_is_b2_everywhere(s: &Scan) {
+    let [b1c, b1s2, b1s3] = row("B1", s);
     assert_eq!(b1c, b1s2, "B1");
     assert_eq!(b1c, b1s3, "B1");
-    let [b2c, b2s2, b2s3] = row("B2", &s);
+    let [b2c, b2s2, b2s3] = row("B2", s);
     assert!(b2c.iter().any(|e| e.contains("waybill-fixture-dep")), "{b2c:?}");
     assert_eq!(b2c, b2s2, "B2");
     assert_eq!(b2c, b2s3, "B2");
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the CMake tree,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_cmake_tree_scan_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    cmake_tree(dir.path());
+    let s = scan(dir.path(), &[]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("datasets_are_counted_in_spdx3", datasets_are_counted_in_spdx3),
+            ("an_optional_edge_is_b2_everywhere", an_optional_edge_is_b2_everywhere),
+        ],
+    );
 }
 
 /// US3 (#1984): a supplement service's endpoints and description reach SPDX

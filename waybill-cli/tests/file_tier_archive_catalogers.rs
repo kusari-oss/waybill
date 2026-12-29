@@ -302,13 +302,18 @@ fn documents(run: &Run) -> [String; 5] {
 /// warnings and the exit status with the saved baseline.
 fn compare(name: &str, target: Target<'_>, how: How<'_>) -> Run {
     let run = scan(target, how);
+    baselines(name, &run);
+    run
+}
+
+/// What [`compare`] checks of its scan.
+fn baselines(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
-    assert_same_packages(name, &run);
+    let docs = documents(run);
+    assert_same_packages(name, run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 fn case(name: &str, build: impl Fn(&Path), how: How<'_>) -> Run {
@@ -432,18 +437,9 @@ macro_rules! baseline {
     };
 }
 
-baseline!(tree_inventory_off, "inventory-off", inventory_tree, with(&["--file-inventory", "off"]));
-baseline!(tree_inventory_orphan, "inventory-orphan", inventory_tree, with(&["--file-inventory", "orphan"]));
-baseline!(tree_inventory_full, "inventory-full", inventory_tree, with(&["--file-inventory", "full"]));
-baseline!(tree_inventory_source_tree, "inventory-source-tree", inventory_tree, with(&["--file-inventory", "source-tree"]));
-baseline!(
-    tree_inventory_source_tree_restricted,
-    "inventory-source-tree-restricted",
-    inventory_tree,
-    with(&["--file-inventory", "source-tree", "--file-inventory-source-shapes", "py"])
-);
-baseline!(tree_tar_members, "tar-members", tar_members_tree, with(&["--file-inventory", "off"]));
-baseline!(tree_tar_members_orphan, "tar-members-orphan", tar_members_tree, with(&["--file-inventory", "orphan"]));
+// Spec 2022: the five `inventory-*` baselines and `tar-members` and
+// `tar-members-orphan` are checks of the shared scans below, which the tests
+// of what each mode reports read too.
 baseline!(tree_tar_members_full, "tar-members-full", tar_members_tree, with(&["--file-inventory", "full"]));
 baseline!(tree_tar_over_bytes, "tar-over-bytes", tar_members_tree, with(&["--archive-max-bytes", "16"]));
 baseline!(tree_tar_over_members, "tar-over-members", tar_members_tree, with(&["--archive-max-members", "1"]));
@@ -486,10 +482,10 @@ fn tree_no_scratch() {
         }
         run
     };
+    // Scans once (spec 2022 D2: the saved baseline is the repeat check).
     let run = run_once();
     assert!(run.written, "{}", run.stderr);
     let docs = documents(&run);
-    assert_eq!(docs, documents(&run_once()), "two scans of one tree differ");
     assert_same_packages("no-scratch", &run);
     assert_eq!(run.warnings.len(), 1, "{:?}", run.warnings);
     assert!(run.warnings[0].contains("no scratch directory for archives"), "{:?}", run.warnings);
@@ -513,18 +509,17 @@ fn tree_rootfs_orphan() {
 #[test]
 fn repo_report_on_the_tar_members_tree() {
     let (_d, root) = tree(tar_members_tree);
+    // Reports once (spec 2022 D2: the saved baseline is the repeat check).
     let out = repo_report(&root);
-    assert_eq!(out, repo_report(&root), "two reports of one tree differ");
     check("tar-members.repo-report.txt", &out);
 }
 
 /// `--file-inventory-source-shapes` without `source-tree` is an error and
 /// writes no document. Saved: the lines that are not log lines, and the
 /// exit status.
-#[test]
-fn an_invalid_flag_pair_is_an_error() {
-    let (_d, root) = tree(inventory_tree);
-    let run = scan(Target::Path(&root), with(&["--file-inventory", "orphan", "--file-inventory-source-shapes", "py"]));
+fn an_invalid_flag_pair_is_an_error(s: &Inventory) {
+    let root = &s.root;
+    let run = scan(Target::Path(root), with(&["--file-inventory", "orphan", "--file-inventory-source-shapes", "py"]));
     assert!(!run.written, "a document was written");
     let error: Vec<&str> = run
         .stderr
@@ -538,7 +533,7 @@ fn an_invalid_flag_pair_is_an_error() {
     // At the base commit the whole scan ran first (21 INFO lines).
     assert!(!run.stderr.contains("shared walker completed"), "the scan ran before the error:\n{}", run.stderr);
     // Control: a valid scan of the same tree logs the walk.
-    let valid = scan(Target::Path(&root), with(&["--file-inventory", "orphan"]));
+    let valid = &s.orphan;
     assert!(valid.stderr.contains("shared walker completed"), "control: the line is logged");
 }
 
@@ -563,37 +558,127 @@ fn an_unknown_mode_is_an_error() {
 // baseline that shows nothing fails here rather than passing by matching)
 // ---------------------------------------------------------------------
 
-#[test]
-fn the_modes_report_what_they_should() {
-    let (_d, root) = tree(inventory_tree);
-    let names = |mode: &[&str]| file_tier_names(&scan(Target::Path(&root), How { extra: mode, env: &[] }).cdx);
-    assert!(names(&["--file-inventory", "off"]).is_empty());
-    let orphan = names(&["--file-inventory", "orphan"]);
+fn the_modes_report_what_they_should(s: &Inventory) {
+    let names = |run: &Run| file_tier_names(&run.cdx);
+    assert!(names(&s.off).is_empty());
+    let orphan = names(&s.orphan);
     assert!(orphan.iter().any(|n| n.contains("waybill-fixture-run")), "{orphan:?}");
     assert!(!orphan.iter().any(|n| n.contains("waybill-fixture-built")), "a build directory was walked: {orphan:?}");
     assert!(!orphan.iter().any(|n| n.contains("libwaybill-fixture-free")), "a reported binary was reported again: {orphan:?}");
-    let full = names(&["--file-inventory", "full"]);
+    let full = names(&s.full);
     assert!(full.iter().any(|n| n.contains("libwaybill-fixture-free")), "full de-duplicates: {full:?}");
-    let source = names(&["--file-inventory", "source-tree"]);
+    let source = names(&s.source);
     assert!(source.iter().any(|n| n.ends_with(".py")) && source.iter().any(|n| n.ends_with(".rs")), "{source:?}");
-    let restricted = names(&["--file-inventory", "source-tree", "--file-inventory-source-shapes", "py"]);
+    let restricted = names(&s.restricted);
     assert!(restricted.iter().any(|n| n.ends_with(".py")) && !restricted.iter().any(|n| n.ends_with(".rs")), "{restricted:?}");
+}
+
+/// The inventory tree, and its scan in each `--file-inventory` mode.
+struct Inventory {
+    root: PathBuf,
+    off: Run,
+    orphan: Run,
+    full: Run,
+    source: Run,
+    restricted: Run,
+    _dir: tempfile::TempDir,
+}
+
+fn tree_inventory_off(s: &Inventory) {
+    baselines("inventory-off", &s.off);
+}
+
+fn tree_inventory_orphan(s: &Inventory) {
+    baselines("inventory-orphan", &s.orphan);
+}
+
+fn tree_inventory_full(s: &Inventory) {
+    baselines("inventory-full", &s.full);
+}
+
+fn tree_inventory_source_tree(s: &Inventory) {
+    baselines("inventory-source-tree", &s.source);
+}
+
+fn tree_inventory_source_tree_restricted(s: &Inventory) {
+    baselines("inventory-source-tree-restricted", &s.restricted);
+}
+
+/// Spec 2022: the five inventory baselines, the modes test and the invalid
+/// flag pair's control, which made the same scans between them, share one
+/// scan per mode; a failure names every check that failed.
+#[test]
+fn the_inventory_scans_pass_every_check() {
+    let (dir, root) = tree(inventory_tree);
+    let at = |extra: &'static [&'static str]| scan(Target::Path(&root), with(extra));
+    let (off, orphan, full, source, restricted) = (
+        at(&["--file-inventory", "off"]),
+        at(&["--file-inventory", "orphan"]),
+        at(&["--file-inventory", "full"]),
+        at(&["--file-inventory", "source-tree"]),
+        at(&["--file-inventory", "source-tree", "--file-inventory-source-shapes", "py"]),
+    );
+    let s = Inventory { root, off, orphan, full, source, restricted, _dir: dir };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("tree_inventory_off", tree_inventory_off),
+            ("tree_inventory_orphan", tree_inventory_orphan),
+            ("tree_inventory_full", tree_inventory_full),
+            ("tree_inventory_source_tree", tree_inventory_source_tree),
+            ("tree_inventory_source_tree_restricted", tree_inventory_source_tree_restricted),
+            ("an_invalid_flag_pair_is_an_error", an_invalid_flag_pair_is_an_error),
+            ("the_modes_report_what_they_should", the_modes_report_what_they_should),
+        ],
+    );
 }
 
 /// The member's script is reported by the file tier inside the archive;
 /// the member's binary, which the binary tier reports, is not reported
 /// again (D6 in miniature).
-#[test]
-fn an_archive_members_file_tier_runs_against_the_members_own_components() {
-    let (_d, root) = tree(tar_members_tree);
-    let run = scan(Target::Path(&root), with(&["--file-inventory", "orphan"]));
+fn an_archive_members_file_tier_runs_against_the_members_own_components(s: &TarMembers) {
+    let run = &s.orphan;
     let names = file_tier_names(&run.cdx);
     assert!(names.iter().any(|n| n.contains("waybill-fixture-inner-run")), "{names:?}");
     assert!(!names.iter().any(|n| n.ends_with("waybill-fixture-inner")), "the member's binary was reported twice: {names:?}");
     assert!(has(&run.cdx, "pkg:pypi/waybill-fixture-pylib"), "control: the member's manifest was read");
     // Control: with the file inventory off, the member's script is absent.
-    let off = file_tier_names(&scan(Target::Path(&root), with(&["--file-inventory", "off"])).cdx);
+    let off = file_tier_names(&s.off.cdx);
     assert!(!off.iter().any(|n| n.contains("waybill-fixture-inner-run")), "{off:?}");
+}
+
+/// The tar-members tree's scans with the file inventory off and `orphan`.
+struct TarMembers {
+    off: Run,
+    orphan: Run,
+}
+
+fn tree_tar_members(s: &TarMembers) {
+    baselines("tar-members", &s.off);
+}
+
+fn tree_tar_members_orphan(s: &TarMembers) {
+    baselines("tar-members-orphan", &s.orphan);
+}
+
+/// Spec 2022: the `tar-members` and `tar-members-orphan` baselines and the
+/// member file-tier test, which made the same two scans, share one of each; a
+/// failure names every check that failed.
+#[test]
+fn the_tar_members_scans_pass_every_check() {
+    let (_d, root) = tree(tar_members_tree);
+    let s = TarMembers {
+        off: scan(Target::Path(&root), with(&["--file-inventory", "off"])),
+        orphan: scan(Target::Path(&root), with(&["--file-inventory", "orphan"])),
+    };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("tree_tar_members", tree_tar_members),
+            ("tree_tar_members_orphan", tree_tar_members_orphan),
+            ("an_archive_members_file_tier_runs_against_the_members_own_components", an_archive_members_file_tier_runs_against_the_members_own_components),
+        ],
+    );
 }
 
 /// Spec 2003 (#1881): an archive member is scanned with the scan's

@@ -189,12 +189,9 @@ fn scenario_2_deb_components_match_and_describes_points_at_root() {
 
 // ---------- scenario 3: declared/concluded license preservation -----------
 
-#[test]
-fn scenario_3_declared_and_concluded_licenses_preserved() {
-    let fixture = fixture_path("cargo/lockfile-v3");
-    let s = scan(&fixture, &["cyclonedx-json", "spdx-2.3-json"], &[]);
-    let cdx = s.cdx.expect("cdx");
-    let spdx = s.spdx.expect("spdx");
+fn scenario_3_declared_and_concluded_licenses_preserved(s: &Scan) {
+    let cdx = s.cdx.as_ref().expect("cdx");
+    let spdx = s.spdx.as_ref().expect("spdx");
 
     // Index cdx PURL → licenses (declared + concluded) as seen by
     // the CDX serializer (the shape it emits: `licenses[]` with
@@ -280,15 +277,13 @@ fn scenario_3_declared_and_concluded_licenses_preserved() {
 
 // ---------- scenario 5: single-invocation dual-format ---------------------
 
-#[test]
-fn scenario_5_single_invocation_produces_same_bytes_as_two_separate_invocations() {
+fn scenario_5_single_invocation_produces_same_bytes_as_two_separate_invocations(dual: &Scan) {
     let fixture = fixture_path("cargo/lockfile-v3");
     let workspace = workspace_root();
 
-    // One invocation, both formats.
-    let dual = scan(&fixture, &["cyclonedx-json", "spdx-2.3-json"], &[]);
-    let dual_cdx_raw = serde_json::to_string(&dual.cdx.unwrap()).unwrap();
-    let dual_spdx_raw = serde_json::to_string(&dual.spdx.unwrap()).unwrap();
+    // One invocation, both formats: `the_dual_format_scan_passes_every_check`'s.
+    let dual_cdx_raw = serde_json::to_string(dual.cdx.as_ref().unwrap()).unwrap();
+    let dual_spdx_raw = serde_json::to_string(dual.spdx.as_ref().unwrap()).unwrap();
 
     // Two separate invocations.
     let only_cdx = scan(&fixture, &["cyclonedx-json"], &[]);
@@ -305,5 +300,21 @@ fn scenario_5_single_invocation_produces_same_bytes_as_two_separate_invocations(
         normalize_spdx23_for_golden(&dual_spdx_raw, &workspace),
         normalize_spdx23_for_golden(&solo_spdx_raw, &workspace),
         "dual-format SPDX should match solo-SPDX after canonical normalization"
+    );
+}
+
+/// Spec 2022: the scenarios reading one dual-format scan of
+/// `cargo/lockfile-v3`, each formerly its own test running it, run against
+/// one scan; a failure names every check that failed.
+#[test]
+fn the_dual_format_scan_passes_every_check() {
+    let fixture = fixture_path("cargo/lockfile-v3");
+    let s = scan(&fixture, &["cyclonedx-json", "spdx-2.3-json"], &[]);
+    common::checks::run(
+        &s,
+        &[
+            ("scenario_3_declared_and_concluded_licenses_preserved", scenario_3_declared_and_concluded_licenses_preserved),
+            ("scenario_5_single_invocation_produces_same_bytes_as_two_separate_invocations", scenario_5_single_invocation_produces_same_bytes_as_two_separate_invocations),
+        ],
     );
 }

@@ -13,6 +13,7 @@ use std::process::Command;
 use common::archives::{file, gzip, tar};
 use serde_json::Value;
 
+#[derive(Clone)]
 struct Scan {
     cdx: Value,
     spdx2: Value,
@@ -183,23 +184,39 @@ fn source_files(doc: &Value, purl: &str) -> String {
 const SUBCHART: &str = "pkg:helm/local/waybill-fixture-packed@0.2.0";
 const SUBIMAGE: &str = "pkg:docker/example.invalid/waybill-fixture-subimage@1.0";
 
-#[test]
-fn s1996_us1_a_packaged_subchart_is_not_an_npm_package() {
-    let w = fresh();
+/// The work directory, and its `packed` tree scanned once: three checks
+/// below read it (spec 2022).
+struct Packed {
+    w: tempfile::TempDir,
+    root: PathBuf,
+    scan: Scan,
+}
+
+impl Packed {
+    /// The shared scan for `packed`, a new one of the tree `t` otherwise.
+    fn scan_of(&self, t: &str) -> std::borrow::Cow<'_, Scan> {
+        if t == "packed" {
+            std::borrow::Cow::Borrowed(&self.scan)
+        } else {
+            std::borrow::Cow::Owned(scan(self.w.path(), &tree(self.w.path(), t), &[]))
+        }
+    }
+}
+
+fn s1996_us1_a_packaged_subchart_is_not_an_npm_package(p: &Packed) {
+    let w = &p.w;
     for t in ["packed", "bad"] {
-        let s = scan(w.path(), &tree(w.path(), t), &[]);
+        let s = p.scan_of(t);
         assert!(!purls(&s.cdx).iter().any(|p| p.starts_with("pkg:npm/")), "{t}: {:?}", purls(&s.cdx));
     }
     let npm = scan(w.path(), &tree(w.path(), "npm-tgz"), &[]);
     assert!(purls(&npm.cdx).contains("pkg:npm/waybill-fixture-lib@3.1.0"), "control: {:?}", purls(&npm.cdx));
 }
 
-#[test]
-fn s1996_us2_a_packaged_subchart_is_named_from_the_scan_root() {
-    let w = fresh();
-    let root = tree(w.path(), "packed");
-    let a = scan(w.path(), &root, &[]);
-    let b = scan(w.path(), &root, &[]);
+fn s1996_us2_a_packaged_subchart_is_named_from_the_scan_root(p: &Packed) {
+    let (w, root) = (&p.w, &p.root);
+    let a = &p.scan;
+    let b = scan(w.path(), root, &[]);
     for doc in [&a.cdx, &a.spdx2, &a.spdx3] {
         assert!(!doc.to_string().contains("waybill-helm-subchart-"), "a temporary path is recorded");
     }
@@ -212,17 +229,35 @@ fn s1996_us2_a_packaged_subchart_is_named_from_the_scan_root() {
     assert_eq!(source_files(&a.cdx, SUBCHART), r#"["charts/waybill-fixture-packed-0.2.0.tgz!/waybill-fixture-packed/Chart.yaml"]"#);
 }
 
-#[test]
-fn s1996_us3_subcharts_and_their_images_are_read() {
-    let w = fresh();
+fn s1996_us3_subcharts_and_their_images_are_read(p: &Packed) {
+    let w = &p.w;
     for (t, dir) in [("dir", "charts/waybill-fixture-packed"), ("packed", "charts/waybill-fixture-packed-0.2.0.tgz!/waybill-fixture-packed")] {
-        let s = scan(w.path(), &tree(w.path(), t), &[]);
+        let s = p.scan_of(t);
         assert!(purls(&s.cdx).contains(SUBCHART), "{t}: {:?}", purls(&s.cdx));
         assert!(purls(&s.cdx).contains(SUBIMAGE), "{t}: {:?}", purls(&s.cdx));
         assert_eq!(source_files(&s.cdx, SUBIMAGE), format!(r#"["{dir}/templates/pod.yaml"]"#), "{t}");
     }
     let plain = scan(w.path(), &tree(w.path(), "plain"), &[]);
     assert!(!purls(&plain.cdx).contains(SUBCHART) && !purls(&plain.cdx).contains(SUBIMAGE));
+}
+
+/// Spec 2022: the checks above, each formerly its own test that built and
+/// scanned `packed`, run against one scan of it; a failure names every
+/// check that failed. The determinism check still scans it a second time.
+#[test]
+fn the_packed_tree_passes_every_check() {
+    let w = fresh();
+    let root = tree(w.path(), "packed");
+    let scan = scan(w.path(), &root, &[]);
+    let p = Packed { w, root, scan };
+    crate::common::checks::run(
+        &p,
+        &[
+            ("s1996_us1_a_packaged_subchart_is_not_an_npm_package", s1996_us1_a_packaged_subchart_is_not_an_npm_package),
+            ("s1996_us2_a_packaged_subchart_is_named_from_the_scan_root", s1996_us2_a_packaged_subchart_is_named_from_the_scan_root),
+            ("s1996_us3_subcharts_and_their_images_are_read", s1996_us3_subcharts_and_their_images_are_read),
+        ],
+    );
 }
 
 #[test]

@@ -114,11 +114,10 @@ fn frozen(doc: &Value) -> &Value {
     components(doc).into_iter().find(|c| c["purl"] == FROZEN).expect("the freeze pin is emitted")
 }
 
-#[test]
-fn an_unused_freeze_pin_is_an_edgeless_lock_pin() {
-    let (doc, out) = scan("app", "base");
-    let pin = frozen(&doc);
-    assert!(!reachable(&doc).contains(pin["bom-ref"].as_str().unwrap()), "the pin is unreachable");
+fn an_unused_freeze_pin_is_an_edgeless_lock_pin(scan: &(Value, tempfile::TempDir)) {
+    let (doc, out) = scan;
+    let pin = frozen(doc);
+    assert!(!reachable(doc).contains(pin["bom-ref"].as_str().unwrap()), "the pin is unreachable");
     assert_eq!(prop(pin, "waybill:orphan-reason"), Some("edgeless-lock-pin"));
     for f in ["waybill.spdx.json", "waybill.spdx3.json"] {
         let text = std::fs::read_to_string(out.path().join(f)).unwrap();
@@ -127,17 +126,31 @@ fn an_unused_freeze_pin_is_an_edgeless_lock_pin() {
 }
 
 /// FR-007: I7's rule over the freeze fixture.
-#[test]
-fn i7_every_unreachable_component_carries_a_reason() {
-    let (doc, _out) = scan("app", "base");
-    let seen = reachable(&doc);
-    let unexplained: Vec<&str> = components(&doc)
+fn i7_every_unreachable_component_carries_a_reason(scan: &(Value, tempfile::TempDir)) {
+    let (doc, _out) = scan;
+    let seen = reachable(doc);
+    let unexplained: Vec<&str> = components(doc)
         .into_iter()
         .filter(|c| !seen.contains(c["bom-ref"].as_str().unwrap_or_default()))
         .filter(|c| prop(c, "waybill:orphan-reason").is_none())
         .filter_map(|c| c["purl"].as_str())
         .collect();
     assert!(unexplained.is_empty(), "unexplained orphans: {unexplained:?}");
+}
+
+/// Spec 2022: the checks reading the `unused` fixture's scan (`app`, whose
+/// library depends only on `base`), each formerly its own test running it,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_unused_pin_scan_passes_every_check() {
+    let scan = scan("app", "base");
+    common::checks::run(
+        &scan,
+        &[
+            ("an_unused_freeze_pin_is_an_edgeless_lock_pin", an_unused_freeze_pin_is_an_edgeless_lock_pin),
+            ("i7_every_unreachable_component_carries_a_reason", i7_every_unreachable_component_carries_a_reason),
+        ],
+    );
 }
 
 #[test]

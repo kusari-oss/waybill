@@ -46,31 +46,6 @@ fn scan() -> serde_json::Value {
     scan_to("cyclonedx-json", "actual.cdx.json")
 }
 
-/// m922 — scan an arbitrary Pants fixture unsplit, for the pairing check.
-fn scan_unsplit(fixture_name: &str) -> serde_json::Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(fixture_name);
-    let out = tempfile::tempdir().expect("tempdir");
-    let file = out.path().join("actual.cdx.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            path.to_str().expect("fixture"),
-            "--offline",
-            "--format",
-            "cyclonedx-json",
-            "--output",
-            file.to_str().expect("out"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success(), "scan failed for {fixture_name}: {status}");
-    serde_json::from_slice(&std::fs::read(&file).expect("read")).expect("parse")
-}
-
 /// Decode membership from a CycloneDX property.
 ///
 /// CycloneDX spec'es `properties[].value` as a **string**, so an array is
@@ -141,7 +116,7 @@ const SHARED_2: &str = "pkg:pypi/waybill-fixture-shared@2.0.0";
 /// emission operate on deduplicated components, this silently drops to one
 /// edge — and for a consumer matching advisories, the dropped edge is a
 /// vulnerability in the other version that goes unattributed.
-fn a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency(doc: &serde_json::Value) {
+pub(crate) fn a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency(doc: &serde_json::Value) {
     let edges = edges(doc);
     for target in [SHARED_1, SHARED_2] {
         assert!(
@@ -155,7 +130,7 @@ fn a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency(doc: &ser
 
 /// FR-001 / SC-001 — the defect. `common` is in both lockfiles; both resolves
 /// must name it.
-fn membership_names_every_resolve_that_pins_the_package(doc: &serde_json::Value) {
+pub(crate) fn membership_names_every_resolve_that_pins_the_package(doc: &serde_json::Value) {
     let names = membership(doc, COMMON)
         .unwrap_or_else(|| panic!("no membership on {COMMON}"));
     assert_eq!(
@@ -168,7 +143,7 @@ fn membership_names_every_resolve_that_pins_the_package(doc: &serde_json::Value)
 
 /// FR-006a / SC-004 / C-1 — the array form is used even for one resolve.
 /// A shape that varies with cardinality makes every consumer write two paths.
-fn a_single_resolve_component_uses_the_array_form_too(doc: &serde_json::Value) {
+pub(crate) fn a_single_resolve_component_uses_the_array_form_too(doc: &serde_json::Value) {
     assert_eq!(
         membership(doc, SHARED_1).as_deref(),
         Some(&["app".to_string()][..]),
@@ -180,7 +155,7 @@ fn a_single_resolve_component_uses_the_array_form_too(doc: &serde_json::Value) {
 
 /// C-1a — no emitted component may carry the pre-#911 bare-string form.
 /// This, not the lenient accessor, is what catches a writer left behind.
-fn no_component_emits_the_pre_911_bare_string_form(doc: &serde_json::Value) {
+pub(crate) fn no_component_emits_the_pre_911_bare_string_form(doc: &serde_json::Value) {
     // Every CDX property value is a string, so "is it a string" proves
     // nothing. The question is whether the string DECODES to an array — a
     // writer left on the old form emits `"app"`, which parses as a JSON
@@ -213,7 +188,7 @@ fn no_component_emits_the_pre_911_bare_string_form(doc: &serde_json::Value) {
 
 /// FR-003 / SC-003 — two scans of one repository agree byte-for-byte.
 /// Order-dependence is how the defect hid: any single run looks consistent.
-fn membership_is_identical_across_repeated_scans(a: &serde_json::Value) {
+pub(crate) fn membership_is_identical_across_repeated_scans(a: &serde_json::Value) {
     let b = scan();
     for purl in [COMMON, SHARED_1, SHARED_2] {
         assert_eq!(
@@ -238,8 +213,7 @@ fn membership_is_identical_across_repeated_scans(a: &serde_json::Value) {
 /// missing rather than blank. And this is what stops a reader being added
 /// later that writes membership without a namespace, which would silently
 /// produce components the split cannot place.
-#[test]
-fn every_component_with_membership_has_exactly_one_namespace() {
+pub(crate) fn every_component_with_membership_has_exactly_one_namespace(scans: &crate::pants_resolve_scans::Unsplit) {
     const MEMBERSHIP: &str = "waybill:pants-resolve";
     const NAMESPACE: &str = "waybill:pants-resolve-namespace";
     const KNOWN: [&str; 2] = ["python", "jvm"];
@@ -255,7 +229,7 @@ fn every_component_with_membership_has_exactly_one_namespace() {
         // guard below caught that on the first run.
         "pants_pex/multi_resolve_map",
     ] {
-        let doc = scan_unsplit(fixture);
+        let doc = scans.get(fixture);
         let mut with_membership = 0usize;
 
         for c in doc["components"].as_array().into_iter().flatten() {
@@ -308,9 +282,7 @@ fn every_component_with_membership_has_exactly_one_namespace() {
 ///
 /// Nothing else in the suite checks it. The split-output byte-identity test
 /// covers a different artifact.
-#[test]
-fn membership_keeps_its_v090_key_and_bare_name_shape() {
-    let doc = scan_unsplit("pants_resolve_edges");
+pub(crate) fn membership_keeps_its_v090_key_and_bare_name_shape(doc: &serde_json::Value) {
     let mut checked = 0usize;
 
     for c in doc["components"].as_array().into_iter().flatten() {
@@ -347,22 +319,5 @@ fn membership_keeps_its_v090_key_and_bare_name_shape() {
     assert!(
         checked > 0,
         "no component carried membership — this asserted nothing"
-    );
-}
-
-/// Spec 2022: the checks above, each formerly its own test running `scan()`,
-/// run against one scan; a failure names every check that failed.
-#[test]
-fn the_shared_scan_passes_every_check() {
-    let scan = scan();
-    crate::common::checks::run(
-        &scan,
-        &[
-            ("a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency", a_component_in_two_resolves_reaches_both_pinnings_of_its_dependency),
-            ("membership_names_every_resolve_that_pins_the_package", membership_names_every_resolve_that_pins_the_package),
-            ("a_single_resolve_component_uses_the_array_form_too", a_single_resolve_component_uses_the_array_form_too),
-            ("no_component_emits_the_pre_911_bare_string_form", no_component_emits_the_pre_911_bare_string_form),
-            ("membership_is_identical_across_repeated_scans", membership_is_identical_across_repeated_scans),
-        ],
     );
 }

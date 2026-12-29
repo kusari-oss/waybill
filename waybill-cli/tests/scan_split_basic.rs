@@ -121,10 +121,15 @@ fn list_files(dir: &PathBuf, suffix: &str) -> Vec<PathBuf> {
     out
 }
 
-// ============ T018 ============
+/// One split's output directory, kept until its checks have read it.
+struct Split {
+    _out: tempfile::TempDir,
+    out_path: PathBuf,
+}
 
+/// One split of the cargo workspace, shared by T018 and T019.
 #[test]
-fn cargo_workspace_split_emits_one_sbom_per_member() {
+fn the_cargo_workspace_split_passes_every_check() {
     let out = tempdir().expect("output tempdir");
     let out_path = out.path().to_path_buf();
     let (ok, _stdout, stderr) = run_split_scan(
@@ -133,6 +138,20 @@ fn cargo_workspace_split_emits_one_sbom_per_member() {
         &["--format", "cyclonedx-json"],
     );
     assert!(ok, "split scan failed:\n{stderr}");
+    let split = Split { _out: out, out_path };
+    crate::common::checks::run(
+        &split,
+        &[
+            ("cargo_workspace_split_emits_one_sbom_per_member", cargo_workspace_split_emits_one_sbom_per_member),
+            ("cargo_workspace_split_manifest_lists_all_emitted_files", cargo_workspace_split_manifest_lists_all_emitted_files),
+        ],
+    );
+}
+
+// ============ T018 ============
+
+fn cargo_workspace_split_emits_one_sbom_per_member(split: &Split) {
+    let out_path = split.out_path.clone();
 
     // 4 CDX sub-SBOMs + 1 manifest.
     let cdxs = list_files(&out_path, ".cdx.json");
@@ -183,16 +202,8 @@ fn cargo_workspace_split_emits_one_sbom_per_member() {
 
 // ============ T019 ============
 
-#[test]
-fn cargo_workspace_split_manifest_lists_all_emitted_files() {
-    let out = tempdir().expect("output tempdir");
-    let out_path = out.path().to_path_buf();
-    let (ok, _stdout, stderr) = run_split_scan(
-        &m212_cargo_workspace_fixture(),
-        &out_path,
-        &["--format", "cyclonedx-json"],
-    );
-    assert!(ok, "split scan failed:\n{stderr}");
+fn cargo_workspace_split_manifest_lists_all_emitted_files(split: &Split) {
+    let out_path = split.out_path.clone();
 
     let manifest_text = std::fs::read_to_string(out_path.join("split-manifest.json"))
         .expect("read manifest");
@@ -509,15 +520,9 @@ fn split_manifest_subproject_ids_are_stable_and_unique() {
     assert_eq!(a, b, "subproject_id set drifted between runs: {a:?} vs {b:?}");
 }
 
-// ============ T031 (US4 — shared-dep duplication) ============
-
+/// One split of the shared-deps fixture, shared by T031 and T032.
 #[test]
-fn split_duplicates_shared_transitive_deps() {
-    // Fixture: two npm packages (pkg-a, pkg-b) that share a
-    // transitive dep on `m215-shared-fake` (fictional package name
-    // to avoid CVE-DB false positives on the test fixture). Per
-    // FR-007 each sub-SBOM must be self-contained — the shared dep
-    // appears in BOTH pkg-a and pkg-b sub-SBOMs.
+fn the_shared_deps_split_passes_every_check() {
     let out = tempdir().expect("output tempdir");
     let out_path = out.path().to_path_buf();
     let (ok, _stdout, stderr) = run_split_scan(
@@ -526,6 +531,25 @@ fn split_duplicates_shared_transitive_deps() {
         &["--format", "cyclonedx-json"],
     );
     assert!(ok, "shared-deps split scan failed:\n{stderr}");
+    let split = Split { _out: out, out_path };
+    crate::common::checks::run(
+        &split,
+        &[
+            ("split_duplicates_shared_transitive_deps", split_duplicates_shared_transitive_deps),
+            ("split_manifest_shared_dep_count_accurate", split_manifest_shared_dep_count_accurate),
+        ],
+    );
+}
+
+// ============ T031 (US4 — shared-dep duplication) ============
+
+fn split_duplicates_shared_transitive_deps(split: &Split) {
+    // Fixture: two npm packages (pkg-a, pkg-b) that share a
+    // transitive dep on `m215-shared-fake` (fictional package name
+    // to avoid CVE-DB false positives on the test fixture). Per
+    // FR-007 each sub-SBOM must be self-contained — the shared dep
+    // appears in BOTH pkg-a and pkg-b sub-SBOMs.
+    let out_path = split.out_path.clone();
 
     let pairs = union_component_purls(&out_path);
     // Count how many distinct sub-SBOMs contain a given PURL.
@@ -558,16 +582,8 @@ fn split_duplicates_shared_transitive_deps() {
 
 // ============ T032 (US4 — manifest shared_dep_count accuracy) ============
 
-#[test]
-fn split_manifest_shared_dep_count_accurate() {
-    let out = tempdir().expect("output tempdir");
-    let out_path = out.path().to_path_buf();
-    let (ok, _stdout, stderr) = run_split_scan(
-        &m215_shared_deps_fixture(),
-        &out_path,
-        &["--format", "cyclonedx-json"],
-    );
-    assert!(ok, "shared-deps split scan failed:\n{stderr}");
+fn split_manifest_shared_dep_count_accurate(split: &Split) {
+    let out_path = split.out_path.clone();
 
     // Cross-reference emitted manifest counts against on-wire content.
     // Manifest's `total_unique_components` = distinct PURLs across the

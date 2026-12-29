@@ -154,10 +154,21 @@ fn hackage(doc: &Value) -> Vec<Comp> {
 // ───────────────────────────────────────────────────────────────────────
 
 #[test]
-fn m1273_us4_resolved_and_unresolved_are_mutually_exclusive() {
+fn the_unresolved_reason_project_scan_passes_every_check() {
     let cache = seed_cache();
     let doc = scan(&fixture("unresolved_reason_project"), cache.path());
-    let comps = hackage(&doc);
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("m1273_us4_resolved_and_unresolved_are_mutually_exclusive", m1273_us4_resolved_and_unresolved_are_mutually_exclusive),
+            ("m1273_us4_unresolved_component_distinguishes_compiler_supplied", m1273_us4_unresolved_component_distinguishes_compiler_supplied),
+            ("m1273_us4_a_resolved_component_carries_no_reason_by_design", m1273_us4_a_resolved_component_carries_no_reason_by_design),
+        ],
+    );
+}
+
+fn m1273_us4_resolved_and_unresolved_are_mutually_exclusive(doc: &Value) {
+    let comps = hackage(doc);
 
     // Non-vacuity: the pass must actually have resolved something, or this
     // test passes over a document with no resolved components at all.
@@ -190,11 +201,8 @@ fn m1273_us4_resolved_and_unresolved_are_mutually_exclusive() {
 // T056 / C20 / FR-014 — the two whys are different whys
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us4_unresolved_component_distinguishes_compiler_supplied() {
-    let cache = seed_cache();
-    let doc = scan(&fixture("unresolved_reason_project"), cache.path());
-    let comps = hackage(&doc);
+fn m1273_us4_unresolved_component_distinguishes_compiler_supplied(doc: &Value) {
+    let comps = hackage(doc);
 
     let boot = comps
         .iter()
@@ -223,11 +231,8 @@ fn m1273_us4_unresolved_component_distinguishes_compiler_supplied() {
 // T059 / FR-013 — a resolved component carries NO reason, and that is right
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us4_a_resolved_component_carries_no_reason_by_design() {
-    let cache = seed_cache();
-    let doc = scan(&fixture("unresolved_reason_project"), cache.path());
-    let comps = hackage(&doc);
+fn m1273_us4_a_resolved_component_carries_no_reason_by_design(doc: &Value) {
+    let comps = hackage(doc);
 
     // The measured fixture has 62 of 66 components carrying no reason, and
     // that is NOT a gap in C151's "universal across design-tier components"

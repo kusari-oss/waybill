@@ -85,11 +85,9 @@ fn us4_cdx_metadata_version_is_native_integer_when_set() {
     );
 }
 
-#[test]
-fn us4_cdx_metadata_version_defaults_to_1_when_unset() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let (cdx, _, _) = run_scan_multi(tmp.path(), &[]);
-    let doc = parse_json(&cdx);
+/// Run by `cisa_2026_generation_context::the_shared_scan_passes_every_check`.
+pub(crate) fn us4_cdx_metadata_version_defaults_to_1_when_unset(scan: &crate::cisa_2026_coverage_matrix::ScanOutputs) {
+    let doc = parse_json(&scan.cdx);
     assert_eq!(
         doc["version"], serde_json::json!(1),
         "CDX metadata.version MUST be 1 when --sbom-version is unset (FR-009 byte-identity)"
@@ -157,11 +155,9 @@ fn us4_spdx23_carries_waybill_sbom_version_annotation() {
     );
 }
 
-#[test]
-fn us4_spdx23_omits_annotation_when_flag_unset() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let (_, spdx23, _) = run_scan_multi(tmp.path(), &[]);
-    let doc = parse_json(&spdx23);
+/// Run by `cisa_2026_generation_context::the_shared_scan_passes_every_check`.
+pub(crate) fn us4_spdx23_omits_annotation_when_flag_unset(scan: &crate::cisa_2026_coverage_matrix::ScanOutputs) {
+    let doc = parse_json(&scan.spdx23);
     let annos = doc["annotations"].as_array().expect("annotations");
     let has_key = annos.iter().any(|a| {
         serde_json::from_str::<serde_json::Value>(a["comment"].as_str().unwrap_or(""))

@@ -251,16 +251,46 @@ const CASES: &[&str] = &[
     "symlinked-hidden",
 ];
 
-#[test]
-fn baselines() {
+/// A case's scan and its masks.
+type Scanned = (Run, Vec<(String, &'static str)>);
+
+/// One scan of each of [`CASES`], with its masks.
+struct Cases(std::collections::BTreeMap<&'static str, Scanned>);
+
+impl Cases {
+    fn run(&self, case: &str) -> &Run {
+        &self.0[case].0
+    }
+}
+
+fn every_case_matches_its_baseline(cases: &Cases) {
     for case in CASES {
-        let (run, masks) = run_case(case);
+        let (run, masks) = &cases.0[case];
         for (name, doc) in &run.docs {
             let v = mask_nondeterministic(doc);
-            let text = masked(&masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
+            let text = masked(masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n"));
             check(&format!("{case}/{name}"), &text);
         }
     }
+}
+
+/// Spec 2022: the baselines and the user-story tests below, each formerly its
+/// own test scanning cases the baselines also scanned, run as checks against
+/// one scan of each case; a failure names every check that failed.
+#[test]
+fn baselines() {
+    let cases = Cases(CASES.iter().map(|case| (*case, run_case(case))).collect());
+    crate::common::checks::run(
+        &cases,
+        &[
+            ("baselines", every_case_matches_its_baseline),
+            ("us1_hidden_modules_are_read_and_non_runtime", us1_hidden_modules_are_read_and_non_runtime),
+            ("us1_a_symlinked_hidden_directory_reads_its_module_once", us1_a_symlinked_hidden_directory_reads_its_module_once),
+            ("us2_a_module_with_no_go_sum_lists_its_requirements", us2_a_module_with_no_go_sum_lists_its_requirements),
+            ("us2_a_workspace_member_and_a_local_replace_are_not_downloads", us2_a_workspace_member_and_a_local_replace_are_not_downloads),
+            ("us3_a_required_incompatible_version_is_kept_and_residue_is_not", us3_a_required_incompatible_version_is_kept_and_residue_is_not),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------------
@@ -381,9 +411,8 @@ const DERIVATION: &str = "waybill:lifecycle-scope-derivation";
 /// FR-001: a hidden module and the dependencies only it contributes are
 /// read, non-runtime, with a derivation saying why; a dependency a module
 /// outside also requires stays runtime; FR-002's directories stay unread.
-#[test]
-fn us1_hidden_modules_are_read_and_non_runtime() {
-    let (run, _) = run_case("hidden-dirs");
+fn us1_hidden_modules_are_read_and_non_runtime(cases: &Cases) {
+    let run = cases.run("hidden-dirs");
     let cdx = run.cdx();
     let reach = cdx_reachable(cdx);
     for (purl, derivation) in [
@@ -414,9 +443,8 @@ fn us1_hidden_modules_are_read_and_non_runtime() {
 }
 
 /// A module reached through a symlinked dot-directory is read once.
-#[test]
-fn us1_a_symlinked_hidden_directory_reads_its_module_once() {
-    let (run, _) = run_case("symlinked-hidden");
+fn us1_a_symlinked_hidden_directory_reads_its_module_once(cases: &Cases) {
+    let run = cases.run("symlinked-hidden");
     let all = golang_purls(run.cdx());
     let n = |needle: &str| all.iter().filter(|p| p.contains(needle)).count();
     assert_eq!(n("waybill-fixture-symlint@"), 1, "{all:?}");
@@ -427,9 +455,8 @@ fn us1_a_symlinked_hidden_directory_reads_its_module_once() {
 // User Story 2: a module with no `go.sum` (#2032)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us2_a_module_with_no_go_sum_lists_its_requirements() {
-    let (run, _) = run_case("no-gosum");
+fn us2_a_module_with_no_go_sum_lists_its_requirements(cases: &Cases) {
+    let run = cases.run("no-gosum");
     let cdx = run.cdx();
     let main = golang_purls(cdx).into_iter().find(|p| p.contains(&format!("{FX}-m@"))).unwrap();
     let main_ref = component(cdx, &main).unwrap()["bom-ref"].as_str().unwrap().to_string();
@@ -448,15 +475,14 @@ fn us2_a_module_with_no_go_sum_lists_its_requirements() {
     assert_ne!(gc["value"], "complete", "FR-003a: C104");
 }
 
-#[test]
-fn us2_a_workspace_member_and_a_local_replace_are_not_downloads() {
-    let (ws, _) = run_case("workspace-no-gosum");
+fn us2_a_workspace_member_and_a_local_replace_are_not_downloads(cases: &Cases) {
+    let ws = cases.run("workspace-no-gosum");
     let all = golang_purls(ws.cdx());
     assert!(!all.contains(&gp(&dep("shared"), "v1.0.0")), "the member is its main module, not a download: {all:?}");
     let ext = component(ws.cdx(), &gp(&dep("ext"), "v1.0.0")).unwrap_or_else(|| panic!("ext missing: {all:?}"));
     assert_eq!(prop(ext, "waybill:sbom-tier"), Some("design"));
 
-    let (rl, _) = run_case("replace-local");
+    let rl = cases.run("replace-local");
     let all = golang_purls(rl.cdx());
     assert!(!all.contains(&gp(&dep("dep"), "v1.0.0")), "a local replacement is the scan's own module: {all:?}");
 }
@@ -465,9 +491,8 @@ fn us2_a_workspace_member_and_a_local_replace_are_not_downloads() {
 // User Story 3: `+incompatible` beside `/vN` (#2033)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us3_a_required_incompatible_version_is_kept_and_residue_is_not() {
-    let (run, _) = run_case("incompatible");
+fn us3_a_required_incompatible_version_is_kept_and_residue_is_not(cases: &Cases) {
+    let run = cases.run("incompatible");
     let cdx = run.cdx();
     let jwt = dep("jwt");
     let old = gp(&jwt, "v3.2.2+incompatible");
@@ -479,7 +504,7 @@ fn us3_a_required_incompatible_version_is_kept_and_residue_is_not() {
     let deps = deps_of(cdx, &main_ref);
     assert!(deps.contains(&old) && deps.contains(&v5), "{deps:?}");
 
-    let (res, _) = run_case("residue");
+    let res = cases.run("residue");
     let all = golang_purls(res.cdx());
     assert!(all.contains(&v5) && !all.contains(&old), "#256's residue is still dropped: {all:?}");
 }

@@ -50,10 +50,10 @@ fn cargo_purls(sbom_path: &Path) -> Vec<String> {
 
 // --- T069: v3 + v4 conformant SBOMs -----------------------------------
 
-#[test]
-fn scan_cargo_v3_git_source_carries_source_type_property() {
-    let (_output, _tmp, sbom_path) = run_scan_with_output(&fixture("lockfile-v3"));
-    let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");
+/// Run by `language_ecosystem_path_coverage::the_lockfile_v3_scan_passes_every_check`.
+pub(crate) fn scan_cargo_v3_git_source_carries_source_type_property(scan: &(tempfile::TempDir, PathBuf)) {
+    let (_tmp, sbom_path) = scan;
+    let raw = std::fs::read_to_string(sbom_path).expect("read sbom");
     let sbom: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON");
     let my_fork = sbom["components"]
         .as_array()
@@ -600,17 +600,7 @@ edition = "2021"
 
 /// US1 AS#3: `version.workspace = true` resolves against the
 /// enclosing workspace root's `[workspace.package].version`.
-#[test]
-fn scan_cargo_workspace_inherited_version_resolves() {
-    let path = PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("cargo-workspace");
-    let (output, _tmp, sbom_path) = run_scan_with_output(&path);
-    assert!(
-        output.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&output.stderr),
-    );
-    let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");
-    let sbom: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON");
+fn scan_cargo_workspace_inherited_version_resolves(sbom: &serde_json::Value) {
     let main_module_purls: Vec<String> = sbom["components"]
         .as_array()
         .map(|a| a.as_slice())
@@ -655,12 +645,7 @@ fn scan_cargo_workspace_inherited_version_resolves() {
 /// fixture, member `b`'s path-dep on `a` (via `[dependencies] a =
 /// { path = "../a" }`) MUST emit a `DependsOn` edge from `b`'s
 /// main-module to `a`'s main-module.
-#[test]
-fn scan_cargo_workspace_path_dep_emits_main_module_to_main_module_edge() {
-    let path = PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("cargo-workspace");
-    let (_output, _tmp, sbom_path) = run_scan_with_output(&path);
-    let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");
-    let sbom: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON");
+fn scan_cargo_workspace_path_dep_emits_main_module_to_main_module_edge(sbom: &serde_json::Value) {
     let deps = sbom["dependencies"].as_array().expect("deps array");
     let b_to_a = deps.iter().find(|d| {
         d["ref"].as_str() == Some("pkg:cargo/b@0.5.0")
@@ -680,12 +665,7 @@ fn scan_cargo_workspace_path_dep_emits_main_module_to_main_module_edge() {
 
 /// FR-002: workspace-only `Cargo.toml` (no `[package]`) MUST NOT emit
 /// a main-module for the root. Only members emit.
-#[test]
-fn scan_cargo_workspace_only_root_emits_no_main_module_for_root() {
-    let path = PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("cargo-workspace");
-    let (_output, _tmp, sbom_path) = run_scan_with_output(&path);
-    let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");
-    let sbom: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON");
+fn scan_cargo_workspace_only_root_emits_no_main_module_for_root(sbom: &serde_json::Value) {
     // No main-module should carry the workspace-root's name (the dir
     // is named "cargo-workspace"; no [package] declared at that
     // level, so no `pkg:cargo/cargo-workspace@*` should emit).
@@ -711,5 +691,28 @@ fn scan_cargo_workspace_only_root_emits_no_main_module_for_root() {
         2,
         "expected exactly 2 main-modules (members a + b); workspace root \
          (no [package]) MUST be skipped per FR-002. Got: {main_modules:?}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `cargo-workspace`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_cargo_workspace_scan_passes_every_check() {
+    let path = PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("cargo-workspace");
+    let (output, _tmp, sbom_path) = run_scan_with_output(&path);
+    assert!(
+        output.status.success(),
+        "scan failed: stderr={}",
+        String::from_utf8_lossy(&output.stderr),
+    );
+    let raw = std::fs::read_to_string(&sbom_path).expect("read sbom");
+    let sbom: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON");
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("scan_cargo_workspace_inherited_version_resolves", scan_cargo_workspace_inherited_version_resolves),
+            ("scan_cargo_workspace_path_dep_emits_main_module_to_main_module_edge", scan_cargo_workspace_path_dep_emits_main_module_to_main_module_edge),
+            ("scan_cargo_workspace_only_root_emits_no_main_module_for_root", scan_cargo_workspace_only_root_emits_no_main_module_for_root),
+        ],
     );
 }

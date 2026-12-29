@@ -335,11 +335,32 @@ fn assert_operator_cpe(
 
 /// SC-002 control: without a supplement the deb component carries the
 /// heuristic guess, so "replaced" below is a change and not a coincidence.
+fn control_a_deb_component_carries_a_synthesized_guess(c: &DpkgControl) {
+    let d = &c.scan;
+    assert_eq!(cdx_component(d, by_purl(OSDEP_PURL))["cpe"].as_str(), Some(OSDEP_GUESS));
+}
+
+/// The dpkg tree and its scan with no operator input.
+struct DpkgControl {
+    root: tempfile::TempDir,
+    scan: Docs,
+}
+
+/// Spec 2022: the control above and US3's unused row, each formerly its own
+/// test scanning the dpkg tree with no operator input, share one such scan; a
+/// failure names every check that failed. The unused-row check writes its map
+/// into the tree after that scan, as it did before.
 #[test]
-fn control_a_deb_component_carries_a_synthesized_guess() {
+fn the_dpkg_control_scan_passes_every_check() {
     let root = dpkg_root();
-    let d = scan(root.path(), &[]);
-    assert_eq!(cdx_component(&d, by_purl(OSDEP_PURL))["cpe"].as_str(), Some(OSDEP_GUESS));
+    let scan = scan(root.path(), &[]);
+    crate::common::checks::run(
+        &DpkgControl { root, scan },
+        &[
+            ("control_a_deb_component_carries_a_synthesized_guess", control_a_deb_component_carries_a_synthesized_guess),
+            ("s1491_us3_an_unused_row_changes_nothing", s1491_us3_an_unused_row_changes_nothing),
+        ],
+    );
 }
 
 /// US2 scenario 1, FR-003, SC-002 — the operator's CPE replaces the guess in
@@ -621,15 +642,13 @@ fn s1491_us3_map_precedence_on_a_closure(plain: &Docs) {
 
 /// US3 scenario 5 — a row that matches nothing changes nothing, and is
 /// reported.
-#[test]
-fn s1491_us3_an_unused_row_changes_nothing() {
-    let root = dpkg_root();
-    let control = scan(root.path(), &[]);
+fn s1491_us3_an_unused_row_changes_nothing(c: &DpkgControl) {
+    let (root, control) = (&c.root, &c.scan);
     let m = map(root.path(), &[("pkg:npm/waybill-fixture-unused", VENDOR, "unused")]);
     let d = scan(root.path(), &["--cpe-map", m.to_str().unwrap()]);
     assert_eq!(
         cdx_component(&d, by_purl(OSDEP_PURL))["cpe"],
-        cdx_component(&control, by_purl(OSDEP_PURL))["cpe"]
+        cdx_component(control, by_purl(OSDEP_PURL))["cpe"]
     );
     assert!(d.stderr.contains("rows that matched nothing: pkg:npm/waybill-fixture-unused"), "{}", d.stderr);
 }

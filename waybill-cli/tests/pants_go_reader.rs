@@ -217,12 +217,36 @@ fn us1_explicit_third_party_target_merges_with_go_mod() {
 // US1 T013 — FR-010 INFO log includes all 6 structured fields
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_fr010_info_log_emits_all_six_structured_fields() {
-    let fixture_dir = fixture("minimal_3rdparty_go");
+/// One scan of a fixture as-is: the fixture, the run's output, and where its
+/// CycloneDX document is.
+struct FixtureScan {
+    fixture_dir: PathBuf,
+    _tmp: tempfile::TempDir,
+    cdx_path: PathBuf,
+    out: std::process::Output,
+}
+
+fn scan_fixture(name: &str) -> FixtureScan {
+    let fixture_dir = fixture(name);
     let tmp = tempfile::tempdir().expect("tempdir");
     let cdx_path = tmp.path().join("out.cdx.json");
     let out = run_scan(&fixture_dir, &cdx_path, &[]);
+    FixtureScan { fixture_dir, _tmp: tmp, cdx_path, out }
+}
+
+#[test]
+fn the_minimal_3rdparty_go_scan_passes_every_check() {
+    crate::common::checks::run(
+        &scan_fixture("minimal_3rdparty_go"),
+        &[
+            ("us1_fr010_info_log_emits_all_six_structured_fields", us1_fr010_info_log_emits_all_six_structured_fields),
+            ("us1_zero_fabrication_component_count_unchanged", us1_zero_fabrication_component_count_unchanged),
+        ],
+    );
+}
+
+fn us1_fr010_info_log_emits_all_six_structured_fields(scan: &FixtureScan) {
+    let out = &scan.out;
     assert!(out.status.success());
     let stderr = String::from_utf8_lossy(&out.stderr);
     let stripped = strip_ansi(&stderr);
@@ -245,16 +269,14 @@ fn us1_fr010_info_log_emits_all_six_structured_fields() {
 // US1 T014 — zero fabrication: pkg:golang/* count unchanged with/without BUILD
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_zero_fabrication_component_count_unchanged() {
-    let fixture_dir = fixture("minimal_3rdparty_go");
+fn us1_zero_fabrication_component_count_unchanged(scan: &FixtureScan) {
+    let fixture_dir = &scan.fixture_dir;
 
     // Pass 1: fixture as-is (BUILD file present).
-    let tmp1 = tempfile::tempdir().expect("tempdir");
-    let cdx1 = tmp1.path().join("with-build.cdx.json");
-    let out1 = run_scan(&fixture_dir, &cdx1, &[]);
+    let cdx1 = &scan.cdx_path;
+    let out1 = &scan.out;
     assert!(out1.status.success());
-    let count_with_build = golang_components(&read_cdx(&cdx1))
+    let count_with_build = golang_components(&read_cdx(cdx1))
         .into_iter()
         .filter(|c| {
             c.get("purl")
@@ -268,7 +290,7 @@ fn us1_zero_fabrication_component_count_unchanged() {
     // on the component front, only the annotation goes away.
     let tmp2 = tempfile::tempdir().expect("tempdir");
     let scratch_root = tmp2.path().join("repo");
-    copy_tree(&fixture_dir, &scratch_root);
+    copy_tree(fixture_dir, &scratch_root);
     let build_path = scratch_root.join("3rdparty/go/BUILD");
     let disabled = scratch_root.join("3rdparty/go/_BUILD_DISABLED");
     std::fs::rename(&build_path, &disabled).expect("rename BUILD");
@@ -476,17 +498,24 @@ fn edge_missing_import_path_no_fabrication_info_log() {
 // ---------------------------------------------------------------------
 
 #[test]
-fn edge_malformed_build_partial_enriches_valid_targets() {
-    let fixture_dir = fixture("malformed_build_partial");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+fn the_malformed_build_partial_scan_passes_every_check() {
+    crate::common::checks::run(
+        &scan_fixture("malformed_build_partial"),
+        &[
+            ("edge_malformed_build_partial_enriches_valid_targets", edge_malformed_build_partial_enriches_valid_targets),
+            ("edge_zero_fabrication_byte_identity", edge_zero_fabrication_byte_identity),
+        ],
+    );
+}
+
+fn edge_malformed_build_partial_enriches_valid_targets(scan: &FixtureScan) {
+    let (cdx_path, out) = (&scan.cdx_path, &scan.out);
     assert!(
         out.status.success(),
         "SC-005: waybill must not abort on malformed BUILD. stderr:\n{}",
         String::from_utf8_lossy(&out.stderr),
     );
-    let cdx = read_cdx(&cdx_path);
+    let cdx = read_cdx(cdx_path);
     for name in ["one", "two"] {
         let comp = golang_components(&cdx)
             .into_iter()
@@ -520,19 +549,15 @@ fn edge_malformed_build_partial_enriches_valid_targets() {
 // Edge T030 — non-Pants-Go fixture: no enrichment activity
 // ---------------------------------------------------------------------
 
-#[test]
-fn edge_no_pants_no_build_files_produces_no_enrichment() {
+/// Run by `pants_pex_reader::the_minimal_python_scan_passes_every_check`.
+pub(crate) fn edge_no_pants_no_build_files_produces_no_enrichment(scan: &crate::pants_pex_reader::MinimalPython) {
     // Reuse pants_pex/minimal_python. It DOES have a BUILD file (for
     // pex targets), so pants_go's enrichment DOES run — but there are
     // zero pkg:golang/* components to enrich because that fixture has
     // no Go code. The FR-010 log should show components_annotated=0.
-    let fixture_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/pants_pex/minimal_python");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+    let (out, cdx_path) = (&scan.out, &scan.cdx_path);
     assert!(out.status.success());
-    let cdx = read_cdx(&cdx_path);
+    let cdx = read_cdx(cdx_path);
     for c in golang_components(&cdx) {
         assert!(
             get_property(c, "waybill:pants-target").is_none(),
@@ -554,14 +579,10 @@ fn edge_no_pants_no_build_files_produces_no_enrichment() {
 // Edge T031 — zero-fabrication byte-identity (FR-012 hard count gate)
 // ---------------------------------------------------------------------
 
-#[test]
-fn edge_zero_fabrication_byte_identity() {
-    let fixture_dir = fixture("malformed_build_partial");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+fn edge_zero_fabrication_byte_identity(scan: &FixtureScan) {
+    let (cdx_path, out) = (&scan.cdx_path, &scan.out);
     assert!(out.status.success());
-    let cdx = read_cdx(&cdx_path);
+    let cdx = read_cdx(cdx_path);
     let fixture_comps: Vec<&serde_json::Value> = golang_components(&cdx)
         .into_iter()
         .filter(|c| {

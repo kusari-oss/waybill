@@ -580,9 +580,7 @@ fn m1273_us1_handwritten_cabal_is_not_suppressed() {
 // T015 / C8 / FR-003 / SC-009 — an unparseable manifest is announced
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us1_unparseable_manifest_is_announced() {
-    let s = scan(&fixture("malformed"));
+fn m1273_us1_unparseable_manifest_is_announced(s: &Scan) {
     // Asserted on the DOCUMENT, with the log available but not consulted for
     // the assertion (SC-009). A log-only diagnostic leaves the artifact
     // exactly as dishonest as the defect being fixed.
@@ -616,9 +614,7 @@ fn m1273_us1_unparseable_manifest_is_announced() {
 // T016 / C8 / SC-002 — an unread manifest defeats the completeness claim
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us1_unread_manifest_defeats_completeness() {
-    let s = scan(&fixture("malformed"));
+fn m1273_us1_unread_manifest_defeats_completeness(s: &Scan) {
     let gc = doc_prop(&s.doc, "waybill:graph-completeness")
         .expect("graph-completeness is always emitted (milestone 158 US2)");
     assert_ne!(
@@ -629,6 +625,21 @@ fn m1273_us1_unread_manifest_defeats_completeness() {
     );
 }
 
+/// Spec 2022: the checks reading the `malformed` fixture's scan, each
+/// formerly its own test scanning it, run against one scan; a failure names
+/// every check that failed.
+#[test]
+fn the_malformed_scan_passes_every_check() {
+    let s = scan(&fixture("malformed"));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("m1273_us1_unparseable_manifest_is_announced", m1273_us1_unparseable_manifest_is_announced),
+            ("m1273_us1_unread_manifest_defeats_completeness", m1273_us1_unread_manifest_defeats_completeness),
+        ],
+    );
+}
+
 // ───────────────────────────────────────────────────────────────────────
 // T017 / C9 / FR-001b / SC-010 — an unmodelled construct is announced
 // ───────────────────────────────────────────────────────────────────────
@@ -636,10 +647,16 @@ fn m1273_us1_unread_manifest_defeats_completeness() {
 /// Spec 1649 (#1673) made a resolvable `!include` modelled, so the `include`
 /// arm announces an include that cannot be resolved: FR-001b's contract, a
 /// partial answer that says so, holds for exactly those.
-#[test]
-fn m1273_us1_unmodelled_construct_is_announced() {
+fn m1273_us1_unmodelled_construct_is_announced(defaults: &Scan) {
     for (dir, construct) in [("defaults", "defaults"), ("include-unresolved", "include")] {
-        let s = scan(&fixture(dir));
+        // `defaults` is `the_defaults_scan_passes_every_check`'s scan.
+        let owned;
+        let s = if dir == "defaults" {
+            defaults
+        } else {
+            owned = scan(&fixture(dir));
+            &owned
+        };
         // Structured, NOT a substring of the whole document. The fixture
         // directories are named after the constructs, so a substring
         // assertion passes on the manifest's own path even when nothing was
@@ -682,12 +699,10 @@ fn s1649_m1273_include_fixture_now_reads_fully() {
 // T018 / C10 / FR-001c / SC-010 — no network, for any manifest
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us1_defaults_performs_no_network_request() {
+fn m1273_us1_defaults_performs_no_network_request(s: &Scan) {
     // Both halves are needed. `--offline` alone would be satisfied by a pass
     // that silently skipped itself; the document assertion alone would be
     // satisfied by a pass that fetched successfully.
-    let s = scan(&fixture("defaults"));
     assert_eq!(
         unmodelled_constructs(&s.doc),
         vec!["defaults".to_string()],
@@ -706,6 +721,21 @@ fn m1273_us1_defaults_performs_no_network_request() {
             .iter()
             .any(|n| n == "waybill-fixture-base"),
         "and the modelled part of the manifest is still read"
+    );
+}
+
+/// Spec 2022: the checks reading the `defaults` fixture's scan, each
+/// formerly its own test scanning it, run against one scan; a failure names
+/// every check that failed.
+#[test]
+fn the_defaults_scan_passes_every_check() {
+    let s = scan(&fixture("defaults"));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("m1273_us1_unmodelled_construct_is_announced", m1273_us1_unmodelled_construct_is_announced),
+            ("m1273_us1_defaults_performs_no_network_request", m1273_us1_defaults_performs_no_network_request),
+        ],
     );
 }
 

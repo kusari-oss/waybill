@@ -104,12 +104,35 @@ fn cbom(root: &Path, extra: &[&str]) -> Docs {
 // US1: the cryptography a Go project's source uses
 // ---------------------------------------------------------------------
 
+/// One `--cbom` scan of a tree: what the tree is, the tree, and the documents.
+struct CbomScan {
+    what: &'static str,
+    _d: tempfile::TempDir,
+    root: PathBuf,
+    docs: Docs,
+}
+
+fn cbom_scan(what: &'static str, (_d, root): (tempfile::TempDir, PathBuf)) -> CbomScan {
+    let docs = cbom(&root, &[]);
+    CbomScan { what, _d, root, docs }
+}
+
+#[test]
+fn the_source_cbom_scan_passes_every_check() {
+    common::checks::run(
+        &cbom_scan("source", copy_of("source")),
+        &[
+            ("s1961_us1_source_imports_become_assets", s1961_us1_source_imports_become_assets),
+            ("s1961_us1_valid_cyclonedx_1_6_and_1_7", s1961_us1_valid_cyclonedx_1_6_and_1_7),
+            ("s1961_us5_the_three_formats_agree", s1961_us5_the_three_formats_agree),
+        ],
+    );
+}
+
 /// SC-001: every crypto import is an asset and nothing else is: no DES from
 /// a comment or a string, nothing from `crypto/rand` or internals.
-#[test]
-fn s1961_us1_source_imports_become_assets() {
-    let (_d, root) = copy_of("source");
-    let docs = cbom(&root, &[]);
+fn s1961_us1_source_imports_become_assets(s: &CbomScan) {
+    let docs = &s.docs;
     assert_eq!(names(&docs.cdx), ["AES", "Argon2", "MD5", "SHA-224", "SHA-256", "TLS"]);
 
     let sha = asset(&docs.cdx, "SHA-256");
@@ -146,13 +169,11 @@ fn s1961_us1_source_imports_become_assets() {
 
 /// SC-005: the documents validate against CycloneDX 1.6 and 1.7; 1.7's
 /// `algorithmFamily` appears only in 1.7.
-#[test]
-fn s1961_us1_valid_cyclonedx_1_6_and_1_7() {
-    let (_d, root) = copy_of("source");
-    let v16 = cbom(&root, &[]);
+fn s1961_us1_valid_cyclonedx_1_6_and_1_7(s: &CbomScan) {
+    let v16 = &s.docs;
     assert_eq!(cdx_validation_errors(&v16.cdx), Vec::<String>::new());
     assert!(asset(&v16.cdx, "SHA-256")["cryptoProperties"]["algorithmProperties"].get("algorithmFamily").is_none());
-    let v17 = cbom(&root, &["--cyclonedx-version", "1.7"]);
+    let v17 = cbom(&s.root, &["--cyclonedx-version", "1.7"]);
     assert_eq!(cdx17_validation_errors(&v17.cdx), Vec::<String>::new());
     assert_eq!(asset(&v17.cdx, "SHA-256")["cryptoProperties"]["algorithmProperties"]["algorithmFamily"], "SHA-2");
 }
@@ -557,29 +578,36 @@ fn write_docs(docs: &Docs) -> tempfile::TempDir {
     dir
 }
 
-/// SC-006: every catalog row agrees across the three formats, and the crypto
-/// rows carry the assets, keyed by asset id.
 #[test]
-fn s1961_us5_the_three_formats_agree() {
-    for (what, (_d, root)) in [("source", copy_of("source")), ("source and binary", source_and_binary())] {
-        let docs = cbom(&root, &[]);
-        common::parity::assert_parity(write_docs(&docs).path());
-        let n = assets(&docs.cdx).len();
-        assert_eq!(common::installed_lib::row_all_formats(&docs, "C329").len(), n, "{what}");
-        assert_eq!(common::installed_lib::row_all_formats(&docs, "C330").len(), n, "{what}");
-        let b6 = common::installed_lib::row_all_formats(&docs, "B6");
-        assert!(b6.iter().any(|e| e.starts_with("pkg:golang/stdlib@v1.27->crypto/algorithm/sha-256")), "{what}: {b6:?}");
-        assert!(b6.iter().any(|e| e.starts_with("pkg:golang/golang.org/x/crypto@v0.31.0->crypto/algorithm/argon2")), "{what}: {b6:?}");
-        assert_eq!(common::installed_lib::row_all_formats(&docs, "C331").len(), 1, "{what}");
-    }
+fn the_source_and_binary_cbom_scan_passes_every_check() {
+    common::checks::run(
+        &cbom_scan("source and binary", source_and_binary()),
+        &[
+            ("s1961_us5_the_three_formats_agree", s1961_us5_the_three_formats_agree),
+            ("s1961_us5_agreement_is_per_asset", s1961_us5_agreement_is_per_asset),
+        ],
+    );
+}
+
+/// SC-006: every catalog row agrees across the three formats, and the crypto
+/// rows carry the assets, keyed by asset id. Run on the source tree and on
+/// the source and binary tree, each by its own shared scan.
+fn s1961_us5_the_three_formats_agree(s: &CbomScan) {
+    let (what, docs) = (s.what, &s.docs);
+    common::parity::assert_parity(write_docs(docs).path());
+    let n = assets(&docs.cdx).len();
+    assert_eq!(common::installed_lib::row_all_formats(docs, "C329").len(), n, "{what}");
+    assert_eq!(common::installed_lib::row_all_formats(docs, "C330").len(), n, "{what}");
+    let b6 = common::installed_lib::row_all_formats(docs, "B6");
+    assert!(b6.iter().any(|e| e.starts_with("pkg:golang/stdlib@v1.27->crypto/algorithm/sha-256")), "{what}: {b6:?}");
+    assert!(b6.iter().any(|e| e.starts_with("pkg:golang/golang.org/x/crypto@v0.31.0->crypto/algorithm/argon2")), "{what}: {b6:?}");
+    assert_eq!(common::installed_lib::row_all_formats(docs, "C331").len(), 1, "{what}");
 }
 
 /// Analysis U2: agreement is per asset. Two assets with their levels
 /// swapped in one format hold the same set of levels, and still disagree.
-#[test]
-fn s1961_us5_agreement_is_per_asset() {
-    let (_d, root) = source_and_binary();
-    let docs = cbom(&root, &[]);
+fn s1961_us5_agreement_is_per_asset(s: &CbomScan) {
+    let docs = &s.docs;
     let c330 = waybill::parity::extractors::EXTRACTORS.iter().find(|e| e.row_id == "C330").unwrap();
     assert_eq!((c330.cdx)(&docs.cdx), (c330.spdx23)(&docs.spdx23));
     // Swap Argon2 (imported) and ML-KEM (linked) in SPDX 2.3.

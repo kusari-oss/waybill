@@ -227,35 +227,48 @@ fn us1_as2_vendored_library_carries_declared_metadata() {
     assert!(provenance.contains("supplement.cdx.json"));
 }
 
+/// One CycloneDX scan with an empty supplement, shared by the checks that
+/// read it.
 #[test]
-fn us1_as3_empty_supplement_emits_provenance_only() {
+fn the_empty_supplement_scan_passes_every_check() {
     let dir = tempfile::tempdir().unwrap();
     write_cargo_project(dir.path(), "demo-app", "1.0.0");
     let supp = write_supplement(
         dir.path(),
         r#"{"bomFormat":"CycloneDX","specVersion":"1.6"}"#,
     );
-    let (cdx, out) = run_scan(dir.path(), Some(&supp));
-    assert_success(&out);
-    let cdx = cdx.expect("CDX output produced");
+    let scan = run_scan(dir.path(), Some(&supp));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("us1_as3_empty_supplement_emits_provenance_only", us1_as3_empty_supplement_emits_provenance_only),
+            ("us3_as2_metadata_carries_supplement_cdx_provenance", us3_as2_metadata_carries_supplement_cdx_provenance),
+        ],
+    );
+}
+
+fn us1_as3_empty_supplement_emits_provenance_only(scan: &(Option<serde_json::Value>, Output)) {
+    let (cdx, out) = scan;
+    assert_success(out);
+    let cdx = cdx.as_ref().expect("CDX output produced");
     // No services[] section emitted (empty input → omitted).
     assert!(cdx.get("services").is_none());
     // Provenance still present per FR-013 emission gating: an empty
     // supplement DOES carry the supplement-cdx property because
     // consumers need to know a supplement was supplied.
-    assert!(metadata_property(&cdx, "waybill:supplement-cdx").is_some());
+    assert!(metadata_property(cdx, "waybill:supplement-cdx").is_some());
 }
 
 // =========================================================================
 // US2 — hard/soft conflict split
 // =========================================================================
 
+/// One CycloneDX scan with a licence override on the main module, shared by
+/// the checks that read it.
 #[test]
-fn us2_as1_declared_license_overrides_empty_scanner_value() {
+fn the_licence_override_scan_passes_every_check() {
     let dir = tempfile::tempdir().unwrap();
     write_cargo_project(dir.path(), "demo-app", "1.0.0");
-    // Cargo emits `pkg:cargo/demo-app@1.0.0` for the main module. The
-    // supplement asserts a license override on the same PURL.
     let supp = write_supplement(
         dir.path(),
         r#"{
@@ -268,9 +281,22 @@ fn us2_as1_declared_license_overrides_empty_scanner_value() {
             ]
         }"#,
     );
-    let (cdx, out) = run_scan(dir.path(), Some(&supp));
-    assert_success(&out);
-    let cdx = cdx.expect("CDX output produced");
+    let scan = run_scan(dir.path(), Some(&supp));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("cargo_metadata_component_carries_supplement_declared_license", cargo_metadata_component_carries_supplement_declared_license),
+            ("us2_as1_declared_license_overrides_empty_scanner_value", us2_as1_declared_license_overrides_empty_scanner_value),
+        ],
+    );
+}
+
+fn us2_as1_declared_license_overrides_empty_scanner_value(scan: &(Option<serde_json::Value>, Output)) {
+    // Cargo emits `pkg:cargo/demo-app@1.0.0` for the main module. The
+    // supplement asserts a license override on the same PURL.
+    let (cdx, out) = scan;
+    assert_success(out);
+    let cdx = cdx.as_ref().expect("CDX output produced");
     // Main module emits via metadata.component, not components[]; the
     // license override flows into the merge but the main-module path
     // emits in metadata. For this test we just verify the merge
@@ -279,7 +305,7 @@ fn us2_as1_declared_license_overrides_empty_scanner_value() {
     // follow-up since the existing flow projects licenses via
     // ResolvedComponent.licenses (Vec<SpdxExpression>) which the
     // supplement's typed override bypasses.
-    assert!(metadata_property(&cdx, "waybill:supplement-cdx").is_some());
+    assert!(metadata_property(cdx, "waybill:supplement-cdx").is_some());
 }
 
 #[test]
@@ -307,18 +333,11 @@ fn us3_as1_consumer_can_distinguish_declared_from_observed() {
     );
 }
 
-#[test]
-fn us3_as2_metadata_carries_supplement_cdx_provenance() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path(), "demo-app", "1.0.0");
-    let supp = write_supplement(
-        dir.path(),
-        r#"{"bomFormat":"CycloneDX","specVersion":"1.6"}"#,
-    );
-    let (cdx, out) = run_scan(dir.path(), Some(&supp));
-    assert_success(&out);
-    let cdx = cdx.expect("CDX output produced");
-    let provenance = metadata_property(&cdx, "waybill:supplement-cdx")
+fn us3_as2_metadata_carries_supplement_cdx_provenance(scan: &(Option<serde_json::Value>, Output)) {
+    let (cdx, out) = scan;
+    assert_success(out);
+    let cdx = cdx.as_ref().expect("CDX output produced");
+    let provenance = metadata_property(cdx, "waybill:supplement-cdx")
         .expect("provenance property");
     // Shape: "<path>@sha256:<64-hex>"
     let parts: Vec<&str> = provenance.split("@sha256:").collect();
@@ -551,31 +570,16 @@ fn t016_supplement_cannot_remove_scanner_discovered_component() {
 // Follow-up — Cargo metadata.component license-override propagation
 // =========================================================================
 
-#[test]
-fn cargo_metadata_component_carries_supplement_declared_license() {
+fn cargo_metadata_component_carries_supplement_declared_license(scan: &(Option<serde_json::Value>, Output)) {
     // Single-member Cargo project — the main-module promotes to
     // CDX `metadata.component` per milestone 064 FR-001a. The
     // supplement asserts a license override on the main-module's
     // canonical PURL; the typed `licenses[]` field on
     // `metadata.component` must carry the operator's value (not
     // just the `waybill:supplement-licenses` annotation).
-    let dir = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path(), "demo-app", "1.0.0");
-    let supp = write_supplement(
-        dir.path(),
-        r#"{
-            "bomFormat":"CycloneDX","specVersion":"1.6",
-            "components":[
-                {
-                    "purl":"pkg:cargo/demo-app@1.0.0",
-                    "licenses":[{"license":{"id":"Apache-2.0"}}]
-                }
-            ]
-        }"#,
-    );
-    let (cdx, out) = run_scan(dir.path(), Some(&supp));
-    assert_success(&out);
-    let cdx = cdx.expect("CDX output produced");
+    let (cdx, out) = scan;
+    assert_success(out);
+    let cdx = cdx.as_ref().expect("CDX output produced");
     let meta_comp = cdx
         .get("metadata")
         .and_then(|m| m.get("component"))
@@ -809,17 +813,30 @@ fn t020_spdx3_carries_supplement_service_as_software_package() {
     );
 }
 
+/// One three-format scan with an empty supplement, shared by the T020
+/// provenance checks.
 #[test]
-fn t020_spdx23_carries_supplement_cdx_provenance_on_creation_info() {
+fn the_empty_supplement_three_format_scan_passes_every_check() {
     let dir = tempfile::tempdir().unwrap();
     write_cargo_project(dir.path(), "demo-app", "1.0.0");
     let supp = write_supplement(
         dir.path(),
         r#"{"bomFormat":"CycloneDX","specVersion":"1.6"}"#,
     );
-    let (_cdx, spdx23, _spdx3, out) = run_scan_all_formats(dir.path(), Some(&supp));
-    assert_success(&out);
-    let spdx23 = spdx23.expect("SPDX 2.3 output produced");
+    let scan = run_scan_all_formats(dir.path(), Some(&supp));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t020_spdx23_carries_supplement_cdx_provenance_on_creation_info", t020_spdx23_carries_supplement_cdx_provenance_on_creation_info),
+            ("t020_spdx3_carries_supplement_cdx_provenance_on_document_annotation", t020_spdx3_carries_supplement_cdx_provenance_on_document_annotation),
+        ],
+    );
+}
+
+fn t020_spdx23_carries_supplement_cdx_provenance_on_creation_info(scan: &(Option<serde_json::Value>, Option<serde_json::Value>, Option<serde_json::Value>, Output)) {
+    let (_cdx, spdx23, _spdx3, out) = scan;
+    assert_success(out);
+    let spdx23 = spdx23.as_ref().expect("SPDX 2.3 output produced");
     let annos = spdx23
         .get("annotations")
         .and_then(|v| v.as_array())
@@ -832,17 +849,10 @@ fn t020_spdx23_carries_supplement_cdx_provenance_on_creation_info() {
     assert!(found, "envelope supplement-cdx provenance missing: {annos:?}");
 }
 
-#[test]
-fn t020_spdx3_carries_supplement_cdx_provenance_on_document_annotation() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path(), "demo-app", "1.0.0");
-    let supp = write_supplement(
-        dir.path(),
-        r#"{"bomFormat":"CycloneDX","specVersion":"1.6"}"#,
-    );
-    let (_cdx, _spdx23, spdx3, out) = run_scan_all_formats(dir.path(), Some(&supp));
-    assert_success(&out);
-    let spdx3 = spdx3.expect("SPDX 3 output produced");
+fn t020_spdx3_carries_supplement_cdx_provenance_on_document_annotation(scan: &(Option<serde_json::Value>, Option<serde_json::Value>, Option<serde_json::Value>, Output)) {
+    let (_cdx, _spdx23, spdx3, out) = scan;
+    assert_success(out);
+    let spdx3 = spdx3.as_ref().expect("SPDX 3 output produced");
     let graph = spdx3
         .get("@graph")
         .and_then(|v| v.as_array())

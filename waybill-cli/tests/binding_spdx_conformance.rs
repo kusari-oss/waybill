@@ -71,7 +71,7 @@ fn scan(tarball: &Path, home: &Path, args: &[&str]) {
 }
 
 /// Scan once for a source SBOM, then again bound to it, in both SPDX formats.
-fn bound_documents() -> (serde_json::Value, PathBuf, PathBuf, tempfile::TempDir, String) {
+fn bound_documents() -> Bound {
     let (tarball, _img) = build_image_tarball();
     let home = tempfile::tempdir().unwrap();
     let dir = tempfile::tempdir().unwrap();
@@ -108,9 +108,23 @@ fn bound_documents() -> (serde_json::Value, PathBuf, PathBuf, tempfile::TempDir,
     (doc23, spdx23, spdx3, dir, source_sha)
 }
 
+type Bound = (serde_json::Value, PathBuf, PathBuf, tempfile::TempDir, String);
+
+/// One pair of bound documents, shared by the checks that read them.
 #[test]
-fn spdx23_binding_is_descendant_of_and_schema_valid() {
-    let (doc, _, _, _dir, source_sha) = bound_documents();
+fn the_shared_bound_documents_pass_every_check() {
+    let bound = bound_documents();
+    common::checks::run(
+        &bound,
+        &[
+            ("spdx23_binding_is_descendant_of_and_schema_valid", spdx23_binding_is_descendant_of_and_schema_valid),
+            ("spdx3_binding_is_descendant_of_and_conformant", spdx3_binding_is_descendant_of_and_conformant),
+        ],
+    );
+}
+
+fn spdx23_binding_is_descendant_of_and_schema_valid(bound: &Bound) {
+    let (doc, _, _, _dir, source_sha) = bound;
     let refs = doc["externalDocumentRefs"].as_array().unwrap();
     assert!(
         refs.iter().any(|r| r["externalDocumentId"] == "DocumentRef-source-sbom"
@@ -131,14 +145,13 @@ fn spdx23_binding_is_descendant_of_and_schema_valid() {
     )
     .unwrap();
     let validator = jsonschema::validator_for(&schema).unwrap();
-    let errors: Vec<String> = validator.iter_errors(&doc).map(|e| format!("{}: {e}", e.instance_path())).collect();
+    let errors: Vec<String> = validator.iter_errors(doc).map(|e| format!("{}: {e}", e.instance_path())).collect();
     assert!(errors.is_empty(), "bound SPDX 2.3 document fails the schema: {errors:#?}");
 }
 
-#[test]
-fn spdx3_binding_is_descendant_of_and_conformant() {
-    let (_, _, spdx3_path, _dir, source_sha) = bound_documents();
-    let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(&spdx3_path).unwrap()).unwrap();
+fn spdx3_binding_is_descendant_of_and_conformant(bound: &Bound) {
+    let (_, _, spdx3_path, _dir, source_sha) = bound;
+    let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(spdx3_path).unwrap()).unwrap();
     let graph = doc["@graph"].as_array().unwrap();
     let document = graph.iter().find(|e| e["type"] == "SpdxDocument").unwrap();
     let import = &document["import"][0];
@@ -163,7 +176,7 @@ fn spdx3_binding_is_descendant_of_and_conformant() {
         eprintln!("WARN: spdx3-validate not found; skipping its conformance gate");
         return;
     }
-    let out = common::spdx3_validate::command(&validator).args(["--quiet", "-j"]).arg(&spdx3_path).output().unwrap();
+    let out = common::spdx3_validate::command(&validator).args(["--quiet", "-j"]).arg(spdx3_path).output().unwrap();
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert!(
         out.status.success() && !text.contains("Violation of type"),

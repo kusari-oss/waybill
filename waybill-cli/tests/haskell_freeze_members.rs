@@ -115,11 +115,8 @@ fn assert_governed(doc: &Value, member: &str) {
     assert!(prop(f, "waybill:source-files").unwrap().contains("cabal.project.freeze"), "{f:#?}");
 }
 
-#[test]
-fn freeze_governs_subdirectory_member() {
-    let (_t, root) = tree("app");
-    cabal(&root.join("app"), "waybill-fixture-app", DEPS);
-    assert_governed(&scan(&root), "waybill-fixture-app");
+fn freeze_governs_subdirectory_member(doc: &Value) {
+    assert_governed(doc, "waybill-fixture-app");
 }
 
 #[test]
@@ -145,31 +142,41 @@ fn freeze_governs_every_packages_form() {
 
 /// FR-011: an unpinned dependency is emitted as before; the member's main
 /// module gains only `sbom-tier = source`, as the `packages: .` control has.
-#[test]
-fn unpinned_member_dep_is_unchanged() {
-    let (_t, root) = tree("app");
-    cabal(&root.join("app"), "waybill-fixture-app", DEPS);
-    let doc = scan(&root);
-    let loose = named(&doc, "waybill-fixture-loose");
+fn unpinned_member_dep_is_unchanged(doc: &Value) {
+    let loose = named(doc, "waybill-fixture-loose");
     assert_eq!(loose.len(), 1, "{loose:#?}");
     assert!(loose[0]["version"].is_null(), "{loose:#?}");
-    assert_eq!(users(&doc, &loose[0]), vec!["waybill-fixture-app".to_string()]);
+    assert_eq!(users(doc, &loose[0]), vec!["waybill-fixture-app".to_string()]);
 
     let (_c, control) = tree(".");
     cabal(&control, "waybill-fixture-app", DEPS);
     let tier = |d: &Value| prop(&named(d, "waybill-fixture-app")[0], "waybill:sbom-tier");
-    assert_eq!(tier(&doc), tier(&scan(&control)));
-    assert_eq!(tier(&doc).as_deref(), Some("source"));
+    assert_eq!(tier(doc), tier(&scan(&control)));
+    assert_eq!(tier(doc).as_deref(), Some("source"));
 }
 
+fn unused_freeze_pin_stays_edgeless(doc: &Value) {
+    let unused = named(doc, "waybill-fixture-unused");
+    assert_eq!(unused.len(), 1);
+    assert_eq!(prop(&unused[0], "waybill:orphan-reason").as_deref(), Some("edgeless-lock-pin"));
+}
+
+/// Spec 2022: the checks above of the `app` member with `DEPS`, each
+/// formerly its own test building and scanning it, run against one scan; a
+/// failure names every check that failed.
 #[test]
-fn unused_freeze_pin_stays_edgeless() {
+fn the_app_member_passes_every_check() {
     let (_t, root) = tree("app");
     cabal(&root.join("app"), "waybill-fixture-app", DEPS);
     let doc = scan(&root);
-    let unused = named(&doc, "waybill-fixture-unused");
-    assert_eq!(unused.len(), 1);
-    assert_eq!(prop(&unused[0], "waybill:orphan-reason").as_deref(), Some("edgeless-lock-pin"));
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("freeze_governs_subdirectory_member", freeze_governs_subdirectory_member),
+            ("unpinned_member_dep_is_unchanged", unpinned_member_dep_is_unchanged),
+            ("unused_freeze_pin_stays_edgeless", unused_freeze_pin_stays_edgeless),
+        ],
+    );
 }
 
 /// An unlisted directory and a `../` entry are not governed or emitted.

@@ -56,11 +56,25 @@ fn nix_tree() -> tempfile::TempDir {
     d
 }
 
-/// FR-014 — the reader claims `flake.lock` during the walk.
+/// One report of the Nix tree, shared by the checks that read it.
 #[test]
-fn the_nix_reader_matches_the_lockfile() {
+fn the_shared_report_passes_every_check() {
     let d = nix_tree();
     let r = report(d.path());
+    crate::common::checks::run(
+        &r,
+        &[
+            ("the_nix_reader_matches_the_lockfile", the_nix_reader_matches_the_lockfile),
+            (
+                "unread_nix_expression_files_are_attributed_to_the_nix_ecosystem",
+                unread_nix_expression_files_are_attributed_to_the_nix_ecosystem,
+            ),
+        ],
+    );
+}
+
+/// FR-014 — the reader claims `flake.lock` during the walk.
+fn the_nix_reader_matches_the_lockfile(r: &serde_json::Value) {
     let matched = r["readers"].as_array().unwrap().iter()
         .find(|x| x["reader_id"].as_str() == Some("nix"))
         .and_then(|x| x["files_matched"].as_u64());
@@ -75,10 +89,7 @@ fn the_nix_reader_matches_the_lockfile() {
 /// SC-004 — the Nix files this feature does NOT read are still attributed to a
 /// named ecosystem, so they read as "recognised, not parsed" rather than as
 /// files waybill has never heard of.
-#[test]
-fn unread_nix_expression_files_are_attributed_to_the_nix_ecosystem() {
-    let d = nix_tree();
-    let r = report(d.path());
+fn unread_nix_expression_files_are_attributed_to_the_nix_ecosystem(r: &serde_json::Value) {
     let nix_markers = r["directories"].as_array().unwrap().iter()
         .flat_map(|dir| dir["ecosystems"].as_array().map(|a| a.to_vec()).unwrap_or_default())
         .filter(|e| e["ecosystem"].as_str() == Some("nix"))

@@ -151,9 +151,7 @@ fn counter(stderr: &str, key: &str) -> u64 {
 
 const K: &str = "waybill-fixture-k.hsaco";
 
-#[test]
-fn us1_code_object_is_device_code_with_its_target() {
-    let s = scan_tree(&[(&format!("lib/{K}"), amdgpu_code_object(0x43, 2))]);
+fn us1_code_object_is_device_code_with_its_target(s: &Scan) {
     let c = by_name(&s.docs.cdx, K).expect("code object component");
     assert_eq!(json_prop(c, C250), Some(serde_json::json!({"kind": "code-object", "targets": ["gfx1150"]})));
     assert_eq!(c["type"], "library");
@@ -176,9 +174,7 @@ fn us1_the_metadata_note_names_the_target() {
     assert_eq!(counter(&s.docs.stderr, "targets_from_flags"), 0);
 }
 
-#[test]
-fn us1_without_a_note_the_flags_name_the_target() {
-    let s = scan_tree(&[(&format!("lib/{K}"), amdgpu_code_object(0x43, 2))]);
+fn us1_without_a_note_the_flags_name_the_target(s: &Scan) {
     assert_eq!(counter(&s.docs.stderr, "targets_from_flags"), 1);
     assert_eq!(counter(&s.docs.stderr, "targets_from_note"), 0);
 }
@@ -190,13 +186,11 @@ fn us1_feature_suffix_is_recorded() {
     assert_eq!(json_prop(c, C250).unwrap()["targets"], serde_json::json!(["gfx90a:sramecc+:xnack-"]));
 }
 
-#[test]
-fn us1_host_library_is_unchanged() {
+fn us1_host_library_is_unchanged(alone: &Scan) {
     let host = elf_with_dynamic(ET_DYN, Some("libwaybill-fixture-h.so.1"), &[], &[], b"\0h\0");
-    let alone = scan_tree(&[("lib/libwaybill-fixture-h.so.1", host.clone())]);
     let both = scan_tree(&[("lib/libwaybill-fixture-h.so.1", host), (&format!("lib/{K}"), amdgpu_code_object(0x43, 2))]);
     let h = |s: &Scan| mask_nondeterministic(by_name(&s.docs.cdx, "libwaybill-fixture-h.so.1").unwrap());
-    assert_eq!(h(&alone), h(&both));
+    assert_eq!(h(alone), h(&both));
     assert_eq!(prop(by_name(&both.docs.cdx, "libwaybill-fixture-h.so.1").unwrap(), "waybill:linkage-kind"), Some("dynamic"));
 }
 
@@ -310,13 +304,41 @@ fn us3_compressed_embedded_section_records_its_header() {
     assert!(v.get("targets").is_none());
 }
 
-#[test]
-fn us4_no_device_code_adds_nothing() {
-    let s = scan_tree(&[("lib/libwaybill-fixture-h.so.1", elf_with_dynamic(ET_DYN, Some("libwaybill-fixture-h.so.1"), &[], &[], b"\0h\0"))]);
+fn us4_no_device_code_adds_nothing(s: &Scan) {
     assert!(row_all_formats(&s.docs, "C250").is_empty());
     assert!(row_all_formats(&s.docs, "C251").is_empty());
     let c10 = row_values(&s.docs, "C10");
     assert!(!c10.is_empty() && c10.iter().all(|v| ["elf", "macho", "pe"].contains(&v.as_str())), "{c10:?}");
+}
+
+/// Spec 2022: the checks reading a scan of one code object (flags 0x43,
+/// version 2), each formerly its own test, run against one scan; a failure
+/// names every check that failed.
+#[test]
+fn the_code_object_scan_passes_every_check() {
+    let s = scan_tree(&[(&format!("lib/{K}"), amdgpu_code_object(0x43, 2))]);
+    common::checks::run(
+        &s,
+        &[
+            ("us1_code_object_is_device_code_with_its_target", us1_code_object_is_device_code_with_its_target),
+            ("us1_without_a_note_the_flags_name_the_target", us1_without_a_note_the_flags_name_the_target),
+        ],
+    );
+}
+
+/// Spec 2022: the checks reading a scan of one host library and nothing
+/// else, each formerly its own test, run against one scan; a failure names
+/// every check that failed.
+#[test]
+fn the_host_library_scan_passes_every_check() {
+    let s = scan_tree(&[("lib/libwaybill-fixture-h.so.1", elf_with_dynamic(ET_DYN, Some("libwaybill-fixture-h.so.1"), &[], &[], b"\0h\0"))]);
+    common::checks::run(
+        &s,
+        &[
+            ("us1_host_library_is_unchanged", us1_host_library_is_unchanged),
+            ("us4_no_device_code_adds_nothing", us4_no_device_code_adds_nothing),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------- spec 1684
@@ -359,15 +381,28 @@ fn s1684_us1_host_only_compressed_bundle() {
     assert!(v.get("targets").is_none());
 }
 
-#[test]
-fn s1684_us2_compressed_section_names_its_targets() {
-    let payload = ccob_zstd_unpadded(&[HOST, GFX1150]);
-    let s = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&payload))]);
+fn s1684_us2_compressed_section_names_its_targets(s: &Scan) {
     let v = json_prop(by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap(), C251).unwrap();
     assert_eq!(v["entries"], serde_json::json!([HOST, GFX1150]));
     assert_eq!(v["targets"], serde_json::json!(["gfx1150"]));
     assert_eq!(v["section"], ".hip_fatbin");
     assert!(v.get("entries-read").is_none());
+}
+
+/// Spec 2022: the checks reading a scan of a host library whose
+/// `.hip_fatbin` holds one compressed bundle, each formerly its own test, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_compressed_section_scan_passes_every_check() {
+    let payload = ccob_zstd_unpadded(&[HOST, GFX1150]);
+    let s = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&payload))]);
+    common::checks::run(
+        &s,
+        &[
+            ("s1684_us2_compressed_section_names_its_targets", s1684_us2_compressed_section_names_its_targets),
+            ("s1684_us2_host_is_otherwise_unchanged", s1684_us2_host_is_otherwise_unchanged),
+        ],
+    );
 }
 
 fn three_bundles() -> Vec<u8> {
@@ -402,8 +437,7 @@ fn s1684_us2_two_plain_bundles_both_read() {
     assert_eq!(v["bundles"], 2);
 }
 
-#[test]
-fn s1684_us2_host_is_otherwise_unchanged() {
+fn s1684_us2_host_is_otherwise_unchanged(z: &Scan) {
     let strip = |s: &Scan| {
         let mut c = by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap().clone();
         let props = c["properties"].as_array().unwrap().iter().filter(|p| p["name"] != C251).cloned().collect::<Vec<_>>();
@@ -413,10 +447,9 @@ fn s1684_us2_host_is_otherwise_unchanged() {
         }
         c
     };
-    let z = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&ccob_zstd_unpadded(&[HOST, GFX1150])))]);
     let p = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&offload_bundle_unpadded(&[HOST, GFX1150])))]);
     // Identity (purl, hash) differs only because the bytes differ.
-    assert_eq!(strip(&z), strip(&p));
+    assert_eq!(strip(z), strip(&p));
 }
 
 fn header_only(bytes: Vec<u8>, reason: &str) {

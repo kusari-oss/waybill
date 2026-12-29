@@ -95,10 +95,19 @@ fn list_cdxs(dir: &std::path::Path) -> Vec<PathBuf> {
     out
 }
 
-// ============ T012 — happy path ============
+/// One scan of the Gemfile application fixture to one file, kept until its
+/// checks have read it.
+struct SingleScan {
+    ok: bool,
+    stderr: String,
+    _out_file: tempfile::TempDir,
+    out_path: PathBuf,
+}
 
+/// One single-SBOM scan of the Gemfile application fixture, shared by T012
+/// and T015.
 #[test]
-fn gemfile_only_dir_emits_pkg_generic_main_module() {
+fn the_gemfile_application_scan_passes_every_check() {
     let out_file = tempdir().expect("out tempdir");
     let out_path = out_file.path().join("waybill.cdx.json");
     let (ok, _stdout, stderr) = run_scan(
@@ -110,6 +119,20 @@ fn gemfile_only_dir_emits_pkg_generic_main_module() {
             out_path.to_str().unwrap(),
         ],
     );
+    let scan = SingleScan { ok, stderr, _out_file: out_file, out_path };
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("gemfile_only_dir_emits_pkg_generic_main_module", gemfile_only_dir_emits_pkg_generic_main_module),
+            ("single_sbom_scan_promotes_gemfile_app_over_synthetic_placeholder", single_sbom_scan_promotes_gemfile_app_over_synthetic_placeholder),
+        ],
+    );
+}
+
+// ============ T012 — happy path ============
+
+fn gemfile_only_dir_emits_pkg_generic_main_module(scan: &SingleScan) {
+    let (ok, stderr, out_path) = (scan.ok, &scan.stderr, scan.out_path.clone());
     assert!(ok, "scan failed:\n{stderr}");
 
     let text = std::fs::read_to_string(&out_path).expect("read cdx");
@@ -183,8 +206,15 @@ fn build_multi_ecosystem_fixture() -> (tempfile::TempDir, PathBuf) {
     (scratch, root)
 }
 
+/// One split of the multi-ecosystem tree, kept until its checks have read it.
+struct SplitScan {
+    _scratch: tempfile::TempDir,
+    out: tempfile::TempDir,
+}
+
+/// One split of the multi-ecosystem tree, shared by T013 and T014b.
 #[test]
-fn iac_reproducer_pattern_split_mode() {
+fn the_multi_ecosystem_split_passes_every_check() {
     let (_scratch, root) = build_multi_ecosystem_fixture();
     let out = tempdir().expect("out tempdir");
     let (ok, _stdout, stderr) = run_scan(
@@ -198,6 +228,18 @@ fn iac_reproducer_pattern_split_mode() {
         ],
     );
     assert!(ok, "split scan failed:\n{stderr}");
+    let scan = SplitScan { _scratch, out };
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("iac_reproducer_pattern_split_mode", iac_reproducer_pattern_split_mode),
+            ("ruby_app_sub_sbom_passes_split_manifest_v1_schema", ruby_app_sub_sbom_passes_split_manifest_v1_schema),
+        ],
+    );
+}
+
+fn iac_reproducer_pattern_split_mode(scan: &SplitScan) {
+    let out = &scan.out;
 
     let cdxs = list_cdxs(out.path());
     assert_eq!(
@@ -349,21 +391,8 @@ fn workspaces_detected_annotation_includes_ruby_apps() {
 
 // ============ T014b — SC-006 schema validation ============
 
-#[test]
-fn ruby_app_sub_sbom_passes_split_manifest_v1_schema() {
-    let (_scratch, root) = build_multi_ecosystem_fixture();
-    let out = tempdir().expect("out tempdir");
-    let (ok, _stdout, stderr) = run_scan(
-        &root,
-        &[
-            "--split",
-            "--output-dir",
-            out.path().to_str().unwrap(),
-            "--format",
-            "cyclonedx-json",
-        ],
-    );
-    assert!(ok, "split scan failed:\n{stderr}");
+fn ruby_app_sub_sbom_passes_split_manifest_v1_schema(scan: &SplitScan) {
+    let out = &scan.out;
 
     let manifest: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(out.path().join("split-manifest.json"))
@@ -384,19 +413,8 @@ fn ruby_app_sub_sbom_passes_split_manifest_v1_schema() {
 
 // ============ T015 — SC-002 + SC-003 heuristic promotion ============
 
-#[test]
-fn single_sbom_scan_promotes_gemfile_app_over_synthetic_placeholder() {
-    let out_file = tempdir().expect("out tempdir");
-    let out_path = out_file.path().join("waybill.cdx.json");
-    let (ok, _stdout, stderr) = run_scan(
-        &m216_gemfile_application_fixture(),
-        &[
-            "--format",
-            "cyclonedx-json",
-            "--output",
-            out_path.to_str().unwrap(),
-        ],
-    );
+fn single_sbom_scan_promotes_gemfile_app_over_synthetic_placeholder(scan: &SingleScan) {
+    let (ok, stderr, out_path) = (scan.ok, &scan.stderr, scan.out_path.clone());
     assert!(ok, "single-SBOM scan failed:\n{stderr}");
 
     let v: serde_json::Value =

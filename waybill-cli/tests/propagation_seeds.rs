@@ -79,8 +79,7 @@ fn assert_transitive(d: &Docs, name: &str) {
     assert_eq!(prop(c, C62), Some("transitive"), "{name}: propagated");
 }
 
-fn assert_repeatable(root: &Path) {
-    let docs: Vec<Docs> = (0..SCANS).map(|_| scan_with("--path", root, &[])).collect();
+fn assert_repeatable(docs: &[Docs]) {
     for (f, name) in ["CycloneDX", "SPDX 2.3", "SPDX 3"].iter().enumerate() {
         let mut variants: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for (i, d) in docs.iter().enumerate() {
@@ -144,14 +143,11 @@ fn p07_one_main_module_is_byte_identical_to_main() {
 /// P-1, P-2, P-3: `b` is not the seeded project, yet its runtime closure is
 /// protected; `a`'s own runtime dependency stays protected by the base seed;
 /// a package only the dev tool reaches still takes the dev scope.
-#[test]
-fn p01_p03_an_unseeded_projects_runtime_closure_is_protected() {
-    let (_p, root) = copied("two");
-    let d = scan(&root, &[]);
-    assert_required(&d, "waybill-fixture-shipped");
-    assert_required(&d, "waybill-fixture-shipped-dep");
-    assert_required(&d, "waybill-fixture-a-runtime");
-    assert_transitive(&d, "waybill-fixture-devonly");
+fn p01_p03_an_unseeded_projects_runtime_closure_is_protected(d: &Docs) {
+    assert_required(d, "waybill-fixture-shipped");
+    assert_required(d, "waybill-fixture-shipped-dep");
+    assert_required(d, "waybill-fixture-a-runtime");
+    assert_transitive(d, "waybill-fixture-devonly");
 }
 
 /// P-10: the same under an operator root override (research R1).
@@ -201,32 +197,67 @@ fn p08_the_summary_reports_what_added_seeds_protected() {
 
 /// P-4: a main module that is itself non-runtime (an editable dev-group
 /// member, as TheRock's `rocisa`) is not a seed.
-#[test]
-fn p04_a_non_runtime_main_module_is_not_a_seed() {
-    let (_p, root) = copied("nonruntime");
-    let d = scan(&root, &[]);
-    assert_eq!(component(&d, "waybill-fixture-c")["scope"].as_str(), Some("excluded"));
-    assert_transitive(&d, "waybill-fixture-cdep");
+fn p04_a_non_runtime_main_module_is_not_a_seed(d: &Docs) {
+    assert_eq!(component(d, "waybill-fixture-c")["scope"].as_str(), Some("excluded"));
+    assert_transitive(d, "waybill-fixture-cdep");
 }
 
 /// P-5: a main module whose manifests all lie under a listed dot-directory
 /// is not a seed: spec 1613 makes it non-runtime after propagation.
-#[test]
-fn p05_a_project_under_a_dot_directory_is_not_a_seed() {
-    let (_p, root) = copied("dotdir");
-    let d = scan(&root, &[]);
-    assert_eq!(prop(component(&d, "waybill-fixture-action"), C62), Some("ci-directory"));
-    assert_transitive(&d, "waybill-fixture-actdep");
+fn p05_a_project_under_a_dot_directory_is_not_a_seed(d: &Docs) {
+    assert_eq!(prop(component(d, "waybill-fixture-action"), C62), Some("ci-directory"));
+    assert_transitive(d, "waybill-fixture-actdep");
 }
 
 // ---------------------------------------------------------------------
 // Polish: P-rep (T016)
 // ---------------------------------------------------------------------
 
+/// Scans of each fixture P-rep repeats: P-1..P-3, P-4 and P-5 check the first.
+struct Scans {
+    two: Vec<Docs>,
+    nonruntime: Vec<Docs>,
+    dotdir: Vec<Docs>,
+}
+
+/// The first scan of a fixture, with the C42 and C62 parity checks `scan` makes.
+fn first(docs: &[Docs]) -> &Docs {
+    let d = &docs[0];
+    for row in ["C42", "C62"] {
+        row_all_formats(d, row);
+    }
+    d
+}
+
+fn every_fixture_is_repeatable(s: &Scans) {
+    for docs in [&s.two, &s.nonruntime, &s.dotdir] {
+        assert_repeatable(docs);
+    }
+}
+
+/// Spec 2022: P-1..P-3, P-4 and P-5, each formerly its own test scanning a
+/// fixture P-rep also scans, check P-rep's first scan of it; a failure names
+/// every check that failed.
 #[test]
 fn p_rep_repeatable() {
-    for name in ["two", "nonruntime", "dotdir"] {
+    let repeat = |name: &str| {
         let (_p, root) = copied(name);
-        assert_repeatable(&root);
-    }
+        (0..SCANS).map(|_| scan_with("--path", &root, &[])).collect::<Vec<Docs>>()
+    };
+    let scans = Scans { two: repeat("two"), nonruntime: repeat("nonruntime"), dotdir: repeat("dotdir") };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("p_rep_repeatable", every_fixture_is_repeatable),
+            ("p01_p03_an_unseeded_projects_runtime_closure_is_protected", |s| {
+                p01_p03_an_unseeded_projects_runtime_closure_is_protected(first(&s.two))
+            }),
+            ("p04_a_non_runtime_main_module_is_not_a_seed", |s| {
+                p04_a_non_runtime_main_module_is_not_a_seed(first(&s.nonruntime))
+            }),
+            ("p05_a_project_under_a_dot_directory_is_not_a_seed", |s| {
+                p05_a_project_under_a_dot_directory_is_not_a_seed(first(&s.dotdir))
+            }),
+        ],
+    );
 }

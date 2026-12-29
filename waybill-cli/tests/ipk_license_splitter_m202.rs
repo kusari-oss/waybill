@@ -49,15 +49,38 @@ fn scan_path_with_format(path: &Path, format: &str) -> serde_json::Value {
     serde_json::from_str(&raw).expect("valid JSON")
 }
 
+/// The CycloneDX scan and the SPDX 2.3 scan of the fixture, each run once.
+struct Scans {
+    cdx: serde_json::Value,
+    spdx: serde_json::Value,
+}
+
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let scans = Scans {
+        cdx: scan_path_with_format(&fixture_root(), "cyclonedx-json"),
+        spdx: scan_path_with_format(&fixture_root(), "spdx-2.3-json"),
+    };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("scan_ipk_licenseref_slot_routes_correctly_m202", scan_ipk_licenseref_slot_routes_correctly_m202),
+            (
+                "scan_ipk_licenseref_escape_hatch_present_in_both_formats_m202",
+                scan_ipk_licenseref_escape_hatch_present_in_both_formats_m202,
+            ),
+        ],
+    );
+}
+
 /// SC-001 + SC-002 + SC-003: the compound License field
 /// `GPL-2.0-only & bzip2-1.0.4` splits into two license entries — the
 /// canonical operand into `license.id` (unchanged from pre-m202) and
 /// the non-canonical operand into `license.name = "LicenseRef-*"` (new
 /// post-m202 behavior). Neither is `license.id: "bzip2-1.0.4"`
 /// (schema-invalid per CDX 1.6 §5.4.4.1).
-#[test]
-fn scan_ipk_licenseref_slot_routes_correctly_m202() {
-    let sbom = scan_path_with_format(&fixture_root(), "cyclonedx-json");
+fn scan_ipk_licenseref_slot_routes_correctly_m202(scans: &Scans) {
+    let sbom = &scans.cdx;
     let component = sbom["components"]
         .as_array()
         .expect("components array")
@@ -112,10 +135,9 @@ fn scan_ipk_licenseref_slot_routes_correctly_m202() {
 /// structural pattern: schema-invalid `license.id: "bzip2-1.0.4"` is
 /// GONE (SC-001), AND both emissions carry the LicenseRef escape
 /// hatch in the correct slot.
-#[test]
-fn scan_ipk_licenseref_escape_hatch_present_in_both_formats_m202() {
-    let cdx = scan_path_with_format(&fixture_root(), "cyclonedx-json");
-    let spdx = scan_path_with_format(&fixture_root(), "spdx-2.3-json");
+fn scan_ipk_licenseref_escape_hatch_present_in_both_formats_m202(scans: &Scans) {
+    let cdx = &scans.cdx;
+    let spdx = &scans.spdx;
 
     // CDX side: LicenseRef-* in license.name slot per CDX 1.6 §5.4.4.2.
     let cdx_has_licenseref = cdx["components"]

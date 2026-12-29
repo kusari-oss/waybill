@@ -254,10 +254,7 @@ fn spdx_text(doc: &Value) -> String {
 // Controls (unchanged on main and on the head)
 // ---------------------------------------------------------------------------
 
-#[test]
-fn s1993_control_gem_plain() {
-    let w = fresh();
-    let s = scan(w.path(), &tree(w.path(), "gem-plain"));
+fn s1993_control_gem_plain(s: &Scan) {
     assert_eq!(c104(&s.cdx).0, "complete");
     assert!(edges(&s.cdx).contains(&(
         "pkg:gem/waybill-fixture-user@1.0.0".to_string(),
@@ -291,10 +288,7 @@ fn s1993_control_helm_literal() {
     assert!(s.normalized.iter().all(|d| !d.contains("__PLACEHOLDER_")));
 }
 
-#[test]
-fn s1993_control_pip_plain() {
-    let w = fresh();
-    let s = scan(w.path(), &tree(w.path(), "pip-plain"));
+fn s1993_control_pip_plain(s: &Scan) {
     let pypi: BTreeSet<String> = purls(&s.cdx).into_iter().filter(|p| p.starts_with("pkg:pypi/")).collect();
     assert_eq!(
         pypi,
@@ -437,8 +431,7 @@ fn s1993_us1_sources_and_reasons_describe_each_entry() {
 /// #1211: the platform variants of one gem version are one component, at
 /// the upstream version, carrying the lockfile's platforms; its dependent's
 /// edge reaches it, and no variant is called dead.
-#[test]
-fn s1993_us2_platform_variants_are_one_gem() {
+fn s1993_us2_platform_variants_are_one_gem(plain: &Scan) {
     let w = fresh();
     let s = scan(w.path(), &tree(w.path(), "gem-platform"));
     let gems: BTreeSet<String> = purls(&s.cdx).into_iter().filter(|p| p.starts_with("pkg:gem/")).collect();
@@ -456,12 +449,26 @@ fn s1993_us2_platform_variants_are_one_gem() {
     for c in components(&s.cdx) {
         assert_ne!(prop(c, "waybill:orphan-reason"), Some("dead-lockfile-entry"), "{c:#}");
     }
-    let plain = scan(w.path(), &tree(w.path(), "gem-plain"));
     assert_eq!(c104(&s.cdx), c104(&plain.cdx));
     for doc in [&s.spdx2, &s.spdx3] {
         let t = spdx_text(doc);
         assert!(t.contains("waybill:gem-platforms") && !t.contains("1.17.2-arm64-darwin"));
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `gem-plain`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_gem_plain_scan_passes_every_check() {
+    let w = fresh();
+    let s = scan(w.path(), &tree(w.path(), "gem-plain"));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("s1993_control_gem_plain", s1993_control_gem_plain),
+            ("s1993_us2_platform_variants_are_one_gem", s1993_us2_platform_variants_are_one_gem),
+        ],
+    );
 }
 
 /// #1211: a gem locked only for platforms (no `ruby` line) is still one
@@ -500,14 +507,27 @@ fn assert_pep503(doc: &Value) {
 }
 
 /// #1781: pyproject spellings that are not PEP 503 match their lock entries.
-#[test]
-fn s1993_us3_pyproject_spellings_match_the_lock() {
+fn s1993_us3_pyproject_spellings_match_the_lock(plain: &Scan) {
     let w = fresh();
     let s = scan(w.path(), &tree(w.path(), "pip-pyproject"));
-    let plain = scan(w.path(), &tree(w.path(), "pip-plain"));
     assert_eq!(pypi_purls(&s.cdx), pypi_purls(&plain.cdx));
     assert!(!pypi_purls(&s.cdx).iter().any(|p| p.ends_with("@unresolved")));
     assert_pep503(&s.cdx);
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning `pip-plain`,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_pip_plain_scan_passes_every_check() {
+    let w = fresh();
+    let s = scan(w.path(), &tree(w.path(), "pip-plain"));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("s1993_control_pip_plain", s1993_control_pip_plain),
+            ("s1993_us3_pyproject_spellings_match_the_lock", s1993_us3_pyproject_spellings_match_the_lock),
+        ],
+    );
 }
 
 /// #1781: a dotted `requirements.txt` pin is the lock entry's component, and

@@ -124,20 +124,8 @@ end
     );
 }
 
-#[test]
-fn design_tier_no_transitive_deps() {
-    let tmp = tempfile::tempdir().unwrap();
-    std::fs::write(
-        tmp.path().join("mix.exs"),
-        r#"defmodule X.MixProject do
-  def project, do: [app: :x, version: "0.1.0", deps: deps()]
-  defp deps, do: [{:phoenix, "~> 1.7"}]
-end
-"#,
-    )
-    .unwrap();
-    let doc = run_scan(tmp.path());
-    let comps = hex_components(&doc);
+fn design_tier_no_transitive_deps(doc: &Value) {
+    let comps = hex_components(doc);
     let names: Vec<&str> = comps
         .iter()
         .filter_map(|c| c.get("name").and_then(|v| v.as_str()))
@@ -180,8 +168,19 @@ end
     );
 }
 
+fn unconditional_dep_does_not_carry_extraction_mode_annotation(doc: &Value) {
+    let comps = hex_components(doc);
+    let phx = find_by_name(&comps, "phoenix").unwrap();
+    assert!(
+        property_value(phx, "waybill:elixir-extraction-mode").is_none(),
+        "top-level dep must NOT carry conditional-flattened annotation",
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning a mix.exs that declares only phoenix,
+/// run against one scan; a failure names every check that failed.
 #[test]
-fn unconditional_dep_does_not_carry_extraction_mode_annotation() {
+fn the_phoenix_only_mix_exs_scan_passes_every_check() {
     let tmp = tempfile::tempdir().unwrap();
     std::fs::write(
         tmp.path().join("mix.exs"),
@@ -193,11 +192,12 @@ end
     )
     .unwrap();
     let doc = run_scan(tmp.path());
-    let comps = hex_components(&doc);
-    let phx = find_by_name(&comps, "phoenix").unwrap();
-    assert!(
-        property_value(phx, "waybill:elixir-extraction-mode").is_none(),
-        "top-level dep must NOT carry conditional-flattened annotation",
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("design_tier_no_transitive_deps", design_tier_no_transitive_deps),
+            ("unconditional_dep_does_not_carry_extraction_mode_annotation", unconditional_dep_does_not_carry_extraction_mode_annotation),
+        ],
     );
 }
 

@@ -155,9 +155,8 @@ fn per_mainmod_dep_matches_own_gomod_all_mode(json: &serde_json::Value) {
 // SC-002 — root-only drops nested-module versions
 // -----------------------------------------------------------
 
-#[test]
-fn per_mainmod_root_only_drops_nested_versions() {
-    let json = run_scan("root-only");
+fn per_mainmod_root_only_drops_nested_versions(m: &Modes) {
+    let json = &m.root_only;
     let versions: std::collections::BTreeSet<String> = json["components"]
         .as_array()
         .map(|arr| {
@@ -216,10 +215,11 @@ fn no_main_module_depends_on_other_main_module(json: &serde_json::Value) {
 // FR-005 (C1 remediation) — mode-invariance cross-check
 // -----------------------------------------------------------
 
-fn mode_invariance_root_only_vs_all(all_json: &serde_json::Value) {
-    let root_json = run_scan("root-only");
+fn mode_invariance_root_only_vs_all(m: &Modes) {
+    let all_json = &m.all;
+    let root_json = &m.root_only;
     let all_root_deps = depends_of_mainmod(all_json, "example.com/root");
-    let root_root_deps = depends_of_mainmod(&root_json, "example.com/root");
+    let root_root_deps = depends_of_mainmod(root_json, "example.com/root");
     // Compare as sets — root's OWN edges should be identical regardless
     // of project-discovery mode. project-discovery filters WHICH main-
     // modules appear; it doesn't rewrite an emitted main-module's edges.
@@ -266,18 +266,26 @@ fn graph_completeness_no_leak_orphans(json: &serde_json::Value) {
     );
 }
 
-/// Spec 2022: the checks above, each formerly its own test running `run_scan("all")`,
+/// The fixture scanned in each `--project-discovery` mode the checks read.
+struct Modes {
+    all: serde_json::Value,
+    root_only: serde_json::Value,
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `run_scan("all")`
+/// (and two `run_scan("root-only")`),
 /// run against one scan; a failure names every check that failed.
 #[test]
 fn the_shared_scan_passes_every_check() {
-    let scan = run_scan("all");
+    let m = Modes { all: run_scan("all"), root_only: run_scan("root-only") };
     crate::common::checks::run(
-        &scan,
+        &m,
         &[
-            ("per_mainmod_dep_matches_own_gomod_all_mode", per_mainmod_dep_matches_own_gomod_all_mode),
-            ("no_main_module_depends_on_other_main_module", no_main_module_depends_on_other_main_module),
+            ("per_mainmod_dep_matches_own_gomod_all_mode", |m: &Modes| per_mainmod_dep_matches_own_gomod_all_mode(&m.all)),
+            ("per_mainmod_root_only_drops_nested_versions", per_mainmod_root_only_drops_nested_versions),
+            ("no_main_module_depends_on_other_main_module", |m: &Modes| no_main_module_depends_on_other_main_module(&m.all)),
             ("mode_invariance_root_only_vs_all", mode_invariance_root_only_vs_all),
-            ("graph_completeness_no_leak_orphans", graph_completeness_no_leak_orphans),
+            ("graph_completeness_no_leak_orphans", |m: &Modes| graph_completeness_no_leak_orphans(&m.all)),
         ],
     );
 }

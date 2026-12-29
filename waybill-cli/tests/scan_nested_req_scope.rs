@@ -81,9 +81,8 @@ fn assert_label(d: &Docs, name: &str, label: Option<&str>) {
     }
 }
 
-/// [`SCANS`] scans of `root` give one masked document per format.
-fn assert_repeatable(root: &Path) {
-    let docs: Vec<Docs> = (0..SCANS).map(|_| scan_with("--path", root, &[])).collect();
+/// [`SCANS`] scans of a root give one masked document per format.
+fn assert_repeatable(docs: &[Docs]) {
     for (f, name) in ["CycloneDX", "SPDX 2.3", "SPDX 3"].iter().enumerate() {
         let mut variants: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for (i, d) in docs.iter().enumerate() {
@@ -370,11 +369,11 @@ fn all_cases(r: &Path) {
 }
 
 /// W-11: no component is unreachable without an orphan reason (R5).
-#[test]
-fn w11_no_unexplained_orphans() {
-    let t = tree();
-    all_cases(t.path());
-    let d = scan(t.path());
+fn w11_no_unexplained_orphans(r: &Repeats) {
+    let d = &r.0[0];
+    for row in ["C42", "C155"] {
+        row_all_formats(d, row);
+    }
     let reached: std::collections::BTreeSet<&str> = d.cdx["dependencies"]
         .as_array()
         .into_iter()
@@ -394,9 +393,23 @@ fn w11_no_unexplained_orphans() {
 }
 
 /// W-rep: [`SCANS`] scans of every case agree.
+fn every_scan_agrees(r: &Repeats) {
+    assert_repeatable(&r.0);
+}
+
+/// The [`SCANS`] scans W-rep makes of every case.
+struct Repeats(Vec<Docs>);
+
+/// Spec 2022: W-11, formerly its own test scanning the tree W-rep scans,
+/// checks W-rep's first scan, with the C42 and C155 parity checks [`scan`]
+/// makes; a failure names every check that failed.
 #[test]
 fn w_rep_repeatable() {
     let t = tree();
     all_cases(t.path());
-    assert_repeatable(t.path());
+    let docs = Repeats((0..SCANS).map(|_| scan_with("--path", t.path(), &[])).collect());
+    crate::common::checks::run(
+        &docs,
+        &[("w_rep_repeatable", every_scan_agrees), ("w11_no_unexplained_orphans", w11_no_unexplained_orphans)],
+    );
 }

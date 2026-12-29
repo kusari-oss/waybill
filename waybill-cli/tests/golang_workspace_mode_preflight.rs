@@ -96,8 +96,23 @@ fn extract_kv<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     Some(&line[start..end])
 }
 
+/// One scan of the workspace fixture, shared by the checks that read it.
+/// Each check that needs `go` still skips itself without it.
 #[test]
-fn workspace_scan_produces_no_skip_warnings() {
+fn the_workspace_scan_passes_every_check() {
+    let out = run_scan();
+    crate::common::checks::run(
+        &out,
+        &[
+            ("workspace_scan_produces_no_skip_warnings", workspace_scan_produces_no_skip_warnings),
+            ("workspace_scan_detects_workspace_mode", workspace_scan_detects_workspace_mode),
+            ("workspace_scan_emits_workspace_modules_counter_field", workspace_scan_emits_workspace_modules_counter_field),
+            ("workspace_scan_produces_no_unknown_markers", workspace_scan_produces_no_unknown_markers),
+        ],
+    );
+}
+
+fn workspace_scan_produces_no_skip_warnings(out: &ScanOutput) {
     // SC-001 — pre-231 emitted "go-mod-why analysis skipped
     // (unresolvable-packages)" for every module in the workspace.
     // Post-231, that WARN MUST NOT appear.
@@ -105,7 +120,6 @@ fn workspace_scan_produces_no_skip_warnings() {
         eprintln!("skipping: `go` not on PATH");
         return;
     }
-    let out = run_scan();
     assert!(
         !out.stderr.contains("go-mod-why analysis skipped (unresolvable-packages)"),
         "workspace scan still emits unresolvable-packages WARN post-m231; \
@@ -114,8 +128,7 @@ fn workspace_scan_produces_no_skip_warnings() {
     );
 }
 
-#[test]
-fn workspace_scan_detects_workspace_mode() {
+fn workspace_scan_detects_workspace_mode(out: &ScanOutput) {
     // FR-001 (workspace detection matches Go toolchain behavior) — the
     // Go legacy reader's `go.work workspace-mode detected` INFO log
     // fires when the ancestor walk finds the fixture's `go.work`.
@@ -132,7 +145,6 @@ fn workspace_scan_detects_workspace_mode() {
     // the fixture shape, not a fix bug. The direct FR-006 counter
     // assertion is covered by the unit tests in
     // `mod_why::tests::apply_offline_env_workspace_omits_goflags`.
-    let out = run_scan();
     let detected = out
         .stderr
         .lines()
@@ -145,14 +157,12 @@ fn workspace_scan_detects_workspace_mode() {
     );
 }
 
-#[test]
-fn workspace_scan_emits_workspace_modules_counter_field() {
+fn workspace_scan_emits_workspace_modules_counter_field(out: &ScanOutput) {
     // FR-006 — the summary log line carries a `workspace_modules=`
     // field. Its value may be 0 for our synthetic fixture (see the
     // preceding test's rationale), but the FIELD itself must be
     // present — that's the transparency signal operators use to
     // correlate workspace-mode scans with classification coverage.
-    let out = run_scan();
     let summary_line = out
         .stderr
         .lines()
@@ -167,8 +177,7 @@ fn workspace_scan_emits_workspace_modules_counter_field() {
     );
 }
 
-#[test]
-fn workspace_scan_produces_no_unknown_markers() {
+fn workspace_scan_produces_no_unknown_markers(out: &ScanOutput) {
     // FR-004 explicit assertion (analyze report C1 remediation) — the
     // successful preflight produces definitive verdicts, so the
     // `build-inclusion pass: marked=` counter reports 0 (all modules
@@ -181,7 +190,6 @@ fn workspace_scan_produces_no_unknown_markers() {
         eprintln!("skipping: `go` not on PATH");
         return;
     }
-    let out = run_scan();
     // Two candidate log lines emit `marked=`: the build-inclusion pass
     // (`build-inclusion pass: marked fallback-discovered Go modules ...
     // marked=N`) and the summary (`unknown_marked=N`). Prefer the

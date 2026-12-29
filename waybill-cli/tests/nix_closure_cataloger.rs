@@ -506,20 +506,45 @@ fn degraded(run: &Run) -> Option<String> {
     prop(&run.cdx["metadata"], "waybill:nix-closure-degraded").map(str::to_string)
 }
 
+/// The project tree's `--nix-closure` scans that both checks below read,
+/// each run once: with the closure served, with no `nix`, and with a failing
+/// evaluation.
+struct ClosureScans {
+    _d: tempfile::TempDir,
+    root: PathBuf,
+    served: Run,
+    absent: Run,
+    failing: Run,
+}
+
 #[test]
-fn the_closure_trees_show_what_they_should() {
+fn the_shared_closure_scans_pass_every_check() {
     let (_d, root) = tree(project_tree);
     let served = scan(&root, Nix::Stub(SERVE), &["--nix-closure"]);
-    assert!(degraded(&served).is_none(), "{:?}", degraded(&served));
+    let absent = scan(&root, Nix::Absent, &["--nix-closure"]);
+    let failing = scan(&root, Nix::Stub(Stub { closure: Closure::Fail, ..SERVE }), &["--nix-closure"]);
+    let scans = ClosureScans { _d, root, served, absent, failing };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("the_closure_trees_show_what_they_should", the_closure_trees_show_what_they_should),
+            ("a_degraded_closure_is_recorded_once", a_degraded_closure_is_recorded_once),
+        ],
+    );
+}
+
+fn the_closure_trees_show_what_they_should(scans: &ClosureScans) {
+    let (root, served) = (&scans.root, &scans.served);
+    assert!(degraded(served).is_none(), "{:?}", degraded(served));
     assert!(prop(&served.cdx["metadata"], "waybill:nix-closure").is_some(), "control: the closure was read");
     assert!(served.calls.iter().any(|c| c.starts_with("derivation show")), "{:?}", served.calls);
-    let off = scan(&root, Nix::Stub(SERVE), &[]);
+    let off = scan(root, Nix::Stub(SERVE), &[]);
     assert!(off.calls.iter().all(|c| !c.starts_with("derivation show")), "the closure ran unasked: {:?}", off.calls);
     assert!(prop(&off.cdx["metadata"], "waybill:nix-closure").is_none());
-    let absent = scan(&root, Nix::Absent, &["--nix-closure"]);
-    assert!(degraded(&absent).is_some(), "control: an absent nix is recorded");
-    let failing = scan(&root, Nix::Stub(Stub { closure: Closure::Fail, ..SERVE }), &["--nix-closure"]);
-    assert!(degraded(&failing).is_some(), "control: a failing evaluation is recorded");
+    let absent = &scans.absent;
+    assert!(degraded(absent).is_some(), "control: an absent nix is recorded");
+    let failing = &scans.failing;
+    assert!(degraded(failing).is_some(), "control: a failing evaluation is recorded");
 }
 
 /// An archive member's scan never runs the closure: the stub is asked for
@@ -572,35 +597,36 @@ fn repo_report_runs_no_closure() {
 /// a cataloger does reach C255 is spec 1692's
 /// `s1700_a_resolved_phase_failure_is_recorded_and_loses_the_output` and
 /// its siblings in `catalog/dispatch.rs`.)
-#[test]
-fn a_degraded_closure_is_recorded_once() {
-    let (_d, root) = tree(project_tree);
+fn a_degraded_closure_is_recorded_once(scans: &ClosureScans) {
+    let root = &scans.root;
     let failures = |run: &Run| prop(&run.cdx["metadata"], "waybill:cataloger-failures").map(str::to_string);
-    let cases: [(&str, Nix, &[&str], &str); 5] = [
-        ("no nix", Nix::Absent, &["--nix-closure"], "tool-unusable"),
-        ("evaluation error", Nix::Stub(Stub { closure: Closure::Fail, ..SERVE }), &["--nix-closure"], "evaluation-failed"),
-        (
-            "timeout",
-            Nix::Stub(Stub { closure: Closure::Hang, ..SERVE }),
-            &["--nix-closure", "--nix-closure-timeout-secs", "1"],
-            "budget-exceeded",
-        ),
-        ("offline", Nix::Stub(SERVE), &["--offline", "--nix-closure"], "offline-requested"),
-        ("IFD refused", Nix::Stub(Stub { ifd_allowed: true, ..SERVE }), &["--nix-closure"], ""),
+    // "no nix" and "evaluation error" are the shared scans.
+    let timeout = scan(
+        root,
+        Nix::Stub(Stub { closure: Closure::Hang, ..SERVE }),
+        &["--nix-closure", "--nix-closure-timeout-secs", "1"],
+    );
+    let offline = scan(root, Nix::Stub(SERVE), &["--offline", "--nix-closure"]);
+    let ifd_refused = scan(root, Nix::Stub(Stub { ifd_allowed: true, ..SERVE }), &["--nix-closure"]);
+    let cases: [(&str, &Run, &str); 5] = [
+        ("no nix", &scans.absent, "tool-unusable"),
+        ("evaluation error", &scans.failing, "evaluation-failed"),
+        ("timeout", &timeout, "budget-exceeded"),
+        ("offline", &offline, "offline-requested"),
+        ("IFD refused", &ifd_refused, ""),
     ];
-    for (name, nix, extra, reason) in cases {
-        let run = scan(&root, nix, extra);
-        let c190 = degraded(&run).unwrap_or_else(|| panic!("{name}: no C190"));
+    for (name, run, reason) in cases {
+        let c190 = degraded(run).unwrap_or_else(|| panic!("{name}: no C190"));
         if !reason.is_empty() {
             let v: Value = serde_json::from_str(&c190).unwrap();
             assert_eq!(v["reason"], reason, "{name}: {c190}");
         }
         assert!(
-            failures(&run).is_none_or(|f| !f.contains("nix_closure")),
+            failures(run).is_none_or(|f| !f.contains("nix_closure")),
             "{name}: C255 records the closure too: {:?}",
-            failures(&run)
+            failures(run)
         );
     }
     // Control: a closure that was read has no C190.
-    assert!(degraded(&scan(&root, Nix::Stub(SERVE), &["--nix-closure"])).is_none());
+    assert!(degraded(&scans.served).is_none());
 }

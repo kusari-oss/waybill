@@ -177,14 +177,9 @@ fn write_laravel_fixture(root: &Path) {
     .unwrap();
 }
 
-#[test]
-fn laravel_app_baseline_emits_lockfile_count_plus_main_module() {
+fn laravel_app_baseline_emits_lockfile_count_plus_main_module(doc: &Value) {
     // SC-001: 5 lockfile entries + 1 main-module = 6 composer-derived components.
-    let tmp = tempfile::tempdir().unwrap();
-    write_laravel_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let purls = composer_purls(&doc);
+    let purls = composer_purls(doc);
     let dart_purls: Vec<&String> = purls
         .iter()
         .filter(|p| p.starts_with("pkg:composer/"))
@@ -210,15 +205,10 @@ fn laravel_app_baseline_emits_lockfile_count_plus_main_module() {
     }
 }
 
-#[test]
-fn main_module_emission() {
+fn main_module_emission(doc: &Value) {
     // SC-008: main-module component carries the expected PURL +
     // component-role annotation.
-    let tmp = tempfile::tempdir().unwrap();
-    write_laravel_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:composer/acme/my-app@1.2.3")
+    let main = component_with_purl(doc, "pkg:composer/acme/my-app@1.2.3")
         .expect("main-module component must exist");
     assert_eq!(
         property_value(main, "waybill:component-role"),
@@ -227,15 +217,10 @@ fn main_module_emission() {
     );
 }
 
-#[test]
-fn main_module_depends_lists_direct_deps() {
+fn main_module_depends_lists_direct_deps(doc: &Value) {
     // US1 acceptance scenario 4 + SC-008: dependencies[] entry for
     // main-module bom-ref targets each direct dep's bom-ref.
-    let tmp = tempfile::tempdir().unwrap();
-    write_laravel_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:composer/acme/my-app@1.2.3").unwrap();
+    let main = component_with_purl(doc, "pkg:composer/acme/my-app@1.2.3").unwrap();
     let main_ref = main
         .get("bom-ref")
         .and_then(|v| v.as_str())
@@ -257,7 +242,7 @@ fn main_module_depends_lists_direct_deps() {
         "pkg:composer/monolog/monolog@3.5.0",
         "pkg:composer/guzzlehttp/guzzle@7.8.1",
     ] {
-        let direct = component_with_purl(&doc, direct_purl)
+        let direct = component_with_purl(doc, direct_purl)
             .unwrap_or_else(|| panic!("direct dep {direct_purl} component missing"));
         let direct_ref = direct.get("bom-ref").and_then(|v| v.as_str()).unwrap();
         assert!(
@@ -267,15 +252,10 @@ fn main_module_depends_lists_direct_deps() {
     }
 }
 
-#[test]
-fn sha1_hash_emitted_for_packagist_entries() {
+fn sha1_hash_emitted_for_packagist_entries(doc: &Value) {
     // FR-013: lockfile entries with dist.shasum produce CDX hashes[]
     // entries with alg=SHA-1.
-    let tmp = tempfile::tempdir().unwrap();
-    write_laravel_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let console = component_with_purl(&doc, "pkg:composer/symfony/console@v7.0.4").unwrap();
+    let console = component_with_purl(doc, "pkg:composer/symfony/console@v7.0.4").unwrap();
     let hashes = console
         .get("hashes")
         .and_then(|v| v.as_array())
@@ -291,6 +271,25 @@ fn sha1_hash_emitted_for_packagist_entries() {
     );
     let content = sha1_entries[0].get("content").and_then(|v| v.as_str()).unwrap();
     assert_eq!(content.len(), 40, "SHA-1 hex content must be 40 chars");
+}
+
+/// Spec 2022: the checks above, each formerly its own test writing and scanning
+/// `write_laravel_fixture`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_laravel_fixture_passes_every_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_laravel_fixture(tmp.path());
+    let doc = run_scan(tmp.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("laravel_app_baseline_emits_lockfile_count_plus_main_module", laravel_app_baseline_emits_lockfile_count_plus_main_module),
+            ("main_module_emission", main_module_emission),
+            ("main_module_depends_lists_direct_deps", main_module_depends_lists_direct_deps),
+            ("sha1_hash_emitted_for_packagist_entries", sha1_hash_emitted_for_packagist_entries),
+        ],
+    );
 }
 
 #[test]
