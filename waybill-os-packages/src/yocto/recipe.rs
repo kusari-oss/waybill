@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 use regex::Regex;
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 const RECIPE_FILENAME_REGEX: &str =
     r"^(?P<name>[a-zA-Z0-9_\-\+\.]+)_(?P<version>[a-zA-Z0-9_\-\+\.\~]+)\.bb$";
@@ -49,7 +49,7 @@ const RECIPE_FILENAME_REGEX: &str =
 /// `process_recipe` logic is preserved verbatim regardless of source.
 pub fn read(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     precomputed_layer_conf_paths: Option<Vec<PathBuf>>,
     precomputed_bbappend_paths: Option<Vec<PathBuf>>,
     precomputed_bb_paths: Option<Vec<PathBuf>>,
@@ -95,18 +95,18 @@ pub fn read(
             // `None`. Deferral marker removed; T029 resolved via the
             // T047/T058/T059 `Option<Vec<PathBuf>>` precomputed-paths
             // pattern rather than a `process_recipe` refactor.
-            let cfg = crate::scan_fs::walk::WalkConfig {
+            let cfg = waybill_catalog::walk::WalkConfig {
                 max_depth: 8,
                 should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
                     candidate
                         .file_name()
                         .and_then(|s| s.to_str())
-                        .map(super::super::project_roots::should_skip_default_descent)
+                        .map(waybill_catalog::project_roots::should_skip_default_descent)
                         .unwrap_or(true)
                 },
                 exclude_set,
             };
-            crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+            waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
                 if !path.is_file() {
                     return;
                 }
@@ -208,7 +208,7 @@ pub fn read(
                 .map(|p| {
                     let shown = p
                         .to_str()
-                        .and_then(|s| crate::scan_fs::declared_attach::relative(s, rootfs, &canonical_root))
+                        .and_then(|s| waybill_catalog::root_path::relative(s, rootfs, &canonical_root))
                         .map(|r| r.to_string_lossy().replace('\\', "/"))
                         .unwrap_or_else(|| p.to_string_lossy().into_owned());
                     serde_json::Value::String(shown)
@@ -435,11 +435,11 @@ fn process_recipe(
     // BitBake variable expansion. The literal sequence `${` is the
     // canonical marker.
     if filename.contains("${") {
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::package_db::yocto::recipe",
             path = %path.display(),
             "BitBake recipe filename contains unexpanded variable; skipping per FR-008"
         );
-        crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, filename, path);
+        waybill_catalog::catalog::losses::form_not_read(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, filename, path);
         return None;
     }
 
@@ -470,7 +470,7 @@ fn process_recipe(
             // host-typed PURL is derived from it or it is recorded.
             let manifest = path.display().to_string();
             for uri in &mut meta.src_uris {
-                *uri = waybill::identifiers::sanitize::sanitize_declared_url(uri, &manifest).into_owned();
+                *uri = waybill_catalog::identifiers::sanitize::sanitize_declared_url(uri, &manifest).into_owned();
             }
             meta
         });
@@ -488,12 +488,12 @@ fn process_recipe(
                     version = sha[..12].to_ascii_lowercase();
                 }
                 _ => {
-                    tracing::warn!(
+                    tracing::warn!(target: "waybill::scan_fs::package_db::yocto::recipe",
                         path = %path.display(),
                         pv = %version,
                         "Milestone 128 FR-018: recipe PV is git/AUTOINC but SRCREV is absent or malformed; skipping"
                     );
-                    crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, filename, path);
+                    waybill_catalog::catalog::losses::form_not_read(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, filename, path);
                     return None;
                 }
             }
@@ -639,7 +639,7 @@ fn process_recipe(
     } else {
         // US3 AC#4 — no ancestor layer.conf found; continue without
         // layer annotations and emit a transparency warn.
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::package_db::yocto::recipe",
             recipe = %path.display(),
             "Milestone 128 FR-006: recipe has no ancestor conf/layer.conf; layer attribution skipped"
         );
@@ -928,7 +928,7 @@ fn parse_git_src_uri(uri: &str) -> Option<(&'static str, String, String)> {
     }
 
     // Shared with the git-submodule reader (spec 1530, research R9).
-    let host_token: &'static str = super::super::forge::forge_type(host)?;
+    let host_token: &'static str = waybill_catalog::forge::forge_type(host)?;
 
     let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
     if segments.len() < 2 {

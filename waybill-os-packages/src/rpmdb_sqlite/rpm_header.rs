@@ -325,7 +325,7 @@ impl RpmHeader {
             9 => RpmDigestAlgo::Sha384,
             10 => RpmDigestAlgo::Sha512,
             other => {
-                tracing::debug!(
+                tracing::debug!(target: "waybill::scan_fs::package_db::rpmdb_sqlite::rpm_header",
                     code = other,
                     "rpm FILEDIGESTALGO is an unknown IANA hash code; \
                      omitting rpm_filedigest cross-ref for this package"
@@ -435,10 +435,10 @@ pub fn parse_header_blob(blob: &[u8]) -> Result<RpmHeader, HeaderError> {
 /// Re-exported test helper so `rpm.rs` can craft production-shaped
 /// blob rows in its own tests without duplicating the builder.
 #[cfg(test)]
-pub(crate) use tests::build_test_header;
+pub use tests::build_test_header;
 
 #[cfg(test)]
-pub(crate) use tests::TagValue;
+pub use tests::TagValue;
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
@@ -448,14 +448,14 @@ mod tests {
     /// Test helper — build a header blob byte-for-byte. Tags are laid
     /// out in the order provided; offsets into the store are computed
     /// sequentially.
-    pub(crate) enum TagValue<'a> {
+    pub enum TagValue<'a> {
         Str(&'a str),
         StrArray(&'a [&'a str]),
         I18nStr(&'a [&'a str]),
         Int32Array(&'a [u32]),
     }
 
-    pub(crate) fn build_test_header(tags: &[(u32, TagValue<'_>)]) -> Vec<u8> {
+    pub fn build_test_header(tags: &[(u32, TagValue<'_>)]) -> Vec<u8> {
         // First pass: serialise each tag's data payload and remember
         // its offset + count + type code.
         let mut store: Vec<u8> = Vec::new();

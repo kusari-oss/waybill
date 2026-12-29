@@ -13,13 +13,15 @@
 
 use std::path::PathBuf;
 
+// Spec 2025: these readers live in waybill-os-packages; the paths are
+// relative to this crate's root.
 const READER_FILES: &[&str] = &[
-    "src/scan_fs/package_db/control_file.rs",
-    "src/scan_fs/package_db/opkg.rs",
-    "src/scan_fs/package_db/yocto/mod.rs",
-    "src/scan_fs/package_db/yocto/context.rs",
-    "src/scan_fs/package_db/yocto/manifest.rs",
-    "src/scan_fs/package_db/yocto/recipe.rs",
+    "../waybill-os-packages/src/control_file.rs",
+    "../waybill-os-packages/src/opkg.rs",
+    "../waybill-os-packages/src/yocto/mod.rs",
+    "../waybill-os-packages/src/yocto/context.rs",
+    "../waybill-os-packages/src/yocto/manifest.rs",
+    "../waybill-os-packages/src/yocto/recipe.rs",
 ];
 
 const FORBIDDEN_SUBSTRINGS: &[&str] = &[

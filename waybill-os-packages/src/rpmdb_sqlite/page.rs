@@ -17,12 +17,12 @@
 use super::RpmdbSqliteError;
 
 /// Tag byte at offset 0 of every B-tree page body.
-pub(crate) const PAGE_TYPE_INTERIOR_TABLE: u8 = 0x05;
-pub(crate) const PAGE_TYPE_LEAF_TABLE: u8 = 0x0d;
+pub const PAGE_TYPE_INTERIOR_TABLE: u8 = 0x05;
+pub const PAGE_TYPE_LEAF_TABLE: u8 = 0x0d;
 
 /// Parsed header of a B-tree page.
 #[derive(Clone, Debug)]
-pub(crate) struct PageHeader {
+pub struct PageHeader {
     pub page_type: u8,
     pub num_cells: u16,
     pub cell_content_start: u16,
@@ -36,7 +36,7 @@ pub(crate) struct PageHeader {
 /// Decode a page header. `page_bytes` is the raw page slice (page_size
 /// bytes). `is_first_page` shifts the header parse to skip the initial
 /// 100-byte file header.
-pub(crate) fn parse_page_header(
+pub fn parse_page_header(
     page_bytes: &[u8],
     is_first_page: bool,
     page_num: u32,
@@ -91,7 +91,7 @@ pub(crate) fn parse_page_header(
 
 /// Read cell offsets from the cell-pointer array. Each cell offset is a
 /// 2-byte big-endian value relative to page start.
-pub(crate) fn read_cell_offsets(
+pub fn read_cell_offsets(
     page_bytes: &[u8],
     header: &PageHeader,
 ) -> Result<Vec<u16>, RpmdbSqliteError> {
@@ -115,7 +115,7 @@ pub(crate) fn read_cell_offsets(
 /// Decode a uvarint in SQLite's big-endian 9-byte variant (identical
 /// bit layout to the standard uvarint except the 9th byte contributes
 /// all 8 bits instead of 7).
-pub(crate) fn read_sqlite_varint(bytes: &[u8]) -> Option<(u64, usize)> {
+pub fn read_sqlite_varint(bytes: &[u8]) -> Option<(u64, usize)> {
     let mut value: u64 = 0;
     for i in 0..9 {
         if i >= bytes.len() {
@@ -139,7 +139,7 @@ pub(crate) fn read_sqlite_varint(bytes: &[u8]) -> Option<(u64, usize)> {
 /// are followed by a 4-byte pointer to `first_overflow_page`; the
 /// total payload size is `total_len`.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct OverflowRef {
+pub struct OverflowRef {
     pub first_overflow_page: u32,
     pub total_len: usize,
 }
@@ -148,7 +148,7 @@ pub(crate) struct OverflowRef {
 /// overflow continuation. v6 Phase D: overflow is no longer refused —
 /// callers stitch the full payload via [`stitch_overflow`].
 #[derive(Clone, Debug)]
-pub(crate) struct LeafCell<'a> {
+pub struct LeafCell<'a> {
     pub rowid: u64,
     /// The on-page portion of the payload. When `overflow` is `None`
     /// this IS the complete payload. When `overflow` is `Some`, these
@@ -170,7 +170,7 @@ pub(crate) struct LeafCell<'a> {
 /// - Else `K = M + (payload_len − M) mod (usable_size − 4)`; if `K ≤ X`
 ///   the on-page size is `K`, otherwise `M`. The 4 bytes after the
 ///   on-page region hold the first overflow page number.
-pub(crate) fn parse_leaf_cell<'a>(
+pub fn parse_leaf_cell<'a>(
     page_bytes: &'a [u8],
     cell_offset: usize,
     usable_size: usize,
@@ -245,7 +245,7 @@ pub(crate) fn parse_leaf_cell<'a>(
 /// Returns `None` on chain corruption (cycle, premature zero, missing
 /// page) — the caller drops the row and moves on. Matches the
 /// partial-result posture of the rest of the reader.
-pub(crate) fn stitch_overflow(
+pub fn stitch_overflow(
     on_page: &[u8],
     overflow: &OverflowRef,
     usable_size: usize,
@@ -292,12 +292,12 @@ pub(crate) fn stitch_overflow(
 /// Parsed interior-table cell: left child page + rowid. Interior-table
 /// cells are 4-byte child ptr + varint rowid.
 #[derive(Clone, Debug)]
-pub(crate) struct InteriorCell {
+pub struct InteriorCell {
     pub left_child_page: u32,
     pub rowid: u64,
 }
 
-pub(crate) fn parse_interior_cell(
+pub fn parse_interior_cell(
     page_bytes: &[u8],
     cell_offset: usize,
     page_num: u32,

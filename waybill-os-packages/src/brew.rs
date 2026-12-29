@@ -46,11 +46,11 @@ use std::path::Path;
 
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Three documented Homebrew install prefixes, in priority order.
 /// Per research §R4 — gated on the `Cellar/` subdir existence.
-pub(crate) const HOMEBREW_PREFIXES: &[&str] = &[
+pub const HOMEBREW_PREFIXES: &[&str] = &[
     "opt/homebrew",
     "usr/local",
     "home/linuxbrew/.linuxbrew",
@@ -372,7 +372,7 @@ fn cask_to_entry(
 fn read_formulae(
     rootfs: &Path,
     prefix: &str,
-    licences: &mut crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
+    licences: &mut waybill_catalog::licence_coverage::HomebrewCoverage,
     lost: &mut Vec<std::path::PathBuf>,
 ) -> Vec<PackageDbEntry> {
     let cellar = rootfs.join(prefix).join("Cellar");
@@ -386,7 +386,7 @@ fn read_formulae(
             .filter(|p| p.is_dir())
             .collect(),
         Err(e) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                 path = %cellar.display(),
                 error = %e,
                 "brew: failed to read Cellar/ directory, skipping prefix",
@@ -427,7 +427,7 @@ fn read_formulae(
             let text = match std::fs::read_to_string(&receipt_path) {
                 Ok(t) => t,
                 Err(e) => {
-                    tracing::warn!(
+                    tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                         path = %receipt_path.display(),
                         error = %e,
                         "brew: failed to read INSTALL_RECEIPT.json, skipping formula",
@@ -437,7 +437,7 @@ fn read_formulae(
                 }
             };
             let Some(receipt) = parse_install_receipt(&text) else {
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                     path = %receipt_path.display(),
                     "brew: failed to parse INSTALL_RECEIPT.json, skipping formula",
                 );
@@ -447,7 +447,7 @@ fn read_formulae(
             let source_path = receipt_path.to_string_lossy().into_owned();
             let Some(mut entry) = receipt_to_entry(&receipt, &formula_name, &version, source_path)
             else {
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                     formula = formula_name.as_str(),
                     version = version.as_str(),
                     "brew: failed to construct PURL for formula, skipping",
@@ -459,7 +459,7 @@ fn read_formulae(
             // from the source the keg keeps. A keg without it is unchanged.
             if let Some(text) = formula_source(&version_dir, &formula_name) {
                 licences.read += 1;
-                match crate::scan_fs::package_db::brew_licence::formula_licence(&text) {
+                match crate::brew_licence::formula_licence(&text) {
                     Ok(Some(expr)) => entry.licenses = vec![expr],
                     Ok(None) => licences.absent += 1,
                     Err(why) => licences.unread.push((formula_name.clone(), why.as_str())),
@@ -523,7 +523,7 @@ fn read_casks(rootfs: &Path, prefix: &str, lost: &mut Vec<std::path::PathBuf>) -
                 let text = match std::fs::read_to_string(&json_path) {
                     Ok(t) => t,
                     Err(e) => {
-                        tracing::warn!(
+                        tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                             path = %json_path.display(),
                             error = %e,
                             "brew: failed to read cask metadata, skipping cask",
@@ -533,7 +533,7 @@ fn read_casks(rootfs: &Path, prefix: &str, lost: &mut Vec<std::path::PathBuf>) -
                     }
                 };
                 let Some(meta) = parse_cask_metadata(&text) else {
-                    tracing::warn!(
+                    tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                         path = %json_path.display(),
                         "brew: failed to parse cask metadata, skipping cask",
                     );
@@ -545,7 +545,7 @@ fn read_casks(rootfs: &Path, prefix: &str, lost: &mut Vec<std::path::PathBuf>) -
                     out.push(entry);
                 }
             } else if rb_path.is_file() {
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::brew",
                     cask = cask_token.as_str(),
                     path = %rb_path.display(),
                     "brew: cask has only Ruby-DSL metadata (no Casks/<token>.json); \
@@ -610,7 +610,7 @@ pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
 struct BrewRead {
     entries: Vec<PackageDbEntry>,
     /// The formula-licence counts (C264).
-    licences: crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
+    licences: waybill_catalog::licence_coverage::HomebrewCoverage,
     /// Spec 1994 (#1864): the receipts, cask files and `Cellar/`
     /// directories skipped; the rest is read.
     lost: Vec<std::path::PathBuf>,
@@ -619,7 +619,7 @@ struct BrewRead {
 /// Spec 1713: [`read`], with the formula-licence counts (C264) and, spec
 /// 1994, the files skipped.
 fn read_with_licences(rootfs: &Path) -> Result<BrewRead, BrewError> {
-    let mut licences = crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage::default();
+    let mut licences = waybill_catalog::licence_coverage::HomebrewCoverage::default();
     let mut lost = Vec::new();
     let mut out: Vec<PackageDbEntry> = Vec::new();
     for prefix in HOMEBREW_PREFIXES {
@@ -627,7 +627,7 @@ fn read_with_licences(rootfs: &Path) -> Result<BrewRead, BrewError> {
         out.extend(read_casks(rootfs, prefix, &mut lost));
     }
     if !out.is_empty() {
-        tracing::info!(
+        tracing::info!(target: "waybill::scan_fs::package_db::brew",
             rootfs = %rootfs.display(),
             entries = out.len(),
             "parsed Homebrew install metadata",
@@ -644,17 +644,17 @@ fn formula_source(version_dir: &Path, formula: &str) -> Option<String> {
 
 /// Spec 1713: Homebrew's formula-licence counts, for C264. Internal; present
 /// only when a formula source was read.
-pub(crate) static LICENCE_COUNTS: crate::scan_fs::catalog::facts::FactDecl<
-    crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
-> = crate::scan_fs::catalog::facts::FactDecl { id: "brew-licence-counts", rule: crate::scan_fs::catalog::facts::Rule::KeepFirst, to_json: None };
+pub static LICENCE_COUNTS: waybill_catalog::catalog::facts::FactDecl<
+    waybill_catalog::licence_coverage::HomebrewCoverage,
+> = waybill_catalog::catalog::facts::FactDecl { id: "brew-licence-counts", rule: waybill_catalog::catalog::facts::Rule::KeepFirst, to_json: None };
 
 /// Spec 2021 (D5): a formula, read from `Cellar/<name>/<version>/INSTALL_RECEIPT.json`,
 /// owns its keg; a cask, read from `Caskroom/<token>/.metadata/<version>/…`,
 /// owns `Caskroom/<token>/<version>/`. The prefix's links into them are
 /// symlinks, which are never components.
-fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::Ownership {
-    use crate::scan_fs::catalog::{Owned, Owner};
-    let mut out = crate::scan_fs::catalog::Ownership::default();
+fn installed_ownership(entries: &[PackageDbEntry]) -> waybill_catalog::catalog::Ownership {
+    use waybill_catalog::catalog::{Owned, Owner};
+    let mut out = waybill_catalog::catalog::Ownership::default();
     for e in entries {
         let source = Path::new(&e.source_path);
         let dir = if source.file_name().is_some_and(|n| n == "INSTALL_RECEIPT.json") {
@@ -675,51 +675,51 @@ fn installed_ownership(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::O
 }
 
 /// Spec 1696: the Homebrew install metadata as a cataloger. The one way a scan runs it.
-pub(crate) struct BrewCataloger;
+pub struct BrewCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for BrewCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("brew"), Tier("deployed"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::BREW
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::BREW
     }
 
     fn covers(&self) -> &'static [&'static str] {
         &["brew"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::None
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::None
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // Homebrew claims no file (its symlinked layout needs its own
         // rule): a binary in the Cellar is still reported by the binary
         // tier. Spec 2021: it reports ownership, which suppresses nothing.
         match read_with_licences(ctx.root) {
             Ok(BrewRead { entries, licences, lost }) => {
                 let ownership = installed_ownership(&entries);
-                let mut out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_ownership(ownership);
+                let mut out = waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_ownership(ownership);
                 if licences.read != 0 {
                     out = out.with_fact(&LICENCE_COUNTS, licences);
                 }
                 // Spec 1994 (#1864): each file skipped, beside what was read.
                 for file in lost {
-                    out = out.with_partial_loss(crate::scan_fs::catalog::PartialLoss::UNREADABLE_ENTRY, file);
+                    out = out.with_partial_loss(waybill_catalog::catalog::PartialLoss::UNREADABLE_ENTRY, file);
                 }
                 Ok(out)
             }
@@ -728,8 +728,8 @@ impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
             Err(e) => {
                 let BrewError::Io { path, .. } = &e;
                 let path = path.clone();
-                Err(crate::scan_fs::catalog::CatalogError::recoverable(
-                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                Err(waybill_catalog::catalog::CatalogError::recoverable(
+                    waybill_catalog::catalog::Reason::UnreadableInput,
                     format!("the Homebrew install metadata could not be read: {e}"),
                 )
                 .at(path))

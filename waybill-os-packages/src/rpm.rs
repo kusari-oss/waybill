@@ -3,7 +3,7 @@
 //! Iterates the `Packages` table via the sibling pure-Rust SQLite
 //! reader (`rpmdb_sqlite`), maps each row to a `PackageDbEntry`, and
 //! derives the PURL vendor segment from `/etc/os-release::ID` via
-//! [`super::rpm_vendor_from_id`].
+//! [`waybill_catalog::os_release::rpm_vendor_from_id`].
 //!
 //! Fail-closed behaviour is NOT used here — per FR-020, rpmdb read
 //! failures degrade to zero components + a WARN log line. The only
@@ -16,10 +16,11 @@ use std::time::{Duration, Instant};
 
 use waybill_common::types::purl::Purl;
 
-use super::rpmdb_sqlite::rpm_header::{self, RpmHeader};
-use super::rpmdb_sqlite::{RecordValue, SqliteFile};
-use super::{rpm_vendor_from_id, PackageDbEntry};
-use crate::scan_fs::os_release;
+use crate::rpmdb_sqlite::rpm_header::{self, RpmHeader};
+use crate::rpmdb_sqlite::{RecordValue, SqliteFile};
+use waybill_catalog::os_release::rpm_vendor_from_id;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::os_release;
 
 /// One file owned by an rpm package — path on disk + optional
 /// upstream-provided cross-reference digest from the package's
@@ -46,7 +47,8 @@ const MAX_RPMDB_BYTES: u64 = 512 * 1024 * 1024;
 /// Wall-clock budget for iterating the packages table. If exceeded we
 /// abort iteration and return whatever we've collected, logging a WARN
 /// with the observed row count.
-const ITERATION_BUDGET: Duration = Duration::from_secs(2);
+/// Public for the fixture tests in `waybill-cli` (spec 2025).
+pub const ITERATION_BUDGET: Duration = Duration::from_secs(2);
 
 /// v7 Phase H: candidate locations for rpmdb.sqlite. Checked in order;
 /// first hit wins.
@@ -58,14 +60,14 @@ const ITERATION_BUDGET: Duration = Duration::from_secs(2);
 ///
 /// v8 Phase K1: `pub(crate)` so the binary walker can use the same
 /// candidate list for its `has_rpmdb` probe.
-pub(crate) const RPMDB_SQLITE_CANDIDATES: &[&str] = &[
+pub const RPMDB_SQLITE_CANDIDATES: &[&str] = &[
     "var/lib/rpm/rpmdb.sqlite",
     "usr/lib/sysimage/rpm/rpmdb.sqlite",
 ];
 
 /// Legacy BDB candidates used for the FR-020 diagnostic. Same search
 /// order so modern Fedora's BDB-suggestion is accurate.
-pub(crate) const RPMDB_BDB_CANDIDATES: &[&str] = &[
+pub const RPMDB_BDB_CANDIDATES: &[&str] = &[
     "var/lib/rpm/Packages",
     "usr/lib/sysimage/rpm/Packages",
 ];
@@ -90,7 +92,7 @@ pub fn read(
 
 /// Why the rpm database gave no package (spec 1696).
 #[derive(Debug)]
-pub(crate) enum RpmDbLoss {
+pub enum RpmDbLoss {
     /// A Berkeley DB database and no sqlite one: a format this reader
     /// does not read.
     UnsupportedFormat(std::path::PathBuf),
@@ -101,7 +103,7 @@ pub(crate) enum RpmDbLoss {
 /// Spec 1994 (#1864): a part of the rpm database the read did not reach.
 /// The packages read are kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum RpmPartial {
+pub enum RpmPartial {
     /// The read stopped part-way, at its time budget or an error; the
     /// later records are missing. Names the database.
     Incomplete(std::path::PathBuf),
@@ -112,7 +114,7 @@ pub(crate) enum RpmPartial {
 /// The rpm database's packages, and the parts of it the read did not
 /// reach. A database that gave nothing is returned to the caller, whose
 /// cataloger records it. An absent database is `Ok` and empty.
-pub(crate) fn try_read(
+pub fn try_read(
     rootfs: &Path,
     distro_version: Option<&str>,
 ) -> Result<(Vec<PackageDbEntry>, Vec<RpmPartial>), RpmDbLoss> {
@@ -173,8 +175,8 @@ pub fn read_file_lists(
 
 /// Spec 2021: each package's file list, owned by the package, in database
 /// order. A package with no files lists none (as `read_file_lists`).
-pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
-    let mut out = crate::scan_fs::catalog::Ownership::default();
+pub fn ownership(rootfs: &Path) -> waybill_catalog::catalog::Ownership {
+    let mut out = waybill_catalog::catalog::Ownership::default();
     // `distro_version` isn't needed here — we only care about file
     // paths, not PURLs. A database that gave nothing is recorded by the
     // cataloger's own pass (`try_read`); this pass has nothing to add.
@@ -183,8 +185,8 @@ pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
             return;
         }
         out.push(
-            crate::scan_fs::catalog::Owner::Package { ecosystem: "rpm", name: entry.name.clone(), arch: None },
-            crate::scan_fs::catalog::Owned::Files(files.into_iter().map(|f| f.path.to_string_lossy().into_owned()).collect()),
+            waybill_catalog::catalog::Owner::Package { ecosystem: "rpm", name: entry.name.clone(), arch: None },
+            waybill_catalog::catalog::Owned::Files(files.into_iter().map(|f| f.path.to_string_lossy().into_owned()).collect()),
         );
     });
     out
@@ -202,7 +204,7 @@ pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
 /// Spec 2021: derived from the ownership listing.
 fn claims_from(
     rootfs: &Path,
-    listing: &crate::scan_fs::catalog::Ownership,
+    listing: &waybill_catalog::catalog::Ownership,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
@@ -213,13 +215,13 @@ fn claims_from(
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
     for (_, owned) in &listing.0 {
-        let crate::scan_fs::catalog::Owned::Files(files) = owned else { continue };
+        let waybill_catalog::catalog::Owned::Files(files) = owned else { continue };
         for rel in files {
             // `rel` is absolute on the packaged system (e.g.
             // `/usr/bin/bash`). Strip the leading `/` and join onto the
             // rootfs to get the on-disk path.
             let tail = rel.strip_prefix('/').unwrap_or(rel);
-            super::insert_claim_with_canonical_cached(
+            waybill_catalog::catalog::insert_claim_with_canonical_cached(
                 claimed,
                 #[cfg(unix)]
                 claimed_inodes,
@@ -244,7 +246,8 @@ where
 
 /// [`iter_rpmdb`] with the iteration budget as a parameter, so a test can
 /// reach it.
-fn iter_rpmdb_within<F>(
+/// Public for the fixture tests in `waybill-cli` (spec 2025).
+pub fn iter_rpmdb_within<F>(
     rootfs: &Path,
     distro_version: Option<&str>,
     budget: Duration,
@@ -264,7 +267,7 @@ where
             // (BDB format) exists at any candidate but there's no
             // sqlite counterpart anywhere.
             if let Some(bdb_path) = resolve_rpmdb_path(rootfs, RPMDB_BDB_CANDIDATES) {
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::rpm",
                     path = %bdb_path.display(),
                     "detected legacy rpmdb (Berkeley DB) — BDB is not supported in this waybill version; regenerate on rpmdb.sqlite-based RHEL ≥8 to scan",
                 );
@@ -300,7 +303,7 @@ where
     };
     let wal_mode = wal_path.exists() || shm_path.exists();
     if wal_mode {
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::package_db::rpm",
             path = %sqlite_path.display(),
             "rpmdb.sqlite is in WAL journaling mode — companion `-wal`/`-shm` present. \
              Waybill's pure-Rust sqlite reader walks only the main file; tables created \
@@ -318,7 +321,7 @@ where
     let db = match SqliteFile::open(&sqlite_path, MAX_RPMDB_BYTES) {
         Ok(db) => db,
         Err(e) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::rpm",
                 path = %sqlite_path.display(),
                 error = %e,
                 wal_mode = wal_mode,
@@ -346,14 +349,14 @@ where
         }
     });
     if cut {
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::package_db::rpm",
             path = %sqlite_path.display(),
             rows_collected = row_count,
             "rpmdb.sqlite iteration exceeded budget — returning partial result",
         );
     }
     if let Err(e) = &iter_result {
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::package_db::rpm",
             path = %sqlite_path.display(),
             error = %e,
             rows_collected = row_count,
@@ -364,7 +367,7 @@ where
         partial.push(RpmPartial::Incomplete(sqlite_path.clone()));
     }
     if row_count > 0 {
-        tracing::info!(
+        tracing::info!(target: "waybill::scan_fs::package_db::rpm",
             path = %sqlite_path.display(),
             rows = row_count,
             "rpmdb.sqlite parsed",
@@ -415,7 +418,7 @@ fn row_to_entry(
                 // through to fixture-path attempt.
             }
             Err(err) => {
-                tracing::debug!(error = %err, "rpmdb row has malformed header blob; skipping");
+                tracing::debug!(target: "waybill::scan_fs::package_db::rpm", error = %err, "rpmdb row has malformed header blob; skipping");
                 // Fall through; if the fixture-text path also fails,
                 // the row is dropped.
             }
@@ -562,7 +565,7 @@ fn build_entry_from_header(
             &src_release,
             distro_version,
         );
-        waybill::os_source_package::annotate(&mut entry.extra_annotations, &source_purl);
+        waybill_catalog::os_source_package::annotate(&mut entry.extra_annotations, &source_purl);
     }
     Some(entry)
 }
@@ -675,7 +678,7 @@ fn parse_sourcerpm(filename: &str) -> Option<(String, String, String)> {
         return None;
     }
     if !version.starts_with(|c: char| c.is_ascii_digit()) {
-        tracing::debug!(
+        tracing::debug!(target: "waybill::scan_fs::package_db::rpm",
             sourcerpm = filename,
             parsed_version = version,
             "SOURCERPM does not split into name-version-release; not emitting a source package"
@@ -840,56 +843,56 @@ fn assemble_entry(
 }
 
 /// Spec 1696: the sqlite rpm database as a cataloger. The one way a scan runs it.
-pub(crate) struct RpmCataloger;
+pub struct RpmCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for RpmCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("rpm"), Tier("deployed"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::RPM
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::RPM
     }
 
     fn covers(&self) -> &'static [&'static str] {
         &["rpm"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Os
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Os
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // An absent database is `Ok` and empty. One that is there and gave
         // nothing is recorded: a Berkeley DB database as a known gap, a
         // file that is not a sqlite database as a failure (spec 1696,
         // FR-017, FR-017a).
         let (entries, partial) = try_read(ctx.root, ctx.distro_version).map_err(|loss| match loss {
-            RpmDbLoss::UnsupportedFormat(path) => crate::scan_fs::catalog::CatalogError::recoverable(
-                crate::scan_fs::catalog::Reason::UnsupportedDatabaseFormat,
+            RpmDbLoss::UnsupportedFormat(path) => waybill_catalog::catalog::CatalogError::recoverable(
+                waybill_catalog::catalog::Reason::UnsupportedDatabaseFormat,
                 "the rpm database is in the Berkeley DB format, which is not read",
             )
             .at(path),
-            RpmDbLoss::Unreadable(path, error) => crate::scan_fs::catalog::CatalogError::recoverable(
-                crate::scan_fs::catalog::Reason::UnreadableInput,
+            RpmDbLoss::Unreadable(path, error) => waybill_catalog::catalog::CatalogError::recoverable(
+                waybill_catalog::catalog::Reason::UnreadableInput,
                 format!("the sqlite rpm database could not be read: {error}"),
             )
             .at(path),
         })?;
         let owned = ownership(ctx.root);
-        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let mut claims = waybill_catalog::catalog::PathClaims::default();
         claims_from(
             ctx.root,
             &owned,
@@ -897,17 +900,17 @@ impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+        let mut output = waybill_catalog::catalog::CatalogOutput::from_entries(entries)
             .with_os_claims(claims)
             .with_ownership(owned);
         // Spec 1994 (#1864): what the read did not reach.
         for loss in partial {
             output = match loss {
                 RpmPartial::Incomplete(path) => {
-                    output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::ITERATION_INCOMPLETE, path)
+                    output.with_partial_loss(waybill_catalog::catalog::PartialLoss::ITERATION_INCOMPLETE, path)
                 }
                 RpmPartial::WalUnread(path) => {
-                    output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::WAL_UNREAD, path)
+                    output.with_partial_loss(waybill_catalog::catalog::PartialLoss::WAL_UNREAD, path)
                 }
             };
         }
@@ -932,66 +935,6 @@ mod tests {
         dir.to_path_buf()
     }
 
-    /// The bench fixtures' 11-package database (the fixtures cache).
-    fn fixture_rootfs(dir: &Path) -> Option<PathBuf> {
-        let db = PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("rpm/rhel-image/var/lib/rpm/rpmdb.sqlite");
-        let bytes = std::fs::read(&db).ok()?;
-        Some(synth_rootfs_with_rpmdb(dir, "rhel", &bytes))
-    }
-
-    /// Spec 1994 (#1864): a read cut short by its budget keeps what it read
-    /// and says so.
-    #[test]
-    fn s1994_a_read_past_its_budget_is_incomplete() {
-        let dir = tempfile::tempdir().unwrap();
-        let Some(root) = fixture_rootfs(dir.path()) else {
-            eprintln!("skipping: the fixtures cache has no rpm database");
-            return;
-        };
-        let db = root.join("var/lib/rpm/rpmdb.sqlite");
-        let mut n = 0;
-        let partial = iter_rpmdb_within(&root, None, Duration::ZERO, |_, _| n += 1).unwrap();
-        assert_eq!(partial, vec![RpmPartial::Incomplete(db)]);
-        assert!(n < 11, "{n} rows visited past a zero budget");
-        let mut all = 0;
-        let whole = iter_rpmdb_within(&root, None, ITERATION_BUDGET, |_, _| all += 1).unwrap();
-        assert!(whole.is_empty(), "{whole:?}");
-        assert_eq!(all, 11);
-    }
-
-    /// Spec 1994 (#1864): a read that stops at an error (here, pages past
-    /// the end of a truncated file) keeps what it read and says so.
-    #[test]
-    fn s1994_a_read_stopped_by_an_error_is_incomplete() {
-        let dir = tempfile::tempdir().unwrap();
-        let Some(root) = fixture_rootfs(dir.path()) else {
-            eprintln!("skipping: the fixtures cache has no rpm database");
-            return;
-        };
-        let db = root.join("var/lib/rpm/rpmdb.sqlite");
-        let bytes = std::fs::read(&db).unwrap();
-        std::fs::write(&db, &bytes[..bytes.len() / 2]).unwrap();
-        let (entries, partial) = try_read(&root, None).unwrap();
-        assert_eq!(partial, vec![RpmPartial::Incomplete(db)]);
-        assert!(entries.len() < 11, "{}", entries.len());
-    }
-
-    /// Spec 1994 (#1864): a non-empty `-wal` is unread; an empty one is not.
-    #[test]
-    fn s1994_only_a_non_empty_wal_is_unread() {
-        let dir = tempfile::tempdir().unwrap();
-        let Some(root) = fixture_rootfs(dir.path()) else {
-            eprintln!("skipping: the fixtures cache has no rpm database");
-            return;
-        };
-        let wal = root.join("var/lib/rpm/rpmdb.sqlite-wal");
-        std::fs::write(&wal, b"").unwrap();
-        assert_eq!(try_read(&root, None).unwrap().1, vec![]);
-        std::fs::write(&wal, b"waybill-fixture-wal-frames").unwrap();
-        let (entries, partial) = try_read(&root, None).unwrap();
-        assert_eq!(partial, vec![RpmPartial::WalUnread(wal)]);
-        assert_eq!(entries.len(), 11);
-    }
 
     #[test]
     fn missing_rpmdb_returns_empty() {
@@ -1068,7 +1011,7 @@ mod tests {
 
     // --- v5 Phase B: dual-format dispatch tests ---
 
-    use super::super::rpmdb_sqlite::rpm_header::{
+    use crate::rpmdb_sqlite::rpm_header::{
         build_test_header, TagValue, TAG_ARCH, TAG_BASENAMES, TAG_DIRINDEXES, TAG_DIRNAMES,
         TAG_EPOCH, TAG_LICENSE, TAG_NAME, TAG_PACKAGER, TAG_RELEASE, TAG_REQUIRENAME,
         TAG_VENDOR, TAG_VERSION,

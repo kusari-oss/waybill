@@ -79,8 +79,16 @@ fi
 # allow-list diff. Single sigil prefix per FR (issue body
 # acceptance criteria); the prefix matches whole-token
 # so `// walker-audit-elsewhere:` does NOT opt out.
-# Spec 2025: the walker and its registry live in waybill-catalog now.
-LIVE=$(LC_ALL=C grep -rEn --include='*.rs' 'fn walk[_(]' waybill-cli/src/scan_fs/ waybill-catalog/src/ | while IFS=: read -r path line content; do
+# Spec 2025: the scan's code is spread over several crates, so the audit
+# searches waybill-cli's scan_fs and every other program crate's src
+# (all waybill-* crates but waybill-common and waybill-ebpf). No `case` in a
+# command substitution here: /bin/bash 3.2 cannot parse one (#2231).
+SEARCH="waybill-cli/src/scan_fs/"
+for d in waybill-*/; do
+  if [ "$d" = waybill-cli/ ] || [ "$d" = waybill-common/ ] || [ "$d" = waybill-ebpf/ ]; then continue; fi
+  if [ -d "${d}src" ]; then SEARCH="$SEARCH ${d}src/"; fi
+done
+LIVE=$(LC_ALL=C grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH | while IFS=: read -r path line content; do
   prev=$((line - 1))
   if [ "$prev" -ge 1 ]; then
     prev_line=$(LC_ALL=C sed -n "${prev}p" "$path" 2>/dev/null)
@@ -104,7 +112,7 @@ else
   echo "$FAIL_HEADLINE" >&2
   echo "" >&2
   echo "--- waybill-cli/src/scan_fs/walk.audit-allowlist.txt (expected)" >&2
-  echo "+++ live: grep -rEn --include='*.rs' 'fn walk[_(]' waybill-cli/src/scan_fs/ waybill-catalog/src/ | sed -e 's/^\([^:]*\):[0-9]*:/\1:/' | sort -u (actual)" >&2
+  echo "+++ live: grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH | sed -e 's/^\([^:]*\):[0-9]*:/\1:/' | sort -u (actual)" >&2
   printf '%s\n' "$DIFF_OUT" | tail -n +3 >&2
   echo "" >&2
   echo "$FAIL_POINTER_NEW" >&2

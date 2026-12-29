@@ -42,7 +42,7 @@ use std::path::Path;
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Path to the pacman installed-package directory relative to a rootfs.
 const ALPM_LOCAL_DIR: &str = "var/lib/pacman/local";
@@ -445,7 +445,7 @@ fn read_with_losses(
         let text = match std::fs::read_to_string(&desc_path) {
             Ok(t) => t,
             Err(e) => {
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::alpm",
                     path = %desc_path.display(),
                     error = %e,
                     "pacman: failed to read desc file, skipping package",
@@ -455,7 +455,7 @@ fn read_with_losses(
             }
         };
         let Some(stanza) = parse_desc(&text) else {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::alpm",
                 path = %desc_path.display(),
                 "pacman: desc missing required %NAME%/%VERSION%/%ARCH%, skipping package",
             );
@@ -469,7 +469,7 @@ fn read_with_losses(
             distro_qualifier.as_deref(),
             source_path,
         ) else {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::alpm",
                 path = %desc_path.display(),
                 "pacman: failed to construct PURL for stanza, skipping package",
             );
@@ -480,7 +480,7 @@ fn read_with_losses(
     }
 
     if !out.is_empty() {
-        tracing::info!(
+        tracing::info!(target: "waybill::scan_fs::package_db::alpm",
             rootfs = %rootfs.display(),
             entries = out.len(),
             namespace,
@@ -515,8 +515,8 @@ pub fn collect_claimed_paths(
 /// Spec 2021: each `local/<dir>/files`' `%FILES%` block, less its
 /// directories, owned by `desc`'s `%NAME%` (by the directory's name when
 /// `desc` names none, which no component has).
-pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
-    let mut out = crate::scan_fs::catalog::Ownership::default();
+pub fn ownership(rootfs: &Path) -> waybill_catalog::catalog::Ownership {
+    let mut out = waybill_catalog::catalog::Ownership::default();
     let local_dir = rootfs.join(ALPM_LOCAL_DIR);
     if !local_dir.is_dir() {
         return out;
@@ -534,7 +534,7 @@ pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
             // Missing `files` manifest — warn-and-continue. Component
             // identity still emits via `read()`; binary walker may
             // produce duplicates as a soft regression.
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::alpm",
                 path = %files_path.display(),
                 "pacman: missing files manifest, skipping file-claim registration",
             );
@@ -573,8 +573,8 @@ pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
             })
             .unwrap_or_else(|| entry.file_name().to_string_lossy().into_owned());
         out.push(
-            crate::scan_fs::catalog::Owner::Package { ecosystem: "alpm", name, arch: None },
-            crate::scan_fs::catalog::Owned::Files(files),
+            waybill_catalog::catalog::Owner::Package { ecosystem: "alpm", name, arch: None },
+            waybill_catalog::catalog::Owned::Files(files),
         );
     }
     out
@@ -583,12 +583,12 @@ pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
 /// The claims of the listing: each file, rootfs-joined, and its inode.
 fn claims_from(
     rootfs: &Path,
-    listing: &crate::scan_fs::catalog::Ownership,
+    listing: &waybill_catalog::catalog::Ownership,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
     for (_, owned) in &listing.0 {
-        let crate::scan_fs::catalog::Owned::Files(files) = owned else { continue };
+        let waybill_catalog::catalog::Owned::Files(files) = owned else { continue };
         for f in files {
             let resolved = rootfs.join(f);
             #[cfg(unix)]
@@ -604,38 +604,38 @@ fn claims_from(
 }
 
 /// Spec 1696: the pacman local database as a cataloger. The one way a scan runs it.
-pub(crate) struct AlpmCataloger;
+pub struct AlpmCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for AlpmCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("alpm"), Tier("deployed"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::ALPM
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::ALPM
     }
 
     fn covers(&self) -> &'static [&'static str] {
         &["alpm"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Os
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Os
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let (entries, lost) = match read_with_losses(ctx.root, ctx.os_id.unwrap_or("arch"), ctx.distro_version) {
             Ok(read) => read,
             // An absent database is `Ok` and empty; this one is there and could
@@ -643,15 +643,15 @@ impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
             Err(e) => {
                 let AlpmError::Io { path, .. } = &e;
                 let path = path.clone();
-                return Err(crate::scan_fs::catalog::CatalogError::recoverable(
-                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                return Err(waybill_catalog::catalog::CatalogError::recoverable(
+                    waybill_catalog::catalog::Reason::UnreadableInput,
                     format!("the pacman local database could not be read: {e}"),
                 )
                 .at(path));
             }
         };
         let owned = ownership(ctx.root);
-        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let mut claims = waybill_catalog::catalog::PathClaims::default();
         claims_from(
             ctx.root,
             &owned,
@@ -659,12 +659,12 @@ impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+        let mut output = waybill_catalog::catalog::CatalogOutput::from_entries(entries)
             .with_os_claims(claims)
             .with_ownership(owned);
         // Spec 1994 (#1864): each package skipped, beside what was read.
         for desc in lost {
-            output = output.with_partial_loss(crate::scan_fs::catalog::PartialLoss::UNREADABLE_ENTRY, desc);
+            output = output.with_partial_loss(waybill_catalog::catalog::PartialLoss::UNREADABLE_ENTRY, desc);
         }
         Ok(output)
     }
@@ -1018,8 +1018,8 @@ libcurl.so=4-64
         assert_eq!(
             owned.0,
             vec![(
-                crate::scan_fs::catalog::Owner::Package { ecosystem: "alpm", name: "waybill-fixture-t".into(), arch: None },
-                crate::scan_fs::catalog::Owned::Files(vec!["usr/bin/tool".into(), "usr/lib/x.so".into()]),
+                waybill_catalog::catalog::Owner::Package { ecosystem: "alpm", name: "waybill-fixture-t".into(), arch: None },
+                waybill_catalog::catalog::Owned::Files(vec!["usr/bin/tool".into(), "usr/lib/x.so".into()]),
             )]
         );
     }

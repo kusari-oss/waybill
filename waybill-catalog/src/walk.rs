@@ -263,7 +263,7 @@ fn walk_inner<F: FnMut(&Path)>(
             if entry.file_type().is_ok_and(|t| t.is_symlink())
                 && !std::fs::canonicalize(&path).is_ok_and(|c| c.starts_with(canonical_rootfs))
             {
-                tracing::debug!(
+                tracing::debug!(target: "waybill::scan_fs::walk",
                     candidate = %path.display(),
                     cause = "rootfs-sandbox-escape",
                     "safe_walk: not yielding a file symlink that escapes the rootfs"
@@ -280,7 +280,7 @@ fn walk_inner<F: FnMut(&Path)>(
         // Directory child: gate descent on `should_skip` first, then
         // on the milestone-113 exclusion set.
         if (cfg.should_skip)(&path, rootfs) {
-            tracing::debug!(
+            tracing::debug!(target: "waybill::scan_fs::walk",
                 candidate = %path.display(),
                 cause = "built-in",
                 "safe_walk: skipping directory matched by user-supplied skip predicate"
@@ -298,7 +298,7 @@ fn walk_inner<F: FnMut(&Path)>(
                         1,
                         std::sync::atomic::Ordering::Relaxed,
                     );
-                    tracing::debug!(
+                    tracing::debug!(target: "waybill::scan_fs::walk",
                         candidate = %rel.display(),
                         cause = "exclude-path",
                         "safe_walk: skipping directory matched by milestone-113 ExclusionSet"
@@ -320,7 +320,7 @@ fn walk_inner<F: FnMut(&Path)>(
         match std::fs::canonicalize(&path) {
             Ok(canonical_child) => {
                 if !canonical_child.starts_with(canonical_rootfs) {
-                    tracing::debug!(
+                    tracing::debug!(target: "waybill::scan_fs::walk",
                         candidate = %path.display(),
                         canonical = %canonical_child.display(),
                         rootfs = %canonical_rootfs.display(),
@@ -331,7 +331,7 @@ fn walk_inner<F: FnMut(&Path)>(
                 }
             }
             Err(_) => {
-                tracing::debug!(
+                tracing::debug!(target: "waybill::scan_fs::walk",
                     candidate = %path.display(),
                     cause = "canonicalize-failed",
                     "safe_walk: cannot canonicalize directory; skipping"

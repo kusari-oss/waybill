@@ -47,16 +47,16 @@ use flate2::read::GzDecoder;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 // Milestone 664 US1 T026: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns_case_insensitive, ReaderId, ReaderRegistration,
     ReaderRegistryBuilder, SharedWalker, SharedWalkerContext,
 };
 use std::sync::Arc;
 
-use super::control_file::{
+use crate::control_file::{
     parse_depends_field_with_alternatives, parse_stanzas, DepsWithAlternatives,
 };
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Depth cap for the walker per m069 rpm_file precedent. Deep-nested
 /// `tmp/deploy/ipk/<arch>/**` layouts still resolve well within 12.
@@ -67,9 +67,9 @@ const MAX_WALK_DEPTH: usize = 12;
 /// needed. Holds the reader's `IpkReaderConfig` (currently always
 /// default) + the per-scan `distro_tag` derived from `os_release`.
 #[derive(Debug)]
-pub(crate) struct IpkReaderState {
-    pub(crate) config: IpkReaderConfig,
-    pub(crate) distro_tag: Option<String>,
+pub struct IpkReaderState {
+    pub config: IpkReaderConfig,
+    pub distro_tag: Option<String>,
 }
 
 /// Per-file callback. Called by the shared walker for every file whose
@@ -85,7 +85,7 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
         Ok(entry) => ctx.push(ReaderId::IPK_FILE, entry),
         Err(err) => match err {
             IpkParseError::FilenameNonConforming => {
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                     path = %path.display(),
                     "skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention"
                 );
@@ -94,13 +94,13 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
                 // Spec 2008 (#2156): the archive was not read, whether or not
                 // its file name names the component.
                 let why = match other {
-                    IpkParseError::ControlOversize { .. } => crate::scan_fs::catalog::losses::Lost::Limit,
-                    _ => crate::scan_fs::catalog::losses::Lost::Unreadable,
+                    IpkParseError::ControlOversize { .. } => waybill_catalog::catalog::losses::Lost::Limit,
+                    _ => waybill_catalog::catalog::losses::Lost::Unreadable,
                 };
-                crate::scan_fs::catalog::losses::lost(ReaderId::IPK_FILE, path, why);
+                waybill_catalog::catalog::losses::lost(ReaderId::IPK_FILE, path, why);
                 match filename_fallback_entry(path, distro_tag_ref) {
                     Some(entry) => {
-                        tracing::warn!(
+                        tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                             path = %path.display(),
                             reason = %other,
                             "salvaging .ipk via filename fallback"
@@ -108,7 +108,7 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
                         ctx.push(ReaderId::IPK_FILE, entry);
                     }
                     None => {
-                        tracing::warn!(
+                        tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                             path = %path.display(),
                             reason = %other,
                             "skipping .ipk file: parse failed and filename fallback unavailable"
@@ -124,15 +124,15 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// inputs the legacy `read()` accepts (`rootfs` + `config`), computes
 /// the per-scan `distro_tag`, and packs both into the state slot.
 /// Spec 1694: this reader as a cataloger. The one way a scan runs it.
-pub(crate) struct IpkFileCataloger;
+pub struct IpkFileCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for IpkFileCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("opkg"), Tier("analyzed"), Evidence("archive")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::IPK_FILE
     }
 
@@ -140,22 +140,22 @@ impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
         &["opkg"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Other
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Other
     }
 
     fn registration(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration(ctx.root, &IpkReaderConfig::default())
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         _registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // Its entries are produced during the walk; the dispatcher puts
         // them in front of this output (`contracts/walk-entries.md`).
         //
@@ -163,14 +163,14 @@ impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
         // payload declares the paths its package installs. They are not
         // an installed OS package's files, so they join the shared claim
         // set only (spec 1696).
-        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let mut claims = waybill_catalog::catalog::PathClaims::default();
         collect_claimed_paths(
             ctx.root,
             &mut claims.paths,
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::default().with_claims(claims))
+        Ok(waybill_catalog::catalog::CatalogOutput::default().with_claims(claims))
     }
 }
 
@@ -178,7 +178,7 @@ fn registration(
     rootfs: &Path,
     config: &IpkReaderConfig,
 ) -> anyhow::Result<ReaderRegistration> {
-    let distro_tag = super::super::os_release::read_distro_tag_from_rootfs(rootfs);
+    let distro_tag = waybill_catalog::os_release::read_distro_tag_from_rootfs(rootfs);
     let patterns = globset_from_patterns_case_insensitive(&["**/*.ipk"])?;
     let state = IpkReaderState {
         config: config.clone(),
@@ -201,14 +201,14 @@ fn registration(
 /// **Post-T033**: retained as a shortcut; `read_all` uses
 /// `run_shared_walker_pilot`.
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     config: &IpkReaderConfig,
 ) -> Vec<PackageDbEntry> {
     let reg = match registration(rootfs, config) {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                 error = %err,
                 "ipk_file: registration() failed — falling back to empty output",
             );
@@ -218,14 +218,14 @@ pub(crate) fn build_and_run(
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                 error = %err,
                 "ipk_file: ReaderRegistryBuilder::build() failed — falling back to empty output",
             );
             return Vec::new();
         }
     };
-    let empty_excludes = super::exclude_path::ExclusionSet::new_empty();
+    let empty_excludes = waybill_catalog::exclude_path::ExclusionSet::new_empty();
     let mut walker = SharedWalker::new(rootfs, &registry, &empty_excludes)
         .with_max_depth(MAX_WALK_DEPTH);
     walker.run();
@@ -237,13 +237,13 @@ pub(crate) fn build_and_run(
 /// override plumbing (mirroring m069's `RpmReaderConfig`) is deferred
 /// to a future task if a knob turns out to be needed at scan time.
 #[derive(Debug, Clone)]
-pub(crate) struct IpkReaderConfig {
+pub struct IpkReaderConfig {
     /// Cap on the uncompressed size of the inner `control.tar.gz` per
     /// FR-012. When exceeded, the ipk emits filename-only components
     /// with a `waybill:archive-size-skipped` annotation instead of
     /// attempting full extraction. Default 16 MB — matches m069's
     /// rpm cap.
-    pub(crate) max_control_size: u64,
+    pub max_control_size: u64,
 }
 
 impl Default for IpkReaderConfig {
@@ -259,7 +259,7 @@ impl Default for IpkReaderConfig {
 /// The `read()` main loop matches on the variant to decide between
 /// filename-fallback emission (US2) vs total skip.
 #[derive(Debug)]
-pub(crate) enum IpkParseError {
+pub enum IpkParseError {
     /// Outer `gzip( tar )` envelope failed to parse — malformed
     /// gzip header, truncated tar stream, or non-tar body inside
     /// the gzip layer. Message provides a short reason.
@@ -500,7 +500,7 @@ struct ParsedFilename {
 /// same `(config, distro_tag_ref)` args on identical file sets.
 #[allow(dead_code)]
 pub fn read(rootfs: &Path, config: &IpkReaderConfig) -> Vec<PackageDbEntry> {
-    let distro_tag = super::super::os_release::read_distro_tag_from_rootfs(rootfs);
+    let distro_tag = waybill_catalog::os_release::read_distro_tag_from_rootfs(rootfs);
     let distro_tag_ref = distro_tag.as_deref();
     let mut out = Vec::new();
     for path in discover_ipk_files(rootfs) {
@@ -510,7 +510,7 @@ pub fn read(rootfs: &Path, config: &IpkReaderConfig) -> Vec<PackageDbEntry> {
                 // FR-006 / FR-007: every skipped file surfaces a WARN.
                 match err {
                     IpkParseError::FilenameNonConforming => {
-                        tracing::warn!(
+                        tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                             path = %path.display(),
                             "skipping .ipk file: filename does not match <name>_<version>_<arch>.ipk convention"
                         );
@@ -522,7 +522,7 @@ pub fn read(rootfs: &Path, config: &IpkReaderConfig) -> Vec<PackageDbEntry> {
                         // oversize.
                         match filename_fallback_entry(&path, distro_tag_ref) {
                             Some(entry) => {
-                                tracing::warn!(
+                                tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                                     path = %path.display(),
                                     reason = %other,
                                     "salvaging .ipk via filename fallback"
@@ -530,7 +530,7 @@ pub fn read(rootfs: &Path, config: &IpkReaderConfig) -> Vec<PackageDbEntry> {
                                 out.push(entry);
                             }
                             None => {
-                                tracing::warn!(
+                                tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
                                     path = %path.display(),
                                     reason = %other,
                                     "skipping .ipk file: parse failed and filename fallback unavailable"
@@ -657,8 +657,8 @@ fn discover_ipk_files(root: &Path) -> Vec<PathBuf> {
     if !root.is_dir() {
         return found;
     }
-    let empty = super::exclude_path::ExclusionSet::default();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let empty = waybill_catalog::exclude_path::ExclusionSet::default();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let name = candidate.file_name().and_then(|s| s.to_str()).unwrap_or("");
@@ -669,7 +669,7 @@ fn discover_ipk_files(root: &Path) -> Vec<PathBuf> {
         },
         exclude_set: &empty,
     };
-    crate::scan_fs::walk::safe_walk(root, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(root, &cfg, |path| {
         if path.is_file() && is_ipk_candidate(path) {
             found.push(path.to_path_buf());
         }
@@ -677,7 +677,7 @@ fn discover_ipk_files(root: &Path) -> Vec<PathBuf> {
     found
 }
 
-pub(crate) fn is_ipk_candidate(path: &Path) -> bool {
+pub fn is_ipk_candidate(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .map(|e| e.eq_ignore_ascii_case("ipk"))
@@ -826,11 +826,11 @@ fn parse_ipk_from_ar_members(
     // debian-binary is optional per spec.md Edge Cases; log if absent
     // or if content differs from `2.0\n`.
     match members.iter().find(|m| m.name == "debian-binary") {
-        None => tracing::warn!(
+        None => tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
             path = %path.display(),
             "ar-format ipk missing debian-binary member; proceeding with control extraction"
         ),
-        Some(db) if db.data != b"2.0\n" => tracing::warn!(
+        Some(db) if db.data != b"2.0\n" => tracing::warn!(target: "waybill::scan_fs::package_db::ipk_file",
             path = %path.display(),
             debian_binary = ?String::from_utf8_lossy(&db.data),
             "ar-format ipk debian-binary content is not the standard `2.0\\n`; proceeding"
@@ -1068,7 +1068,7 @@ fn build_entry_from_control(
     }
 
     // Spec 2006 (#2157): the names this package provides, for the edge loop.
-    super::dependency_hints::set_provides(&mut extra_annotations, stanza.get("provides"));
+    waybill_catalog::dependency_hints::set_provides(&mut extra_annotations, stanza.get("provides"));
 
     // Data-file list feeds FR-011 binary-walker skip-set (US4 T028).
     // For now, store on the entry so the walker helper can consume it;
@@ -1409,10 +1409,9 @@ mod tests {
     use std::path::PathBuf;
 
     fn workspace_fixture_dir() -> PathBuf {
+        // The fixtures stay with waybill-cli's tests, which read them too.
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
-            .join("fixtures")
-            .join("ipk-files")
+            .join("../waybill-cli/tests/fixtures/ipk-files")
     }
 
     #[test]

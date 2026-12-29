@@ -34,7 +34,7 @@ use std::collections::BTreeMap;
 /// values are stored verbatim (trimmed, with `\n` joining continuation
 /// lines).
 #[derive(Clone, Debug, Default)]
-pub(super) struct ControlStanza {
+pub struct ControlStanza {
     fields: BTreeMap<String, String>,
 }
 
@@ -47,40 +47,40 @@ impl ControlStanza {
     /// Lookup a field by name (case-insensitive). Returns the verbatim
     /// stored value (trimmed at parse time, continuation-joined with
     /// `\n`). `None` when the field is absent.
-    pub(super) fn get(&self, name: &str) -> Option<&str> {
+    pub fn get(&self, name: &str) -> Option<&str> {
         let key = name.to_ascii_lowercase();
         self.fields.get(&key).map(String::as_str)
     }
 
-    pub(super) fn name(&self) -> Option<&str> {
+    pub fn name(&self) -> Option<&str> {
         self.get("package")
     }
 
-    pub(super) fn version(&self) -> Option<&str> {
+    pub fn version(&self) -> Option<&str> {
         self.get("version")
     }
 
-    pub(super) fn architecture(&self) -> Option<&str> {
+    pub fn architecture(&self) -> Option<&str> {
         self.get("architecture")
     }
 
-    pub(super) fn maintainer(&self) -> Option<&str> {
+    pub fn maintainer(&self) -> Option<&str> {
         self.get("maintainer")
     }
 
-    pub(super) fn license(&self) -> Option<&str> {
+    pub fn license(&self) -> Option<&str> {
         self.get("license")
     }
 
-    pub(super) fn depends(&self) -> Option<&str> {
+    pub fn depends(&self) -> Option<&str> {
         self.get("depends")
     }
 
-    pub(super) fn status(&self) -> Option<&str> {
+    pub fn status(&self) -> Option<&str> {
         self.get("status")
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.fields.is_empty()
     }
 
@@ -105,7 +105,7 @@ impl ControlStanza {
 
 /// Parse a full control file (multi-stanza). Stanzas are blank-line-
 /// separated; empty stanzas are filtered out.
-pub(super) fn parse_stanzas(text: &str) -> Vec<ControlStanza> {
+pub fn parse_stanzas(text: &str) -> Vec<ControlStanza> {
     let mut out = Vec::new();
     let mut cur = ControlStanza::default();
     let mut cur_has_content = false;
@@ -169,7 +169,7 @@ pub(super) fn parse_stanzas(text: &str) -> Vec<ControlStanza> {
 ///
 /// Consumed by `ipk_file.rs` (m169 US1 T011, wired up 2026-07-06) and
 /// scheduled for `opkg.rs` (m169 US2 hardening T021).
-pub(super) fn parse_depends_field_with_alternatives(
+pub fn parse_depends_field_with_alternatives(
     raw: &str,
 ) -> DepsWithAlternatives {
     let mut resolved: Vec<String> = Vec::new();
@@ -215,15 +215,15 @@ fn strip_version_constraint(s: &str) -> String {
 
 /// Return value of [`parse_depends_field_with_alternatives`].
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(super) struct DepsWithAlternatives {
+pub struct DepsWithAlternatives {
     /// First-wins dep names — feeds `PackageDbEntry.depends` +
     /// dependsOn edges.
-    pub(super) resolved: Vec<String>,
+    pub resolved: Vec<String>,
     /// Fallback alternatives per source-dep name — feeds the
     /// `waybill:dep-alternative-alternates` annotation on the SOURCE
     /// component. Key = the first-wins name in `resolved`; value =
     /// non-empty list of fallback names.
-    pub(super) alternates_by_source:
+    pub alternates_by_source:
         std::collections::HashMap<String, Vec<String>>,
 }
 

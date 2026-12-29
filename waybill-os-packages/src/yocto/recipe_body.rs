@@ -44,7 +44,7 @@ const INCLUDE_DEPTH_LIMIT: usize = 8;
 /// merged `RecipeMetadata` with the `.bb`'s assignments overriding
 /// any conflicting `.inc` values.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct RecipeMetadata {
+pub struct RecipeMetadata {
     /// `<name>` segment of `<name>_<version>.bb`. Filename-derived.
     pub recipe_name: String,
     /// `<version>` segment of `<name>_<version>.bb`. Filename-derived.
@@ -121,7 +121,7 @@ pub(crate) struct RecipeMetadata {
 /// FIRST (in include-order), then process the referencing file.
 /// The referencing file's assignments override any conflicting
 /// earlier values via `merge_metadata`.
-pub(crate) fn parse_recipe_file(
+pub fn parse_recipe_file(
     path: &Path,
     recipe_name: &str,
     recipe_version: &str,
@@ -135,7 +135,7 @@ pub(crate) fn parse_recipe_file(
     let mut in_progress: BTreeSet<PathBuf> = BTreeSet::new();
     if parse_into(path, &mut metadata, &mut in_progress, 0).is_err() {
         // Spec 2008 (#2156, D5): the recipe is emitted from its file name.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, path);
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, path);
         return None;
     }
     Some(metadata)
@@ -157,17 +157,17 @@ fn parse_into(
     depth: usize,
 ) -> std::io::Result<()> {
     if depth >= INCLUDE_DEPTH_LIMIT {
-        tracing::debug!(
+        tracing::debug!(target: "waybill::scan_fs::package_db::yocto::recipe_body",
             path = %path.display(),
             depth = depth,
             "Milestone 128 FR-004: include depth limit reached; dropping deeper include"
         );
-        crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, path, crate::scan_fs::catalog::losses::Lost::Limit);
+        waybill_catalog::catalog::losses::lost(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, path, waybill_catalog::catalog::losses::Lost::Limit);
         return Ok(());
     }
     let canonical_path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     if !in_progress.insert(canonical_path.clone()) {
-        tracing::debug!(
+        tracing::debug!(target: "waybill::scan_fs::package_db::yocto::recipe_body",
             path = %path.display(),
             "Milestone 128 FR-004: cyclic include detected; dropping tail"
         );
@@ -253,7 +253,7 @@ fn resolve_include(
         .unwrap_or_else(|| PathBuf::from(include_str));
     if candidate.exists() {
         if parse_into(&candidate, metadata, in_progress, depth).is_err() {
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, &candidate);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, &candidate);
         }
         return;
     }
@@ -267,7 +267,7 @@ fn resolve_include(
             let try_path = a.join(include_str);
             if try_path.exists() {
                 if parse_into(&try_path, metadata, in_progress, depth).is_err() {
-                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, &try_path);
+                    waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, &try_path);
                 }
                 return;
             }
@@ -276,7 +276,7 @@ fn resolve_include(
     }
     // Couldn't resolve — common for `include <file-from-BBPATH>`. Silent
     // drop is consistent with the spec's "approximation" posture.
-    tracing::debug!(
+    tracing::debug!(target: "waybill::scan_fs::package_db::yocto::recipe_body",
         from = %current_file.display(),
         include = include_str,
         "Milestone 128 FR-004: include not resolved against local dir or ancestor walk"
@@ -590,7 +590,7 @@ fn expand_vars(value: &str, metadata: &mut RecipeMetadata) -> String {
 /// Returns `None` when canonicalization fails (malformed input,
 /// unknown identifier). Callers MUST then emit `NOASSERTION` per
 /// FR-001 + FR-012.
-pub(crate) fn try_canonicalize_license(raw: &str) -> Option<SpdxExpression> {
+pub fn try_canonicalize_license(raw: &str) -> Option<SpdxExpression> {
     let normalized = raw
         .trim()
         .replace(" & ", " AND ")

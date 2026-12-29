@@ -4602,6 +4602,7 @@ dependencies = [
  "uuid",
  "waybill-catalog",
  "waybill-common",
+ "waybill-os-packages",
  "wiremock",
  "x509-parser",
  "zip",
@@ -4619,6 +4620,8 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.18",
  "tracing",
+ "tracing-subscriber",
+ "url",
  "waybill-common",
 ]
 
@@ -4634,6 +4637,26 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-os-packages"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "flate2",
+ "regex",
+ "rpm",
+ "serde",
+ "serde_json",
+ "spdx",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

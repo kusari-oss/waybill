@@ -28,11 +28,12 @@ use std::path::{Path, PathBuf};
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::Purl;
 
-use super::{rpm_vendor_from_id, PackageDbEntry};
-use crate::scan_fs::os_release;
+use waybill_catalog::os_release::rpm_vendor_from_id;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::os_release;
 
 // Milestone 664 US1 T027: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns_case_insensitive, ReaderId, ReaderRegistration,
     ReaderRegistryBuilder, SharedWalker, SharedWalkerContext,
 };
@@ -220,10 +221,10 @@ pub fn read(
 /// values `distro_version` (from operator flag / auto-detect) and
 /// `os_release_id` (from rootfs `/etc/os-release`).
 #[derive(Debug)]
-pub(crate) struct RpmReaderState {
-    pub(crate) config: RpmReaderConfig,
-    pub(crate) distro_version: Option<String>,
-    pub(crate) os_release_id: Option<String>,
+pub struct RpmReaderState {
+    pub config: RpmReaderConfig,
+    pub distro_version: Option<String>,
+    pub os_release_id: Option<String>,
 }
 
 /// Per-file callback. Called by the shared walker for every file whose
@@ -253,15 +254,15 @@ fn on_rpm_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// `config`), computes the per-scan `os_release_id`, and packs
 /// everything into the state slot.
 /// Spec 1694: this reader as a cataloger. The one way a scan runs it.
-pub(crate) struct RpmFileCataloger;
+pub struct RpmFileCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for RpmFileCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for RpmFileCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("rpm"), Tier("source"), Evidence("archive")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::RPM_FILE
     }
 
@@ -271,19 +272,19 @@ impl crate::scan_fs::catalog::Cataloger for RpmFileCataloger {
 
     fn registration(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration(ctx.root, ctx.distro_version, ctx.rpm)
     }
 
     fn finalize(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         _registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // Its entries are produced during the walk; the dispatcher puts
         // them in front of this output (`contracts/walk-entries.md`).
-        Ok(crate::scan_fs::catalog::CatalogOutput::default())
+        Ok(waybill_catalog::catalog::CatalogOutput::default())
     }
 }
 
@@ -313,7 +314,7 @@ fn registration(
 /// **Post-T033**: retained as a shortcut; `read_all` uses
 /// `run_shared_walker_pilot`.
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     distro_version: Option<&str>,
     config: &RpmReaderConfig,
@@ -321,7 +322,7 @@ pub(crate) fn build_and_run(
     let reg = match registration(rootfs, distro_version, config) {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::rpm_file",
                 error = %err,
                 "rpm_file: registration() failed — falling back to empty output",
             );
@@ -331,14 +332,14 @@ pub(crate) fn build_and_run(
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::rpm_file",
                 error = %err,
                 "rpm_file: ReaderRegistryBuilder::build() failed — falling back to empty output",
             );
             return Vec::new();
         }
     };
-    let empty_excludes = super::exclude_path::ExclusionSet::new_empty();
+    let empty_excludes = waybill_catalog::exclude_path::ExclusionSet::new_empty();
     let mut walker = SharedWalker::new(rootfs, &registry, &empty_excludes)
         .with_max_depth(MAX_WALK_DEPTH);
     walker.run();
@@ -367,8 +368,8 @@ fn discover_rpm_files(root: &Path) -> Vec<PathBuf> {
     if !root.is_dir() {
         return found;
     }
-    let empty = super::exclude_path::ExclusionSet::default();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let empty = waybill_catalog::exclude_path::ExclusionSet::default();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let name = candidate.file_name().and_then(|s| s.to_str()).unwrap_or("");
@@ -379,7 +380,7 @@ fn discover_rpm_files(root: &Path) -> Vec<PathBuf> {
         },
         exclude_set: &empty,
     };
-    crate::scan_fs::walk::safe_walk(root, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(root, &cfg, |path| {
         if path.is_file() && is_rpm_candidate(path) {
             found.push(path.to_path_buf());
         }
@@ -658,26 +659,26 @@ fn emit_skip_warn(path: &Path, reason: &SkipReason) {
     let prefix = reason.warn_prefix();
     let structured = reason.structured_reason();
     match reason {
-        SkipReason::StatFailed(e) => tracing::warn!(
+        SkipReason::StatFailed(e) => tracing::warn!(target: "waybill::scan_fs::package_db::rpm_file",
             path = %path.display(),
             error = %e,
             reason = structured,
             "{prefix}"
         ),
-        SkipReason::TruncatedLead { size } => tracing::warn!(
+        SkipReason::TruncatedLead { size } => tracing::warn!(target: "waybill::scan_fs::package_db::rpm_file",
             path = %path.display(),
             size = size,
             reason = structured,
             "{prefix}"
         ),
-        SkipReason::SizeCapExceeded { size, cap } => tracing::warn!(
+        SkipReason::SizeCapExceeded { size, cap } => tracing::warn!(target: "waybill::scan_fs::package_db::rpm_file",
             path = %path.display(),
             size = size,
             cap = cap,
             reason = structured,
             "{prefix}"
         ),
-        SkipReason::ParseFailed { error, .. } => tracing::warn!(
+        SkipReason::ParseFailed { error, .. } => tracing::warn!(target: "waybill::scan_fs::package_db::rpm_file",
             path = %path.display(),
             error = %error,
             reason = structured,
@@ -733,10 +734,10 @@ fn percent_encode_purl_qualifier(s: &str) -> String {
 /// canonical input returns the input unchanged. Non-allocating no-op
 /// when the input contains neither operator.
 /// Milestone 185 US2 (#539): promoted from private `fn` to
-/// `pub(crate) fn` so `opkg.rs::build_entry` can reuse this helper
+/// `pub fn` so `opkg.rs::build_entry` can reuse this helper
 /// for its own License-field normalization pipeline. Zero behavior
 /// change on the rpm.rs call site.
-pub(crate) fn normalize_bitbake_license_operators(raw: &str) -> String {
+pub fn normalize_bitbake_license_operators(raw: &str) -> String {
     if !raw.contains(" & ") && !raw.contains(" | ") {
         return raw.to_string();
     }
@@ -892,13 +893,13 @@ fn is_recognized_spdx_operand(s: &str) -> bool {
 /// | `""`              | `None`                  |
 /// | `"---"`           | `None`                  |
 /// Milestone 185 US2 (#539): promoted from private `fn` to
-/// `pub(crate) fn` so `opkg.rs::build_entry` can reuse this helper
+/// `pub fn` so `opkg.rs::build_entry` can reuse this helper
 /// for its m185 4th-pass wholesale-wrap fallback. Zero behavior
 /// change on the rpm.rs call site.
 /// Milestone 202 (FR-002, closes #579): extracted to `waybill_common::types::license::sanitize_license_operand_to_ref`
 /// for CDX/SPDX 2.3 emitter parity. This local alias preserves the
 /// pre-m202 call-site ergonomics via a thin re-export.
-pub(crate) use waybill_common::types::license::sanitize_license_operand_to_ref as sanitize_to_license_ref_idstring;
+pub use waybill_common::types::license::sanitize_license_operand_to_ref as sanitize_to_license_ref_idstring;
 
 /// Wrap each unrecognized operand in a compound SPDX license expression as
 /// `LicenseRef-<sanitized>` to preserve the recognized portion when
@@ -938,10 +939,10 @@ pub(crate) use waybill_common::types::license::sanitize_license_operand_to_ref a
 /// output unchanged — `LicenseRef-`/`DocumentRef-`-prefixed tokens are
 /// detected and passed through.
 /// Milestone 185 US2 (#539): promoted from private `fn` to
-/// `pub(crate) fn` so `opkg.rs::build_entry` can reuse this helper
+/// `pub fn` so `opkg.rs::build_entry` can reuse this helper
 /// for its own License-field normalization pipeline. Zero behavior
 /// change on the rpm.rs call site.
-pub(crate) fn preserve_known_operands_with_license_ref(raw: &str) -> Option<String> {
+pub fn preserve_known_operands_with_license_ref(raw: &str) -> Option<String> {
     let tokens = tokenize(raw);
     // Empty / whitespace-only inputs cannot produce a LicenseRef expression.
     if tokens

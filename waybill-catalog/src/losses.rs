@@ -57,7 +57,7 @@ thread_local! {
 fn with_open(f: impl FnOnce(&mut Sink)) {
     SINKS.with(|s| match s.borrow_mut().last_mut() {
         Some(sink) => f(sink),
-        None => tracing::debug!("a reader recorded a loss with no sink open; there is no document to put it in"),
+        None => tracing::debug!(target: "waybill::scan_fs::catalog::losses", "a reader recorded a loss with no sink open; there is no document to put it in"),
     });
 }
 

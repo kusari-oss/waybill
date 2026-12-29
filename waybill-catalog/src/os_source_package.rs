@@ -72,7 +72,7 @@ pub fn annotate(
     source_purl: &str,
 ) {
     if waybill_common::types::purl::Purl::new(source_purl).is_err() {
-        tracing::warn!(
+        tracing::warn!(target: "waybill::os_source_package",
             purl = source_purl,
             "source-package PURL is malformed; dropping the annotation"
         );

@@ -153,7 +153,7 @@ pub fn admit_in<'c>(
     let (in_phase, other): (Vec<&'c dyn Cataloger>, Vec<&'c dyn Cataloger>) =
         catalogers.iter().partition(|c| c.phase() == phase);
     for cataloger in other {
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::catalog::inputs",
             cataloger = cataloger.id().as_str(),
             listed_for = ?phase,
             declared = ?cataloger.phase(),
@@ -181,7 +181,7 @@ pub fn admit_in<'c>(
             .then(|| catalogers[position + 1..].iter().find(|c| c.claims() != ClaimKind::None))
             .flatten();
         if let (None, Some(producer)) = (unmet, late_claimer) {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::catalog::inputs",
                 cataloger = cataloger.id().as_str(),
                 producer = producer.id().as_str(),
                 "cataloger reads path claims and a cataloger that claims is listed after it; its results are not in the document",
@@ -199,7 +199,7 @@ pub fn admit_in<'c>(
             admitted.push(*cataloger);
             continue;
         };
-        tracing::warn!(
+        tracing::warn!(target: "waybill::scan_fs::catalog::inputs",
             cataloger = cataloger.id().as_str(),
             producer = input.producer.as_str(),
             fact = input.fact,

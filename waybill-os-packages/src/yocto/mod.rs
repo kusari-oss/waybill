@@ -13,13 +13,13 @@
 //! lifecycle-scope tagging; `manifest`, `recipe`, `layer_conf`, and
 //! `bbappend` are standalone readers called directly from `read_all`.
 
-pub(crate) mod bbappend;
-pub(crate) mod context;
-pub(crate) mod cpe_name_map;
-pub(crate) mod layer_conf;
+pub mod bbappend;
+pub mod context;
+pub mod cpe_name_map;
+pub mod layer_conf;
 pub mod manifest;
 pub mod recipe;
-pub(crate) mod recipe_body;
+pub mod recipe_body;
 
 // Milestone 664 US2 T059: shared-walker discovery for `.bbappend` and
 // `conf/layer.conf` files (the two secondary yocto walkers). The
@@ -30,7 +30,7 @@ pub(crate) mod recipe_body;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -41,19 +41,19 @@ use crate::scan_fs::walk_registry::{
 /// - `layer_conf_paths`: T059 `conf/layer.conf` for `layer_conf::build_index_from_paths`
 /// - `bb_paths`: T029 `.bb` recipe files for `recipe::read`'s primary walker
 #[derive(Default, Debug)]
-pub(crate) struct YoctoLayersDiscoveredPaths {
+pub struct YoctoLayersDiscoveredPaths {
     /// `.bbappend` file paths — consumed by `bbappend::build_index_from_paths`.
-    pub(crate) bbappend_paths: Vec<PathBuf>,
+    pub bbappend_paths: Vec<PathBuf>,
     /// `conf/layer.conf` file paths — consumed by
     /// `layer_conf::build_index_from_paths`. Callback enforces the
     /// canonical `<layer>/conf/layer.conf` layout (parent basename ==
     /// `conf`) mirroring the legacy `build_index` filter.
-    pub(crate) layer_conf_paths: Vec<PathBuf>,
+    pub layer_conf_paths: Vec<PathBuf>,
     /// T029: `.bb` recipe file paths — consumed by `recipe::read`'s
     /// new `precomputed_bb_paths: Option<Vec<PathBuf>>` parameter to
     /// skip the primary recipe walker (was the last remaining
     /// scan-tree safe_walk in the yocto reader family).
-    pub(crate) bb_paths: Vec<PathBuf>,
+    pub bb_paths: Vec<PathBuf>,
 }
 
 fn on_yocto_layers_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -98,15 +98,15 @@ fn on_yocto_layers_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1694: this reader as a cataloger. The one way a scan runs it.
-pub(crate) struct YoctoCataloger;
+pub struct YoctoCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for YoctoCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for YoctoCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("generic"), Tier("design"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::YOCTO_LAYERS
     }
 
@@ -116,22 +116,22 @@ impl crate::scan_fs::catalog::Cataloger for YoctoCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let paths = extract_paths(registration);
         // An empty list is passed as "none", and the reader then walks
         // the tree itself: what `read_all` did when it ran this reader
         // (`specs/1694-five-readers-on-trait/measurements/fallback-walk.md`).
         let listed = |paths: Vec<PathBuf>| (!paths.is_empty()).then_some(paths);
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(recipe::read(
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(recipe::read(
             ctx.root,
             ctx.exclude_set,
             listed(paths.layer_conf_paths),

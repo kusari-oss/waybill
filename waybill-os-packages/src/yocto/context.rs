@@ -44,7 +44,7 @@ use std::path::Path;
 
 #[allow(dead_code)]
 #[derive(Clone, Debug)]
-pub(crate) enum ScanContext {
+pub enum ScanContext {
     /// Confirmed sysroot — at least one signal fires cleanly. Build
     /// scope applied to every emitted entry.
     Sysroot {
@@ -63,7 +63,7 @@ pub(crate) enum ScanContext {
 impl ScanContext {
     /// True when the context should drive build-scope tagging on
     /// emitted entries (sysroot semantics).
-    pub(crate) fn applies_build_scope(&self) -> bool {
+    pub fn applies_build_scope(&self) -> bool {
         matches!(
             self,
             ScanContext::Sysroot { .. } | ScanContext::AmbiguousSysroot { .. }
@@ -72,7 +72,7 @@ impl ScanContext {
 
     /// `Some(reason)` when the context recorded a scan-ambiguity for
     /// SBOM-metadata emission; `None` otherwise.
-    pub(crate) fn ambiguity_reason(&self) -> Option<&str> {
+    pub fn ambiguity_reason(&self) -> Option<&str> {
         match self {
             ScanContext::AmbiguousSysroot { reason } => Some(reason),
             _ => None,
@@ -88,7 +88,7 @@ impl ScanContext {
 /// corroborating evidence (e.g. a stripped sysroot with no
 /// `/usr/include/`) are NOT ambiguous — primary alone is sufficient.
 #[allow(dead_code)]
-pub(crate) fn detect_scan_context(rootfs: &Path) -> ScanContext {
+pub fn detect_scan_context(rootfs: &Path) -> ScanContext {
     let primary = has_env_script_in_target_or_parent(rootfs);
     let include_present = rootfs.join("usr").join("include").is_dir();
     let init_d_present = rootfs.join("etc").join("init.d").is_dir();

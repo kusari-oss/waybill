@@ -19,7 +19,7 @@
 /// Lex-sorted table of `(recipe_name, cpe_product)` pairs. Stable
 /// across releases. Adding entries: insert at the lex-sorted
 /// position so future diffs stay minimal.
-pub(crate) const CPE_NAME_MAP: &[(&str, &str)] = &[
+pub const CPE_NAME_MAP: &[(&str, &str)] = &[
     ("acpid", "acpid"),
     ("apache2", "http_server"),
     ("avahi", "avahi"),
@@ -141,7 +141,7 @@ pub(crate) const CPE_NAME_MAP: &[(&str, &str)] = &[
 ///
 /// Used by `recipe.rs` to populate the `waybill:cpe-candidates`
 /// annotation array per FR-017 + FR-019.
-pub(crate) fn cpe_product_for_recipe(recipe_name: &str) -> &str {
+pub fn cpe_product_for_recipe(recipe_name: &str) -> &str {
     for (recipe, cpe_product) in CPE_NAME_MAP {
         if *recipe == recipe_name {
             return cpe_product;

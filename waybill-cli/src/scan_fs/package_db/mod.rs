@@ -10,7 +10,7 @@
 //! dpkg first, then apk. The scan pipeline de-duplicates by PURL so
 //! that scenario's output is still well-formed.
 
-pub mod alpm;
+pub use waybill_os_packages::alpm;
 mod entry_passes;
 
 /// Spec 1720: the entry list's pass ids, for the test that ids are unique
@@ -26,13 +26,12 @@ pub(crate) fn entry_pass_ids() -> Vec<&'static str> {
         })
         .collect()
 }
-pub mod apk;
+pub use waybill_os_packages::apk;
 pub(crate) mod authors;
 pub(crate) mod host_cache_facts;
 pub mod bazel;
-pub mod brew;
+pub use waybill_os_packages::brew;
 // Spec 1713 (US2): a formula's `license` stanza, read by pattern.
-pub(crate) mod brew_licence;
 pub mod cargo;
 pub mod cmake;
 /// Spec 1535 (#1565): declared downloads and the datasets among them.
@@ -50,12 +49,11 @@ pub(crate) mod deno;
 pub mod dart;
 pub mod declared_license;
 pub mod nix;
-mod control_file;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
 // alternative groups and marker-gated requirements.
 pub(crate) use waybill_catalog::dependency_hints;
 pub mod copyright;
-pub mod dpkg;
+pub use waybill_os_packages::dpkg;
 pub mod elixir;
 pub mod erlang;
 pub use waybill_catalog::exclude_path;
@@ -69,7 +67,7 @@ pub mod haskell;
 // Milestone 188 (#455) — Helm chart reader. Auto-detects Chart.yaml
 // at scan root; composes with other package-DB readers.
 pub mod helm;
-pub mod ipk_file;
+pub use waybill_os_packages::ipk_file;
 pub mod kotlin_dsl;
 pub mod maven;
 pub mod maven_sidecar;
@@ -80,7 +78,7 @@ pub(crate) mod identity_records;
 pub(crate) mod templates;
 pub mod npm;
 pub mod nuget;
-pub mod opkg;
+pub use waybill_os_packages::opkg;
 pub(crate) mod owned_files;
 pub(crate) mod package_archive;
 pub mod pants;
@@ -95,16 +93,15 @@ pub mod pip;
 // FR-002 base-name skip predicate (matches every reader's existing skip
 // behavior — no operator-visible change).
 pub(crate) use waybill_catalog::project_roots;
-pub mod rpm;
-pub mod rpm_file;
-pub mod rpmdb_sqlite;
+pub use waybill_os_packages::rpm;
+pub use waybill_os_packages::rpm_file;
 pub mod scala;
 pub mod swift;
 pub mod vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
 pub(crate) mod version_requirement;
 mod workspace;
-pub mod yocto;
+pub use waybill_os_packages::yocto;
 
 use std::path::{Path, PathBuf};
 
@@ -2745,6 +2742,10 @@ fn is_archive_file_evidence_kind(kind: Option<waybill_common::types::vocab::Evid
 }
 
 pub use waybill_catalog::os_release::rpm_vendor_from_id;
+
+/// rpm's tests that read the fixtures cache (spec 2025).
+#[cfg(test)]
+mod rpm_fixture_tests;
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]

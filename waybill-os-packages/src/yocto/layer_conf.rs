@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::super::exclude_path::ExclusionSet;
+use waybill_catalog::exclude_path::ExclusionSet;
 
 /// Parsed shape of one `conf/layer.conf` declaration.
 ///
@@ -18,7 +18,7 @@ use super::super::exclude_path::ExclusionSet;
 /// case from the spec's edge-case list) — see `parse` which
 /// returns a `Vec<LayerConf>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct LayerConf {
+pub struct LayerConf {
     /// `BBFILE_COLLECTIONS += "<name>"` value. Required field —
     /// when absent, the layer.conf is malformed and `parse` skips
     /// it with a warn log.
@@ -40,16 +40,16 @@ pub(crate) struct LayerConf {
 /// `BBFILE_COLLECTIONS` entries (typically one per file; the rare
 /// two-layer-in-one-file case from spec edge-cases returns a
 /// multi-element `Vec`).
-pub(crate) fn parse(path: &Path) -> Vec<LayerConf> {
+pub fn parse(path: &Path) -> Vec<LayerConf> {
     let content = match std::fs::read_to_string(path) {
         Ok(c) => c,
         Err(e) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::yocto::layer_conf",
                 path = %path.display(),
                 error = %e,
                 "Milestone 128 FR-006: could not read conf/layer.conf; skipping"
             );
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::YOCTO_LAYERS, path);
             return Vec::new();
         }
     };
@@ -129,7 +129,7 @@ fn strip_quotes(raw: &str) -> &str {
 /// precomputed path list from the shared-walker pilot. The
 /// callback-side canonical-layout filter (parent basename == `conf`)
 /// is enforced at collection time; this helper just parses.
-pub(crate) fn build_index_from_paths(paths: Vec<PathBuf>) -> Vec<LayerConf> {
+pub fn build_index_from_paths(paths: Vec<PathBuf>) -> Vec<LayerConf> {
     let mut out: Vec<LayerConf> = Vec::new();
     let mut sorted = paths;
     sorted.sort();
@@ -142,20 +142,20 @@ pub(crate) fn build_index_from_paths(paths: Vec<PathBuf>) -> Vec<LayerConf> {
 /// Walk the scan tree for `conf/layer.conf` files; parse each into
 /// one or more `LayerConf` entries. Bounded to depth 8 to match the
 /// other Yocto-readers' convention.
-pub(crate) fn build_index(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<LayerConf> {
+pub fn build_index(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<LayerConf> {
     let mut out: Vec<LayerConf> = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 8,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
                 .file_name()
                 .and_then(|s| s.to_str())
-                .map(super::super::project_roots::should_skip_default_descent)
+                .map(waybill_catalog::project_roots::should_skip_default_descent)
                 .unwrap_or(true)
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if !path.is_file() {
             return;
         }
@@ -187,7 +187,7 @@ pub(crate) fn build_index(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<Laye
 /// against the parents of every `LayerConf.source_path` (which is
 /// `<layer>/conf/layer.conf` — so the layer root is two parents up).
 /// Returns the deepest matching `LayerConf`.
-pub(crate) fn attribute_recipe<'a>(
+pub fn attribute_recipe<'a>(
     recipe_path: &Path,
     layer_index: &'a [LayerConf],
 ) -> Option<&'a LayerConf> {

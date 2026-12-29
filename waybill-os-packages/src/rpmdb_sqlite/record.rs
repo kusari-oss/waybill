@@ -52,7 +52,7 @@ impl RecordValue {
 /// a vector of `RecordValue`s. `text_encoding` is the file-header-level
 /// encoding byte (1 = UTF-8, 2 = UTF-16LE, 3 = UTF-16BE). We refuse
 /// anything but UTF-8.
-pub(crate) fn decode_record(
+pub fn decode_record(
     payload: &[u8],
     text_encoding: u8,
 ) -> Result<Vec<RecordValue>, RpmdbSqliteError> {

@@ -15,7 +15,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use waybill_common::types::purl::Purl;
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// The dpkg status path relative to a rootfs (legacy single-file
 /// layout, written by a real dpkg daemon).
@@ -114,7 +114,7 @@ fn read_status_d_dir(
         Ok(rd) => rd,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
         Err(e) => {
-            tracing::debug!(
+            tracing::debug!(target: "waybill::scan_fs::package_db::dpkg",
                 dir = %dir.display(),
                 error = %e,
                 "could not read dpkg status.d/ directory; treating as empty"
@@ -141,7 +141,7 @@ fn read_status_d_dir(
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
             Err(e) => {
-                tracing::debug!(
+                tracing::debug!(target: "waybill::scan_fs::package_db::dpkg",
                     path = %path.display(),
                     error = %e,
                     "skipping unreadable file in dpkg status.d/"
@@ -190,19 +190,19 @@ pub fn collect_claimed_paths(
 /// Spec 2021: each `info/<pkg>[:arch].list`'s lines, owned by the package
 /// its stem names. Blank lines are dropped; `/.` is kept (it is a directory,
 /// which nothing reads as a file).
-pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+pub fn ownership(rootfs: &Path) -> waybill_catalog::catalog::Ownership {
     list_ownership(rootfs, "var/lib/dpkg/info", "deb", false)
 }
 
 /// The `<dir>/*.list` files of a dpkg-style database (dpkg, opkg; opkg
 /// matches the extension in any case, as its claims always have).
-pub(crate) fn list_ownership(
+pub fn list_ownership(
     rootfs: &Path,
     dir: &str,
     ecosystem: &'static str,
     any_case: bool,
-) -> crate::scan_fs::catalog::Ownership {
-    let mut out = crate::scan_fs::catalog::Ownership::default();
+) -> waybill_catalog::catalog::Ownership {
+    let mut out = waybill_catalog::catalog::Ownership::default();
     let Ok(entries) = std::fs::read_dir(rootfs.join(dir)) else {
         return out;
     };
@@ -222,17 +222,17 @@ pub(crate) fn list_ownership(
         };
         let files = content.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect();
         out.push(
-            crate::scan_fs::catalog::Owner::Package { ecosystem, name, arch },
-            crate::scan_fs::catalog::Owned::Files(files),
+            waybill_catalog::catalog::Owner::Package { ecosystem, name, arch },
+            waybill_catalog::catalog::Owned::Files(files),
         );
     }
     out
 }
 
 /// The claims a dpkg-style listing makes: each absolute path it names.
-pub(crate) fn claims_from(
+pub fn claims_from(
     rootfs: &Path,
-    ownership: &crate::scan_fs::catalog::Ownership,
+    ownership: &waybill_catalog::catalog::Ownership,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
@@ -247,13 +247,13 @@ pub(crate) fn claims_from(
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
     for (_, owned) in &ownership.0 {
-        let crate::scan_fs::catalog::Owned::Files(lines) = owned else { continue };
+        let waybill_catalog::catalog::Owned::Files(lines) = owned else { continue };
         for line in lines {
             let Some(stripped) = line.strip_prefix('/') else {
                 continue;
             };
             let joined = rootfs.join(stripped);
-            super::insert_claim_with_canonical_cached(
+            waybill_catalog::catalog::insert_claim_with_canonical_cached(
                 claimed,
                 #[cfg(unix)]
                 claimed_inodes,
@@ -270,7 +270,7 @@ fn parse(
     namespace: &str,
     distro_version: Option<&str>,
 ) -> Vec<PackageDbEntry> {
-    super::control_file::parse_stanzas(text)
+    crate::control_file::parse_stanzas(text)
         .into_iter()
         .filter_map(|stanza| {
             parse_stanza_inner(&stanza, source_path, namespace, distro_version, true)
@@ -291,7 +291,7 @@ fn parse_relaxed(
     namespace: &str,
     distro_version: Option<&str>,
 ) -> Vec<PackageDbEntry> {
-    super::control_file::parse_stanzas(text)
+    crate::control_file::parse_stanzas(text)
         .into_iter()
         .filter_map(|stanza| {
             parse_stanza_inner(&stanza, source_path, namespace, distro_version, false)
@@ -300,7 +300,7 @@ fn parse_relaxed(
 }
 
 fn parse_stanza_inner(
-    stanza: &super::control_file::ControlStanza,
+    stanza: &crate::control_file::ControlStanza,
     source_path: &str,
     namespace: &str,
     distro_version: Option<&str>,
@@ -362,7 +362,7 @@ fn parse_stanza_inner(
             distro_version,
             src_epoch,
         );
-        waybill::os_source_package::annotate(&mut extra_annotations, &source_purl);
+        waybill_catalog::os_source_package::annotate(&mut extra_annotations, &source_purl);
     }
 
     let depends = get("depends")
@@ -377,9 +377,9 @@ fn parse_stanza_inner(
         .filter(|g| g.len() > 1)
         .collect();
     if !groups.is_empty() {
-        extra_annotations.insert(super::dependency_hints::ALTERNATIVES_KEY.to_string(), serde_json::json!(groups));
+        extra_annotations.insert(waybill_catalog::dependency_hints::ALTERNATIVES_KEY.to_string(), serde_json::json!(groups));
     }
-    super::dependency_hints::set_provides(&mut extra_annotations, get("provides"));
+    waybill_catalog::dependency_hints::set_provides(&mut extra_annotations, get("provides"));
 
     // CycloneDX `component.supplier.name` is free-form text, so the
     // raw "Name <email>" form is fine and useful — it preserves the
@@ -564,7 +564,7 @@ fn depends_groups(raw: &str) -> Vec<Vec<String>> {
         .map(|group| {
             group
                 .split('|')
-                .map(super::dependency_hints::control_name)
+                .map(waybill_catalog::dependency_hints::control_name)
                 .filter(|name| !name.is_empty())
                 .map(str::to_string)
                 .collect::<Vec<_>>()
@@ -574,52 +574,52 @@ fn depends_groups(raw: &str) -> Vec<Vec<String>> {
 }
 
 /// Spec 1696: the dpkg installed-package database as a cataloger. The one way a scan runs it.
-pub(crate) struct DpkgCataloger;
+pub struct DpkgCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for DpkgCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for DpkgCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("deb"), Tier("deployed"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::DPKG
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::DPKG
     }
 
     fn covers(&self) -> &'static [&'static str] {
         &["deb"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Os
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Os
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let entries = match read(ctx.root, ctx.os_id.unwrap_or("debian"), ctx.distro_version) {
             Ok(entries) => entries,
             // An absent database is `Ok` and empty; this one is there and could
             // not be read (spec 1696, FR-017).
             Err(e) => {
-                return Err(crate::scan_fs::catalog::CatalogError::recoverable(
-                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                return Err(waybill_catalog::catalog::CatalogError::recoverable(
+                    waybill_catalog::catalog::Reason::UnreadableInput,
                     format!("the dpkg status file could not be read: {e:#}"),
                 )
                 .at(ctx.root.join(DPKG_STATUS_PATH)));
             }
         };
         let owned = ownership(ctx.root);
-        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let mut claims = waybill_catalog::catalog::PathClaims::default();
         claims_from(
             ctx.root,
             &owned,
@@ -627,7 +627,7 @@ impl crate::scan_fs::catalog::Cataloger for DpkgCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims).with_ownership(owned))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims).with_ownership(owned))
     }
 }
 
@@ -656,7 +656,7 @@ mod tests {
                         continue;
                     }
                     let stripped = line.strip_prefix('/').unwrap_or(line);
-                    super::super::insert_claim_with_canonical_cached(
+                    waybill_catalog::catalog::insert_claim_with_canonical_cached(
                         claimed,
                         #[cfg(unix)]
                         inodes,
@@ -687,7 +687,7 @@ mod tests {
         assert!(!a.is_empty());
         let owned = ownership(d.path());
         assert!(owned.0.iter().any(|(o, _)| *o
-            == crate::scan_fs::catalog::Owner::Package {
+            == waybill_catalog::catalog::Owner::Package {
                 ecosystem: "deb",
                 name: "waybill-fixture-b".into(),
                 arch: Some("amd64".into())
@@ -741,7 +741,7 @@ Source: waybill-fixture-ssl
         assert_eq!(
             entries[0]
                 .extra_annotations
-                .get(waybill::os_source_package::ANN_SOURCE_PACKAGE)
+                .get(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE)
                 .and_then(|v| v.as_str()),
             Some("pkg:deb/debian/waybill-fixture-ssl@1.2.3-1~deb12u2?arch=source&distro=debian-12")
         );
@@ -764,7 +764,7 @@ Architecture: amd64
         assert_eq!(
             entries[0]
                 .extra_annotations
-                .get(waybill::os_source_package::ANN_SOURCE_PACKAGE)
+                .get(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE)
                 .and_then(|v| v.as_str()),
             Some("pkg:deb/debian/waybill-fixture-tool@1.6-2.1?arch=source&distro=debian-12")
         );

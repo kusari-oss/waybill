@@ -19,7 +19,7 @@ use base64::Engine as _;
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 const APK_INSTALLED_PATH: &str = "lib/apk/db/installed";
 
@@ -96,12 +96,12 @@ pub fn collect_claimed_paths(
 /// Spec 2021: each package's `F:`/`R:` files, owned by its `P:`. A file
 /// listed before any `P:` in its stanza has no owner, so it is neither owned
 /// nor claimed.
-pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
-    let mut out = crate::scan_fs::catalog::Ownership::default();
+pub fn ownership(rootfs: &Path) -> waybill_catalog::catalog::Ownership {
+    let mut out = waybill_catalog::catalog::Ownership::default();
     for (name, files) in read_file_lists(rootfs) {
         out.push(
-            crate::scan_fs::catalog::Owner::Package { ecosystem: "apk", name, arch: None },
-            crate::scan_fs::catalog::Owned::Files(files.into_iter().map(|f| f.path).collect()),
+            waybill_catalog::catalog::Owner::Package { ecosystem: "apk", name, arch: None },
+            waybill_catalog::catalog::Owned::Files(files.into_iter().map(|f| f.path).collect()),
         );
     }
     out
@@ -112,7 +112,7 @@ pub(crate) fn ownership(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
 /// layout.
 fn claims_from(
     rootfs: &Path,
-    listing: &crate::scan_fs::catalog::Ownership,
+    listing: &waybill_catalog::catalog::Ownership,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
@@ -123,9 +123,9 @@ fn claims_from(
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
     for (_, owned) in &listing.0 {
-        let crate::scan_fs::catalog::Owned::Files(files) = owned else { continue };
+        let waybill_catalog::catalog::Owned::Files(files) = owned else { continue };
         for rel in files {
-            super::insert_claim_with_canonical_cached(
+            waybill_catalog::catalog::insert_claim_with_canonical_cached(
                 claimed,
                 #[cfg(unix)]
                 claimed_inodes,
@@ -334,7 +334,7 @@ fn parse_stanza(
             distro_version,
             epoch,
         );
-        waybill::os_source_package::annotate(&mut extra_annotations, &source_purl);
+        waybill_catalog::os_source_package::annotate(&mut extra_annotations, &source_purl);
     }
 
     let licenses: Vec<SpdxExpression> = license_raw
@@ -483,52 +483,52 @@ fn parse_depends(raw: &str) -> Vec<String> {
 }
 
 /// Spec 1696: the apk installed-package database as a cataloger. The one way a scan runs it.
-pub(crate) struct ApkCataloger;
+pub struct ApkCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for ApkCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for ApkCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("apk"), Tier("deployed"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::APK
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::APK
     }
 
     fn covers(&self) -> &'static [&'static str] {
         &["apk"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Os
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Os
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let entries = match read(ctx.root, ctx.os_id.unwrap_or("alpine"), ctx.distro_version) {
             Ok(entries) => entries,
             // An absent database is `Ok` and empty; this one is there and could
             // not be read (spec 1696, FR-017).
             Err(e) => {
-                return Err(crate::scan_fs::catalog::CatalogError::recoverable(
-                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                return Err(waybill_catalog::catalog::CatalogError::recoverable(
+                    waybill_catalog::catalog::Reason::UnreadableInput,
                     format!("the apk installed file could not be read: {e:#}"),
                 )
                 .at(ctx.root.join(APK_INSTALLED_PATH)));
             }
         };
         let owned = ownership(ctx.root);
-        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let mut claims = waybill_catalog::catalog::PathClaims::default();
         claims_from(
             ctx.root,
             &owned,
@@ -536,7 +536,7 @@ impl crate::scan_fs::catalog::Cataloger for ApkCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims).with_ownership(owned))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims).with_ownership(owned))
     }
 }
 
@@ -567,7 +567,7 @@ mod tests {
                     b'R' => {
                         if let Some(dir) = &current_dir {
                             let rel = if dir.is_empty() { line[2..].to_string() } else { format!("{dir}/{}", &line[2..]) };
-                            super::super::insert_claim_with_canonical_cached(
+                            waybill_catalog::catalog::insert_claim_with_canonical_cached(
                                 claimed,
                                 #[cfg(unix)]
                                 inodes,
@@ -745,7 +745,7 @@ D:so:libc.musl-aarch64.so.1
         );
         assert_eq!(
             e.extra_annotations
-                .get(waybill::os_source_package::ANN_SOURCE_PACKAGE)
+                .get(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE)
                 .and_then(|v| v.as_str()),
             Some("pkg:apk/alpine/waybill-fixture-ssl@1.2.3-r0?arch=source&distro=alpine-3.23.4"),
             "the origin's PURL must carry arch=source and the same distro qualifier"
@@ -761,7 +761,7 @@ D:so:libc.musl-aarch64.so.1
         let e = parse_stanza(stanza, "/lib/apk/db/installed", "alpine", Some("3.23.4")).unwrap();
         assert_eq!(
             e.extra_annotations
-                .get(waybill::os_source_package::ANN_SOURCE_PACKAGE)
+                .get(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE)
                 .and_then(|v| v.as_str()),
             Some("pkg:apk/alpine/waybill-fixture-z@1.3.2-r0?arch=source&distro=alpine-3.23.4")
         );
@@ -778,7 +778,7 @@ D:so:libc.musl-aarch64.so.1
         let e = parse_stanza(stanza, "/lib/apk/db/installed", "alpine", Some("3.23.4")).unwrap();
         assert!(
             !e.extra_annotations
-                .contains_key(waybill::os_source_package::ANN_SOURCE_PACKAGE),
+                .contains_key(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE),
             "no o: field means no source package, not the package's own name"
         );
     }
@@ -790,7 +790,7 @@ D:so:libc.musl-aarch64.so.1
         let e = parse_stanza(stanza, "/lib/apk/db/installed", "alpine", Some("3.23.4")).unwrap();
         assert!(!e
             .extra_annotations
-            .contains_key(waybill::os_source_package::ANN_SOURCE_PACKAGE));
+            .contains_key(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE));
     }
 
     #[test]
@@ -866,7 +866,7 @@ D:so:libc.musl-aarch64.so.1
         assert_eq!(
             entries[0]
                 .extra_annotations
-                .get(waybill::os_source_package::ANN_SOURCE_PACKAGE)
+                .get(waybill_catalog::os_source_package::ANN_SOURCE_PACKAGE)
                 .and_then(|v| v.as_str()),
             Some("pkg:apk/wolfi/waybill-fixture-ssl@1.2.3-r0?arch=source&distro=wolfi-20230201"),
         );

@@ -12,7 +12,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::super::exclude_path::ExclusionSet;
+use waybill_catalog::exclude_path::ExclusionSet;
 
 /// Maps `(recipe-name, version-glob)` keys → list of `.bbappend`
 /// file paths.
@@ -25,7 +25,7 @@ use super::super::exclude_path::ExclusionSet;
 /// `appends_for(name, version)` matches both exact-version AND
 /// version-glob keys.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct BbAppendIndex {
+pub struct BbAppendIndex {
     pub by_recipe: BTreeMap<(String, String), Vec<PathBuf>>,
     /// `.bbappend` files that had no matching recipe in the scan.
     /// Surfaced via the `tracing::warn!` log per US4 AC#3 at
@@ -38,7 +38,7 @@ impl BbAppendIndex {
     /// of append paths modifying it. Matches both exact-version
     /// entries (`name_<version>.bbappend`) and version-glob entries
     /// (`name_%.bbappend`).
-    pub(crate) fn appends_for(&self, name: &str, version: &str) -> Vec<&PathBuf> {
+    pub fn appends_for(&self, name: &str, version: &str) -> Vec<&PathBuf> {
         let mut out: Vec<&PathBuf> = Vec::new();
         // Exact version match.
         if let Some(paths) = self.by_recipe.get(&(name.to_string(), version.to_string())) {
@@ -63,7 +63,7 @@ const BBAPPEND_FILENAME_RE: &str =
 
 /// Milestone 664 US2 T059: same as `build_from_walk` but consumes a
 /// precomputed path list from the shared-walker pilot.
-pub(crate) fn build_index_from_paths(paths: Vec<PathBuf>) -> BbAppendIndex {
+pub fn build_index_from_paths(paths: Vec<PathBuf>) -> BbAppendIndex {
     let mut idx = BbAppendIndex::default();
     let Ok(regex) = regex::Regex::new(BBAPPEND_FILENAME_RE) else {
         return idx;
@@ -95,23 +95,23 @@ pub(crate) fn build_index_from_paths(paths: Vec<PathBuf>) -> BbAppendIndex {
 /// Walk the scan tree for `.bbappend` files; build the recipe-match
 /// index. Bounded to depth 8 (matches the established Yocto-walker
 /// convention).
-pub(crate) fn build_from_walk(rootfs: &Path, exclude_set: &ExclusionSet) -> BbAppendIndex {
+pub fn build_from_walk(rootfs: &Path, exclude_set: &ExclusionSet) -> BbAppendIndex {
     let mut idx = BbAppendIndex::default();
     let Ok(regex) = regex::Regex::new(BBAPPEND_FILENAME_RE) else {
         return idx;
     };
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 8,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
                 .file_name()
                 .and_then(|s| s.to_str())
-                .map(super::super::project_roots::should_skip_default_descent)
+                .map(waybill_catalog::project_roots::should_skip_default_descent)
                 .unwrap_or(true)
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if !path.is_file() {
             return;
         }
@@ -139,7 +139,7 @@ pub(crate) fn build_from_walk(rootfs: &Path, exclude_set: &ExclusionSet) -> BbAp
 /// Finalize the orphan list per FR-008: after recipe components have
 /// been emitted, move any `(name, version)` keys that didn't match a
 /// recipe into `orphans` and emit a `tracing::warn!` per US4 AC#3.
-pub(crate) fn finalize_orphans(
+pub fn finalize_orphans(
     idx: &mut BbAppendIndex,
     recipe_keys: &std::collections::BTreeSet<(String, String)>,
 ) {
@@ -156,7 +156,7 @@ pub(crate) fn finalize_orphans(
         } else {
             for p in paths {
                 orphans.push(p.clone());
-                tracing::warn!(
+                tracing::warn!(target: "waybill::scan_fs::package_db::yocto::bbappend",
                     bbappend = %p.display(),
                     "Milestone 128 FR-008: orphan .bbappend (no matching recipe in scan); not synthesizing phantom component"
                 );

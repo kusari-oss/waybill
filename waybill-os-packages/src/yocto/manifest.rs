@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Host-arch literals shared with the opkg-installed reader — kept in
 /// sync via FR-006. Stanzas / lines naming these arches are
@@ -88,12 +88,12 @@ fn parse_manifest_file(path: &Path) -> Vec<PackageDbEntry> {
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(e) => {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::yocto::manifest",
                 path = %path.display(),
                 error = %e,
                 "failed to read Yocto image manifest (skipping; FR-012)"
             );
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::YOCTO_MANIFEST, path);
             return Vec::new();
         }
     };
@@ -110,13 +110,13 @@ fn parse_manifest(text: &str, source_path: &str) -> Vec<PackageDbEntry> {
         }
         let tokens: Vec<&str> = trimmed.split_whitespace().collect();
         if tokens.len() != 3 {
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::yocto::manifest",
                 path = %source_path,
                 line = lineno + 1,
                 content = %raw_line,
                 "Yocto manifest line has wrong token count (expected 3); skipping"
             );
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST, Path::new(source_path));
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::YOCTO_MANIFEST, Path::new(source_path));
             continue;
         }
         let name = tokens[0];
@@ -208,16 +208,16 @@ fn build_opkg_purl(name: &str, version: &str, arch: &str) -> Option<Purl> {
 }
 
 /// Spec 1697: the Yocto image-manifest reader as a cataloger. The one way a scan runs it.
-pub(crate) struct YoctoManifestCataloger;
+pub struct YoctoManifestCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for YoctoManifestCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for YoctoManifestCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("opkg"), Tier("source"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::YOCTO_MANIFEST
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -226,19 +226,19 @@ impl crate::scan_fs::catalog::Cataloger for YoctoManifestCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // It reads one fixed place under the root and has no whole-reader
         // failure: a manifest that cannot be read is skipped with a warning.
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(read(ctx.root)))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(read(ctx.root)))
     }
 }
 

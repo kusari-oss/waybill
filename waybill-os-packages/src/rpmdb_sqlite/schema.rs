@@ -24,7 +24,7 @@ use super::RpmdbSqliteError;
 
 /// A single schema row: table name + root page + declared SQL.
 #[derive(Clone, Debug)]
-pub(crate) struct TableInfo {
+pub struct TableInfo {
     pub name: String,
     pub root_page: u32,
 }
@@ -36,7 +36,7 @@ pub(crate) struct TableInfo {
 /// (typically a closure wrapping `SqliteFile::get_page`). Used to
 /// traverse interior pages without coupling `schema.rs` to
 /// `SqliteFile`.
-pub(crate) fn read_schema<F>(
+pub fn read_schema<F>(
     page1: &[u8],
     text_encoding: u8,
     get_page: F,
@@ -145,7 +145,7 @@ where
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
-    use super::super::SqliteFile;
+    use crate::rpmdb_sqlite::SqliteFile;
 
     /// Regression guard — the synthetic fixture with a single leaf
     /// schema page must still be parsable. If this breaks the

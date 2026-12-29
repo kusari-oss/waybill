@@ -17,7 +17,7 @@ use waybill_common::types::license::SpdxExpression;
 
 /// Why a formula's `license` stanza gave no licence (C264).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum UnreadFormula {
+pub enum UnreadFormula {
     /// A symbol, interpolation, a method call, a stanza inside a block, or
     /// anything else outside the grammar.
     UnsupportedForm,
@@ -26,7 +26,7 @@ pub(crate) enum UnreadFormula {
 }
 
 impl UnreadFormula {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::UnsupportedForm => "unsupported-form",
             Self::InvalidExpression => "invalid-expression",
@@ -45,7 +45,7 @@ enum Tok {
 }
 
 /// `Ok(None)`: no `license` stanza at all. `Err`: one that is not read.
-pub(crate) fn formula_licence(source: &str) -> Result<Option<SpdxExpression>, UnreadFormula> {
+pub fn formula_licence(source: &str) -> Result<Option<SpdxExpression>, UnreadFormula> {
     let lines: Vec<String> = source.lines().map(strip_comment).collect();
     let mut depth: i32 = 0;
     let mut found_elsewhere = false;

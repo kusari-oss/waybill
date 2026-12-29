@@ -30,8 +30,8 @@ use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::yocto::context::{detect_scan_context, ScanContext};
-use super::PackageDbEntry;
+use crate::yocto::context::{detect_scan_context, ScanContext};
+use waybill_catalog::entry::PackageDbEntry;
 
 const OPKG_STATUS_PATH: &str = "var/lib/opkg/status";
 const OPKG_INFO_DIR: &str = "usr/lib/opkg/info";
@@ -56,20 +56,20 @@ pub fn read(rootfs: &Path) -> (Vec<PackageDbEntry>, ScanContext) {
 }
 
 /// The status file is there and could not be read.
-pub(crate) struct UnreadableStatus {
-    pub(crate) path: std::path::PathBuf,
-    pub(crate) error: std::io::Error,
+pub struct UnreadableStatus {
+    pub path: std::path::PathBuf,
+    pub error: std::io::Error,
 }
 
 /// An unreadable status file is returned to the caller, whose cataloger
 /// records it (spec 1696). An absent one is `Ok` and empty.
-pub(crate) fn try_read(rootfs: &Path) -> Result<(Vec<PackageDbEntry>, ScanContext), UnreadableStatus> {
+pub fn try_read(rootfs: &Path) -> Result<(Vec<PackageDbEntry>, ScanContext), UnreadableStatus> {
     let status_path = rootfs.join(OPKG_STATUS_PATH);
     let ctx = detect_scan_context(rootfs);
     // Milestone 169 T033 (US5, FR-010): read the distro tag once at the
     // reader entry point. When absent, emitted PURLs omit the `distro=`
     // qualifier entirely — no hardcoded default.
-    let distro_tag = super::super::os_release::read_distro_tag_from_rootfs(rootfs);
+    let distro_tag = waybill_catalog::os_release::read_distro_tag_from_rootfs(rootfs);
     let distro_tag_ref = distro_tag.as_deref();
     if !status_path.is_file() {
         // Milestone 169 (T020, FR-014): status file absent → fall back
@@ -78,7 +78,7 @@ pub(crate) fn try_read(rootfs: &Path) -> Result<(Vec<PackageDbEntry>, ScanContex
         // so operators can tell the fallback was taken.
         let info_dir = rootfs.join(OPKG_INFO_DIR);
         if info_dir.is_dir() {
-            tracing::info!(
+            tracing::info!(target: "waybill::scan_fs::package_db::opkg",
                 info_dir = %info_dir.display(),
                 "opkg installed-DB: status file absent; falling back to info/*.control per FR-014"
             );
@@ -127,7 +127,7 @@ fn parse_info_dir_fallback(
             continue;
         };
         let source_path = path.to_string_lossy().into_owned();
-        let stanzas = super::control_file::parse_stanzas(&text);
+        let stanzas = crate::control_file::parse_stanzas(&text);
         for stanza in stanzas {
             if let Some(mut entry) = build_entry(&stanza, &source_path, ctx, distro_tag) {
                 entry.extra_annotations.insert(
@@ -162,19 +162,19 @@ pub fn collect_claimed_paths(
 
 /// Spec 2021: the `usr/lib/opkg/info/*.list` listing, the one the claims
 /// come from.
-fn claimed_listing(rootfs: &Path) -> crate::scan_fs::catalog::Ownership {
+fn claimed_listing(rootfs: &Path) -> waybill_catalog::catalog::Ownership {
     if !rootfs.join(OPKG_INFO_DIR).is_dir() {
-        return crate::scan_fs::catalog::Ownership::default();
+        return waybill_catalog::catalog::Ownership::default();
     }
-    super::dpkg::list_ownership(rootfs, OPKG_INFO_DIR, "opkg", true)
+    crate::dpkg::list_ownership(rootfs, OPKG_INFO_DIR, "opkg", true)
 }
 
 /// Spec 2021: who owns which files: the claimed listing, then
 /// `var/lib/opkg/info/*.list` for a package it lacks (spec 2019 read both;
 /// that the claims read only the first is tracked apart).
-pub(crate) fn ownership(rootfs: &Path, claimed: crate::scan_fs::catalog::Ownership) -> crate::scan_fs::catalog::Ownership {
+pub fn ownership(rootfs: &Path, claimed: waybill_catalog::catalog::Ownership) -> waybill_catalog::catalog::Ownership {
     let mut out = claimed;
-    let extra = super::dpkg::list_ownership(rootfs, "var/lib/opkg/info", "opkg", false);
+    let extra = crate::dpkg::list_ownership(rootfs, "var/lib/opkg/info", "opkg", false);
     for (owner, owned) in extra.0 {
         if !out.0.iter().any(|(o, _)| *o == owner) {
             out.push(owner, owned);
@@ -187,12 +187,12 @@ pub(crate) fn ownership(rootfs: &Path, claimed: crate::scan_fs::catalog::Ownersh
 /// and its inode.
 fn claims_from(
     rootfs: &Path,
-    listing: &crate::scan_fs::catalog::Ownership,
+    listing: &waybill_catalog::catalog::Ownership,
     claimed: &mut std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
 ) {
     for (_, owned) in &listing.0 {
-        let crate::scan_fs::catalog::Owned::Files(lines) = owned else { continue };
+        let waybill_catalog::catalog::Owned::Files(lines) = owned else { continue };
         for trimmed in lines {
             // Paths in opkg .list files are absolute (rooted at /);
             // join against rootfs to canonicalize.
@@ -216,7 +216,7 @@ fn parse(
     ctx: &ScanContext,
     distro_tag: Option<&str>,
 ) -> Vec<PackageDbEntry> {
-    let stanzas = super::control_file::parse_stanzas(text);
+    let stanzas = crate::control_file::parse_stanzas(text);
     let mut out = Vec::with_capacity(stanzas.len());
     for stanza in stanzas {
         if let Some(entry) = build_entry(&stanza, source_path, ctx, distro_tag) {
@@ -227,16 +227,16 @@ fn parse(
 }
 
 fn build_entry(
-    stanza: &super::control_file::ControlStanza,
+    stanza: &crate::control_file::ControlStanza,
     source_path: &str,
     ctx: &ScanContext,
     distro_tag: Option<&str>,
 ) -> Option<PackageDbEntry> {
     let name = stanza.name().unwrap_or_default().to_string();
     if name.is_empty() {
-        tracing::warn!(source = %source_path, "opkg stanza missing Package: field; skipping");
+        tracing::warn!(target: "waybill::scan_fs::package_db::opkg", source = %source_path, "opkg stanza missing Package: field; skipping");
         // Spec 2009 (#2181): absent or empty, the stanza is not read.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::OPKG, Path::new(source_path));
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::OPKG, Path::new(source_path));
         return None;
     }
     let version_raw = stanza.version().unwrap_or("");
@@ -258,10 +258,10 @@ fn build_entry(
     // records `pkg-b` in `waybill:dep-alternative-alternates`. Uses
     // the shared parser at `control_file::parse_depends_field_with_alternatives`.
     let depends_raw = stanza.depends().unwrap_or("");
-    let super::control_file::DepsWithAlternatives {
+    let crate::control_file::DepsWithAlternatives {
         resolved: depends,
         alternates_by_source,
-    } = super::control_file::parse_depends_field_with_alternatives(depends_raw);
+    } = crate::control_file::parse_depends_field_with_alternatives(depends_raw);
     let purl = build_opkg_purl(&name, &version, &arch, distro_tag)?;
 
     // FR-006 + FR-005a lifecycle-scope decision.
@@ -303,7 +303,7 @@ fn build_entry(
     }
 
     // Spec 2006 (#2157): the names this package provides, for the edge loop.
-    super::dependency_hints::set_provides(&mut extra_annotations, stanza.get("provides"));
+    waybill_catalog::dependency_hints::set_provides(&mut extra_annotations, stanza.get("provides"));
 
     // Milestone 185 US2 (#539) — extract License from the stanza and
     // normalize through the same pipeline the rpm reader uses, PLUS
@@ -315,7 +315,7 @@ fn build_entry(
         .filter(|l| !l.trim().is_empty())
         .and_then(|raw| {
             // Pass 1: normalize BitBake `&`/`|` → SPDX `AND`/`OR`.
-            let normalized = super::rpm_file::normalize_bitbake_license_operators(raw);
+            let normalized = crate::rpm_file::normalize_bitbake_license_operators(raw);
             // Pass 2: strict SPDX try_canonical.
             if let Ok(e) = SpdxExpression::try_canonical(&normalized) {
                 return Some(e);
@@ -323,7 +323,7 @@ fn build_entry(
             // Pass 3: preserve_known_operands_with_license_ref (rpm's
             // #481 per-operand LicenseRef wrap) + re-canonicalize.
             if let Some(wrapped) =
-                super::rpm_file::preserve_known_operands_with_license_ref(&normalized)
+                crate::rpm_file::preserve_known_operands_with_license_ref(&normalized)
             {
                 if let Ok(e) = SpdxExpression::try_canonical(&wrapped) {
                     return Some(e);
@@ -334,9 +334,9 @@ fn build_entry(
             // LicenseRef-<sanitized> operand. Preserves raw data for
             // downstream license auditors instead of dropping to
             // NOASSERTION.
-            let sanitized = super::rpm_file::sanitize_to_license_ref_idstring(raw)?;
+            let sanitized = crate::rpm_file::sanitize_to_license_ref_idstring(raw)?;
             let wrapped = format!("LicenseRef-{sanitized}");
-            tracing::warn!(
+            tracing::warn!(target: "waybill::scan_fs::package_db::opkg",
                 source_path = %source_path,
                 package = %name,
                 raw_license = %raw,
@@ -424,70 +424,70 @@ fn build_opkg_purl(
 /// Spec 1696: why the scanned tree could be either a root filesystem or an
 /// SDK sysroot, when the opkg reader could not tell. `read_all` records it
 /// at document scope.
-pub(crate) static SCAN_AMBIGUITY: crate::scan_fs::catalog::facts::FactDecl<String> = crate::scan_fs::catalog::facts::FactDecl {
+pub static SCAN_AMBIGUITY: waybill_catalog::catalog::facts::FactDecl<String> = waybill_catalog::catalog::facts::FactDecl {
     id: "opkg-scan-ambiguity",
-    rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+    rule: waybill_catalog::catalog::facts::Rule::KeepFirst,
     to_json: None,
 };
 
 /// Spec 1994 (#1978): C347, the scan ambiguity as the document's
 /// `waybill:scan-ambiguity`, the reason as the reader wrote it. It describes
 /// the scanned tree's layout, so an archive member's is dropped.
-pub(crate) const ANN_SCAN_AMBIGUITY: &str = "waybill:scan-ambiguity";
+pub const ANN_SCAN_AMBIGUITY: &str = "waybill:scan-ambiguity";
 
-pub(crate) static SCAN_AMBIGUITY_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static SCAN_AMBIGUITY_DOC: waybill_catalog::catalog::facts::DocumentFact<String> =
+    waybill_catalog::catalog::facts::DocumentFact {
         id: "opkg-scan-ambiguity",
         keys: &[ANN_SCAN_AMBIGUITY],
-        rows: |reason| vec![crate::scan_fs::catalog::facts::Row::new(ANN_SCAN_AMBIGUITY, serde_json::json!(reason))],
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rows: |reason| vec![waybill_catalog::catalog::facts::Row::new(ANN_SCAN_AMBIGUITY, serde_json::json!(reason))],
+        across: waybill_catalog::catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
 /// Spec 1696: the opkg installed-package database as a cataloger. The one way a scan runs it.
-pub(crate) struct OpkgCataloger;
+pub struct OpkgCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for OpkgCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for OpkgCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("opkg"), Tier("deployed"), Evidence("installed-db")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::OPKG
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::OPKG
     }
 
     fn covers(&self) -> &'static [&'static str] {
         &["opkg"]
     }
 
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Os
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Os
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration::no_walk(self.id()))
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        _registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // An absent database is `Ok` and empty; a status file that is
         // there and could not be read is a failure (spec 1696, FR-017).
         let (entries, scan_context) = try_read(ctx.root).map_err(|unreadable| {
-            crate::scan_fs::catalog::CatalogError::recoverable(
-                crate::scan_fs::catalog::Reason::UnreadableInput,
+            waybill_catalog::catalog::CatalogError::recoverable(
+                waybill_catalog::catalog::Reason::UnreadableInput,
                 format!("the opkg status file could not be read: {}", unreadable.error),
             )
             .at(unreadable.path)
         })?;
         let listing = claimed_listing(ctx.root);
-        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let mut claims = waybill_catalog::catalog::PathClaims::default();
         claims_from(
             ctx.root,
             &listing,
@@ -495,7 +495,7 @@ impl crate::scan_fs::catalog::Cataloger for OpkgCataloger {
             #[cfg(unix)]
             &mut claims.inodes,
         );
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+        let mut output = waybill_catalog::catalog::CatalogOutput::from_entries(entries)
             .with_os_claims(claims)
             .with_ownership(ownership(ctx.root, listing));
         if let Some(reason) = scan_context.ambiguity_reason() {
