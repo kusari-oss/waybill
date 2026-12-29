@@ -197,7 +197,10 @@ fn the_shared_scans_pass_every_check() {
         "out.spdx3.json",
     );
     // Each plain scan in its own `$HOME`, as each was when it was its own test.
-    let plain = |format: &str, file: &str| run_scan(tempfile::tempdir().unwrap().path(), &fixture_root(), &[], format, file);
+    let plain = |format: &str, file: &str| {
+        let home = tempfile::tempdir().unwrap();
+        run_scan(home.path(), &fixture_root(), &[], format, file)
+    };
     let spdx23 = plain("spdx-2.3-json", "out.spdx.json");
     let spdx23_again = plain("spdx-2.3-json", "out.spdx.json");
     let plain_spdx3 = plain("spdx-3-json", "out.spdx3.json");
