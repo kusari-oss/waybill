@@ -2,10 +2,11 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
-  Version change: 4.2.0 → 4.2.1
-  Bump rationale: PATCH — a wording clarification. No principle
-  changes, and the three Pre-PR commands and their passing
-  conditions are unchanged.
+  Version change: 4.2.0 → 4.3.0
+  Bump rationale: MINOR — the Pre-PR Verification section's
+  guidance is expanded: it now says what each CI lane runs. No
+  principle changes, and the three Pre-PR commands and their
+  passing conditions are unchanged.
 
   Why (spec 2024): Pre-PR Verification said its commands "are the
   exact commands CI executes". CI's Linux test parts run them
@@ -1139,4 +1140,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 4.2.1 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-29
+**Version**: 4.3.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-29

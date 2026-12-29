@@ -8,7 +8,7 @@
 
 ## Constitution check (4.2.0)
 
-- **Pre-PR Verification:** the three commands and their passing conditions are unchanged, and the author still runs them locally. The section said CI executes exactly these commands, but CI's Linux lane is the only one that does: Windows runs clippy and `scan_windows_smoke`, and macOS now runs a subset. The constitution is amended to 4.2.1 (PATCH, a wording clarification) to say so.
+- **Pre-PR Verification:** the three commands and their passing conditions are unchanged, and the author still runs them locally. The section said CI executes exactly these commands, but CI's Linux lane is the only one that does: Windows runs clippy and `scan_windows_smoke`, and macOS now runs a subset. The constitution is amended to 4.3.0 (MINOR: the section's guidance is expanded with what each lane runs) to say so.
 - **VII. Test Isolation:** unchanged.
 
 ## Design
