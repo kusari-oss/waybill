@@ -92,8 +92,9 @@ jobs:
         with:
           shared-key: public-corpus
 
-      - name: Build waybill (release)
-        run: cargo build --release -p waybill --bin waybill
+      # No separate release build: `cargo test --release` in "Run public
+      # corpus" builds the binary it scans with, and nothing else read this
+      # step's output. It cost 155-339 s per run (#2223).
 
       # Issue #971 part B — install nix so the oracle step below can evaluate
       # the pinned nixpkgs revision. ~20s; the evaluation itself is under a
@@ -134,7 +135,7 @@ jobs:
             why="no merge base with origin/main, so every target runs"
           else
             touched=$(git diff --name-only "$base" HEAD \
-              | grep -E '^(waybill-cli/src/scan_fs/package_db/(nix|haskell)(/|\.rs$)|waybill-cli/tests/corpus_harness_195/|waybill-cli/tests/public_corpus\.rs$|waybill-cli/tests/fixtures/public_corpus/nix-closure-|\.github/workflows/public-corpus\.yml$)' || true)
+              | grep -E '^(waybill-cli/src/scan_fs/package_db/(nix|haskell)(/|\.rs$)|waybill-cli/tests/corpus_harness_195/|waybill-cli/tests/public_corpus\.rs$|waybill-cli/tests/fixtures/public_corpus/nix-closure-)' || true)
             if [ -n "$touched" ]; then
               run_heavy=yes
               why="the branch changes $(echo "$touched" | wc -l | tr -d ' ') Nix/Haskell/harness path(s) since $(git rev-parse --short "$base")"
