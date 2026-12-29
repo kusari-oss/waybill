@@ -70,17 +70,17 @@ impl WalkerMetrics {
 
     // Accessors for tests.
     #[cfg(test)]
-    pub(crate) fn files_visited(&self) -> u64 {
+    pub fn files_visited(&self) -> u64 {
         self.files_visited
     }
 
     #[cfg(test)]
-    pub(crate) fn dirs_visited(&self) -> u64 {
+    pub fn dirs_visited(&self) -> u64 {
         self.dirs_visited
     }
 
     #[cfg(test)]
-    pub(crate) fn dispatch_count(&self, id: &ReaderId) -> u64 {
+    pub fn dispatch_count(&self, id: &ReaderId) -> u64 {
         self.per_reader_dispatch_counts.get(id).copied().unwrap_or(0)
     }
 }

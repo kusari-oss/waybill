@@ -4611,10 +4611,13 @@ dependencies = [
 name = "waybill-catalog"
 version = "0.22.0"
 dependencies = [
+ "anyhow",
  "globset",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.18",
  "tracing",
+ "waybill-common",
 ]
 
 [[package]]

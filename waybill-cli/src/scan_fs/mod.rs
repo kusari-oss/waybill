@@ -50,7 +50,7 @@ pub(crate) mod test_scope;
 pub mod sbom_path;
 pub(crate) use waybill_catalog::walk;
 pub mod walker;
-pub(crate) mod walk_registry;
+pub(crate) use waybill_catalog::walk_registry;
 pub(crate) mod workspace_root;
 
 use std::path::Path;

@@ -4,6 +4,11 @@
 //! scanner, the document writers or the command line.
 #![deny(clippy::unwrap_used)]
 
+pub mod census;
+pub mod entry;
 pub mod exclude_path;
+pub mod project_roots;
+pub mod root_path;
 pub mod tags;
 pub mod walk;
+pub mod walk_registry;

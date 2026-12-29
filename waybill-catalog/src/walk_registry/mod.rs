@@ -16,12 +16,12 @@
 // dead-code / unused-import warnings.
 #![allow(dead_code, unused_imports)]
 
-pub(crate) mod dir_index;
-pub(crate) mod dispatch;
-pub(crate) mod perf_metrics;
-pub(crate) mod registry;
-pub(crate) mod walk_context;
-pub(crate) mod walker;
+pub mod dir_index;
+pub mod dispatch;
+pub mod perf_metrics;
+pub mod registry;
+pub mod walk_context;
+pub mod walker;
 
 use std::path::Path;
 
@@ -385,7 +385,7 @@ impl std::fmt::Display for ReaderId {
 ///
 /// Post-Phase-2 (this file's current state): empty. US1 T026-T032 add
 /// the seven pilot readers.
-pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
+pub const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::HASKELL,
     ReaderId::ERLANG,
     ReaderId::SCALA,
@@ -500,7 +500,7 @@ pub struct DescendRule {
 
 impl DescendRule {
     /// Whether the reader descends into a directory named `basename`.
-    pub(crate) fn matches(&self, basename: &std::ffi::OsStr) -> bool {
+    pub fn matches(&self, basename: &std::ffi::OsStr) -> bool {
         self.include.is_match(basename) && !self.exclude.as_ref().is_some_and(|e| e.is_match(basename))
     }
 }
@@ -514,7 +514,7 @@ impl From<globset::GlobSet> for DescendRule {
 impl ReaderRegistration {
     /// Spec 1696: the registration of a reader that takes nothing from
     /// the walk. It reads fixed paths under the root in its `finalize`.
-    pub(crate) fn no_walk(reader_id: ReaderId) -> Self {
+    pub fn no_walk(reader_id: ReaderId) -> Self {
         Self {
             reader_id,
             patterns: globset::GlobSet::empty(),

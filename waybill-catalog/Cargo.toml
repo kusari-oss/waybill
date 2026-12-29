@@ -8,7 +8,10 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+anyhow.workspace = true
 globset = "0.4"
+serde_json.workspace = true
+waybill-common = { path = "../waybill-common", features = ["std"] }
 thiserror.workspace = true
 tracing.workspace = true
 

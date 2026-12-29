@@ -27,7 +27,7 @@ use super::{ReaderId, ReaderRegistration, SharedWalkerContext};
 /// override — non-requesting readers must NOT see files under that
 /// subtree (byte-identity preservation for the 21 already-migrated
 /// readers). `None` = all registrations active (root + normal descent).
-pub(super) fn dispatch_file(
+pub fn dispatch_file(
     path: &Path,
     registrations: &[ReaderRegistration],
     ctx: &SharedWalkerContext<'_>,
@@ -75,7 +75,7 @@ pub(super) fn dispatch_file(
 
 /// Dispatch a directory-completion event to every reader that registered
 /// an `on_dir` callback. Same C1 + C4 + C10 semantics as `dispatch_file`.
-pub(super) fn dispatch_dir(
+pub fn dispatch_dir(
     dir: &Path,
     registrations: &[ReaderRegistration],
     ctx: &SharedWalkerContext<'_>,
@@ -127,8 +127,8 @@ mod tests {
     use std::fs;
     use std::sync::Mutex;
 
-    use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-    use crate::scan_fs::walk_registry::{
+    use crate::exclude_path::ExclusionSet;
+    use crate::walk_registry::{
         globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder, SharedWalker,
         SharedWalkerContext,
     };

@@ -14,13 +14,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use crate::scan_fs::walk_registry::ReaderId;
+use crate::walk_registry::ReaderId;
 
 /// Why a file or directory was not examined. Enumerated rather than collapsed
 /// into a single "other" count: FR-003 requires skips to be broken down, and a
 /// bucket labelled "other" is where a census stops being checkable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum SkipReason {
+pub enum SkipReason {
     /// Matched an operator exclusion (`--exclude-path`) or the built-in skip set.
     ExcludedByPolicy,
     /// `read_dir` failed — permissions, a broken symlink, a vanished path.
@@ -34,7 +34,7 @@ pub(crate) enum SkipReason {
 }
 
 impl SkipReason {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::ExcludedByPolicy => "excluded_by_policy",
             Self::Unreadable => "unreadable",
@@ -48,18 +48,18 @@ impl SkipReason {
 /// What was observed about one directory. Raw tallies; significance and
 /// classification are decided later from these.
 #[derive(Debug, Default, Clone)]
-pub(crate) struct DirCensus {
+pub struct DirCensus {
     /// Files directly in this directory. Excludes descendants.
-    pub(crate) files_direct: u64,
+    pub files_direct: u64,
     /// Of `files_direct`, how many at least one reader claimed.
-    pub(crate) files_claimed: u64,
+    pub files_claimed: u64,
     /// Of `files_direct`, how many no reader claimed.
-    pub(crate) files_unclaimed: u64,
+    pub files_unclaimed: u64,
     /// Every reader that claimed at least one file here.
-    pub(crate) claimed_by: BTreeSet<ReaderId>,
+    pub claimed_by: BTreeSet<ReaderId>,
     /// Basenames observed, for later marker matching (FR-007) and the
     /// extension histogram (FR-011). Sorted by construction.
-    pub(crate) filenames: BTreeSet<String>,
+    pub filenames: BTreeSet<String>,
 }
 
 /// Repository-wide accumulation.
@@ -80,7 +80,7 @@ pub(crate) struct DirCensus {
 /// this file" and "something recognised this file" are different facts and
 /// only the second one is a coverage signal.
 #[derive(Debug, Default)]
-pub(crate) struct Census {
+pub struct Census {
     dirs: BTreeMap<PathBuf, DirCensus>,
     per_reader_files: BTreeMap<ReaderId, u64>,
     files_walked: u64,
@@ -94,7 +94,7 @@ pub(crate) struct Census {
 }
 
 impl Census {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
@@ -102,7 +102,7 @@ impl Census {
     /// claimants. Determined by probing the registry, not hard-coded — a
     /// hard-coded list is the sort that silently rots when a reader changes
     /// its patterns.
-    pub(crate) fn with_catch_all(mut self, ids: BTreeSet<ReaderId>) -> Self {
+    pub fn with_catch_all(mut self, ids: BTreeSet<ReaderId>) -> Self {
         self.catch_all = ids;
         self
     }
@@ -113,7 +113,7 @@ impl Census {
     /// `files_claimed` — otherwise FR-003's reconciliation would break on any
     /// repository where two readers legitimately match the same file, which is
     /// a supported case, not an error.
-    pub(crate) fn record_file(&mut self, dir: &Path, file_name: &str, claimed_by: &[ReaderId]) {
+    pub fn record_file(&mut self, dir: &Path, file_name: &str, claimed_by: &[ReaderId]) {
         self.files_walked += 1;
         let entry = self.dirs.entry(dir.to_path_buf()).or_default();
         entry.files_direct += 1;
@@ -146,51 +146,51 @@ impl Census {
     }
 
     /// Record a directory that was visited but whose contents were not walked.
-    pub(crate) fn record_skip(&mut self, reason: SkipReason, files: u64) {
+    pub fn record_skip(&mut self, reason: SkipReason, files: u64) {
         *self.skipped.entry(reason).or_insert(0) += files;
         self.files_walked += files;
     }
 
     /// FR-005 — record a directory excluded by policy, with the files it
     /// holds, so `excluded_by_policy` is distinguishable from `unclaimed`.
-    pub(crate) fn record_excluded_dir(&mut self, dir: &Path, files: u64) {
+    pub fn record_excluded_dir(&mut self, dir: &Path, files: u64) {
         self.excluded_dirs.insert(dir.to_path_buf(), files);
         *self.skipped.entry(SkipReason::ExcludedByPolicy).or_insert(0) += files;
         self.files_walked += files;
     }
 
-    pub(crate) fn excluded_dirs(&self) -> &BTreeMap<PathBuf, u64> {
+    pub fn excluded_dirs(&self) -> &BTreeMap<PathBuf, u64> {
         &self.excluded_dirs
     }
 
     /// Ensure a directory appears in the census even with no files of its own.
     /// A directory that exists and is empty is an observation; silently
     /// omitting it would make the tree misleading.
-    pub(crate) fn touch_dir(&mut self, dir: &Path) {
+    pub fn touch_dir(&mut self, dir: &Path) {
         self.dirs.entry(dir.to_path_buf()).or_default();
     }
 
-    pub(crate) fn dirs(&self) -> &BTreeMap<PathBuf, DirCensus> {
+    pub fn dirs(&self) -> &BTreeMap<PathBuf, DirCensus> {
         &self.dirs
     }
 
-    pub(crate) fn per_reader_files(&self) -> &BTreeMap<ReaderId, u64> {
+    pub fn per_reader_files(&self) -> &BTreeMap<ReaderId, u64> {
         &self.per_reader_files
     }
 
-    pub(crate) fn files_walked(&self) -> u64 {
+    pub fn files_walked(&self) -> u64 {
         self.files_walked
     }
 
-    pub(crate) fn files_claimed(&self) -> u64 {
+    pub fn files_claimed(&self) -> u64 {
         self.files_claimed
     }
 
-    pub(crate) fn files_unclaimed(&self) -> u64 {
+    pub fn files_unclaimed(&self) -> u64 {
         self.files_unclaimed
     }
 
-    pub(crate) fn skipped(&self) -> &BTreeMap<SkipReason, u64> {
+    pub fn skipped(&self) -> &BTreeMap<SkipReason, u64> {
         &self.skipped
     }
 
@@ -229,19 +229,19 @@ static COLLECTED: Mutex<Option<Census>> = Mutex::new(None);
 /// into a number that looks complete.
 static EMITTED: Mutex<Option<BTreeMap<ReaderId, u64>>> = Mutex::new(None);
 
-pub(crate) fn enable_report_mode() {
+pub fn enable_report_mode() {
     REPORT_MODE.store(true, Ordering::Relaxed);
     if let Ok(mut slot) = COLLECTED.lock() {
         *slot = None;
     }
 }
 
-pub(crate) fn report_mode_enabled() -> bool {
+pub fn report_mode_enabled() -> bool {
     REPORT_MODE.load(Ordering::Relaxed)
 }
 
 /// Called by the walker when its traversal finishes.
-pub(crate) fn deposit(census: Census, emitted: BTreeMap<ReaderId, u64>) {
+pub fn deposit(census: Census, emitted: BTreeMap<ReaderId, u64>) {
     if let Ok(mut slot) = COLLECTED.lock() {
         *slot = Some(census);
     }
@@ -250,13 +250,13 @@ pub(crate) fn deposit(census: Census, emitted: BTreeMap<ReaderId, u64>) {
     }
 }
 
-pub(crate) fn take_emitted() -> BTreeMap<ReaderId, u64> {
+pub fn take_emitted() -> BTreeMap<ReaderId, u64> {
     EMITTED.lock().ok().and_then(|mut s| s.take()).unwrap_or_default()
 }
 
 /// Collect the census and reset, so a second report in one process cannot
 /// silently inherit the first one's counts.
-pub(crate) fn take_collected() -> Option<Census> {
+pub fn take_collected() -> Option<Census> {
     COLLECTED.lock().ok().and_then(|mut s| s.take())
 }
 

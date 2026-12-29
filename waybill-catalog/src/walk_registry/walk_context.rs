@@ -14,8 +14,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::{DirIndex, ReaderId, ReaderRegistration};
-use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-use crate::scan_fs::package_db::PackageDbEntry;
+use crate::exclude_path::ExclusionSet;
+use crate::entry::PackageDbEntry;
 
 pub struct SharedWalkerContext<'w> {
     dir_index: &'w DirIndex,
@@ -28,7 +28,7 @@ pub struct SharedWalkerContext<'w> {
 }
 
 impl<'w> SharedWalkerContext<'w> {
-    pub(crate) fn new(
+    pub fn new(
         dir_index: &'w DirIndex,
         exclude_set: &'w ExclusionSet,
         output: &'w HashMap<ReaderId, Mutex<Vec<PackageDbEntry>>>,

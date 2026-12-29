@@ -97,7 +97,7 @@ impl ReaderRegistry {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration};
+    use crate::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration};
 
     fn dummy_on_file(_path: &std::path::Path, _ctx: &super::super::SharedWalkerContext<'_>) {}
 

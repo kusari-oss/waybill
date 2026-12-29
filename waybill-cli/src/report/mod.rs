@@ -29,7 +29,7 @@
 //! - Transmit a report anywhere (FR-023).
 //! - Resolve genuine ambiguity by preference (FR-014).
 
-pub(crate) mod census;
+pub(crate) use waybill_catalog::census;
 pub(crate) mod content_kind;
 pub(crate) mod ecosystems;
 pub(crate) mod schema;

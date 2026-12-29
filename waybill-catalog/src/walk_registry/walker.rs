@@ -38,9 +38,9 @@ use super::perf_metrics::WalkerMetrics;
 use super::registry::ReaderRegistry;
 use super::walk_context::SharedWalkerContext;
 use super::ReaderId;
-use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-use crate::scan_fs::package_db::project_roots::should_skip_default_descent;
-use crate::scan_fs::package_db::PackageDbEntry;
+use crate::exclude_path::ExclusionSet;
+use crate::project_roots::should_skip_default_descent;
+use crate::entry::PackageDbEntry;
 
 /// Default max descent depth — matches the effective unbounded posture
 /// of the legacy `safe_walk` (which defaulted to `usize::MAX` in the
@@ -66,7 +66,7 @@ pub struct SharedWalker<'reg, 'ex> {
     /// case: no allocation, no bookkeeping, and the emitted SBOM is
     /// byte-identical to a pre-feature build (FR-024 / SC-009). Attached only
     /// by `waybill repo report`.
-    census: Option<crate::report::census::Census>,
+    census: Option<crate::census::Census>,
 }
 
 impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
@@ -90,7 +90,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
             visited: HashSet::new(),
             dir_index: DirIndex::new(),
             // One relaxed load per walker, not per file (m924 / #932).
-            census: if crate::report::census::report_mode_enabled() {
+            census: if crate::census::report_mode_enabled() {
                 // Probe for readers whose patterns match anything at all.
                 // Determined, not hard-coded: a reader that changes its
                 // patterns changes this answer automatically.
@@ -105,7 +105,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
                     .filter(|r| probes.iter().all(|p| r.patterns.is_match(p)))
                     .map(|r| r.reader_id)
                     .collect();
-                Some(crate::report::census::Census::new().with_catch_all(catch_all))
+                Some(crate::census::Census::new().with_catch_all(catch_all))
             } else {
                 None
             },
@@ -143,7 +143,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
     ) {
         if depth_remaining == 0 {
             if let Some(census) = self.census.as_mut() {
-                census.record_skip(crate::report::census::SkipReason::DepthLimit, 0);
+                census.record_skip(crate::census::SkipReason::DepthLimit, 0);
             }
             return;
         }
@@ -168,13 +168,13 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
                 "shared walker: not descending into a directory outside the scan root",
             );
             if let Some(census) = self.census.as_mut() {
-                census.record_skip(crate::report::census::SkipReason::OutsideRoot, 0);
+                census.record_skip(crate::census::SkipReason::OutsideRoot, 0);
             }
             return;
         }
         if !self.visited.insert(canonical.clone()) {
             if let Some(census) = self.census.as_mut() {
-                census.record_skip(crate::report::census::SkipReason::AlreadyVisited, 0);
+                census.record_skip(crate::census::SkipReason::AlreadyVisited, 0);
             }
             return;
         }
@@ -215,7 +215,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
                 "safe_walk-equivalent: read_dir failed; skipping contents",
             );
             if let Some(census) = self.census.as_mut() {
-                census.record_skip(crate::report::census::SkipReason::Unreadable, 0);
+                census.record_skip(crate::census::SkipReason::Unreadable, 0);
             }
             return;
         };
@@ -296,7 +296,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
                                 Some(p) => files.push(p),
                                 None => {
                                     if let Some(census) = self.census.as_mut() {
-                                        census.record_skip(crate::report::census::SkipReason::OutsideRoot, 0);
+                                        census.record_skip(crate::census::SkipReason::OutsideRoot, 0);
                                     }
                                 }
                             }
@@ -396,7 +396,7 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
                     (*id, n)
                 })
                 .collect();
-            crate::report::census::deposit(census, emitted);
+            crate::census::deposit(census, emitted);
         }
         let mut out: HashMap<ReaderId, Vec<PackageDbEntry>> =
             HashMap::with_capacity(self.output.len());
@@ -412,12 +412,12 @@ impl<'reg, 'ex> SharedWalker<'reg, 'ex> {
 
     // ---- test accessors ----
     #[cfg(test)]
-    pub(crate) fn dir_index_ref(&self) -> &DirIndex {
+    pub fn dir_index_ref(&self) -> &DirIndex {
         &self.dir_index
     }
 
     #[cfg(test)]
-    pub(crate) fn metrics_ref(&self) -> &WalkerMetrics {
+    pub fn metrics_ref(&self) -> &WalkerMetrics {
         &self.metrics
     }
 }
@@ -492,7 +492,7 @@ fn contained_file(link: &Path, root: &Path, canonical_root: &Path) -> Option<Pat
     // Chroot-style: an absolute target is taken from the root, `..` never
     // climbs above it, and no host path is opened.
     let rel = link.strip_prefix(root).ok()?;
-    let anchored = crate::scan_fs::package_db::installed_lib::location::resolve_in_root(root, rel)?;
+    let anchored = crate::root_path::resolve_in_root(root, rel)?;
     std::fs::symlink_metadata(&anchored).ok()?.file_type().is_file().then_some(anchored)
 }
 
@@ -517,8 +517,8 @@ mod tests {
     use std::fs;
     use std::sync::{Arc, Mutex};
 
-    use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-    use crate::scan_fs::walk_registry::{
+    use crate::exclude_path::ExclusionSet;
+    use crate::walk_registry::{
         globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder,
         SharedWalker, SharedWalkerContext,
     };

@@ -5,7 +5,7 @@
 //! recursive descent function + a per-call `WalkConfig` adapter
 //! struct that mediated between per-ecosystem `Fn(&str) -> bool`
 //! closures and the descent loop. Post-milestone-114 (PR 5) all of
-//! that machinery moved to `crate::scan_fs::walk::safe_walk` + its
+//! that machinery moved to `crate::walk::safe_walk` + its
 //! own `WalkConfig`; this file shrinks to the shared skip-set
 //! helper. Issue #108.
 //!
@@ -35,7 +35,7 @@
 /// Ecosystem-specific additions compose with this — e.g., pip
 /// additionally skips `site-packages/` because its venv-walker
 /// handles dist-info on a separate pass.
-pub(crate) fn should_skip_default_descent(name: &str) -> bool {
+pub fn should_skip_default_descent(name: &str) -> bool {
     if name.starts_with('.') {
         return true;
     }
@@ -59,19 +59,19 @@ pub(crate) fn should_skip_default_descent(name: &str) -> bool {
 /// configuration; every other dot-directory (VCS metadata, virtualenvs,
 /// tool caches, editor state, upstream test suites) stays skipped. Matched
 /// against a directory's name, case-insensitively, at any depth.
-pub(crate) const LISTED_DOT_DIRECTORIES: [&str; 7] =
+pub const LISTED_DOT_DIRECTORIES: [&str; 7] =
     [".github", ".ci", ".gitlab", ".circleci", ".buildkite", ".devcontainer", ".sphinx"];
 
 /// What a listed dot-directory holds: CI configuration, or a docs build.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DotDirClass {
+pub enum DotDirClass {
     Ci,
     Docs,
 }
 
 impl DotDirClass {
     /// The C155 `waybill:python-req-file-scope` value for this class.
-    pub(crate) fn requirements_scope(self) -> &'static str {
+    pub fn requirements_scope(self) -> &'static str {
         match self {
             Self::Ci => "ci",
             Self::Docs => "docs",
@@ -80,7 +80,7 @@ impl DotDirClass {
 }
 
 /// The class of `name` if it is a listed dot-directory.
-pub(crate) fn listed_dot_dir_class(name: &str) -> Option<DotDirClass> {
+pub fn listed_dot_dir_class(name: &str) -> Option<DotDirClass> {
     let hit = LISTED_DOT_DIRECTORIES.iter().find(|d| d.eq_ignore_ascii_case(name))?;
     Some(if *hit == ".sphinx" { DotDirClass::Docs } else { DotDirClass::Ci })
 }
@@ -88,7 +88,7 @@ pub(crate) fn listed_dot_dir_class(name: &str) -> Option<DotDirClass> {
 /// The class of the listed dot-directory nearest to `path` among its
 /// ancestors below `root`. A file outside `root` is compared from its own
 /// ancestors, without the root boundary.
-pub(crate) fn listed_ancestor_class(path: &std::path::Path, root: &std::path::Path) -> Option<DotDirClass> {
+pub fn listed_ancestor_class(path: &std::path::Path, root: &std::path::Path) -> Option<DotDirClass> {
     let rel = path.strip_prefix(root).unwrap_or(path);
     rel.parent()?
         .components()
@@ -99,8 +99,8 @@ pub(crate) fn listed_ancestor_class(path: &std::path::Path, root: &std::path::Pa
 
 /// The `descend_into` glob a registration uses to opt into
 /// [`LISTED_DOT_DIRECTORIES`] (shared walker contract C10).
-pub(crate) fn listed_dot_dir_globset() -> anyhow::Result<globset::GlobSet> {
-    crate::scan_fs::walk_registry::globset_from_patterns_case_insensitive(&LISTED_DOT_DIRECTORIES)
+pub fn listed_dot_dir_globset() -> anyhow::Result<globset::GlobSet> {
+    crate::walk_registry::globset_from_patterns_case_insensitive(&LISTED_DOT_DIRECTORIES)
 }
 
 #[cfg(test)]
