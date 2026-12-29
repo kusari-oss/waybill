@@ -179,7 +179,9 @@ this implements.
 
 ## Walker-audit CI gate
 
-If your PR adds code under `waybill-cli/src/scan_fs/`, read this section
+If your PR adds code under `waybill-cli/src/scan_fs/`, or under the `src/` of
+any other crate of the program (`waybill-catalog`, `waybill-os-packages` and
+every crate spec 2025 adds, not `waybill-common` or `waybill-ebpf`), read this section
 **before** writing the new filesystem-walking logic. The walker-audit gate
 fails fast (under one second) when an unauthorized `fn walk_*` shows up
 outside the shared helper or the documented exception list.
@@ -187,17 +189,20 @@ outside the shared helper or the documented exception list.
 ### What the gate enforces
 
 The post-milestone-114 invariant is that every ecosystem-discovery
-filesystem walker under `waybill-cli/src/scan_fs/` goes through the
-shared `scan_fs::walk::safe_walk` helper. Hand-rolled `read_dir`
+filesystem walker in the scan's code (`waybill-cli/src/scan_fs/` and every
+other program crate's `src/`) goes through the shared
+`waybill_catalog::walk::safe_walk` helper (`scan_fs::walk::safe_walk`). Hand-rolled `read_dir`
 recursion bypasses the canonicalize-keyed visited-set + depth-bound +
 exclusion-set + skip-debug-log machinery that lives in one place for
 auditability.
 
 The CI step (in `.github/workflows/ci.yml`'s `Lint (linux-x86_64)`
-job, between `actions/checkout` and `Install stable Rust`) runs:
+job, between `actions/checkout` and `Install stable Rust`) runs, over
+`waybill-cli/src/scan_fs/` and every other program crate's `src/` (`$SEARCH`
+in the script):
 
 ```bash
-grep -rEn --include='*.rs' 'fn walk[_(]' waybill-cli/src/scan_fs/ \
+grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH \
   | LC_ALL=C sort -u
 ```
 
@@ -281,7 +286,12 @@ but possible (per-descent stateful pruning, parent-name-aware recursion,
    `LC_ALL=C sort -u`. The easiest path is to regenerate the whole
    file:
    ```bash
-   grep -rEn --include='*.rs' 'fn walk[_(]' waybill-cli/src/scan_fs/ \
+   SEARCH="waybill-cli/src/scan_fs/"
+   for d in waybill-*/; do
+     if [ "$d" = waybill-cli/ ] || [ "$d" = waybill-common/ ] || [ "$d" = waybill-ebpf/ ]; then continue; fi
+     if [ -d "${d}src" ]; then SEARCH="$SEARCH ${d}src/"; fi
+   done
+   grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH \
      | sed 's/^\([^:]*\):[0-9]*:/\1:/' \
      | LC_ALL=C sort -u \
      > waybill-cli/src/scan_fs/walk.audit-allowlist.txt
@@ -309,8 +319,9 @@ time as the code change.
 - Adding a function named `fn walker_*` or `fn walking_*`: the regex
   `'fn walk[_(]'` only matches `fn walk_` or `fn walk(` exactly; longer
   prefixes don't match.
-- Working in a different directory (`waybill-common/`, `waybill-ebpf/`):
-  the gate is scoped to `waybill-cli/src/scan_fs/` only.
+- Working in `waybill-common/` or `waybill-ebpf/`, or in `waybill-cli/src/`
+  outside `scan_fs/`: the gate searches `waybill-cli/src/scan_fs/` and every
+  other program crate's `src/` only.
 
 ### Why this is a CI gate and not a clippy lint
 
