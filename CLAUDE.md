@@ -111,9 +111,10 @@ first failure — preferred over invoking them by hand so the flag
 set stays aligned with CI.
 
 These are the exact commands CI runs (`.github/workflows/ci.yml`) on Linux, on the
-exact compiler (macOS's test parts run `--lib --test '*'`, all but the
-binary's unit tests, whose build made the 7 GB runner swap: spec 2024): no invocation names a toolchain, so all resolve
-through `rust-toolchain.toml`. They carried `+stable` until #1189, which
+exact compiler. macOS's test parts run `--lib --test '*'`, all but the
+binary's unit tests, whose build made the 7 GB runner swap (spec 2024), and
+the Windows lane runs clippy and `scan_windows_smoke`. No invocation names a
+toolchain, so all resolve through `rust-toolchain.toml`. They carried `+stable` until #1189, which
 overrode the pin and silently ran the gate on whatever the stable channel
 was that day — 1.99.0 locally and in CI while the pin said 1.98.1. Do not
 reintroduce a `+toolchain` argument here; it is the one thing that can make
