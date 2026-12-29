@@ -237,6 +237,10 @@ jobs:
 
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The fixture-repo cache the other lanes restore (milestone 090):
       # clippy runs waybill-cli/build.rs, which clones the fixture repo at
@@ -437,6 +441,10 @@ jobs:
 
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # dtolnay/rust-toolchain leaves the bootstrap installer
       # (`rustup-init`) sitting at `~/.cargo/bin/rustup-init` alongside
@@ -613,6 +621,10 @@ jobs:
 
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # See lint-and-test job for the rationale. MUST run AFTER
       # Swatinem/rust-cache or its $CARGO_HOME/bin restore re-creates
@@ -707,6 +719,10 @@ jobs:
 
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # See lint-and-test job for the rationale. MUST run AFTER
       # Swatinem/rust-cache or its $CARGO_HOME/bin restore re-creates
@@ -814,6 +830,10 @@ jobs:
 
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # See lint-and-test job for the rationale. This supersedes the
       # milestone-101 Windows-only `rustup default stable` workaround
@@ -1099,6 +1119,10 @@ jobs:
 
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # See lint-and-test-ebpf job for the rationale. Cleans up any
       # stale rustup-init that would race with cargo's rustup proxy

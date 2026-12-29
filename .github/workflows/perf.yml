@@ -51,6 +51,9 @@ jobs:
       - name: Cache cargo + build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           key: perf-${{ matrix.runner }}
 
       # See ci.yml::lint-and-test for the rationale. MUST run AFTER
