@@ -11,3 +11,12 @@ M = [
     ("carried names count", F, "            if counts[f]:", "            if True:", T),
     ("input: none found", F, "                    if any(lo <= n <= hi for n in lines):", "                    if False:", T),
 ]
+# verify-pr's review beside the runs (amendment of 2026-12-29), against
+# release_gates::verify_pr_reviews_beside_the_runs_and_reads_the_review_last.
+P = "scripts/verify-pr.sh"
+R = ["-p", "waybill", "--test", "it", "-E", "test(=release_gates::verify_pr_reviews_beside_the_runs_and_reads_the_review_last)"]
+M += [
+    ("review-in-front: the review blocks before the runs", P, 'swansong pr review "$pr" --no-push > "$V/review.out" 2>&1 &\n', 'swansong pr review "$pr" --no-push > "$V/review.out" 2>&1\n', R),
+    ("stop-drops-review: a stop leaves the review unread", P, 'stop() { note "$1" FAIL "$2"; review_collect;', 'stop() { note "$1" FAIL "$2";', R),
+    ("unread: the review is never read", P, '\nreview_collect\n[ "$failed"', '\n[ "$failed"', R),
+]

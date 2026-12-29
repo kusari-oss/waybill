@@ -16,6 +16,11 @@ which then belongs here.
   - **Constitution 4.3.0** (MINOR): Pre-PR Verification says its commands are what CI's Linux lane executes, and what the macOS and Windows lanes run.
   - **Tests:** `waybill-cli/tests/macos_lane.rs`; 2 mutations.
 
+- 2014-verify-automation, amended (the review beside the runs):
+  - **verify-pr:** `scripts/verify-pr.sh` starts `swansong pr review <PR> --no-push` in the background once step 1 passed, and reads it after the checks with `review_collect`, which `stop()` also calls, so a failing step reports the review too.
+  - **Tests:** `release_gates::verify_pr_reviews_beside_the_runs_and_reads_the_review_last`; 3 more mutations in `specs/2014-verify-automation/measurements/mutations/mutations.py`.
+  - **Why:** on #2233 the review ran 230 s after the last check.
+
 - 2023-ci-docs-only-skip:
   - **Classifier:** `scripts/changed-code.sh` reads changed paths and prints `code=false` only when each is Markdown outside `waybill-cli/`, `waybill-ebpf/`, `xtask/`, `examples/` and `tests/`, or under `docs/` or `specs/`; an empty list is `code=true`.
   - **ci.yml:** the `changes` job lists a pull request's files (`dorny/paths-filter`, `list-files: json`) and exports `code`. `lint-macos`, `lint-and-test-macos`, `lint-and-test-windows` and `lint-and-test-keyless-sbom` need `changes` and are skipped on `code == 'false'`; `ci-ok` counts a skip as a pass. Push and dispatch runs leave `code` empty, so every lane runs.

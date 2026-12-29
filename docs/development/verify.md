@@ -9,10 +9,10 @@ Each step runs on a tree that nothing after it will change:
 1. Implement, write the record as the work lands, and commit it all: `tasks.md` ticked, `after.md`, the mutations file. They hold the spec's own work and measurements only. A script's results never go in a committed file, because a file committed after a check is a head that check never saw.
 2. `make verify-local` on that commit, mutations included. A failure is answered by a fix and a commit, and the run starts again here.
 3. Open the PR. CI runs on its head.
-4. `make verify-pr`: the corpus and quality runs and the PR's checks on that head, then the dry-run review, last. The PR body gets both scripts' lines; it is not a commit.
+4. `make verify-pr`: on that head, the dry-run review, beside the corpus and quality runs and the PR's checks. The PR body gets both scripts' lines; it is not a commit.
 5. Land: `swansong pr review`, then `swansong pr land`.
 
-A review that runs before the mutations, or before the record is written, reads a tree that is going to change. Its findings are about work in progress, and every later commit needs a new round. That cost spec 2017 three rounds. The scripts enforce the order: `verify-pr` refuses a head that `verify-local` didn't pass, and stops before the review when any earlier step failed.
+A review that runs before the mutations, or before the record is written, reads a tree that is going to change. Its findings are about work in progress, and every later commit needs a new round. That cost spec 2017 three rounds. The scripts enforce the order: `verify-pr` refuses a head that `verify-local` didn't pass, and starts the review only after that check, so the review reads the tree as it will land.
 
 ## Before the PR: `make verify-local [BASE=<ref>]`
 
@@ -37,7 +37,7 @@ A failure in steps 0b to 3 stops the run: a failing check, test or budget, or a 
 2. One corpus regeneration run and one quality run, dispatched with `-f branch=` and no `--ref`, so main's copy of each workflow runs, watched to the end at one poll a minute. The corpus run skips the three heavy nix-closure targets unless `WAYBILL_NIX_CLOSURES=always` is set, for a branch that changes the Nix or Haskell readers or their goldens; otherwise the next nightly run on main checks them.
 3. `scripts/corpus-regen-matches.sh <run>`, and the quality run's `scanned commit:` line, each against the head.
 4. The PR's checks, once none is pending.
-5. Last, and only when steps 1 to 4 passed: a dry-run review, `swansong pr review <n> --no-push`, which needs no touch. It reads the head that will land.
+5. The dry-run review, `swansong pr review <n> --no-push`, which needs no touch. It starts once step 1 passed, runs beside steps 2 to 4, and is read after them. Nothing in steps 2 to 4 changes the head it reads. A step that fails still fails the run, and the summary gives the review's result with it, so one round answers both. It used to start after step 4: on #2233 that put its 230 s after the last check.
 
 `target/verify-pr/pr-lines.md` holds the measured lines for the PR body, each quoting its tool's output. Goldens the regeneration run changed are not installed by the script. `corpus-regen-matches.sh` fails until they are (`refreshing-corpus-goldens.md`), and then the run is repeated.
 
