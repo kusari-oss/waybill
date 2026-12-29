@@ -7,6 +7,10 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+# The synthetic cataloger (`catalog::testing`), for other crates' tests.
+testing = []
+
 [dependencies]
 anyhow.workspace = true
 globset = "0.4"

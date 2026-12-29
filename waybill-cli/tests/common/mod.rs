@@ -121,6 +121,31 @@ pub fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
+/// The `src` directories of the crates that make up the waybill program:
+/// every workspace member but `waybill-common` (shared with the kernel) and
+/// `xtask` (tooling). A test that guards the program's source walks these,
+/// so code that moves between crates (spec 2025) stays under it.
+pub fn program_src_dirs() -> Vec<PathBuf> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    let out = std::process::Command::new(cargo)
+        .args(["metadata", "--no-deps", "--format-version", "1"])
+        .current_dir(workspace_root())
+        .output()
+        .expect("cargo metadata");
+    assert!(out.status.success(), "cargo metadata: {}", String::from_utf8_lossy(&out.stderr));
+    let meta: serde_json::Value = serde_json::from_slice(&out.stdout).expect("cargo metadata JSON");
+    let mut dirs: Vec<PathBuf> = meta["packages"]
+        .as_array()
+        .expect("packages")
+        .iter()
+        .filter(|p| !matches!(p["name"].as_str(), Some("waybill-common" | "xtask")))
+        .map(|p| PathBuf::from(p["manifest_path"].as_str().expect("manifest_path")).with_file_name("src"))
+        .collect();
+    dirs.sort();
+    assert!(dirs.iter().any(|d| d.ends_with("waybill-cli/src")), "no waybill-cli in {dirs:?}");
+    dirs
+}
+
 // ---------------------------------------------------------------------
 // Milestone 090 — fixture-path helpers
 // ---------------------------------------------------------------------

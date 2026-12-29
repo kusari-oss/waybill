@@ -14,18 +14,18 @@ use waybill_common::resolution::{
 };
 use waybill_common::types::purl::Purl;
 
-use super::facts::{FactDecl, Rule, DECLARED_FACTS};
+use super::facts::{FactDecl, Rule};
 use super::inputs::{Input, InputDecl};
 use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ClaimKind, PathClaims, Reason};
-use crate::scan_fs::package_db::PackageDbEntry;
-use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
+use crate::entry::PackageDbEntry;
+use crate::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
 
-pub(crate) const ID_A: ReaderId = ReaderId::new("waybill-fixture-cataloger");
-pub(crate) const ID_B: ReaderId = ReaderId::new("waybill-fixture-cataloger-2");
-pub(crate) const FILE_A: &str = "waybill-fixture.catalog";
-pub(crate) const FILE_B: &str = "waybill-fixture-2.catalog";
-pub(crate) const ID_C: ReaderId = ReaderId::new("waybill-fixture-cataloger-3");
-pub(crate) const FILE_C: &str = "waybill-fixture-3.catalog";
+pub const ID_A: ReaderId = ReaderId::new("waybill-fixture-cataloger");
+pub const ID_B: ReaderId = ReaderId::new("waybill-fixture-cataloger-2");
+pub const FILE_A: &str = "waybill-fixture.catalog";
+pub const FILE_B: &str = "waybill-fixture-2.catalog";
+pub const ID_C: ReaderId = ReaderId::new("waybill-fixture-cataloger-3");
+pub const FILE_C: &str = "waybill-fixture-3.catalog";
 
 fn add(a: usize, b: usize) -> usize {
     a + b
@@ -38,39 +38,37 @@ fn text_json(v: &String) -> serde_json::Value {
 }
 
 /// A synthetic fact whose values add.
-pub(crate) static COUNT_FACT: FactDecl<usize> =
+pub static COUNT_FACT: FactDecl<usize> =
     FactDecl { id: "waybill-fixture-fact", rule: Rule::Combine(add), to_json: Some(count_json) };
 /// A synthetic fact that keeps the first value.
-pub(crate) static FIRST_FACT: FactDecl<String> =
+pub static FIRST_FACT: FactDecl<String> =
     FactDecl { id: "waybill-fixture-first", rule: Rule::KeepFirst, to_json: Some(text_json) };
 /// A synthetic fact whose every value is kept.
-pub(crate) static ALL_FACT: FactDecl<String> =
+pub static ALL_FACT: FactDecl<String> =
     FactDecl { id: "waybill-fixture-all", rule: Rule::KeepAll, to_json: Some(text_json) };
 /// A fact that is not in any declared list.
-pub(crate) static UNDECLARED_FACT: FactDecl<usize> =
+pub static UNDECLARED_FACT: FactDecl<usize> =
     FactDecl { id: "waybill-fixture-undeclared", rule: Rule::KeepFirst, to_json: Some(count_json) };
 
 /// Spec 1693: an internal fact (no serialised form) one synthetic
 /// cataloger produces and another reads.
-pub(crate) static INPUT_FACT: FactDecl<String> =
+pub static INPUT_FACT: FactDecl<String> =
     FactDecl { id: "waybill-fixture-input", rule: Rule::KeepFirst, to_json: None };
 
 /// An input declaration for [`INPUT_FACT`] as `producer` returns it.
-pub(crate) fn reads(producer: ReaderId) -> &'static [InputDecl] {
+pub fn reads(producer: ReaderId) -> &'static [InputDecl] {
     Box::leak(Box::new([InputDecl { producer, fact: INPUT_FACT.id }]))
 }
 
-/// The production declarations plus the synthetic ones (not the
-/// undeclared one).
-pub(crate) fn test_facts() -> Vec<&'static str> {
-    let mut all = DECLARED_FACTS.to_vec();
-    all.extend([COUNT_FACT.id, FIRST_FACT.id, ALL_FACT.id, INPUT_FACT.id]);
-    all
+/// The synthetic declarations (not the undeclared one). A crate's tests add
+/// its own declarations to these.
+pub fn synthetic_facts() -> [&'static str; 4] {
+    [COUNT_FACT.id, FIRST_FACT.id, ALL_FACT.id, INPUT_FACT.id]
 }
 
 /// What the synthetic cataloger returns from `finalize`.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Behaviour {
+pub enum Behaviour {
     /// One entry per matched file.
     Entries,
     /// Entries, one resolved component with a relationship, and a claim on
@@ -108,41 +106,41 @@ pub(crate) enum Behaviour {
     UndeclaredClaims,
 }
 
-pub(crate) struct Synthetic {
-    pub(crate) id: ReaderId,
-    pub(crate) behaviour: Behaviour,
+pub struct Synthetic {
+    pub id: ReaderId,
+    pub behaviour: Behaviour,
     /// Appended to on every `finalize`, so a test can read the order.
-    pub(crate) order: Arc<Mutex<Vec<&'static str>>>,
+    pub order: Arc<Mutex<Vec<&'static str>>>,
     /// What `covers()` returns.
-    pub(crate) covers: &'static [&'static str],
+    pub covers: &'static [&'static str],
     /// Spec 1693: what `inputs()` returns. For each, `finalize` adds an
     /// entry named after the state it found (`saw-present-<value>`,
     /// `saw-not-produced`, `saw-unavailable`).
-    pub(crate) inputs: &'static [InputDecl],
+    pub inputs: &'static [InputDecl],
     /// Spec 1693: returned as [`INPUT_FACT`].
-    pub(crate) produces: Option<&'static str>,
+    pub produces: Option<&'static str>,
     /// Spec 1696: what `reads_claims()` returns. When set, `finalize`
     /// stores the claims it was handed in `seen_claims`.
-    pub(crate) reads_claims: bool,
+    pub reads_claims: bool,
     /// Spec 1960: what `entries_last()` returns.
-    pub(crate) entries_last: bool,
+    pub entries_last: bool,
     /// The claims the last `finalize` was handed.
-    pub(crate) seen_claims: Arc<Mutex<Option<PathClaims>>>,
+    pub seen_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1699: the OS-only claims the last `finalize` was handed.
-    pub(crate) seen_os_claims: Arc<Mutex<Option<PathClaims>>>,
+    pub seen_os_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1960: the imported claims it was handed.
-    pub(crate) seen_imported_claims: Arc<Mutex<Option<PathClaims>>>,
+    pub seen_imported_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1696: what `claims()` returns, when not what the behaviour
     /// implies (a cataloger that declares claims and fails).
-    pub(crate) declares: Option<ClaimKind>,
+    pub declares: Option<ClaimKind>,
 }
 
 /// A path outside any scan root that an [`Behaviour::OsClaims`] cataloger
 /// also claims.
-pub(crate) const OUTSIDE_CLAIM: &str = "/waybill-fixture-outside/owned";
+pub const OUTSIDE_CLAIM: &str = "/waybill-fixture-outside/owned";
 
 impl Synthetic {
-    pub(crate) fn new(id: ReaderId, behaviour: Behaviour) -> Self {
+    pub fn new(id: ReaderId, behaviour: Behaviour) -> Self {
         Self {
             id,
             behaviour,
@@ -159,41 +157,41 @@ impl Synthetic {
         }
     }
 
-    fn pushes(&self) -> bool {
+    pub fn pushes(&self) -> bool {
         matches!(
             self.behaviour,
             Behaviour::PushesDuringWalk | Behaviour::PushesThenFails | Behaviour::PushesThenUndeclaredFact
         )
     }
 
-    pub(crate) fn producing(mut self, value: &'static str) -> Self {
+    pub fn producing(mut self, value: &'static str) -> Self {
         self.produces = Some(value);
         self
     }
 
-    pub(crate) fn reading(mut self, inputs: &'static [InputDecl]) -> Self {
+    pub fn reading(mut self, inputs: &'static [InputDecl]) -> Self {
         self.inputs = inputs;
         self
     }
 
     /// Spec 1696: `claims()` returns `kind` whatever the behaviour.
-    pub(crate) fn declaring(mut self, kind: ClaimKind) -> Self {
+    pub fn declaring(mut self, kind: ClaimKind) -> Self {
         self.declares = Some(kind);
         self
     }
 
     /// Spec 1696: this cataloger reads the claims of those before it.
-    pub(crate) fn reading_claims(mut self) -> Self {
+    pub fn reading_claims(mut self) -> Self {
         self.reads_claims = true;
         self
     }
 
-    pub(crate) fn entries_last(mut self) -> Self {
+    pub fn entries_last(mut self) -> Self {
         self.entries_last = true;
         self
     }
 
-    pub(crate) fn covering(mut self, covers: &'static [&'static str]) -> Self {
+    pub fn covering(mut self, covers: &'static [&'static str]) -> Self {
         self.covers = covers;
         self
     }
@@ -225,7 +223,7 @@ fn on_file_c(path: &Path, ctx: &SharedWalkerContext<'_>) {
     record(ReaderId::BINARY_TIER, path, ctx);
 }
 
-pub(crate) fn entry(name: &str) -> PackageDbEntry {
+pub fn entry(name: &str) -> PackageDbEntry {
     PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -261,7 +259,7 @@ pub(crate) fn entry(name: &str) -> PackageDbEntry {
     }
 }
 
-pub(crate) fn component(name: &str) -> ResolvedComponent {
+pub fn component(name: &str) -> ResolvedComponent {
     ResolvedComponent {
         purl: Purl::new(&format!("pkg:generic/{name}@1.0.0")).unwrap(),
         name: name.to_string(),
@@ -307,7 +305,7 @@ pub(crate) fn component(name: &str) -> ResolvedComponent {
     }
 }
 
-pub(crate) fn relationship(from: &str, to: &str) -> Relationship {
+pub fn relationship(from: &str, to: &str) -> Relationship {
     Relationship {
         from: from.to_string(),
         to: to.to_string(),
@@ -321,7 +319,7 @@ impl Cataloger for Synthetic {
         self.id
     }
 
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+    fn tags(&self) -> &'static [crate::catalog::Tag] {
         &[]
     }
 
@@ -356,7 +354,7 @@ impl Cataloger for Synthetic {
         if self.behaviour == Behaviour::FailRegistration {
             anyhow::bail!("waybill-fixture registration failure");
         }
-        let (file, on_file): (&str, crate::scan_fs::walk_registry::FileCallback) =
+        let (file, on_file): (&str, crate::walk_registry::FileCallback) =
             if self.id == ID_A && self.pushes() {
                 (FILE_A, on_file_a_pushing)
             } else if self.id == ID_A {

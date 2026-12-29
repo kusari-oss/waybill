@@ -14,28 +14,28 @@ use std::path::Path;
 use super::Reason;
 
 /// Row C255: the catalogers whose results are not in the document.
-pub(crate) const ANN_CATALOGER_FAILURES: &str = "waybill:cataloger-failures";
+pub const ANN_CATALOGER_FAILURES: &str = "waybill:cataloger-failures";
 
 /// One cataloger's results are not in the document.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CatalogFailure {
-    pub(crate) cataloger: &'static str,
-    pub(crate) reason: Reason,
+    pub cataloger: &'static str,
+    pub reason: Reason,
     /// Relative to the scan root, `/`-separated; `<archive>!/<member>`
     /// once merged out of an opened archive.
-    pub(crate) file: Option<String>,
+    pub file: Option<String>,
     /// Spec 1693: with [`Reason::InputUnavailable`], the cataloger whose
     /// results this one ran without. `None` for every other reason.
-    pub(crate) input: Option<&'static str>,
+    pub input: Option<&'static str>,
     /// The PURL types the cataloger covers. Not emitted in the row; it is
     /// what the completeness claims are withheld for.
-    pub(crate) ecosystems: Vec<&'static str>,
+    pub ecosystems: Vec<&'static str>,
 }
 
 /// `path` relative to the scan root, or `None` when it is not under it.
 /// The root is tried as given and then canonicalised, because a reader may
 /// hold either form.
-pub(crate) fn relative_file(root: &Path, path: &Path) -> Option<String> {
+pub fn relative_file(root: &Path, path: &Path) -> Option<String> {
     let stripped = path.strip_prefix(root).ok().map(Path::to_path_buf).or_else(|| {
         let real_root = std::fs::canonicalize(root).ok()?;
         if let Ok(rest) = path.strip_prefix(&real_root) {
@@ -66,7 +66,7 @@ fn sorted(failures: &[CatalogFailure]) -> Vec<&CatalogFailure> {
 /// The value of row C255 `waybill:cataloger-failures`: a JSON array of
 /// `{"cataloger","reason","file"?,"input"?}`, ordered by cataloger, reason,
 /// file, input; identical records once. `None` when no cataloger failed.
-pub(crate) fn wire(failures: &[CatalogFailure]) -> Option<String> {
+pub fn wire(failures: &[CatalogFailure]) -> Option<String> {
     if failures.is_empty() {
         return None;
     }
@@ -90,7 +90,7 @@ pub(crate) fn wire(failures: &[CatalogFailure]) -> Option<String> {
 
 /// What a record says happened to its cataloger's results.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Loss {
+pub enum Loss {
     /// Not in the document, because of input waybill does not support.
     KnownGap,
     /// Not in the document, and what was lost is unknown.
@@ -114,7 +114,7 @@ pub(crate) enum Loss {
 }
 
 impl Loss {
-    pub(crate) fn of(reason: Reason) -> Self {
+    pub fn of(reason: Reason) -> Self {
         match reason {
             Reason::UnsupportedLockfileVersion | Reason::UnsupportedDatabaseFormat | Reason::LockfileNotRead => Loss::KnownGap,
             Reason::UndeclaredFact | Reason::RegistrationFailed | Reason::UnreadableInput | Reason::PassFailed => {
@@ -138,13 +138,13 @@ fn of_kind(failures: &[CatalogFailure], loss: Loss) -> impl Iterator<Item = &Cat
 }
 
 /// The catalogers with a record of this kind: sorted, each once.
-pub(crate) fn catalogers_of(failures: &[CatalogFailure], loss: Loss) -> Vec<String> {
+pub fn catalogers_of(failures: &[CatalogFailure], loss: Loss) -> Vec<String> {
     let set: std::collections::BTreeSet<&str> = of_kind(failures, loss).map(|f| f.cataloger).collect();
     set.into_iter().map(str::to_string).collect()
 }
 
 /// The ecosystems those catalogers cover, sorted, each once.
-pub(crate) fn ecosystems_of(failures: &[CatalogFailure], loss: Loss) -> Vec<String> {
+pub fn ecosystems_of(failures: &[CatalogFailure], loss: Loss) -> Vec<String> {
     let set: std::collections::BTreeSet<&str> =
         of_kind(failures, loss).flat_map(|f| f.ecosystems.iter().copied()).collect();
     set.into_iter().map(str::to_string).collect()
@@ -159,7 +159,7 @@ mod tests {
     /// so `with_partial_loss` can never record a whole one.
     #[test]
     fn s1994_each_partial_loss_is_partial() {
-        use crate::scan_fs::catalog::PartialLoss;
+        use crate::catalog::PartialLoss;
         for (loss, wire) in [
             (PartialLoss::UNREADABLE_ENTRY, "unreadable-entry"),
             (PartialLoss::ITERATION_INCOMPLETE, "iteration-incomplete"),

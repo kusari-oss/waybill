@@ -21,111 +21,15 @@ use std::fmt;
 use super::{builtin::ALL_CATALOGERS, Cataloger, CatalogerId};
 
 /// C256: which catalogers ran, when not the default set.
-pub(crate) const ANN_CATALOGERS_SELECTED: &str = "waybill:catalogers-selected";
+pub const ANN_CATALOGERS_SELECTED: &str = "waybill:catalogers-selected";
+#[cfg(test)]
 use crate::scan_fs::walk_registry::ReaderId;
 
-/// What the scan's other flags say about catalogers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct FlagState {
-    /// `--no-binary-scan=go` or `=all`.
-    pub(crate) go_binary_off: bool,
-    /// `--no-binary-scan=all`.
-    pub(crate) binary_tier_off: bool,
-    /// `--no-package-db`.
-    pub(crate) package_db_off: bool,
-    /// `--file-inventory=off`.
-    pub(crate) file_tier_off: bool,
-    /// `--nix-closure`.
-    pub(crate) closure_requested: bool,
-    /// Spec 1961: `--cbom`.
-    pub(crate) cbom_requested: bool,
-}
-
-impl FlagState {
-    /// A scan given none of the flags.
-    pub(crate) const DEFAULT: FlagState = FlagState {
-        go_binary_off: false,
-        binary_tier_off: false,
-        package_db_off: false,
-        file_tier_off: false,
-        closure_requested: false,
-        cbom_requested: false,
-    };
-
-    /// The state of a scan given these flags. The one place a
-    /// `--no-binary-scan` mode becomes the catalogers it removes (spec 1718,
-    /// spec 1956).
-    pub(crate) fn new(
-        no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
-        package_db_off: bool,
-        file_tier_off: bool,
-        closure_requested: bool,
-    ) -> FlagState {
-        use crate::cli::scan_cmd::BinaryScanMode;
-        FlagState {
-            go_binary_off: matches!(no_binary_scan, Some(BinaryScanMode::Go | BinaryScanMode::All)),
-            binary_tier_off: matches!(no_binary_scan, Some(BinaryScanMode::All)),
-            package_db_off,
-            file_tier_off,
-            closure_requested,
-            cbom_requested: false,
-        }
-    }
-
-    /// Spec 1961: with `--cbom`, the crypto cataloger runs.
-    pub(crate) fn with_cbom(self, cbom_requested: bool) -> FlagState {
-        FlagState { cbom_requested, ..self }
-    }
-
-    /// The flag that keeps `cataloger` out of the default set, if any.
-    pub(crate) fn kept_out_by(&self, cataloger: &dyn Cataloger) -> Option<&'static str> {
-        self.keeps_out(cataloger.id())
-    }
-
-    /// The same, by identifier.
-    pub(crate) fn keeps_out(&self, id: ReaderId) -> Option<&'static str> {
-        if id == ReaderId::NIX_CLOSURE {
-            return (!self.closure_requested).then_some("the absence of --nix-closure");
-        }
-        // Spec 1961 (FR-016): crypto detection runs only when asked.
-        if id == ReaderId::GO_CRYPTO && !self.cbom_requested {
-            return Some("the absence of --cbom");
-        }
-        if id == ReaderId::FILE_TIER {
-            return self.file_tier_off.then_some("--file-inventory=off");
-        }
-        // The package readers and the binary tier run only when the
-        // package databases are read (`scan_fs/mod.rs`, `read_package_db`).
-        if self.package_db_off {
-            return Some("--no-package-db");
-        }
-        None
-    }
-
-    /// Spec 1956: the `--no-binary-scan` mode that removes `id` from the
-    /// selection, if any. A removed cataloger is in the default set and is
-    /// deselected; a selection that adds it back is refused.
-    pub(crate) fn removes(&self, id: ReaderId) -> Option<&'static str> {
-        let mode = if self.binary_tier_off { "--no-binary-scan=all" } else { "--no-binary-scan=go" };
-        if id == ReaderId::BINARY_TIER && self.binary_tier_off {
-            return Some(mode);
-        }
-        if id == ReaderId::GO_BINARY && self.go_binary_off {
-            return Some(mode);
-        }
-        None
-    }
-
-    /// The flag that keeps `cataloger` out or removes it, if any: what a
-    /// selection adding it contradicts.
-    fn withholds(&self, cataloger: &dyn Cataloger) -> Option<&'static str> {
-        self.kept_out_by(cataloger).or_else(|| self.removes(cataloger.id()))
-    }
-}
+pub use waybill_catalog::catalog::flags::FlagState;
 
 /// The catalogers a scan runs.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Selection {
+pub struct Selection {
     /// What the flags alone would run.
     default: BTreeSet<CatalogerId>,
     /// What runs.
@@ -135,7 +39,7 @@ pub(crate) struct Selection {
 /// Why a `--catalogers` value is refused. Rendered as the contract's
 /// messages (`contracts/cli.md`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SelectionError {
+pub enum SelectionError {
     /// The value, or a term in it, is empty.
     EmptyTerm,
     /// Bare terms and `+`/`-` terms in one value.
@@ -169,18 +73,18 @@ enum Op {
 
 impl Selection {
     /// What a scan with these flags and no `--catalogers` runs.
-    pub(crate) fn default_for(flags: &FlagState) -> Selection {
+    pub fn default_for(flags: &FlagState) -> Selection {
         let default = default_set(flags);
         let selected = default.iter().copied().filter(|id| flags.removes(*id).is_none()).collect();
         Selection { selected, default }
     }
 
     /// Resolves a `--catalogers` value against every cataloger.
-    pub(crate) fn parse(value: &str, flags: &FlagState) -> Result<Selection, SelectionError> {
+    pub fn parse(value: &str, flags: &FlagState) -> Result<Selection, SelectionError> {
         Self::parse_among(value, flags, &ALL_CATALOGERS)
     }
 
-    pub(crate) fn parse_among(
+    pub fn parse_among(
         value: &str,
         flags: &FlagState,
         all: &[&'static dyn Cataloger],
@@ -239,18 +143,18 @@ impl Selection {
     }
 
     /// Whether `id` runs.
-    pub(crate) fn runs(&self, id: CatalogerId) -> bool {
+    pub fn runs(&self, id: CatalogerId) -> bool {
         self.selected.contains(&id)
     }
 
     /// The default set minus what runs: what the operator chose not to run.
-    pub(crate) fn deselected(&self) -> BTreeSet<CatalogerId> {
+    pub fn deselected(&self) -> BTreeSet<CatalogerId> {
         self.default.difference(&self.selected).copied().collect()
     }
 
     /// Spec 1958: the imported catalogers run as well. They are outside
     /// the default set, so C256 names them in `added` and `ran`.
-    pub(crate) fn with_imports(mut self, ids: impl IntoIterator<Item = CatalogerId>) -> Selection {
+    pub fn with_imports(mut self, ids: impl IntoIterator<Item = CatalogerId>) -> Selection {
         self.selected.extend(ids);
         self
     }
@@ -258,11 +162,11 @@ impl Selection {
     /// What runs that the default set does not hold: the imported
     /// catalogers (spec 1958). Every built-in cataloger no flag keeps out
     /// is in the default set (`measurements/flags.md`).
-    pub(crate) fn added(&self) -> BTreeSet<CatalogerId> {
+    pub fn added(&self) -> BTreeSet<CatalogerId> {
         self.selected.difference(&self.default).copied().collect()
     }
 
-    pub(crate) fn ran(&self) -> &BTreeSet<CatalogerId> {
+    pub fn ran(&self) -> &BTreeSet<CatalogerId> {
         &self.selected
     }
 
@@ -271,7 +175,7 @@ impl Selection {
     /// empty. `None` when the set is the default one (FR-010, FR-012). The
     /// expression the operator wrote is not recorded: equivalent ones give
     /// the same value.
-    pub(crate) fn record(&self) -> Option<String> {
+    pub fn record(&self) -> Option<String> {
         if !self.differs() {
             return None;
         }
@@ -288,7 +192,7 @@ impl Selection {
 
     /// Whether the set differs from the default: when the document says
     /// which catalogers ran (FR-010).
-    pub(crate) fn differs(&self) -> bool {
+    pub fn differs(&self) -> bool {
         self.selected != self.default
     }
 }

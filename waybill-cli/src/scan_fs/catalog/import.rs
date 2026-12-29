@@ -1167,7 +1167,7 @@ mod tests {
         assert_eq!(c.claims(), ClaimKind::Imported);
         assert!(c.entries_last());
         let exclude = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
-        let ctx = CatalogContext::for_resolved_phase(
+        let ctx = crate::scan_fs::catalog::for_resolved_phase(
             &root,
             &exclude,
             &crate::scan_fs::file_tier::FileTierOptions::OFF,

@@ -200,7 +200,7 @@ impl CatalogOutputs {
     pub(crate) fn dump(&mut self, sink: &super::document::DumpSink) {
         for (id, status) in &self.statuses {
             let captured = self.captured.remove(id);
-            sink.push(super::document::document(id.as_str(), *status, &self.failures, captured));
+            sink.push(super::document::document(id.as_str(), *status, &self.failures, captured, crate::version::stated()));
         }
     }
 
@@ -1481,8 +1481,8 @@ mod tests {
         /// the examples are the flags that still keep catalogers out.
         fn kept_out_cases() -> [(FlagState, CatalogerId); 3] {
             use crate::scan_fs::walk_registry::ReaderId;
-            let no_db = FlagState::new(None, true, false, false);
-            let no_file_tier = FlagState::new(None, false, true, false);
+            let no_db = crate::scan_fs::catalog::flag_state(None, true, false, false);
+            let no_file_tier = crate::scan_fs::catalog::flag_state(None, false, true, false);
             [(no_db, ReaderId::GO_BINARY), (no_db, ReaderId::BINARY_TIER), (no_file_tier, ReaderId::FILE_TIER)]
         }
 
@@ -1512,9 +1512,9 @@ mod tests {
             use crate::cli::scan_cmd::BinaryScanMode::{All, Go};
             use crate::scan_fs::walk_registry::ReaderId;
             let binary_flag = [
-                (FlagState::new(Some(Go), false, false, false), ReaderId::GO_BINARY),
-                (FlagState::new(Some(All), false, false, false), ReaderId::GO_BINARY),
-                (FlagState::new(Some(All), false, false, false), ReaderId::BINARY_TIER),
+                (crate::scan_fs::catalog::flag_state(Some(Go), false, false, false), ReaderId::GO_BINARY),
+                (crate::scan_fs::catalog::flag_state(Some(All), false, false, false), ReaderId::GO_BINARY),
+                (crate::scan_fs::catalog::flag_state(Some(All), false, false, false), ReaderId::BINARY_TIER),
             ];
             for (flags, id) in binary_flag {
                 assert!(flags.kept_out_by(&producer(id, "v")).is_none(), "{flags:?} keeps {id:?} out");
@@ -1797,7 +1797,7 @@ mod tests {
             let exclude = ExclusionSet::default();
             let options = crate::scan_fs::file_tier::FileTierOptions::OFF;
             let resolved = ResolvedSet { components: held, accounted };
-            let ctx = CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
+            let ctx = crate::scan_fs::catalog::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
             run_resolved(&[cataloger], &ctx).unwrap()
         }
 
@@ -1898,7 +1898,7 @@ mod tests {
             let deselected: std::collections::BTreeSet<CatalogerId> = [ReaderId::NIX_CLOSURE].into_iter().collect();
             let ctx = CatalogContext {
                 deselected: &deselected,
-                ..CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved)
+                ..crate::scan_fs::catalog::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved)
             };
             let mut out = run_unwalked(SCAN_WIDE_CATALOGERS, &ctx).unwrap();
             let failures = out.take_failures();
@@ -1939,7 +1939,7 @@ mod tests {
             let exclude = ExclusionSet::default();
             let options = crate::scan_fs::file_tier::FileTierOptions::OFF;
             let resolved = crate::scan_fs::catalog::ResolvedSet::EMPTY;
-            let ctx = CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
+            let ctx = crate::scan_fs::catalog::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
             let mut out = run_unwalked(SCAN_WIDE_CATALOGERS, &ctx).unwrap();
             assert!(out.take_failures().is_empty());
             // The closure was not requested, so it returns nothing.

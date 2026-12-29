@@ -17,14 +17,14 @@ use super::{Cataloger, CatalogerId, ClaimKind, Phase, Reason};
 
 /// One input: the fact `fact` as the cataloger `producer` returned it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct InputDecl {
-    pub(crate) producer: CatalogerId,
-    pub(crate) fact: &'static str,
+pub struct InputDecl {
+    pub producer: CatalogerId,
+    pub fact: &'static str,
 }
 
 /// A declared input, as its consumer finds it.
 #[derive(Debug)]
-pub(crate) enum Input<'a, T> {
+pub enum Input<'a, T> {
     /// The producer returned the fact. An empty value is still present.
     Present(&'a T),
     /// The producer ran and returned no such fact, or the cataloger did not
@@ -36,7 +36,7 @@ pub(crate) enum Input<'a, T> {
     Unavailable,
 }
 
-pub(crate) enum State<'a> {
+pub enum State<'a> {
     Present(&'a (dyn Any + Send + Sync)),
     NotProduced,
     Unavailable,
@@ -44,7 +44,7 @@ pub(crate) enum State<'a> {
 
 /// The inputs one cataloger declared, for one `finalize` call.
 pub struct Inputs<'a> {
-    pub(crate) items: &'a [(&'static str, State<'a>)],
+    pub items: &'a [(&'static str, State<'a>)],
 }
 
 impl Inputs<'static> {
@@ -55,7 +55,7 @@ impl Inputs<'static> {
 impl<'a> Inputs<'a> {
     /// The input declared with `decl`. A fact the cataloger did not declare
     /// as an input reads as [`Input::NotProduced`] (FR-007).
-    pub(crate) fn get<T: 'static>(&self, decl: &FactDecl<T>) -> Input<'a, T> {
+    pub fn get<T: 'static>(&self, decl: &FactDecl<T>) -> Input<'a, T> {
         match self.items.iter().find(|(id, _)| *id == decl.id) {
             Some((_, State::Present(value))) => match value.downcast_ref::<T>() {
                 Some(value) => Input::Present(value),
@@ -71,7 +71,7 @@ impl<'a> Inputs<'a> {
 /// dispatcher keeps one per cataloger it was given; it is what a consumer's
 /// input, a cataloger's or a pass's, is decided from ([`input_state`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CatalogerStatus {
+pub enum CatalogerStatus {
     /// Finalized, and nothing it read was missing.
     Ran,
     /// Finalized, but without one of its inputs, or on a value produced so.
@@ -91,7 +91,7 @@ pub(crate) enum CatalogerStatus {
 
 /// Whether a consumer can read a producer's output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Availability {
+pub enum Availability {
     /// Present if the producer returned the fact, else not produced.
     Readable,
     Unavailable,
@@ -99,7 +99,7 @@ pub(crate) enum Availability {
 
 /// What the consumer's run is recorded with, in C255.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum InputRecord {
+pub enum InputRecord {
     Nothing,
     /// `input-unavailable`: the producer was lost, or degraded.
     Unavailable,
@@ -108,7 +108,7 @@ pub(crate) enum InputRecord {
 }
 
 impl InputRecord {
-    pub(crate) fn reason(self) -> Option<Reason> {
+    pub fn reason(self) -> Option<Reason> {
         match self {
             InputRecord::Nothing => None,
             InputRecord::Unavailable => Some(Reason::InputUnavailable),
@@ -121,7 +121,7 @@ impl InputRecord {
 /// consumer finds a producer of `status`, and what it is recorded with. No
 /// status means nothing was dispatched (`--no-package-db`): not produced,
 /// and nothing recorded.
-pub(crate) fn input_state(status: Option<CatalogerStatus>) -> (Availability, InputRecord) {
+pub fn input_state(status: Option<CatalogerStatus>) -> (Availability, InputRecord) {
     match status {
         None | Some(CatalogerStatus::Ran) => (Availability::Readable, InputRecord::Nothing),
         Some(CatalogerStatus::Degraded) => (Availability::Readable, InputRecord::Unavailable),
@@ -134,7 +134,7 @@ pub(crate) fn input_state(status: Option<CatalogerStatus>) -> (Availability, Inp
 
 /// [`admit_in`] for the tree phase: every list the scan's outer function
 /// runs.
-pub(crate) fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
+pub fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
     admit_in(Phase::Tree, catalogers)
 }
 
@@ -144,7 +144,7 @@ pub(crate) fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Catalo
 /// before it (not listed at all, itself, or later), or names one fact
 /// twice. A producer that was itself rejected does not reject its
 /// consumers; they run without the input.
-pub(crate) fn admit_in<'c>(
+pub fn admit_in<'c>(
     phase: Phase,
     catalogers: &[&'c dyn Cataloger],
 ) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
@@ -220,7 +220,7 @@ pub(crate) fn admit_in<'c>(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::catalog::testing::{reads, Behaviour, Synthetic, ID_A, ID_B, ID_C};
+    use crate::catalog::testing::{reads, Behaviour, Synthetic, ID_A, ID_B, ID_C};
 
     fn ids(list: &[&dyn Cataloger]) -> Vec<CatalogerId> {
         list.iter().map(|c| c.id()).collect()

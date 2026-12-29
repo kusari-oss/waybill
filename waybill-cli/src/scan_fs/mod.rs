@@ -389,7 +389,7 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
         let ctx = catalog::CatalogContext {
             deselected: member.deselected,
             flags: member.flags,
-            ..catalog::CatalogContext::for_resolved_phase(dir, member.exclude_set, member.file_tier, &resolved)
+            ..catalog::for_resolved_phase(dir, member.exclude_set, member.file_tier, &resolved)
         };
         catalog::dispatch::run_resolved(catalog::builtin::RESOLVED_CATALOGERS, &ctx)
             .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?
@@ -432,7 +432,7 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
-    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::closure_options_off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::flag_state(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::closure_options_off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
@@ -1778,7 +1778,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             deselected,
             dump,
             flags,
-            ..catalog::CatalogContext::for_resolved_phase(root, exclude_set, &file_tier::FileTierOptions::OFF, &resolved)
+            ..catalog::for_resolved_phase(root, exclude_set, &file_tier::FileTierOptions::OFF, &resolved)
         };
         let mut outputs = catalog::dispatch::run_unwalked(catalog::builtin::SCAN_WIDE_CATALOGERS, &ctx)
             .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?;

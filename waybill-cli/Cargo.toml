@@ -250,6 +250,7 @@ url.workspace = true
 oci-spec = { version = "0.9", default-features = false, features = ["distribution", "image"], optional = true }
 
 [dev-dependencies]
+waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }
 serde_json.workspace = true
 tempfile = "3"
 # Milestone 010 — pure-Rust JSON Schema validator used in tests to check

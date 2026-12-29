@@ -11,7 +11,7 @@ Constitution Principle VI: the workspace splits by responsibility, never by size
 | 3. sbom | The document writers: CycloneDX, SPDX, OpenVEX. | none yet |
 | 4. scan | Scan orchestration and the reader registry; binaries, archives and image pulls. | none yet |
 | 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | none yet |
-| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog` (so far: `PackageDbEntry`, the walker registry and walker with its census, path exclusion, project roots, tags) |
+| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog`: the `Cataloger` trait, `CatalogContext`, `CatalogOutput`, facts, losses, documents, inputs, failures, the reader options, `PackageDbEntry`, the walker registry and walker, path exclusion |
 | 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common` |
 
 Outside the layers:
@@ -24,7 +24,7 @@ Outside the layers:
 |---|---|
 | A command, a flag, or what the binary prints | layer 1, `waybill-cli/src/cli/` |
 | How an ecosystem's files are read | `waybill-cli/src/scan_fs/package_db/<ecosystem>/` (layer 5, once moved) |
-| The interface a reader implements | `waybill-cli/src/scan_fs/catalog/` (layer 6, once moved) |
+| The interface a reader implements | `waybill-catalog/src/catalog/` (layer 6); the scanner's side (dispatch, the built-in list) stays in `waybill-cli/src/scan_fs/catalog/` |
 | A CycloneDX or SPDX field | `waybill-cli/src/generate/` (layer 3, once moved) |
 | A type or property key every layer reads | `waybill-common/src/types/` |
 

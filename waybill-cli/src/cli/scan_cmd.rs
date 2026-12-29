@@ -3596,7 +3596,7 @@ pub async fn execute(
     // plain string (no clap parser), so a refusal exits 1, not clap's 2.
     // Spec 1718: one value for the selection and for the scan, which reads
     // what a flag keeps out from it.
-    let flags = crate::scan_fs::catalog::selection::FlagState::new(
+    let flags = crate::scan_fs::catalog::flag_state(
         args.no_binary_scan,
         args.no_package_db,
         scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
@@ -7415,7 +7415,7 @@ fn write_cataloger_documents(
     for cataloger in scan_fs::catalog::builtin::ALL_CATALOGERS.iter() {
         let id = cataloger.id().as_str();
         if !sink.has(id) && flags.kept_out_by(*cataloger).is_some() {
-            sink.push(document(id, CatalogerStatus::KeptOut, &[], None));
+            sink.push(document(id, CatalogerStatus::KeptOut, &[], None, crate::version::stated()));
         }
     }
     for doc in sink.take() {

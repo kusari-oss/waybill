@@ -31,51 +31,51 @@ use waybill_common::types::vocab::{
 use super::failures::CatalogFailure;
 use super::inputs::CatalogerStatus;
 use super::CatalogOutput;
-use crate::scan_fs::package_db::PackageDbEntry;
+use crate::entry::PackageDbEntry;
 
 /// The format's name and version.
 /// v1 (spec 1958): an entry's main-module role is a field, not an
 /// annotation.
-pub(crate) const SCHEMA: &str = "waybill-cataloger-document/v1";
+pub const SCHEMA: &str = "waybill-cataloger-document/v1";
 
 /// What a path outside the scan root becomes, followed by its file name.
-pub(crate) const OUTSIDE_ROOT: &str = "outside-scan-root:";
+pub const OUTSIDE_ROOT: &str = "outside-scan-root:";
 
 /// One cataloger's document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct CatalogDocument {
-    pub(crate) schema: String,
-    pub(crate) waybill_version: String,
-    pub(crate) cataloger: String,
-    pub(crate) status: Status,
+pub struct CatalogDocument {
+    pub schema: String,
+    pub waybill_version: String,
+    pub cataloger: String,
+    pub status: Status,
     /// Its C255 records: why it lost results, what it ran without, and its
     /// known gaps with their files.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) records: Vec<Record>,
+    pub records: Vec<Record>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) entries: Vec<Entry>,
+    pub entries: Vec<Entry>,
     /// `ResolvedComponent`s in their serde form, internal keys moved to
     /// `process_state`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) components: Vec<Value>,
+    pub components: Vec<Value>,
     /// Spec 1960: relationships between package URLs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) relationships: Vec<RelationshipDoc>,
+    pub relationships: Vec<RelationshipDoc>,
     /// Spec 1961: cryptographic assets (contract `document.md`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) crypto_assets: Vec<CryptoAssetDoc>,
+    pub crypto_assets: Vec<CryptoAssetDoc>,
     #[serde(default, skip_serializing_if = "Claims::is_empty")]
-    pub(crate) claims: Claims,
+    pub claims: Claims,
     /// Document facts, by id. Internal facts are not written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) facts: Vec<FactRow>,
+    pub facts: Vec<FactRow>,
 }
 
 /// What became of the cataloger in this scan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub(crate) enum Status {
+pub enum Status {
     Ran,
     /// Ran without the results of a cataloger that was lost.
     Degraded,
@@ -91,10 +91,10 @@ pub(crate) enum Status {
 impl Status {
     /// Every status, for the schema test.
     #[cfg(test)]
-    pub(crate) const ALL: [Status; 6] =
+    pub const ALL: [Status; 6] =
         [Status::Ran, Status::Degraded, Status::InputDeselected, Status::Lost, Status::Deselected, Status::KeptOut];
 
-    pub(crate) fn of(status: CatalogerStatus) -> Status {
+    pub fn of(status: CatalogerStatus) -> Status {
         match status {
             CatalogerStatus::Ran => Status::Ran,
             CatalogerStatus::Degraded => Status::Degraded,
@@ -106,7 +106,7 @@ impl Status {
     }
 
     #[cfg(test)]
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Status::Ran => "ran",
             Status::Degraded => "degraded",
@@ -121,26 +121,26 @@ impl Status {
 /// One C255 record of this cataloger.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct Record {
-    pub(crate) reason: String,
+pub struct Record {
+    pub reason: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) file: Option<String>,
+    pub file: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) input: Option<String>,
+    pub input: Option<String>,
 }
 
 /// Path claims, relative, without inode numbers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct Claims {
+pub struct Claims {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) os: Vec<String>,
+    pub os: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) other: Vec<String>,
+    pub other: Vec<String>,
 }
 
 impl Claims {
-    fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.os.is_empty() && self.other.is_empty()
     }
 }
@@ -150,41 +150,41 @@ impl Claims {
 /// after parsing, so a refusal can name the item (research R10).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct RelationshipDoc {
-    pub(crate) from: String,
-    pub(crate) to: String,
+pub struct RelationshipDoc {
+    pub from: String,
+    pub to: String,
     #[serde(rename = "type")]
-    pub(crate) kind: String,
+    pub kind: String,
 }
 
 /// Spec 1961: one cryptographic asset. Its type and each occurrence's level
 /// are text, checked on import, so a refusal names the item.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct CryptoAssetDoc {
-    pub(crate) id: String,
-    pub(crate) asset_type: String,
-    pub(crate) name: String,
-    pub(crate) crypto_properties: Value,
+pub struct CryptoAssetDoc {
+    pub id: String,
+    pub asset_type: String,
+    pub name: String,
+    pub crypto_properties: Value,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) providers: Vec<String>,
+    pub providers: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) occurrences: Vec<OccurrenceDoc>,
+    pub occurrences: Vec<OccurrenceDoc>,
 }
 
 /// Spec 1961: where an asset was seen, and what that established.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct OccurrenceDoc {
-    pub(crate) path: String,
-    pub(crate) symbol: String,
-    pub(crate) level: String,
+pub struct OccurrenceDoc {
+    pub path: String,
+    pub symbol: String,
+    pub level: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) test_only: bool,
+    pub test_only: bool,
 }
 
 impl CryptoAssetDoc {
-    pub(crate) fn of(a: &waybill_common::crypto::CryptoAsset) -> CryptoAssetDoc {
+    pub fn of(a: &waybill_common::crypto::CryptoAsset) -> CryptoAssetDoc {
         CryptoAssetDoc {
             id: a.id.clone(),
             asset_type: a.asset_type.as_str().to_string(),
@@ -206,7 +206,7 @@ impl CryptoAssetDoc {
 }
 
 impl RelationshipDoc {
-    pub(crate) fn of(r: &Relationship) -> RelationshipDoc {
+    pub fn of(r: &Relationship) -> RelationshipDoc {
         RelationshipDoc {
             from: r.from.clone(),
             to: r.to.clone(),
@@ -219,7 +219,7 @@ impl RelationshipDoc {
 /// Apart from waybill's `RelationshipType`, so a new internal type joins
 /// the format only by a decision here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RelationshipKind {
+pub enum RelationshipKind {
     DependsOn,
     DevDependsOn,
     BuildDependsOn,
@@ -229,7 +229,7 @@ pub(crate) enum RelationshipKind {
 }
 
 impl RelationshipKind {
-    pub(crate) const ALL: [RelationshipKind; 6] = [
+    pub const ALL: [RelationshipKind; 6] = [
         RelationshipKind::DependsOn,
         RelationshipKind::DevDependsOn,
         RelationshipKind::BuildDependsOn,
@@ -238,7 +238,7 @@ impl RelationshipKind {
         RelationshipKind::Provides,
     ];
 
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             RelationshipKind::DependsOn => "depends_on",
             RelationshipKind::DevDependsOn => "dev_depends_on",
@@ -249,11 +249,11 @@ impl RelationshipKind {
         }
     }
 
-    pub(crate) fn parse(text: &str) -> Option<RelationshipKind> {
+    pub fn parse(text: &str) -> Option<RelationshipKind> {
         RelationshipKind::ALL.into_iter().find(|k| k.as_str() == text)
     }
 
-    pub(crate) fn of(t: &RelationshipType) -> RelationshipKind {
+    pub fn of(t: &RelationshipType) -> RelationshipKind {
         match t {
             RelationshipType::DependsOn => RelationshipKind::DependsOn,
             RelationshipType::DevDependsOn => RelationshipKind::DevDependsOn,
@@ -264,7 +264,7 @@ impl RelationshipKind {
         }
     }
 
-    pub(crate) fn to_type(self) -> RelationshipType {
+    pub fn to_type(self) -> RelationshipType {
         match self {
             RelationshipKind::DependsOn => RelationshipType::DependsOn,
             RelationshipKind::DevDependsOn => RelationshipType::DevDependsOn,
@@ -279,117 +279,117 @@ impl RelationshipKind {
 /// A document fact (spec 1690), by id.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct FactRow {
-    pub(crate) id: String,
-    pub(crate) value: Value,
+pub struct FactRow {
+    pub id: String,
+    pub value: Value,
 }
 
 /// One thing a cataloger found, before resolution.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct Entry {
-    pub(crate) purl: Purl,
-    pub(crate) name: String,
-    pub(crate) version: String,
+pub struct Entry {
+    pub purl: Purl,
+    pub name: String,
+    pub version: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) arch: Option<String>,
+    pub arch: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) raw_version: Option<String>,
-    pub(crate) source_path: String,
+    pub raw_version: Option<String>,
+    pub source_path: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) extra_source_paths: Vec<String>,
+    pub extra_source_paths: Vec<String>,
     /// The dependency names it declared, unresolved; sorted, once each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) depends: Vec<String>,
+    pub depends: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) depends_ecosystem: Option<String>,
+    pub depends_ecosystem: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) requirement_ranges: Vec<String>,
+    pub requirement_ranges: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) lifecycle_scope: Option<LifecycleScope>,
+    pub lifecycle_scope: Option<LifecycleScope>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) build_inclusion: Option<BuildInclusion>,
+    pub build_inclusion: Option<BuildInclusion>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) maintainer: Option<String>,
+    pub maintainer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) source_type: Option<String>,
+    pub source_type: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) licenses: Vec<SpdxExpression>,
+    pub licenses: Vec<SpdxExpression>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) hashes: Vec<ContentHash>,
+    pub hashes: Vec<ContentHash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) parent_purl: Option<String>,
+    pub parent_purl: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) binary_role: Option<BinaryRole>,
+    pub binary_role: Option<BinaryRole>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) sbom_tier: Option<SbomTier>,
+    pub sbom_tier: Option<SbomTier>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) evidence_kind: Option<EvidenceKind>,
+    pub evidence_kind: Option<EvidenceKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) confidence: Option<Confidence>,
+    pub confidence: Option<Confidence>,
     /// Spec 1958: `main-module` for a project's main module. waybill
     /// writes its own `waybill:component-role` from it; the dump writes it
     /// in place of that annotation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) role: Option<Role>,
+    pub role: Option<Role>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) binary: Option<BinaryFields>,
+    pub binary: Option<BinaryFields>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) ecosystem: Option<EcosystemFields>,
+    pub ecosystem: Option<EcosystemFields>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub(crate) annotations: BTreeMap<String, Value>,
+    pub annotations: BTreeMap<String, Value>,
     /// Spec 1955's internal keys: markers waybill's own passes read.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub(crate) process_state: BTreeMap<String, Value>,
+    pub process_state: BTreeMap<String, Value>,
 }
 
 /// An entry's role in its project (spec 1958). One value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub(crate) enum Role {
+pub enum Role {
     MainModule,
 }
 
 /// The annotation the role stands for, and its one value.
-pub(crate) const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
-pub(crate) const MAIN_MODULE_ROLE: &str = "main-module";
+pub const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
+pub const MAIN_MODULE_ROLE: &str = "main-module";
 
 /// Fields only a binary has.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct BinaryFields {
+pub struct BinaryFields {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) binary_class: Option<BinaryClass>,
+    pub binary_class: Option<BinaryClass>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) binary_stripped: Option<bool>,
+    pub binary_stripped: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) linkage_kind: Option<LinkageKind>,
+    pub linkage_kind: Option<LinkageKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) binary_packed: Option<BinaryPacked>,
+    pub binary_packed: Option<BinaryPacked>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) buildinfo_status: Option<BuildinfoStatus>,
+    pub buildinfo_status: Option<BuildinfoStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) detected_go: Option<bool>,
+    pub detected_go: Option<bool>,
 }
 
 /// Fields one ecosystem uses.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct EcosystemFields {
+pub struct EcosystemFields {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) npm_role: Option<String>,
+    pub npm_role: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) co_owned_by: Option<String>,
+    pub co_owned_by: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) shade_relocation: Option<bool>,
+    pub shade_relocation: Option<bool>,
 }
 
 /// The spellings of the scan root a reader may have recorded: as given and
 /// canonical.
-pub(crate) struct Roots(Vec<PathBuf>);
+pub struct Roots(Vec<PathBuf>);
 
 impl Roots {
-    pub(crate) fn of(root: &Path) -> Roots {
+    pub fn of(root: &Path) -> Roots {
         let mut all = vec![root.to_path_buf()];
         if let Ok(real) = std::fs::canonicalize(root) {
             if real != root {
@@ -418,7 +418,7 @@ fn joined(path: &Path) -> String {
 /// root with `/` separators (the root itself is `.`), inside a
 /// `path+file://` marker too; an absolute path outside the root is
 /// `outside-scan-root:<file name>`.
-pub(crate) fn relative(path: &str, roots: &Roots) -> String {
+pub fn relative(path: &str, roots: &Roots) -> String {
     if let Some(inner) = path.strip_prefix("path+file://") {
         return format!("path+file://{}", relative(inner, roots));
     }
@@ -475,7 +475,7 @@ fn split(map: &BTreeMap<String, Value>, roots: &Roots) -> (BTreeMap<String, Valu
 }
 
 impl Entry {
-    pub(crate) fn of(e: &PackageDbEntry, roots: &Roots) -> Entry {
+    pub fn of(e: &PackageDbEntry, roots: &Roots) -> Entry {
         let (mut annotations, process_state) = split(&e.extra_annotations, roots);
         let role = match annotations.get(COMPONENT_ROLE_KEY) {
             Some(Value::String(v)) if v == MAIN_MODULE_ROLE => {
@@ -530,20 +530,20 @@ impl Entry {
         }
     }
 
-    fn sort_key(&self) -> (String, String, String, String) {
+    pub fn sort_key(&self) -> (String, String, String, String) {
         (self.purl.as_str().to_string(), self.source_path.clone(), self.name.clone(), self.version.clone())
     }
 }
 
 /// What a cataloger returned, captured before its claims and gaps are
 /// folded into the scan (research R1).
-pub(crate) struct Captured {
-    entries: Vec<Entry>,
-    components: Vec<Value>,
-    relationships: Vec<RelationshipDoc>,
-    crypto_assets: Vec<CryptoAssetDoc>,
-    claims: Claims,
-    facts: Vec<FactRow>,
+pub struct Captured {
+    pub entries: Vec<Entry>,
+    pub components: Vec<Value>,
+    pub relationships: Vec<RelationshipDoc>,
+    pub crypto_assets: Vec<CryptoAssetDoc>,
+    pub claims: Claims,
+    pub facts: Vec<FactRow>,
 }
 
 fn sorted_paths(paths: impl Iterator<Item = PathBuf>, roots: &Roots) -> Vec<String> {
@@ -554,7 +554,7 @@ fn sorted_paths(paths: impl Iterator<Item = PathBuf>, roots: &Roots) -> Vec<Stri
 }
 
 impl Captured {
-    pub(crate) fn of(output: &CatalogOutput, roots: &Roots) -> Captured {
+    pub fn of(output: &CatalogOutput, roots: &Roots) -> Captured {
         let mut entries: Vec<Entry> = output.entries.iter().map(|e| Entry::of(e, roots)).collect();
         entries.sort_by_key(Entry::sort_key);
         let mut components: Vec<Value> = output
@@ -603,11 +603,12 @@ impl Captured {
 
 /// The document of cataloger `id`, from its final status, its C255
 /// records, and what it returned if it ran.
-pub(crate) fn document(
+pub fn document(
     id: &str,
     status: CatalogerStatus,
     failures: &[CatalogFailure],
     captured: Option<Captured>,
+    waybill_version: &str,
 ) -> CatalogDocument {
     let mut mine: Vec<&CatalogFailure> = failures.iter().filter(|f| f.cataloger == id).collect();
     mine.sort_by(|a, b| (a.reason.wire(), &a.file, a.input).cmp(&(b.reason.wire(), &b.file, b.input)));
@@ -626,7 +627,7 @@ pub(crate) fn document(
     });
     CatalogDocument {
         schema: SCHEMA.to_string(),
-        waybill_version: crate::version::stated().to_string(),
+        waybill_version: waybill_version.to_string(),
         cataloger: id.to_string(),
         status: Status::of(status),
         records,
@@ -641,22 +642,22 @@ pub(crate) fn document(
 
 /// Where a scan asked to dump collects its documents.
 #[derive(Default)]
-pub(crate) struct DumpSink(Mutex<Vec<CatalogDocument>>);
+pub struct DumpSink(Mutex<Vec<CatalogDocument>>);
 
 impl DumpSink {
-    pub(crate) fn push(&self, document: CatalogDocument) {
+    pub fn push(&self, document: CatalogDocument) {
         if let Ok(mut all) = self.0.lock() {
             all.push(document);
         }
     }
 
     /// Whether `id` has a document yet.
-    pub(crate) fn has(&self, id: &str) -> bool {
+    pub fn has(&self, id: &str) -> bool {
         self.0.lock().map(|all| all.iter().any(|d| d.cataloger == id)).unwrap_or(false)
     }
 
     /// Every document so far, by cataloger, leaving none behind.
-    pub(crate) fn take(&self) -> Vec<CatalogDocument> {
+    pub fn take(&self) -> Vec<CatalogDocument> {
         let mut all = self.0.lock().map(|mut all| std::mem::take(&mut *all)).unwrap_or_default();
         all.sort_by(|a, b| a.cataloger.cmp(&b.cataloger));
         all
@@ -667,7 +668,7 @@ impl DumpSink {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::catalog::testing::entry;
+    use crate::catalog::testing::entry;
     use serde_json::json;
 
     fn roots(dir: &Path) -> Roots {
@@ -810,17 +811,17 @@ mod tests {
         output.os_claims.paths.insert(real.join("var/lib/dpkg/status"));
         #[cfg(unix)]
         output.claims.inodes.insert((1, 2));
-        output.facts.push(crate::scan_fs::catalog::facts::Fact {
+        output.facts.push(crate::catalog::facts::Fact {
             id: "waybill-fixture:internal",
             value: Box::new(()),
             json: None,
         });
-        output.facts.push(crate::scan_fs::catalog::facts::Fact {
+        output.facts.push(crate::catalog::facts::Fact {
             id: "waybill-fixture:document",
             value: Box::new(()),
             json: Some(json!({"n": 1})),
         });
-        let doc = document("cargo", CatalogerStatus::Ran, &[], Some(Captured::of(&output, &r)));
+        let doc = document("cargo", CatalogerStatus::Ran, &[], Some(Captured::of(&output, &r)), "0");
         let names: Vec<&str> = doc.entries.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["waybill-fixture-a", "waybill-fixture-b"]);
         assert_eq!(doc.claims.other, ["a/claimed", "z/claimed"]);
@@ -836,7 +837,7 @@ mod tests {
 
     #[test]
     fn s1957_a_cataloger_that_did_not_run_has_its_status_and_records_only() {
-        use crate::scan_fs::catalog::Reason;
+        use crate::catalog::Reason;
         let failures = [
             CatalogFailure { cataloger: "npm", reason: Reason::Deselected, file: None, input: None, ecosystems: vec![] },
             // Another cataloger's record, distinct from npm's so the
@@ -849,7 +850,7 @@ mod tests {
                 ecosystems: vec![],
             },
         ];
-        let doc = document("npm", CatalogerStatus::Deselected, &failures, None);
+        let doc = document("npm", CatalogerStatus::Deselected, &failures, None, "0");
         assert_eq!(doc.records, [Record { reason: "deselected".into(), file: None, input: None }]);
         let v = serde_json::to_value(&doc).unwrap();
         let keys: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
@@ -922,11 +923,11 @@ mod tests {
     fn s1957_a_components_internal_keys_are_process_state() {
         let dir = tempfile::tempdir().unwrap();
         let r = roots(dir.path());
-        let mut c = crate::scan_fs::catalog::testing::component("waybill-fixture-c");
+        let mut c = crate::catalog::testing::component("waybill-fixture-c");
         c.extra_annotations.insert("waybill:is-workspace-root".into(), json!(true));
         c.extra_annotations.insert("waybill:source-files".into(), json!(["x"]));
         let output = CatalogOutput::default().with_components(vec![c], vec![]);
-        let doc = document("cargo", CatalogerStatus::Ran, &[], Some(Captured::of(&output, &r)));
+        let doc = document("cargo", CatalogerStatus::Ran, &[], Some(Captured::of(&output, &r)), "0");
         let comp = &doc.components[0];
         assert_eq!(comp["process_state"]["waybill:is-workspace-root"], json!(true));
         assert!(comp["extra_annotations"].get("waybill:is-workspace-root").is_none());

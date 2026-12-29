@@ -62,7 +62,6 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "pip-record-owners",
 ];
 
-pub use waybill_catalog::facts::Fact;
 
 // ---------------------------------------------------------------------
 // Spec 1722: document facts, carried from `read_all` to the emitters
