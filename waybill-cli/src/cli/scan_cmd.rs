@@ -4371,7 +4371,7 @@ pub async fn execute(
     };
     // Spec 1701: the closure read runs inside the scan, as a cataloger. It is
     // handed the root as the operator gave it, as it always was.
-    let closure_options = scan_fs::package_db::nix::closure::ClosureOptions::from_flags(
+    let closure_options = scan_fs::package_db::nix::closure::closure_options_from_flags(
         args.nix_closure,
         offline,
         &root_path,

@@ -75,19 +75,7 @@ use crate::resolve::path_resolver::resolve_path_with_context;
 /// trace-sourced one where the artifact-dir scan fired.
 pub const FILE_PATH_CONFIDENCE: f64 = 0.70;
 
-/// How the caller invoked waybill — image-tarball extraction vs. plain
-/// directory. Drives scan-mode-aware scoping decisions like npm-internals
-/// inclusion (feature 005 US1): `Image` includes npm's own internal
-/// packages because the container IS the target; `Path` excludes them
-/// because the target is the application, not the tooling that installed
-/// its dependencies.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ScanMode {
-    /// `waybill sbom scan --path <dir>` — target is an application source tree.
-    Path,
-    /// `waybill sbom scan --image <tarball>` — target is a full container filesystem.
-    Image,
-}
+pub use waybill_catalog::options::ScanMode;
 
 /// Confidence assigned to components read from an OS installed-package
 /// database. Higher than `FILE_PATH_CONFIDENCE` because the db is
@@ -158,7 +146,6 @@ pub struct ScanResult {
     /// below.
     pub cross_ecosystem_edges_report:
         Option<crate::generate::cross_ecosystem_edges::CrossEcosystemEdgesReport>,
-
 
     /// Spec 1692 (C255): catalogers whose results are not in the document.
     pub cataloger_failures: Vec<catalog::failures::CatalogFailure>,
@@ -339,7 +326,7 @@ impl<'a> ScanRequest<'a> {
             root: dir,
             scan_target_name: None,
             exclude_set: self.member_exclude_set,
-            nix_closure: package_db::nix::closure::ClosureOptions::off(),
+            nix_closure: package_db::nix::closure::closure_options_off(),
             dump: None,
             imports: &[],
             cargo: &package_db::cargo::configured::CARGO_OPTIONS_OFF,
@@ -445,7 +432,7 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
-    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::closure_options_off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
@@ -706,7 +693,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             include_test_binaries,
             file_tier: &file_tier::FileTierOptions::OFF,
             resolved: &catalog::ResolvedSet::EMPTY,
-            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            nix_closure: crate::scan_fs::package_db::nix::closure::closure_options_off(),
             deselected,
             dump,
             identity,
@@ -3958,7 +3945,6 @@ Architecture: amd64
         assert_eq!(folded_dep_name("cargo", "Serde"), None);
         assert_eq!(folded_dep_name("pypi", "Requests"), None);
     }
-
 
     // ============================================================
     // Milestone 133 US2.2 — tag_components_with_layer_digest tests.

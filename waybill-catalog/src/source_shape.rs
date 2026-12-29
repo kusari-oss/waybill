@@ -24,7 +24,7 @@
 /// `Ord`/`Hash` derived so `SourceShapeSet` (BTreeSet) has
 /// deterministic iteration for byte-identical annotation values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) enum SourceShape {
+pub enum SourceShape {
     // Python
     Py,
     Pyi,
@@ -60,14 +60,14 @@ pub(crate) enum SourceShape {
 /// via `SourceShape::from_extension` + BTreeSet insert. Empty set is
 /// invalid at the CLI parse layer (see [`parse_restriction`] under
 /// T004) — an empty set has no observable use in the file-tier walker.
-pub(crate) type SourceShapeSet = std::collections::BTreeSet<SourceShape>;
+pub type SourceShapeSet = std::collections::BTreeSet<SourceShape>;
 
 impl SourceShape {
     /// Lookup a `SourceShape` from a file extension string.
     /// Case-insensitive; tolerant of a leading `.` (e.g., `".py"`
     /// and `"py"` both map to `Py`). Returns `None` for any extension
     /// outside the FR-002 21-extension allowlist.
-    pub(crate) fn from_extension(ext: &str) -> Option<Self> {
+    pub fn from_extension(ext: &str) -> Option<Self> {
         let ext = ext.trim();
         // Strip exactly ONE leading `.` — `..py` is malformed input.
         let ext = ext.strip_prefix('.').unwrap_or(ext);
@@ -102,7 +102,7 @@ impl SourceShape {
 
     /// Canonical string form: lowercase extension name without the
     /// leading `.`. Round-trips through `from_extension`.
-    pub(crate) fn as_str(&self) -> &'static str {
+    pub fn as_str(&self) -> &'static str {
         match self {
             Self::Py => "py",
             Self::Pyi => "pyi",
@@ -130,7 +130,7 @@ impl SourceShape {
 
     /// FR-002 allowlist enumerated for use in error diagnostics.
     /// Sorted lex by `as_str()` for stable diagnostic output.
-    pub(crate) const ALL: [Self; 21] = [
+    pub const ALL: [Self; 21] = [
         Self::C,
         Self::Cc,
         Self::Cpp,
@@ -164,7 +164,7 @@ impl SourceShape {
 /// error-message contract verbatim so downstream consumers can grep
 /// stderr for the expected diagnostic.
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum SourceShapeParseError {
+pub enum SourceShapeParseError {
     /// Operator named an extension NOT in the FR-002 21-extension
     /// allowlist (e.g., `md`, `toml`). Diagnostic enumerates every
     /// accepted extension so the operator can fix in one edit.
@@ -195,7 +195,7 @@ pub(crate) enum SourceShapeParseError {
 ///
 /// Silent duplicate handling matches how `clap` treats repeated
 /// `--exclude` args — duplicates are absorbed, not diagnosed.
-pub(crate) fn parse_restriction(raw: &str) -> Result<SourceShapeSet, SourceShapeParseError> {
+pub fn parse_restriction(raw: &str) -> Result<SourceShapeSet, SourceShapeParseError> {
     let mut out: SourceShapeSet = SourceShapeSet::new();
     let mut saw_any_token = false;
     for token in raw.split(',') {

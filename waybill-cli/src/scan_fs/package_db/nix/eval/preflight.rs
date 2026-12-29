@@ -41,39 +41,7 @@ pub(crate) const IFD_SETTING: &str = "allow-import-from-derivation";
 /// The key of nix's sandbox setting in `nix config show`.
 const SANDBOX_KEY: &str = "sandbox";
 
-/// Milestone 1283 (#1283) — the import-from-derivation policy the operator
-/// requested.
-///
-/// `Refuse` unless `--nix-allow-ifd` was passed. [`Self::setting`] is the only
-/// source of the value placed after [`IFD_SETTING`] in any `nix` argv, so a
-/// scan cannot half-allow: one call site allowing and another refusing would
-/// let the closure be read while the license evaluation was refused (research
-/// R1). Requesting is not having, so every evaluating entry point takes an
-/// [`IfdPolicyVerified`], which only [`verify_for`] produces.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum IfdPolicy {
-    #[default]
-    Refuse,
-    Allow,
-}
-
-impl IfdPolicy {
-    /// The value nix is passed for [`IFD_SETTING`].
-    pub(crate) fn setting(&self) -> &'static str {
-        match self {
-            Self::Refuse => "false",
-            Self::Allow => "true",
-        }
-    }
-
-    /// The C217 `import-from-derivation` value.
-    pub(crate) fn wire(&self) -> &'static str {
-        match self {
-            Self::Refuse => "refused",
-            Self::Allow => "allowed",
-        }
-    }
-}
+pub use waybill_catalog::options::IfdPolicy;
 
 /// Milestone 1283 — what the pre-flight observed about nix's environment,
 /// recorded and never changed (C217).

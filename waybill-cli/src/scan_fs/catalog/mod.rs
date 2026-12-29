@@ -35,7 +35,7 @@ pub(crate) mod facts;
 pub(crate) mod import;
 pub(crate) mod failures;
 pub(crate) mod inputs;
-pub(crate) mod losses;
+pub(crate) use waybill_catalog::losses;
 pub(crate) mod passes;
 pub(crate) mod plugin;
 pub(crate) mod selection;
@@ -170,7 +170,7 @@ impl<'a> CatalogContext<'a> {
             include_test_binaries: false,
             file_tier,
             resolved,
-            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            nix_closure: crate::scan_fs::package_db::nix::closure::closure_options_off(),
             deselected: &NONE_DESELECTED,
             dump: None,
             identity: crate::scan_fs::binary::identity::embedded(),
@@ -759,7 +759,7 @@ mod s1700_tests {
         assert!(std::ptr::eq(rpm, &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT));
         assert!(std::ptr::eq(go, &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF));
         assert!(std::ptr::eq(helm, &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF));
-        assert!(std::ptr::eq(nix_closure, crate::scan_fs::package_db::nix::closure::ClosureOptions::off()));
+        assert!(std::ptr::eq(nix_closure, crate::scan_fs::package_db::nix::closure::closure_options_off()));
         assert!(!nix_closure.requested, "the resolved phase never reads a closure");
     }
 }

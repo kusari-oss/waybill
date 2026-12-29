@@ -98,17 +98,7 @@ const STANDARD_OUTPUTS: &[&str] = &[
     "devShell",
 ];
 
-/// What `--nix-closure-attr` asked for (contracts/attribute-selection.md).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum AttrRequest {
-    /// Flag absent: `packages.<system>.default`, or a sole system
-    /// configuration when the flake has no `packages` output (FR-002).
-    Auto,
-    /// A name under `packages.<system>`: today's meaning.
-    PackageName(String),
-    /// A full output path, evaluated as given.
-    FullPath(String),
-}
+pub use waybill_catalog::options::AttrRequest;
 
 pub(crate) fn classify_attr(value: Option<&str>) -> AttrRequest {
     let Some(v) = value else {
@@ -208,31 +198,18 @@ pub(crate) fn select(
     }
 }
 
-/// What the operator asked for.
-#[derive(Debug, Clone)]
-pub(crate) struct ClosureConfig {
-    /// What `--nix-closure-attr` named, classified (m1066).
-    pub(crate) attribute: AttrRequest,
-    pub(crate) budget: Duration,
-    /// Milestone 1283 — the import-from-derivation policy requested
-    /// (`--nix-allow-ifd`), verified by [`preflight`] before anything the
-    /// repository controls is evaluated.
-    pub(crate) ifd_policy: IfdPolicy,
-}
+pub use waybill_catalog::options::ClosureConfig;
 
-impl ClosureConfig {
-    pub(crate) fn from_flags(
-        attribute: Option<String>,
-        budget_secs: Option<u64>,
-        ifd_policy: IfdPolicy,
-    ) -> Self {
-        Self {
-            attribute: classify_attr(attribute.as_deref()),
-            budget: Duration::from_secs(
-                budget_secs.unwrap_or(PROVISIONAL_CLOSURE_BUDGET_SECS),
-            ),
-            ifd_policy,
-        }
+/// The closure read's configuration from its flags.
+pub(crate) fn closure_config_from_flags(
+    attribute: Option<String>,
+    budget_secs: Option<u64>,
+    ifd_policy: IfdPolicy,
+) -> ClosureConfig {
+    ClosureConfig {
+        attribute: classify_attr(attribute.as_deref()),
+        budget: Duration::from_secs(budget_secs.unwrap_or(PROVISIONAL_CLOSURE_BUDGET_SECS)),
+        ifd_policy,
     }
 }
 
@@ -823,45 +800,33 @@ fn guard(argv: &[&str]) -> Result<(), DegradationReason> {
     ))
 }
 
-/// Spec 1701: the closure read's options for one scan, built once by the
-/// scan command from `--nix-closure`, `--offline`, `--nix-closure-attr`,
-/// `--nix-closure-timeout-secs` and `--nix-allow-ifd`.
-#[derive(Debug, Clone)]
-pub struct ClosureOptions {
-    pub(crate) requested: bool,
-    pub(crate) offline: bool,
-    /// The flake to read, spelled as the operator gave it. The scan's own
-    /// root is canonical; `nix` has always been handed this spelling.
-    pub(crate) project: std::path::PathBuf,
-    pub(crate) config: ClosureConfig,
+pub use waybill_catalog::options::ClosureOptions;
+
+/// The scan's closure options from its flags (spec 2025: a function, since
+/// `ClosureOptions` now lives in `waybill_catalog::options`).
+pub(crate) fn closure_options_from_flags(
+    requested: bool,
+    offline: bool,
+    project: &Path,
+    attribute: Option<String>,
+    budget_secs: Option<u64>,
+    ifd_policy: IfdPolicy,
+) -> ClosureOptions {
+    ClosureOptions {
+        requested,
+        offline,
+        project: project.to_path_buf(),
+        config: closure_config_from_flags(attribute, budget_secs, ifd_policy),
+    }
 }
 
-impl ClosureOptions {
-    pub(crate) fn from_flags(
-        requested: bool,
-        offline: bool,
-        project: &Path,
-        attribute: Option<String>,
-        budget_secs: Option<u64>,
-        ifd_policy: IfdPolicy,
-    ) -> Self {
-        ClosureOptions {
-            requested,
-            offline,
-            project: project.to_path_buf(),
-            config: ClosureConfig::from_flags(attribute, budget_secs, ifd_policy),
-        }
-    }
-
-    /// Not requested: a context built outside a scan, and an archive
-    /// member's scan (`ScanRequest::for_member`).
-    pub(crate) fn off() -> &'static ClosureOptions {
-        static OFF: std::sync::LazyLock<ClosureOptions> = std::sync::LazyLock::new(|| {
-            ClosureOptions::from_flags(false, false, Path::new(""), None, None, IfdPolicy::Refuse)
-        });
-        &OFF
-    }
-
+/// Not requested: a context built outside a scan, and an archive
+/// member's scan (`ScanRequest::for_member`).
+pub(crate) fn closure_options_off() -> &'static ClosureOptions {
+    static OFF: std::sync::LazyLock<ClosureOptions> = std::sync::LazyLock::new(|| {
+        closure_options_from_flags(false, false, Path::new(""), None, None, IfdPolicy::Refuse)
+    });
+    &OFF
 }
 
 /// Spec 1701: everything the closure read found or decided, as the scan
@@ -1172,13 +1137,13 @@ mod tests {
     fn auto_unless_overridden() {
         // m1066: an absent flag is `Auto`, distinct from an explicit `default`,
         // so auto-selection never overrides what an operator asked for.
-        assert_eq!(ClosureConfig::from_flags(None, None, IfdPolicy::Refuse).attribute, AttrRequest::Auto);
+        assert_eq!(closure_config_from_flags(None, None, IfdPolicy::Refuse).attribute, AttrRequest::Auto);
         assert_eq!(
-            ClosureConfig::from_flags(Some("default".into()), None, IfdPolicy::Refuse).attribute,
+            closure_config_from_flags(Some("default".into()), None, IfdPolicy::Refuse).attribute,
             AttrRequest::PackageName("default".into())
         );
         assert_eq!(
-            ClosureConfig::from_flags(Some("pkg-ghc96".into()), None, IfdPolicy::Refuse).attribute,
+            closure_config_from_flags(Some("pkg-ghc96".into()), None, IfdPolicy::Refuse).attribute,
             AttrRequest::PackageName("pkg-ghc96".into())
         );
     }
