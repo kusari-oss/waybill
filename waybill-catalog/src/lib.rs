@@ -7,6 +7,7 @@
 pub mod census;
 pub mod entry;
 pub mod exclude_path;
+pub mod facts;
 pub mod options;
 pub mod project_roots;
 pub mod root_path;

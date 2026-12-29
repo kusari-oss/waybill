@@ -14,36 +14,12 @@
 //! travels from `read_all` to the emitters in one [`DocumentFacts`] set.
 //! Contract: `specs/1722-document-facts-to-emitters/contracts/document-facts.md`.
 
-use std::any::Any;
-use std::collections::BTreeMap;
+#[cfg(test)]
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-/// The declaration of one fact.
-pub(crate) struct FactDecl<T> {
-    /// Unique among declarations; listed in [`DECLARED_FACTS`].
-    pub(crate) id: &'static str,
-    /// How several values of this fact become one.
-    pub(crate) rule: Rule<T>,
-    /// The value's serialised form, for a per-cataloger document (#1485).
-    /// `None` declares an internal fact (spec 1693): working state another
-    /// cataloger or a later phase reads. It is never serialised, and one
-    /// nobody takes is dropped, so it cannot reach a document.
-    pub(crate) to_json: Option<fn(&T) -> serde_json::Value>,
-}
+pub use waybill_catalog::facts::FactDecl;
 
-/// How values of one fact, from several catalogers, become one.
-pub(crate) enum Rule<T> {
-    /// The first in dispatch order. What the archive merge calls
-    /// "parent only".
-    KeepFirst,
-    /// Fold in dispatch order (for example, add counts).
-    #[allow(dead_code)] // no built-in fact combines yet; tests do
-    Combine(fn(T, T) -> T),
-    /// No single value: the consumer takes every one
-    /// ([`super::dispatch::CatalogOutputs::take_fact`]).
-    KeepAll,
-}
+pub use waybill_catalog::facts::Rule;
 
 /// Every declared fact's identifier. An output carrying any other is
 /// discarded whole, as a failed cataloger's is.
@@ -86,90 +62,18 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "pip-record-owners",
 ];
 
-/// One fact inside a cataloger's output.
-pub(crate) struct Fact {
-    pub(crate) id: &'static str,
-    pub(crate) value: Box<dyn Any + Send + Sync>,
-    /// `None` for an internal fact.
-    pub(crate) json: Option<serde_json::Value>,
-}
-
-impl Fact {
-    pub(crate) fn new<T: Send + Sync + 'static>(decl: &'static FactDecl<T>, value: T) -> Self {
-        let json = decl.to_json.map(|to_json| to_json(&value));
-        Self { id: decl.id, value: Box::new(value), json }
-    }
-}
+pub use waybill_catalog::facts::Fact;
 
 // ---------------------------------------------------------------------
 // Spec 1722: document facts, carried from `read_all` to the emitters
 // ---------------------------------------------------------------------
 
-/// One document-scope row: a property in CycloneDX, an annotation in SPDX
-/// 2.3 and 3.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Row {
-    pub(crate) key: &'static str,
-    /// SPDX writes it as it is; CycloneDX as [`Row::cdx_value`].
-    pub(crate) value: serde_json::Value,
-}
+pub use waybill_catalog::facts::Row;
 
-impl Row {
-    pub(crate) fn new(key: &'static str, value: serde_json::Value) -> Self {
-        Self { key, value }
-    }
+pub use waybill_catalog::facts::Across;
 
-    /// CycloneDX's property value: a string as itself, anything else in
-    /// compact form (research R2: the Pants row is an object in SPDX and its
-    /// compact string in CycloneDX).
-    pub(crate) fn cdx_value(&self) -> String {
-        match &self.value {
-            serde_json::Value::String(s) => s.clone(),
-            other => other.to_string(),
-        }
-    }
+pub use waybill_catalog::facts::DocumentFact;
 
-    /// Appends rows as CycloneDX properties, in order.
-    pub(crate) fn push_cdx(properties: &mut Vec<serde_json::Value>, rows: Vec<Row>) {
-        for row in rows {
-            properties.push(serde_json::json!({ "name": row.key, "value": row.cdx_value() }));
-        }
-    }
-}
-
-/// How the parent scan's value and an archive member's combine (spec 1683's
-/// merge, declared per fact).
-pub(crate) enum Across<T> {
-    /// The member's value is dropped, and counted in `summaries_not_merged`.
-    ParentOnly,
-    /// Added; `None` keeps the parent's value and counts the member's.
-    Sum(fn(&T, &T) -> Option<T>),
-    /// Combined; nothing is counted.
-    Union(fn(&T, &T) -> T),
-    /// The member's value is dropped, and not counted (spec 1723: the
-    /// os-release fields, which a scan reads at its root only).
-    Drop,
-}
-
-/// How a value reaches documents (spec 1722). Declared beside the value's
-/// type; where a channel [`FactDecl`] exists, with the same id.
-pub(crate) struct DocumentFact<T> {
-    pub(crate) id: &'static str,
-    /// Every key [`DocumentFact::rows`] can produce (spec 1723), each with
-    /// a catalog row of document scope. Empty for a fact with no row.
-    pub(crate) keys: &'static [&'static str],
-    /// The rows, in the order every format writes them. Empty for a fact
-    /// with no row of its own.
-    pub(crate) rows: fn(&T) -> Vec<Row>,
-    pub(crate) across: Across<T>,
-    /// Moves an archive member's paths under the archive's mount before
-    /// [`DocumentFact::across`] applies (spec 1723). For a value holding
-    /// paths a member could produce.
-    pub(crate) rebase: Option<Rebase<T>>,
-}
-
-/// Moves a value's paths with the given mapping (an archive's mount).
-pub(crate) type Rebase<T> = fn(&mut T, &dyn Fn(&Path) -> PathBuf);
 
 /// Every document fact the code declares (spec 1723), for the audits: each
 /// key has a catalog row of document scope, and a declaration missing from
@@ -212,155 +116,12 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::passed_over::FOUND_DOC,
 ];
 
-/// A document fact without its type, for the declared list and its audits.
 #[cfg(test)]
-pub(crate) trait Declared: Sync {
-    fn id(&self) -> &'static str;
-    fn keys(&self) -> &'static [&'static str];
-}
+pub use waybill_catalog::facts::Declared;
 
-#[cfg(test)]
-impl<T: Sync> Declared for DocumentFact<T> {
-    fn id(&self) -> &'static str {
-        self.id
-    }
-    fn keys(&self) -> &'static [&'static str] {
-        self.keys
-    }
-}
+pub use waybill_catalog::facts::DocumentFacts;
 
-type Value = Arc<dyn Any + Send + Sync>;
-
-/// A declaration with its type erased, so the set can combine values it
-/// holds as `Any`.
-trait Erased: Send + Sync {
-    /// The parent's new value, if it changes, and how many member values
-    /// were not merged.
-    fn combine(&self, parent: Option<&Value>, member: &Value) -> (Option<Value>, usize);
-    /// Applies the declaration's `rebase`, if any, to a member's value.
-    fn rebase(&self, member: &mut Value, map: &dyn Fn(&Path) -> PathBuf);
-}
-
-impl<T: Send + Sync + 'static> Erased for DocumentFact<T> {
-    fn combine(&self, parent: Option<&Value>, member: &Value) -> (Option<Value>, usize) {
-        fn typed<T: 'static>(v: &Value) -> Option<&T> {
-            v.downcast_ref::<T>()
-        }
-        match (&self.across, parent) {
-            (Across::Drop, _) => (None, 0),
-            (Across::ParentOnly, _) => (None, 1),
-            (_, None) => (Some(Arc::clone(member)), 0),
-            (Across::Sum(sum), Some(p)) => match (typed::<T>(p), typed::<T>(member)) {
-                (Some(a), Some(b)) => match sum(a, b) {
-                    Some(v) => (Some(Arc::new(v)), 0),
-                    None => (None, 1),
-                },
-                _ => (None, 1),
-            },
-            (Across::Union(union), Some(p)) => match (typed::<T>(p), typed::<T>(member)) {
-                (Some(a), Some(b)) => (Some(Arc::new(union(a, b))), 0),
-                _ => (None, 1),
-            },
-        }
-    }
-
-    fn rebase(&self, member: &mut Value, map: &dyn Fn(&Path) -> PathBuf) {
-        let Some(rebase) = self.rebase else { return };
-        // A member's set comes straight from its scan, so its values are
-        // not shared.
-        match Arc::get_mut(member).and_then(|v| v.downcast_mut::<T>()) {
-            Some(v) => rebase(v, map),
-            None => debug_assert!(false, "{}: a member's value is shared or of another type", self.id),
-        }
-    }
-}
-
-#[derive(Clone)]
-struct Entry {
-    value: Value,
-    decl: &'static dyn Erased,
-}
-
-/// The scan's document facts (spec 1722), carried from `read_all` to the
-/// emitters in place of a field per fact. Cloning shares the values.
-#[derive(Clone, Default)]
-pub(crate) struct DocumentFacts {
-    entries: BTreeMap<&'static str, Entry>,
-}
-
-/// An empty set, for a borrower with nothing to carry (`sbom generate`, the
-/// emitters' test helpers).
-pub(crate) static NO_DOCUMENT_FACTS: DocumentFacts = DocumentFacts { entries: BTreeMap::new() };
-
-impl std::fmt::Debug for DocumentFacts {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_set().entries(self.entries.keys()).finish()
-    }
-}
-
-impl DocumentFacts {
-    /// Adds the fact, or replaces it.
-    pub(crate) fn insert<T: Send + Sync + 'static>(&mut self, decl: &'static DocumentFact<T>, value: T) {
-        self.entries.insert(decl.id, Entry { value: Arc::new(value), decl });
-    }
-
-    pub(crate) fn get<T: 'static>(&self, decl: &DocumentFact<T>) -> Option<&T> {
-        self.entries.get(decl.id)?.value.downcast_ref::<T>()
-    }
-
-    /// `None` when absent, and once the set has been cloned: passes edit
-    /// before emission shares it.
-    pub(crate) fn get_mut<T: 'static>(&mut self, decl: &DocumentFact<T>) -> Option<&mut T> {
-        Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?.downcast_mut::<T>()
-    }
-
-    /// The fact's rows; none when it is absent. Each row's key is one of
-    /// the declaration's keys.
-    pub(crate) fn rows<T: 'static>(&self, decl: &DocumentFact<T>) -> Vec<Row> {
-        let rows = self.get(decl).map(decl.rows).unwrap_or_default();
-        for row in &rows {
-            debug_assert!(decl.keys.contains(&row.key), "{}: row key {} is not one of its declared keys", decl.id, row.key);
-        }
-        rows
-    }
-
-    /// The fact's rows with `key`, for an emitter that writes one fact's
-    /// rows at more than one position (spec 1723: cache warming).
-    pub(crate) fn rows_keyed<T: 'static>(&self, decl: &DocumentFact<T>, key: &str) -> Vec<Row> {
-        self.rows(decl).into_iter().filter(|r| r.key == key).collect()
-    }
-
-    /// Removes the fact and returns its value. `None` when absent, and once
-    /// the set has been cloned, as [`DocumentFacts::get_mut`].
-    /// Spec 1977: leaves a fact out of this set, whether or not its value
-    /// is shared with a clone (unlike [`DocumentFacts::remove`]).
-    pub(crate) fn drop_fact<T: Send + Sync + 'static>(&mut self, decl: &DocumentFact<T>) {
-        self.entries.remove(decl.id);
-    }
-
-    pub(crate) fn remove<T: Send + Sync + 'static>(&mut self, decl: &DocumentFact<T>) -> Option<T> {
-        Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?;
-        let entry = self.entries.remove(decl.id)?;
-        Arc::try_unwrap(entry.value.downcast::<T>().ok()?).ok()
-    }
-
-    /// Combines an archive member's facts into this set: each fact's
-    /// `rebase` moves its paths with `rebase` (the archive's mount), then its
-    /// [`Across`] rule applies. Returns how many member values were not
-    /// merged.
-    pub(crate) fn merge_member(&mut self, member: DocumentFacts, rebase: &dyn Fn(&Path) -> PathBuf) -> usize {
-        let mut not_merged = 0;
-        for (id, mut entry) in member.entries {
-            entry.decl.rebase(&mut entry.value, rebase);
-            let (value, counted) = entry.decl.combine(self.entries.get(id).map(|e| &e.value), &entry.value);
-            not_merged += counted;
-            if let Some(value) = value {
-                self.entries.insert(id, Entry { value, decl: entry.decl });
-            }
-        }
-        not_merged
-    }
-}
+pub use waybill_catalog::facts::NO_DOCUMENT_FACTS;
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
