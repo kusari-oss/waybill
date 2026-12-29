@@ -234,7 +234,7 @@ safe_walk(rootfs, &cfg, |path| {
 });
 ```
 
-See `waybill-cli/src/scan_fs/walk.rs`'s module-level comment block for
+See `waybill-catalog/src/walk.rs`'s module-level comment block for
 the full API + the documented exceptions that already exist. The
 five-minute walkthrough in
 [`specs/114-safe-walk-migration/quickstart.md`](specs/114-safe-walk-migration/quickstart.md)
@@ -293,7 +293,7 @@ but possible (per-descent stateful pruning, parent-name-aware recursion,
    means either upstream drift (rebase first) or you added more than
    one walker.
 2. Add a one-sentence reason in the comment block at the top of
-   `waybill-cli/src/scan_fs/walk.rs`'s "Documented known exceptions"
+   `waybill-catalog/src/walk.rs`'s "Documented known exceptions"
    subsection naming the new walker + why it can't delegate.
 
 The gate enforces step 1 mechanically; step 2 is reviewer-policed. The

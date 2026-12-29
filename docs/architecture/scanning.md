@@ -295,7 +295,7 @@ Milestone 664 introduced a single-pass filesystem walker + reader-registry that 
 
 ### What the shared walker is
 
-- `waybill-cli/src/scan_fs/walk_registry/` — the crate module.
+- `waybill-catalog/src/walk_registry/` — the module, in the cataloger interface crate since spec 2025 (re-exported as `scan_fs::walk_registry`).
   - `walker.rs::SharedWalker` — the single-pass tree walker. Inherits `safe_walk`-equivalent semantics: canonicalize-keyed visited-set (m054 loop guard), m113 `ExclusionSet`, m114 permissive canonicalize/read_dir errors.
   - `registry.rs::ReaderRegistry` — the dispatch table. Each `ReaderRegistration` carries a `globset::GlobSet` of filename patterns plus optional `on_file` + `on_dir` callbacks and opaque per-scan `state` (an `Arc<dyn Any>` slot).
   - `dispatch.rs` — the per-file/per-dir dispatch loop. Iterates registrations in insertion order (contract C1); every callback runs inside `catch_unwind` for panic isolation (contract C4).
