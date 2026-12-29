@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2024-macos-no-unit-tests:
+  - **ci.yml:** the macOS Tests step runs `cargo nextest run --workspace --lib --test '*'`: the libraries' unit tests and every integration test, not the `waybill` binary's 6,485 unit tests, which Linux's parts still run. macOS clippy still covers `--all-targets`.
+  - **Why:** the three large rustc processes (5.75 GB unit tests, 3.72 GB binary, 2.68 GB `it`) swapped the 7 GB runner. On CI the build took 717–759 s with that build and 276–283 s without it (`measurements/results.md`, run 52529818445).
+  - **Tests:** `waybill-cli/tests/macos_lane.rs`; 2 mutations.
+
 - 2023-ci-docs-only-skip:
   - **Classifier:** `scripts/changed-code.sh` reads changed paths and prints `code=false` only when each is Markdown outside `waybill-cli/`, `waybill-ebpf/`, `xtask/`, `examples/` and `tests/`, or under `docs/` or `specs/`; an empty list is `code=true`.
   - **ci.yml:** the `changes` job lists a pull request's files (`dorny/paths-filter`, `list-files: json`) and exports `code`. `lint-macos`, `lint-and-test-macos`, `lint-and-test-windows` and `lint-and-test-keyless-sbom` need `changes` and are skipped on `code == 'false'`; `ci-ok` counts a skip as a pass. Push and dispatch runs leave `code` empty, so every lane runs.

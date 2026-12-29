@@ -280,6 +280,7 @@ mod llvm_runtime_ownership;
 mod lock_package_source;
 mod lock_scoped_edges;
 mod m867_unresolved_declared_deps;
+mod macos_lane;
 mod mapping_doc_bidirectional;
 mod maven_declaring_files;
 mod maven_effective_pom;

@@ -1,0 +1,44 @@
+== base
+waybill_common --crate-type lib 0.30 GB
+xtask --crate-type lib 0.34 GB
+xtask --crate-type bin 0.14 GB
+xtask --test 0.38 GB
+xtask --test 0.12 GB
+waybill --crate-type lib 0.35 GB
+it --test 2.68 GB
+waybill --test 0.41 GB
+waybill_common --test 0.40 GB
+waybill --crate-type bin 3.72 GB
+waybill --test 5.75 GB
+== lt
+waybill_common --crate-type lib 0.29 GB
+xtask --crate-type lib 0.32 GB
+xtask --test 0.37 GB
+xtask --test 0.12 GB
+waybill --crate-type lib 0.33 GB
+it --test 2.54 GB
+xtask --crate-type bin 0.14 GB
+waybill --test 0.39 GB
+waybill_common --test 0.39 GB
+waybill --crate-type bin 3.24 GB
+waybill --test 5.20 GB
+== nounit
+waybill_common --crate-type lib 0.30 GB
+xtask --crate-type lib 0.34 GB
+xtask --test 0.38 GB
+xtask --crate-type bin 0.14 GB
+waybill --crate-type lib 0.35 GB
+waybill --test 0.41 GB
+waybill_common --test 0.40 GB
+it --test 2.96 GB
+waybill --crate-type bin 3.85 GB
+== lt-nounit
+waybill_common --crate-type lib 0.29 GB
+xtask --crate-type lib 0.32 GB
+xtask --test 0.37 GB
+waybill --crate-type lib 0.33 GB
+xtask --crate-type bin 0.14 GB
+waybill --test 0.39 GB
+waybill_common --test 0.39 GB
+it --test 2.60 GB
+waybill --crate-type bin 3.44 GB
