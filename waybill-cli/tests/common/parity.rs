@@ -8,11 +8,29 @@
 //! by the same rule that counts `summary.parity_gaps`.
 
 use std::path::Path;
-use std::process::Command;
+use std::sync::OnceLock;
 
 use serde_json::Value;
 
-/// Run `waybill sbom parity-check --format json` over the three documents in
+/// The report `waybill sbom parity-check --format json` prints for the three
+/// documents in `out_dir`, computed in-process by the same library code
+/// (`waybill::parity::report::build_report`). Spec 2023: starting `waybill`
+/// for it cost a process per assertion, 497 in one run of the suite.
+pub fn report_json(out_dir: &Path) -> Value {
+    let read = |name: &str| -> Value {
+        let p = out_dir.join(name);
+        let bytes = std::fs::read(&p).unwrap_or_else(|e| panic!("parity-check input {} could not be read: {e}", p.display()));
+        serde_json::from_slice(&bytes).unwrap_or_else(|e| panic!("parity-check input {} is not JSON: {e}", p.display()))
+    };
+    let (cdx, spdx23, spdx3) = (read("waybill.cdx.json"), read("waybill.spdx.json"), read("waybill.spdx3.json"));
+    static ROWS: OnceLock<Vec<waybill::parity::catalog::CatalogRow>> = OnceLock::new();
+    let rows = ROWS.get_or_init(|| {
+        waybill::parity::catalog::parse_mapping_doc(&super::workspace_root().join("docs/reference/sbom-format-mapping.md"))
+    });
+    serde_json::to_value(waybill::parity::report::build_report(rows, &cdx, &spdx23, &spdx3)).unwrap_or_else(|e| panic!("parity report: {e}"))
+}
+
+/// Compute the `waybill sbom parity-check --format json` report over the three documents in
 /// `out_dir` (`waybill.cdx.json`, `waybill.spdx.json`, `waybill.spdx3.json`)
 /// and assert every format agrees:
 ///
@@ -24,18 +42,7 @@ use serde_json::Value;
 /// On failure it names each failing row with the three formats' presence and
 /// value count.
 pub fn assert_parity(out_dir: &Path) {
-    let out = Command::new(super::bin())
-        .args(["sbom", "parity-check", "--format", "json", "--scan-dir"])
-        .arg(out_dir)
-        .output()
-        .unwrap_or_else(|e| panic!("parity-check did not run: {e}"));
-    let report: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
-        panic!(
-            "parity-check output is not JSON ({e}); exit {:?}; stderr: {}",
-            out.status.code(),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
+    let report: Value = report_json(out_dir);
     let rows = report["rows"]
         .as_array()
         .unwrap_or_else(|| panic!("parity-check JSON has no rows: {report}"));
@@ -81,13 +88,7 @@ pub fn assert_parity(out_dir: &Path) {
 /// that is `not-checked` (absent from every format) fails here, so the
 /// assertion cannot pass by the row never being emitted.
 pub fn assert_rows_pass(out_dir: &Path, row_ids: &[&str]) {
-    let out = Command::new(super::bin())
-        .args(["sbom", "parity-check", "--format", "json", "--scan-dir"])
-        .arg(out_dir)
-        .output()
-        .unwrap_or_else(|e| panic!("parity-check did not run: {e}"));
-    let report: Value = serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("parity-check output is not JSON ({e}): {}", String::from_utf8_lossy(&out.stderr)));
+    let report: Value = report_json(out_dir);
     let rows = report["rows"].as_array().unwrap_or_else(|| panic!("parity-check JSON has no rows: {report}"));
     for id in row_ids {
         let row = rows

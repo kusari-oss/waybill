@@ -26,4 +26,5 @@
 
 pub mod catalog;
 pub mod extractors;
+pub mod report;
 pub mod verdict;
