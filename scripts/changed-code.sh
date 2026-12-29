@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Whether a pull request changes anything but documentation and spec records.
+# Whether a pull request changes anything but documentation and spec records
+# (spec 2023).
 #
 #   <changed paths, one per line> | scripts/changed-code.sh >> "$GITHUB_OUTPUT"
 #
@@ -8,7 +9,7 @@
 # or a file under docs/ or specs/. Anything else, and an empty list, prints
 # `code=true`. ci.yml's `changes` job runs it; on `code=false` the macOS,
 # Windows and keyless lanes are skipped. Linux's lint and tests still run:
-# about 30 tests read the docs and specs.
+# tests read the docs and specs.
 set -euo pipefail
 paths=$(cat)
 total=$(grep -c . <<< "$paths" || true)
