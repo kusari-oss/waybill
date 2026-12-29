@@ -453,8 +453,9 @@ tests/fixtures/   Real + synthetic fixtures consumed by integration tests
 Open an issue or PR at
 [github.com/kusari-sandbox/waybill](https://github.com/kusari-sandbox/waybill).
 On every PR, CI runs `cargo clippy --workspace --all-targets -- -D warnings`
-on Linux, macOS and Windows, and the whole test suite
-(`cargo nextest run --workspace --no-fail-fast`) on Linux; run both locally
+and the whole test suite (`cargo nextest run --workspace --no-fail-fast`) on
+Linux, and, unless the PR changes only docs and specs, clippy on macOS and
+Windows too; run both locally
 before opening one, or run [`scripts/pre-pr.sh`](scripts/pre-pr.sh),
 which runs them in order with the same flags.
 
