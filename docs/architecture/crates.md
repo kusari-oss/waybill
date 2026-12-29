@@ -10,7 +10,7 @@ Constitution Principle VI: the workspace splits by responsibility, never by size
 | 2. features | Features usable on their own: enrichment, attestation, tracing, editing. One crate each. | none yet |
 | 3. sbom | The document writers: CycloneDX, SPDX, OpenVEX. | none yet |
 | 4. scan | Scan orchestration and the reader registry; binaries, archives and image pulls. | none yet |
-| 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. | none yet |
+| 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | none yet |
 | 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | none yet |
 | 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common` |
 

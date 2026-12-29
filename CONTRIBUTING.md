@@ -424,7 +424,8 @@ Twelve principles to be aware of:
   in layers from the command line down to `waybill-common`'s shared
   vocabulary; dependencies point down only, and
   `crate_layers::every_dependency_points_down` enforces it. Each
-  ecosystem is a module of its family's crate. The map is
+  ecosystem is a module of its family's crate; a family may be one
+  ecosystem, and a crate grown too large splits further. The map is
   [`docs/architecture/crates.md`](docs/architecture/crates.md).
 - **VII. Test Isolation** — privilege-dependent tests (eBPF) gated
   behind CAP_BPF; unprivileged unit tests run in CI without privileges

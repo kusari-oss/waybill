@@ -21,7 +21,8 @@
   Changes:
     - Principle VI: "Three-Crate Architecture" → "Crates by
       Responsibility": seven layers, top to bottom, with
-      ecosystems as modules of family crates; `waybill-ebpf` and
+      ecosystems as modules of family crates (a family may be one
+      ecosystem, and a crate grown too large splits further); `waybill-ebpf` and
       `xtask` outside them; dependencies point down only
       (`crate_layers::every_dependency_points_down`); the map is
       `docs/architecture/crates.md`.
@@ -841,8 +842,9 @@ crates MUST fit on one screen. Top to bottom:
 - The document writers (CycloneDX, SPDX, OpenVEX).
 - Scan orchestration and the reader registry.
 - Ecosystem families: one crate per family of ecosystems that
-  share code. Each ecosystem MUST be a module, never its own
-  crate.
+  share code, with each ecosystem a module of it. A family may
+  be a single ecosystem. Ecosystems MUST NOT get a crate each as
+  a rule.
 - The cataloger interface every reader implements, with the
   helpers shared across families.
 - `waybill-common`: the vocabulary every layer shares, and the
@@ -856,7 +858,9 @@ Dependencies MUST point down this list, never up or sideways,
 and `crate_layers::every_dependency_points_down` enforces it.
 `docs/architecture/crates.md` MUST name each crate, its layer
 and its job, and where to change what. A new crate needs a
-responsibility no existing crate has.
+responsibility no existing crate has. A crate that grows too
+large splits along the responsibilities inside it, within its
+layer; size alone never sets a boundary.
 
 **Rationale**: the `aya` framework requires kernel `no_std` code
 to be separate from `std` user code, and a shared crate prevents

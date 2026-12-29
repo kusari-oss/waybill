@@ -11,7 +11,7 @@ which then belongs here.
 
 ## Recent Changes
 - 2025-crate-split, first PR (Principle VI):
-  - **Constitution 5.0.0** (MAJOR): Principle VI, "Crates by Responsibility". The layers, top to bottom: cli, features, document writers, scan, ecosystem families (each ecosystem a module), the cataloger interface, `waybill-common`. Dependencies point down only; `waybill-ebpf` and `xtask` sit outside.
+  - **Constitution 5.0.0** (MAJOR): Principle VI, "Crates by Responsibility". The layers, top to bottom: cli, features, document writers, scan, ecosystem families (each ecosystem a module; a family may be one ecosystem, and a crate grown too large splits further), the cataloger interface, `waybill-common`. Dependencies point down only; `waybill-ebpf` and `xtask` sit outside.
   - **Map:** `docs/architecture/crates.md`: each layer's job, today's crates, where to change what, and the `crate<TAB>layer` table after `<!-- crate-layers -->`.
   - **Test:** `waybill-cli/tests/crate_layers.rs` reads `cargo metadata`; `every_dependency_points_down`, and `an_upward_sideways_or_tooling_dependency_is_refused`. 5 mutations.
   - **Research:** `specs/2025-crate-split/research.md` (11 workspaces surveyed; the readers' families).
