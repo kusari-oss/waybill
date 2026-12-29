@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 
 
-use super::super::PackageDbEntry;
-use crate::scan_fs::package_db::declared_license;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::declared_license;
 use super::build_npm_purl;
 use super::enrich::extract_author;
 
@@ -27,7 +27,7 @@ use super::enrich::extract_author;
 ///   and NO `dependsOn` edge is emitted. Zero phantom empty-version
 ///   PURLs enter the graph (SC-004 invariant).
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum CrossResolution {
+pub enum CrossResolution {
     Resolved { version: String },
     Unresolved,
 }
@@ -36,14 +36,14 @@ pub(crate) enum CrossResolution {
 /// concrete lockfile-resolved version. Constructed once per scan from
 /// the current `entries` snapshot after Tier A completes for all
 /// workspace roots; consulted per workspace-peer during Tier C emission.
-pub(crate) type CrossWorkspaceIndex = std::collections::HashMap<String, String>;
+pub type CrossWorkspaceIndex = std::collections::HashMap<String, String>;
 
 /// Milestone 163 (T003) — parameter bundle threaded from `npm::read()`
 /// into `parse_root_package_json` when the current project root is a
 /// workspace peer (has `package.json` AND no lockfile file alongside).
 /// When `None` is passed instead, pre-163 design-tier phantom emission
 /// is preserved for backward-compatible standalone-package.json scans.
-pub(crate) struct CrossWorkspaceContext<'a> {
+pub struct CrossWorkspaceContext<'a> {
     pub peer_root: &'a Path,
     pub index: &'a CrossWorkspaceIndex,
 }
@@ -56,7 +56,7 @@ pub(crate) struct CrossWorkspaceContext<'a> {
 /// annotation value on the peer's main-module component (bare string
 /// when 1; JSON array sorted+deduplicated when ≥2).
 #[derive(Debug, Default, Clone)]
-pub(crate) struct WorkspacePeerAccumulator {
+pub struct WorkspacePeerAccumulator {
     pub resolved_deps: Vec<String>,
     pub unresolved_deps: Vec<String>,
 }
@@ -69,7 +69,7 @@ pub(crate) struct WorkspacePeerAccumulator {
 /// (deterministic per candidate-project-roots walk order — parent-first
 /// filesystem sort). Rare in practice; overrideable in a future
 /// milestone if a concrete case emerges.
-pub(crate) fn build_cross_workspace_index(entries: &[PackageDbEntry]) -> CrossWorkspaceIndex {
+pub fn build_cross_workspace_index(entries: &[PackageDbEntry]) -> CrossWorkspaceIndex {
     let mut index = CrossWorkspaceIndex::new();
     for entry in entries {
         if entry.purl.as_str().starts_with("pkg:npm/") && !entry.version.is_empty() {
@@ -86,7 +86,7 @@ pub(crate) fn build_cross_workspace_index(entries: &[PackageDbEntry]) -> CrossWo
 /// runtime resolver semantics: closest-ancestor install wins). Falls
 /// through to the cross-workspace index (Tier A lockfile-emitted entries
 /// across the scan).
-pub(crate) fn resolve_for_workspace_peer(
+pub fn resolve_for_workspace_peer(
     peer_root: &Path,
     dep_name: &str,
     cross_workspace_index: &CrossWorkspaceIndex,
@@ -123,7 +123,7 @@ fn read_installed_package_version(path: &Path) -> Option<String> {
 
 pub(super) fn read_node_modules(
     rootfs: &Path,
-    scan_mode: crate::scan_fs::ScanMode,
+    scan_mode: waybill_catalog::options::ScanMode,
 ) -> Option<Vec<PackageDbEntry>> {
     let nm = rootfs.join("node_modules");
     if !nm.is_dir() {
@@ -147,7 +147,7 @@ pub(super) fn read_node_modules(
 /// Currently only exercised by unit tests; the npm walker handles the
 /// internal-path filter inline today. Kept for the test surface.
 #[allow(dead_code)]
-pub(crate) fn is_npm_internal_path(path: &Path) -> bool {
+pub fn is_npm_internal_path(path: &Path) -> bool {
     let comps: Vec<&str> = path
         .components()
         .filter_map(|c| match c {
@@ -174,7 +174,7 @@ pub(crate) fn is_npm_internal_path(path: &Path) -> bool {
 fn walk_node_modules(
     nm: &Path,
     out: &mut Vec<PackageDbEntry>,
-    scan_mode: crate::scan_fs::ScanMode,
+    scan_mode: waybill_catalog::options::ScanMode,
     in_npm_internals: bool,
 ) {
     let Ok(rd) = std::fs::read_dir(nm) else { return };
@@ -194,7 +194,7 @@ fn walk_node_modules(
         // internals but tag each with `npm_role=internal` so downstream
         // consumers can filter or classify them.
         let is_npm_self_root = parent_name == "node_modules" && name_os == "npm";
-        if is_npm_self_root && scan_mode == crate::scan_fs::ScanMode::Path {
+        if is_npm_self_root && scan_mode == waybill_catalog::options::ScanMode::Path {
             continue;
         }
         if name_os.starts_with('@') {
@@ -253,7 +253,7 @@ fn walk_node_modules(
         // not its supplier.
         let mut extra_annotations = std::collections::BTreeMap::new();
         if let Some(author) = extract_author(&parsed) {
-            crate::scan_fs::package_db::authors::set(&mut extra_annotations, &[author]);
+            waybill_catalog::authors::set(&mut extra_annotations, &[author]);
         }
         // Feature 005 US1: tag entries emitted from inside npm's own
         // bundled tree with `npm_role=internal`. `in_npm_internals` is
@@ -304,7 +304,7 @@ fn walk_node_modules(
         // to surface the bundled dep graph (~200 entries on a typical
         // node base image). Those entries inherit `in_npm_internals =
         // true` so they get tagged correctly.
-        if is_npm_self_root && scan_mode == crate::scan_fs::ScanMode::Image {
+        if is_npm_self_root && scan_mode == waybill_catalog::options::ScanMode::Image {
             let nested = child.join("node_modules");
             if nested.is_dir() {
                 walk_node_modules(&nested, out, scan_mode, true);
@@ -363,7 +363,7 @@ pub(super) fn read_root_package_json(
 /// edges (unresolved deps produce annotations, not edges).
 /// `member` is whether the project is a declared workspace member (spec
 /// 1998, #2151): its dependencies' reason says which.
-pub(crate) fn parse_root_package_json(
+pub fn parse_root_package_json(
     root: &serde_json::Value,
     source_path: &str,
     member: bool,
@@ -422,12 +422,12 @@ pub(crate) fn parse_root_package_json(
             // the readers of spec 1984. Spec 1998 (#2147): so is an alias's
             // own exact version (`npm:y@1.0.0`).
             let version = match &alias {
-                None => super::super::version_requirement::exact(
-                    super::super::version_requirement::Grammar::Npm,
+                None => waybill_catalog::version_requirement::exact(
+                    waybill_catalog::version_requirement::Grammar::Npm,
                     &emit_range,
                 ),
-                Some(a) => super::super::version_requirement::exact(
-                    super::super::version_requirement::Grammar::Npm,
+                Some(a) => waybill_catalog::version_requirement::exact(
+                    waybill_catalog::version_requirement::Grammar::Npm,
                     &a.aliased_version,
                 ),
             }
@@ -503,7 +503,7 @@ pub(crate) fn parse_root_package_json(
 /// returned in batch from `dedup_npm_main_modules_by_purl` for
 /// caller-side `tracing::warn!` emission. Mirrors cargo milestone 064.
 #[derive(Debug, Clone)]
-pub(crate) struct DroppedDuplicate {
+pub struct DroppedDuplicate {
     pub purl: String,
     pub kept_path: String,
     pub dropped_path: String,
@@ -533,7 +533,7 @@ pub(crate) struct DroppedDuplicate {
 ///   the manifest declares none
 /// - `depends` populated from `dependencies`/`devDependencies`/
 ///   `peerDependencies`/`optionalDependencies` keys (FR-007).
-pub(crate) fn build_npm_main_module_entry(
+pub fn build_npm_main_module_entry(
     project_root: &Path,
 ) -> Option<PackageDbEntry> {
     let manifest_path = project_root.join("package.json");
@@ -580,7 +580,7 @@ pub(crate) fn build_npm_main_module_entry(
     );
     // Spec 1989 (#2065, research R4): the project's own `author`.
     if let Some(author) = extract_author(&parsed) {
-        crate::scan_fs::package_db::authors::set(&mut extra_annotations, &[author]);
+        waybill_catalog::authors::set(&mut extra_annotations, &[author]);
     }
 
     // Milestone 116 — produces-binaries extraction per FR-006 (npm).
@@ -608,7 +608,7 @@ pub(crate) fn build_npm_main_module_entry(
             }
             _ => {}
         }
-        crate::scan_fs::produces_binaries::stamp_into_annotations(
+        waybill_catalog::produces_binaries::stamp_into_annotations(
             &mut extra_annotations,
             binary_candidates,
         );
@@ -744,7 +744,7 @@ pub(crate) fn build_npm_main_module_entry(
 /// are untouched.
 ///
 /// Mirrors `cargo::dedup_main_modules_by_purl` from milestone 064.
-pub(crate) fn dedup_npm_main_modules_by_purl(
+pub fn dedup_npm_main_modules_by_purl(
     entries: &mut Vec<PackageDbEntry>,
 ) -> Vec<DroppedDuplicate> {
     let mut dropped: Vec<DroppedDuplicate> = Vec::new();
@@ -764,7 +764,7 @@ pub(crate) fn dedup_npm_main_modules_by_purl(
         let purl = entry.purl.as_str().to_string();
         if let Some((at, kept_path)) = seen.get(&purl) {
             // Spec 2010 (#2150): folded into the first, not dropped.
-            crate::scan_fs::package_db::fold_same_purl_project(&mut keep[*at], &entry);
+            waybill_catalog::entry::fold_same_purl_project(&mut keep[*at], &entry);
             dropped.push(DroppedDuplicate {
                 purl: purl.clone(),
                 kept_path: kept_path.clone(),

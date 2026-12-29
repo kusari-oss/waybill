@@ -4602,6 +4602,7 @@ dependencies = [
  "uuid",
  "waybill-catalog",
  "waybill-common",
+ "waybill-javascript",
  "waybill-os-packages",
  "wiremock",
  "x509-parser",
@@ -4637,6 +4638,23 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-javascript"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "globset",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

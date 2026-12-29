@@ -19,7 +19,7 @@ use std::path::Path;
 
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
+use crate::entry::PackageDbEntry;
 
 /// Placeholder used when the root manifest declares no `name` (or an
 /// empty one). Surfaces cleanly in PURLs as `pkg:generic/workspace-root`
@@ -35,7 +35,7 @@ const WORKSPACE_ROOT_PLACEHOLDER: &str = "workspace-root";
 /// field that happens to be `""` (rare but possible) also doesn't
 /// produce a meaningful PURL.
 #[allow(dead_code)] // wired by US1 (T016) + US2 (T027) of milestone 106
-pub(super) fn workspace_root_name(root_manifest_field: Option<&str>) -> String {
+pub fn workspace_root_name(root_manifest_field: Option<&str>) -> String {
     match root_manifest_field {
         Some(s) if !s.trim().is_empty() => s.trim().to_string(),
         _ => WORKSPACE_ROOT_PLACEHOLDER.to_string(),
@@ -59,7 +59,7 @@ pub(super) fn workspace_root_name(root_manifest_field: Option<&str>) -> String {
 /// Returns `None` if PURL construction fails (vanishingly rare — the
 /// name has already been passed through `encode_purl_segment`).
 #[allow(dead_code)] // wired by US1 + US2 of milestone 106
-pub(super) fn synthesize_workspace_root(
+pub fn synthesize_workspace_root(
     name: &str,
     source_path: &Path,
 ) -> Option<PackageDbEntry> {

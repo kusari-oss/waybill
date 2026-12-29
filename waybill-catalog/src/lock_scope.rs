@@ -40,7 +40,7 @@ const LOCKFILE_NAMES: &[&str] = &[
     "packages.lock.json",
 ];
 
-pub(crate) fn is_lockfile(source_path: &str) -> bool {
+pub fn is_lockfile(source_path: &str) -> bool {
     Path::new(source_path)
         .file_name()
         .and_then(|n| n.to_str())
@@ -54,7 +54,7 @@ pub(crate) fn is_lockfile(source_path: &str) -> bool {
 /// the lockfile's dependents fell back to the scan-wide index. The scan-level
 /// dedup, which runs after edges are emitted, merges same-PURL entries and
 /// unions their sources. An entry not from a lockfile keeps the PURL-only key.
-pub(crate) fn reader_dedup_key(purl: &str, source_path: &str) -> String {
+pub fn reader_dedup_key(purl: &str, source_path: &str) -> String {
     match LockScopes::own(source_path) {
         Some(lock) => format!("{purl}\u{0}{lock}"),
         None => purl.to_string(),
@@ -74,21 +74,21 @@ pub(crate) fn reader_dedup_key(purl: &str, source_path: &str) -> String {
 /// reads, and a composite key there marked every installed package an orphan
 /// (`composer_tier_fallbacks::lockfile_orphan_drift_detection`, caught by the
 /// gate).
-pub(crate) fn first_in_lockfile(seen: &mut std::collections::HashSet<String>, purl: &str, source_path: &str) -> bool {
+pub fn first_in_lockfile(seen: &mut std::collections::HashSet<String>, purl: &str, source_path: &str) -> bool {
     let fresh = seen.insert(reader_dedup_key(purl, source_path));
     seen.insert(purl.to_string());
     fresh
 }
 
 /// Every entry's lock scope, computed once per scan.
-pub(crate) struct LockScopes {
+pub struct LockScopes {
     /// `(ecosystem, directory)` → the lockfiles whose entries came from it.
     governing: HashMap<(String, PathBuf), BTreeSet<String>>,
 }
 
 impl LockScopes {
     /// From every entry's `(ecosystem, source_path)`.
-    pub(crate) fn new<'a>(entries: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
+    pub fn new<'a>(entries: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
         let mut governing: HashMap<(String, PathBuf), BTreeSet<String>> = HashMap::new();
         for (ecosystem, source_path) in entries.into_iter().filter(|(_, sp)| is_lockfile(sp)) {
             if let Some(dir) = Path::new(source_path).parent() {
@@ -103,14 +103,14 @@ impl LockScopes {
 
     /// The lockfile an entry's own records belong to: its `source_path` when
     /// that is a lockfile. This is the key the entry is indexed under.
-    pub(crate) fn own(source_path: &str) -> Option<&str> {
+    pub fn own(source_path: &str) -> Option<&str> {
         is_lockfile(source_path).then_some(source_path)
     }
 
     /// The lockfile an entry's dependency names resolve within: its own, or
     /// for a main module (`path+file://<dir>`), the one lockfile of its
     /// ecosystem in that directory.
-    pub(crate) fn of<'a>(&'a self, ecosystem: &str, source_path: &'a str) -> Option<&'a str> {
+    pub fn of<'a>(&'a self, ecosystem: &str, source_path: &'a str) -> Option<&'a str> {
         if let Some(own) = Self::own(source_path) {
             return Some(own);
         }

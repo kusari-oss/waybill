@@ -28,7 +28,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 pub(super) fn read_yarn_lock(
     rootfs: &Path,
@@ -36,7 +36,7 @@ pub(super) fn read_yarn_lock(
     // manifest's `workspaces` patterns, which accept `**`, so it walks
     // the tree. The operator's `--exclude-path` set reached only
     // `mod.rs` before this; it has to reach the walk itself.
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Option<Vec<PackageDbEntry>> {
     let path = rootfs.join("yarn.lock");
     let text = std::fs::read_to_string(&path).ok()?;
@@ -54,6 +54,7 @@ pub(super) fn read_yarn_lock(
         .unwrap_or(serde_json::Value::Null);
     if pkg_json.is_null() {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::npm::yarn_lock",
             path = %pkg_json_path.display(),
             "package.json missing or unparseable — yarn optional-dep classification skipped (FR-004 fail-safe)"
         );
@@ -176,8 +177,9 @@ fn parse_berry(
         Ok(v) => v,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::npm::yarn_lock",
                 path = %source_path,
                 error = %e,
                 "failed to parse Berry-format yarn.lock (skipping; FR-015)"
@@ -944,6 +946,7 @@ fn parse_v1(
     // alias was resolved.
     if alias_count > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::npm::yarn_lock",
             lockfile_path = %source_path,
             alias_count = alias_count,
             alias_ecosystem = "yarn",
@@ -1387,7 +1390,7 @@ struct YarnMemberLocation {
 fn yarn_excluded_prefix(
     rootfs: &Path,
     dir: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Option<String> {
     if exclude_set.is_empty() {
         return None;
@@ -1422,8 +1425,9 @@ pub(super) fn yarn_member_pattern_set(patterns: &[String], manifest: &Path) -> O
             }
             Err(e) => {
                 // Spec 2005 (#2156): the members it would match are not read.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, manifest);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, manifest);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::yarn_lock",
                     pattern = %pattern,
                     error = %e,
                     "yarn.lock: unparseable workspaces pattern (skipping this pattern)"
@@ -1441,7 +1445,7 @@ pub(super) fn yarn_member_pattern_set(patterns: &[String], manifest: &Path) -> O
 /// `workspaces` patterns (FR-009). A v1 lockfile does not name its
 /// members, so there is nothing else to go on.
 ///
-/// Expansion routes through [`crate::scan_fs::walk::safe_walk`] rather
+/// Expansion routes through [`waybill_catalog::walk::safe_walk`] rather
 /// than a hand-rolled descent, because `workspaces` accepts `**` and a
 /// symlink loop is therefore reachable — FR-011's termination and
 /// depth guarantees have to come from the implementation the scanner
@@ -1469,8 +1473,8 @@ fn yarn_v1_member_dirs(rootfs: &Path, patterns: &[String]) -> Vec<std::path::Pat
     // from an excluded member is used either way; the only difference
     // is that the member's `package.json` is stat'ed and the operator
     // is told.
-    let no_exclusions = super::super::exclude_path::ExclusionSet::new_empty();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let no_exclusions = waybill_catalog::exclude_path::ExclusionSet::new_empty();
+    let cfg = waybill_catalog::walk::WalkConfig {
         // A workspace pattern is conventionally one or two components
         // deep; `**` can reach further. Eight matches the deeper end of
         // the walker constants the milestone-054 audit enumerated and
@@ -1486,7 +1490,7 @@ fn yarn_v1_member_dirs(rootfs: &Path, patterns: &[String]) -> Vec<std::path::Pat
     // which route is recorded depends on `read_dir` order and is not
     // something a caller may depend on — #958, #1056.
     let mut dirs: std::collections::BTreeSet<std::path::PathBuf> = Default::default();
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.file_name().and_then(|n| n.to_str()) != Some("package.json") {
             return;
         }
@@ -1658,7 +1662,7 @@ fn apply_yarn_dev_scope(
     rootfs: &Path,
     text: &str,
     pkg_json: &serde_json::Value,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) {
     use waybill_common::resolution::LifecycleScope;
 
@@ -1747,6 +1751,7 @@ fn apply_yarn_dev_scope(
             YarnMemberOutcome::Classified | YarnMemberOutcome::NoManifest => {}
             YarnMemberOutcome::UnreadableManifest => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::yarn_lock",
                     reader = "yarn",
                     member = %member.dir.display(),
                     found_via = member.origin.as_str(),
@@ -1766,6 +1771,7 @@ fn apply_yarn_dev_scope(
             }
             YarnMemberOutcome::ExcludedByOperator { matched } => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::yarn_lock",
                     reader = "yarn",
                     member = %member.dir.display(),
                     found_via = member.origin.as_str(),
@@ -1794,6 +1800,7 @@ fn apply_yarn_dev_scope(
     // cannot be filtered is indistinguishable from one that was.
     if pkg_json.is_null() {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::npm::yarn_lock",
             reader = "yarn",
             path = %rootfs.join("package.json").display(),
             skipped_declarations = skipped_declarations,
@@ -1871,6 +1878,7 @@ fn apply_yarn_dev_scope(
         // `patch:`-wrapped dev dependency actually needs is this one,
         // on the line emitted when classification DID run.
         tracing::info!(
+            target: "waybill::scan_fs::package_db::npm::yarn_lock",
             development_seeds = tagged,
             runtime_protected = scopes.protected.len(),
             workspace_members = members.len(),
@@ -2444,7 +2452,7 @@ __metadata:
 
     fn m1271_fixture(name: &str) -> std::path::PathBuf {
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
+            .join("../waybill-cli/tests")
             .join("fixtures")
             .join("yarn_lock")
             .join(name)
@@ -2453,7 +2461,7 @@ __metadata:
     fn m1271_read(name: &str) -> Vec<PackageDbEntry> {
         read_yarn_lock(
             &m1271_fixture(name),
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         )
         .unwrap_or_else(|| panic!("fixture {name} must parse"))
     }
@@ -2631,7 +2639,7 @@ __metadata:
     /// for why it is a copy.
     fn m1271_with_diagnostics(
         fixture: &str,
-        exclude_set: &crate::scan_fs::package_db::exclude_path::ExclusionSet,
+        exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     ) -> (
         Option<Vec<PackageDbEntry>>,
         DiagnosticSinkGuard,
@@ -2651,7 +2659,7 @@ __metadata:
     fn m1271_us3_yarn_absent_root_manifest_is_announced() {
         let (entries, sink, dir) = m1271_with_diagnostics(
             "dev_scope_no_manifest",
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         );
         let rootfs = dir.path();
         let entries = entries.expect("the lockfile alone must still parse");
@@ -2694,7 +2702,7 @@ __metadata:
     fn m1271_us3_yarn_fr006_count_is_falsifiable() {
         let (entries, sink, _dir) = m1271_with_diagnostics(
             "dev_scope_bad_root_berry",
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         );
         let entries = entries.expect("the lockfile must still parse");
         let records = sink.for_requirement("FR-006");
@@ -2725,7 +2733,7 @@ __metadata:
     fn m1271_us3_yarn_unreadable_member_manifest_is_announced() {
         let (entries, sink, _dir) = m1271_with_diagnostics(
             "dev_scope_bad_member",
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         );
         let entries = entries.expect("fixture must parse");
         let records = sink.for_requirement("FR-010");
@@ -2764,7 +2772,7 @@ __metadata:
     #[test]
     fn m1271_us3_yarn_excluded_member_is_announced() {
         let exclude =
-            crate::scan_fs::package_db::exclude_path::ExclusionSet::from_iter(["packages"])
+            waybill_catalog::exclude_path::ExclusionSet::from_iter(["packages"])
                 .expect("pattern must compile");
         let (entries, sink, _dir) =
             m1271_with_diagnostics("dev_scope_monorepo_array", &exclude);
@@ -2799,7 +2807,7 @@ __metadata:
     fn m1271_us3_yarn_exclusion_applies_to_ancestors() {
         let rootfs = m1271_fixture("dev_scope_monorepo_array");
         let exclude =
-            crate::scan_fs::package_db::exclude_path::ExclusionSet::from_iter(["packages"])
+            waybill_catalog::exclude_path::ExclusionSet::from_iter(["packages"])
                 .expect("pattern must compile");
         assert_eq!(
             yarn_excluded_prefix(&rootfs, &rootfs.join("packages").join("member"), &exclude),
@@ -2810,7 +2818,7 @@ __metadata:
             yarn_excluded_prefix(
                 &rootfs,
                 &rootfs.join("packages").join("member"),
-                &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty()
+                &waybill_catalog::exclude_path::ExclusionSet::new_empty()
             ),
             None
         );
@@ -2830,7 +2838,7 @@ __metadata:
         ] {
             let (entries, sink, _dir) = m1271_with_diagnostics(
                 fixture,
-                &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+                &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
             );
             assert!(entries.is_some(), "{fixture}: must parse");
             assert_eq!(
@@ -3154,7 +3162,7 @@ __metadata:
         .expect("copy lockfile");
         let entries = read_yarn_lock(
             dir.path(),
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         )
         .expect("the lockfile alone must still parse");
         assert_eq!(

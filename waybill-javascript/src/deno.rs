@@ -18,20 +18,20 @@ use serde_json::Value;
 use waybill_common::types::hash::ContentHash;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
-use crate::scan_fs::catalog::losses;
-use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::catalog::losses;
+use waybill_catalog::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
 
 const CONFIG_NAMES: [&str; 2] = ["deno.json", "deno.jsonc"];
 const LOCK_NAME: &str = "deno.lock";
 
 /// C151 reasons for a config import the lock does not resolve (D5).
-pub(crate) const REASON_NOT_IN_LOCK: &str = "declared in deno.json; not in deno.lock";
-pub(crate) const REASON_NO_LOCK: &str = "declared in deno.json; no deno.lock";
-pub(crate) const REASON_LOCK_UNREAD: &str = "declared in deno.json; deno.lock not read";
+pub const REASON_NOT_IN_LOCK: &str = "declared in deno.json; not in deno.lock";
+pub const REASON_NO_LOCK: &str = "declared in deno.json; no deno.lock";
+pub const REASON_LOCK_UNREAD: &str = "declared in deno.json; deno.lock not read";
 
 #[derive(Default, Debug)]
-pub(crate) struct DenoPaths {
+pub struct DenoPaths {
     files: Vec<PathBuf>,
 }
 
@@ -46,15 +46,15 @@ fn on_deno_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 2015: this reader as a cataloger.
-pub(crate) struct DenoCataloger;
+pub struct DenoCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for DenoCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for DenoCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("jsr"), Ecosystem("npm"), Ecosystem("generic"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::DENO
     }
 
@@ -64,7 +64,7 @@ impl crate::scan_fs::catalog::Cataloger for DenoCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         Ok(ReaderRegistration {
             reader_id: ReaderId::DENO,
@@ -78,16 +78,16 @@ impl crate::scan_fs::catalog::Cataloger for DenoCataloger {
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let files = registration
             .state
             .as_ref()
             .and_then(|s| s.downcast_ref::<Mutex<DenoPaths>>())
             .map(|m| std::mem::take(&mut m.lock().unwrap_or_else(std::sync::PoisonError::into_inner).files))
             .unwrap_or_default();
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(read(ctx.root, files)))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(read(ctx.root, files)))
     }
 }
 
@@ -111,7 +111,7 @@ fn read_config(path: &Path, root: &Path) -> Option<Config> {
         }
     };
     // Deno accepts comments and trailing commas in either file name.
-    let Ok(v) = serde_json::from_str::<Value>(&super::npm::jsonc::strip_comments(&text)) else {
+    let Ok(v) = serde_json::from_str::<Value>(&crate::npm::jsonc::strip_comments(&text)) else {
         losses::unreadable(ReaderId::DENO, path);
         return None;
     };
@@ -127,7 +127,7 @@ fn read_config(path: &Path, root: &Path) -> Option<Config> {
     if let Some(file) = v.get("importMap").and_then(Value::as_str) {
         match inside(root, &dir.join(file)) {
             Some(map_path) => {
-                let parsed = std::fs::read_to_string(&map_path).ok().and_then(|t| serde_json::from_str::<Value>(&super::npm::jsonc::strip_comments(&t)).ok());
+                let parsed = std::fs::read_to_string(&map_path).ok().and_then(|t| serde_json::from_str::<Value>(&crate::npm::jsonc::strip_comments(&t)).ok());
                 match parsed.as_ref().and_then(|m| m.get("imports")).and_then(Value::as_object) {
                     Some(map) => c.imports.extend(map.iter().filter_map(|(k, s)| Some((k.clone(), s.as_str()?.to_string())))),
                     None => losses::unreadable(ReaderId::DENO, &map_path),
@@ -317,12 +317,12 @@ fn read_lock(path: &Path) -> Option<Lock> {
             continue;
         };
         let ver = raw.split('_').next().unwrap_or(raw);
-        let Some(purl) = super::npm::build_npm_purl(name, ver) else {
+        let Some(purl) = crate::npm::build_npm_purl(name, ver) else {
             losses::unnamed(ReaderId::DENO, key, path);
             continue;
         };
         let mut en = entry(purl, name, ver, path);
-        if let Some(h) = e.get("integrity").and_then(Value::as_str).and_then(super::npm::NpmIntegrity::parse).and_then(|i| i.to_content_hash()) {
+        if let Some(h) = e.get("integrity").and_then(Value::as_str).and_then(crate::npm::NpmIntegrity::parse).and_then(|i| i.to_content_hash()) {
             en.hashes.push(h);
         }
         // Versions 4 and 5 list names; versions 3 (and nested 4) map a name to `name@version`.
@@ -376,7 +376,7 @@ fn read_lock(path: &Path) -> Option<Lock> {
         };
         let mut en = entry(purl, &name, &ver, path);
         // The lock names the module's files, not what the module depends on.
-        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut en.extra_annotations);
+        waybill_catalog::entry::DependenciesUnread::List.mark(&mut en.extra_annotations);
         lock.remote.push(en.purl.as_str().to_string());
         lock.packages.push(Locked { entry: en, wants: Vec::new(), kind: Kind::Remote });
     }
@@ -420,7 +420,7 @@ impl Lock {
                 }
             }
             if unresolved && kind != Kind::Remote {
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::List.mark(&mut entry.extra_annotations);
             }
             out.push(entry);
         }
@@ -445,7 +445,7 @@ fn project_entry(c: &Config, config: &Path, dir: &Path, root: &Path) -> Option<P
     } else {
         dir.strip_prefix(root).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| "deno-project".to_string())
     };
-    super::workspace::synthesize_workspace_root(&label, config)
+    waybill_catalog::workspace::synthesize_workspace_root(&label, config)
 }
 
 /// D5: the design-tier declaration of an import the lock does not resolve.
@@ -457,7 +457,7 @@ fn declaration(spec: &str, config: &Path, reason: &str) -> Option<PackageDbEntry
     };
     let purl = match kind {
         "jsr" => jsr_purl(name, "")?,
-        "npm" => super::npm::build_npm_purl(name, "")?,
+        "npm" => crate::npm::build_npm_purl(name, "")?,
         _ => return None,
     };
     let mut e = entry(purl, name, "", config);

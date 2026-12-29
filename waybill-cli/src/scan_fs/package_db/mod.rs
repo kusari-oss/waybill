@@ -27,7 +27,7 @@ pub(crate) fn entry_pass_ids() -> Vec<&'static str> {
         .collect()
 }
 pub use waybill_os_packages::apk;
-pub(crate) mod authors;
+pub use waybill_catalog::authors;
 pub(crate) mod host_cache_facts;
 pub mod bazel;
 pub use waybill_os_packages::brew;
@@ -45,9 +45,9 @@ pub mod git_submodule;
 pub(crate) mod licence_files;
 pub(crate) mod installed_lib;
 pub(crate) mod therock;
-pub(crate) mod deno;
+pub use waybill_javascript::deno;
 pub mod dart;
-pub mod declared_license;
+pub use waybill_catalog::declared_license;
 pub mod nix;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
 // alternative groups and marker-gated requirements.
@@ -76,7 +76,7 @@ pub(crate) mod maven_requirements;
 pub(crate) mod name_validation;
 pub(crate) mod identity_records;
 pub(crate) mod templates;
-pub mod npm;
+pub use waybill_javascript::npm;
 pub mod nuget;
 pub use waybill_os_packages::opkg;
 pub(crate) mod owned_files;
@@ -99,8 +99,8 @@ pub mod scala;
 pub mod swift;
 pub mod vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
-pub(crate) mod version_requirement;
-mod workspace;
+pub use waybill_catalog::version_requirement;
+pub use waybill_catalog::workspace;
 pub use waybill_os_packages::yocto;
 
 use std::path::{Path, PathBuf};
@@ -108,120 +108,13 @@ use std::path::{Path, PathBuf};
 #[cfg(test)]
 use waybill_common::types::purl::Purl;
 
-/// Spec 2010 (#2150): a second project with `kept`'s package URL is one
-/// component with it (one component per package URL), and keeps its
-/// evidence: its manifest paths join `kept`'s, and its dependencies join
-/// `kept`'s. Annotations and the rest stay `kept`'s.
-pub(crate) fn fold_same_purl_project(kept: &mut PackageDbEntry, other: &PackageDbEntry) {
-    for p in std::iter::once(&other.source_path).chain(&other.extra_source_paths) {
-        if !p.is_empty() && *p != kept.source_path && !kept.extra_source_paths.contains(p) {
-            kept.extra_source_paths.push(p.clone());
-        }
-    }
-    for d in &other.depends {
-        if !kept.depends.contains(d) {
-            kept.depends.push(d.clone());
-        }
-    }
-}
+pub use waybill_catalog::entry::fold_same_purl_project;
 
 pub use waybill_catalog::entry::PackageDbEntry;
 
-/// Spec 1986 (research R1): the internal mark of a component whose dependency
-/// claim cannot be `complete`. Never emitted (`KeyKind::Internal`); read by
-/// CycloneDX `compositions` and the completeness classifier.
-pub const DEPENDENCIES_UNREAD_KEY: &str = "waybill:dependencies-unread";
+pub use waybill_catalog::entry::DEPENDENCIES_UNREAD_KEY;
 
-/// Why a component carries [`DEPENDENCIES_UNREAD_KEY`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DependenciesUnread {
-    /// Its own dependency list was not read: the source it came from does not
-    /// record it, or the reader does not turn it into edges.
-    List,
-    /// A project whose declared dependencies the scan did not emit (no
-    /// lockfile); C341 names the declarations.
-    Declarations,
-}
-
-impl DependenciesUnread {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::List => "list",
-            Self::Declarations => "declarations",
-        }
-    }
-
-    /// The mark an annotation map carries, if any.
-    pub fn of(annotations: &std::collections::BTreeMap<String, serde_json::Value>) -> Option<Self> {
-        match annotations.get(DEPENDENCIES_UNREAD_KEY)?.as_str()? {
-            "list" => Some(Self::List),
-            "declarations" => Some(Self::Declarations),
-            _ => None,
-        }
-    }
-
-    /// Mark an annotation map.
-    pub fn mark(self, annotations: &mut std::collections::BTreeMap<String, serde_json::Value>) {
-        annotations.insert(DEPENDENCIES_UNREAD_KEY.to_string(), serde_json::Value::String(self.as_str().to_string()));
-    }
-
-    /// Two sources of one component: it is unread only if both are, so
-    /// one source that read its list is enough. `List` is the stronger mark.
-    pub fn merged(a: Option<Self>, b: Option<Self>) -> Option<Self> {
-        match (a?, b?) {
-            (Self::Declarations, Self::Declarations) => Some(Self::Declarations),
-            _ => Some(Self::List),
-        }
-    }
-
-    /// One source's say in a merge: `None` when it abstains. A design-tier
-    /// declaration abstains: it read no dependency list either, so it
-    /// cannot make a merged component read.
-    pub fn vote(
-        tier: Option<waybill_common::types::vocab::SbomTier>,
-        annotations: &std::collections::BTreeMap<String, serde_json::Value>,
-    ) -> Option<Option<Self>> {
-        (tier != Some(waybill_common::types::vocab::SbomTier::Design)).then(|| Self::of(annotations))
-    }
-
-    /// The merge of two votes, `None` when both abstain.
-    pub fn merged_votes(a: Option<Option<Self>>, b: Option<Option<Self>>) -> Option<Option<Self>> {
-        match (a, b) {
-            (Some(a), Some(b)) => Some(Self::merged(a, b)),
-            (a, b) => a.or(b),
-        }
-    }
-
-    /// Set the merge of two votes on `annotations`; both abstaining leaves
-    /// it as it is.
-    pub fn apply_votes(
-        annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
-        a: Option<Option<Self>>,
-        b: Option<Option<Self>>,
-    ) {
-        match Self::merged_votes(a, b) {
-            Some(Some(m)) => m.mark(annotations),
-            Some(None) => {
-                annotations.remove(DEPENDENCIES_UNREAD_KEY);
-            }
-            None => {}
-        }
-    }
-
-    /// Set the merge of `a` and `b` on `annotations`.
-    pub fn apply_merged(
-        annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
-        a: Option<Self>,
-        b: Option<Self>,
-    ) {
-        match Self::merged(a, b) {
-            Some(m) => m.mark(annotations),
-            None => {
-                annotations.remove(DEPENDENCIES_UNREAD_KEY);
-            }
-        }
-    }
-}
+pub use waybill_catalog::entry::DependenciesUnread;
 
 /// Spec 1986 (research R7): one C345 element's `(source, from)` and one
 /// value it decided (`version`, `scope`, `hashes`, since spec 1987

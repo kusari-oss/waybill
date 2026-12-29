@@ -18,8 +18,8 @@ use std::path::PathBuf;
 
 const READER_FILES: &[&str] = &[
     "src/scan_fs/package_db/pip/uv_lock.rs",
-    "src/scan_fs/package_db/npm/bun_lock.rs",
-    "src/scan_fs/package_db/npm/jsonc.rs",
+    "../waybill-javascript/src/npm/bun_lock.rs",
+    "../waybill-javascript/src/npm/jsonc.rs",
     "src/scan_fs/package_db/gradle/mod.rs",
     "src/scan_fs/package_db/gradle/lockfile.rs",
     "src/scan_fs/package_db/nuget/mod.rs",
@@ -27,7 +27,7 @@ const READER_FILES: &[&str] = &[
     "src/scan_fs/package_db/nuget/directory_packages_props.rs",
     "src/scan_fs/package_db/nuget/private_assets.rs",
     "src/scan_fs/package_db/nuget/packages_lock.rs",
-    "src/scan_fs/package_db/workspace.rs",
+    "../waybill-catalog/src/workspace.rs",
 ];
 
 /// Tripwire substrings indicating a network or subprocess call. The

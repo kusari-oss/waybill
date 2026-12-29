@@ -62,7 +62,7 @@ use serde_json::Value;
 ///
 /// Milestone 180 introduced the helper; milestone 181 wired yarn to
 /// consume it (removing the earlier `#[allow(dead_code)]` marker).
-pub(crate) fn is_peer_optional(entry_name: &str, parent_pkg_json: &Value) -> bool {
+pub fn is_peer_optional(entry_name: &str, parent_pkg_json: &Value) -> bool {
     let has_peer_dep = parent_pkg_json
         .get("peerDependencies")
         .and_then(|v| v.as_object())

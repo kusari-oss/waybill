@@ -5,7 +5,7 @@
 /// The requirement grammars of the readers that write a declared version into
 /// a package URL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Grammar {
+pub enum Grammar {
     Composer,
     CocoaPods,
     Hex,
@@ -30,7 +30,7 @@ pub(crate) enum Grammar {
 /// a dot-separated segment `x`, `X`, `*` or `+` (`1.+`; a `+` inside a segment
 /// is build metadata, `1.2.3+build.5`); or is one of the grammar's dynamic
 /// keywords or branches.
-pub(crate) fn exact(grammar: Grammar, raw: &str) -> Option<String> {
+pub fn exact(grammar: Grammar, raw: &str) -> Option<String> {
     let v = strip_exact_operator(grammar, raw.trim())?;
     is_version(grammar, v).then(|| v.to_string())
 }

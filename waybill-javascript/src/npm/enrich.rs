@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use super::super::authors::{set, Author, MANIFEST_AUTHORS_KEY};
-use super::super::PackageDbEntry;
+use waybill_catalog::authors::{set, Author, MANIFEST_AUTHORS_KEY};
+use waybill_catalog::entry::PackageDbEntry;
 
 pub(super) fn enrich_entries_with_installed_authors(
     project_root: &Path,

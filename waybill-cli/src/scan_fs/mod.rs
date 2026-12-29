@@ -35,13 +35,13 @@ pub(crate) mod file_tier;
 pub mod root_access;
 pub(crate) mod library_identity;
 pub(crate) mod inventory_evidence;
-pub(crate) mod lock_scope;
+pub use waybill_catalog::lock_scope;
 pub(crate) mod passed_over;
 #[cfg(feature = "oci-registry")]
 pub mod oci_pull;
 pub use waybill_catalog::os_release;
 pub mod package_db;
-pub(crate) mod produces_binaries;
+pub use waybill_catalog::produces_binaries;
 pub(crate) mod registry;
 pub mod repository;
 pub(crate) mod root_writes;

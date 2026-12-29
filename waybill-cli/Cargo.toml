@@ -126,6 +126,7 @@ oci-registry = [
 [dependencies]
 waybill-common = { path = "../waybill-common", features = ["std"] }
 waybill-catalog = { path = "../waybill-catalog" }
+waybill-javascript = { path = "../waybill-javascript" }
 waybill-os-packages = { path = "../waybill-os-packages" }
 
 flate2 = "1"

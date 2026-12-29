@@ -26,7 +26,7 @@ overrides the shared walker does not currently expose.
 
 | File:Entry | Milestone | Reason |
 |---|---|---|
-| `package_db/npm/walk.rs:fn walk_node_modules(` | 664 US2 T043 | Inner `node_modules/**` walk needs content-driven bounded descent (nested `node_modules/` under transitive deps). Shared walker traverses once; this walker runs per-project-root within an already-discovered `node_modules/`. |
+| `waybill-javascript/src/npm/walk.rs:fn walk_node_modules(` | 664 US2 T043 | Inner `node_modules/**` walk needs content-driven bounded descent (nested `node_modules/` under transitive deps). Shared walker traverses once; this walker runs per-project-root within an already-discovered `node_modules/`. |
 
 ### B. Legacy shim retentions (all originally-deferred readers now resolved)
 

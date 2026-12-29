@@ -2036,7 +2036,7 @@ the scan root's absolute path.
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/npm.rs`
+**Module:** `waybill-javascript/src/npm/mod.rs`
 
 **Detection:** `package-lock.json` v2/v3, `pnpm-lock.yaml`, or flat walk
 of `node_modules/` as tertiary fallback. `package-lock.json` v1 is
@@ -2119,7 +2119,7 @@ sha256, sha384, sha512; flows through to CycloneDX `components[].hashes[]`.
 
 ### Bun lockfile (milestone 106)
 
-**Module:** `waybill-cli/src/scan_fs/package_db/npm/bun_lock.rs`
+**Module:** `waybill-javascript/src/npm/bun_lock.rs`
 
 **Detection:** `bun.lock` (Bun's JSONC lockfile format) at any
 project root in the scan tree. Bun-only projects (no
@@ -2163,7 +2163,7 @@ Same pattern as pnpm-lock and yarn Berry.
 
 ### Yarn lockfile (milestone 106)
 
-**Module:** `waybill-cli/src/scan_fs/package_db/npm/yarn_lock.rs`
+**Module:** `waybill-javascript/src/npm/yarn_lock.rs`
 
 **Detection:** `yarn.lock` at any project root in the scan tree.
 Yarn-only projects are picked up via the `has_npm_signal` marker.
@@ -3580,7 +3580,7 @@ both enrichment columns are `—`.
 
 ## deno
 
-**Module:** `waybill-cli/src/scan_fs/package_db/deno.rs` (spec 2015, #2075). A directory with `deno.json` or `deno.jsonc` is a Deno project, anywhere in the tree outside the directories every reader skips. `deno.jsonc` and `deno.json` may hold comments and trailing commas.
+**Module:** `waybill-javascript/src/deno.rs` (spec 2015, #2075). A directory with `deno.json` or `deno.jsonc` is a Deno project, anywhere in the tree outside the directories every reader skips. `deno.jsonc` and `deno.json` may hold comments and trailing commas.
 
 - **The lock:** `deno.lock` beside the config, the file its `lock` field names inside the scan root, or none for `"lock": false`. A lock with no config is its directory's.
 - **Lock versions:** read by shape. Versions 3 and 4 may nest everything under `packages`; versions 4 and 5 use the top level; version 2 has only `remote`. Another version is C255 `unsupported-lockfile-version`, and a lock that doesn't parse is C255 `unreadable-entry`.
