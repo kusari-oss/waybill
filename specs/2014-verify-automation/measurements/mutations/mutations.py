@@ -1,4 +1,4 @@
-# The doc-impact report's decision points (spec 2014, amendment 2026-12-29b), each
+# The doc-impact report's decision points (spec 2014, amendment 2026-12-29), each
 # against the two tests in waybill-cli/tests/doc_impact.rs.
 F = "scripts/verify/doc-impact.py"
 T = ["-p", "waybill", "--test", "it", "-E", "test(/^doc_impact::/)"]
