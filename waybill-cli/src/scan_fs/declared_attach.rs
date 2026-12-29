@@ -26,7 +26,7 @@
 //! the quality corpus's `python-ansible` went from depth 2 to a flat graph.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use waybill_common::types::purl::Purl;
 use waybill_common::resolution::{
@@ -41,30 +41,7 @@ const RANK_OTHER_MAIN_MODULE: u8 = 1;
 const RANK_CMAKE_PROJECT: u8 = 2;
 const RANK_SUBMODULE: u8 = 3;
 
-/// `p` as a path relative to the scan root, without `.` or `..`. `None`
-/// when it is absolute outside the root or escapes it.
-pub(crate) fn relative(p: &str, scan_root: &Path, canonical_root: &Path) -> Option<PathBuf> {
-    // Main-module readers write `path+file://<absolute path>` (the
-    // workspace-member tagger reads the same form).
-    let path = Path::new(p.strip_prefix("path+file://").unwrap_or(p));
-    let rel = if path.is_absolute() {
-        path.strip_prefix(canonical_root)
-            .or_else(|_| path.strip_prefix(scan_root))
-            .ok()?
-            .to_path_buf()
-    } else {
-        path.to_path_buf()
-    };
-    let mut out = PathBuf::new();
-    for c in rel.components() {
-        match c {
-            Component::Normal(s) => out.push(s),
-            Component::CurDir => {}
-            _ => return None,
-        }
-    }
-    Some(out)
-}
+pub use waybill_catalog::root_path::relative;
 
 /// Spec 1642 (research R2): the source path a main module's project
 /// directory comes from. A manifest-reading main module records its

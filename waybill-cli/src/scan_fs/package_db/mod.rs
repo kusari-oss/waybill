@@ -40,7 +40,7 @@ pub(crate) mod cmake_download;
 pub mod cocoapods;
 pub mod composer;
 pub mod conan;
-pub(crate) mod forge;
+pub(crate) use waybill_catalog::forge;
 pub mod git_submodule;
 // Spec 1713 (#1900): `share/doc/<name>/` licence files.
 pub(crate) mod licence_files;
@@ -53,7 +53,7 @@ pub mod nix;
 mod control_file;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
 // alternative groups and marker-gated requirements.
-pub(crate) mod dependency_hints;
+pub(crate) use waybill_catalog::dependency_hints;
 pub mod copyright;
 pub mod dpkg;
 pub mod elixir;
@@ -439,7 +439,6 @@ pub struct ScanDiagnostics {
     // struct. It flows directly onto `ScanResult` instead. See
     // `scan_fs::mod::xeco_report` for the accumulator.
 
-
 }
 
 /// Milestone 188 (#455) — result-side classification of Helm
@@ -492,7 +491,6 @@ pub enum GraphCompleteness {
     Partial,
 }
 
-
 /// Insert a claimed path into the set in BOTH raw and parent-canonical
 /// forms AND (on unix) record the file's (device, inode) tuple.
 ///
@@ -533,57 +531,7 @@ pub(crate) fn insert_claim_with_canonical(
     );
 }
 
-/// Cached variant of [`insert_claim_with_canonical`]. Reuses a
-/// caller-provided `parent_cache` across successive calls in a tight
-/// loop, collapsing redundant `fs::canonicalize()` syscalls for paths
-/// that share a parent directory (common: hundreds of `/usr/bin/*` and
-/// `/usr/lib/*` entries per package `.list`). Measured on
-/// debian:12-slim: dpkg::collect_claimed_paths 91ms → 27ms (-70%).
-///
-/// The cache entry is `Option<PathBuf>` so both success AND failure
-/// canonicalizations are memoized (a missing directory shouldn't get
-/// re-canonicalized once per hit inside the same loop).
-pub(crate) fn insert_claim_with_canonical_cached(
-    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
-    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
-    abs_path: std::path::PathBuf,
-    parent_cache: &mut std::collections::HashMap<
-        std::path::PathBuf,
-        Option<std::path::PathBuf>,
-    >,
-) {
-    if let (Some(parent), Some(basename)) = (abs_path.parent(), abs_path.file_name()) {
-        let canonical_parent = parent_cache
-            .entry(parent.to_path_buf())
-            .or_insert_with(|| std::fs::canonicalize(parent).ok())
-            .clone();
-        if let Some(canonical_parent) = canonical_parent {
-            let canonical = canonical_parent.join(basename);
-            if canonical != abs_path {
-                claimed.insert(canonical);
-            }
-        }
-    }
-    // Record (dev, inode) of both the symlink itself AND its resolved
-    // target. If dpkg lists the symlink, walker walking the target
-    // still matches via target's inode. If dpkg lists the target,
-    // walker walking the symlink still matches via symlink's inode
-    // (which in Unix semantics IS the target's inode — symlinks don't
-    // have their own inode in the directory-entry sense; `metadata`
-    // follows symlinks and `symlink_metadata` reveals the symlink
-    // itself, which has its own inode on the filesystem).
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if let Ok(meta) = std::fs::symlink_metadata(&abs_path) {
-            claimed_inodes.insert((meta.dev(), meta.ino()));
-        }
-        if let Ok(meta) = std::fs::metadata(&abs_path) {
-            claimed_inodes.insert((meta.dev(), meta.ino()));
-        }
-    }
-    claimed.insert(abs_path);
-}
+pub use waybill_catalog::catalog::insert_claim_with_canonical_cached;
 
 /// G3 — filter `pkg:golang` source-tier emissions (from
 /// `golang.rs`'s go.sum parsing) against the analyzed-tier set
@@ -2796,43 +2744,7 @@ fn is_archive_file_evidence_kind(kind: Option<waybill_common::types::vocab::Evid
     kind.is_some_and(waybill_common::types::vocab::EvidenceKind::is_archive_file)
 }
 
-/// Map an `/etc/os-release::ID` value to the PURL vendor segment used
-/// for `pkg:rpm/<vendor>/...` components, per milestone 003 research R8.
-///
-/// The mapping covers the nine ID values waybill commits to supporting
-/// in milestone 003:
-///
-/// | `ID=` | `<vendor>` |
-/// |---|---|
-/// | `rhel` | `redhat` |
-/// | `centos` | `centos` |
-/// | `fedora` | `fedora` |
-/// | `rocky` | `rocky` |
-/// | `almalinux` | `almalinux` |
-/// | `amzn` | `amazon` |
-/// | `ol` | `oracle` |
-/// | `opensuse-leap` / `opensuse-tumbleweed` / `opensuse` | `opensuse` |
-/// | `sles` | `suse` |
-///
-/// Any other value is returned verbatim (preserving whatever the distro
-/// wrote in its os-release) so an unmapped distro still produces a
-/// deterministic — if unfamiliar — PURL. This is the contract: the
-/// scanner never invents a vendor, it just normalises the ones it
-/// recognises.
-pub fn rpm_vendor_from_id(id: &str) -> String {
-    match id {
-        "rhel" => "redhat".to_string(),
-        "centos" => "centos".to_string(),
-        "fedora" => "fedora".to_string(),
-        "rocky" => "rocky".to_string(),
-        "almalinux" => "almalinux".to_string(),
-        "amzn" => "amazon".to_string(),
-        "ol" => "oracle".to_string(),
-        "opensuse" | "opensuse-leap" | "opensuse-tumbleweed" => "opensuse".to_string(),
-        "sles" => "suse".to_string(),
-        other => other.to_string(),
-    }
-}
+pub use waybill_catalog::os_release::rpm_vendor_from_id;
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]

@@ -21,24 +21,24 @@ use std::path::{Path, PathBuf};
 /// missing. A scan reads `/etc/os-release` at its root only, so an archive
 /// member's value is dropped and not counted (`Across::Drop`): the fields
 /// are missing in every member that is not an image.
-pub(crate) const ANN_OS_RELEASE_MISSING_FIELDS: &str = "waybill:os-release-missing-fields";
+pub const ANN_OS_RELEASE_MISSING_FIELDS: &str = "waybill:os-release-missing-fields";
 
-pub(crate) static MISSING_FIELDS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<String>> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static MISSING_FIELDS_DOC: crate::facts::DocumentFact<Vec<String>> =
+    crate::facts::DocumentFact {
         id: "os-release-missing-fields",
         keys: &[ANN_OS_RELEASE_MISSING_FIELDS],
         rows: missing_fields_rows,
-        across: crate::scan_fs::catalog::facts::Across::Drop,
+        across: crate::facts::Across::Drop,
         rebase: None,
     };
 
 /// #992: a JSON array in a string, the shape every list-valued row uses.
 #[allow(clippy::ptr_arg, reason = "DocumentFact::rows is fn(&T)")]
-fn missing_fields_rows(fields: &Vec<String>) -> Vec<crate::scan_fs::catalog::facts::Row> {
+fn missing_fields_rows(fields: &Vec<String>) -> Vec<crate::facts::Row> {
     if fields.is_empty() {
         return Vec::new();
     }
-    vec![crate::scan_fs::catalog::facts::Row::new(
+    vec![crate::facts::Row::new(
         ANN_OS_RELEASE_MISSING_FIELDS,
         serde_json::json!(serde_json::to_string(fields).unwrap_or_default()),
     )]
@@ -123,7 +123,7 @@ pub fn read_distro_tag_from_rootfs(rootfs: &Path) -> Option<String> {
 /// `opensuse-leap`, `sles`, `debian`, `ubuntu`, `alpine`). Callers use this
 /// to drive distro-specific branching — the primary consumer is the rpm
 /// reader, which converts the ID into a PURL vendor segment via
-/// [`super::package_db::rpm_vendor_from_id`].
+/// [`rpm_vendor_from_id`].
 ///
 /// Returns `None` when the file is absent, unreadable, or lacks the
 /// `ID=` key. Empty values are also treated as absent. The returned
@@ -251,6 +251,44 @@ fn parse_id(text: &str) -> Option<String> {
     None
 }
 
+/// Map an `/etc/os-release::ID` value to the PURL vendor segment used
+/// for `pkg:rpm/<vendor>/...` components, per milestone 003 research R8.
+///
+/// The mapping covers the nine ID values waybill commits to supporting
+/// in milestone 003:
+///
+/// | `ID=` | `<vendor>` |
+/// |---|---|
+/// | `rhel` | `redhat` |
+/// | `centos` | `centos` |
+/// | `fedora` | `fedora` |
+/// | `rocky` | `rocky` |
+/// | `almalinux` | `almalinux` |
+/// | `amzn` | `amazon` |
+/// | `ol` | `oracle` |
+/// | `opensuse-leap` / `opensuse-tumbleweed` / `opensuse` | `opensuse` |
+/// | `sles` | `suse` |
+///
+/// Any other value is returned verbatim (preserving whatever the distro
+/// wrote in its os-release) so an unmapped distro still produces a
+/// deterministic — if unfamiliar — PURL. This is the contract: the
+/// scanner never invents a vendor, it just normalises the ones it
+/// recognises.
+pub fn rpm_vendor_from_id(id: &str) -> String {
+    match id {
+        "rhel" => "redhat".to_string(),
+        "centos" => "centos".to_string(),
+        "fedora" => "fedora".to_string(),
+        "rocky" => "rocky".to_string(),
+        "almalinux" => "almalinux".to_string(),
+        "amzn" => "amazon".to_string(),
+        "ol" => "oracle".to_string(),
+        "opensuse" | "opensuse-leap" | "opensuse-tumbleweed" => "opensuse".to_string(),
+        "sles" => "suse".to_string(),
+        other => other.to_string(),
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
@@ -259,11 +297,11 @@ mod tests {
     /// Spec 1723: C22's text, as the three emitters wrote it.
     #[test]
     fn s1723_missing_fields_rows() {
-        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        let mut facts = crate::facts::DocumentFacts::default();
         facts.insert(&MISSING_FIELDS_DOC, vec!["ID".to_string(), "VERSION_ID".to_string()]);
         assert_eq!(
             facts.rows(&MISSING_FIELDS_DOC),
-            [crate::scan_fs::catalog::facts::Row::new(ANN_OS_RELEASE_MISSING_FIELDS, serde_json::json!(r#"["ID","VERSION_ID"]"#))]
+            [crate::facts::Row::new(ANN_OS_RELEASE_MISSING_FIELDS, serde_json::json!(r#"["ID","VERSION_ID"]"#))]
         );
     }
 

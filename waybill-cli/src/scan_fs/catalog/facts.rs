@@ -379,7 +379,9 @@ mod tests {
     #[test]
     fn s1723_every_document_fact_is_listed() {
         let mut files = Vec::new();
-        source_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        for dir in crate::testing::program_src_dirs() {
+            source_files(&dir, &mut files);
+        }
         let mut declared: Vec<String> =
             files.iter().flat_map(|f| declared_ids_in(&std::fs::read_to_string(f).unwrap())).collect();
         declared.sort();

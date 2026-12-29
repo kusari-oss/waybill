@@ -11,27 +11,28 @@
 //!   so one the resolution left out goes to C349, not C115.
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 /// Internal: a JSON array of the names this package provides, sorted.
-pub(crate) const PROVIDES_KEY: &str = "waybill:package-provides";
+pub const PROVIDES_KEY: &str = "waybill:package-provides";
 /// Internal: a JSON array of dpkg alternative groups, each an array of two or
 /// more names in declared order, as they stand in `depends`.
-pub(crate) const ALTERNATIVES_KEY: &str = "waybill:depends-alternatives";
+pub const ALTERNATIVES_KEY: &str = "waybill:depends-alternatives";
 /// Internal: `{"<depends name>": "<requirement as written>"}`.
-pub(crate) const MARKER_GATED_KEY: &str = "waybill:marker-gated-depends";
+pub const MARKER_GATED_KEY: &str = "waybill:marker-gated-depends";
 /// C349: the marker-gated requirements that resolved to no component.
-pub(crate) const MARKER_EXCLUDED_KEY: &str = "waybill:marker-excluded-deps";
+pub const MARKER_EXCLUDED_KEY: &str = "waybill:marker-excluded-deps";
 
 /// The package name of one `Depends:`/`Provides:` item: the version
 /// constraint (`(>= 1.0)`) and the multiarch qualifier (`:any`) dropped.
-pub(crate) fn control_name(item: &str) -> &str {
+pub fn control_name(item: &str) -> &str {
     let name = item.trim();
     let name = name.split_once('(').map_or(name, |(before, _)| before.trim());
     name.split_once(':').map_or(name, |(before, _)| before.trim())
 }
 
 /// Records a `Provides:` field's names on `annotations`, when it has any.
-pub(crate) fn set_provides(annotations: &mut BTreeMap<String, serde_json::Value>, raw: Option<&str>) {
+pub fn set_provides(annotations: &mut BTreeMap<String, serde_json::Value>, raw: Option<&str>) {
     let Some(raw) = raw else { return };
     let mut names: Vec<String> = raw
         .split(',')
@@ -47,7 +48,7 @@ pub(crate) fn set_provides(annotations: &mut BTreeMap<String, serde_json::Value>
 }
 
 /// The names an entry provides.
-pub(crate) fn provides(annotations: &BTreeMap<String, serde_json::Value>) -> Vec<&str> {
+pub fn provides(annotations: &BTreeMap<String, serde_json::Value>) -> Vec<&str> {
     annotations
         .get(PROVIDES_KEY)
         .and_then(|v| v.as_array())
@@ -57,7 +58,7 @@ pub(crate) fn provides(annotations: &BTreeMap<String, serde_json::Value>) -> Vec
 
 /// An entry's alternative groups: dpkg's [`ALTERNATIVES_KEY`], or opkg's C116
 /// map of a group's first member to the rest. Each group in declared order.
-pub(crate) fn alternative_groups(annotations: &BTreeMap<String, serde_json::Value>) -> Vec<Vec<String>> {
+pub fn alternative_groups(annotations: &BTreeMap<String, serde_json::Value>) -> Vec<Vec<String>> {
     let names = |v: &serde_json::Value| -> Vec<String> {
         v.as_array()
             .map(|a| a.iter().filter_map(|n| n.as_str().map(str::to_string)).collect())
@@ -76,24 +77,40 @@ pub(crate) fn alternative_groups(annotations: &BTreeMap<String, serde_json::Valu
 }
 
 /// The requirement as written behind a marker-gated `depends` name.
-pub(crate) fn marker_gated<'a>(annotations: &'a BTreeMap<String, serde_json::Value>, name: &str) -> Option<&'a str> {
+pub fn marker_gated<'a>(annotations: &'a BTreeMap<String, serde_json::Value>, name: &str) -> Option<&'a str> {
     annotations.get(MARKER_GATED_KEY)?.as_object()?.get(name)?.as_str()
 }
 
 /// Records the marker-gated requirements among `kept`, as (`depends` name,
 /// requirement as written), when there are any.
-pub(crate) fn set_marker_gated<'a>(
+pub fn set_marker_gated<'a>(
     annotations: &mut BTreeMap<String, serde_json::Value>,
     kept: impl IntoIterator<Item = (String, &'a str)>,
 ) {
     let map: serde_json::Map<String, serde_json::Value> = kept
         .into_iter()
-        .filter(|(_, req)| crate::scan_fs::package_db::pip::extras::has_environment_marker(req))
+        .filter(|(_, req)| has_environment_marker(req))
         .map(|(name, req)| (name, serde_json::Value::String(req.trim().to_string())))
         .collect();
     if !map.is_empty() {
         annotations.insert(MARKER_GATED_KEY.to_string(), serde_json::Value::Object(map));
     }
+}
+
+/// Spec 2006 (#2157, D1): whether a PEP 508 requirement's marker has a
+/// clause other than `extra == …`, which only the resolution's environment
+/// decides. Markers are not evaluated.
+/// Should the pattern not compile, no requirement is marker-gated, so a miss
+/// stays in C115, where it is seen.
+pub fn has_environment_marker(req: &str) -> bool {
+    static EXTRA: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    let Some(re) = EXTRA
+        .get_or_init(|| regex::Regex::new(r#"extra\s*==\s*["'][^"']+["']|\band\b|\bor\b|[()\s]"#).ok())
+        .as_ref()
+    else {
+        return false;
+    };
+    req.split_once(';').is_some_and(|(_, marker)| !re.replace_all(marker, "").is_empty())
 }
 
 #[cfg(test)]

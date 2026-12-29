@@ -6,7 +6,7 @@
 /// `github` and `bitbucket` have purl-spec type definitions; `gitlab` and
 /// `codeberg` do not (checked 2026-11-15, spec 1530 research R16) and are
 /// kept for consistency with the readers that already emit them.
-pub(crate) fn forge_type(host: &str) -> Option<&'static str> {
+pub fn forge_type(host: &str) -> Option<&'static str> {
     match host {
         "github.com" => Some("github"),
         "gitlab.com" => Some("gitlab"),
@@ -19,7 +19,7 @@ pub(crate) fn forge_type(host: &str) -> Option<&'static str> {
 /// Whether a forge PURL type's purl-spec definition requires its namespace
 /// and name to be lowercased (spec 1530 FR-004, research R16). The same
 /// rule as `nix/identity.rs`, which records the definitions' wording.
-pub(crate) fn lowercases_owner_and_name(purl_type: &str) -> bool {
+pub fn lowercases_owner_and_name(purl_type: &str) -> bool {
     matches!(purl_type, "github" | "bitbucket")
 }
 

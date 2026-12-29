@@ -701,3 +701,55 @@ pub fn is_path_claimed(
     }
     false
 }
+
+/// Cached variant of [`insert_claim_with_canonical`]. Reuses a
+/// caller-provided `parent_cache` across successive calls in a tight
+/// loop, collapsing redundant `fs::canonicalize()` syscalls for paths
+/// that share a parent directory (common: hundreds of `/usr/bin/*` and
+/// `/usr/lib/*` entries per package `.list`). Measured on
+/// debian:12-slim: dpkg::collect_claimed_paths 91ms → 27ms (-70%).
+///
+/// The cache entry is `Option<PathBuf>` so both success AND failure
+/// canonicalizations are memoized (a missing directory shouldn't get
+/// re-canonicalized once per hit inside the same loop).
+pub fn insert_claim_with_canonical_cached(
+    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
+    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
+    abs_path: std::path::PathBuf,
+    parent_cache: &mut std::collections::HashMap<
+        std::path::PathBuf,
+        Option<std::path::PathBuf>,
+    >,
+) {
+    if let (Some(parent), Some(basename)) = (abs_path.parent(), abs_path.file_name()) {
+        let canonical_parent = parent_cache
+            .entry(parent.to_path_buf())
+            .or_insert_with(|| std::fs::canonicalize(parent).ok())
+            .clone();
+        if let Some(canonical_parent) = canonical_parent {
+            let canonical = canonical_parent.join(basename);
+            if canonical != abs_path {
+                claimed.insert(canonical);
+            }
+        }
+    }
+    // Record (dev, inode) of both the symlink itself AND its resolved
+    // target. If dpkg lists the symlink, walker walking the target
+    // still matches via target's inode. If dpkg lists the target,
+    // walker walking the symlink still matches via symlink's inode
+    // (which in Unix semantics IS the target's inode — symlinks don't
+    // have their own inode in the directory-entry sense; `metadata`
+    // follows symlinks and `symlink_metadata` reveals the symlink
+    // itself, which has its own inode on the filesystem).
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let Ok(meta) = std::fs::symlink_metadata(&abs_path) {
+            claimed_inodes.insert((meta.dev(), meta.ino()));
+        }
+        if let Ok(meta) = std::fs::metadata(&abs_path) {
+            claimed_inodes.insert((meta.dev(), meta.ino()));
+        }
+    }
+    claimed.insert(abs_path);
+}

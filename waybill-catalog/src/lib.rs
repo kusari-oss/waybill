@@ -6,11 +6,15 @@
 
 pub mod catalog;
 pub mod census;
+pub mod dependency_hints;
 pub mod entry;
 pub mod exclude_path;
 pub mod facts;
+pub mod forge;
+pub mod licence_coverage;
 pub mod losses;
 pub mod options;
+pub mod os_release;
 pub mod project_roots;
 pub mod root_path;
 pub mod source_shape;

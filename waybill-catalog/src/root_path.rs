@@ -64,3 +64,28 @@ fn push_front(queue: &mut Vec<OsString>, p: &Path) -> Option<()> {
     queue.extend(comps.into_iter().rev());
     Some(())
 }
+
+/// `p` as a path relative to the scan root, without `.` or `..`. `None`
+/// when it is absolute outside the root or escapes it.
+pub fn relative(p: &str, scan_root: &Path, canonical_root: &Path) -> Option<PathBuf> {
+    // Main-module readers write `path+file://<absolute path>` (the
+    // workspace-member tagger reads the same form).
+    let path = Path::new(p.strip_prefix("path+file://").unwrap_or(p));
+    let rel = if path.is_absolute() {
+        path.strip_prefix(canonical_root)
+            .or_else(|_| path.strip_prefix(scan_root))
+            .ok()?
+            .to_path_buf()
+    } else {
+        path.to_path_buf()
+    };
+    let mut out = PathBuf::new();
+    for c in rel.components() {
+        match c {
+            Component::Normal(s) => out.push(s),
+            Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    Some(out)
+}

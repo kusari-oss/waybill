@@ -39,7 +39,7 @@ pub(crate) mod lock_scope;
 pub(crate) mod passed_over;
 #[cfg(feature = "oci-registry")]
 pub mod oci_pull;
-pub mod os_release;
+pub use waybill_catalog::os_release;
 pub mod package_db;
 pub(crate) mod produces_binaries;
 pub(crate) mod registry;
