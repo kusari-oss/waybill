@@ -9,7 +9,9 @@ Search it (`grep -n '<spec number>' docs/development/spec-notes.md`) rather
 than reading it whole. It was this file's "Active Technologies" and "Recent
 Changes" sections, 374 KB of 388 KB, which every session loaded before
 doing anything. Add a spec's note at the top of its "Recent Changes",
-except in a stack of PRs (below).
+except in a stack of PRs (below). `make verify-local`'s doc-impact report
+notes a branch that changes code without one, and lists the document lines
+naming what the branch changes (`docs/development/verify.md`, step 0b).
 
 In a stack of PRs (each branch merging the one below it, each landing by
 squash), notes added next to each other conflict after every land, which puts

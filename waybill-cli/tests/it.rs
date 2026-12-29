@@ -160,6 +160,7 @@ mod design_tier_versionless_purl;
 mod divergent_purl_deps_differ;
 mod divergent_purl_hashes_differ;
 mod divergent_purl_summary;
+mod doc_impact;
 mod document_facts;
 mod document_integrity;
 mod ebpf_lockfile_version;
