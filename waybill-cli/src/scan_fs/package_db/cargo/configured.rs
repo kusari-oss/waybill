@@ -30,17 +30,7 @@ use std::time::Duration;
 use crate::resolve::cargo_scope::ConfiguredRoot;
 use crate::scan_fs::package_db::PackageDbEntry;
 
-/// One `--cargo-build-args` value.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CargoBuildConfig {
-    pub(crate) package: String,
-    pub(crate) target: Option<String>,
-    pub(crate) features: BTreeSet<String>,
-    pub(crate) no_default_features: bool,
-    pub(crate) all_features: bool,
-    /// The value as given, for the record.
-    pub(crate) args: String,
-}
+pub use waybill_catalog::options::CargoBuildConfig;
 
 fn valid_word(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "_.+/:-".contains(c))
@@ -118,17 +108,9 @@ pub(crate) fn parse_cargo_build_args(value: &str) -> Result<CargoBuildConfig, St
     Ok(CargoBuildConfig { package, target, features, no_default_features, all_features, args: value.split_whitespace().collect::<Vec<_>>().join(" ") })
 }
 
-/// The scan's cargo options: the configurations given, in command-line order,
-/// and whether the host's cargo home may be read (spec 1988,
-/// `--cargo-host-cache`).
-#[derive(Debug, Default)]
-pub(crate) struct CargoOptions {
-    pub(crate) configurations: Vec<CargoBuildConfig>,
-    pub(crate) host_cache: bool,
-}
+pub use waybill_catalog::options::CargoOptions;
 
-/// No configuration, and no host read (archive members, tests, other commands).
-pub(crate) static CARGO_OPTIONS_OFF: CargoOptions = CargoOptions { configurations: Vec::new(), host_cache: false };
+pub use waybill_catalog::options::CARGO_OPTIONS_OFF;
 
 /// Why a configuration was not applied (data model).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

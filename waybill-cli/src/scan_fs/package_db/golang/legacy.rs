@@ -969,7 +969,6 @@ fn cache_lookup_depends(cache: &GoModCache, module: &str, version: &str) -> Vec<
 // Milestone 057 — main-module LICENSE detection (Layer 1: SPDX header)
 // ---------------------------------------------------------------------------
 
-
 /// Layer-1 license detection: scan candidate LICENSE-style files at
 /// `workspace_root` for an `SPDX-License-Identifier:` header and
 /// return the canonicalized expression if found and parseable.
@@ -1072,7 +1071,6 @@ fn attach_module_licence(entry: &mut PackageDbEntry, module_dir: &Path, root: &P
     entry.extra_annotations.insert(ANN_LICENCE_FILES.to_string(), serde_json::json!([m.file]));
     entry.extra_annotations.insert(LICENCE_SOURCES_KEY.to_string(), serde_json::Value::Object(m.sources));
 }
-
 
 /// Build the synthetic Go main-module `PackageDbEntry` for a workspace
 /// root, per milestone 053 FR-001 + FR-001a + FR-002 + FR-004 + FR-005
@@ -1647,29 +1645,9 @@ struct ImportCollectionResult {
     test_imports: HashSet<String>,
 }
 
-/// The Go reader's options that flags set (spec 1694). Read once where the
-/// scan's context is built (`catalog/context.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GoOptions {
-    /// `WAYBILL_NO_GO_PROXY_FETCH`.
-    pub no_proxy_fetch: bool,
-    /// `WAYBILL_WARM_GO_CACHE_MODE` (`--warm-go-cache`).
-    pub warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode,
-    /// `WAYBILL_WARM_GO_CACHE_CONCURRENCY`; 4 when unset or unreadable.
-    pub warm_cache_concurrency: u32,
-    /// Spec 1990 (#2129): `--go-host-cache` on a directory scan
-    /// (`WAYBILL_GO_HOST_CACHE`).
-    pub host_cache: bool,
-}
+pub use waybill_catalog::options::GoOptions;
 
-/// No flag set: a context built in a test, and the resolved phase's
-/// (spec 1700).
-pub static GO_OPTIONS_OFF: GoOptions = GoOptions {
-    no_proxy_fetch: false,
-    warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode::Off,
-    warm_cache_concurrency: 4,
-    host_cache: false,
-};
+pub use waybill_catalog::options::GO_OPTIONS_OFF;
 
 /// Spec 1723 (C117): how many Go modules the transitive resolver could only
 /// read from `go.sum` (step 5), as a document row. Present iff Go was
@@ -4031,12 +4009,6 @@ tool (
 
     // --- issue #251: orphan backfill ---------------------------------------
 
-
-
-
-
-
-
     #[test]
     fn backfill_annotation_contract_naming_stable() {
         // Contract test: the per-component annotation that flags
@@ -4058,7 +4030,6 @@ tool (
         // in GoScanSignals + ALL existing emitted-SBOM goldens AND any
         // downstream consumer-side policy that relies on these strings.
     }
-
 
     // --- go.sum parser -----------------------------------------------------
 

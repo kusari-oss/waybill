@@ -46,12 +46,7 @@ use std::sync::Arc;
 /// visited-set primary mechanism (FR-002).
 const MAX_WALK_DEPTH: usize = 16;
 
-/// Per-file size cap default (milestone 144). Raised from the
-/// pre-144 200 MB to accommodate Yocto debug RPMs (kernel-dbg ~280 MB,
-/// gcc-dbg ~380 MB) which were silently dropped by the old cap. The
-/// cap is now operator-overridable via `--max-rpm-bytes <N>` (clap
-/// flag wired through `RpmReaderConfig.cap_bytes`).
-pub const DEFAULT_RPM_FILE_BYTES: u64 = 512 * 1024 * 1024;
+pub use waybill_catalog::options::DEFAULT_RPM_FILE_BYTES;
 
 /// Lower size bound — RPM lead block alone is 96 bytes; anything below
 /// that cannot be a valid RPM regardless of claim.
@@ -103,36 +98,9 @@ impl VendorSource {
     }
 }
 
-/// Milestone 144: per-scan configuration bundle for the standalone-`.rpm`
-/// reader. Constructed once per scan from `ScanArgs` and threaded into
-/// every `read()` / `parse_rpm_file()` call.
-/// The configuration of a scan that sets neither flag (spec 1694): a
-/// context built in a test, and the resolved phase's (spec 1700).
-pub(crate) static CONFIG_DEFAULT: RpmReaderConfig =
-    RpmReaderConfig { cap_bytes: DEFAULT_RPM_FILE_BYTES, distro_override: None };
+pub use waybill_catalog::options::CONFIG_DEFAULT;
 
-#[derive(Clone, Debug)]
-pub struct RpmReaderConfig {
-    /// Per-file size cap, in bytes. Files larger than this are skipped
-    /// with a `SkipReason::SizeCapExceeded` WARN. Default:
-    /// `DEFAULT_RPM_FILE_BYTES` (512 MiB).
-    pub cap_bytes: u64,
-
-    /// Operator-supplied distro identifier (from `--rpm-distro <ID>`).
-    /// When `Some(s)`, overrides ALL other distro sources for
-    /// vendor-slug resolution. Value MUST be non-empty + lowercased by
-    /// the caller (clap value_parser enforces this).
-    pub distro_override: Option<String>,
-}
-
-impl Default for RpmReaderConfig {
-    fn default() -> Self {
-        Self {
-            cap_bytes: DEFAULT_RPM_FILE_BYTES,
-            distro_override: None,
-        }
-    }
-}
+pub use waybill_catalog::options::RpmReaderConfig;
 
 /// Milestone 144: structured reason for skipping a `.rpm` file during
 /// parse. Replaces the pre-144 inline `tracing::warn!` calls so the

@@ -4613,6 +4613,7 @@ version = "0.22.0"
 dependencies = [
  "anyhow",
  "globset",
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.18",

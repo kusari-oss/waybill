@@ -70,22 +70,11 @@ pub(super) enum HelmRenderError {
     IoError(#[from] std::io::Error),
 }
 
-/// Spec 1697: the Helm reader's options. Built once per scan from the
-/// environment in `catalog/context.rs`; this file reads no variable.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HelmOptions {
-    /// Whether to shell out to `helm template` (`--helm-render`).
-    pub render: HelmRenderMode,
-    /// How long one `helm template` run may take (milestone 203, FR-002).
-    pub timeout: Duration,
-}
+pub use waybill_catalog::options::HelmOptions;
 
-/// The render timeout when nothing sets one.
-pub(crate) const DEFAULT_RENDER_TIMEOUT: Duration = Duration::from_secs(60);
+pub use waybill_catalog::options::DEFAULT_RENDER_TIMEOUT;
 
-/// No rendering, the default timeout: a context built outside a scan (a
-/// test's, and the resolved phase's, spec 1700).
-pub static HELM_OPTIONS_OFF: HelmOptions = HelmOptions { render: HelmRenderMode::Off, timeout: DEFAULT_RENDER_TIMEOUT };
+pub use waybill_catalog::options::HELM_OPTIONS_OFF;
 
 /// Cap the first `max_lines` lines of a UTF-8-lossy stderr byte buffer
 /// per m188 FR-018 (secrets guard). Prevents kubeconfig / secret leakage
@@ -181,20 +170,7 @@ pub(super) fn extract_image_refs_rendered(
 /// m114 filesystem walker's depth ceiling.
 const MAX_CHART_RECURSION_DEPTH: usize = 12;
 
-/// Milestone 188 (#455) — CLI-mode selector for the optional `helm
-/// template` shell-out. See `--helm-render` flag on `ScanArgs` +
-/// contracts/cli-flags.md.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum HelmRenderMode {
-    /// Default. waybill does NOT invoke the `helm` binary. Extraction
-    /// runs unrendered per FR-013.
-    #[default]
-    Off,
-    /// Operator passed `--helm-render`. waybill attempts to shell out
-    /// to `helm template <chart-dir>`; on failure (missing binary,
-    /// non-zero exit, timeout), falls back to Off behavior per FR-012.
-    OptIn,
-}
+pub use waybill_catalog::options::HelmRenderMode;
 
 // -----------------------------------------------------------------
 // Milestone 188 (#455) — Chart.yaml + Chart.lock deserialization types.
