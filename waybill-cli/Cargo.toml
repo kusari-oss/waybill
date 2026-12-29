@@ -125,6 +125,7 @@ oci-registry = [
 
 [dependencies]
 waybill-common = { path = "../waybill-common", features = ["std"] }
+waybill-catalog = { path = "../waybill-catalog" }
 
 flate2 = "1"
 serde_yaml = "0.9"

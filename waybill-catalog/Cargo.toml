@@ -1,0 +1,16 @@
+[package]
+name = "waybill-catalog"
+description = "The cataloger interface every waybill reader implements, and the helpers readers share (Constitution Principle VI, layer 6)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+globset = "0.4"
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

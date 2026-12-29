@@ -98,7 +98,7 @@ use std::path::{Path, PathBuf};
 /// Three fields; no defaults; callers MUST supply every field. Future
 /// expansion happens by adding fields (callers update at the call site)
 /// rather than by builder patterns or markers.
-pub(crate) struct WalkConfig<'a> {
+pub struct WalkConfig<'a> {
     /// Max recursion depth. Defense-in-depth backstop for the
     /// canonicalize-keyed visited-set: if canonicalization is
     /// unavailable (sandboxed filesystem, missing `realpath` perms),
@@ -125,7 +125,7 @@ pub(crate) struct WalkConfig<'a> {
     /// `should_skip` closure means EVERY walker logs skip events
     /// uniformly via `tracing::debug!` post-migration; pre-migration
     /// only `project_roots.rs` did.
-    pub exclude_set: &'a super::package_db::exclude_path::ExclusionSet,
+    pub exclude_set: &'a crate::exclude_path::ExclusionSet,
 }
 
 /// Walk every directory + file under `rootfs` (depth-bounded by
@@ -162,7 +162,7 @@ pub(crate) struct WalkConfig<'a> {
 /// - The helper does NOT return errors. I/O errors are silently
 ///   swallowed (matches every pre-migration walker's tolerance
 ///   posture).
-pub(crate) fn safe_walk<F: FnMut(&Path)>(rootfs: &Path, cfg: &WalkConfig, mut visit: F) {
+pub fn safe_walk<F: FnMut(&Path)>(rootfs: &Path, cfg: &WalkConfig, mut visit: F) {
     let mut visited: HashSet<PathBuf> = HashSet::new();
     // Canonicalize once. Used by `walk_inner` to enforce the rootfs
     // sandbox: any child dir whose canonical form falls outside this
@@ -188,14 +188,14 @@ pub(crate) fn safe_walk<F: FnMut(&Path)>(rootfs: &Path, cfg: &WalkConfig, mut vi
 /// between its subdirectory descents, so the one-entry cache resolves
 /// each directory a handful of times rather than once per file. If the
 /// parent cannot be resolved, the literal route is kept.
-pub(crate) struct ResolvedPaths {
+pub struct ResolvedPaths {
     root: PathBuf,
     canonical_root: PathBuf,
     last_parent: Option<(PathBuf, PathBuf)>,
 }
 
 impl ResolvedPaths {
-    pub(crate) fn new(root: &Path) -> Self {
+    pub fn new(root: &Path) -> Self {
         Self {
             root: root.to_path_buf(),
             canonical_root: std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf()),
@@ -205,7 +205,7 @@ impl ResolvedPaths {
 
     /// `abs_path` relative to the root, at its resolved location.
     /// `None` only when the path is not under the root at all.
-    pub(crate) fn relative(&mut self, abs_path: &Path) -> Option<PathBuf> {
+    pub fn relative(&mut self, abs_path: &Path) -> Option<PathBuf> {
         let literal = || abs_path.strip_prefix(&self.root).ok().map(Path::to_path_buf);
         let (Some(parent), Some(name)) = (abs_path.parent(), abs_path.file_name()) else {
             return literal();
@@ -347,7 +347,7 @@ fn walk_inner<F: FnMut(&Path)>(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::package_db::exclude_path::ExclusionSet;
+    use crate::exclude_path::ExclusionSet;
     use std::cell::RefCell;
 
     fn no_skip() -> impl Fn(&Path, &Path) -> bool {

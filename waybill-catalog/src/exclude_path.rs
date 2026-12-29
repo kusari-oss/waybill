@@ -125,7 +125,7 @@ pub struct ExclusionSet {
     /// `scan_cmd.rs` to populate the FR-010 `suppressed_dirs` field.
     /// `Relaxed` ordering per research.md § Decision 1 — the counter
     /// has no read/write dependency on other memory.
-    pub(crate) suppressed_dirs: std::sync::atomic::AtomicUsize,
+    pub suppressed_dirs: std::sync::atomic::AtomicUsize,
 }
 
 impl Clone for ExclusionSet {
@@ -167,6 +167,8 @@ impl ExclusionSet {
     /// classified and compiled in order. Duplicate literal paths
     /// are folded; the entries vector preserves source ordering for
     /// transparency-annotation determinism.
+    // Not `FromIterator`: it fails on a bad pattern, and that trait can't.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_iter<I, S>(iter: I) -> Result<Self, ExcludePathError>
     where
         I: IntoIterator<Item = S>,

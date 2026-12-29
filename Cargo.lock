@@ -4600,10 +4600,21 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+ "waybill-catalog",
  "waybill-common",
  "wiremock",
  "x509-parser",
  "zip",
+]
+
+[[package]]
+name = "waybill-catalog"
+version = "0.22.0"
+dependencies = [
+ "globset",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
 ]
 
 [[package]]

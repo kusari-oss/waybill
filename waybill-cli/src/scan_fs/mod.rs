@@ -48,7 +48,7 @@ pub(crate) mod root_writes;
 pub(crate) mod ci_scope;
 pub(crate) mod test_scope;
 pub mod sbom_path;
-pub(crate) mod walk;
+pub(crate) use waybill_catalog::walk;
 pub mod walker;
 pub(crate) mod walk_registry;
 pub(crate) mod workspace_root;

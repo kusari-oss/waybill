@@ -8,7 +8,7 @@
 
 /// One tag. Written `key:value` on the command line and in the listing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum Tag {
+pub enum Tag {
     /// A PURL type the cataloger inventories.
     Ecosystem(&'static str),
     /// A `waybill:sbom-tier` value its components carry (`file` for the
@@ -19,19 +19,17 @@ pub(crate) enum Tag {
 }
 
 /// The tag keys, in the order a tag of each sorts.
-pub(crate) const KEYS: [&str; 3] = ["ecosystem", "tier", "evidence"];
+pub const KEYS: [&str; 3] = ["ecosystem", "tier", "evidence"];
 
 /// Measured tier values (emissions.md).
-#[cfg(test)]
-pub(crate) const TIERS: &[&str] = &["analyzed", "build", "deployed", "design", "file", "image", "source"];
+pub const TIERS: &[&str] = &["analyzed", "build", "deployed", "design", "file", "image", "source"];
 
 /// The kinds of input a cataloger reads (emissions.md).
-#[cfg(test)]
-pub(crate) const EVIDENCE: &[&str] =
+pub const EVIDENCE: &[&str] =
     &["archive", "binary", "build-graph", "file", "installed-db", "lockfile", "manifest"];
 
 impl Tag {
-    pub(crate) fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Tag::Ecosystem(_) => KEYS[0],
             Tag::Tier(_) => KEYS[1],
@@ -39,19 +37,19 @@ impl Tag {
         }
     }
 
-    pub(crate) fn value(self) -> &'static str {
+    pub fn value(self) -> &'static str {
         match self {
             Tag::Ecosystem(v) | Tag::Tier(v) | Tag::Evidence(v) => v,
         }
     }
 
     /// `key:value`.
-    pub(crate) fn render(self) -> String {
+    pub fn render(self) -> String {
         format!("{}:{}", self.key(), self.value())
     }
 
     /// Whether `key:value` names this tag.
-    pub(crate) fn is(self, key: &str, value: &str) -> bool {
+    pub fn is(self, key: &str, value: &str) -> bool {
         self.key() == key && self.value() == value
     }
 }

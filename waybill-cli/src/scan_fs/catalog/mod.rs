@@ -41,7 +41,7 @@ pub(crate) mod plugin;
 pub(crate) mod selection;
 #[cfg(test)]
 mod tag_consistency;
-pub(crate) mod tags;
+pub(crate) use waybill_catalog::tags;
 
 pub(crate) use tags::Tag;
 #[cfg(test)]

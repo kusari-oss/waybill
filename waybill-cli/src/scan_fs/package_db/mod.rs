@@ -58,7 +58,7 @@ pub mod copyright;
 pub mod dpkg;
 pub mod elixir;
 pub mod erlang;
-pub mod exclude_path;
+pub use waybill_catalog::exclude_path;
 pub mod file_hashes;
 pub mod gem;
 pub mod go_binary;
