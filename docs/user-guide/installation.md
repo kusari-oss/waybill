@@ -83,9 +83,10 @@ For a system-wide install from source:
 cargo install --path waybill-cli
 ```
 
-The workspace has three crates (`waybill-cli`, `waybill-common`,
-`waybill-ebpf`) plus an `xtask` crate. A single `cargo build --release`
-from the repo root produces the CLI binary.
+The workspace's crates, and what each owns, are listed in
+[`docs/architecture/crates.md`](../architecture/crates.md); `waybill-ebpf`
+builds outside the workspace. A single `cargo build --release` from the repo
+root produces the CLI binary.
 
 ## Production container image (multi-arch)
 

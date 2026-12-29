@@ -10,6 +10,12 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, first PR (Principle VI):
+  - **Constitution 5.0.0** (MAJOR): Principle VI, "Crates by Responsibility". The layers, top to bottom: cli, features, document writers, scan, ecosystem families (each ecosystem a module), the cataloger interface, `waybill-common`. Dependencies point down only; `waybill-ebpf` and `xtask` sit outside.
+  - **Map:** `docs/architecture/crates.md`: each layer's job, today's crates, where to change what, and the `crate<TAB>layer` table after `<!-- crate-layers -->`.
+  - **Test:** `waybill-cli/tests/crate_layers.rs` reads `cargo metadata`; `every_dependency_points_down`, and `an_upward_sideways_or_tooling_dependency_is_refused`. 5 mutations.
+  - **Research:** `specs/2025-crate-split/research.md` (11 workspaces surveyed; the readers' families).
+
 - 2024-macos-no-unit-tests:
   - **ci.yml:** the macOS Tests step runs `cargo nextest run --workspace --lib --test '*'`: the libraries' unit tests and every integration test, not the `waybill` binary's 6,485 unit tests, which Linux's parts still run. macOS clippy still covers `--all-targets`.
   - **Why:** the three large rustc processes (5.75 GB unit tests, 3.72 GB binary, 2.68 GB `it`) swapped the 7 GB runner. On CI the build took 717–759 s with that build and 276–283 s without it (`measurements/results.md`, run 52529818445).
