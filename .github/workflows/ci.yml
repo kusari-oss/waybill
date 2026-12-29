@@ -681,12 +681,12 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-  # #1952: the macOS test run is split three ways. The run is CPU-bound
-  # (the sum of test times divided by the runner's 3 cores: about 12 of the
-  # lane's 24-28 minutes), and macOS is the lane every PR waits for. Each
-  # part builds the tests and runs a third of them, chosen by nextest's
-  # stable hash of the test name; the org's plan allows 50 concurrent macOS
-  # jobs. `ci-ok` needs the matrix job, so any failing part fails it.
+  # #1952: the macOS test run is split three ways, since macOS is the lane
+  # every PR waits for. Each part builds the tests and runs a third of them,
+  # chosen by nextest's stable hash of the test name; the org's plan allows
+  # 50 concurrent macOS jobs. `ci-ok` needs the matrix job, so any failing
+  # part fails it. The build, not the run, is most of a part: on the 7 GB
+  # runner it swapped until spec 2024 (the Tests step below).
   lint-and-test-macos:
     name: Test (macos-latest, part ${{ matrix.part }}/3)
     needs: changes
@@ -800,10 +800,16 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
 
+      # Spec 2024: macOS runs the integration tests and the libraries' unit
+      # tests, not the waybill binary's 6,485 unit tests, which Linux's parts
+      # run. Building them is the largest rustc of the build (5.75 GB
+      # peak, measured locally), beside the binary's 3.72 GB and `it`'s
+      # 2.68 GB, on a 7 GB runner. In the 200 failed CI runs from 2026-07-13
+      # to 2026-12-29, no macOS-only failure of a unit test was a real bug.
       - name: Tests
         env:
           PART: ${{ matrix.part }}
-        run: cargo nextest run --workspace --no-fail-fast --color never --partition "hash:${PART}/3"
+        run: cargo nextest run --workspace --lib --test '*' --no-fail-fast --color never --partition "hash:${PART}/3"
 
       - name: Doctests
         if: matrix.part == 1

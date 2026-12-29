@@ -97,8 +97,10 @@ tree they passed on (`scripts/verify/tree-fingerprint.sh`). The script skips
 them only while the tree still has that fingerprint, and its log says
 `not run again`. Run any other way, it runs all seven.
 
-These are what CI enforces; running the script locally first saves a CI
-round-trip.
+These are what CI's Linux lane enforces. The macOS test parts run step 6 as
+`--lib --test '*'`, all but the waybill binary's unit tests (spec 2024), and
+the Windows lane runs clippy and `scan_windows_smoke`. Running the script
+locally first saves a CI round-trip.
 
 **Read the script's own exit status, and a positive signal in its
 output.** A shell pipeline reports its *last* command's status, so
@@ -422,7 +424,8 @@ Twelve principles to be aware of:
   programs), `waybill-common/` (shared structs), `waybill-cli/`
   (user-space). Additional crates require a constitution amendment.
 - **VII. Test Isolation** — privilege-dependent tests (eBPF) gated
-  behind CAP_BPF; unprivileged unit tests run on every CI lane.
+  behind CAP_BPF; unprivileged unit tests run in CI without privileges
+  (all of them on Linux).
 - **VIII. Completeness** — minimize false negatives; every observed
   fetch must appear in the SBOM.
 - **IX. Accuracy** — minimize false positives; flag low-confidence

@@ -10,6 +10,12 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2024-macos-no-unit-tests:
+  - **ci.yml:** the macOS Tests step runs `cargo nextest run --workspace --lib --test '*'`: the libraries' unit tests and every integration test, not the `waybill` binary's 6,485 unit tests, which Linux's parts still run. macOS clippy still covers `--all-targets`.
+  - **Why:** the three large rustc processes (5.75 GB unit tests, 3.72 GB binary, 2.68 GB `it`) swapped the 7 GB runner. On CI the build took 717–759 s with that build and 276–283 s without it (`measurements/results.md`, run 52529818445).
+  - **Constitution 4.3.0** (MINOR): Pre-PR Verification says its commands are what CI's Linux lane executes, and what the macOS and Windows lanes run.
+  - **Tests:** `waybill-cli/tests/macos_lane.rs`; 2 mutations.
+
 - 2014-verify-automation, amended (the review beside the runs):
   - **verify-pr:** `scripts/verify-pr.sh` starts `swansong pr review <PR> --no-push` in the background once step 1 passed, and reads it after the checks with `review_collect`, which `stop()` also calls, so a failing step reports the review too.
   - **Tests:** `release_gates::verify_pr_reviews_beside_the_runs_and_reads_the_review_last`; 3 more mutations in `specs/2014-verify-automation/measurements/mutations/mutations.py`.

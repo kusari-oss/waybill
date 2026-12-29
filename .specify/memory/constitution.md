@@ -2,6 +2,32 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
+  Version change: 4.2.0 → 4.3.0
+  Bump rationale: MINOR — the Pre-PR Verification section's
+  guidance is expanded: it now says what each CI lane runs. No
+  principle changes, and the three Pre-PR commands and their
+  passing conditions are unchanged.
+
+  Why (spec 2024): Pre-PR Verification said its commands "are the
+  exact commands CI executes". CI's Linux test parts run them
+  exactly. The Windows lane has run clippy and `scan_windows_smoke`
+  only since milestone 100, and with spec 2024 the macOS test parts
+  run all but the waybill binary's unit tests (`--lib --test '*'`),
+  whose build made the 7 GB macOS runner swap
+  (specs/2024-macos-no-unit-tests/measurements/results.md).
+
+  Changes:
+    - Pre-PR Verification: "These are the exact commands CI
+      executes" → "These are the exact commands CI's Linux lane
+      executes", with what the macOS and Windows lanes run.
+    - Last Amended field: 2026-12-08 → 2026-12-29.
+  Templates: none affected. Active specs: 2024 implements the
+  change.
+  ============================================================
+  Previous report (4.1.0 → 4.2.0) follows.
+  ============================================================
+  SYNC IMPACT REPORT
+  ============================================================
   Version change: 4.1.0 → 4.2.0
   Bump rationale: MINOR — Principle V's CycloneDX requirement is
   materially expanded (a second spec version may be emitted); no
@@ -1036,8 +1062,11 @@ not one, not a subset, ALL THREE:
 | 2 | `cargo nextest run --workspace --no-fail-fast --color never` | The run ends with `Summary [ … ] N tests run: N passed[ (S slow)][, K skipped]`, N ≥ 1, naming no failed, timed-out or leaky test |
 | 3 | `cargo test --workspace --doc` | Every doctest suite reports `ok. N passed; 0 failed` |
 
-These are the exact commands CI executes (`.github/workflows/ci.yml`),
-on the exact compiler. **No row names a toolchain**, so all
+These are the exact commands CI's Linux lane executes
+(`.github/workflows/ci.yml`), on the exact compiler. The macOS test
+parts run step 2 as `--lib --test '*'`, all but the waybill binary's
+unit tests (spec 2024), and the Windows lane runs clippy and
+`scan_windows_smoke`. **No row names a toolchain**, so all
 resolve through `rust-toolchain.toml`. They carried `+stable` until
 issue #1189: `cargo +stable` is a rustup dispatch that overrides the
 pin, so the gate ran on whatever the stable channel resolved to that
@@ -1111,4 +1140,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 4.2.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-08
+**Version**: 4.3.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-29

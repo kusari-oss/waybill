@@ -452,8 +452,9 @@ tests/fixtures/   Real + synthetic fixtures consumed by integration tests
 
 Open an issue or PR at
 [github.com/kusari-sandbox/waybill](https://github.com/kusari-sandbox/waybill).
-CI enforces `cargo clippy --workspace --all-targets -- -D warnings` and
-`cargo test --workspace --no-fail-fast` on every PR; run both locally
+On every PR, CI runs `cargo clippy --workspace --all-targets -- -D warnings`
+and `cargo nextest run --workspace --no-fail-fast`; CONTRIBUTING.md's "Pre-PR
+gate" and "Review + merge" sections say which lanes run what. Run both locally
 before opening one, or run [`scripts/pre-pr.sh`](scripts/pre-pr.sh),
 which runs them in order with the same flags.
 

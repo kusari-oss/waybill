@@ -1,0 +1,60 @@
+# Throwaway experiment, never merged: does the macOS test build swap on the
+# 7 GB runner, and which build shape avoids it? Each variant compiles the
+# workspace's test targets the way ci.yml's macOS parts do, from main's cache.
+name: macOS compile experiment
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/macos-compile-experiment.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  # Named as in ci.yml so rust-cache restores main's macOS cache.
+  lint-and-test-macos:
+    name: ${{ matrix.variant }} (${{ matrix.rep }})
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [today, one-job, no-unit-tests]
+        rep: [1, 2]
+    env:
+      RUSTFLAGS: "-C split-debuginfo=unpacked"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable (2026-04-25)
+        with:
+          toolchain: "1.98.1"
+          components: clippy
+      - name: Cache cargo + build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Runner
+        run: |
+          echo "cpus=$(sysctl -n hw.ncpu) memory_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
+          sysctl vm.swapusage
+      - name: Compile
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          case "$VARIANT" in
+            today) args=() ;;
+            one-job) args=(-j 1) ;;
+            no-unit-tests) args=(--lib --test '*') ;;
+          esac
+          ( while true; do echo "$(date +%s) $(sysctl -n vm.swapusage) pageouts=$(vm_stat | awk '/Pageouts/{print $2}')"; sleep 15; done ) > "$RUNNER_TEMP/mem.log" &
+          sampler=$!
+          start=$(date +%s)
+          cargo test --workspace --no-run "${args[@]}"
+          secs=$(( $(date +%s) - start ))
+          kill "$sampler"
+          peak=$(grep -oE 'used = [0-9.]+M' "$RUNNER_TEMP/mem.log" | grep -oE '[0-9.]+' | sort -n | tail -1)
+          echo "RESULT variant=$VARIANT compile_seconds=$secs peak_swap_used_mb=${peak:-0} pageouts_first_last=$(head -1 "$RUNNER_TEMP/mem.log" | grep -oE 'pageouts=[0-9.]+')..$(tail -1 "$RUNNER_TEMP/mem.log" | grep -oE 'pageouts=[0-9.]+')"
