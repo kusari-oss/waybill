@@ -91,6 +91,12 @@ This single script runs, in order:
 7. `cargo test --workspace --doc` — every doctest suite reports
    `0 failed`.
 
+One exception: `make verify-local` runs steps 1 to 4 itself before it calls
+the script. It passes `WAYBILL_PREPR_STATIC_CHECKED`, a fingerprint of the
+tree they passed on (`scripts/verify/tree-fingerprint.sh`). The script skips
+them only while the tree still has that fingerprint, and its log says
+`not run again`. Run any other way, it runs all seven.
+
 These are what CI enforces; running the script locally first saves a CI
 round-trip.
 

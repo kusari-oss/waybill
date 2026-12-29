@@ -10,6 +10,12 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2014-verify-automation, amended (fewer repeated steps, #2230):
+  - **Near-tests removed:** `scripts/verify-local.sh` drops its "tests near the change" step (64–134 s), since the gate runs every test right after it in 45–60 s. Its steps are renumbered: mutations 2, gate 3, corpus diff 4, fixtures 5, quality diff 6, bands 7.
+  - **Static checks once:** step 0b passes the gate `WAYBILL_PREPR_STATIC_CHECKED`, from `scripts/verify/tree-fingerprint.sh` (HEAD, `git status --porcelain`, `git diff`). `scripts/pre-pr.sh` skips its four static checks (22–24 s) only while the tree has that fingerprint, and logs `not run again`. Test: `release_gates::pre_pr_skips_the_static_checks_only_for_this_trees_fingerprint`.
+  - **Heavy corpus targets nightly only:** `public-corpus.yml` runs openai, slacklinker and slack-web only on the schedule or with `nix_closures: always`, with no path rule. `scripts/verify-pr.sh` passes `WAYBILL_NIX_CLOSURES` (`auto` or `always`) through.
+  - **Measured:** verify-local 335 s on this branch, against 387–598 s before.
+
 - 2022-test-suite-diet: refs #2216.
   - **Audit:** `measurements/audit.tsv.gz` covers all 541 test files.
   - **Changed tests:** D1 repeat loops (`assert_repeatable` kept in W-7/L-9; `REPEATS` 10 → 3 in four files). D2 golden `compare()`/`case()` helpers scan once in 11 files. D3: `nixpkgs_declarations::with_nix_closure_one_scan_…`, and `dependency_claims::ONLY_HERE` with `every_tree_is_named_by_a_test`. D4: `repo_report_ambiguity`'s synthetic repository, `common::synthetic_image::build_parity_fixture`. `cataloger_reachability::direct_calls` searches each line once; `mutation_tests::first_passing` loads goldens lazily.

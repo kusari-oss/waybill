@@ -24,7 +24,7 @@ on:
         type: string
         default: '1'
       nix_closures:
-        description: 'The three Haskell nix-closure targets: auto (when the branch changes Nix or Haskell code; always on the nightly run) or always.'
+        description: 'The three Haskell nix-closure targets: auto (only on the nightly run) or always.'
         type: choice
         options: [auto, always]
         default: auto
@@ -112,12 +112,18 @@ jobs:
       # prewarms download about 20 GB of store paths (run 51494996964:
       # a 21 GB store, 1.0 GB of it built on the runner). Measured on run
       # 51478616982: 713, 522 and 252 s of prewarm; every other target
-      # finished in seconds. So they run on the nightly schedule, on
-      # `nix_closures: always`, and when the scanned branch changes the
-      # code that reads them. Otherwise they are filtered out with
-      # libtest's `--skip`, which reports them as filtered, never as
-      # passed. A change elsewhere that moves their documents is caught by
-      # the next nightly run on main.
+      # finished in seconds. So they run on the nightly schedule and on
+      # `nix_closures: always`, never on an ordinary dispatch. Over the 60
+      # days to 2026-12-28, openai's goldens changed in 31 commits, 30 of
+      # them alongside moat or shellcheck, which every run scans;
+      # slack-web's in 37, 36 alongside those or slacklinker; slacklinker's
+      # in 39, 32 alongside moat or shellcheck. Slacklinker timing out in
+      # nix-realise was 6 of the month's 27 failed corpus runs. They are
+      # filtered out with libtest's `--skip`, which reports them as
+      # filtered, never as passed. A change that moves their documents
+      # fails the next nightly run on main, which opens an issue; a branch
+      # that changes the Nix or Haskell readers dispatches with
+      # `nix_closures: always` (`WAYBILL_NIX_CLOSURES=always make verify-pr`).
       - name: Choose the targets
         id: targets
         env:
@@ -130,18 +136,8 @@ jobs:
           if [ "$EVENT" = schedule ] || [ "$MODE" = always ]; then
             run_heavy=yes
             why="event ${EVENT}, nix_closures ${MODE}"
-          elif ! base=$(git merge-base HEAD origin/main 2>/dev/null); then
-            run_heavy=yes
-            why="no merge base with origin/main, so every target runs"
           else
-            touched=$(git diff --name-only "$base" HEAD \
-              | grep -E '^(waybill-cli/src/scan_fs/package_db/(nix|haskell)(/|\.rs$)|waybill-cli/tests/corpus_harness_195/|waybill-cli/tests/public_corpus\.rs$|waybill-cli/tests/fixtures/public_corpus/nix-closure-)' || true)
-            if [ -n "$touched" ]; then
-              run_heavy=yes
-              why="the branch changes $(echo "$touched" | wc -l | tr -d ' ') Nix/Haskell/harness path(s) since $(git rev-parse --short "$base")"
-            else
-              why="the branch changes no Nix/Haskell/harness path since $(git rev-parse --short "$base")"
-            fi
+            why="event ${EVENT}, nix_closures ${MODE}: nightly or nix_closures=always only"
           fi
           skip=""
           if [ "$run_heavy" = no ]; then

@@ -8,7 +8,10 @@
 #      included;
 #   2. one corpus regeneration run (`public-corpus.yml`, `regen_goldens=true`)
 #      and one quality run (`quality-corpus.yml`), both dispatched with
-#      `-f branch=` (main's copy of each workflow) and watched to the end;
+#      `-f branch=` (main's copy of each workflow) and watched to the end.
+#      The three heavy nix-closure targets run only with
+#      WAYBILL_NIX_CLOSURES=always, for a branch that changes the Nix or
+#      Haskell readers; otherwise the next nightly run on main checks them;
 #   3. `scripts/corpus-regen-matches.sh <run>`, and the quality run's
 #      `scanned commit:` line, each against the head;
 #   4. the PR's checks;
@@ -69,7 +72,9 @@ echo "- **\`make verify-local\` on \`${head:0:9}\`:** gate \`$(grep -E '^gate	' 
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # `-f branch=` names what is scanned; no `--ref`, so main's copy of the
 # workflow runs (refreshing-corpus-goldens.md), not one the PR can edit.
-gh workflow run public-corpus.yml -f branch="$branch" -f regen_goldens=true > "$V/dispatch.log" 2>&1 || stop corpus "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | sed -n 1p | cut -c1-160)"
+nix_closures=${WAYBILL_NIX_CLOSURES:-auto}
+case "$nix_closures" in auto|always) ;; *) stop corpus "WAYBILL_NIX_CLOSURES must be auto or always, not $nix_closures" ;; esac
+gh workflow run public-corpus.yml -f branch="$branch" -f regen_goldens=true -f nix_closures="$nix_closures" > "$V/dispatch.log" 2>&1 || stop corpus "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | sed -n 1p | cut -c1-160)"
 gh workflow run quality-corpus.yml -f branch="$branch" >> "$V/dispatch.log" 2>&1 || stop quality "dispatch failed: $(grep -v '^$' "$V/dispatch.log" | tail -1 | cut -c1-160)"
 run_of() {
   local wf=$1 id=""

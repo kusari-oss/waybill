@@ -67,6 +67,19 @@ Spec 2013's slips were all in that sequencing:
 
 - **Amendment (2026-12-28), cheapest first (spec 2022):** FR-001's order becomes target guard → static checks (`static`) → build → near tests → mutations → gate → scan budget (`budget`) → corpus diff, fixtures and quality diff → bands. A step that fails in seconds is no longer found after a build and the gate, and a surviving mutation is found before the gate. Each summary line gains a fourth field, the step's duration; FR-002 reads fields 1 to 3 and is unchanged.
 
+- **Amendment (2026-12-29), fewer repeated steps (#2230):** FR-001's order becomes target guard → static checks → build → mutations → gate → scan budget → corpus diff, fixtures and quality diff → bands.
+  - **FR-001, near tests removed:** the gate that follows runs every test.
+  - **FR-001, static checks once:** `verify-local` hands the gate `WAYBILL_PREPR_STATIC_CHECKED`, the fingerprint of the tree they passed on (`scripts/verify/tree-fingerprint.sh`: HEAD, `git status --porcelain`, `git diff`). `pre-pr.sh` skips them only while the tree still has it, and logs `not run again`; called any other way, it runs them.
+  - **D1 amended, for this amendment only:** the maintainer decided on 2026-12-29 to change one gate and one workflow, both listed below. The documents D1 points to now require both: CLAUDE.md, CONTRIBUTING.md's "Pre-PR gate" and `refreshing-corpus-goldens.md` are updated in the same PR. The scripts again run only what those documents require. No threshold and no waybill behaviour changes.
+  - **D2 amended:** `verify-local` stops at the first failing step before the measurements (target guard, static checks, either build, mutations, gate, scan budget); the near tests are gone.
+  - **FR-002:** the corpus dispatch passes `nix_closures` from `WAYBILL_NIX_CLOSURES` (`auto` or `always`). `public-corpus.yml` runs its three heavy nix-closure targets only on the nightly schedule or with `always`, no longer when a branch changes Nix or Haskell paths.
+  - **Why:**
+    - The near tests took 64–134 s. The gate's full run took 45–60 s after #2227.
+    - The static checks took 22–24 s, and ran twice.
+    - Over the 60 days to 2026-12-28, 30 of openai's 31 golden changes came with moat or shellcheck, which every run scans. So did 36 of slack-web's 37, counting slacklinker too.
+    - A slacklinker `nix-realise` timeout caused 6 of the month's 27 failed corpus runs.
+  - **Measured:** `verify-local` took 313–335 s over #2230's five rounds, against 387–598 s before. Test: `release_gates::pre_pr_skips_the_static_checks_only_for_this_trees_fingerprint`. A mutation that always skips fails it, and so does one that never skips.
+
 ## Success criteria
 
 - **SC-001**: `make verify-local` on this branch reports every step (`measurements/verify-local-first-run.txt`).

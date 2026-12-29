@@ -561,6 +561,69 @@ fn pre_pr_refuses_to_run_without_nextest() {
     );
 }
 
+/// `make verify-local` runs the four static checks, then the gate on the same
+/// tree. `pre-pr.sh` skips them only when `WAYBILL_PREPR_STATIC_CHECKED` is the
+/// tree's current fingerprint, and runs them for any other value. `cargo` and
+/// `python3` are stand-ins that print their arguments, so the test sees which
+/// steps ran without building anything. `bash` is a wrapper that stands in
+/// for the walker audit and runs anything else (pre-pr.sh itself) with the
+/// host's bash: macOS's `/bin/bash` 3.2 cannot parse the audit script.
+#[test]
+fn pre_pr_skips_the_static_checks_only_for_this_trees_fingerprint() {
+    let bin = tempfile::tempdir().expect("tempdir");
+    let stand_in = |tool: &str, body: String| {
+        let p = bin.path().join(tool);
+        std::fs::write(&p, body).expect("write stand-in");
+        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).expect("chmod");
+    };
+    for tool in ["cargo", "python3"] {
+        stand_in(tool, format!("#!/bin/sh\necho \"stand-in {tool} $*\"\n"));
+    }
+    let real_bash = Command::new("sh").args(["-c", "command -v bash"]).output().expect("sh");
+    let real_bash = stdout_of(&real_bash).trim().to_string();
+    assert!(!real_bash.is_empty(), "bash must be on PATH");
+    stand_in(
+        "bash",
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = scripts/check-walker-audit.sh ]; then echo \"stand-in bash $*\"; exit 0; fi\nexec {real_bash} \"$@\"\n"
+        ),
+    );
+    let path = format!("{}:{}", bin.path().display(), std::env::var("PATH").unwrap_or_default());
+    let fp = Command::new("bash")
+        .arg("scripts/verify/tree-fingerprint.sh")
+        .current_dir(repo_root())
+        .output()
+        .expect("tree-fingerprint.sh runs");
+    assert!(fp.status.success(), "tree-fingerprint.sh: {}", stderr_of(&fp));
+    let fp = stdout_of(&fp).trim().to_string();
+    assert_eq!(fp.len(), 40, "a git object id: {fp}");
+    let run = |checked: &str| {
+        let out = Command::new(repo_root().join("scripts/pre-pr.sh"))
+            .current_dir(repo_root())
+            .env("PATH", &path)
+            .env("WAYBILL_PREPR_STATIC_CHECKED", checked)
+            .output()
+            .expect("pre-pr.sh is executable");
+        assert!(out.status.success(), "pre-pr.sh with stand-ins: {}{}", stdout_of(&out), stderr_of(&out));
+        stdout_of(&out)
+    };
+    let homoglyphs = "stand-in python3 scripts/check-homoglyphs.py";
+    let walker = "stand-in bash scripts/check-walker-audit.sh";
+    let skipped = run(&fp);
+    assert!(skipped.contains("not run again"), "the fingerprint matched, so the skip is reported: {skipped}");
+    assert!(!skipped.contains(homoglyphs), "a matching fingerprint skips the static checks: {skipped}");
+    let stale = run("0000000000000000000000000000000000000000");
+    assert!(stale.contains(homoglyphs), "a stale fingerprint runs the static checks: {stale}");
+    assert!(stale.contains(walker), "the walker audit too: {stale}");
+    assert!(!skipped.contains(walker), "{skipped}");
+    assert!(!stale.contains("not run again"), "{stale}");
+    for out in [&skipped, &stale] {
+        assert!(out.contains("stand-in cargo clippy --workspace --all-targets"), "clippy still runs: {out}");
+        assert!(out.contains("stand-in cargo nextest run --workspace"), "the tests still run: {out}");
+        assert!(out.contains(">>> all pre-PR checks passed."), "{out}");
+    }
+}
+
 /// The pattern these tests exercise is the one CLAUDE.md tells people to run.
 #[test]
 fn the_documented_gate_invocation_uses_this_summary_pattern() {

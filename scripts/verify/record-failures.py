@@ -2,9 +2,8 @@
 """Spec 2022: record what a local test run caught, so later cuts rest on data.
 
 CI's history shows only what got past the local gate; nothing recorded what
-the local gate itself caught. `make verify-local` calls this after its near
-tests and after its gate (not after mutations, whose failures are
-deliberate), with the nextest log of that step. It appends:
+the local gate itself caught. `make verify-local` calls this after its gate
+(not after mutations, whose failures are deliberate), with the nextest log of that step. It appends:
 
 - one row per run to `runs.tsv`: date, commit, branch, step, tests run,
   failed;
