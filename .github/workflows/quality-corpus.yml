@@ -125,12 +125,16 @@ jobs:
           FILTER_INPUT: ${{ github.event.inputs.filter }}
         run: |
           set -o pipefail
+          # --waybill-bin: "Build waybill (release)" above built this checkout's
+          # binary. Without it, `xtask quality` runs the same cargo build again
+          # and, under `cargo run`'s environment, recompiled everything: 3 m 43 s
+          # in run 52337531757 (#2222).
           mkdir -p target/quality
           if [ -n "$FILTER_INPUT" ]; then
-            cargo run -p xtask --release -- quality --filter "$FILTER_INPUT" \
+            cargo run -p xtask --release -- quality --waybill-bin target/release/waybill --filter "$FILTER_INPUT" \
               2>&1 | tee target/quality/quality-run.log
           else
-            cargo run -p xtask --release -- quality \
+            cargo run -p xtask --release -- quality --waybill-bin target/release/waybill \
               2>&1 | tee target/quality/quality-run.log
           fi
 

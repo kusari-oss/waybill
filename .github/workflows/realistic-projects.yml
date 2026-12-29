@@ -125,6 +125,9 @@ jobs:
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           # Bumped 2026-05-15 to invalidate snapshots that captured a
           # `~/.cargo/bin/cargo` which is itself broken (renamed/linked
           # to rustup-init by an earlier dtolnay run). The fresh cache
@@ -364,6 +367,9 @@ jobs:
       - name: Cache cargo + build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # PRs restore main's cache and never save their own (#2223 follow-up):
+          # PR branches' caches filled the repository's 10 GB and evicted main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           prefix-key: v1-rust-rootfs
 
       # See ci.yml::lint-and-test rationale. Same rustup-init race
