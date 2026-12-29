@@ -19,8 +19,7 @@ path = "src/main.rs"
 # exported today; nothing else from `src/` is intentionally
 # library-public — the binary remains the canonical surface for
 # every other module (cli, generate, resolve, etc.) until spec 2025 moves
-# them into their own crates (Constitution Principle VI,
-# docs/architecture/crates.md).
+# it out (Constitution Principle VI, docs/architecture/crates.md).
 [[test]]
 name = "it"
 path = "tests/it.rs"
