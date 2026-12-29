@@ -14,7 +14,7 @@ events.
   streaming SHA-256, artifact-suffix filtering, size cap.
 - `waybill-cli/src/scan_fs/docker_image.rs` — `docker save` tarball extractor:
   layer merging, OCI whiteout handling, os-release reader.
-- `waybill-cli/src/scan_fs/os_release.rs` — `/etc/os-release` + fallback
+- `waybill-catalog/src/os_release.rs` — `/etc/os-release` + fallback
   `/usr/lib/os-release` parser. Reads `ID` + `VERSION_ID` and populates the
   `distro=<namespace>-<VERSION_ID>` PURL qualifier shared by deb, rpm, and
   apk (e.g., `distro=debian-12`, `distro=ubuntu-24.04`, `distro=alpine-3.19`).

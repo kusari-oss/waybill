@@ -511,7 +511,7 @@ Apache-2.0 (the project's license — see [`LICENSE`](LICENSE)).
   - `detect_is_go` — section lookup via `object` crate, fallback memmem for stripped binaries
 
 ### Cache / SQLite
-- `waybill-cli/src/scan_fs/package_db/rpmdb_sqlite/` — pure-Rust SQLite subset reader
+- `waybill-os-packages/src/rpmdb_sqlite/` — pure-Rust SQLite subset reader
 
 ### Orchestration
 - `waybill-cli/src/cli/scan_cmd.rs` — wires scan_fs → enrichment → SBOM serialization

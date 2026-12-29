@@ -22,7 +22,7 @@
 //! Every other module (`cli`, `generate`, `resolve`, `enrich`,
 //! `scan_fs`, `trace`, `attestation`, `policy`, `sbom`, `error`,
 //! `config`) is intentionally NOT exposed here — they remain
-//! binary-internal per Constitution Principle VI. Adding a new
+//! binary-internal. Adding a new
 //! module to this lib root is a deliberate decision that should
 //! match the same pattern as `parity`: small, pure-data + pure-
 //! function code that benefits from being importable by tests.
@@ -54,8 +54,8 @@ include!(concat!(env!("OUT_DIR"), "/waybill_version.rs"));
 /// for computing binding hashes, verifying bindings, and serializing the
 /// `waybill:source-document-binding` annotation. Exposed at lib root so
 /// integration tests under `tests/` can call `compute_binding_hash` and
-/// `verify_binding` directly. Per Constitution Principle VI, only pure-
-/// data + pure-function code lives here; the CLI subcommand wiring
+/// `verify_binding` directly. Only pure-data + pure-function code lives
+/// here; the CLI subcommand wiring
 /// (`verify-binding`, `--bind-to-source`) stays binary-internal in
 /// `cli/`.
 pub mod binding;

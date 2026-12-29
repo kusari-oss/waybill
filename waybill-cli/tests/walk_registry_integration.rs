@@ -8,8 +8,7 @@
 //!
 //! Uses shell-out to the release-mode binary rather than importing
 //! `waybill::scan_fs::*` — `scan_fs` is intentionally not exposed via
-//! `waybill-cli/src/lib.rs` per Constitution Principle VI (see
-//! `lib.rs:34-38`).
+//! `waybill-cli/src/lib.rs` (see its module comment).
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 

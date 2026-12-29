@@ -13,8 +13,8 @@
 
 - [x] T007 Baseline on main, per FR-003, in `measurements/baseline.md` (`baseline.sh`)
 - [x] T008 `waybill-catalog`: the interface items the family needs, re-exported at their old paths; `CatalogContext`'s per-reader settings and `SharedWalker`'s census call inverted (2a)
-- [ ] T009 The OS package family crate; its table line in `docs/architecture/crates.md` (2b)
-- [ ] T010 The same measurements on the branch, in `measurements/os-packages.md`; decide on the rest (D6)
+- [x] T009 The OS package family crate; its table line in `docs/architecture/crates.md` (2b)
+- [x] T010 The same measurements on the branch, in `measurements/phase-2a.md` and `phase-2b.md`; the maintainer decided (2026-12-29) to continue to the thin binary
 
 ## Phases 3 to 5
 

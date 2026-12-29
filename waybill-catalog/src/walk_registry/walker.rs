@@ -508,11 +508,8 @@ fn rel_scan_path(path: &Path, rootfs: &Path) -> Option<String> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     //! Walker-level unit tests. Cover contracts C4 (panic isolation) and
-    //! C5 (safe_walk-equivalent semantics). These live in-crate because
-    //! `waybill-cli/src/lib.rs` intentionally does not expose `scan_fs`
-    //! per Constitution Principle VI — internal test modules have full
-    //! crate access, integration-tests-crate access would cascade-require
-    //! lib-exposing every binary-internal module (see `lib.rs` doc-comment).
+    //! C5 (safe_walk-equivalent semantics). They live beside the walker
+    //! because they reach its private items.
 
     use std::fs;
     use std::sync::{Arc, Mutex};
