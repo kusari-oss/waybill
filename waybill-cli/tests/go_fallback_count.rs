@@ -25,50 +25,17 @@
 //! `waybill:go-transitive-source == "go-sum-fallback"`.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-use crate::common;
-use common::bin;
-use common::normalize::apply_fake_home_env;
+use crate::warm_go_cache::scan;
+
+/// A scan's document and stderr (`warm_go_cache::scan` with no
+/// `--warm-go-cache`: a fake `$HOME`, so `$GOMODCACHE` is an empty tempdir,
+/// which is what makes offline mode deterministically produce step-5
+/// fallbacks).
+type Scan = (serde_json::Value, String);
 
 fn go_fixture(sub: &str) -> PathBuf {
     PathBuf::from(env!("WAYBILL_FIXTURES_DIR")).join("go").join(sub)
-}
-
-/// Scan a path with a fake `$HOME` so `$GOMODCACHE` points at an
-/// empty tempdir — this is what makes offline mode deterministically
-/// produce step-5 fallbacks (steps 2 and 3 find nothing). Without HOME
-/// isolation, a populated developer `~/go/pkg/mod` would let step 2
-/// resolve modules and drive `gosum_fallback_count` back to 0, matching
-/// the m160 `cdx_regression` harness invariant.
-fn scan(path: &Path, offline: bool) -> serde_json::Value {
-    let tmp = tempfile::NamedTempFile::new().expect("tempfile");
-    let out_path = tmp.path().to_path_buf();
-    let fake_home = tempfile::tempdir().expect("fake-home tempdir");
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    cmd.env("WAYBILL_NO_GO_MOD_WHY", "1");
-    if offline {
-        cmd.arg("--offline");
-    }
-    cmd.arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(path)
-        .arg("--output")
-        .arg(&out_path)
-        .arg("--no-deep-hash")
-        // Spec 1979 (#2019): an online scan here is for the Go steps
-        // `--offline` skips; deps.dev's answers are not what it tests.
-        .arg("--no-deps-dev");
-    let output = cmd.output().expect("waybill should run");
-    assert!(
-        output.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let raw = std::fs::read_to_string(&out_path).expect("read sbom");
-    serde_json::from_str(&raw).expect("valid JSON")
 }
 
 fn doc_property<'a>(sbom: &'a serde_json::Value, name: &str) -> Option<&'a str> {
@@ -110,13 +77,9 @@ fn write_empty_rust_project(dir: &Path) {
 }
 
 /// SC-001 + SC-003: healthy Go scan emits C117 with value `"0"`.
-#[test]
-fn t018_healthy_go_scan_emits_zero() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_empty_go_project(tmp.path());
-
-    let sbom = scan(tmp.path(), /* offline */ false);
-    let c117 = doc_property(&sbom, "waybill:go-transitive-fallback-count");
+fn t018_healthy_go_scan_emits_zero(scan: &Scan) {
+    let (sbom, _stderr) = scan;
+    let c117 = doc_property(sbom, "waybill:go-transitive-fallback-count");
     assert_eq!(
         c117,
         Some("0"),
@@ -126,10 +89,9 @@ fn t018_healthy_go_scan_emits_zero() {
 }
 
 /// SC-001 + SC-004: degraded Go scan emits C117 with value > 0.
-#[test]
-fn t018_degraded_go_scan_emits_positive() {
-    let sbom = scan(&go_fixture("simple-module"), /* offline */ true);
-    let c117 = doc_property(&sbom, "waybill:go-transitive-fallback-count");
+fn t018_degraded_go_scan_emits_positive(scan: &Scan) {
+    let (sbom, _stderr) = scan;
+    let c117 = doc_property(sbom, "waybill:go-transitive-fallback-count");
     let value = c117.expect("SC-001: degraded scan MUST emit C117");
     let count: usize = value.parse().expect("C117 value must parse as integer");
     assert!(
@@ -139,13 +101,9 @@ fn t018_degraded_go_scan_emits_positive() {
 }
 
 /// SC-002: non-Go scan omits C117 entirely.
-#[test]
-fn t018_non_go_scan_omits_annotation() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_empty_rust_project(tmp.path());
-
-    let sbom = scan(tmp.path(), /* offline */ false);
-    let c117 = doc_property(&sbom, "waybill:go-transitive-fallback-count");
+fn t018_non_go_scan_omits_annotation(scan: &Scan) {
+    let (sbom, _stderr) = scan;
+    let c117 = doc_property(sbom, "waybill:go-transitive-fallback-count");
     assert_eq!(
         c117, None,
         "SC-002: non-Go scan MUST NOT emit C117 (annotation absent per FR-002); \
@@ -155,10 +113,9 @@ fn t018_non_go_scan_omits_annotation() {
 
 /// SC-005: the doc-scope C117 count MUST equal the number of components
 /// tagged `waybill:go-transitive-source == "go-sum-fallback"`.
-#[test]
-fn t018_sc005_count_sum_invariant() {
-    let sbom = scan(&go_fixture("simple-module"), /* offline */ true);
-    let doc_count: usize = doc_property(&sbom, "waybill:go-transitive-fallback-count")
+fn t018_sc005_count_sum_invariant(scan: &Scan) {
+    let (sbom, _stderr) = scan;
+    let doc_count: usize = doc_property(sbom, "waybill:go-transitive-fallback-count")
         .expect("C117 must be present on degraded scan")
         .parse()
         .expect("C117 value must parse");
@@ -174,5 +131,50 @@ fn t018_sc005_count_sum_invariant() {
         doc_count, per_component_count,
         "SC-005 invariant violated: doc-scope C117 = {doc_count} but per-component \
          `waybill:go-transitive-source == go-sum-fallback` count = {per_component_count}"
+    );
+}
+
+/// Spec 2023: the checks above and `warm_go_cache`'s on the same scans, each
+/// formerly its own test, run against one scan per scenario; a failure names
+/// every check that failed.
+#[test]
+fn the_degraded_scan_passes_every_check() {
+    let scan = scan(&go_fixture("simple-module"), None, /* offline */ true);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t018_degraded_go_scan_emits_positive", t018_degraded_go_scan_emits_positive),
+            ("t018_sc005_count_sum_invariant", t018_sc005_count_sum_invariant),
+            ("warm_go_cache::t025_us2_advisory_suppressed_in_offline_mode", crate::warm_go_cache::t025_us2_advisory_suppressed_in_offline_mode),
+        ],
+    );
+}
+
+#[test]
+fn the_healthy_scan_passes_every_check() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    write_empty_go_project(tmp.path());
+    let scan = scan(tmp.path(), None, /* offline */ false);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t018_healthy_go_scan_emits_zero", t018_healthy_go_scan_emits_zero),
+            ("warm_go_cache::t021_us1_healthy_go_scan_default_mode_off", crate::warm_go_cache::t021_us1_healthy_go_scan_default_mode_off),
+            ("warm_go_cache::t025_us2_advisory_suppressed_when_c117_zero", crate::warm_go_cache::t025_us2_advisory_suppressed_when_c117_zero),
+        ],
+    );
+}
+
+#[test]
+fn the_non_go_scan_passes_every_check() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    write_empty_rust_project(tmp.path());
+    let scan = scan(tmp.path(), None, /* offline */ false);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("t018_non_go_scan_omits_annotation", t018_non_go_scan_omits_annotation),
+            ("warm_go_cache::t025_us2_advisory_suppressed_on_non_go_scan", crate::warm_go_cache::t025_us2_advisory_suppressed_on_non_go_scan),
+        ],
     );
 }

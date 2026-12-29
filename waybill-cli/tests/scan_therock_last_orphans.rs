@@ -9,8 +9,9 @@
 //!   conditions it is linked under.
 //!
 //! Every case is checked in the three formats. Repeatability is checked
-//! [`SCANS`] times once per family, on its richest tree (W-7, L-9): spec
-//! 2022 D1, which removed the repeat from every other case.
+//! [`SCANS`] times once for the file, on W-7's tree (two workspace roots, one
+//! subject picked between them): spec 2022 D1, which removed the repeat from
+//! every other case.
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]
 
@@ -86,9 +87,11 @@ fn reachable(d: &Docs, purl: &str) -> bool {
     reachable_with_containment(&d.cdx).contains(purl)
 }
 
-/// [`SCANS`] scans of `root` give one masked document per format.
-fn assert_repeatable(root: &Path, extra: &[&str]) {
-    let docs: Vec<Docs> = (0..SCANS).map(|_| scan(root, extra)).collect();
+/// `first` and [`SCANS`]` - 1` more scans of `root` give one masked
+/// document per format.
+fn assert_repeatable(root: &Path, extra: &[&str], first: &Docs) {
+    let more: Vec<Docs> = (1..SCANS).map(|_| scan(root, extra)).collect();
+    let docs: Vec<&Docs> = std::iter::once(first).chain(&more).collect();
     for (f, name) in ["CycloneDX", "SPDX 2.3", "SPDX 3"].iter().enumerate() {
         let mut variants: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for (i, d) in docs.iter().enumerate() {
@@ -265,7 +268,7 @@ fn w7_two_workspace_roots_at_the_root_are_both_anchored() {
     assert!(s != UV_WS && s != BUN_WS, "neither workspace root is promoted: {s}");
     assert!(reachable(&d, UV_WS) && reachable(&d, BUN_WS), "both are reachable from {s}");
     assert_explained(&d);
-    assert_repeatable(dir.path(), &[]);
+    assert_repeatable(dir.path(), &[], &d);
 }
 
 /// W-8: a workspace root something already depends on gets no root edge.
@@ -422,24 +425,34 @@ fn assert_same_graph(with: &Docs, without: &Docs) {
     assert_eq!(deps(with), deps(without), "FR-006: no edge is invented");
 }
 
+/// One scan of the tree without the link, which l5 and l6 compare against.
 #[test]
-fn l5_a_directory_outside_every_prefix_links_nothing() {
+fn the_unlinked_scan_passes_every_check() {
+    let tree = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
+    let without = scan(tree.path(), &[]);
+    crate::common::checks::run(
+        &without,
+        &[
+            ("l5_a_directory_outside_every_prefix_links_nothing", l5_a_directory_outside_every_prefix_links_nothing),
+            ("l6_a_name_matching_nothing_links_nothing", l6_a_name_matching_nothing_links_nothing),
+        ],
+    );
+}
+
+fn l5_a_directory_outside_every_prefix_links_nothing(without: &Docs) {
     let body = conditional(
         "target_link_directories(t PRIVATE elsewhere/lib)\ntarget_link_libraries(t PRIVATE waybill-fixture-sdk)\n",
     );
     let with = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
-    let without = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
-    assert_same_graph(&scan(with.path(), &[]), &scan(without.path(), &[]));
+    assert_same_graph(&scan(with.path(), &[]), without);
 }
 
-#[test]
-fn l6_a_name_matching_nothing_links_nothing() {
+fn l6_a_name_matching_nothing_links_nothing(without: &Docs) {
     let body = conditional(
         "target_link_directories(t PRIVATE shared/sdk/lnx/lib)\ntarget_link_libraries(t PRIVATE waybill-fixture-other)\n",
     );
     let with = cmake_tree("waybill-fixture-sdk", Lib::Present, &body);
-    let without = cmake_tree("waybill-fixture-sdk", Lib::Present, "");
-    assert_same_graph(&scan(with.path(), &[]), &scan(without.path(), &[]));
+    assert_same_graph(&scan(with.path(), &[]), without);
 }
 
 #[test]
@@ -552,7 +565,6 @@ fn l9_conditions_union_and_one_unconditional_link_makes_it_required() {
     let two = format!("if(A)\n{LINK_SDK}endif()\nif(B)\n{LINK_SDK}endif()\n");
     let dir = cmake_tree("waybill-fixture-sdk", Lib::Present, &two);
     assert_conditional(&scan(dir.path(), &[]), SDK, r#"["A","B"]"#);
-    assert_repeatable(dir.path(), &[]);
     let three = format!("{two}{LINK_SDK}");
     let dir = cmake_tree("waybill-fixture-sdk", Lib::Present, &three);
     assert_required(&scan(dir.path(), &[]), SDK);

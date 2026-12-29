@@ -1,7 +1,6 @@
 //! Milestone 1071 US1 — `waybill sbom edit` filtering, against the
 //! `tests/fixtures/sbom_edit/` scan outputs and one public-corpus golden.
 
-#[cfg(unix)] // its one use, `common::nix_stub`, is in a unix-only test
 use crate::common;
 use crate::sbom_edit_support;
 
@@ -57,13 +56,17 @@ fn dropping_development_scope_removes_every_trace_and_conforms() {
 /// SC-007: dropping a component in the middle of the graph connects its
 /// dependents to its dependencies, so nothing reachable before (and not
 /// dropped) becomes unreachable.
-#[test]
-fn dropping_a_middle_component_bridges_its_edges() {
+fn dropping_a_middle_component_bridges_its_edges(cdx: &Edited) {
     for (label, file) in FORMATS {
         let input = read_json(&fixture(file));
         assert!(depends(&input, ROOT, "@acme/internal-utils") && !depends(&input, ROOT, "lodash"), "{label}: fixture shape");
         let before = reachable(&input, ROOT);
-        let out = edit(&fixture(file), &["--drop", "name=@acme/internal-utils"]).assert_ok().json();
+        // The CycloneDX edit is `the_cdx_drop_edit_passes_every_check`'s.
+        let out = if label == "cdx" {
+            cdx.assert_ok().json()
+        } else {
+            edit(&fixture(file), &["--drop", "name=@acme/internal-utils"]).assert_ok().json()
+        };
         assert!(depends(&out, ROOT, "lodash"), "{label}: the root does not depend on lodash after bridging");
         let after = reachable(&out, ROOT);
         let lost: Vec<_> = before.iter().filter(|n| *n != "@acme/internal-utils" && !after.contains(*n)).collect();
@@ -71,9 +74,8 @@ fn dropping_a_middle_component_bridges_its_edges() {
     }
 }
 
-#[test]
-fn cdx_changed_dependency_lists_are_marked_incomplete() {
-    let out = edit(&fixture("full.cdx.json"), &["--drop", "name=@acme/internal-utils"]).assert_ok().json();
+fn cdx_changed_dependency_lists_are_marked_incomplete(cdx: &Edited) {
+    let out = cdx.assert_ok().json();
     let root = out.pointer("/metadata/component/bom-ref").and_then(Value::as_str).unwrap().to_string();
     let compositions = out.get("compositions").and_then(Value::as_array).cloned().unwrap_or_default();
     let incomplete = compositions.iter().any(|c| {
@@ -90,13 +92,17 @@ fn cdx_changed_dependency_lists_are_marked_incomplete() {
 
 /// The protected set (C21 generation context, C194 derivation) survives
 /// `--drop-annotations waybill:`, with C21's value unchanged.
-#[test]
-fn dropping_all_waybill_annotations_keeps_the_protected_set() {
+fn dropping_all_waybill_annotations_keeps_the_protected_set(cdx: &Edited) {
     for (label, file) in FORMATS {
         let input = read_json(&fixture(file));
         let c21 = waybill_fields(&input).get("waybill:generation-context").cloned();
         assert!(c21.is_some(), "{label}: fixture lacks C21");
-        let out = edit(&fixture(file), &["--drop-annotations", "waybill:"]).assert_ok().json();
+        // The CycloneDX edit is `the_cdx_drop_annotations_edit_passes_every_check`'s.
+        let out = if label == "cdx" {
+            cdx.assert_ok().json()
+        } else {
+            edit(&fixture(file), &["--drop-annotations", "waybill:"]).assert_ok().json()
+        };
         let fields = waybill_fields(&out);
         let left: Vec<&String> = fields
             .keys()
@@ -111,8 +117,7 @@ fn dropping_all_waybill_annotations_keeps_the_protected_set() {
 
 /// SC-002: apart from the targeted content, its consequences and the
 /// derivation record, input and output are identical.
-#[test]
-fn cdx_edit_changes_nothing_else() {
+fn cdx_edit_changes_nothing_else(cdx: &Edited) {
     fn strip_waybill(v: &mut Value) {
         match v {
             Value::Object(m) => {
@@ -132,7 +137,7 @@ fn cdx_edit_changes_nothing_else() {
         }
     }
     let mut input = read_json(&fixture("full.cdx.json"));
-    let mut out = edit(&fixture("full.cdx.json"), &["--drop-annotations", "waybill:"]).assert_ok().json();
+    let mut out = cdx.assert_ok().json();
     strip_waybill(&mut input);
     strip_waybill(&mut out);
     // The derivation's own footprint: the version bump and the `bom` link.
@@ -144,6 +149,36 @@ fn cdx_edit_changes_nothing_else() {
         out.as_object_mut().unwrap().remove("externalReferences");
     }
     assert_eq!(input, out);
+}
+
+/// Spec 2022: the checks reading `--drop name=@acme/internal-utils` on the
+/// CycloneDX fixture, each formerly running that edit itself, run against
+/// one edit; a failure names every check that failed.
+#[test]
+fn the_cdx_drop_edit_passes_every_check() {
+    let cdx = edit(&fixture("full.cdx.json"), &["--drop", "name=@acme/internal-utils"]);
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("dropping_a_middle_component_bridges_its_edges", dropping_a_middle_component_bridges_its_edges),
+            ("cdx_changed_dependency_lists_are_marked_incomplete", cdx_changed_dependency_lists_are_marked_incomplete),
+        ],
+    );
+}
+
+/// Spec 2022: the checks reading `--drop-annotations waybill:` on the
+/// CycloneDX fixture, each formerly running that edit itself, run against
+/// one edit; a failure names every check that failed.
+#[test]
+fn the_cdx_drop_annotations_edit_passes_every_check() {
+    let cdx = edit(&fixture("full.cdx.json"), &["--drop-annotations", "waybill:"]);
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("dropping_all_waybill_annotations_keeps_the_protected_set", dropping_all_waybill_annotations_keeps_the_protected_set),
+            ("cdx_edit_changes_nothing_else", cdx_edit_changes_nothing_else),
+        ],
+    );
 }
 
 #[test]
@@ -463,13 +498,12 @@ fn us3_scope_development_no_longer_matches_bare_excluded() {
 /// The confusion must not run the other way either. CycloneDX writes those
 /// development components as `scope: excluded` too, and `scope=excluded`
 /// takes none of them, as it takes none from SPDX.
-#[test]
-fn us3_real_lifecycle_scopes_unchanged() {
+fn us3_real_lifecycle_scopes_unchanged(drops: &DevelopmentDrops) {
     let fixture_dev: StrSet = ["jest-lite", "pretty-format-lite"].map(String::from).into();
     for (label, file) in FORMATS {
         let input = read_json(&fixture(file));
-        let out = edit(&fixture(file), &["--drop", "scope=development"]).assert_ok().json();
-        let dropped: StrSet = names(&input).difference(&names(&out)).cloned().collect();
+        let out = drops.get(label);
+        let dropped: StrSet = names(&input).difference(&names(out)).cloned().collect();
         assert_eq!(dropped, fixture_dev, "{label}: `scope=development` changed");
         assert!(dropped_purls(&input, "scope=excluded", label).is_empty(), "{label}: development read as excluded");
     }
@@ -536,4 +570,34 @@ fn i1454_an_edit_that_drops_components_drops_the_openvex_reference() {
         // closure_runtime_scope::us4 on a 40 KB document; on this 8 MB one it
         // took 24 s and caught nothing the schema check above does not (#1725).
     }
+}
+
+/// `--drop scope=development` applied once to each format's fixture, by
+/// format label.
+pub(crate) struct DevelopmentDrops(Vec<(&'static str, Value)>);
+
+impl DevelopmentDrops {
+    pub(crate) fn get(&self, label: &str) -> &Value {
+        self.0.iter().find(|(l, _)| *l == label).map(|(_, d)| d).unwrap_or_else(|| panic!("no {label} edit"))
+    }
+}
+
+/// Spec 2023: the checks of these edits, here and in `sbom_edit_chain`, each
+/// formerly its own test running them, run against one edit per format; a
+/// failure names every check that failed.
+#[test]
+fn the_development_drops_pass_every_check() {
+    let drops = DevelopmentDrops(
+        FORMATS
+            .iter()
+            .map(|(label, file)| (*label, edit(&fixture(file), &["--drop", "scope=development"]).assert_ok().json()))
+            .collect(),
+    );
+    common::checks::run(
+        &drops,
+        &[
+            ("us3_real_lifecycle_scopes_unchanged", us3_real_lifecycle_scopes_unchanged),
+            ("sbom_edit_chain::the_record_and_native_link_are_present_in_each_format", crate::sbom_edit_chain::the_record_and_native_link_are_present_in_each_format),
+        ],
+    );
 }

@@ -549,22 +549,18 @@ fn edge_dupe_target_owners_emit_one_component_with_merged_annotation() {
 // Edge T037 — no BUILD files AND no pants.toml → no reader activity
 // ---------------------------------------------------------------------
 
-#[test]
-fn edge_no_pants_no_build_files_produces_no_reader_activity() {
+/// Run by `pants_pex_reader::the_minimal_python_scan_passes_every_check`.
+pub(crate) fn edge_no_pants_no_build_files_produces_no_reader_activity(scan: &crate::pants_pex_reader::MinimalPython) {
     // Reuse pants_pex/minimal_python: has 3rdparty/python but no BUILD
     // files anywhere and no pants.toml at scan root.
-    let fixture_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/pants_pex/minimal_python");
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let cdx_path = tmp.path().join("out.cdx.json");
-    let out = run_scan(&fixture_dir, &cdx_path, &[]);
+    let (out, cdx_path) = (&scan.out, &scan.cdx_path);
     assert!(
         out.status.success(),
         "waybill nonzero. stderr:\n{}",
         String::from_utf8_lossy(&out.stderr),
     );
 
-    let cdx = read_cdx(&cdx_path);
+    let cdx = read_cdx(cdx_path);
     let shell = pants_shell_components(&cdx);
     assert!(
         shell.is_empty(),

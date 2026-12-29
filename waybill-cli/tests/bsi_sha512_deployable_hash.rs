@@ -281,10 +281,6 @@ fn scan_with(root: &Path, extra: &[&str]) -> Run {
     }
 }
 
-fn scan(root: &Path) -> Run {
-    scan_with(root, &[])
-}
-
 fn masked(masks: &[String], line: &str) -> String {
     let mut line = line.to_string();
     for m in masks {
@@ -338,13 +334,19 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan_with(&root, extra);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparison of one run with `name`'s files.
+fn compare_run(name: &str, run: &Run) {
     let errors = |r: &Run| -> String {
         r.stderr.lines().filter(|l| l.starts_with("error:")).map(|l| masked(&r.masks, l)).collect::<Vec<_>>().join("\n") + "\n"
     };
-    let docs = documents(&run);
+    let docs = documents(run);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     check(&format!("{name}.status.txt"), &docs[4]);
-    check(&format!("{name}.errors.txt"), &errors(&run));
+    check(&format!("{name}.errors.txt"), &errors(run));
     check(&format!("{name}.warnings.txt"), &docs[3]);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json"].iter().zip(&docs) {
         let path = fixtures().join(format!("{name}.{s}"));
@@ -356,34 +358,93 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
             assert!(!path.exists(), "{name}: the baseline has {s} but this run wrote no document: {}", run.stderr);
         }
     }
-    run
 }
 
 // ---------------------------------------------------------------------
 // Baselines
 // ---------------------------------------------------------------------
 
+#[test]
+fn s1712_lockfile_sha512() {
+    compare("lockfile_sha512", lockfile_sha512_tree, &[]);
+}
+
+#[test]
+fn s1712_no_file_components() {
+    compare("no_file_components", no_file_components_tree, &[]);
+}
+
+/// The other baselines' runs, by baseline name: each tree is scanned once by
+/// `the_shared_scans_pass_every_check`, and both its baseline and the checks
+/// below that read that scan run against it.
+type Runs = std::collections::BTreeMap<&'static str, Run>;
+
+/// A baseline's name, its tree and its extra arguments.
+type SharedTree = (&'static str, fn(&Path), &'static [&'static str]);
+
+const SHARED: [SharedTree; 8] = [
+    ("files_all_kinds", files_all_kinds_tree, &[]),
+    ("files_all_kinds.bsi", files_all_kinds_tree, PROFILE),
+    ("files_copies", files_copies_tree, &[]),
+    ("files_copies.bsi", files_copies_tree, PROFILE),
+    ("files_odd_paths", files_odd_paths_tree, &[]),
+    ("files_odd_paths.bsi", files_odd_paths_tree, PROFILE),
+    ("lockfile_sha512.bsi", lockfile_sha512_tree, PROFILE),
+    ("no_file_components.bsi", no_file_components_tree, PROFILE),
+];
+
 macro_rules! baseline {
-    ($($test:ident, $profile_test:ident => $name:literal, $build:ident;)*) => {
+    ($($test:ident => $name:literal;)*) => {
         $(
-            #[test]
-            fn $test() {
-                compare($name, $build, &[]);
-            }
-            #[test]
-            fn $profile_test() {
-                compare(concat!($name, ".bsi"), $build, PROFILE);
+            fn $test(runs: &Runs) {
+                compare_run($name, &runs[$name]);
             }
         )*
     };
 }
 
 baseline! {
-    s1712_files_all_kinds, s1712_files_all_kinds_profile => "files_all_kinds", files_all_kinds_tree;
-    s1712_files_copies, s1712_files_copies_profile => "files_copies", files_copies_tree;
-    s1712_files_odd_paths, s1712_files_odd_paths_profile => "files_odd_paths", files_odd_paths_tree;
-    s1712_lockfile_sha512, s1712_lockfile_sha512_profile => "lockfile_sha512", lockfile_sha512_tree;
-    s1712_no_file_components, s1712_no_file_components_profile => "no_file_components", no_file_components_tree;
+    s1712_files_all_kinds => "files_all_kinds";
+    s1712_files_all_kinds_profile => "files_all_kinds.bsi";
+    s1712_files_copies => "files_copies";
+    s1712_files_copies_profile => "files_copies.bsi";
+    s1712_files_odd_paths => "files_odd_paths";
+    s1712_files_odd_paths_profile => "files_odd_paths.bsi";
+    s1712_lockfile_sha512_profile => "lockfile_sha512.bsi";
+    s1712_no_file_components_profile => "no_file_components.bsi";
+}
+
+/// Spec 2022: the baselines above and the checks below, each formerly its own
+/// test scanning the trees it reads, run against one scan of each tree; a
+/// failure names every check that failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let runs: Runs = SHARED
+        .iter()
+        .map(|(name, build, extra)| {
+            let (_dir, root) = tree(build);
+            (*name, scan_with(&root, extra))
+        })
+        .collect();
+    common::checks::run(
+        &runs,
+        &[
+            ("s1712_files_all_kinds", s1712_files_all_kinds),
+            ("s1712_files_all_kinds_profile", s1712_files_all_kinds_profile),
+            ("s1712_files_copies", s1712_files_copies),
+            ("s1712_files_copies_profile", s1712_files_copies_profile),
+            ("s1712_files_odd_paths", s1712_files_odd_paths),
+            ("s1712_files_odd_paths_profile", s1712_files_odd_paths_profile),
+            ("s1712_lockfile_sha512_profile", s1712_lockfile_sha512_profile),
+            ("s1712_no_file_components_profile", s1712_no_file_components_profile),
+            ("s1712_us1_every_file_component_carries_both_digests", s1712_us1_every_file_component_carries_both_digests),
+            ("s1712_us1_an_archive_member_carries_its_own_digests", s1712_us1_an_archive_member_carries_its_own_digests),
+            ("s1712_us2_profile_places_each_file_components_hash", s1712_us2_profile_places_each_file_components_hash),
+            ("s1712_us2_no_placement_on_lockfile_packages", s1712_us2_no_placement_on_lockfile_packages),
+            ("s1712_us2_profile_on_nothing_and_unknown_profile", s1712_us2_profile_on_nothing_and_unknown_profile),
+            ("s1712_us2_profile_output_is_schema_valid", s1712_us2_profile_output_is_schema_valid),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------------
@@ -485,26 +546,22 @@ fn assert_digests(run: &Run, files: &Files, label: &str) {
 // US1 (T010): each file component carries its SHA-512
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1712_us1_every_file_component_carries_both_digests() {
-    for (label, build, files, components) in [
-        ("files_all_kinds", files_all_kinds_tree as fn(&Path), files_all_kinds(), 8usize),
-        ("files_copies", files_copies_tree, files_copies(), 1),
-        ("files_odd_paths", files_odd_paths_tree, files_odd_paths(), 3),
+fn s1712_us1_every_file_component_carries_both_digests(runs: &Runs) {
+    for (label, files, components) in [
+        ("files_all_kinds", files_all_kinds(), 8usize),
+        ("files_copies", files_copies(), 1),
+        ("files_odd_paths", files_odd_paths(), 3),
     ] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
-        assert_digests(&run, &files, label);
+        let run = &runs[label];
+        assert_digests(run, &files, label);
         assert_eq!(cdx_components(&run.cdx).into_iter().filter(|c| is_file_component(c)).count(), components, "{label}");
     }
 }
 
 /// The archive member's SHA-512 is its own bytes' (an opened archive's
 /// member is a file component, spec 1683).
-#[test]
-fn s1712_us1_an_archive_member_carries_its_own_digests() {
-    let (_d, root) = tree(files_odd_paths_tree);
-    let run = scan(&root);
+fn s1712_us1_an_archive_member_carries_its_own_digests(runs: &Runs) {
+    let run = &runs["files_odd_paths"];
     let inner = shared_lib("inner", "libwaybill-fixture-inner.so.1");
     let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == "libwaybill-fixture-inner.so.1").unwrap();
     assert_eq!((cdx_hashes(c, "SHA-256"), cdx_hashes(c, "SHA-512")), (vec![hex256(&inner)], vec![hex512(&inner)]));
@@ -618,15 +675,13 @@ fn s1712_us2_no_profile_no_placement_and_spdx23_unchanged() {
     assert_eq!(strip_c262(&profiled.spdx), strip_c262(&plain.spdx));
 }
 
-#[test]
-fn s1712_us2_profile_places_each_file_components_hash() {
-    for (label, build, files, comps, binaries) in [
-        ("files_all_kinds", files_all_kinds_tree as fn(&Path), files_all_kinds(), 8usize, 7usize),
-        ("files_copies", files_copies_tree, files_copies(), 1, 1),
-        ("files_odd_paths", files_odd_paths_tree, files_odd_paths(), 3, 3),
+fn s1712_us2_profile_places_each_file_components_hash(runs: &Runs) {
+    for (label, files, comps, binaries) in [
+        ("files_all_kinds", files_all_kinds(), 8usize, 7usize),
+        ("files_copies", files_copies(), 1, 1),
+        ("files_odd_paths", files_odd_paths(), 3, 3),
     ] {
-        let (_d, root) = tree(build);
-        let run = scan_with(&root, PROFILE);
+        let run = &runs[format!("{label}.bsi").as_str()];
         assert_eq!(run.status, 0, "{label}: {}", run.stderr);
         let _ = files;
         let mut placed = 0;
@@ -650,7 +705,7 @@ fn s1712_us2_profile_places_each_file_components_hash() {
         }
         assert_eq!(placed, comps, "{label}");
         // FR-007: one SPDX 3 file per file-level binary, none for file-tier.
-        let dist = spdx3_dist(&run);
+        let dist = spdx3_dist(run);
         assert_eq!(dist.len(), binaries, "{label}");
         let filenames: std::collections::BTreeSet<String> = cdx_components(&run.cdx)
             .into_iter()
@@ -666,7 +721,7 @@ fn s1712_us2_profile_places_each_file_components_hash() {
             assert_eq!(algs, ["sha256", "sha512"]);
         }
         // FR-011a.
-        assert_eq!(c262(&run), [Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into())]);
+        assert_eq!(c262(run), [Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into())]);
     }
 }
 
@@ -689,10 +744,8 @@ fn s1712_us2_no_hashes_with_profile_keeps_url_and_filename() {
 /// FR-006/FR-007: a package from a lockfile has no deployable file, even
 /// with a source path and a lockfile SHA-512: no placement in either format.
 /// Its own registry `distribution` reference stays, without hashes.
-#[test]
-fn s1712_us2_no_placement_on_lockfile_packages() {
-    let (_d, root) = tree(lockfile_sha512_tree);
-    let run = scan_with(&root, PROFILE);
+fn s1712_us2_no_placement_on_lockfile_packages(runs: &Runs) {
+    let run = &runs["lockfile_sha512.bsi"];
     let comps = cdx_components(&run.cdx);
     let npm: Vec<&&Value> = comps.iter().filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:npm/"))).collect();
     assert!(npm.iter().any(|c| !cdx_hashes(c, "SHA-512").is_empty()), "control: a lockfile SHA-512 is present");
@@ -701,16 +754,15 @@ fn s1712_us2_no_placement_on_lockfile_packages() {
         assert!(distribution_refs(c).iter().all(|r| r.get("hashes").is_none()), "{}", c["name"]);
         assert!(cdx_prop(c, "bsi:component:filename").is_none(), "{}", c["name"]);
     }
-    assert!(spdx3_dist(&run).is_empty());
+    assert!(spdx3_dist(run).is_empty());
 }
 
 /// A tree with nothing to place: C262 only. An unknown profile: refused.
-#[test]
-fn s1712_us2_profile_on_nothing_and_unknown_profile() {
+fn s1712_us2_profile_on_nothing_and_unknown_profile(runs: &Runs) {
+    let run = &runs["no_file_components.bsi"];
+    assert_eq!(c262(run), [Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into())]);
+    assert!(spdx3_dist(run).is_empty());
     let (_d, root) = tree(no_file_components_tree);
-    let run = scan_with(&root, PROFILE);
-    assert_eq!(c262(&run), [Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into()), Some("bsi-tr-03183".into())]);
-    assert!(spdx3_dist(&run).is_empty());
     let bad = scan_with(&root, &["--profile", "bsi"]);
     assert_eq!(bad.status, 2);
     assert!(!bad.written);
@@ -718,12 +770,11 @@ fn s1712_us2_profile_on_nothing_and_unknown_profile() {
 }
 
 /// FR-011: profile output validates (CycloneDX 1.6 and 1.7, SPDX 3).
-#[test]
-fn s1712_us2_profile_output_is_schema_valid() {
-    let (_d, root) = tree(files_all_kinds_tree);
-    let run = scan_with(&root, PROFILE);
+fn s1712_us2_profile_output_is_schema_valid(runs: &Runs) {
+    let run = &runs["files_all_kinds.bsi"];
     let errors = common::cdx_schema::cdx_validation_errors(&run.cdx);
     assert!(errors.is_empty(), "CycloneDX 1.6: {errors:?}");
+    let (_d, root) = tree(files_all_kinds_tree);
     let run17 = scan_with(&root, &["--profile", "bsi-tr-03183", "--cyclonedx-version", "1.7"]);
     let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
     assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");

@@ -349,13 +349,26 @@ fn documents(run: &Run) -> [String; 5] {
 fn case_how(name: &str, build: impl Fn(&Path), how: How<'_>) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, how);
+    baselines(name, &run);
+    run
+}
+
+/// What [`case_how`] checks of its scan.
+fn baselines(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
-    assert_same_packages(name, &run);
+    let docs = documents(run);
+    assert_same_packages(name, run);
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
+}
+
+/// A scan of a tree built by `build`, and the tree, kept until its checks
+/// have run.
+fn scanned(build: impl Fn(&Path), how: How<'_>) -> (tempfile::TempDir, Run) {
+    let (dir, root) = tree(build);
+    let run = scan(&root, how);
+    (dir, run)
 }
 
 fn case(name: &str, build: impl Fn(&Path)) -> Run {
@@ -551,7 +564,6 @@ macro_rules! baseline {
 }
 
 baseline!(tree_elf, "elf", elf_tree);
-baseline!(tree_elf_dpkg_owned, "elf-dpkg-owned", elf_dpkg_owned_tree);
 baseline!(tree_hard_linked_owned, "hard-linked-owned", hard_linked_owned_tree);
 baseline!(tree_go_binary, "go-binary", go_binary_tree);
 baseline!(tree_rust_binary, "rust-binary", rust_binary_tree);
@@ -559,15 +571,15 @@ baseline!(tree_python_record_owned, "python-record-owned", python_record_owned_t
 baseline!(tree_installed_c_library, "installed-c-library", installed_c_library_tree);
 baseline!(tree_tar_with_binary, "tar-with-binary", tar_with_binary_tree);
 baseline!(tree_symlinked_binary, "symlinked-binary", symlinked_binary_tree);
-baseline!(tree_test_input_dir, "test-input-dir", test_input_dir_tree);
-baseline!(tree_test_input_dir_included, "test-input-dir-included", test_input_dir_tree, with(&["--include-test-binaries"]));
 baseline!(tree_no_binary, "no-binary", no_binary_tree);
 baseline!(tree_no_binary_scan_go, "no-binary-scan-go", |r: &Path| { elf_tree(r); go_binary_tree(r) }, with(&["--no-binary-scan=go"]));
 baseline!(tree_no_binary_scan_all, "no-binary-scan-all", |r: &Path| { elf_tree(r); go_binary_tree(r) }, with(&["--no-binary-scan=all"]));
 baseline!(tree_no_package_db, "no-package-db", elf_dpkg_owned_tree, with(&["--no-package-db"]));
-baseline!(tree_lost_claimer, "lost-claimer", lost_claimer_tree);
-baseline!(tree_lost_claimer_no_binary, "lost-claimer-no-binary", lost_claimer_no_binary_tree);
-baseline!(tree_lost_claimer_no_binary_scan_all, "lost-claimer-no-binary-scan-all", lost_claimer_tree, with(&["--no-binary-scan=all"]));
+
+// Spec 2022: the baselines of trees a user-story test also scans are checks
+// of that story's shared scans, below: `elf-dpkg-owned`, `test-input-dir`,
+// `test-input-dir-included`, `lost-claimer`, `lost-claimer-no-binary` and
+// `lost-claimer-no-binary-scan-all`.
 
 #[test]
 fn repo_report_on_the_elf_tree() {
@@ -589,12 +601,9 @@ fn tier_record(lost: &str) -> Value {
 /// FR-011: a scan that loses a claiming reader records the binary tier
 /// beside the two package readers of claims, with or without a binary in
 /// the tree, in three formats.
-#[test]
-fn the_tier_is_recorded_as_run_without_a_lost_readers_claims() {
-    for (name, build) in [("lost-claimer", lost_claimer_tree as fn(&Path)), ("lost-claimer-no-binary", lost_claimer_no_binary_tree)] {
-        let (_d, root) = tree(build);
-        let run = scan(&root, How::default());
-        let records = c255_everywhere(&run);
+fn the_tier_is_recorded_as_run_without_a_lost_readers_claims(s: &LostClaimer) {
+    for (name, run) in [("lost-claimer", &s.lost_claimer.1), ("lost-claimer-no-binary", &s.no_binary.1)] {
+        let records = c255_everywhere(run);
         assert!(records.contains(&tier_record("dpkg")), "{name}: {records:?}");
         // Controls: the reader is lost, and the readers already recorded
         // this way still are.
@@ -602,36 +611,50 @@ fn the_tier_is_recorded_as_run_without_a_lost_readers_claims() {
         assert!(records.contains(&record("maven", "input-unavailable", None, Some("dpkg"))), "{name}");
         // Spec 1713: the licence-file reader also reads OS claims (FR-010).
         assert!(records.contains(&record("licence_files", "input-unavailable", None, Some("dpkg"))), "{name}");
-        let (value, reason) = completeness(&run);
+        let (value, reason) = completeness(run);
         assert_eq!(value, "unknown", "{name}");
         assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, licence_files, maven"), "{name}: {reason}");
     }
     // The tier still analysed the binaries it could see.
-    let (_d, root) = tree(lost_claimer_tree);
-    assert!(has(&scan(&root, How::default()).cdx, "pkg:generic/waybill-fixture-free-tool"));
+    assert!(has(&s.lost_claimer.1.cdx, "pkg:generic/waybill-fixture-free-tool"));
 }
 
 /// Control: with a readable database nothing is recorded, and the owned
 /// binary is treated as owned.
-#[test]
-fn a_readable_database_records_nothing_for_the_tier() {
-    let (_d, root) = tree(elf_dpkg_owned_tree);
-    let run = scan(&root, How::default());
+fn a_readable_database_records_nothing_for_the_tier(owned: &(tempfile::TempDir, Run)) {
+    let run = &owned.1;
     assert!(failures(&run.cdx).is_empty(), "{:?}", failures(&run.cdx));
     assert!(has(&run.cdx, "pkg:deb/"), "control: the dpkg reader ran");
     assert!(!purls(&run.cdx).iter().any(|p| p.contains("waybill-fixture-tool?file-sha256")), "the owned binary was reported as unowned");
     assert!(has(&run.cdx, "pkg:generic/waybill-fixture-free-tool"), "control: the unowned binary was reported");
 }
 
+fn tree_elf_dpkg_owned(owned: &(tempfile::TempDir, Run)) {
+    baselines("elf-dpkg-owned", &owned.1);
+}
+
+/// Spec 2022: the `elf-dpkg-owned` baseline and the readable-database
+/// control, formerly two tests making the same scan, share one; a failure
+/// names every check that failed.
+#[test]
+fn the_elf_dpkg_owned_scan_passes_every_check() {
+    let owned = scanned(elf_dpkg_owned_tree, How::default());
+    crate::common::checks::run(
+        &owned,
+        &[
+            ("tree_elf_dpkg_owned", tree_elf_dpkg_owned),
+            ("a_readable_database_records_nothing_for_the_tier", a_readable_database_records_nothing_for_the_tier),
+        ],
+    );
+}
+
 /// Under `--no-binary-scan=all` the tier does not run. Spec 1956: the flag
 /// deselects it and the Go binary reader, so both are recorded as
 /// deselected (not as having lost the lost claimer's input, since neither
 /// ran), and the tier's consumer as `input-deselected`.
-#[test]
-fn a_tier_the_flag_removes_is_recorded_as_deselected() {
-    let (_d, root) = tree(lost_claimer_tree);
-    let run = scan(&root, with(&["--no-binary-scan=all"]));
-    let records = c255_everywhere(&run);
+fn a_tier_the_flag_removes_is_recorded_as_deselected(s: &LostClaimer) {
+    let run = &s.scan_all.1;
+    let records = c255_everywhere(run);
     assert!(records.contains(&record("binary", "deselected", None, None)), "{records:?}");
     assert!(records.contains(&record("go_binary", "deselected", None, None)), "{records:?}");
     assert!(records.contains(&record("pass:binary-join", "input-deselected", None, Some("binary"))), "{records:?}");
@@ -644,14 +667,55 @@ fn a_tier_the_flag_removes_is_recorded_as_deselected() {
     assert!(!has(&run.cdx, "pkg:generic/waybill-fixture-free-tool"), "the tier ran");
 }
 
+/// The lost-claimer trees' scans: by default, without a binary, and under
+/// `--no-binary-scan=all`.
+struct LostClaimer {
+    lost_claimer: (tempfile::TempDir, Run),
+    no_binary: (tempfile::TempDir, Run),
+    scan_all: (tempfile::TempDir, Run),
+}
+
+fn tree_lost_claimer(s: &LostClaimer) {
+    baselines("lost-claimer", &s.lost_claimer.1);
+}
+
+fn tree_lost_claimer_no_binary(s: &LostClaimer) {
+    baselines("lost-claimer-no-binary", &s.no_binary.1);
+}
+
+fn tree_lost_claimer_no_binary_scan_all(s: &LostClaimer) {
+    baselines("lost-claimer-no-binary-scan-all", &s.scan_all.1);
+}
+
+/// Spec 2022: the three lost-claimer baselines and US3's two tests, which
+/// made the same scans, share one of each; a failure names every check that
+/// failed.
+#[test]
+fn the_lost_claimer_scans_pass_every_check() {
+    let s = LostClaimer {
+        lost_claimer: scanned(lost_claimer_tree, How::default()),
+        no_binary: scanned(lost_claimer_no_binary_tree, How::default()),
+        scan_all: scanned(lost_claimer_tree, with(&["--no-binary-scan=all"])),
+    };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("tree_lost_claimer", tree_lost_claimer),
+            ("tree_lost_claimer_no_binary", tree_lost_claimer_no_binary),
+            ("tree_lost_claimer_no_binary_scan_all", tree_lost_claimer_no_binary_scan_all),
+            ("the_tier_is_recorded_as_run_without_a_lost_readers_claims", the_tier_is_recorded_as_run_without_a_lost_readers_claims),
+            ("a_tier_the_flag_removes_is_recorded_as_deselected", a_tier_the_flag_removes_is_recorded_as_deselected),
+        ],
+    );
+}
+
 /// `--include-test-binaries` reaches the tier through the context: the
 /// flag and its variable both report the test-input binary.
-#[test]
-fn the_test_binaries_setting_reaches_the_tier() {
+fn the_test_binaries_setting_reaches_the_tier(s: &TestInputs) {
     let (_d, root) = tree(test_input_dir_tree);
     let core = "pkg:generic/waybill-fixture-core";
-    assert!(!has(&scan(&root, How::default()).cdx, core), "control: skipped by default");
-    assert!(has(&scan(&root, with(&["--include-test-binaries"])).cdx, core));
+    assert!(!has(&s.default.1.cdx, core), "control: skipped by default");
+    assert!(has(&s.included.1.cdx, core));
     let by_variable = How { extra: &[], env: &[("WAYBILL_INCLUDE_TEST_BINARIES", "1")], unnamed: false };
     assert!(has(&scan(&root, by_variable).cdx, core));
 }
@@ -660,8 +724,7 @@ fn the_test_binaries_setting_reaches_the_tier() {
 /// system: a binary under a test-input directory is reported, not
 /// skipped (#1524, spec 1541). The tier decides this from the OS claims
 /// it is handed.
-#[test]
-fn a_tree_with_an_os_package_database_keeps_its_test_input_binaries() {
+fn a_tree_with_an_os_package_database_keeps_its_test_input_binaries(s: &TestInputs) {
     let core = "pkg:generic/waybill-fixture-core";
     let (_d, root) = tree(|r| {
         test_input_dir_tree(r);
@@ -673,8 +736,40 @@ fn a_tree_with_an_os_package_database_keeps_its_test_input_binaries() {
     assert!(has(&run.cdx, core), "{:?}", purls(&run.cdx));
     assert_eq!(prop(&run.cdx["metadata"], "waybill:binary-scan-skipped-test-inputs"), None);
     // Control: the same tree without the database skips it.
-    let (_t, plain) = tree(test_input_dir_tree);
-    let run = scan(&plain, How::default());
+    let run = &s.default.1;
     assert!(!has(&run.cdx, core));
     assert_eq!(prop(&run.cdx["metadata"], "waybill:binary-scan-skipped-test-inputs"), Some("1"));
+}
+
+/// The test-input tree's scans, by default and with `--include-test-binaries`.
+struct TestInputs {
+    default: (tempfile::TempDir, Run),
+    included: (tempfile::TempDir, Run),
+}
+
+fn tree_test_input_dir(s: &TestInputs) {
+    baselines("test-input-dir", &s.default.1);
+}
+
+fn tree_test_input_dir_included(s: &TestInputs) {
+    baselines("test-input-dir-included", &s.included.1);
+}
+
+/// Spec 2022: the two test-input baselines and the two tests that made the
+/// same scans share one of each; a failure names every check that failed.
+#[test]
+fn the_test_input_scans_pass_every_check() {
+    let s = TestInputs {
+        default: scanned(test_input_dir_tree, How::default()),
+        included: scanned(test_input_dir_tree, with(&["--include-test-binaries"])),
+    };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("tree_test_input_dir", tree_test_input_dir),
+            ("tree_test_input_dir_included", tree_test_input_dir_included),
+            ("the_test_binaries_setting_reaches_the_tier", the_test_binaries_setting_reaches_the_tier),
+            ("a_tree_with_an_os_package_database_keeps_its_test_input_binaries", a_tree_with_an_os_package_database_keeps_its_test_input_binaries),
+        ],
+    );
 }

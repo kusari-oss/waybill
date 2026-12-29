@@ -421,15 +421,10 @@ waybill-fixture-pypi-hypothesis==6.155.3
     .unwrap();
 }
 
-#[test]
-fn m670_cpython_shape_doc_requirements_gets_docs_scope() {
+fn m670_cpython_shape_doc_requirements_gets_docs_scope(doc: &Value) {
     // Case-insensitive parent-dir match: `Doc/` → `docs` scope (per
     // T013 classifier; cpython's actual directory is capital-D).
-    let tmp = tempfile::tempdir().unwrap();
-    write_cpython_shaped_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let pypi = pypi_components(&doc);
+    let pypi = pypi_components(doc);
 
     // Every Doc/-derived component gets scope=docs.
     for name in [
@@ -450,16 +445,11 @@ fn m670_cpython_shape_doc_requirements_gets_docs_scope() {
     }
 }
 
-#[test]
-fn m670_cpython_shape_tools_dev_requirements_gets_dev_scope() {
+fn m670_cpython_shape_tools_dev_requirements_gets_dev_scope(doc: &Value) {
     // Filename-signal: `Tools/requirements-dev.txt` → dev scope. This
     // is a filename-derived signal (Tools/ parent-dir doesn't match
     // T013's whitelist; the classifier falls through to filename).
-    let tmp = tempfile::tempdir().unwrap();
-    write_cpython_shaped_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let pypi = pypi_components(&doc);
+    let pypi = pypi_components(doc);
 
     for name in [
         "waybill-fixture-pypi-mypy",
@@ -477,19 +467,14 @@ fn m670_cpython_shape_tools_dev_requirements_gets_dev_scope() {
     }
 }
 
-#[test]
-fn m670_cpython_shape_tools_hypothesis_falls_to_main_scope() {
+fn m670_cpython_shape_tools_hypothesis_falls_to_main_scope(doc: &Value) {
     // Filename `requirements-hypothesis.txt` doesn't match any T013
     // scope keyword (dev/test/docs/ci with word-boundary), and
     // Tools/ parent-dir doesn't either. Falls to Main → no annotation,
     // no lifecycle_scope. Regression guard for the substring-vs-word-
     // boundary distinction (see m670_scope_classify_filename_signals
     // in the unit tests for `requirements-special.txt` → not `ci`).
-    let tmp = tempfile::tempdir().unwrap();
-    write_cpython_shaped_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let pypi = pypi_components(&doc);
+    let pypi = pypi_components(doc);
     let hyp = pypi
         .iter()
         .find(|c| c["name"].as_str() == Some("waybill-fixture-pypi-hypothesis"))
@@ -507,16 +492,11 @@ fn m670_cpython_shape_tools_hypothesis_falls_to_main_scope() {
     );
 }
 
-#[test]
-fn m670_cpython_shape_direct_url_annotation_populated_on_pep508_entry() {
+fn m670_cpython_shape_direct_url_annotation_populated_on_pep508_entry(doc: &Value) {
     // Verifies T012 end-to-end: `pkg @ https://.../tar.gz` in
     // Doc/requirements.txt emits `waybill:direct-url-source` annotation
     // with kind=url, resolved_rev=null, url preserved.
-    let tmp = tempfile::tempdir().unwrap();
-    write_cpython_shaped_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let pypi = pypi_components(&doc);
+    let pypi = pypi_components(doc);
     let pygments = pypi
         .iter()
         .find(|c| c["name"].as_str() == Some("waybill-fixture-pypi-pygments"))
@@ -543,6 +523,24 @@ fn m670_cpython_shape_direct_url_annotation_populated_on_pep508_entry() {
     );
 }
 
+/// Spec 2022: the checks above, each formerly its own test writing and scanning
+/// `write_cpython_shaped_fixture`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_cpython_shaped_fixture_passes_every_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_cpython_shaped_fixture(tmp.path());
+    let doc = run_scan(tmp.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("m670_cpython_shape_doc_requirements_gets_docs_scope", m670_cpython_shape_doc_requirements_gets_docs_scope),
+            ("m670_cpython_shape_tools_dev_requirements_gets_dev_scope", m670_cpython_shape_tools_dev_requirements_gets_dev_scope),
+            ("m670_cpython_shape_tools_hypothesis_falls_to_main_scope", m670_cpython_shape_tools_hypothesis_falls_to_main_scope),
+            ("m670_cpython_shape_direct_url_annotation_populated_on_pep508_entry", m670_cpython_shape_direct_url_annotation_populated_on_pep508_entry),
+        ],
+    );
+}
 
 /// #1767: the issue's shape end to end. `==` pins in `[project].dependencies`
 /// give the version in every format, and the three formats agree.

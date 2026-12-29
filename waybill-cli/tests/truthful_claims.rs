@@ -246,10 +246,42 @@ fn s1994_control_rpm_plain() {
     assert_eq!(c104(&s.cdx).0, "complete");
 }
 
-#[test]
-fn s1994_control_opkg_rootfs() {
+/// A work directory and one scan of a tree in it.
+struct WorkScan {
+    w: tempfile::TempDir,
+    s: Scan,
+}
+
+fn work_scan(name: &str, extra: &[&str]) -> WorkScan {
     let w = fresh();
-    let s = scan(w.path(), &tree(w.path(), "opkg-rootfs"), &[]);
+    let s = scan(w.path(), &tree(w.path(), name), extra);
+    WorkScan { w, s }
+}
+
+#[test]
+fn the_opkg_rootfs_scan_passes_every_check() {
+    common::checks::run(
+        &work_scan("opkg-rootfs", &[]),
+        &[
+            ("s1994_control_opkg_rootfs", s1994_control_opkg_rootfs),
+            ("s1994_us4_the_scan_ambiguity_is_in_every_format", s1994_us4_the_scan_ambiguity_is_in_every_format),
+        ],
+    );
+}
+
+#[test]
+fn the_tier_all_scan_passes_every_check() {
+    common::checks::run(
+        &work_scan("tier", &["--tier=all"]),
+        &[
+            ("s1994_control_tier_all", s1994_control_tier_all),
+            ("s1994_us3_source_and_binary_keeps_binaries", s1994_us3_source_and_binary_keeps_binaries),
+        ],
+    );
+}
+
+fn s1994_control_opkg_rootfs(shared: &WorkScan) {
+    let s = &shared.s;
     assert!(s.normalized.iter().all(|d| !d.contains("scan-ambiguity")));
     assert_eq!(of_type(&s.cdx, "opkg").len(), 1);
 }
@@ -273,10 +305,8 @@ fn s1994_control_split_two() {
     assert!(only_cdx_in(&d.join("cwd")).is_empty());
 }
 
-#[test]
-fn s1994_control_tier_all() {
-    let w = fresh();
-    let s = scan(w.path(), &tree(w.path(), "tier"), &["--tier=all"]);
+fn s1994_control_tier_all(shared: &WorkScan) {
+    let s = &shared.s;
     assert!(purls(&s.cdx).iter().any(|p| p.contains("waybill-fixture-tool")), "{:?}", purls(&s.cdx));
     assert!(of_type(&s.cdx, "pypi").contains("pkg:pypi/waybill-fixture-dep@1.0.0"));
 }
@@ -386,11 +416,10 @@ fn s1994_us2_a_partly_read_manifest_is_not_claimed_complete() {
 // US3: a flag does what it says
 // ---------------------------------------------------------------------------
 
-#[test]
-fn s1994_us3_source_and_binary_keeps_binaries() {
-    let w = fresh();
+fn s1994_us3_source_and_binary_keeps_binaries(shared: &WorkScan) {
+    let w = &shared.w;
     let s = scan(w.path(), &tree(w.path(), "tier"), &["--tier=source-and-binary"]);
-    let all = scan(w.path(), &tree(w.path(), "tier"), &["--tier=all"]);
+    let all = &shared.s;
     assert_eq!(purls(&s.cdx), purls(&all.cdx), "the tree holds only source and analyzed components");
     assert!(purls(&s.cdx).iter().any(|p| p.contains("waybill-fixture-tool")));
 }
@@ -445,15 +474,14 @@ fn s1994_us3_the_legacy_rpmdb_variable_warns_and_is_ignored() {
 // US4: a documented annotation is written
 // ---------------------------------------------------------------------------
 
-#[test]
-fn s1994_us4_the_scan_ambiguity_is_in_every_format() {
-    let w = fresh();
+fn s1994_us4_the_scan_ambiguity_is_in_every_format(shared: &WorkScan) {
+    let w = &shared.w;
     let s = scan(w.path(), &tree(w.path(), "opkg-ambiguous"), &[]);
     let v = doc_prop(&s.cdx, "waybill:scan-ambiguity").unwrap_or_default();
     assert!(!v.is_empty(), "no waybill:scan-ambiguity in CycloneDX");
     for (doc, n) in [(&s.spdx2, "SPDX 2.3"), (&s.spdx3, "SPDX 3")] {
         assert!(doc.to_string().contains("waybill:scan-ambiguity"), "missing from {n}");
     }
-    let rootfs = scan(w.path(), &tree(w.path(), "opkg-rootfs"), &[]);
+    let rootfs = &shared.s;
     assert!(doc_prop(&rootfs.cdx, "waybill:scan-ambiguity").is_none());
 }

@@ -281,15 +281,11 @@ lint-tools = "locks/lint.lock"
     );
 }
 
-#[test]
-fn t009_each_resolves_requirements_are_reachable_from_the_document_root() {
+fn t009_each_resolves_requirements_are_reachable_from_the_document_root(doc: &Value) {
     // FR-001 / contract A-1. Walked from the emitted graph (A-8).
-    let dir = tempfile::tempdir().unwrap();
-    two_resolve_repo(dir.path());
-    let doc = run_scan(dir.path());
 
-    let refs = ref_by_purl(&doc);
-    let reached = reachable_from_root(&doc);
+    let refs = ref_by_purl(doc);
+    let reached = reachable_from_root(doc);
 
     for purl in [
         "pkg:generic/app-runtime?pants-namespace=python",
@@ -299,7 +295,7 @@ fn t009_each_resolves_requirements_are_reachable_from_the_document_root() {
     ] {
         let r = refs
             .get(purl)
-            .unwrap_or_else(|| panic!("{purl} missing from components; got {:#?}", purls(&doc)));
+            .unwrap_or_else(|| panic!("{purl} missing from components; got {:#?}", purls(doc)));
         assert!(
             reached.contains(r),
             "{purl} must be reachable from the document root by following \
@@ -310,32 +306,24 @@ fn t009_each_resolves_requirements_are_reachable_from_the_document_root() {
     }
 }
 
-#[test]
-fn t009b_the_document_is_no_longer_flat() {
+fn t009b_the_document_is_no_longer_flat(doc: &Value) {
     // SC-002. A flat document is one where everything reachable sits one
     // hop from the root. Anchoring puts the resolve between the root and
     // its requirements, so the graph must be at least 2 deep.
-    let dir = tempfile::tempdir().unwrap();
-    two_resolve_repo(dir.path());
-    let doc = run_scan(dir.path());
-    let depth = max_depth_from_root(&doc);
+    let depth = max_depth_from_root(doc);
     assert!(
         depth >= 2,
         "expected depth >= 2 (root -> resolve -> requirement); got {depth}",
     );
 }
 
-#[test]
-fn t017_a_package_in_two_resolves_is_reachable_via_each() {
+fn t017_a_package_in_two_resolves_is_reachable_via_each(doc: &Value) {
     // FR-002b / FR-006 / SC-006a. `waybill-fixture-shared` is locked in
     // both resolves. Reaching it once is not enough — the path through
     // EACH resolve must exist, or a consumer filtering to one resolve
     // loses it.
-    let dir = tempfile::tempdir().unwrap();
-    two_resolve_repo(dir.path());
-    let doc = run_scan(dir.path());
 
-    let refs = ref_by_purl(&doc);
+    let refs = ref_by_purl(doc);
     let shared = refs
         .get("pkg:pypi/waybill-fixture-shared@2.0.0")
         .expect("shared package must be emitted once")
@@ -374,13 +362,9 @@ fn t017_a_package_in_two_resolves_is_reachable_via_each() {
     }
 }
 
-#[test]
-fn t012_anchoring_adds_resolve_components_and_invents_no_packages() {
+fn t012_anchoring_adds_resolve_components_and_invents_no_packages(with_resolves: &Value) {
     // FR-008 / SC-006 / contract A-6. Component count rises by exactly the
     // number of DECLARED resolves; the package set is untouched.
-    let declared = tempfile::tempdir().unwrap();
-    two_resolve_repo(declared.path());
-    let with_resolves = run_scan(declared.path());
 
     // The same two lockfiles, discovered by glob, declared by nothing.
     let undeclared = tempfile::tempdir().unwrap();
@@ -439,12 +423,12 @@ dependencies = ["waybill-fixture-direct"]
         v
     };
     assert_eq!(
-        pkgs(&with_resolves),
+        pkgs(with_resolves),
         pkgs(&without_resolves),
         "declaring a resolve must not change which PACKAGES exist",
     );
 
-    let resolve_components: Vec<String> = purls(&with_resolves)
+    let resolve_components: Vec<String> = purls(with_resolves)
         .into_iter()
         .filter(|p| p.starts_with("pkg:generic/"))
         .collect();
@@ -459,6 +443,26 @@ dependencies = ["waybill-fixture-direct"]
             .iter()
             .any(|p| p.starts_with("pkg:generic/")),
         "a project declaring no resolve must emit no resolve component",
+    );
+}
+
+/// Spec 2022: the checks in this file, each formerly its own test scanning
+/// `two_resolve_repo`, run against one scan; a failure names every check
+/// that failed. (`t019b` is below, so this is declared after it is.)
+#[test]
+fn two_resolve_repo_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    two_resolve_repo(dir.path());
+    let doc = run_scan(dir.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("t009_each_resolves_requirements_are_reachable_from_the_document_root", t009_each_resolves_requirements_are_reachable_from_the_document_root),
+            ("t009b_the_document_is_no_longer_flat", t009b_the_document_is_no_longer_flat),
+            ("t017_a_package_in_two_resolves_is_reachable_via_each", t017_a_package_in_two_resolves_is_reachable_via_each),
+            ("t012_anchoring_adds_resolve_components_and_invents_no_packages", t012_anchoring_adds_resolve_components_and_invents_no_packages),
+            ("t019b_the_root_to_resolve_edge_is_distinguishable_by_its_target", t019b_the_root_to_resolve_edge_is_distinguishable_by_its_target),
+        ],
     );
 }
 
@@ -484,8 +488,7 @@ fn cdx_marked_resolves(doc: &Value) -> Vec<String> {
     v
 }
 
-#[test]
-fn t019b_the_root_to_resolve_edge_is_distinguishable_by_its_target() {
+fn t019b_the_root_to_resolve_edge_is_distinguishable_by_its_target(doc: &Value) {
     // FR-004. The anchor edge is an ordinary dependency edge on purpose —
     // consumers traverse it without special handling. What makes it
     // distinguishable is its TARGET being marked a resolve, which is why
@@ -495,9 +498,6 @@ fn t019b_the_root_to_resolve_edge_is_distinguishable_by_its_target() {
     // regresses: the root's out-edges split into exactly the anchors and a
     // non-empty remainder, and the split is computable from the marker
     // alone.
-    let dir = tempfile::tempdir().unwrap();
-    two_resolve_repo(dir.path());
-    let doc = run_scan(dir.path());
 
     let marked: HashSet<String> = doc["components"]
         .as_array()
@@ -719,8 +719,7 @@ fn t030_undeclared_resolves_are_counted_as_weakly_classified() {
 // Issue #894 — regressions found by the #890 golden refresh.
 // -------------------------------------------------------------------
 
-#[test]
-fn m894_anchoring_does_not_strand_components_the_fallback_was_covering() {
+fn m894_anchoring_does_not_strand_components_the_fallback_was_covering(doc: &Value) {
     // Defect 2. CycloneDX's primary-dependency fallback fires only when the
     // root has no outgoing edges. Milestone 868 gave the root one genuine
     // edge (root -> the resolve component), which switched the fallback off
@@ -730,37 +729,9 @@ fn m894_anchoring_does_not_strand_components_the_fallback_was_covering() {
     // Observed on `pants-example-django`: reachability fell from 46 of 46 to
     // 34 of 47. A resolve anchor is synthetic ownership, not a dependency
     // the project declared, so it must not count toward "the root has edges".
-    let dir = tempfile::tempdir().unwrap();
-    write_repo(
-        dir.path(),
-        &[
-            (
-                "pants.toml",
-                br#"
-[python.resolves]
-app-runtime = "locks/app.lock"
-"#,
-            ),
-            (
-                "locks/app.lock",
-                &synth_lockfile(
-                    &[("waybill-fixture-locked", "1.0.0", &[])],
-                    &["waybill-fixture-locked"],
-                ),
-            ),
-            // Declared in a requirements file, absent from the lockfile —
-            // the design-tier shape the fallback used to carry. No
-            // `pyproject.toml`, so the root has no dependency edge of its
-            // own: exactly the condition that made the fallback load-bearing.
-            (
-                "requirements.txt",
-                b"waybill-fixture-requirements-only\n",
-            ),
-        ],
-    );
-    let doc = run_scan(dir.path());
-    let refs = ref_by_purl(&doc);
-    let reached = reachable_from_root(&doc);
+    // The tree is `fallback_repo` (spec 2022: m892 wrote the same one).
+    let refs = ref_by_purl(doc);
+    let reached = reachable_from_root(doc);
 
     let stranded: Vec<&String> = refs
         .iter()
@@ -776,7 +747,7 @@ app-runtime = "locks/app.lock"
     // And the anchor itself is still there — the fix restores the fallback,
     // it does not remove the feature.
     assert_eq!(
-        cdx_marked_resolves(&doc),
+        cdx_marked_resolves(doc),
         vec!["pkg:generic/app-runtime?pants-namespace=python".to_string()],
     );
 }
@@ -854,8 +825,7 @@ install_from_resolve = "python-default"
     );
 }
 
-#[test]
-fn m892_reported_completeness_agrees_with_the_emitted_graph() {
+fn m892_reported_completeness_agrees_with_the_emitted_graph(doc: &Value) {
     // Issue #892. The completeness annotation is what consumers read to
     // decide whether to trust the graph, so it must not contradict the
     // document carrying it.
@@ -869,32 +839,9 @@ fn m892_reported_completeness_agrees_with_the_emitted_graph() {
     //
     // Asserted as agreement rather than as a fixed verdict: the point is
     // that the two halves see one graph, not that this fixture is complete.
-    let dir = tempfile::tempdir().unwrap();
-    write_repo(
-        dir.path(),
-        &[
-            (
-                "pants.toml",
-                br#"
-[python.resolves]
-app-runtime = "locks/app.lock"
-"#,
-            ),
-            (
-                "locks/app.lock",
-                &synth_lockfile(
-                    &[("waybill-fixture-locked", "1.0.0", &[])],
-                    &["waybill-fixture-locked"],
-                ),
-            ),
-            // Not in the lockfile, and the root declares no dependency of
-            // its own — the shape that makes the fallback load-bearing.
-            ("requirements.txt", b"waybill-fixture-requirements-only\n"),
-        ],
-    );
-    let doc = run_scan(dir.path());
+    // The tree is `fallback_repo` (spec 2022: m894 wrote the same one).
 
-    let reached = reachable_from_root(&doc);
+    let reached = reachable_from_root(doc);
     let tiered: Vec<&Value> = doc["components"]
         .as_array()
         .into_iter()
@@ -941,5 +888,52 @@ app-runtime = "locks/app.lock"
         "the annotation claims orphans the emitted graph does not have; \
          walked orphans = {walked_orphans}, verdict = {reported:?}, \
          reason = {reason:?}",
+    );
+}
+
+/// The tree `m894_anchoring_does_not_strand_components_the_fallback_was_covering`
+/// and `m892_reported_completeness_agrees_with_the_emitted_graph` each wrote:
+/// one declared resolve, and a requirement absent from its lockfile.
+fn fallback_repo(root: &Path) {
+    write_repo(
+        root,
+        &[
+            (
+                "pants.toml",
+                br#"
+[python.resolves]
+app-runtime = "locks/app.lock"
+"#,
+            ),
+            (
+                "locks/app.lock",
+                &synth_lockfile(
+                    &[("waybill-fixture-locked", "1.0.0", &[])],
+                    &["waybill-fixture-locked"],
+                ),
+            ),
+            // Declared in a requirements file, absent from the lockfile —
+            // the design-tier shape the fallback used to carry. No
+            // `pyproject.toml`, so the root has no dependency edge of its
+            // own: exactly the condition that made the fallback load-bearing.
+            ("requirements.txt", b"waybill-fixture-requirements-only\n"),
+        ],
+    );
+}
+
+/// Spec 2022: the two checks of `fallback_repo`, each formerly its own test
+/// writing and scanning it, run against one scan; a failure names every
+/// check that failed.
+#[test]
+fn fallback_repo_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    fallback_repo(dir.path());
+    let doc = run_scan(dir.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("m894_anchoring_does_not_strand_components_the_fallback_was_covering", m894_anchoring_does_not_strand_components_the_fallback_was_covering),
+            ("m892_reported_completeness_agrees_with_the_emitted_graph", m892_reported_completeness_agrees_with_the_emitted_graph),
+        ],
     );
 }

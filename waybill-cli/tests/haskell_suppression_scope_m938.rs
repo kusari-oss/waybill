@@ -38,9 +38,9 @@ use std::process::Command;
 fn binary_path() -> &'static str { env!("CARGO_BIN_EXE_waybill") }
 
 fn scan(root: &Path) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("m938-{}-{seq}.json", std::process::id()));
+    // Spec 2022 follow-up: removed with the scan, not left in $TMPDIR.
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out.json");
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", root.to_str().unwrap(), "--offline",
                "--format", "cyclonedx-json", "--output", out.to_str().unwrap()])

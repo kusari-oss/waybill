@@ -240,9 +240,33 @@ fn purls(doc: &Value) -> Vec<String> {
     out
 }
 
+/// The readable tree and the v1-lockfile tree, each scanned once and
+/// compared with its saved baseline.
+struct GoodAndV1 {
+    good: Run,
+    v1: Run,
+}
+
+/// `the_record_holds_no_absolute_path` and `three_scans_of_the_v1_tree_are_identical`
+/// stay their own tests: the first needs the scanned tree's temporary
+/// directory, which `succeeding_case` does not keep; the second is a
+/// determinism check.
 #[test]
-fn a_readable_cargo_and_npm_tree_is_unchanged() {
-    let run = succeeding_case("good", good_tree, true);
+fn the_good_and_v1_lockfile_scans_pass_every_check() {
+    let good = succeeding_case("good", good_tree, true);
+    let v1 = succeeding_case("v1-lockfile", v1_lockfile_tree, true);
+    common::checks::run(
+        &GoodAndV1 { good, v1 },
+        &[
+            ("a_readable_cargo_and_npm_tree_is_unchanged", a_readable_cargo_and_npm_tree_is_unchanged),
+            ("a_v1_package_lock_is_recorded_and_lowers_the_claims", a_v1_package_lock_is_recorded_and_lowers_the_claims),
+            ("an_edited_document_keeps_the_record", an_edited_document_keeps_the_record),
+        ],
+    );
+}
+
+fn a_readable_cargo_and_npm_tree_is_unchanged(scans: &GoodAndV1) {
+    let run = &scans.good;
     // Control: both readers produced something.
     let found = purls(run.cdx.as_ref().unwrap());
     assert!(found.iter().any(|p| p.starts_with("pkg:cargo/waybill-fixture-dep@")), "{found:?}");
@@ -313,9 +337,8 @@ fn root_dependency_claims(cdx: &Value) -> Vec<String> {
 /// Spec 1698 (#1848): only the v1 project is affected. It is read as a
 /// project with no lockfile and the scan's other npm project is read;
 /// until then the tree had no npm package at all.
-#[test]
-fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
-    let run = succeeding_case("v1-lockfile", v1_lockfile_tree, true);
+fn a_v1_package_lock_is_recorded_and_lowers_the_claims(scans: &GoodAndV1) {
+    let run = &scans.v1;
     // The reader's own warning. The reader is not lost, so the
     // dispatcher has nothing to say.
     assert_eq!(run.warnings.iter().filter(|w| w.contains("package-lock.json v1 unsupported")).count(), 1, "{:?}", run.warnings);
@@ -329,11 +352,11 @@ fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
     assert!(found.contains(&"pkg:npm/waybill-fixture-old".to_string()), "{found:?}");
     assert!(!found.iter().any(|p| p.starts_with("pkg:npm/waybill-fixture-old@")), "{found:?}");
 
-    assert_eq!(rows(&run, C255), [Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string())]);
-    for value in rows(&run, "waybill:graph-completeness") {
+    assert_eq!(rows(run, C255), [Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string())]);
+    for value in rows(run, "waybill:graph-completeness") {
         assert_eq!(value.as_deref(), Some("partial"));
     }
-    for value in rows(&run, "waybill:graph-completeness-reason") {
+    for value in rows(run, "waybill:graph-completeness-reason") {
         assert_eq!(value.as_deref(), Some("transitive-edges-unresolvable: npm; cataloger-input-unsupported: npm"));
     }
     // Spec 1695 (#1851): the cargo crate is not inferred as the root. The
@@ -350,10 +373,9 @@ fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
 
     // Control: the same tree without the v1 lockfile has no record, a
     // complete graph and the root-specific claim.
-    let (_dir, root) = tree(good_tree);
-    let clean = scan(&root, &[]);
-    assert_eq!(rows(&clean, C255), [None, None, None]);
-    for value in rows(&clean, "waybill:graph-completeness") {
+    let clean = &scans.good;
+    assert_eq!(rows(clean, C255), [None, None, None]);
+    for value in rows(clean, "waybill:graph-completeness") {
         assert_eq!(value.as_deref(), Some("complete"));
     }
     assert_eq!(root_dependency_claims(clean.cdx.as_ref().unwrap()), ["complete"]);
@@ -457,10 +479,8 @@ fn split_documents_carry_the_record() {
 }
 
 /// `sbom edit` keeps the record.
-#[test]
-fn an_edited_document_keeps_the_record() {
-    let (_dir, root) = tree(v1_lockfile_tree);
-    let run = scan(&root, &[]);
+fn an_edited_document_keeps_the_record(scans: &GoodAndV1) {
+    let run = &scans.v1;
     let edited = run.out.path().join("edited.cdx.json");
     let o = Command::new(common::bin())
         .args(["sbom", "edit", "--drop", "name=waybill-fixture-dep", "-o"])

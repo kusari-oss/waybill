@@ -37,12 +37,24 @@ fn scan_path(path: &Path, format: &str) -> serde_json::Value {
     serde_json::from_str(&raw).expect("valid JSON")
 }
 
-/// US1 AS#1 + SC-001: PEP 621 single-project scan emits a main-module
-/// in CDX `metadata.component`.
+/// One CycloneDX scan of the PEP 621 fixture, shared by the checks that
+/// read it.
 #[test]
-fn scan_pip_pep621_emits_main_module_in_metadata_component() {
+fn the_pep621_scan_passes_every_check() {
     let path = cli_local_fixture("pip-pyproject-pep621");
     let cdx = scan_path(&path, "cyclonedx-json");
+    crate::common::checks::run(
+        &cdx,
+        &[
+            ("scan_pip_pep621_emits_main_module_in_metadata_component", scan_pip_pep621_emits_main_module_in_metadata_component),
+            ("scan_pip_pep503_name_normalization_in_purl", scan_pip_pep503_name_normalization_in_purl),
+        ],
+    );
+}
+
+/// US1 AS#1 + SC-001: PEP 621 single-project scan emits a main-module
+/// in CDX `metadata.component`.
+fn scan_pip_pep621_emits_main_module_in_metadata_component(cdx: &serde_json::Value) {
     let meta = &cdx["metadata"]["component"];
     assert_eq!(meta["type"].as_str(), Some("application"));
     assert_eq!(meta["purl"].as_str(), Some("pkg:pypi/my-pkg@1.0.0"));
@@ -60,10 +72,7 @@ fn scan_pip_pep621_emits_main_module_in_metadata_component() {
 
 /// US1 AS#2 + SC-002: PEP 503 name normalization in PURL.
 /// `my_pkg` (manifest) → `pkg:pypi/my-pkg@<v>` (PURL with hyphen).
-#[test]
-fn scan_pip_pep503_name_normalization_in_purl() {
-    let path = cli_local_fixture("pip-pyproject-pep621");
-    let cdx = scan_path(&path, "cyclonedx-json");
+fn scan_pip_pep503_name_normalization_in_purl(cdx: &serde_json::Value) {
     // PEP 503: lowercase + underscore→hyphen. `name` field stays
     // verbatim (`my_pkg`); the PURL normalizes (`my-pkg`).
     assert_eq!(

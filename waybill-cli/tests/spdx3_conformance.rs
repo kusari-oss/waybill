@@ -330,9 +330,7 @@ fn emit_minimal_source_tier_sbom() -> EmittedSbom {
 
 /// FR-001 / SC-003 — `CreationInfo.createdBy[0]` must resolve to an
 /// `Organization` element with `name: "waybill contributors"`.
-#[test]
-fn created_by_references_organization_post_fix() {
-    let emitted = emit_minimal_source_tier_sbom();
+fn created_by_references_organization_post_fix(emitted: &EmittedSbom) {
     let creation_info = find_graph_element(&emitted.json, |e| {
         e.get("type").and_then(|v| v.as_str()) == Some("CreationInfo")
     });
@@ -365,9 +363,7 @@ fn created_by_references_organization_post_fix() {
 
 /// FR-001 / SC-003 — `CreationInfo.createdUsing[0]` must resolve to
 /// a `Tool` element (the existing waybill Tool, unchanged identity).
-#[test]
-fn created_using_references_tool_post_fix() {
-    let emitted = emit_minimal_source_tier_sbom();
+fn created_using_references_tool_post_fix(emitted: &EmittedSbom) {
     let creation_info = find_graph_element(&emitted.json, |e| {
         e.get("type").and_then(|v| v.as_str()) == Some("CreationInfo")
     });
@@ -409,9 +405,7 @@ fn created_using_references_tool_post_fix() {
 /// a typed `simplelicensing_LicenseExpression` element (an
 /// `AnyLicenseInfo` subclass per the SPDX 3 model). Verifies T003's
 /// production fix at the wire-format level + at the validator level.
-#[test]
-fn data_license_references_simplelicensing_license_post_fix() {
-    let emitted = emit_minimal_source_tier_sbom();
+fn data_license_references_simplelicensing_license_post_fix(emitted: &EmittedSbom) {
     let spdx_doc = find_graph_element(&emitted.json, |e| {
         e.get("type").and_then(|v| v.as_str()) == Some("SpdxDocument")
     });
@@ -499,10 +493,25 @@ fn custom_license_emission_passes_validator() {
     assert_validation_or_skip(&emitted.output_path, "custom-license-emission");
 }
 
-#[test]
-fn fresh_source_tier_emission_passes() {
-    let emitted = emit_minimal_source_tier_sbom();
+fn fresh_source_tier_emission_passes(emitted: &EmittedSbom) {
     assert_validation_or_skip(&emitted.output_path, "fresh-source-tier-emission");
+}
+
+/// Spec 2022: the checks reading `emit_minimal_source_tier_sbom`'s document,
+/// each formerly its own test emitting it, run against one emission; a
+/// failure names every check that failed.
+#[test]
+fn the_minimal_source_tier_emission_passes_every_check() {
+    let emitted = emit_minimal_source_tier_sbom();
+    common::checks::run(
+        &emitted,
+        &[
+            ("created_by_references_organization_post_fix", created_by_references_organization_post_fix),
+            ("created_using_references_tool_post_fix", created_using_references_tool_post_fix),
+            ("data_license_references_simplelicensing_license_post_fix", data_license_references_simplelicensing_license_post_fix),
+            ("fresh_source_tier_emission_passes", fresh_source_tier_emission_passes),
+        ],
+    );
 }
 
 /// FR-003 / SC-002 — fresh image-tier emission passes the validator.
@@ -768,8 +777,20 @@ fn build_image_tarball_with_repo_tags(
 /// comment="original-scheme: image")`. The validator runs end-to-end
 /// against the fresh emission with zero `externalIdentifierType`
 /// violations expected.
+/// An image-tier SPDX 3 emission of `build_image_tarball_with_repo_tags`'s
+/// image with non-empty RepoTags, and the directories it lives in.
+struct ImageScan {
+    out_path: PathBuf,
+    _dir: tempfile::TempDir,
+    _out_dir: tempfile::TempDir,
+    _fake_home: tempfile::TempDir,
+}
+
+/// Spec 2022: the checks reading the RepoTags image's emission, each
+/// formerly its own test scanning it, run against one scan; a failure names
+/// every check that failed.
 #[test]
-fn image_tier_with_repo_tags_passes_validator() {
+fn the_repo_tags_image_emission_passes_every_check() {
     let dir = tempfile::tempdir().expect("image tempdir");
     let tar_path = dir.path().join("image.tar");
     // Per T006: non-empty RepoTags. The exact tag string is the
@@ -801,16 +822,27 @@ fn image_tier_with_repo_tags_passes_validator() {
         "image-tier scan with RepoTags failed: stderr={}",
         String::from_utf8_lossy(&output.stderr)
     );
+    let img = ImageScan { out_path, _dir: dir, _out_dir: out_dir, _fake_home: fake_home };
+    common::checks::run(
+        &img,
+        &[
+            ("image_tier_with_repo_tags_passes_validator", image_tier_with_repo_tags_passes_validator),
+            ("original_scheme_recoverable_from_comment", original_scheme_recoverable_from_comment),
+        ],
+    );
+}
 
+fn image_tier_with_repo_tags_passes_validator(img: &ImageScan) {
+    let out_path = &img.out_path;
     // (1) Validator gate: zero violations.
-    assert_validation_or_skip(&out_path, "image-tier-with-repo-tags");
+    assert_validation_or_skip(out_path, "image-tier-with-repo-tags");
 
     // (2) Wire-format gate (independent of validator): the emitted
     //     externalIdentifier[] must contain an entry with
     //     externalIdentifierType=other AND
     //     comment="original-scheme: image".
     let json: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(&out_path).unwrap())
+        serde_json::from_str(&std::fs::read_to_string(out_path).unwrap())
             .expect("emitted SPDX 3 should be valid JSON");
     let eids = collect_external_identifiers(&json);
     let has_image_id = eids.iter().any(|e| {
@@ -1084,8 +1116,7 @@ fn user_defined_scheme_passes_validator() {
 /// MUST start with the literal prefix `"original-scheme: "` followed
 /// by the original scheme name verbatim. Vocab-named schemes (e.g.,
 /// `cve`) MUST NOT carry a comment field (no info loss).
-#[test]
-fn original_scheme_recoverable_from_comment() {
+fn original_scheme_recoverable_from_comment(img: &ImageScan) {
     // Build a maximally-loaded fixture exercising every relevant
     // identifier surface in one scan: image-tier RepoTags (image:),
     // source-tier git remote (repo: + git:), build-tier subjects
@@ -1183,37 +1214,11 @@ fn original_scheme_recoverable_from_comment() {
     let eids_a = collect_external_identifiers(&json_a);
 
     // ---- SBOM B: image-tier scan with non-empty RepoTags. Covers
-    //       image:.
-    let img_dir = tempfile::tempdir().expect("image tempdir");
-    let tar_path = img_dir.path().join("image.tar");
-    build_image_tarball_with_repo_tags(
-        &tar_path,
-        r#"["registry.example.com/img:tag"]"#,
-    );
-    let out_dir_b = tempfile::tempdir().expect("emit-output tempdir B");
-    let out_path_b = out_dir_b.path().join("img.spdx3.json");
-    let fake_home_b = tempfile::tempdir().expect("fake-home tempdir B");
-    let mut cmd_b = Command::new(bin());
-    apply_fake_home_env(&mut cmd_b, fake_home_b.path());
-    cmd_b
-        .arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--image")
-        .arg(&tar_path)
-        .arg("--format")
-        .arg("spdx-3-json")
-        .arg("--output")
-        .arg(format!("spdx-3-json={}", out_path_b.to_string_lossy()))
-        .arg("--no-deep-hash");
-    let output_b = cmd_b.output().expect("waybill should run");
-    assert!(
-        output_b.status.success(),
-        "image-tier scan for recoverability failed: stderr={}",
-        String::from_utf8_lossy(&output_b.stderr)
-    );
+    //       image:. The shared scan of
+    //       `the_repo_tags_image_emission_passes_every_check`.
+    let out_path_b = &img.out_path;
     let json_b: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(&out_path_b).unwrap())
+        serde_json::from_str(&std::fs::read_to_string(out_path_b).unwrap())
             .expect("emitted SPDX 3 should be valid JSON");
     let eids_b = collect_external_identifiers(&json_b);
 

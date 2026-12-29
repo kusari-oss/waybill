@@ -23,10 +23,9 @@ fn run_report(root: &Path, extra: &[&str]) -> serde_json::Value {
     // so they overwrite each other's reports and fail in whichever order they
     // happen to finish. Cost me a debugging round on an implementation that
     // was already correct.
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir()
-        .join(format!("m924-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let mut args: Vec<&str> = vec!["repo", "report", "--path", root.to_str().unwrap(),
                                    "--output", out.to_str().unwrap()];
     args.extend_from_slice(extra);

@@ -156,16 +156,13 @@ fn sha256(c: &Value) -> Option<String> {
 }
 
 /// CONTROL: with no overlay, the package set's 1.2.3 is what is emitted.
-fn control_without_overlay() {
-    let p = project("waybill-fixture-liba", &[]);
-    let d = scan(p.path(), None, &[]);
-    assert_eq!(liba(&d)["version"], "1.2.3", "CONTROL: the seeded set resolves liba");
-    assert_eq!(c169(liba(&d))["source"], "nixpkgs");
+fn control_without_overlay(d: &Docs) {
+    assert_eq!(liba(d)["version"], "1.2.3", "CONTROL: the seeded set resolves liba");
+    assert_eq!(c169(liba(d))["source"], "nixpkgs");
 }
 
-#[test]
-fn s1675_a_cabal2nix_file_reached_by_call_package_sets_the_version() {
-    control_without_overlay();
+fn s1675_a_cabal2nix_file_reached_by_call_package_sets_the_version(base: &Docs) {
+    control_without_overlay(base);
     let p = project(
         "waybill-fixture-liba",
         &[
@@ -362,9 +359,8 @@ fn s1675_several_pins_are_disclosed_not_used() {
 
 /// #1779 — a shared overlay and the project's own overlay pin the same
 /// version: that version is built, and the document says so, naming both.
-#[test]
-fn i1779_pins_that_agree_set_the_version() {
-    control_without_overlay();
+fn i1779_pins_that_agree_set_the_version(base: &Docs) {
+    control_without_overlay(base);
     let p = project(
         "waybill-fixture-liba",
         &[
@@ -389,9 +385,8 @@ fn i1779_pins_that_agree_set_the_version() {
 
 /// #1780 — a project vendoring one version per compiler selects it with a
 /// rebind; the document carries the vendored version and names its file.
-#[test]
-fn i1780_a_rebind_to_a_vendored_version_sets_it() {
-    control_without_overlay();
+fn i1780_a_rebind_to_a_vendored_version_sets_it(base: &Docs) {
+    control_without_overlay(base);
     let p = project(
         "waybill-fixture-liba",
         &[
@@ -428,10 +423,8 @@ fn canonical(v: &Value) -> String {
     serde_json::to_string(&m).unwrap()
 }
 
-#[test]
-fn s1675_an_unreferenced_file_and_a_pin_outside_an_overlay_change_nothing() {
-    let base = project("waybill-fixture-liba", &[]);
-    let want = canonical(&scan(base.path(), None, &[]).cdx);
+fn s1675_an_unreferenced_file_and_a_pin_outside_an_overlay_change_nothing(base: &Docs) {
+    let want = canonical(&base.cdx);
     let unreferenced = project("waybill-fixture-liba", &[("nix/deps/liba.nix", cabal2nix("\"1.5.0\"", ""))]);
     let outside = project(
         "waybill-fixture-liba",
@@ -440,4 +433,22 @@ fn s1675_an_unreferenced_file_and_a_pin_outside_an_overlay_change_nothing() {
     for p in [&unreferenced, &outside] {
         assert_eq!(canonical(&scan(p.path(), None, &[]).cdx), want);
     }
+}
+
+/// Spec 2022: the checks above that read the project without an overlay,
+/// each formerly its own test scanning it, run against one scan; a failure
+/// names every check that failed.
+#[test]
+fn the_project_without_an_overlay_passes_every_check() {
+    let p = project("waybill-fixture-liba", &[]);
+    let base = scan(p.path(), None, &[]);
+    crate::common::checks::run(
+        &base,
+        &[
+            ("s1675_a_cabal2nix_file_reached_by_call_package_sets_the_version", s1675_a_cabal2nix_file_reached_by_call_package_sets_the_version),
+            ("i1779_pins_that_agree_set_the_version", i1779_pins_that_agree_set_the_version),
+            ("i1780_a_rebind_to_a_vendored_version_sets_it", i1780_a_rebind_to_a_vendored_version_sets_it),
+            ("s1675_an_unreferenced_file_and_a_pin_outside_an_overlay_change_nothing", s1675_an_unreferenced_file_and_a_pin_outside_an_overlay_change_nothing),
+        ],
+    );
 }

@@ -20,9 +20,9 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn scan(root: &Path) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("nix-rd-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", root.to_str().unwrap(), "--offline",
                "--format", "cyclonedx-json", "--output", out.to_str().unwrap()])
@@ -47,9 +47,8 @@ fn props(v: &serde_json::Value, purl_prefix: &str, name: &str) -> Vec<String> {
 }
 
 /// C-1 — one component per identifiable locked input, and none for the root.
-#[test]
-fn every_pinned_input_becomes_exactly_one_component() {
-    let p = purls(&scan(&fixture("single-github")));
+fn every_pinned_input_becomes_exactly_one_component(rep: &serde_json::Value) {
+    let p = purls(rep);
     let nix: Vec<_> = p.iter().filter(|s| s.starts_with("pkg:github/")).collect();
     assert_eq!(nix.len(), 1, "one input is pinned; got {nix:?}");
     assert!(
@@ -64,9 +63,8 @@ fn every_pinned_input_becomes_exactly_one_component() {
 /// `case_sensitive: false` in the published type definition and shall be
 /// lowercased; a lockfile writing `NixOS` must not produce an identifier that
 /// fails to join with one writing `nixos`.
-#[test]
-fn a_github_input_emits_a_canonical_host_typed_purl() {
-    let p = purls(&scan(&fixture("single-github")));
+fn a_github_input_emits_a_canonical_host_typed_purl(rep: &serde_json::Value) {
+    let p = purls(rep);
     assert!(
         p.contains("pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb"),
         "expected the canonical lowercased identifier; the fixture writes `NixOS`. purls={p:?}"
@@ -75,9 +73,8 @@ fn a_github_input_emits_a_canonical_host_typed_purl() {
 
 /// C-2 second arm — a `tarball` input has no owner/repo but does have a rev, so
 /// it is identifiable rather than skippable. Measured on 2 of 5 real lockfiles.
-#[test]
-fn a_tarball_input_is_identified_via_generic_not_dropped() {
-    let p = purls(&scan(&fixture("tarball-input")));
+fn a_tarball_input_is_identified_via_generic_not_dropped(rep: &serde_json::Value) {
+    let p = purls(rep);
     assert!(
         p.contains("pkg:generic/nixpkgs@a32edd7654519351e48e80372a928df336394670"),
         "a tarball input carries a rev and must still be identified. purls={p:?}"
@@ -96,10 +93,9 @@ fn the_component_version_is_the_locked_revision_verbatim(rep: &serde_json::Value
 
 /// FR-013c — no `pkg:nix` identifier is invented while the upstream type is
 /// unresolved. A prohibition nothing tests is one that regresses silently.
-#[test]
-fn no_pkg_nix_identifier_is_emitted() {
-    for f in ["single-github", "tarball-input", "follows-alias"] {
-        let p = purls(&scan(&fixture(f)));
+fn no_pkg_nix_identifier_is_emitted(scans: &Fixtures) {
+    for (f, rep) in [("single-github", &scans.single_github), ("tarball-input", &scans.tarball_input), ("follows-alias", &scans.follows_alias)] {
+        let p = purls(rep);
         assert!(
             !p.iter().any(|s| s.starts_with("pkg:nix")),
             "{f}: purl-spec has no `nix` type and whether a canonical one is \
@@ -130,9 +126,8 @@ fn the_nar_hash_is_annotated_and_no_native_hash_is_emitted(rep: &serde_json::Val
 /// FR-004 — a `follows` alias names an existing pin and must not mint a second
 /// component. Measured as ordinary rather than exotic: 2 of 6 inputs on a real
 /// repository are aliases.
-#[test]
-fn a_follows_alias_adds_an_edge_not_a_component() {
-    let p = purls(&scan(&fixture("follows-alias")));
+fn a_follows_alias_adds_an_edge_not_a_component(rep: &serde_json::Value) {
+    let p = purls(rep);
     let nix: Vec<_> = p.iter().filter(|s| s.starts_with("pkg:github/")).collect();
     assert_eq!(
         nix.len(), 2,
@@ -161,17 +156,34 @@ fn two_flakes_in_one_tree_are_scoped_independently() {
     );
 }
 
-/// Spec 2022: the checks above, each formerly its own test running `scan(&fixture("single-github"))`,
-/// run against one scan; a failure names every check that failed.
+/// One scan of each fixture the checks above read.
+struct Fixtures {
+    single_github: serde_json::Value,
+    tarball_input: serde_json::Value,
+    follows_alias: serde_json::Value,
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning one of
+/// these fixtures (`no_pkg_nix_identifier_is_emitted` all three), run against
+/// one scan of each; a failure names every check that failed.
 #[test]
-fn the_shared_scan_passes_every_check() {
-    let scan = scan(&fixture("single-github"));
+fn the_shared_scans_pass_every_check() {
+    let scans = Fixtures {
+        single_github: scan(&fixture("single-github")),
+        tarball_input: scan(&fixture("tarball-input")),
+        follows_alias: scan(&fixture("follows-alias")),
+    };
     crate::common::checks::run(
-        &scan,
+        &scans,
         &[
-            ("the_component_version_is_the_locked_revision_verbatim", the_component_version_is_the_locked_revision_verbatim),
-            ("the_nar_hash_is_annotated_and_no_native_hash_is_emitted", the_nar_hash_is_annotated_and_no_native_hash_is_emitted),
-            ("the_pin_state_says_whether_relocking_would_move_the_input", the_pin_state_says_whether_relocking_would_move_the_input),
+            ("every_pinned_input_becomes_exactly_one_component", |s| every_pinned_input_becomes_exactly_one_component(&s.single_github)),
+            ("a_github_input_emits_a_canonical_host_typed_purl", |s| a_github_input_emits_a_canonical_host_typed_purl(&s.single_github)),
+            ("a_tarball_input_is_identified_via_generic_not_dropped", |s| a_tarball_input_is_identified_via_generic_not_dropped(&s.tarball_input)),
+            ("the_component_version_is_the_locked_revision_verbatim", |s| the_component_version_is_the_locked_revision_verbatim(&s.single_github)),
+            ("no_pkg_nix_identifier_is_emitted", no_pkg_nix_identifier_is_emitted),
+            ("the_nar_hash_is_annotated_and_no_native_hash_is_emitted", |s| the_nar_hash_is_annotated_and_no_native_hash_is_emitted(&s.single_github)),
+            ("a_follows_alias_adds_an_edge_not_a_component", |s| a_follows_alias_adds_an_edge_not_a_component(&s.follows_alias)),
+            ("the_pin_state_says_whether_relocking_would_move_the_input", |s| the_pin_state_says_whether_relocking_would_move_the_input(&s.single_github)),
         ],
     );
 }

@@ -70,15 +70,36 @@ fn libs(docs: &Docs) -> Vec<String> {
     v
 }
 
+/// The US1 tree with its dpkg database, under `tmp`, and its scan.
+struct Us1 {
+    tmp: tempfile::TempDir,
+    root: std::path::PathBuf,
+    docs: Docs,
+}
+
+/// Spec 2022: the checks reading the US1 tree's scan, each formerly its own
+/// test scanning it, run against one scan; a failure names every check that
+/// failed.
 #[test]
-fn us1_every_declared_library_gets_its_exact_version() {
+fn the_us1_scan_passes_every_check() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("sdk");
     us1_tree(&root, true);
     let docs = scan(&root);
+    common::checks::run(
+        &Us1 { tmp, root, docs },
+        &[
+            ("us1_every_declared_library_gets_its_exact_version", us1_every_declared_library_gets_its_exact_version),
+            ("repeated_scans_are_identical_and_absence_carries_no_record", repeated_scans_are_identical_and_absence_carries_no_record),
+        ],
+    );
+}
+
+fn us1_every_declared_library_gets_its_exact_version(us1: &Us1) {
+    let docs = &us1.docs;
 
     assert_eq!(
-        libs(&docs),
+        libs(docs),
         vec![
             "pkg:generic/waybill-fixture-a@1.2.3",
             "pkg:generic/waybill-fixture-c@2.0",
@@ -108,11 +129,11 @@ fn us1_every_declared_library_gets_its_exact_version() {
     );
 
     // C55 agrees across the three formats.
-    let c55 = row_all_formats(&docs, "C55");
+    let c55 = row_all_formats(docs, "C55");
     assert!(c55.contains("\"pkg-config\"") && c55.contains("\"cmake-package-version\""), "{c55:?}");
 
     // C225 (T032): exact, in all three formats.
-    let cov = coverage(&docs).expect("C225 present");
+    let cov = coverage(docs).expect("C225 present");
     assert_eq!(cov["pkg-config"], serde_json::json!({"emitted": 4, "read": 8}), "{cov}");
     assert_eq!(cov["cmake-version"], serde_json::json!({"emitted": 2, "read": 3}), "{cov}");
     assert_eq!(skipped(&cov, "unresolved-version"), 1, "t; {cov}");
@@ -211,20 +232,18 @@ fn a_symlink_resolves_inside_the_root_never_on_the_host() {
 /// T033 / SC-004: ten scans are identical in all three formats (CycloneDX's
 /// per-document `serialNumber` UUID masked); a tree with no matching file
 /// carries no coverage record.
-#[test]
-fn repeated_scans_are_identical_and_absence_carries_no_record() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path().join("sdk");
-    us1_tree(&root, true);
+fn repeated_scans_are_identical_and_absence_carries_no_record(us1: &Us1) {
+    let (tmp, root) = (&us1.tmp, &us1.root);
     let mask = |d: &Docs| -> (Value, Value, Value) {
         let mut c = d.cdx.clone();
         c["serialNumber"] = Value::Null;
         (c, d.spdx23.clone(), d.spdx3.clone())
     };
-    let first = mask(&scan(&root));
+    // The first scan is `the_us1_scan_passes_every_check`'s.
+    let first = mask(&us1.docs);
     // Spec 2022 D1: 3 scans in all, not 10.
     for i in 1..3 {
-        assert!(mask(&scan(&root)) == first, "run {i} differs");
+        assert!(mask(&scan(root)) == first, "run {i} differs");
     }
 
     let empty = tmp.path().join("empty");

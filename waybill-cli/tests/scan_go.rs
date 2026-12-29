@@ -87,10 +87,9 @@ fn go_sum_module_count(fixture_sub: &str) -> usize {
 
 // --- T029: source-tree scan --------------------------------------------
 
-#[test]
-fn scan_go_source_tree_emits_canonical_purls() {
-    let sbom = scan_path(&fixture("simple-module"));
-    let purls = golang_purls(&sbom);
+/// Run by `go_transitive_coverage::the_shared_scan_passes_every_check`.
+pub(crate) fn scan_go_source_tree_emits_canonical_purls(sbom: &serde_json::Value) {
+    let purls = golang_purls(sbom);
     let gosum_modules = go_sum_module_count("simple-module");
     // SC-001 tolerance: we expect at least gosum_modules components
     // (plus the main module from go.mod). The scanner might drop one
@@ -323,8 +322,10 @@ fn scan_go_source_tree_emits_transitive_edges_when_cache_present() {
 
 // --- T032: scratch / distroless image emits binary-sourced modules ----
 
+/// One scan of a scratch rootfs holding only the hello binary, shared by
+/// the checks that read it.
 #[test]
-fn scan_go_scratch_rootfs_via_path_flag() {
+fn the_scratch_rootfs_scan_passes_every_check() {
     // Simulate a scratch image by copying just the binary into a bare
     // directory — no go.mod, no /etc, no other signals. This is the
     // "distroless win" spec scenario.
@@ -334,7 +335,17 @@ fn scan_go_scratch_rootfs_via_path_flag() {
     std::fs::copy(&src, &dst).expect("copy binary into scratch rootfs");
 
     let sbom = scan_path(dir.path());
-    let purls = golang_purls(&sbom);
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("scan_go_scratch_rootfs_via_path_flag", scan_go_scratch_rootfs_via_path_flag),
+            ("scan_go_main_module_from_binary_buildinfo_is_suppressed", scan_go_main_module_from_binary_buildinfo_is_suppressed),
+        ],
+    );
+}
+
+fn scan_go_scratch_rootfs_via_path_flag(sbom: &serde_json::Value) {
+    let purls = golang_purls(sbom);
     assert!(
         purls.len() >= 3,
         "scratch scan produced too few golang components: {purls:?}",
@@ -713,18 +724,11 @@ fn scan_go_main_module_from_gomod_is_suppressed() {
     );
 }
 
-#[test]
-fn scan_go_main_module_from_binary_buildinfo_is_suppressed() {
+fn scan_go_main_module_from_binary_buildinfo_is_suppressed(sbom: &serde_json::Value) {
     // FR-010 via BuildInfo: the hello-linux-amd64 fixture's BuildInfo
     // declares `mod example.com/simple (devel)`. That should be
     // dropped as a main-module self-reference.
-    let dir = tempfile::tempdir().expect("tempdir");
-    let src = fixture("binaries").join("hello-linux-amd64");
-    let dst = dir.path().join("app");
-    std::fs::copy(&src, &dst).expect("copy binary");
-
-    let sbom = scan_path(dir.path());
-    let golang = golang_purls(&sbom);
+    let golang = golang_purls(sbom);
     assert!(
         !golang.iter().any(|p| p.contains("example.com/simple")),
         "binary's main module (example.com/simple) must be dropped: {golang:?}",
@@ -978,16 +982,33 @@ fn spdx_main_module_package(spdx: &serde_json::Value) -> &serde_json::Value {
     candidates[0]
 }
 
+/// One isolated two-format scan of argo-workflows, shared by the
+/// milestone-053 checks that read it.
 #[test]
-fn scan_go_emits_main_module_direct_edges_with_empty_cache() {
-    // US1 AS#1 + AS#4 + SC-001: 14 direct requires in the fixture's
-    // go.mod must produce ≥14 DEPENDS_ON edges originating from the
-    // main-module's SPDXID, with empty GOMODCACHE.
-    let (spdx, _cdx) = scan_isolated_two_format(
+fn the_argo_workflows_scan_passes_every_check() {
+    let scan = scan_isolated_two_format(
         "argo-style-no-cache/argo-workflows",
         &[],
     );
-    let main = spdx_main_module_package(&spdx);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("scan_go_emits_main_module_direct_edges_with_empty_cache", scan_go_emits_main_module_direct_edges_with_empty_cache),
+            ("scan_go_main_module_carries_primary_package_purpose_application", scan_go_main_module_carries_primary_package_purpose_application),
+            ("scan_go_main_module_emits_c40_annotation_in_spdx", scan_go_main_module_emits_c40_annotation_in_spdx),
+            ("scan_go_main_module_in_cdx_metadata_component", scan_go_main_module_in_cdx_metadata_component),
+            ("scan_go_main_module_in_cdx_dependencies_emits_direct_edges", scan_go_main_module_in_cdx_dependencies_emits_direct_edges),
+            ("scan_go_documentdescribes_targets_main_module", scan_go_documentdescribes_targets_main_module),
+        ],
+    );
+}
+
+fn scan_go_emits_main_module_direct_edges_with_empty_cache(scan: &(serde_json::Value, serde_json::Value)) {
+    // US1 AS#1 + AS#4 + SC-001: 14 direct requires in the fixture's
+    // go.mod must produce ≥14 DEPENDS_ON edges originating from the
+    // main-module's SPDXID, with empty GOMODCACHE.
+    let (spdx, _cdx) = scan;
+    let main = spdx_main_module_package(spdx);
     let main_id = main["SPDXID"].as_str().expect("SPDXID");
     let depends_on_count = spdx["relationships"]
         .as_array()
@@ -1005,17 +1026,13 @@ fn scan_go_emits_main_module_direct_edges_with_empty_cache() {
     );
 }
 
-#[test]
-fn scan_go_main_module_carries_primary_package_purpose_application() {
+fn scan_go_main_module_carries_primary_package_purpose_application(scan: &(serde_json::Value, serde_json::Value)) {
     // US2 AS#2 + FR-001a (SPDX 2.3 placement) +
     // FR-005 (empty licenses) + FR-006 (sbom-tier: source).
     // documentDescribes-targeting (US3 AS#1) is verified separately
     // by `scan_go_documentdescribes_targets_main_module`.
-    let (spdx, _cdx) = scan_isolated_two_format(
-        "argo-style-no-cache/argo-workflows",
-        &[],
-    );
-    let main = spdx_main_module_package(&spdx);
+    let (spdx, _cdx) = scan;
+    let main = spdx_main_module_package(spdx);
     // FR-001 + FR-001a: main-module name = the project's go.mod
     // module path.
     assert_eq!(
@@ -1050,16 +1067,12 @@ fn scan_go_main_module_carries_primary_package_purpose_application() {
     );
 }
 
-#[test]
-fn scan_go_main_module_emits_c40_annotation_in_spdx() {
+fn scan_go_main_module_emits_c40_annotation_in_spdx(scan: &(serde_json::Value, serde_json::Value)) {
     // US2 AS#3: SPDX 2.3 main-module package must carry the
     // `waybill-annotation/v1` envelope with `field:
     // "waybill:component-role"` and `value: "main-module"`.
-    let (spdx, _cdx) = scan_isolated_two_format(
-        "argo-style-no-cache/argo-workflows",
-        &[],
-    );
-    let main = spdx_main_module_package(&spdx);
+    let (spdx, _cdx) = scan;
+    let main = spdx_main_module_package(spdx);
     let role_value: Option<String> = main["annotations"]
         .as_array()
         .into_iter()
@@ -1084,16 +1097,12 @@ fn scan_go_main_module_emits_c40_annotation_in_spdx() {
     );
 }
 
-#[test]
-fn scan_go_main_module_in_cdx_metadata_component() {
+fn scan_go_main_module_in_cdx_metadata_component(scan: &(serde_json::Value, serde_json::Value)) {
     // US2 AS#1 + FR-001a (CDX placement): metadata.component is the
     // Go main-module; it does NOT also appear in components[].
     // FR-005 (empty licenses) + FR-006 (sbom-tier: source) verified
     // via the supplementary CDX properties on metadata.component.
-    let (_spdx, cdx) = scan_isolated_two_format(
-        "argo-style-no-cache/argo-workflows",
-        &[],
-    );
+    let (_spdx, cdx) = scan;
     let mc = &cdx["metadata"]["component"];
     assert_eq!(mc["type"].as_str(), Some("application"));
     let purl = mc["purl"].as_str().expect("metadata.component.purl");
@@ -1152,16 +1161,12 @@ fn scan_go_main_module_in_cdx_metadata_component() {
     );
 }
 
-#[test]
-fn scan_go_main_module_in_cdx_dependencies_emits_direct_edges() {
+fn scan_go_main_module_in_cdx_dependencies_emits_direct_edges(scan: &(serde_json::Value, serde_json::Value)) {
     // US1 AS#1 + AS#4 + FR-002 (CDX side): the dependencies[] block
     // must contain an entry whose `ref` equals
     // metadata.component.bom-ref AND whose dependsOn lists every
     // direct require from the fixture's go.mod (≥14).
-    let (_spdx, cdx) = scan_isolated_two_format(
-        "argo-style-no-cache/argo-workflows",
-        &[],
-    );
+    let (_spdx, cdx) = scan;
     let main_ref = cdx["metadata"]["component"]["bom-ref"]
         .as_str()
         .expect("bom-ref");
@@ -1179,18 +1184,14 @@ fn scan_go_main_module_in_cdx_dependencies_emits_direct_edges() {
     );
 }
 
-#[test]
-fn scan_go_documentdescribes_targets_main_module() {
+fn scan_go_documentdescribes_targets_main_module(scan: &(serde_json::Value, serde_json::Value)) {
     // US3 AS#1 + SC-005: Go-only scan's SPDX `documentDescribes[]`
     // contains exactly the main-module's SPDXID (not a synthetic
     // `SPDXRef-DocumentRoot-*` placeholder), and the
     // `SPDXRef-DOCUMENT DESCRIBES <main-module-spdxid>` relationship
     // is present in `relationships[]`.
-    let (spdx, _cdx) = scan_isolated_two_format(
-        "argo-style-no-cache/argo-workflows",
-        &[],
-    );
-    let main = spdx_main_module_package(&spdx);
+    let (spdx, _cdx) = scan;
+    let main = spdx_main_module_package(spdx);
     let main_id = main["SPDXID"].as_str().expect("SPDXID");
     let document_describes: Vec<&str> = spdx["documentDescribes"]
         .as_array()

@@ -226,18 +226,44 @@ fn assert_compiler_supplied(d: &Docs, name: &str) {
 const HP: &str = "pkgs.haskellPackages";
 const DEPS: &str = "base, process, file-io";
 
+/// The `HP`/`DEPS` flake project, scanned three ways: evaluated with a stub
+/// answering ghc-9.10.3, not evaluated (no `nix`), and with a failing
+/// evaluation.
+struct FlakeScans {
+    p: tempfile::TempDir,
+    eval: Docs,
+    plain: Docs,
+    failed: Docs,
+}
+
 #[test]
-fn s1678_eval_versions_boot_libraries() {
+fn the_flake_project_scans_pass_every_check() {
     let p = flake_project(HP, DEPS);
-    let d = scan(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"]);
-    assert_versioned(&d, "base", "9.10.3");
-    assert_versioned(&d, "process", "9.10.3");
+    let eval = scan(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"]);
+    let plain = scan(p.path(), None, &[]);
+    let failed = scan(p.path(), Some(&stub(None)), &["--nix-eval"]);
+    common::checks::run(
+        &FlakeScans { p, eval, plain, failed },
+        &[
+            ("s1678_eval_versions_boot_libraries", s1678_eval_versions_boot_libraries),
+            ("s1678_eval_drops_other_series_boot_names", s1678_eval_drops_other_series_boot_names),
+            ("s1678_eval_degrades_with_a_reason", s1678_eval_degrades_with_a_reason),
+            ("i1707_c249_names_the_evaluated_compiler", i1707_c249_names_the_evaluated_compiler),
+            ("i1707_no_compiler_no_c249", i1707_no_compiler_no_c249),
+        ],
+    );
+}
+
+fn s1678_eval_versions_boot_libraries(f: &FlakeScans) {
+    let d = &f.eval;
+    assert_versioned(d, "base", "9.10.3");
+    assert_versioned(d, "process", "9.10.3");
     assert_eq!(
-        c219(&d).unwrap(),
+        c219(d).unwrap(),
         serde_json::json!({
             "compilers": {"ghc-9.10.3": "in-table"}, "project": "ghc-9.10.3", "schema": 1,
             "sets": ["haskellPackages"], "source": "nix-eval", "system": "x86_64-linux",
-            "table": c219(&d).unwrap()["table"],
+            "table": c219(d).unwrap()["table"],
         })
     );
 }
@@ -245,15 +271,13 @@ fn s1678_eval_versions_boot_libraries() {
 /// FR-003 / acceptance 2: a boot library only of another series leaves the
 /// boot set and takes the package set's version. CONTROL: without the
 /// compiler it is `compiler-supplied`, so the change is the compiler's.
-#[test]
-fn s1678_eval_drops_other_series_boot_names() {
-    let p = flake_project(HP, DEPS);
-    let d = scan(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"]);
-    let f = hackage(&d, "file-io");
+fn s1678_eval_drops_other_series_boot_names(scans: &FlakeScans) {
+    let d = &scans.eval;
+    let f = hackage(d, "file-io");
     assert_eq!(f["version"], "0.1.6");
     assert_eq!(prop(f, C218), None);
-    let control = scan(p.path(), None, &[]);
-    assert_compiler_supplied(&control, "file-io");
+    let control = &scans.plain;
+    assert_compiler_supplied(control, "file-io");
 }
 
 /// Acceptance 3: the one named stock set's compiler, not `haskellPackages`'.
@@ -288,19 +312,19 @@ fn s1678_eval_non_stock_set_establishes_nothing() {
 }
 
 /// Acceptance 4: no evaluation leaves today's output, plus the reason.
-#[test]
-fn s1678_eval_degrades_with_a_reason() {
-    let p = flake_project(HP, DEPS);
-    for (extra, stub_nix, reason) in [
-        (&[][..], None, "not-requested"),
-        (&["--nix-eval", "--offline"][..], None, "offline"),
-        (&["--nix-eval"][..], Some(stub(None)), "evaluation-failed"),
+/// The not-requested and failed scans are the shared ones; the offline one
+/// is this check's own.
+fn s1678_eval_degrades_with_a_reason(f: &FlakeScans) {
+    let offline = scan(f.p.path(), None, &["--nix-eval", "--offline"]);
+    for (extra, d, reason) in [
+        (&[][..], &f.plain, "not-requested"),
+        (&["--nix-eval", "--offline"][..], &offline, "offline"),
+        (&["--nix-eval"][..], &f.failed, "evaluation-failed"),
     ] {
-        let d = scan(p.path(), stub_nix.as_deref(), extra);
         for lib in ["base", "process", "file-io"] {
-            assert_compiler_supplied(&d, lib);
+            assert_compiler_supplied(d, lib);
         }
-        assert_eq!(c219(&d).unwrap()["reason"], reason, "{extra:?}");
+        assert_eq!(c219(d).unwrap()["reason"], reason, "{extra:?}");
     }
 }
 
@@ -391,19 +415,39 @@ fn assert_never_no_lock(d: &Docs) {
     }
 }
 
+/// The locked Stack project with its snapshot in a seeded cache, and its
+/// online scan.
+struct StackScan {
+    p: tempfile::TempDir,
+    cache: tempfile::TempDir,
+    online: Docs,
+}
+
 #[test]
-fn s1678_stack_snapshot_versions_boot_libraries() {
+fn the_seeded_stack_project_scan_passes_every_check() {
     let body = snapshot_body("ghc-9.10.3");
     let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
     let cache = seeded(&body);
-    let d = scan_with(p.path(), None, &[], Some(cache.path()));
-    assert_versioned(&d, "base", "9.10.3");
-    assert_versioned(&d, "process", "9.10.3");
-    assert_eq!(hackage(&d, "base")["version"], "4.20.2.0", "SC-003");
-    assert_eq!(hackage(&d, "process")["version"], "1.6.26.1", "SC-003");
-    assert_eq!(prop(hackage(&d, "waybill-fixture-dep"), C151).as_deref(), Some(C151_SNAPSHOT));
-    assert_never_no_lock(&d);
-    let v = c219(&d).unwrap();
+    let online = scan_with(p.path(), None, &[], Some(cache.path()));
+    common::checks::run(
+        &StackScan { p, cache, online },
+        &[
+            ("s1678_stack_snapshot_versions_boot_libraries", s1678_stack_snapshot_versions_boot_libraries),
+            ("s1678_stack_offline_seeded_cache_matches_online", s1678_stack_offline_seeded_cache_matches_online),
+            ("i1707_c249_names_the_stack_compiler", i1707_c249_names_the_stack_compiler),
+        ],
+    );
+}
+
+fn s1678_stack_snapshot_versions_boot_libraries(s: &StackScan) {
+    let d = &s.online;
+    assert_versioned(d, "base", "9.10.3");
+    assert_versioned(d, "process", "9.10.3");
+    assert_eq!(hackage(d, "base")["version"], "4.20.2.0", "SC-003");
+    assert_eq!(hackage(d, "process")["version"], "1.6.26.1", "SC-003");
+    assert_eq!(prop(hackage(d, "waybill-fixture-dep"), C151).as_deref(), Some(C151_SNAPSHOT));
+    assert_never_no_lock(d);
+    let v = c219(d).unwrap();
     assert_eq!(v["source"], "stack-snapshot");
     assert_eq!(v["project"], "ghc-9.10.3");
     assert_eq!(v["evidence"], "stack.yaml.lock");
@@ -423,17 +467,13 @@ fn s1678_stack_offline_empty_cache_gives_reason() {
     assert_eq!(c219(&d).unwrap()["reason"], "offline");
 }
 
-#[test]
-fn s1678_stack_offline_seeded_cache_matches_online() {
-    let body = snapshot_body("ghc-9.10.3");
-    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
-    let cache = seeded(&body);
-    let online = scan_with(p.path(), None, &[], Some(cache.path()));
-    let offline = scan_with(p.path(), None, &["--offline"], Some(cache.path()));
+fn s1678_stack_offline_seeded_cache_matches_online(s: &StackScan) {
+    let online = &s.online;
+    let offline = scan_with(s.p.path(), None, &["--offline"], Some(s.cache.path()));
     for lib in ["base", "process"] {
-        assert_eq!(hackage(&online, lib)["purl"], hackage(&offline, lib)["purl"], "{lib}");
+        assert_eq!(hackage(online, lib)["purl"], hackage(&offline, lib)["purl"], "{lib}");
     }
-    assert_eq!(c219(&online), c219(&offline));
+    assert_eq!(c219(online), c219(&offline));
 }
 
 /// FR-007 step 1: `compiler:` wins, and nothing is read from the snapshot
@@ -516,10 +556,9 @@ fn s1678_stack_and_eval_disagree() {
     );
 }
 
-/// Research R11: one library under two locks naming different releases is
-/// left versionless, and both releases are listed.
+/// Two Stack projects whose locks name different releases, and their scan.
 #[test]
-fn s1678_two_locks_two_compilers() {
+fn the_two_locks_scan_passes_every_check() {
     let d0 = tempfile::tempdir().unwrap();
     for (dir, ghc) in [("a", "ghc-9.6.6"), ("b", "ghc-9.10.3")] {
         let p = d0.path().join(dir);
@@ -529,8 +568,20 @@ fn s1678_two_locks_two_compilers() {
         std::fs::write(p.join(format!("waybill-fixture-{dir}.cabal")), cabal_file(&format!("waybill-fixture-{dir}"), "base")).unwrap();
     }
     let d = scan(d0.path(), None, &["--offline"]);
-    assert_compiler_supplied(&d, "base");
-    let v = c219(&d).unwrap();
+    common::checks::run(
+        &d,
+        &[
+            ("s1678_two_locks_two_compilers", s1678_two_locks_two_compilers),
+            ("i1707_c249_names_every_established_release", i1707_c249_names_every_established_release),
+        ],
+    );
+}
+
+/// Research R11: one library under two locks naming different releases is
+/// left versionless, and both releases are listed.
+fn s1678_two_locks_two_compilers(d: &Docs) {
+    assert_compiler_supplied(d, "base");
+    let v = c219(d).unwrap();
     assert_eq!(v["projects"].as_array().map(Vec::len), Some(2), "{v}");
     assert!(v.get("reason").is_none(), "{v}");
 }
@@ -600,45 +651,26 @@ fn c249_naming(compilers: &[&str]) -> Value {
 /// #1707: a compiler established without the closure is disclosed the way a
 /// closure's is: its advisories are in OSV's `GHC` ecosystem, which no purl
 /// reaches.
-#[test]
-fn i1707_c249_names_the_evaluated_compiler() {
-    let p = flake_project(HP, DEPS);
-    let d = scan(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"]);
-    assert_eq!(c249(&d), Some(c249_naming(&["ghc-9.10.3"])));
+fn i1707_c249_names_the_evaluated_compiler(f: &FlakeScans) {
+    let d = &f.eval;
+    assert_eq!(c249(d), Some(c249_naming(&["ghc-9.10.3"])));
 }
 
-#[test]
-fn i1707_c249_names_the_stack_compiler() {
-    let body = snapshot_body("ghc-9.10.3");
-    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
-    let cache = seeded(&body);
-    let d = scan_with(p.path(), None, &[], Some(cache.path()));
-    assert_eq!(c249(&d), Some(c249_naming(&["ghc-9.10.3"])));
+fn i1707_c249_names_the_stack_compiler(s: &StackScan) {
+    let d = &s.online;
+    assert_eq!(c249(d), Some(c249_naming(&["ghc-9.10.3"])));
 }
 
 /// Every release established, as C219's `projects` lists them.
-#[test]
-fn i1707_c249_names_every_established_release() {
-    let d0 = tempfile::tempdir().unwrap();
-    for (dir, ghc) in [("a", "ghc-9.6.6"), ("b", "ghc-9.10.3")] {
-        let p = d0.path().join(dir);
-        std::fs::create_dir_all(&p).unwrap();
-        std::fs::write(p.join("stack.yaml"), format!("resolver: lts-24.35\ncompiler: {ghc}\n")).unwrap();
-        std::fs::write(p.join("stack.yaml.lock"), lock_for(&snapshot_body(ghc))).unwrap();
-        std::fs::write(p.join(format!("waybill-fixture-{dir}.cabal")), cabal_file(&format!("waybill-fixture-{dir}"), "base")).unwrap();
-    }
-    let d = scan(d0.path(), None, &["--offline"]);
-    assert_eq!(c249(&d), Some(c249_naming(&["ghc-9.10.3", "ghc-9.6.6"])));
+fn i1707_c249_names_every_established_release(d: &Docs) {
+    assert_eq!(c249(d), Some(c249_naming(&["ghc-9.10.3", "ghc-9.6.6"])));
 }
 
 /// CONTROL: no source established a compiler, so C219 carries a reason and
 /// there is no C249: nothing is named.
-#[test]
-fn i1707_no_compiler_no_c249() {
-    let p = flake_project(HP, DEPS);
-    for (extra, stub_nix) in [(&[][..], None), (&["--nix-eval"][..], Some(stub(None)))] {
-        let d = scan(p.path(), stub_nix.as_deref(), extra);
-        assert!(c219(&d).unwrap().get("reason").is_some(), "CONTROL: C219 is present, with a reason");
-        assert_eq!(c249(&d), None, "{extra:?}");
+fn i1707_no_compiler_no_c249(f: &FlakeScans) {
+    for (extra, d) in [(&[][..], &f.plain), (&["--nix-eval"][..], &f.failed)] {
+        assert!(c219(d).unwrap().get("reason").is_some(), "CONTROL: C219 is present, with a reason");
+        assert_eq!(c249(d), None, "{extra:?}");
     }
 }

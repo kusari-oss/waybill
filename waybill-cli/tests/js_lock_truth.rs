@@ -288,14 +288,37 @@ fn lock_v3(name: &str, dep: &str, version: &str) -> String {
     )
 }
 
-/// SC-002 (a): the lockfile-less project contributes the same document
-/// whichever directory sorts first; npm is not claimed complete.
+/// `order-a` and `order-b`, each scanned once as `t`.
+struct Orders {
+    a: Scan,
+    b: Scan,
+}
+
 #[test]
-fn s1992_us2_read_order_does_not_change_the_document() {
+fn the_read_order_scans_pass_every_check() {
     let (wa, wb) = (fresh(), fresh());
     let a = scan(wa.path(), &tree(wa.path(), "order-a", "t", &[]));
     let b = scan(wb.path(), &tree(wb.path(), "order-b", "t", &[]));
-    for s in [&a, &b] {
+    let scans = Orders { a, b };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("s1992_us2_read_order_does_not_change_the_document", s1992_us2_read_order_does_not_change_the_document),
+            ("s1992_us2_a_project_manifest_is_not_a_file", orders_project_manifest_is_not_a_file),
+        ],
+    );
+}
+
+fn orders_project_manifest_is_not_a_file(scans: &Orders) {
+    project_manifest_is_not_a_file("order-b", &scans.b);
+    project_manifest_is_not_a_file("order-a", &scans.a);
+}
+
+/// SC-002 (a): the lockfile-less project contributes the same document
+/// whichever directory sorts first; npm is not claimed complete.
+fn s1992_us2_read_order_does_not_change_the_document(scans: &Orders) {
+    let (a, b) = (&scans.a, &scans.b);
+    for s in [a, b] {
         assert!(npm_purls(&s.cdx).contains("pkg:npm/waybill-fixture-old"), "{:#?}", npm_purls(&s.cdx));
         assert!(unresolved(&s.cdx).is_empty(), "{:?}", unresolved(&s.cdx));
         assert_eq!(completeness(&s.cdx).0, "partial");
@@ -305,20 +328,36 @@ fn s1992_us2_read_order_does_not_change_the_document() {
     // order; it alone is put in one order.
     let canonical = |d: [String; 3]| d.map(|t| t.replace(r#"WEB\",\"LEGACY"#, r#"LEGACY\",\"WEB"#).replace(r#"WEB\\\",\\\"LEGACY"#, r#"LEGACY\\\",\\\"WEB"#));
     assert_same_documents(
-        canonical(masked(&a, &[("a-legacy", "LEGACY"), ("b-web", "WEB")])),
-        canonical(masked(&b, &[("b-legacy", "LEGACY"), ("a-web", "WEB")])),
+        canonical(masked(a, &[("a-legacy", "LEGACY"), ("b-web", "WEB")])),
+        canonical(masked(b, &[("b-legacy", "LEGACY"), ("a-web", "WEB")])),
         "order-a against order-b",
     );
+}
+
+/// One scan of `workspace` as `t`, shared by the checks that read it.
+#[test]
+fn the_workspace_scan_passes_every_check() {
+    let w = fresh();
+    let root = tree(w.path(), "workspace", "t", &[]);
+    let plain = scan(w.path(), &root);
+    crate::common::checks::run(
+        &plain,
+        &[
+            ("s1992_us2_a_member_resolves_through_its_own_root", s1992_us2_a_member_resolves_through_its_own_root),
+            ("s1992_us2_control_the_workspace_is_complete", s1992_us2_control_the_workspace_is_complete),
+            ("s1992_us2_a_project_manifest_is_not_a_file", workspace_project_manifest_is_not_a_file),
+        ],
+    );
+}
+
+fn workspace_project_manifest_is_not_a_file(s: &Scan) {
+    project_manifest_is_not_a_file("workspace", s);
 }
 
 /// SC-002 (b): a declared member resolves through its own root's lock only,
 /// even when an unrelated lockfile project that pins the same name is read
 /// first.
-#[test]
-fn s1992_us2_a_member_resolves_through_its_own_root() {
-    let w = fresh();
-    let root = tree(w.path(), "workspace", "t", &[]);
-    let plain = scan(w.path(), &root);
+fn s1992_us2_a_member_resolves_through_its_own_root(plain: &Scan) {
     assert!(edges(&plain.cdx).contains("waybill-fixture-member@0.2.0 -> waybill-fixture-dep@2.1.0"), "{:#?}", edges(&plain.cdx));
     let w2 = fresh();
     let root2 = tree(w2.path(), "workspace", "t", &[]);
@@ -373,24 +412,24 @@ fn s1992_us2_an_unresolved_member_declaration_lowers_the_claim() {
 }
 
 /// Control for (c): the plain workspace has nothing unresolved and is complete.
-#[test]
-fn s1992_us2_control_the_workspace_is_complete() {
-    let w = fresh();
-    let s = scan(w.path(), &tree(w.path(), "workspace", "t", &[]));
+fn s1992_us2_control_the_workspace_is_complete(s: &Scan) {
     assert!(unresolved(&s.cdx).is_empty());
     assert_eq!(completeness(&s.cdx), ("complete".to_string(), String::new()));
     assert!(npm_composition(&s.cdx).iter().any(|a| a == "complete"), "{:?}", npm_composition(&s.cdx));
 }
 
 /// FR-009 (d): a `package.json` the npm reader took as a project is not also
-/// a file component.
+/// a file component. `order-a`, `order-b` and `workspace` are checked against
+/// the scans their other tests share; `exact` here.
 #[test]
 fn s1992_us2_a_project_manifest_is_not_a_file() {
-    for name in ["order-b", "workspace", "order-a", "exact"] {
-        let w = fresh();
-        let s = scan(w.path(), &tree(w.path(), name, "t", &[]));
-        assert_eq!(package_json_files(&s.cdx), 0, "{name}");
-    }
+    let w = fresh();
+    let s = scan(w.path(), &tree(w.path(), "exact", "t", &[]));
+    project_manifest_is_not_a_file("exact", &s);
+}
+
+fn project_manifest_is_not_a_file(name: &str, s: &Scan) {
+    assert_eq!(package_json_files(&s.cdx), 0, "{name}");
 }
 
 /// FR-009 (d), in an opened archive: the archive member's scan accounts for
@@ -427,12 +466,24 @@ fn s1992_us2_an_undeclared_nested_project_is_standalone() {
     assert!(unresolved(&s.cdx).is_empty(), "{:?}", unresolved(&s.cdx));
 }
 
-/// FR-003 (f): pnpm declares members in its importers, and yarn Berry in its
-/// `@workspace:` entries; neither needs a `workspaces` field.
+/// One scan of `member-pnpm` as `t`, shared by the checks that read it.
 #[test]
-fn s1992_us2_lockfile_records_declare_members() {
+fn the_member_pnpm_scan_passes_every_check() {
     let w = fresh();
     let s = scan(w.path(), &tree(w.path(), "member-pnpm", "t", &[]));
+    crate::common::checks::run(
+        &s,
+        &[
+            ("s1992_us2_lockfile_records_declare_members", s1992_us2_lockfile_records_declare_members),
+            ("s1992_us3_a_member_points_at_its_own_version", s1992_us3_a_member_points_at_its_own_version),
+        ],
+    );
+}
+
+/// FR-003 (f): pnpm declares members in its importers, and yarn Berry in its
+/// `@workspace:` entries; neither needs a `workspaces` field.
+fn s1992_us2_lockfile_records_declare_members(pnpm: &Scan) {
+    let s = pnpm;
     assert!(unresolved(&s.cdx).is_empty(), "pnpm: {:?}", unresolved(&s.cdx));
     assert!(edges(&s.cdx).iter().any(|e| e.starts_with("waybill-fixture-member@0.2.0 -> waybill-fixture-shared@")), "pnpm: {:#?}", edges(&s.cdx));
 
@@ -482,10 +533,8 @@ fn s1992_us3_a_pnpm_root_points_at_its_importer_version() {
 
 /// FR-010: a member takes the version its root's lock installs for it, and
 /// the root gains no edge to a version only a member's path holds.
-#[test]
-fn s1992_us3_a_member_points_at_its_own_version() {
-    let w = fresh();
-    let s = scan(w.path(), &tree(w.path(), "member-pnpm", "t", &[]));
+fn s1992_us3_a_member_points_at_its_own_version(pnpm: &Scan) {
+    let s = pnpm;
     let e = edges(&s.cdx);
     assert!(e.contains("waybill-fixture-member@0.2.0 -> waybill-fixture-shared@1.0.0"), "pnpm: {e:#?}");
     assert!(!e.contains("waybill-fixture-member@0.2.0 -> waybill-fixture-shared@2.0.0"), "pnpm: {e:#?}");

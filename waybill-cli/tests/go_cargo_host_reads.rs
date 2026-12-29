@@ -313,18 +313,14 @@ const WARNING: &str = "--go-host-cache to use it";
 /// T006: without the flag, no host cache changes the document, offline, with
 /// or without `go` on PATH; the warning names the flag when a host cache
 /// exists, and never reaches the document.
-#[test]
-fn us1_an_offline_go_scan_reads_no_host_cache() {
-    let go_bin = need_go!();
-    let fx = fixture(go_bin);
-    let target = path_scan(&fx);
-    let empty = fx.empty("home-empty");
+fn us1_an_offline_go_scan_reads_no_host_cache(sh: &Shared) {
+    let (fx, target, empty) = (&sh.fx, &sh.target, &sh.empty);
     // One empty-HOME document per toolchain state: C196 (`go-mod-why-reason`)
     // says whether `go` was on PATH (`no-toolchain`), a record of the host's
     // toolchain that is unchanged by this spec, not of its module cache.
-    let cold = |with_go: bool| scan(&fx, &strs(&target), &empty, &[], with_go, &[]);
-    let (cold_go, cold_no_go) = (cold(true), cold(false));
-    for c in [&cold_go, &cold_no_go] {
+    let cold = |with_go: bool| scan(fx, &strs(target), empty, &[], with_go, &[]);
+    let (cold_go, cold_no_go) = (&sh.cold, cold(false));
+    for c in [cold_go, &cold_no_go] {
         assert_empty_profile(c, "empty HOME");
         assert!(!c.stderr.contains(WARNING), "empty HOME: a warning with no host cache");
     }
@@ -342,10 +338,10 @@ fn us1_an_offline_go_scan_reads_no_host_cache() {
     for (what, home, env) in &cases {
         let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
         for with_go in [true, false] {
-            let s = scan(&fx, &strs(&target), home, &env, with_go, &[]);
+            let s = scan(fx, &strs(target), home, &env, with_go, &[]);
             let what = format!("{what}, go on PATH: {with_go}");
             assert_empty_profile(&s, &what);
-            assert_same(if with_go { &cold_go } else { &cold_no_go }, &s, &what);
+            assert_same(if with_go { cold_go } else { &cold_no_go }, &s, &what);
             // Without `go`, the cache is still found from the environment.
             assert!(s.stderr.contains(WARNING), "{what}: no warning naming {WARNING}");
         }
@@ -369,19 +365,15 @@ fn us1_an_online_go_scan_reads_no_host_cache() {
 }
 
 /// T006 (analyze U1): Go's configuration file is not read either.
-#[test]
-fn us1_gos_configuration_file_is_not_read() {
-    let go_bin = need_go!();
-    let fx = fixture(go_bin);
-    let target = path_scan(&fx);
-    let empty = fx.empty("home-empty");
-    let cold = scan(&fx, &strs(&target), &empty, &[], true, &[]);
+fn us1_gos_configuration_file_is_not_read(sh: &Shared) {
+    let (fx, target, empty) = (&sh.fx, &sh.target, &sh.empty);
+    let cold = &sh.cold;
     let cache = fx.warm_copy(&fx.dir.path().join("gomodcache"));
     let goenv = fx.dir.path().join("goenv");
     std::fs::write(&goenv, format!("GOMODCACHE={}\nGOFLAGS=-mod=vendor\n", cache.display())).unwrap();
-    let s = scan(&fx, &strs(&target), &empty, &[("GOENV", goenv.to_str().unwrap())], true, &[]);
+    let s = scan(fx, &strs(target), empty, &[("GOENV", goenv.to_str().unwrap())], true, &[]);
     assert_empty_profile(&s, "a GOENV file naming the warm cache");
-    assert_same(&cold, &s, "a GOENV file naming the warm cache");
+    assert_same(cold, &s, "a GOENV file naming the warm cache");
 }
 
 /// T006 (FR-003): `--warm-go-cache` without the flag leaves the host's cache
@@ -695,15 +687,42 @@ fn us4_the_host_caches_contribution_is_recorded() {
 }
 
 /// T017: the flag with an empty cache gives the no-flag document.
+fn us4_the_flag_with_an_empty_cache_changes_nothing(sh: &Shared) {
+    let (fx, target, empty) = (&sh.fx, &sh.target, &sh.empty);
+    let without = &sh.cold;
+    let with = scan(fx, &strs(target), empty, &[], true, &["--go-host-cache"]);
+    assert_same(without, &with, "the flag with an empty cache");
+}
+
+/// One fixture and its empty-`HOME`, `go`-on-PATH, flag-off scan, which
+/// `us1_an_offline_go_scan_reads_no_host_cache`,
+/// `us1_gos_configuration_file_is_not_read` and
+/// `us4_the_flag_with_an_empty_cache_changes_nothing` each built and ran.
+struct Shared {
+    fx: Fixture,
+    target: Vec<String>,
+    empty: PathBuf,
+    cold: Scan,
+}
+
+/// Spec 2022: those three checks run against one fixture and one cold scan;
+/// a failure names every check that failed.
 #[test]
-fn us4_the_flag_with_an_empty_cache_changes_nothing() {
+fn the_shared_scan_passes_every_check() {
     let go_bin = need_go!();
     let fx = fixture(go_bin);
     let target = path_scan(&fx);
     let empty = fx.empty("home-empty");
-    let without = scan(&fx, &strs(&target), &empty, &[], true, &[]);
-    let with = scan(&fx, &strs(&target), &empty, &[], true, &["--go-host-cache"]);
-    assert_same(&without, &with, "the flag with an empty cache");
+    let cold = scan(&fx, &strs(&target), &empty, &[], true, &[]);
+    let sh = Shared { fx, target, empty, cold };
+    common::checks::run(
+        &sh,
+        &[
+            ("us1_an_offline_go_scan_reads_no_host_cache", us1_an_offline_go_scan_reads_no_host_cache),
+            ("us1_gos_configuration_file_is_not_read", us1_gos_configuration_file_is_not_read),
+            ("us4_the_flag_with_an_empty_cache_changes_nothing", us4_the_flag_with_an_empty_cache_changes_nothing),
+        ],
+    );
 }
 
 /// T017: under `--cargo-host-cache`, each crate whose scope came from `cargo

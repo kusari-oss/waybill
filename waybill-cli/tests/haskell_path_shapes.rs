@@ -172,10 +172,33 @@ fn split(root: &Path, mode: &str) -> (Vec<(String, String)>, usize) {
     (entries, sboms)
 }
 
+/// The split tree, split once per mode.
+struct Splits {
+    _t: tempfile::TempDir,
+    root: PathBuf,
+    workspace: (Vec<(String, String)>, usize),
+    directory: (Vec<(String, String)>, usize),
+}
+
+/// One split per mode of one tree, shared by the checks that read them.
 #[test]
-fn split_source_dir_is_a_directory() {
-    let (_t, root) = split_tree();
-    let (entries, _) = split(&root, "workspace");
+fn the_shared_splits_pass_every_check() {
+    let (t, root) = split_tree();
+    let workspace = split(&root, "workspace");
+    let directory = split(&root, "directory");
+    let splits = Splits { _t: t, root, workspace, directory };
+    common::checks::run(
+        &splits,
+        &[
+            ("split_source_dir_is_a_directory", split_source_dir_is_a_directory),
+            ("two_main_modules_in_one_dir_group", two_main_modules_in_one_dir_group),
+        ],
+    );
+}
+
+fn split_source_dir_is_a_directory(splits: &Splits) {
+    let root = &splits.root;
+    let (entries, _) = splits.workspace.clone();
     let dirs: std::collections::BTreeMap<String, String> = entries.into_iter().collect();
     assert_eq!(dirs["waybill-fixture-root.hackage"], "");
     assert_eq!(dirs["waybill-fixture-a.hackage"], "local-packages/a");
@@ -187,11 +210,9 @@ fn split_source_dir_is_a_directory() {
     }
 }
 
-#[test]
-fn two_main_modules_in_one_dir_group() {
-    let (_t, root) = split_tree();
-    let (_, workspace) = split(&root, "workspace");
-    let (entries, directory) = split(&root, "directory");
-    assert_eq!(workspace, 5, "one sub-SBOM per package");
-    assert_eq!(directory, 4, "d and d2 share local-packages/d: {entries:?}");
+fn two_main_modules_in_one_dir_group(splits: &Splits) {
+    let (_, workspace) = &splits.workspace;
+    let (entries, directory) = &splits.directory;
+    assert_eq!(*workspace, 5, "one sub-SBOM per package");
+    assert_eq!(*directory, 4, "d and d2 share local-packages/d: {entries:?}");
 }

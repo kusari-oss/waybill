@@ -78,9 +78,7 @@ fn purls(doc: &serde_json::Value) -> BTreeSet<String> {
 
 /// SC-001 + SC-002. The headline. Today this fixture yields ONE `default.*`
 /// document containing a Maven jar and a PyPI wheel.
-#[test]
-fn same_name_in_two_namespaces_yields_two_documents() {
-    let s = split("pants_namespace_collision");
+pub(crate) fn same_name_in_two_namespaces_yields_two_documents(s: &crate::pants_resolve_scans::Split) {
 
     let defaults: Vec<&(String, serde_json::Value)> = s
         .docs
@@ -130,9 +128,7 @@ fn same_name_in_two_namespaces_yields_two_documents() {
 /// the manifest. Note the existing filename-collision fallback cannot do this:
 /// it hashes the root's source directory and a resolve projection's synthetic
 /// root has an empty one, so both colliding resolves hash identically.
-#[test]
-fn colliding_documents_have_distinct_filenames_and_manifest_entries() {
-    let s = split("pants_namespace_collision");
+pub(crate) fn colliding_documents_have_distinct_filenames_and_manifest_entries(s: &crate::pants_resolve_scans::Split) {
 
     // Guard against a vacuous pass. Before the fix there is only ONE `default`
     // document, so "no duplicate filenames" is trivially true and this test
@@ -160,7 +156,7 @@ fn colliding_documents_have_distinct_filenames_and_manifest_entries() {
         );
     }
 
-    let m = s.manifest.expect("split-manifest.json");
+    let m = s.manifest.as_ref().expect("split-manifest.json");
     let ids: Vec<&str> = m["entries"]
         .as_array()
         .expect("entries")
@@ -321,10 +317,8 @@ fn anchor_children(doc: &serde_json::Value) -> std::collections::BTreeMap<String
         .collect()
 }
 
-#[test]
-fn same_named_resolves_get_distinct_anchors() {
-    let doc = scan("pants_namespace_collision");
-    let anchors = anchor_children(&doc);
+fn same_named_resolves_get_distinct_anchors(doc: &serde_json::Value) {
+    let anchors = anchor_children(doc);
     assert_eq!(
         anchors.keys().cloned().collect::<Vec<_>>(),
         vec![
@@ -343,20 +337,31 @@ fn same_named_resolves_get_distinct_anchors() {
     }
 }
 
-#[test]
-fn ownership_statement_lists_both_defaults() {
-    let doc = scan("pants_namespace_collision");
+fn ownership_statement_lists_both_defaults(doc: &serde_json::Value) {
     assert_eq!(
-        ownership(&doc),
+        ownership(doc),
         Some(serde_json::from_str(COLLISION_OWNERSHIP).expect("contract example"))
+    );
+}
+
+/// Spec 2022: the checks reading the collision fixture's scan, each formerly
+/// its own test running it, run against one scan; a failure names every
+/// check that failed.
+#[test]
+fn the_collision_scan_passes_every_check() {
+    let doc = scan("pants_namespace_collision");
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("same_named_resolves_get_distinct_anchors", same_named_resolves_get_distinct_anchors),
+            ("ownership_statement_lists_both_defaults", ownership_statement_lists_both_defaults),
+        ],
     );
 }
 
 /// FR-010 + T009: each split document is rooted at its own namespace's anchor
 /// and carries the repository-wide statement, not a per-document one.
-#[test]
-fn split_documents_are_rooted_in_their_own_namespace() {
-    let s = split("pants_namespace_collision");
+pub(crate) fn split_documents_are_rooted_in_their_own_namespace(s: &crate::pants_resolve_scans::Split) {
     let want: serde_json::Value = serde_json::from_str(COLLISION_OWNERSHIP).expect("contract");
     assert_eq!(s.docs.len(), 3, "{:?}", s.docs.iter().map(|(n, _)| n).collect::<Vec<_>>());
     for (name, doc) in &s.docs {

@@ -9,7 +9,7 @@
 
 use crate::common;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -148,8 +148,12 @@ const MVN: &str = "pkg:maven/org.waybill.fixture";
 // US1: a declared range is not a package's version (FR-001–FR-005, FR-012)
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_ranges_and_dynamic_versions_are_versionless() {
+/// The US1 trees, each scanned once by `the_shared_scans_pass_every_check`.
+const US1_TREES: [&str; 11] = ["composer", "cocoapods", "mix", "rebar", "maven", "gradle", "gradle-kts", "sbt", "helm", "nuget", "pub"];
+
+type Scans = BTreeMap<&'static str, Scan>;
+
+fn us1_ranges_and_dynamic_versions_are_versionless(scans: &Scans) {
     let cases: &[(&str, &[(&str, &str)])] = &[
         (
             "composer",
@@ -199,15 +203,14 @@ fn us1_ranges_and_dynamic_versions_are_versionless() {
         ),
     ];
     for (tree, rows) in cases {
-        let s = scan(tree);
+        let s = &scans[tree];
         for (base, raw) in *rows {
-            assert_versionless(&s, base, raw);
+            assert_versionless(s, base, raw);
         }
     }
 }
 
-#[test]
-fn us1_exact_versions_keep_their_version_without_the_operator() {
+fn us1_exact_versions_keep_their_version_without_the_operator(scans: &Scans) {
     let cases: &[(&str, &[(&str, &str)])] = &[
         (
             "composer",
@@ -240,9 +243,9 @@ fn us1_exact_versions_keep_their_version_without_the_operator() {
         ("pub", &[("pkg:pub/waybill_fixture_exact", "1.4.0"), ("pkg:pub/waybill_fixture_build", "1.2.3+build.5")]),
     ];
     for (tree, rows) in cases {
-        let s = scan(tree);
+        let s = &scans[tree];
         for (base, version) in *rows {
-            assert_version(&s, base, version);
+            assert_version(s, base, version);
         }
     }
 }
@@ -250,16 +253,15 @@ fn us1_exact_versions_keep_their_version_without_the_operator() {
 /// Maven's and NuGet's range components were source tier with no C151; they
 /// become design tier with a string naming the range. Their exact versions
 /// keep source tier and no C151 (A4).
-#[test]
-fn us1_maven_and_nuget_ranges_say_why() {
-    let s = scan("maven");
+fn us1_maven_and_nuget_ranges_say_why(scans: &Scans) {
+    let s = &scans["maven"];
     let range = by_base(&s.cdx, &format!("{MVN}/waybill-fixture-range"));
     assert_eq!(prop(range, "waybill:unresolved-reason"), Some("version range in pom.xml; no version resolved"));
     let exact = by_base(&s.cdx, &format!("{MVN}/waybill-fixture-exact"));
     assert_eq!(prop(exact, "waybill:sbom-tier"), Some("source"));
     assert_eq!(prop(exact, "waybill:unresolved-reason"), None);
 
-    let s = scan("nuget");
+    let s = &scans["nuget"];
     let range = by_base(&s.cdx, "pkg:nuget/Waybill.Fixture.Range");
     assert_eq!(
         prop(range, "waybill:unresolved-reason"),
@@ -268,6 +270,22 @@ fn us1_maven_and_nuget_ranges_say_why() {
     let exact = by_base(&s.cdx, "pkg:nuget/Waybill.Fixture.Exact");
     assert_eq!(prop(exact, "waybill:sbom-tier"), Some("source"));
     assert_eq!(prop(exact, "waybill:unresolved-reason"), None);
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the US1
+/// trees it reads, run against one scan of each tree; a failure names every
+/// check that failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let scans: Scans = US1_TREES.iter().map(|t| (*t, scan(t))).collect();
+    common::checks::run(
+        &scans,
+        &[
+            ("us1_ranges_and_dynamic_versions_are_versionless", us1_ranges_and_dynamic_versions_are_versionless),
+            ("us1_exact_versions_keep_their_version_without_the_operator", us1_exact_versions_keep_their_version_without_the_operator),
+            ("us1_maven_and_nuget_ranges_say_why", us1_maven_and_nuget_ranges_say_why),
+        ],
+    );
 }
 
 /// With a lockfile, the locked versions, as on main (FR-005).
@@ -310,10 +328,11 @@ fn us1_no_placeholder_version() {
             assert!(!purl(c).contains('@'), "{tree}: {}", purl(c));
             assert!(ranges(c).is_empty(), "{tree}: {base} records {:?}", ranges(c));
         }
+        if tree == "placeholder-mix" {
+            let git = by_base(&s.cdx, "pkg:generic/waybill_fixture_git");
+            assert!(purl(git).contains("vcs_url="), "{}", purl(git));
+        }
     }
-    let s = scan("placeholder-mix");
-    let git = by_base(&s.cdx, "pkg:generic/waybill_fixture_git");
-    assert!(purl(git).contains("vcs_url="), "{}", purl(git));
 }
 
 /// Two projects declare one package with different ranges. Versionless, the

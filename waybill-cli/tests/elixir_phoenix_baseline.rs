@@ -166,13 +166,9 @@ end
     .unwrap();
 }
 
-#[test]
-fn phoenix_baseline_emits_lock_count_plus_main_module() {
+fn phoenix_baseline_emits_lock_count_plus_main_module(doc: &Value) {
     // SC-001: 5 lockfile entries + 1 main-module = 6 hex-derived components.
-    let tmp = tempfile::tempdir().unwrap();
-    write_phoenix_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let purls = hex_purls(&doc);
+    let purls = hex_purls(doc);
     assert_eq!(
         purls.len(),
         6,
@@ -193,14 +189,10 @@ fn phoenix_baseline_emits_lock_count_plus_main_module() {
     }
 }
 
-#[test]
-fn main_module_from_mix_exs_app_keyword() {
+fn main_module_from_mix_exs_app_keyword(doc: &Value) {
     // SC-008: mix.exs `app: :my_app, version: "0.5.2"` produces
     // main-module PURL `pkg:hex/my_app@0.5.2`.
-    let tmp = tempfile::tempdir().unwrap();
-    write_phoenix_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:hex/my_app@0.5.2")
+    let main = component_with_purl(doc, "pkg:hex/my_app@0.5.2")
         .expect("main-module must exist");
     assert_eq!(
         property_value(main, "waybill:component-role"),
@@ -208,14 +200,10 @@ fn main_module_from_mix_exs_app_keyword() {
     );
 }
 
-#[test]
-fn main_module_depends_lists_direct_deps() {
+fn main_module_depends_lists_direct_deps(doc: &Value) {
     // SC-008 cont: dependencies[] for main-module bom-ref targets each
     // direct dep's bom-ref.
-    let tmp = tempfile::tempdir().unwrap();
-    write_phoenix_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let main = component_with_purl(&doc, "pkg:hex/my_app@0.5.2").unwrap();
+    let main = component_with_purl(doc, "pkg:hex/my_app@0.5.2").unwrap();
     let main_ref = main.get("bom-ref").and_then(|v| v.as_str()).unwrap();
     let deps = doc.get("dependencies").and_then(|v| v.as_array()).unwrap();
     let main_deps = deps
@@ -230,7 +218,7 @@ fn main_module_depends_lists_direct_deps() {
         "pkg:hex/plug@1.15.2",
         "pkg:hex/ecto@3.11.1",
     ] {
-        let direct = component_with_purl(&doc, direct_purl)
+        let direct = component_with_purl(doc, direct_purl)
             .unwrap_or_else(|| panic!("direct dep {direct_purl} missing"));
         let direct_ref = direct.get("bom-ref").and_then(|v| v.as_str()).unwrap();
         assert!(
@@ -240,14 +228,10 @@ fn main_module_depends_lists_direct_deps() {
     }
 }
 
-#[test]
-fn inner_and_outer_sha256_emitted() {
+fn inner_and_outer_sha256_emitted(doc: &Value) {
     // SC-009 + Q3: hex entry with both inner + outer SHA-256 produces
     // TWO CDX hashes[] entries with alg = SHA-256 and distinct contents.
-    let tmp = tempfile::tempdir().unwrap();
-    write_phoenix_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let phoenix = component_with_purl(&doc, "pkg:hex/phoenix@1.7.10").unwrap();
+    let phoenix = component_with_purl(doc, "pkg:hex/phoenix@1.7.10").unwrap();
     let hashes = phoenix
         .get("hashes")
         .and_then(|v| v.as_array())
@@ -365,5 +349,23 @@ end
     assert!(
         component_with_purl(&doc_without_dev, "pkg:hex/phoenix@1.7.10").is_some(),
         "--exclude-scope dev must NOT suppress phoenix",
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the Phoenix fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_phoenix_scan_passes_every_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_phoenix_fixture(tmp.path());
+    let doc = run_scan(tmp.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("phoenix_baseline_emits_lock_count_plus_main_module", phoenix_baseline_emits_lock_count_plus_main_module),
+            ("main_module_from_mix_exs_app_keyword", main_module_from_mix_exs_app_keyword),
+            ("main_module_depends_lists_direct_deps", main_module_depends_lists_direct_deps),
+            ("inner_and_outer_sha256_emitted", inner_and_outer_sha256_emitted),
+        ],
     );
 }

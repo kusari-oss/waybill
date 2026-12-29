@@ -24,7 +24,7 @@
 //! `src/generate/spdx/mod.rs::tests` via direct serializer calls,
 //! since the CLI surface can't drive synthetic advisories today.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
@@ -102,12 +102,18 @@ fn scan_spdx(case: &EcosystemCase) -> (tempfile::TempDir, PathBuf, serde_json::V
 
 fn assert_no_vex_sidecar(case: &EcosystemCase) {
     let (_guard, dir, spdx) = scan_spdx(case);
+    check_no_vex_sidecar(case, &dir, &spdx);
+}
+
+/// [`assert_no_vex_sidecar`]'s check of a scan already run, whose SPDX 2.3
+/// document `spdx` was written to `dir/out.spdx.json`.
+fn check_no_vex_sidecar(case: &EcosystemCase, dir: &Path, spdx: &serde_json::Value) {
     // CONTROL: the scan wrote into `dir`, so an empty listing below is
     // about the sidecar and not about the wrong directory.
     assert!(dir.join("out.spdx.json").exists(), "{}: no SPDX document in {}", case.label, dir.display());
     // #1443: the sidecar is named after the SPDX output (`out.openvex.json`
     // here), so look for any sidecar rather than one fixed name.
-    let sidecars: Vec<String> = std::fs::read_dir(&dir)
+    let sidecars: Vec<String> = std::fs::read_dir(dir)
         .expect("read output dir")
         .filter_map(|e| e.ok())
         .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -133,9 +139,10 @@ fn no_sidecar_for_apk() {
     assert_no_vex_sidecar(&CASES[0]);
 }
 
-#[test]
-fn no_sidecar_for_cargo() {
-    assert_no_vex_sidecar(&CASES[1]);
+/// Run by `sbom_type_signaling::the_shared_scans_pass_every_check`, whose
+/// plain SPDX 2.3 scan of the cargo fixture is [`scan_spdx`]'s.
+pub(crate) fn no_sidecar_for_cargo(dir: &Path, spdx: &serde_json::Value) {
+    check_no_vex_sidecar(&CASES[1], dir, spdx);
 }
 
 #[test]

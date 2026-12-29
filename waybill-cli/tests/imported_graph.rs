@@ -285,17 +285,39 @@ fn s1960_us1_a_dangling_edge_is_dropped_and_recorded() {
     assert!(warns[0].contains(gone), "{}", warns[0]);
 }
 
-/// Research R1: a component the file tier adds after relationships join
-/// cannot be named; an edge to it is dropped too. Measured: a file-tier
-/// component has no package URL at all, only a bom-ref.
+/// A tree with the manifest and the script, and its scan with nothing
+/// imported: the control both script checks start from.
+#[cfg(unix)]
+struct ScriptTree {
+    _d: tempfile::TempDir,
+    root: PathBuf,
+    dir: PathBuf,
+    control: Docs,
+}
+
 #[cfg(unix)]
 #[test]
-fn s1960_us1_an_edge_to_a_later_component_is_dropped() {
+fn the_script_tree_control_scan_passes_every_check() {
     let (_d, root, dir) = tree(|root| {
         manifest(root);
         script(root);
     });
     let control = scan_with("--path", &root, &[]);
+    common::checks::run(
+        &ScriptTree { _d, root, dir, control },
+        &[
+            ("s1960_us1_an_edge_to_a_later_component_is_dropped", s1960_us1_an_edge_to_a_later_component_is_dropped),
+            ("s1960_us2_an_entry_keeps_the_file_tier_from_listing_a_file", s1960_us2_an_entry_keeps_the_file_tier_from_listing_a_file),
+        ],
+    );
+}
+
+/// Research R1: a component the file tier adds after relationships join
+/// cannot be named; an edge to it is dropped too. Measured: a file-tier
+/// component has no package URL at all, only a bom-ref.
+#[cfg(unix)]
+fn s1960_us1_an_edge_to_a_later_component_is_dropped(t: &ScriptTree) {
+    let (root, dir, control) = (&t.root, &t.dir, &t.control);
     let later = components(&control.cdx)
         .into_iter()
         .find(|c| c["name"] == "waybill-fixture-keygen")
@@ -303,8 +325,8 @@ fn s1960_us1_an_edge_to_a_later_component_is_dropped() {
         .as_str()
         .unwrap()
         .to_string();
-    let doc = write_doc(&dir, "g.json", &document(ID, vec![app(&[])], vec![rel(APP, &later, "depends_on")]));
-    let docs = scan_importing(&root, &[&doc], &[]);
+    let doc = write_doc(dir, "g.json", &document(ID, vec![app(&[])], vec![rel(APP, &later, "depends_on")]));
+    let docs = scan_importing(root, &[&doc], &[]);
     assert_eq!(edges(&docs, "C328", "waybill:imported-relationships-dropped"), json!([record(ID, APP, &later, "depends_on")]));
 }
 
@@ -428,18 +450,14 @@ fn script(root: &Path) {
 /// An entry for a file keeps the file tier from listing it; that needs no
 /// claim (research R5). Control: without the entry, the file tier lists it.
 #[cfg(unix)]
-#[test]
-fn s1960_us2_an_entry_keeps_the_file_tier_from_listing_a_file() {
-    let (_d, root, dir) = tree(|root| {
-        manifest(root);
-        script(root);
-    });
+fn s1960_us2_an_entry_keeps_the_file_tier_from_listing_a_file(t: &ScriptTree) {
+    let (root, dir) = (&t.root, &t.dir);
     let listed = |docs: &Docs| components(&docs.cdx).into_iter().filter(|c| c["name"] == "waybill-fixture-keygen").count();
-    let control = scan_with("--path", &root, &[]);
-    assert_eq!(listed(&control), 1, "control: the file tier lists it");
+    let control = &t.control;
+    assert_eq!(listed(control), 1, "control: the file tier lists it");
     let tool = json!({"purl": "pkg:generic/waybill-fixture-keytool@1", "name": "waybill-fixture-keytool", "version": "1", "source_path": "bin/waybill-fixture-keygen"});
-    let doc = write_doc(&dir, "c.json", &document(ID, vec![tool], vec![]));
-    let docs = scan_importing(&root, &[&doc], &[]);
+    let doc = write_doc(dir, "c.json", &document(ID, vec![tool], vec![]));
+    let docs = scan_importing(root, &[&doc], &[]);
     assert_eq!(listed(&docs), 0, "{}", docs.cdx);
     assert!(component(&docs.cdx, "pkg:generic/waybill-fixture-keytool@1").is_some());
 }

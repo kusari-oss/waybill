@@ -26,9 +26,15 @@ use crate::common;
 use common::normalize::apply_fake_home_env;
 use common::{case_fixture_path, EcosystemCase, CASES};
 
-struct DualScan {
-    cdx: serde_json::Value,
-    spdx: serde_json::Value,
+pub(crate) struct DualScan {
+    pub(crate) cdx: serde_json::Value,
+    pub(crate) spdx: serde_json::Value,
+}
+
+/// One ecosystem's dual-format scan, with the case it scanned.
+pub(crate) struct CaseScan {
+    pub(crate) case: &'static EcosystemCase,
+    pub(crate) s: DualScan,
 }
 
 fn run_dual_scan(case: &EcosystemCase) -> DualScan {
@@ -191,8 +197,8 @@ fn spdx_annotation_fields(spdx: &serde_json::Value) -> BTreeSet<String> {
 const CDX_ONLY_PROPERTIES: &[&str] =
     &["waybill:lifecycle-scope", "waybill:source-package"];
 
-fn check_fidelity(case: &EcosystemCase) {
-    let s = run_dual_scan(case);
+fn check_fidelity(scan: &CaseScan) {
+    let (case, s) = (scan.case, &scan.s);
     let cdx_props = cdx_mikebom_property_names(&s.cdx);
     let spdx_fields = spdx_annotation_fields(&s.spdx);
     let missing: Vec<&String> = cdx_props
@@ -210,49 +216,64 @@ fn check_fidelity(case: &EcosystemCase) {
     );
 }
 
-#[test]
-fn fidelity_apk() {
-    check_fidelity(&CASES[0]);
+/// Spec 2023: `fidelity_<ecosystem>` and `spdx_license_ref_extracted`'s
+/// `license_ref_<ecosystem>`, each formerly its own test running the same
+/// CycloneDX + SPDX 2.3 scan, run against one scan per ecosystem; a failure
+/// names every check that failed.
+fn the_dual_scan_passes_every_check(case: &'static EcosystemCase, fidelity: &str, license_ref: &str) {
+    let scan = CaseScan { case, s: run_dual_scan(case) };
+    common::checks::run(
+        &scan,
+        &[
+            (fidelity, check_fidelity),
+            (license_ref, crate::spdx_license_ref_extracted::assert_license_ref_shape_correctness),
+        ],
+    );
 }
 
 #[test]
-fn fidelity_cargo() {
-    check_fidelity(&CASES[1]);
+fn the_apk_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[0], "fidelity_apk", "spdx_license_ref_extracted::license_ref_apk");
 }
 
 #[test]
-fn fidelity_deb() {
-    check_fidelity(&CASES[2]);
+fn the_cargo_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[1], "fidelity_cargo", "spdx_license_ref_extracted::license_ref_cargo");
 }
 
 #[test]
-fn fidelity_gem() {
-    check_fidelity(&CASES[3]);
+fn the_deb_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[2], "fidelity_deb", "spdx_license_ref_extracted::license_ref_deb");
 }
 
 #[test]
-fn fidelity_golang() {
-    check_fidelity(&CASES[4]);
+fn the_gem_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[3], "fidelity_gem", "spdx_license_ref_extracted::license_ref_gem");
 }
 
 #[test]
-fn fidelity_maven() {
-    check_fidelity(&CASES[5]);
+fn the_golang_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[4], "fidelity_golang", "spdx_license_ref_extracted::license_ref_golang");
 }
 
 #[test]
-fn fidelity_npm() {
-    check_fidelity(&CASES[6]);
+fn the_maven_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[5], "fidelity_maven", "spdx_license_ref_extracted::license_ref_maven");
 }
 
 #[test]
-fn fidelity_pip() {
-    check_fidelity(&CASES[7]);
+fn the_npm_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[6], "fidelity_npm", "spdx_license_ref_extracted::license_ref_npm");
 }
 
 #[test]
-fn fidelity_rpm() {
-    check_fidelity(&CASES[8]);
+fn the_pip_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[7], "fidelity_pip", "spdx_license_ref_extracted::license_ref_pip");
+}
+
+#[test]
+fn the_rpm_scan_passes_every_check() {
+    the_dual_scan_passes_every_check(&CASES[8], "fidelity_rpm", "spdx_license_ref_extracted::license_ref_rpm");
 }
 
 // Silence dead-code lint when compiled standalone.

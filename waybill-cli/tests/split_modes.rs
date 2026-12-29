@@ -87,9 +87,8 @@ fn count_cdx_files(dir: &std::path::Path) -> usize {
 
 // -------- US1: directory-mode grouping (SC-001, SC-003, SC-004) --------
 
-#[test]
-fn us1_split_directory_emits_one_sbom_per_dir_on_polyglot_fixture() {
-    let (out, _) = run_split(&fixture_two_dir_polyglot(), Some("directory"));
+fn us1_split_directory_emits_one_sbom_per_dir_on_polyglot_fixture(run: &(tempfile::TempDir, String)) {
+    let (out, _) = run;
     // 3 main-modules (cargo + npm at services/api, golang at services/worker)
     // → 2 sub-SBOMs (one per dir). Delivers SC-001.
     let count = count_cdx_files(out.path());
@@ -104,9 +103,8 @@ fn us1_split_directory_emits_one_sbom_per_dir_on_polyglot_fixture() {
     );
 }
 
-#[test]
-fn us1_multi_member_group_entry_carries_members_field() {
-    let (out, _) = run_split(&fixture_two_dir_polyglot(), Some("directory"));
+fn us1_multi_member_group_entry_carries_members_field(run: &(tempfile::TempDir, String)) {
+    let (out, _) = run;
     let manifest_bytes =
         std::fs::read(out.path().join("split-manifest.json")).expect("read manifest");
     let manifest: serde_json::Value =
@@ -136,9 +134,8 @@ fn us1_multi_member_group_entry_carries_members_field() {
     // Delivers SC-003.
 }
 
-#[test]
-fn us1_directory_mode_no_component_overlap_between_groups() {
-    let (out, _) = run_split(&fixture_two_dir_polyglot(), Some("directory"));
+fn us1_directory_mode_no_component_overlap_between_groups(run: &(tempfile::TempDir, String)) {
+    let (out, _) = run;
     let api = std::fs::read(out.path().join("services-api.multi.cdx.json"))
         .expect("read services-api sub-SBOM");
     let worker = std::fs::read(out.path().join("m219-worker.golang.cdx.json"))
@@ -201,14 +198,29 @@ fn us2_invalid_mode_value_fails_cli_parse() {
     // Delivers SC-006.
 }
 
-#[test]
-fn us2_info_log_carries_mode_field() {
-    let (_out, combined) = run_split(&fixture_two_dir_polyglot(), Some("directory"));
+fn us2_info_log_carries_mode_field(run: &(tempfile::TempDir, String)) {
+    let (_out, combined) = run;
     assert!(
         combined.contains("mode=directory"),
         "FR-010 INFO log MUST contain `mode=directory` (lowercase Display, not Debug)"
     );
     // Delivers SC-007.
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `--split=directory` on the polyglot fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_directory_split_passes_every_check() {
+    let run = run_split(&fixture_two_dir_polyglot(), Some("directory"));
+    crate::common::checks::run(
+        &run,
+        &[
+            ("us1_split_directory_emits_one_sbom_per_dir_on_polyglot_fixture", us1_split_directory_emits_one_sbom_per_dir_on_polyglot_fixture),
+            ("us1_multi_member_group_entry_carries_members_field", us1_multi_member_group_entry_carries_members_field),
+            ("us1_directory_mode_no_component_overlap_between_groups", us1_directory_mode_no_component_overlap_between_groups),
+            ("us2_info_log_carries_mode_field", us2_info_log_carries_mode_field),
+        ],
+    );
 }
 
 // -------- US1 (E1 remediation): zero-boundaries fallback under directory mode --------
@@ -236,23 +248,21 @@ fn us1_directory_mode_zero_boundaries_falls_back() {
 
 // -------- Phase 5: SC-002 + SC-005 --------
 
-#[test]
-fn sc002_split_workspace_emits_one_sbom_per_main_module() {
-    let (out, _) = run_split(&fixture_two_dir_polyglot(), Some("workspace"));
+fn sc002_split_workspace_emits_one_sbom_per_main_module(run: &(tempfile::TempDir, String)) {
+    let (out, _) = run;
     // 3 main-modules → 3 sub-SBOMs under workspace mode.
     let count = count_cdx_files(out.path());
     assert_eq!(count, 3, "expected 3 sub-SBOMs under --split=workspace, got {count}");
     // Delivers SC-002.
 }
 
-#[test]
-fn sc005_bare_split_produces_same_filenames_as_workspace_mode() {
+fn sc005_bare_split_produces_same_filenames_as_workspace_mode(run: &(tempfile::TempDir, String)) {
     // Bare --split and --split=workspace MUST emit identical FILE
     // LISTS (byte-identity per-file is separately verified against
     // alpha.67 via the m215 test suite; this test proves the bare
     // and explicit forms agree with each other).
     let (bare_out, _) = run_split(&fixture_two_dir_polyglot(), Some(""));
-    let (explicit_out, _) = run_split(&fixture_two_dir_polyglot(), Some("workspace"));
+    let (explicit_out, _) = run;
     let mut bare_files: Vec<String> = std::fs::read_dir(bare_out.path())
         .expect("read bare out")
         .filter_map(|e| e.ok())
@@ -268,5 +278,19 @@ fn sc005_bare_split_produces_same_filenames_as_workspace_mode() {
     assert_eq!(
         bare_files, explicit_files,
         "SC-005: bare --split and --split=workspace MUST emit identical file lists"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `--split=workspace` on the polyglot fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_workspace_split_passes_every_check() {
+    let run = run_split(&fixture_two_dir_polyglot(), Some("workspace"));
+    crate::common::checks::run(
+        &run,
+        &[
+            ("sc002_split_workspace_emits_one_sbom_per_main_module", sc002_split_workspace_emits_one_sbom_per_main_module),
+            ("sc005_bare_split_produces_same_filenames_as_workspace_mode", sc005_bare_split_produces_same_filenames_as_workspace_mode),
+        ],
     );
 }

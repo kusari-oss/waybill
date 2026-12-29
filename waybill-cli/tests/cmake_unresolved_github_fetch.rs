@@ -5,7 +5,8 @@
 //! U-1..U-17, U-ctl, U-rep and U-xhost, on synthetic `waybill-fixture-*`
 //! trees. Every scan is checked through the parity extractors for C55, C122,
 //! C151, C232, C233, C234 and C236 in the three formats, has no repeated
-//! `bom-ref`, and is scanned twice to the same masked output (U-rep).
+//! `bom-ref`. U-xhost, the richest tree, is scanned twice to the same masked
+//! output (U-rep).
 
 #![allow(clippy::unwrap_used)]
 
@@ -55,11 +56,17 @@ fn assert_rows_and_refs(d: &Docs) {
     assert!(dups.is_empty(), "duplicate bom-refs: {dups:?}");
 }
 
-/// One checked scan: rows, refs, and a second scan to the same masked output
-/// (U-rep, FR-011).
+/// One checked scan: rows and refs.
 fn check(fx: &GitFixture, path: &Path) -> Docs {
     let d = scan(fx, path, &[]);
     assert_rows_and_refs(&d);
+    d
+}
+
+/// `check`, and a second scan to the same masked output (U-rep, FR-011):
+/// the file's one determinism check.
+fn check_repeatable(fx: &GitFixture, path: &Path) -> Docs {
+    let d = check(fx, path);
     let again = scan(fx, path, &[]);
     for (name, a, b) in [("cdx", &d.cdx, &again.cdx), ("spdx23", &d.spdx23, &again.spdx23), ("spdx3", &d.spdx3, &again.spdx3)] {
         let (a, b) = (masked(a), masked(b));
@@ -442,6 +449,6 @@ fn u_xhost_changed_shapes_match_the_golden_on_every_host() {
     fx.write("waybill-fixture-tree/CMakeLists.txt", &root(&format!("{}{}{}", git("waybill-fixture-direct", GH, UNSET), aotriton_shape("https://github.com/waybill-org/waybill-fixture-wrapped.git"), git("waybill-fixture-other", OTHER, UNSET))));
     fx.write("waybill-fixture-tree/x/CMakeLists.txt", &git("waybill-fixture-a", "https://github.com/waybill-org/waybill-fixture-two.git", UNSET));
     fx.write("waybill-fixture-tree/y/CMakeLists.txt", &git("waybill-fixture-b", "https://github.com/waybill-org/waybill-fixture-two.git", UNSET));
-    let d = check(&fx, &fx.path("waybill-fixture-tree"));
+    let d = check_repeatable(&fx, &fx.path("waybill-fixture-tree"));
     against_golden(&d, "changed-golden");
 }

@@ -42,12 +42,11 @@ fn run_scan(path: &Path) -> (tempfile::TempDir, PathBuf) {
     (tmp, out_path)
 }
 
-#[test]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
-fn cargo_lockfile_v3_every_cargo_component_has_evidence_occurrence() {
-    let (_tmp, sbom_path) = run_scan(&fixture("lockfile-v3"));
+fn cargo_lockfile_v3_every_cargo_component_has_evidence_occurrence(scan: &(tempfile::TempDir, PathBuf)) {
+    let (_tmp, sbom_path) = scan;
     let sbom: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&sbom_path).unwrap()).unwrap();
+        serde_json::from_slice(&std::fs::read(sbom_path).unwrap()).unwrap();
     let components = sbom["components"].as_array().unwrap();
     assert!(!components.is_empty(), "expected at least one component");
 
@@ -97,5 +96,20 @@ fn cargo_lockfile_v3_every_cargo_component_has_evidence_occurrence() {
     assert!(
         cargo_count > 0,
         "expected the lockfile-v3 fixture to yield at least one pkg:cargo/* component",
+    );
+}
+
+/// Spec 2023: the check above and `scan_cargo`'s on the same scan, each
+/// formerly its own test scanning `lockfile-v3`, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn the_lockfile_v3_scan_passes_every_check() {
+    let scan = run_scan(&fixture("lockfile-v3"));
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("cargo_lockfile_v3_every_cargo_component_has_evidence_occurrence", cargo_lockfile_v3_every_cargo_component_has_evidence_occurrence),
+            ("scan_cargo::scan_cargo_v3_git_source_carries_source_type_property", crate::scan_cargo::scan_cargo_v3_git_source_carries_source_type_property),
+        ],
     );
 }

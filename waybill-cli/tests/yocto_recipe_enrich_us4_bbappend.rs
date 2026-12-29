@@ -79,22 +79,14 @@ fn cdx_property<'a>(component: &'a serde_json::Value, name: &str) -> Option<&'a 
         .and_then(|v| v.as_str())
 }
 
-#[test]
-fn us4_cross_layer_bbappend_matches_base_recipe() {
-    let fake_home = tempfile::Builder::new()
-        .prefix("mb128-home-")
-        .tempdir()
-        .unwrap();
-    let (cdx, _stderr) = run_scan(
-        fake_home.path(),
-        &fixture("multi_layer_polyglot"),
-        "cyclonedx-json",
-        "out.cdx.json",
-    );
+/// Run by `yocto_recipe_enrich_us3_us5::the_multi_layer_scan_passes_every_check`.
+// The fixture's recipes are named `foo`, `bar` and `baz`.
+#[allow(clippy::disallowed_names)]
+pub(crate) fn us4_cross_layer_bbappend_matches_base_recipe(cdx: &serde_json::Value) {
     // foo_1.0.bb is in layer-a; foo_%.bbappend is in layer-b. The
     // wildcard `%` matches foo@1.0 → foo carries waybill:bbappend-applied
     // listing the layer-b append path.
-    let foo = cdx_component(&cdx, "foo");
+    let foo = cdx_component(cdx, "foo");
     let applied = cdx_property(foo, "waybill:bbappend-applied")
         .expect("waybill:bbappend-applied property present on foo");
     assert!(
@@ -103,7 +95,7 @@ fn us4_cross_layer_bbappend_matches_base_recipe() {
     );
     // Layer-a's bar and layer-b's baz have NO matching appends —
     // they MUST NOT carry the annotation.
-    let bar = cdx_component(&cdx, "bar");
+    let bar = cdx_component(cdx, "bar");
     assert!(
         cdx_property(bar, "waybill:bbappend-applied").is_none(),
         "bar has no matching .bbappend; annotation must be absent"

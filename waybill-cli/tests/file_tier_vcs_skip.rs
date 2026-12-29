@@ -95,16 +95,33 @@ fn assemble_repo_fixture(root: &Path) {
     );
 }
 
-/// US1 primary acceptance: zero `.git/` paths in any component's
-/// `waybill:source-files` annotation. Also asserts US2 preview: first-
-/// party script + `.gitignore` DO appear.
+/// One scan, with no extra arguments, of the standard 4-file fixture, and the
+/// tree it scanned.
+struct RepoScan {
+    tmp: tempfile::TempDir,
+    sbom: serde_json::Value,
+}
+
 #[test]
-fn t006_us1_git_hook_samples_not_emitted() {
+fn the_repo_fixture_scan_passes_every_check() {
     let tmp = tempfile::tempdir().expect("tempdir");
     assemble_repo_fixture(tmp.path());
 
     let sbom = scan(tmp.path(), &[]);
-    let paths = all_source_file_paths(&sbom);
+    crate::common::checks::run(
+        &RepoScan { tmp, sbom },
+        &[
+            ("t006_us1_git_hook_samples_not_emitted", t006_us1_git_hook_samples_not_emitted),
+            ("t010_us3_redundant_exclude_path_git_is_noop", t010_us3_redundant_exclude_path_git_is_noop),
+        ],
+    );
+}
+
+/// US1 primary acceptance: zero `.git/` paths in any component's
+/// `waybill:source-files` annotation. Also asserts US2 preview: first-
+/// party script + `.gitignore` DO appear.
+fn t006_us1_git_hook_samples_not_emitted(scan: &RepoScan) {
+    let paths = all_source_file_paths(&scan.sbom);
 
     let git_paths: Vec<&String> = paths.iter().filter(|p| p.starts_with(".git/")).collect();
     assert!(
@@ -168,15 +185,12 @@ fn t009_us3_exclude_path_composes() {
 /// SC-006: redundant `--exclude-path '.git/**'` (the pre-174
 /// workaround) is a harmless no-op. Assert emitted paths are the
 /// same set as the T006 fixture WITHOUT the redundant flag.
-#[test]
-fn t010_us3_redundant_exclude_path_git_is_noop() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    assemble_repo_fixture(tmp.path());
-
-    let without_flag = scan(tmp.path(), &[]);
+fn t010_us3_redundant_exclude_path_git_is_noop(shared: &RepoScan) {
+    let tmp = &shared.tmp;
+    let without_flag = &shared.sbom;
     let with_flag = scan(tmp.path(), &["--exclude-path", ".git"]);
 
-    let mut paths_without = all_source_file_paths(&without_flag);
+    let mut paths_without = all_source_file_paths(without_flag);
     let mut paths_with = all_source_file_paths(&with_flag);
     paths_without.sort();
     paths_with.sort();

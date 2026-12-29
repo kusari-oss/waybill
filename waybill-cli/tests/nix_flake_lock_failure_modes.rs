@@ -19,9 +19,9 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn scan_at(root: &Path, offline: bool) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("nix-fm-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let mut cmd = Command::new(binary_path());
     cmd.args(["sbom", "scan", "--path", root.to_str().unwrap(),
               // This suite's subject is the `flake.lock` READER, which takes
@@ -45,6 +45,13 @@ fn scan(root: &Path) -> serde_json::Value { scan_at(root, true) }
 fn names(v: &serde_json::Value) -> BTreeSet<String> {
     v["components"].as_array().unwrap().iter()
         .map(|c| c["name"].as_str().unwrap_or_default().to_string()).collect()
+}
+
+/// The tree with its `flake.lock`, and its offline scan, which two checks
+/// read (spec 2022).
+struct Locked {
+    d: tempfile::TempDir,
+    offline: serde_json::Value,
 }
 
 /// A tree with a Haskell project and a flake, built twice: with the lockfile
@@ -95,10 +102,9 @@ fn a_lockfile_with_no_inputs_is_not_an_error() {
 
 /// SC-005 — the property #937 and #938 were both violations of: adding a
 /// lockfile must never REMOVE components.
-#[test]
-fn adding_a_flake_lock_never_removes_components() {
+fn adding_a_flake_lock_never_removes_components(l: &Locked) {
     let without = names(&scan(tree_with_optional_lock(false).path()));
-    let with = names(&scan(tree_with_optional_lock(true).path()));
+    let with = names(&l.offline);
 
     let lost: Vec<_> = without.difference(&with).collect();
     assert!(
@@ -115,16 +121,17 @@ fn adding_a_flake_lock_never_removes_components() {
 /// SC-002 — no network and no Nix installation. Both clauses: the output is
 /// identical with and without `--offline`, and the scan succeeds with `nix`
 /// absent from PATH.
-#[test]
-fn the_scan_needs_neither_network_nor_a_nix_installation() {
-    let d = tree_with_optional_lock(true);
-    let off = names(&scan_at(d.path(), true));
+fn the_scan_needs_neither_network_nor_a_nix_installation(l: &Locked) {
+    let d = &l.d;
+    let off = names(&l.offline);
     let on = names(&scan_at(d.path(), false));
     assert_eq!(off, on, "offline and online must agree — the reader takes no network");
 
     // `nix` absent from PATH. On a developer machine that HAS nix, an
     // accidental dependency on it would pass every other check here.
-    let out = std::env::temp_dir().join(format!("nix-nopath-{}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", d.path().to_str().unwrap(), "--offline",
                "--no-nixpkgs-haskell",
@@ -134,4 +141,21 @@ fn the_scan_needs_neither_network_nor_a_nix_installation() {
     assert!(st.success(), "the reader must not shell out to nix: {st:?}");
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
     assert!(names(&v).contains("nixpkgs"));
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning
+/// `tree_with_optional_lock(true)` offline, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_locked_tree_passes_every_check() {
+    let d = tree_with_optional_lock(true);
+    let offline = scan(d.path());
+    let l = Locked { d, offline };
+    crate::common::checks::run(
+        &l,
+        &[
+            ("adding_a_flake_lock_never_removes_components", adding_a_flake_lock_never_removes_components),
+            ("the_scan_needs_neither_network_nor_a_nix_installation", the_scan_needs_neither_network_nor_a_nix_installation),
+        ],
+    );
 }

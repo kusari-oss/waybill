@@ -137,9 +137,9 @@ struct Docs {
 
 /// Scan a fixture, emitting all three formats.
 fn scan(root: &Path, cache: Option<&Path>, extra: &[&str]) -> Docs {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let base = std::env::temp_dir().join(format!("m926-{}-{seq}", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let base_dir = tempfile::tempdir().unwrap();
+    let base = base_dir.path().join("out");
     let (c, s2, s3) = (
         base.with_extension("cdx.json"),
         base.with_extension("spdx.json"),
@@ -222,13 +222,57 @@ fn mentions(d: &serde_json::Value, key: &str) -> bool {
 // US1 — versions and native hashes
 // ---------------------------------------------------------------------------
 
+/// The `resolvable` fixture scanned with a cache seeded for 9.6.x, and the
+/// cache.
+struct Resolvable {
+    cache: tempfile::TempDir,
+    docs: Docs,
+}
+
+/// `m926_two_scans_of_one_revision_are_byte_identical` stays its own test: a
+/// determinism check of two scans.
+#[test]
+fn the_hydrated_cache_scan_passes_every_check() {
+    let cache = seed_cache(&["9.6.x"]);
+    let docs = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+    crate::common::checks::run(
+        &Resolvable { cache, docs },
+        &[
+            ("m926_resolves_with_a_native_hash_in_all_three_formats", m926_resolves_with_a_native_hash_in_all_three_formats),
+            ("m926_every_declared_dependency_is_resolved_or_reasoned", m926_every_declared_dependency_is_resolved_or_reasoned),
+            ("m926_a_boot_library_is_versionless_with_a_reason", m926_a_boot_library_is_versionless_with_a_reason),
+            ("m926_a_boot_library_never_takes_the_package_sets_version", m926_a_boot_library_never_takes_the_package_sets_version),
+            ("m926_no_versionless_dependency_lacks_a_reason", m926_no_versionless_dependency_lacks_a_reason),
+            ("m926_provenance_reaches_every_format", m926_provenance_reaches_every_format),
+            ("m926_the_unresolved_reason_reaches_every_format", m926_the_unresolved_reason_reaches_every_format),
+            ("m985_a_transitive_dependency_is_emitted_with_a_version", m985_a_transitive_dependency_is_emitted_with_a_version),
+            ("m985_a_transitive_dependency_carries_a_native_source_hash", m985_a_transitive_dependency_carries_a_native_source_hash),
+            ("m985_the_walk_terminates_on_a_cyclic_package_set", m985_the_walk_terminates_on_a_cyclic_package_set),
+            ("m985_every_unresolvable_name_carries_a_reason", m985_every_unresolvable_name_carries_a_reason),
+            ("m985_the_closure_does_not_walk_through_a_boot_library", m985_the_closure_does_not_walk_through_a_boot_library),
+            ("m985_test_only_relations_do_not_enter_the_runtime_closure", m985_test_only_relations_do_not_enter_the_runtime_closure),
+            ("m985_every_haskell_component_carries_an_origin", m985_every_haskell_component_carries_an_origin),
+            ("m985_a_declared_package_stays_declared", m985_a_declared_package_stays_declared),
+            ("m985_origin_reaches_every_format", m985_origin_reaches_every_format),
+            ("m985_no_closure_edge_dangles", m985_no_closure_edge_dangles),
+            ("m985_an_edge_comes_from_the_actual_parent_not_the_root", m985_an_edge_comes_from_the_actual_parent_not_the_root),
+            ("m985_a_package_reached_twice_is_one_component_with_two_edges", m985_a_package_reached_twice_is_one_component_with_two_edges),
+            ("m985_the_closure_records_its_counts_at_document_scope", m985_the_closure_records_its_counts_at_document_scope),
+            ("m985_the_opt_out_keeps_declared_resolution", m985_the_opt_out_keeps_declared_resolution),
+            ("m984_an_aliased_dependency_resolves_through_its_target", m984_an_aliased_dependency_resolves_through_its_target),
+            ("m984_a_direct_package_set_hit_is_not_overridden_by_an_alias", m984_a_direct_package_set_hit_is_not_overridden_by_an_alias),
+            ("m980_no_dependency_edge_points_at_a_component_that_does_not_exist", m980_no_dependency_edge_points_at_a_component_that_does_not_exist),
+            ("m980_a_resolved_component_is_still_reachable_from_the_root", m980_a_resolved_component_is_still_reachable_from_the_root),
+            ("m973_a_successful_pass_is_recorded_at_document_scope", m973_a_successful_pass_is_recorded_at_document_scope),
+            ("m926_a_clean_pass_records_no_degradation", m926_a_clean_pass_records_no_degradation),
+        ],
+    );
+}
+
 /// T021: a ranged dependency resolves to an exact version with a **native**
 /// SHA-256, in all three formats, with no flags passed (FR-015 default-on).
-#[test]
-fn m926_resolves_with_a_native_hash_in_all_three_formats() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_resolves_with_a_native_hash_in_all_three_formats(r: &Resolvable) {
+    let d = &r.docs;
     let c = cdx_component(&d.cdx, "waybill-fixture-liba")
         .expect("the dependency must be present");
     assert_eq!(c["version"].as_str(), Some("1.2.3"));
@@ -270,11 +314,8 @@ fn m926_resolves_with_a_native_hash_in_all_three_formats() {
 /// T042 / SC-001: the declared set partitions exactly into resolved and
 /// unresolved-with-a-reason. Asserted over the whole set rather than a
 /// sampled dependency, so a regression resolving only the first entry fails.
-#[test]
-fn m926_every_declared_dependency_is_resolved_or_reasoned() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_every_declared_dependency_is_resolved_or_reasoned(r: &Resolvable) {
+    let d = &r.docs;
     let declared = [
         "waybill-fixture-liba",
         "waybill-fixture-libb",
@@ -302,11 +343,8 @@ fn m926_every_declared_dependency_is_resolved_or_reasoned() {
 
 /// T025: a boot library stays versionless and says why, carrying no hash and
 /// no versioned identifier.
-#[test]
-fn m926_a_boot_library_is_versionless_with_a_reason() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_a_boot_library_is_versionless_with_a_reason(r: &Resolvable) {
+    let d = &r.docs;
     let c = cdx_component(&d.cdx, "waybill-fixture-boot").expect("present");
     assert!(
         c["version"].as_str().unwrap_or("").is_empty(),
@@ -326,11 +364,8 @@ fn m926_a_boot_library_is_versionless_with_a_reason() {
 
 /// T041 / FR-014c: the specific Principle IX trap. `waybill-fixture-boot` is
 /// present in the package set **with a version**, and must still not resolve.
-#[test]
-fn m926_a_boot_library_never_takes_the_package_sets_version() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_a_boot_library_never_takes_the_package_sets_version(r: &Resolvable) {
+    let d = &r.docs;
     let doc = serde_json::to_string(&d.cdx).unwrap();
     assert!(
         !doc.contains("9.9.9"),
@@ -362,11 +397,8 @@ fn m926_multiple_candidate_compilers_do_not_multiply_components() {
 }
 
 /// T027 / SC-002: no dependency is versionless without a reason.
-#[test]
-fn m926_no_versionless_dependency_lacks_a_reason() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_no_versionless_dependency_lacks_a_reason(r: &Resolvable) {
+    let d = &r.docs;
     let mut offenders = Vec::new();
     for c in d.cdx["components"].as_array().unwrap() {
         let Some(name) = c["name"].as_str() else { continue };
@@ -389,11 +421,8 @@ fn m926_no_versionless_dependency_lacks_a_reason() {
 
 /// T033: a nixpkgs-resolved version records where it came from, and the row
 /// reaches **all three** formats — the thing registration alone cannot prove.
-#[test]
-fn m926_provenance_reaches_every_format() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_provenance_reaches_every_format(r: &Resolvable) {
+    let d = &r.docs;
     let key = "waybill:nixpkgs-resolved-via";
     assert!(mentions(&d.cdx, key), "C169 missing from CycloneDX");
     assert!(mentions(&d.spdx2, key), "C169 missing from SPDX 2.3");
@@ -405,11 +434,8 @@ fn m926_provenance_reaches_every_format() {
 }
 
 /// The reason row likewise reaches all three formats.
-#[test]
-fn m926_the_unresolved_reason_reaches_every_format() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m926_the_unresolved_reason_reaches_every_format(r: &Resolvable) {
+    let d = &r.docs;
     let key = "waybill:haskell-version-unresolved-reason";
     assert!(mentions(&d.cdx, key), "C170 missing from CycloneDX");
     assert!(mentions(&d.spdx2, key), "C170 missing from SPDX 2.3");
@@ -461,17 +487,26 @@ fn m926_degradation_is_recorded_at_document_scope(d: &Docs) {
     assert!(mentions(&d.spdx3, "waybill:nixpkgs-haskell-degraded"), "C173 missing from SPDX 3");
 }
 
+#[test]
+fn the_hydrated_cache_offline_scan_passes_every_check() {
+    let cache = seed_cache(&["9.6.x"]);
+    let d = scan(&fixture("resolvable"), Some(cache.path()), &["--offline"]);
+    crate::common::checks::run(
+        &d,
+        &[
+            ("m975_offline_resolves_from_a_hydrated_cache", m975_offline_resolves_from_a_hydrated_cache),
+            ("m985_the_closure_resolves_offline_from_a_hydrated_cache", m985_the_closure_resolves_offline_from_a_hydrated_cache),
+        ],
+    );
+}
+
 /// #975: `--offline` must read the local cache, not refuse it.
 ///
 /// A cache read is the local filesystem, which is what `--offline`'s own help
 /// promises to fall back to. The key is the pinned revision, which is
 /// immutable, so a hit cannot be stale. Before the fix this resolved 0 with
 /// every byte already on disk.
-#[test]
-fn m975_offline_resolves_from_a_hydrated_cache() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &["--offline"]);
-
+fn m975_offline_resolves_from_a_hydrated_cache(d: &Docs) {
     assert!(
         mentions(&d.cdx, "waybill:nixpkgs-resolved-via"),
         "a hydrated cache must serve an offline scan; nothing here needs the network"
@@ -479,6 +514,19 @@ fn m975_offline_resolves_from_a_hydrated_cache() {
     assert!(
         !mentions(&d.cdx, "\"offline\""),
         "no component should be blamed on being offline when the cache had it"
+    );
+}
+
+#[test]
+fn the_partial_cache_offline_scan_passes_every_check() {
+    let cache = seed_cache(&[]);
+    let d = scan(&fixture("resolvable"), Some(cache.path()), &["--offline"]);
+    crate::common::checks::run(
+        &d,
+        &[
+            ("m975_a_partial_cache_degrades_rather_than_misclassifying_boot_libraries", m975_a_partial_cache_degrades_rather_than_misclassifying_boot_libraries),
+            ("m985_a_partial_cache_does_not_half_resolve_the_closure", m985_a_partial_cache_does_not_half_resolve_the_closure),
+        ],
     );
 }
 
@@ -497,12 +545,8 @@ fn m975_offline_resolves_from_a_hydrated_cache() {
 /// That is the same under-inclusion direction that produced two wrong boot
 /// rules during #947, and offline it would be silent. Principle III says fail
 /// closed, so a cache miss while offline degrades the whole pass.
-#[test]
-fn m975_a_partial_cache_degrades_rather_than_misclassifying_boot_libraries() {
+fn m975_a_partial_cache_degrades_rather_than_misclassifying_boot_libraries(d: &Docs) {
     // Package set present, NO configuration-ghc-*.nix.
-    let cache = seed_cache(&[]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &["--offline"]);
-
     assert_eq!(
         cdx_prop(&d.cdx, "waybill-fixture-boot", "waybill:haskell-version-unresolved-reason")
             .as_deref(),
@@ -563,10 +607,8 @@ fn hackage(d: &serde_json::Value) -> Vec<(&serde_json::Value, std::collections::
 
 /// US1 / FR-001. A package the project never declares appears because
 /// something it declares depends on it.
-#[test]
-fn m985_a_transitive_dependency_is_emitted_with_a_version() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_a_transitive_dependency_is_emitted_with_a_version(r: &Resolvable) {
+    let d = &r.docs;
     let hs = hackage(&d.cdx);
     let mid = hs
         .iter()
@@ -581,10 +623,8 @@ fn m985_a_transitive_dependency_is_emitted_with_a_version() {
 
 /// US1 / FR-004. Same treatment as a declared dependency: a native hash, not
 /// a `waybill:` annotation.
-#[test]
-fn m985_a_transitive_dependency_carries_a_native_source_hash() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_a_transitive_dependency_carries_a_native_source_hash(r: &Resolvable) {
+    let d = &r.docs;
     let hs = hackage(&d.cdx);
     let mid = hs
         .iter()
@@ -599,10 +639,8 @@ fn m985_a_transitive_dependency_carries_a_native_source_hash() {
 /// US1 / FR-010. The fixture contains a mutually recursive pair. If the walk
 /// did not terminate this test would hang rather than fail, which is why the
 /// assertion is on the result.
-#[test]
-fn m985_the_walk_terminates_on_a_cyclic_package_set() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_the_walk_terminates_on_a_cyclic_package_set(r: &Resolvable) {
+    let d = &r.docs;
     let names: Vec<&str> = hackage(&d.cdx)
         .iter()
         .filter_map(|(c, _)| c["name"].as_str())
@@ -613,10 +651,8 @@ fn m985_the_walk_terminates_on_a_cyclic_package_set() {
 
 /// US1 / FR-005a. **SC-005 is a universal**, so this counts violations across
 /// the whole document rather than checking one instance.
-#[test]
-fn m985_every_unresolvable_name_carries_a_reason() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_every_unresolvable_name_carries_a_reason(r: &Resolvable) {
+    let d = &r.docs;
     let offenders: Vec<&str> = hackage(&d.cdx)
         .iter()
         .filter(|(c, p)| {
@@ -640,10 +676,8 @@ fn m985_every_unresolvable_name_carries_a_reason() {
 /// US1 / FR-011. A boot library is recorded but never walked THROUGH: its
 /// relations belong to the compiler, not to the nixpkgs entry. The fixture's
 /// `nevervisited` is reachable only that way.
-#[test]
-fn m985_the_closure_does_not_walk_through_a_boot_library() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_the_closure_does_not_walk_through_a_boot_library(r: &Resolvable) {
+    let d = &r.docs;
     let names: Vec<&str> = hackage(&d.cdx)
         .iter()
         .filter_map(|(c, _)| c["name"].as_str())
@@ -657,10 +691,8 @@ fn m985_the_closure_does_not_walk_through_a_boot_library() {
 
 /// US1 / FR-002. Test relations are out of scope, and the fixture reaches
 /// `testonly` ONLY through `testHaskellDepends`. Deferred to issue #985.
-#[test]
-fn m985_test_only_relations_do_not_enter_the_runtime_closure() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_test_only_relations_do_not_enter_the_runtime_closure(r: &Resolvable) {
+    let d = &r.docs;
     let names: Vec<&str> = hackage(&d.cdx)
         .iter()
         .filter_map(|(c, _)| c["name"].as_str())
@@ -678,10 +710,7 @@ fn m985_test_only_relations_do_not_enter_the_runtime_closure() {
 /// offline check sat above the cache read rather than inside it. The closure
 /// reads the same package set through the same retrieval path, so it must be
 /// shown to inherit the fix rather than assumed to.
-#[test]
-fn m985_the_closure_resolves_offline_from_a_hydrated_cache() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &["--offline"]);
+fn m985_the_closure_resolves_offline_from_a_hydrated_cache(d: &Docs) {
     let names: Vec<&str> = hackage(&d.cdx)
         .iter()
         .filter_map(|(c, _)| c["name"].as_str())
@@ -705,11 +734,8 @@ fn m985_the_closure_resolves_offline_from_a_hydrated_cache() {
 /// also means the walk descends THROUGH boot libraries, pulling in their
 /// nixpkgs dependency lists, which the build does not have. The whole pass
 /// degrades instead.
-#[test]
-fn m985_a_partial_cache_does_not_half_resolve_the_closure() {
+fn m985_a_partial_cache_does_not_half_resolve_the_closure(d: &Docs) {
     // Package set present, NO configuration-ghc-*.nix.
-    let cache = seed_cache(&[]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &["--offline"]);
     assert!(
         !mentions(&d.cdx, "waybill:nixpkgs-resolved-via"),
         "a partial cache must resolve nothing at all, not a subset"
@@ -727,10 +753,8 @@ fn m985_a_partial_cache_does_not_half_resolve_the_closure() {
 
 /// US2 / FR-006a. **SC-003-adjacent universal**: every Haskell component,
 /// declared ones included.
-#[test]
-fn m985_every_haskell_component_carries_an_origin() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_every_haskell_component_carries_an_origin(r: &Resolvable) {
+    let d = &r.docs;
     let missing: Vec<&str> = hackage(&d.cdx)
         .iter()
         .filter(|(_, p)| !p.contains_key("waybill:nixpkgs-component-origin"))
@@ -740,10 +764,8 @@ fn m985_every_haskell_component_carries_an_origin() {
 }
 
 /// US2 / FR-007. Reachable both ways is declared; the stronger claim wins.
-#[test]
-fn m985_a_declared_package_stays_declared() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_a_declared_package_stays_declared(r: &Resolvable) {
+    let d = &r.docs;
     let liba = hackage(&d.cdx)
         .into_iter()
         .find(|(c, _)| c["name"].as_str() == Some("waybill-fixture-liba"))
@@ -755,10 +777,8 @@ fn m985_a_declared_package_stays_declared() {
 }
 
 /// US2 / C-2. The origin reaches all three formats (`SymmetricEqual`).
-#[test]
-fn m985_origin_reaches_every_format() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_origin_reaches_every_format(r: &Resolvable) {
+    let d = &r.docs;
     assert!(mentions(&d.cdx, "waybill:nixpkgs-component-origin"), "CDX");
     assert!(mentions(&d.spdx2, "waybill:nixpkgs-component-origin"), "SPDX 2.3");
     assert!(mentions(&d.spdx3, "waybill:nixpkgs-component-origin"), "SPDX 3");
@@ -769,10 +789,8 @@ fn m985_origin_reaches_every_format() {
 /// This is milestone 980 at closure scale: there, version resolution rewrote
 /// component PURLs after the edges were built and disconnected everything it
 /// resolved. The closure multiplies both counts.
-#[test]
-fn m985_no_closure_edge_dangles() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_no_closure_edge_dangles(r: &Resolvable) {
+    let d = &r.docs;
     let mut refs: std::collections::HashSet<String> = d.cdx["components"]
         .as_array()
         .expect("components")
@@ -802,10 +820,8 @@ fn m985_no_closure_edge_dangles() {
 }
 
 /// US3 / FR-009. The edge names the actual parent, not the root.
-#[test]
-fn m985_an_edge_comes_from_the_actual_parent_not_the_root() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_an_edge_comes_from_the_actual_parent_not_the_root(r: &Resolvable) {
+    let d = &r.docs;
     let by_ref: std::collections::BTreeMap<&str, &str> = d.cdx["components"]
         .as_array()
         .expect("components")
@@ -829,10 +845,8 @@ fn m985_an_edge_comes_from_the_actual_parent_not_the_root() {
 }
 
 /// US3 / FR-012, E2.2. Two parents, two edges, one component.
-#[test]
-fn m985_a_package_reached_twice_is_one_component_with_two_edges() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_a_package_reached_twice_is_one_component_with_two_edges(r: &Resolvable) {
+    let d = &r.docs;
     let hits: Vec<_> = hackage(&d.cdx)
         .into_iter()
         .filter(|(c, _)| c["name"].as_str() == Some("waybill-fixture-twoparents"))
@@ -856,10 +870,8 @@ fn m985_a_package_reached_twice_is_one_component_with_two_edges() {
 
 /// US4 / FR-014. The counts reach the DOCUMENT, not a log line — which is the
 /// defect milestone 973 was filed for.
-#[test]
-fn m985_the_closure_records_its_counts_at_document_scope() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_the_closure_records_its_counts_at_document_scope(r: &Resolvable) {
+    let d = &r.docs;
     let raw = d.cdx["metadata"]["properties"]
         .as_array()
         .expect("document properties")
@@ -890,10 +902,9 @@ fn m985_a_scan_without_the_closure_records_nothing() {
 
 /// FR-016 / FR-017. The opt-out suppresses the closure WITHOUT surrendering
 /// declared-dependency resolution — the two are separately valuable.
-#[test]
-fn m985_the_opt_out_keeps_declared_resolution() {
-    let cache = seed_cache(&["9.6.x"]);
-    let on = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m985_the_opt_out_keeps_declared_resolution(r: &Resolvable) {
+    let cache = &r.cache;
+    let on = &r.docs;
     let off = scan(
         &fixture("resolvable"),
         Some(cache.path()),
@@ -924,11 +935,8 @@ fn m985_the_opt_out_keeps_declared_resolution() {
 /// versioned attribute. Before #984 the resolver read that file solely for
 /// `= null;` bindings, so such a name resolved to nothing even though a
 /// version was available.
-#[test]
-fn m984_an_aliased_dependency_resolves_through_its_target() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m984_an_aliased_dependency_resolves_through_its_target(r: &Resolvable) {
+    let d = &r.docs;
     assert_eq!(
         cdx_prop(&d.cdx, "waybill-fixture-aliased", "waybill:haskell-version-unresolved-reason"),
         None,
@@ -949,10 +957,8 @@ fn m984_an_aliased_dependency_resolves_through_its_target() {
 
 /// #984: an alias must never override a name the package set defines in its
 /// own right. The direct hit wins.
-#[test]
-fn m984_a_direct_package_set_hit_is_not_overridden_by_an_alias() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m984_a_direct_package_set_hit_is_not_overridden_by_an_alias(r: &Resolvable) {
+    let d = &r.docs;
     assert!(
         cdx_prop(&d.cdx, "waybill-fixture-liba", "waybill:nixpkgs-resolved-via").is_some(),
         "liba resolves directly from the package set"
@@ -983,11 +989,8 @@ fn m984_a_direct_package_set_hit_is_not_overridden_by_an_alias() {
 ///
 /// So this asserts the invariant directly rather than trusting either
 /// format's own validity.
-#[test]
-fn m980_no_dependency_edge_points_at_a_component_that_does_not_exist() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m980_no_dependency_edge_points_at_a_component_that_does_not_exist(r: &Resolvable) {
+    let d = &r.docs;
     let mut refs: std::collections::HashSet<String> = d.cdx["components"]
         .as_array()
         .expect("components")
@@ -1023,11 +1026,8 @@ fn m980_no_dependency_edge_points_at_a_component_that_does_not_exist() {
 /// #980: the resolved components must still be REACHABLE, not merely
 /// referenced. A graph can be free of dangling edges and still have dropped
 /// them — which is exactly how SPDX fails here, silently and schema-validly.
-#[test]
-fn m980_a_resolved_component_is_still_reachable_from_the_root() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m980_a_resolved_component_is_still_reachable_from_the_root(r: &Resolvable) {
+    let d = &r.docs;
     // `waybill-fixture-liba` resolves to 1.2.3 from the pinned package set.
     // Before #980 it kept its version and lost its edge.
     let target = d.cdx["components"]
@@ -1064,11 +1064,8 @@ fn m980_a_resolved_component_is_still_reachable_from_the_root() {
 /// all, so a regression that disabled the pass outright would have left the
 /// property set byte-identical to a healthy one. That is the hole this
 /// closes, which is why the assertion is on the *successful* path.
-#[test]
-fn m973_a_successful_pass_is_recorded_at_document_scope() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
-
+fn m973_a_successful_pass_is_recorded_at_document_scope(r: &Resolvable) {
+    let d = &r.docs;
     let props = d.cdx["metadata"]["properties"]
         .as_array()
         .expect("document-scope properties");
@@ -1109,10 +1106,8 @@ fn m973_a_degraded_pass_records_both_rows(d: &Docs) {
 
 /// A clean pass records no degradation — the row must not appear just because
 /// the feature ran.
-#[test]
-fn m926_a_clean_pass_records_no_degradation() {
-    let cache = seed_cache(&["9.6.x"]);
-    let d = scan(&fixture("resolvable"), Some(cache.path()), &[]);
+fn m926_a_clean_pass_records_no_degradation(r: &Resolvable) {
+    let d = &r.docs;
     assert!(
         !mentions(&d.cdx, "waybill:nixpkgs-haskell-degraded"),
         "a successful resolution must not claim it degraded"

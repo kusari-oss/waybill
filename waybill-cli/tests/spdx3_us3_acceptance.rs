@@ -287,9 +287,50 @@ fn run_scan_with_format(
     (bytes, stderr)
 }
 
+/// The three scans scenarios 6 to 8 compare, each run once: the alias, the
+/// stable identifier, and the alias with the notice suppressed.
+struct AliasScans {
+    alias: (Vec<u8>, String),
+    stable: (Vec<u8>, String),
+    suppressed: (Vec<u8>, String),
+}
+
 #[test]
-fn scenario_6_alias_emits_two_line_deprecation_notice_once_per_invocation() {
-    let (_bytes, stderr) = run_scan_with_format("spdx-3-json-experimental", &[]);
+fn the_alias_scans_pass_every_check() {
+    let scans = AliasScans {
+        alias: run_scan_with_format("spdx-3-json-experimental", &[]),
+        stable: run_scan_with_format("spdx-3-json", &[]),
+        suppressed: run_scan_with_format(
+            "spdx-3-json-experimental",
+            &[("WAYBILL_NO_DEPRECATION_NOTICE", "1")],
+        ),
+    };
+    common::checks::run(
+        &scans,
+        &[
+            (
+                "scenario_6_alias_emits_two_line_deprecation_notice_once_per_invocation",
+                scenario_6_alias_emits_two_line_deprecation_notice_once_per_invocation,
+            ),
+            (
+                "scenario_7_alias_bytes_are_byte_identical_to_stable_identifier",
+                scenario_7_alias_bytes_are_byte_identical_to_stable_identifier,
+            ),
+            (
+                "scenario_8_mikebom_no_deprecation_notice_env_suppresses_stderr_warning",
+                scenario_8_mikebom_no_deprecation_notice_env_suppresses_stderr_warning,
+            ),
+            ("spdx3_schema_validation::validates_npm", |s: &AliasScans| {
+                crate::spdx3_schema_validation::validates_npm(
+                    &serde_json::from_slice(&s.stable.0).expect("emitted SPDX 3 is valid JSON"),
+                )
+            }),
+        ],
+    );
+}
+
+fn scenario_6_alias_emits_two_line_deprecation_notice_once_per_invocation(scans: &AliasScans) {
+    let (_bytes, stderr) = &scans.alias;
     assert!(
         stderr.contains("warning: --format spdx-3-json-experimental is deprecated"),
         "alias must emit the deprecation directive on stderr; got:\n{stderr}"
@@ -307,10 +348,9 @@ fn scenario_6_alias_emits_two_line_deprecation_notice_once_per_invocation() {
     );
 }
 
-#[test]
-fn scenario_7_alias_bytes_are_byte_identical_to_stable_identifier() {
-    let (alias_bytes, _) = run_scan_with_format("spdx-3-json-experimental", &[]);
-    let (stable_bytes, stable_stderr) = run_scan_with_format("spdx-3-json", &[]);
+fn scenario_7_alias_bytes_are_byte_identical_to_stable_identifier(scans: &AliasScans) {
+    let (alias_bytes, _) = &scans.alias;
+    let (stable_bytes, stable_stderr) = &scans.stable;
     assert_eq!(
         alias_bytes, stable_bytes,
         "alias output must be byte-identical to stable per research.md §R6 / contract §4"
@@ -322,14 +362,9 @@ fn scenario_7_alias_bytes_are_byte_identical_to_stable_identifier() {
     );
 }
 
-#[test]
-fn scenario_8_mikebom_no_deprecation_notice_env_suppresses_stderr_warning() {
-    let (bytes_with_notice, stderr_with) =
-        run_scan_with_format("spdx-3-json-experimental", &[]);
-    let (bytes_without_notice, stderr_without) = run_scan_with_format(
-        "spdx-3-json-experimental",
-        &[("WAYBILL_NO_DEPRECATION_NOTICE", "1")],
-    );
+fn scenario_8_mikebom_no_deprecation_notice_env_suppresses_stderr_warning(scans: &AliasScans) {
+    let (bytes_with_notice, stderr_with) = &scans.alias;
+    let (bytes_without_notice, stderr_without) = &scans.suppressed;
     assert!(
         stderr_with.contains("deprecated"),
         "baseline invocation should emit the notice; got:\n{stderr_with}"

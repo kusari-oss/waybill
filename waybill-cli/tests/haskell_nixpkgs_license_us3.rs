@@ -218,14 +218,29 @@ fn version_of(doc: &Value, name: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// One scan of the licence project against the seeded cache, shared by every
+/// check below.
+#[test]
+fn the_licence_project_scan_passes_every_check() {
+    let cache = seed_cache();
+    let d = scan(&fixture("license_project"), cache.path());
+    crate::common::checks::run(
+        &d,
+        &[
+            ("m1273_us3_resolved_component_carries_declared_license", m1273_us3_resolved_component_carries_declared_license),
+            ("m1273_us3_uncanonicalisable_license_is_preserved_and_flagged", m1273_us3_uncanonicalisable_license_is_preserved_and_flagged),
+            ("m1273_us3_unknown_yields_no_license", m1273_us3_unknown_yields_no_license),
+            ("m1273_us3_unresolved_component_gets_no_license", m1273_us3_unresolved_component_gets_no_license),
+            ("m1273_us3_license_is_emitted_in_all_three_formats", m1273_us3_license_is_emitted_in_all_three_formats),
+        ],
+    );
+}
+
 // ───────────────────────────────────────────────────────────────────────
 // T044 / C15 / SC-004 — the primary gain
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us3_resolved_component_carries_declared_license() {
-    let cache = seed_cache();
-    let d = scan(&fixture("license_project"), cache.path());
+fn m1273_us3_resolved_component_carries_declared_license(d: &Docs) {
 
     // Precondition: these really were resolved. Without it the test could
     // pass by asserting licenses on components that are not there at all.
@@ -258,10 +273,7 @@ fn m1273_us3_resolved_component_carries_declared_license() {
 // T046 / C16 / FR-011 — uncanonicalisable, preserved and flagged
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us3_uncanonicalisable_license_is_preserved_and_flagged() {
-    let cache = seed_cache();
-    let d = scan(&fixture("license_project"), cache.path());
+fn m1273_us3_uncanonicalisable_license_is_preserved_and_flagged(d: &Docs) {
 
     // `"GPL"` is a real declaration with no version, 438 of 994 bare strings
     // at the measured revision. It is preserved rather than dropped, and the
@@ -285,10 +297,7 @@ fn m1273_us3_uncanonicalisable_license_is_preserved_and_flagged() {
 // T047 / C17 / FR-011a — "unknown" is not a license
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us3_unknown_yields_no_license() {
-    let cache = seed_cache();
-    let d = scan(&fixture("license_project"), cache.path());
+fn m1273_us3_unknown_yields_no_license(d: &Docs) {
 
     // Resolved, so the component is certainly present and the assertion is
     // about the license field rather than about the component's absence.
@@ -313,10 +322,7 @@ fn m1273_us3_unknown_yields_no_license() {
 // T048 / C18 / FR-012 — no license is invented
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us3_unresolved_component_gets_no_license() {
-    let cache = seed_cache();
-    let d = scan(&fixture("license_project"), cache.path());
+fn m1273_us3_unresolved_component_gets_no_license(d: &Docs) {
 
     // `waybill-fixture-absent` is declared by the project and is NOT in the
     // seeded package set, so the pass cannot resolve it. FR-012 holds
@@ -358,10 +364,7 @@ fn m1273_us3_unresolved_component_gets_no_license() {
 // T049 / FR-010 — the NATIVE field, in all three formats
 // ───────────────────────────────────────────────────────────────────────
 
-#[test]
-fn m1273_us3_license_is_emitted_in_all_three_formats() {
-    let cache = seed_cache();
-    let d = scan(&fixture("license_project"), cache.path());
+fn m1273_us3_license_is_emitted_in_all_three_formats(d: &Docs) {
 
     // Principle V's primary case: the license goes into each format's own
     // field, not into a `waybill:` annotation. CycloneDX `licenses[]`, SPDX

@@ -5,7 +5,8 @@
 //! A-ctl and A-rep, on synthetic `waybill-fixture-*` trees. Every scan is
 //! checked through the parity extractors for C55, C56 and C242 in the three
 //! formats, validated against the vendored CycloneDX 1.6 schema, has no
-//! repeated `bom-ref`, and is scanned ten times to the same masked output.
+//! repeated `bom-ref`. A-7, the two-stage merge, is scanned 3 times to the
+//! same masked output (A-rep).
 
 #![allow(clippy::unwrap_used)]
 
@@ -25,8 +26,8 @@ const C56: &str = "waybill:also-detected-via";
 const C55: &str = "waybill:source-mechanism";
 const GH: &str = "https://github.com/waybill-org/waybill-fixture-dep.git";
 const GH_PURL: &str = "pkg:github/waybill-org/waybill-fixture-dep";
-/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
-/// `scan_determinism.rs` keeps the 20-scan check.
+/// Spec 2022 D1: A-7, the richest tree, is scanned this many times in all;
+/// every other case once. `scan_determinism.rs` keeps the 20-scan check.
 const REPEATS: usize = 3;
 
 // ---------------------------------------------------------------------
@@ -83,13 +84,20 @@ fn assert_repeatable(scan_once: &dyn Fn() -> Docs, first: &Docs) {
     }
 }
 
-/// One checked scan of a fixture tree: parity, schema, refs, repeatability.
+/// One checked scan of a fixture tree: parity, schema, refs.
 fn check(fx: &GitFixture, path: &Path) -> Docs {
     check_with(fx, path, &[])
 }
 
 fn check_with(fx: &GitFixture, path: &Path, extra: &[&str]) -> Docs {
-    let once = || scan(fx, path, extra);
+    let d = scan(fx, path, extra);
+    parity(&d);
+    d
+}
+
+/// `check`, and the file's one repeatability check (A-rep).
+fn check_repeatable(fx: &GitFixture, path: &Path) -> Docs {
+    let once = || scan(fx, path, &[]);
     let d = once();
     parity(&d);
     assert_repeatable(&once, &d);
@@ -289,12 +297,13 @@ fn a06_conditional_fetch_under_its_submodule() {
 }
 
 /// A-7 (S6 then S1): the R9 survivor merges again with a required
-/// `ExternalProject_Add` at the same commit: one C56, the union.
+/// `ExternalProject_Add` at the same commit: one C56, the union. Also the
+/// file's determinism check (A-rep): two merges, three mechanisms.
 #[test]
 fn a07_two_sites_give_one_union() {
     let body = format!("{}{}", guarded(&fetch("waybill-fixture-dep", GH, UNSET)), ep("waybill-fixture-dep", GH, SHA));
     let fx = submodule_app("waybill-fixture-dep", SHA, &body, &[]);
-    let d = check(&fx, &fx.path("app"));
+    let d = check_repeatable(&fx, &fx.path("app"));
     let c = one(&d, GH_PURL);
     assert_c56_is_the_rest(c, &["cmake-externalproject", "cmake-fetchcontent-git", "git-submodule"]);
 }

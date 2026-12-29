@@ -118,12 +118,8 @@ fn write_mixed_fixture(root: &Path) {
     .unwrap();
 }
 
-#[test]
-fn trunk_default_emits_bare_purl() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:cocoapods/AFNetworking@4.0.1")
+fn trunk_default_emits_bare_purl(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:cocoapods/AFNetworking@4.0.1")
         .expect("trunk pod must emit as bare PURL");
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -131,14 +127,10 @@ fn trunk_default_emits_bare_purl() {
     );
 }
 
-#[test]
-fn subspec_subpath_form() {
+fn subspec_subpath_form(doc: &Value) {
     // Phase 0 correction regression: subspec PURL uses #subpath, NOT
     // ?subspec= qualifier.
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:cocoapods/Firebase@10.20.0#Core")
+    let c = component_with_purl(doc, "pkg:cocoapods/Firebase@10.20.0#Core")
         .expect("subspec must emit with #subpath form per Phase 0 correction");
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -176,17 +168,13 @@ fn multi_level_subspec_preserves_slashes() {
     );
 }
 
-#[test]
-fn git_source_emits_vcs_url_and_vcs_ref_from_checkout_options() {
+fn git_source_emits_vcs_url_and_vcs_ref_from_checkout_options(doc: &Value) {
     // Q2: PURL includes ?vcs_url= qualifier from EXTERNAL SOURCES;
     // waybill:vcs-ref carries the resolved 40-char SHA from CHECKOUT
     // OPTIONS; waybill:vcs-declared-ref carries the operator-declared
     // branch/tag/commit.
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
     let expected = "pkg:cocoapods/MyFork@1.5.0?vcs_url=git+https://github.com/foo/my-fork.git";
-    let c = component_with_purl(&doc, expected)
+    let c = component_with_purl(doc, expected)
         .unwrap_or_else(|| panic!("git-source PURL {expected} not found"));
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -204,12 +192,8 @@ fn git_source_emits_vcs_url_and_vcs_ref_from_checkout_options() {
     );
 }
 
-#[test]
-fn path_source_emits_generic_placeholder() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
-    let c = component_with_purl(&doc, "pkg:generic/LocalLib@0.1.0")
+fn path_source_emits_generic_placeholder(doc: &Value) {
+    let c = component_with_purl(doc, "pkg:generic/LocalLib@0.1.0")
         .expect("path-source PURL must use pkg:generic/ placeholder");
     assert_eq!(
         property_value(c, "waybill:source-type"),
@@ -221,29 +205,21 @@ fn path_source_emits_generic_placeholder() {
     );
 }
 
-#[test]
-fn pod_name_case_preserved_in_purl() {
+fn pod_name_case_preserved_in_purl(doc: &Value) {
     // purl-spec: CocoaPods is case-sensitive (unlike Composer's
     // lowercase requirement). Mixed-case names round-trip exactly.
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
     // `AFNetworking` mixed-case in fixture → must appear exactly in PURL.
-    let c = component_with_purl(&doc, "pkg:cocoapods/AFNetworking@4.0.1").unwrap();
+    let c = component_with_purl(doc, "pkg:cocoapods/AFNetworking@4.0.1").unwrap();
     assert_eq!(c.get("name").and_then(|v| v.as_str()), Some("AFNetworking"));
 }
 
-#[test]
-fn subspec_shares_root_pod_sha1_hash() {
+fn subspec_shares_root_pod_sha1_hash(doc: &Value) {
     // FR-008 root-keyed lookup: SPEC CHECKSUMS is keyed by root pod
     // (`Firebase`); both subspecs (Core + Auth) share the same SHA-1.
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-    let doc = run_scan(tmp.path());
     let core =
-        component_with_purl(&doc, "pkg:cocoapods/Firebase@10.20.0#Core").unwrap();
+        component_with_purl(doc, "pkg:cocoapods/Firebase@10.20.0#Core").unwrap();
     let auth =
-        component_with_purl(&doc, "pkg:cocoapods/Firebase@10.20.0#Auth").unwrap();
+        component_with_purl(doc, "pkg:cocoapods/Firebase@10.20.0#Auth").unwrap();
     let extract_hash = |c: &Value| -> String {
         c.get("hashes")
             .and_then(|v| v.as_array())
@@ -261,4 +237,25 @@ fn subspec_shares_root_pod_sha1_hash() {
         "subspecs of same root must share SHA-1 per root-keyed FR-008 lookup",
     );
     assert_eq!(core_hash, "b".repeat(40));
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning
+/// `write_mixed_fixture`, run against one scan; a failure names every check
+/// that failed.
+#[test]
+fn the_shared_scan_passes_every_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_mixed_fixture(tmp.path());
+    let doc = run_scan(tmp.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("trunk_default_emits_bare_purl", trunk_default_emits_bare_purl),
+            ("subspec_subpath_form", subspec_subpath_form),
+            ("git_source_emits_vcs_url_and_vcs_ref_from_checkout_options", git_source_emits_vcs_url_and_vcs_ref_from_checkout_options),
+            ("path_source_emits_generic_placeholder", path_source_emits_generic_placeholder),
+            ("pod_name_case_preserved_in_purl", pod_name_case_preserved_in_purl),
+            ("subspec_shares_root_pod_sha1_hash", subspec_shares_root_pod_sha1_hash),
+        ],
+    );
 }

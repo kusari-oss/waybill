@@ -96,20 +96,13 @@ fn spawn_waybill(extra_env: &[(&str, &str)], extra_args: &[&str]) -> (std::proce
 /// Success = scan exits 0 + emits a components array. Failure would
 /// be a hang (deadlock in the mutex/channel path) or a panic in a
 /// worker thread that didn't get joined properly.
-#[test]
-fn us2_concurrent_workspaces_scan_succeeds() {
+fn us2_concurrent_workspaces_scan_succeeds(run: &(std::process::ExitStatus, String, String)) {
     // Tight budget short-circuits actual go mod why work; classifier
     // marks every module as Unresolved / budget-exhausted, which is
     // fine — this test asserts orchestration correctness, not
     // classification correctness. Also sets WAYBILL_NO_GO_MOD_WHY=0
     // explicitly to prevent env inheritance from suppressing the pass.
-    let (status, _stdout, stderr) = spawn_waybill(
-        &[
-            ("WAYBILL_GO_MOD_WHY_BUDGET_MS", "1"),
-            ("RUST_LOG", "info"),
-        ],
-        &[],
-    );
+    let (status, _stdout, stderr) = run;
     assert!(
         status.success(),
         "waybill must exit 0 against fixture; stderr: {stderr}",
@@ -127,16 +120,9 @@ fn us2_concurrent_workspaces_scan_succeeds() {
 /// `waybill::scan_fs::package_db::golang::mod_why` MUST carry a
 /// `main_module=` structured field so operators can attribute
 /// interleaved concurrent-worker output.
-#[test]
-fn us2_mod_why_log_lines_carry_main_module_field() {
+fn us2_mod_why_log_lines_carry_main_module_field(run: &(std::process::ExitStatus, String, String)) {
     // Set RUST_LOG so mod_why's warn/info lines actually emit.
-    let (_status, _stdout, stderr) = spawn_waybill(
-        &[
-            ("WAYBILL_GO_MOD_WHY_BUDGET_MS", "1"),
-            ("RUST_LOG", "info"),
-        ],
-        &[],
-    );
+    let (_status, _stdout, stderr) = run;
     // Every classifier log line MUST include main_module=<path>.
     // The tight budget triggers WARN lines (budget-exhausted per
     // workspace); each must be attributable.
@@ -151,5 +137,25 @@ fn us2_mod_why_log_lines_carry_main_module_field() {
          `main_module=` field:\n{}",
         bad.len(),
         bad.join("\n"),
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test running the fixture scan with a 1 ms `go mod why` budget,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_budgeted_scan_passes_every_check() {
+    let run = spawn_waybill(
+        &[
+            ("WAYBILL_GO_MOD_WHY_BUDGET_MS", "1"),
+            ("RUST_LOG", "info"),
+        ],
+        &[],
+    );
+    crate::common::checks::run(
+        &run,
+        &[
+            ("us2_concurrent_workspaces_scan_succeeds", us2_concurrent_workspaces_scan_succeeds),
+            ("us2_mod_why_log_lines_carry_main_module_field", us2_mod_why_log_lines_carry_main_module_field),
+        ],
     );
 }

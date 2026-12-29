@@ -241,15 +241,26 @@ fn crates_io_refs(name: &str, version: &str) -> Vec<(String, String)> {
 
 // ---------------------------------------------------------------- User Story 1
 
-/// A crate pinned to a commit of a git repository is named by that commit,
-/// with a `vcs` reference at it, and nothing about crates.io.
+/// One scan of the app depending on a crate pinned to a git commit.
 #[test]
-fn s1971_us1_git_crate_names_its_commit() {
+fn the_git_pinned_crate_scan_passes_every_check() {
     let src = git_source(FORK_URL, &format!("rev={COMMIT}"), COMMIT);
     let s = tree(|r| project(r, &["waybill-fixture-fork"], &[package("waybill-fixture-fork", "0.1.0", Some(&src), &[])]));
+    common::checks::run(
+        &s,
+        &[
+            ("s1971_us1_git_crate_names_its_commit", s1971_us1_git_crate_names_its_commit),
+            ("s1971_us1_edges_reach_the_qualified_crate", s1971_us1_edges_reach_the_qualified_crate),
+        ],
+    );
+}
+
+/// A crate pinned to a commit of a git repository is named by that commit,
+/// with a `vcs` reference at it, and nothing about crates.io.
+fn s1971_us1_git_crate_names_its_commit(s: &Scan) {
     let purl = git_purl("waybill-fixture-fork", "0.1.0", FORK_URL, COMMIT);
     assert_eq!(
-        facts(&s, &purl),
+        facts(s, &purl),
         Facts { refs: vec![("vcs".into(), format!("git+{FORK_URL}@{COMMIT}"))], supplier: None }
     );
     let c = components(&s.cdx).into_iter().find(|c| c["purl"] == purl.as_str()).unwrap();
@@ -282,12 +293,9 @@ fn s1971_us1_userinfo_is_removed() {
 }
 
 /// An edge named by the crate's bare name reaches the qualified crate.
-#[test]
-fn s1971_us1_edges_reach_the_qualified_crate() {
-    let src = git_source(FORK_URL, &format!("rev={COMMIT}"), COMMIT);
-    let s = tree(|r| project(r, &["waybill-fixture-fork"], &[package("waybill-fixture-fork", "0.1.0", Some(&src), &[])]));
+fn s1971_us1_edges_reach_the_qualified_crate(s: &Scan) {
     let fork = git_purl("waybill-fixture-fork", "0.1.0", FORK_URL, COMMIT);
-    assert_eq!(depends_on(&s, "pkg:cargo/waybill-fixture-app@0.1.0"), vec![bom_ref(&s, &fork)]);
+    assert_eq!(depends_on(s, "pkg:cargo/waybill-fixture-app@0.1.0"), vec![bom_ref(s, &fork)]);
 }
 
 /// One name and version from two sources: two components, each member's edge

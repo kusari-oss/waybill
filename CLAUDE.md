@@ -219,6 +219,14 @@ tests that should not exist. Three rules keep it out:
   scan whose output varies fails against it on the run where it varies.
 - **Determinism is checked once per fixture family**, in one test, or in
   `scan_determinism.rs`. Never in a loop every case runs.
+- **One scan per input, checked by every case.** Tests that need the same
+  scan (same tree, arguments and environment) are one test that scans
+  once and runs each case as a named check (`common::checks::run`); a
+  determinism check is one 3-scan test per file, not a repeat in every case.
+- **No `waybill` run for what the library computes.** The parity report is
+  `common::parity::report_json`, in-process.
+- **A test's output goes in a `tempfile::tempdir()`**, never a name under
+  `std::env::temp_dir()`, which is never removed.
 - **A test that needs a real tool no per-change lane has** (`nix`) is
   `#[ignore = "<reason>"]`d, fails rather than skips when the tool is
   missing, and is added by exact name to `public-corpus.yml`'s scheduled

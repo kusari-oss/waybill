@@ -303,27 +303,48 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, extra);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparisons, of a scan already run.
+fn compare_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
+    let docs = documents(run);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 // ---------------------------------------------------------------------
 // Baselines
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1716_runtime_link() {
-    compare("runtime_link", runtime_link, &[]);
+/// The `runtime_link` and `runtime_name` trees, each scanned once: their
+/// baselines and `s1716_us1_runtime_evidence_holds_the_runner_library` read
+/// them (spec 2022).
+struct Runtime {
+    link: Run,
+    name: Run,
 }
 
-#[test]
-fn s1716_runtime_name() {
-    compare("runtime_name", runtime_name, &[]);
+impl Runtime {
+    fn of(&self, name: &str) -> &Run {
+        match name {
+            "runtime_link" => &self.link,
+            "runtime_name" => &self.name,
+            _ => panic!("no shared scan of {name}"),
+        }
+    }
+}
+
+fn s1716_runtime_link(r: &Runtime) {
+    compare_run("runtime_link", r.of("runtime_link"));
+}
+
+fn s1716_runtime_name(r: &Runtime) {
+    compare_run("runtime_name", r.of("runtime_name"));
 }
 
 // ---------------------------------------------------------------------
@@ -490,21 +511,41 @@ fn s1716_us1_and_us2_the_rdctst_shape() {
     assert!(cov.get("kept-runtime").is_none());
 }
 
-#[test]
-fn s1716_us1_runtime_evidence_holds_the_runner_library() {
-    for (name, build, by) in [
-        ("runtime_link", runtime_link as fn(&Path), "bin/waybill-fixture-app".to_string()),
-        ("runtime_name", runtime_name as fn(&Path), format!("{D}/waybill-fixture-user")),
+fn s1716_us1_runtime_evidence_holds_the_runner_library(r: &Runtime) {
+    for (name, by) in [
+        ("runtime_link", "bin/waybill-fixture-app".to_string()),
+        ("runtime_name", format!("{D}/waybill-fixture-user")),
     ] {
-        let run = compare(name, build, &[]);
+        let run = r.of(name);
+        compare_run(name, run);
         assert_eq!(scope_at(&run.cdx, &format!("{D}/{GT}")), None, "{name}");
         assert_eq!(scope_at(&run.cdx, &format!("{D}/{GT_MAIN}")), Some(("test".into(), "test-framework-library".into())), "{name}");
         // US2 scenario 2: one container stays runtime, so no copy changes.
         assert!(bundled_copies(&run.cdx).iter().all(|(s, d)| s == "required" && d.is_empty()), "{name}");
-        let cov = common::installed_lib::doc_field_all_formats(&docs(&run), C226).expect("C226");
+        let cov = common::installed_lib::doc_field_all_formats(&docs(run), C226).expect("C226");
         assert_eq!(cov["scoped"]["test-framework-library"], 1, "{name}");
         assert_eq!(cov["kept-runtime"], serde_json::json!([{"by": full(&by), "path": full(&format!("{D}/libwaybill-fixture-gt.so"))}]), "{name}");
     }
+}
+
+/// Spec 2022: the two baselines and the runtime-evidence check, each formerly
+/// its own test scanning `runtime_link` and `runtime_name`, run against one
+/// scan of each; a failure names every check that failed.
+#[test]
+fn the_runtime_trees_pass_every_check() {
+    let scan_of = |build: fn(&Path)| {
+        let (_dir, root) = tree(build);
+        scan(&root, &[])
+    };
+    let r = Runtime { link: scan_of(runtime_link), name: scan_of(runtime_name) };
+    crate::common::checks::run(
+        &r,
+        &[
+            ("s1716_runtime_link", s1716_runtime_link),
+            ("s1716_runtime_name", s1716_runtime_name),
+            ("s1716_us1_runtime_evidence_holds_the_runner_library", s1716_us1_runtime_evidence_holds_the_runner_library),
+        ],
+    );
 }
 
 #[test]

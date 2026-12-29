@@ -189,7 +189,18 @@ fn sbomqs_feature_scores(
 fn run_case(sbomqs: &std::path::Path, case: &EcosystemCase) {
     let tmp = tempfile::tempdir().expect("tempdir");
     let (cdx_path, spdx_path, spdx3_path) = produce_sboms(case, tmp.path());
-    let cdx_scores = match sbomqs_feature_scores(sbomqs, &cdx_path) {
+    score_case(sbomqs, case, &cdx_path, &spdx_path, &spdx3_path);
+}
+
+/// [`run_case`]'s scoring of one ecosystem's three documents.
+fn score_case(
+    sbomqs: &std::path::Path,
+    case: &EcosystemCase,
+    cdx_path: &std::path::Path,
+    spdx_path: &std::path::Path,
+    spdx3_path: &std::path::Path,
+) {
+    let cdx_scores = match sbomqs_feature_scores(sbomqs, cdx_path) {
         SbomqsScoreResult::Scored(m) => m,
         SbomqsScoreResult::Unsupported => panic!(
             "{}: sbomqs can't parse waybill's CycloneDX output — that's a \
@@ -197,7 +208,7 @@ fn run_case(sbomqs: &std::path::Path, case: &EcosystemCase) {
             case.label
         ),
     };
-    let spdx_scores = match sbomqs_feature_scores(sbomqs, &spdx_path) {
+    let spdx_scores = match sbomqs_feature_scores(sbomqs, spdx_path) {
         SbomqsScoreResult::Scored(m) => m,
         SbomqsScoreResult::Unsupported => panic!(
             "{}: sbomqs can't parse waybill's SPDX 2.3 output — that's a \
@@ -208,7 +219,7 @@ fn run_case(sbomqs: &std::path::Path, case: &EcosystemCase) {
     // SPDX 3 is tri-state: Scored (upstream supports it — score it),
     // Unsupported (upstream doesn't yet — graceful skip with a
     // visible diagnostic).
-    let spdx3_scores = sbomqs_feature_scores(sbomqs, &spdx3_path);
+    let spdx3_scores = sbomqs_feature_scores(sbomqs, spdx3_path);
 
     // For every NATIVE_FEATURES entry sbomqs scored on CDX, the
     // SPDX 2.3 and SPDX 3 scores must each be ≥ CDX. Features
@@ -258,8 +269,9 @@ fn run_case(sbomqs: &std::path::Path, case: &EcosystemCase) {
     );
 }
 
-#[test]
-fn sbomqs_spdx_score_meets_or_beats_cdx_across_ecosystems() {
+/// Run, per ecosystem, by `holistic_parity`'s shared test for that
+/// ecosystem's triple-format scan, which is this file's scan.
+pub(crate) fn sbomqs_spdx_score_meets_or_beats_cdx_across_ecosystems(scan: &crate::holistic_parity::CaseScan) {
     let Some(sbomqs) = sbomqs_bin() else {
         // Local-dev skip: print a visible diagnostic but don't fail.
         // CI always has sbomqs provisioned (see
@@ -274,7 +286,25 @@ fn sbomqs_spdx_score_meets_or_beats_cdx_across_ecosystems() {
         );
         return;
     };
-    for case in CASES {
+    let dir = scan.dir.path();
+    score_case(
+        &sbomqs,
+        scan.case,
+        &dir.join("waybill.cdx.json"),
+        &dir.join("waybill.spdx.json"),
+        &dir.join("waybill.spdx3.json"),
+    );
+}
+
+/// The ecosystems `holistic_parity` does not scan (the cases after its nine),
+/// scored here with this file's own scan.
+#[test]
+fn sbomqs_spdx_score_meets_or_beats_cdx_for_the_other_ecosystems() {
+    let Some(sbomqs) = sbomqs_bin() else {
+        eprintln!("[sbomqs_parity] skipping: sbomqs binary not found on PATH and WAYBILL_SBOMQS_BIN not set.");
+        return;
+    };
+    for case in &CASES[9..] {
         run_case(&sbomqs, case);
     }
 }

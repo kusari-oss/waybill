@@ -87,17 +87,23 @@ fn scan_offline(root: &std::path::Path, tag: &str, extra: &[&str]) -> serde_json
     v
 }
 
+/// A fresh fixture and its first scan, offline with no enrichment flag,
+/// which both checks below read (spec 2022). Each scan writes its document
+/// into the fixture, so this one is taken before any other.
+struct FirstScan {
+    dir: tempfile::TempDir,
+    doc: serde_json::Value,
+}
+
 /// FR-008 / SC-004. An enrichment-disabled scan produces the same document
 /// whichever enrichment path the flags select, because neither runs.
-#[test]
-fn offline_output_is_unaffected_by_the_enrichment_path_m923() {
-    let dir = fixture();
-    let root = dir.path();
-    let default_path = scan_offline(root, "default", &[]);
+fn offline_output_is_unaffected_by_the_enrichment_path_m923(s: &FirstScan) {
+    let root = s.dir.path();
+    let default_path = &s.doc;
     let opt_out_path = scan_offline(root, "optout", &["--no-enrich-batch"]);
 
     assert_eq!(
-        default_path, opt_out_path,
+        default_path, &opt_out_path,
         "--offline output differs depending on the enrichment path. Enrichment \
          does not run offline, so the flip has reached a code path that makes no \
          network calls — which FR-008 forbids",
@@ -106,7 +112,7 @@ fn offline_output_is_unaffected_by_the_enrichment_path_m923() {
     // And the legacy no-op flag must not perturb it either (FR-004).
     let legacy = scan_offline(root, "legacy", &["--enrich-batch"]);
     assert_eq!(
-        default_path, legacy,
+        default_path, &legacy,
         "the legacy --enrich-batch flag changed offline output; as a no-op it \
          must change nothing",
     );
@@ -114,10 +120,8 @@ fn offline_output_is_unaffected_by_the_enrichment_path_m923() {
 
 /// Guard on the guard: if the fixture ever stops producing components, the
 /// comparison above would pass by comparing two empty documents.
-#[test]
-fn the_offline_fixture_actually_produces_components_m923() {
-    let dir = fixture();
-    let doc = scan_offline(dir.path(), "count", &[]);
+fn the_offline_fixture_actually_produces_components_m923(s: &FirstScan) {
+    let doc = &s.doc;
     let n = doc
         .get("components")
         .and_then(|c| c.as_array())
@@ -128,5 +132,22 @@ fn the_offline_fixture_actually_produces_components_m923() {
         "the offline fixture produced {n} components; the equality test above \
          would then be comparing two empty documents and passing for the wrong \
          reason",
+    );
+}
+
+/// Spec 2022: the two checks above, each formerly its own test whose first
+/// scan of a fresh fixture was offline with no enrichment flag, run against
+/// one such scan; a failure names every check that failed.
+#[test]
+fn the_first_offline_scan_passes_every_check() {
+    let dir = fixture();
+    let doc = scan_offline(dir.path(), "default", &[]);
+    let s = FirstScan { dir, doc };
+    crate::common::checks::run(
+        &s,
+        &[
+            ("offline_output_is_unaffected_by_the_enrichment_path_m923", offline_output_is_unaffected_by_the_enrichment_path_m923),
+            ("the_offline_fixture_actually_produces_components_m923", the_offline_fixture_actually_produces_components_m923),
+        ],
     );
 }

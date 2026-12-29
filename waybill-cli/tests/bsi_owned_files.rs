@@ -108,26 +108,23 @@ fn dpkg_tree(root: &Path) {
 /// US1, FR-001: the ELF, the script and the module are components nested in
 /// their package, with SHA-256, SHA-512 and the profile's filename; the
 /// configuration file, the symlink and the missing path are not.
-#[test]
-fn a_packages_executable_files_are_components_in_it() {
-    let t = tempfile::tempdir().unwrap();
-    dpkg_tree(t.path());
-    let (cdx, spdx, spdx3) = scan(t.path(), true);
+fn a_packages_executable_files_are_components_in_it(s: &DpkgScans) {
+    let (cdx, spdx, spdx3) = (&s.bsi.0, &s.bsi.1, &s.bsi.2);
     assert_eq!(
-        owned(&cdx),
+        owned(cdx),
         vec![
             (DEB.to_string(), vec!["usr/bin/waybill-fixture-tool".to_string()]),
             (DEB.to_string(), vec!["usr/share/perl5/Waybill/Fixture.pm".to_string()]),
             (DEB.to_string(), vec!["usr/share/waybill-fixture/run".to_string()]),
         ]
     );
-    let tool = named(&cdx, "waybill-fixture-tool");
+    let tool = named(cdx, "waybill-fixture-tool");
     let algs: Vec<&str> = tool["hashes"].as_array().unwrap().iter().filter_map(|h| h["alg"].as_str()).collect();
     assert_eq!(algs, ["SHA-256", "SHA-512"]);
     assert_eq!(prop(tool, "bsi:component:filename"), Some("waybill-fixture-tool"));
     assert_eq!(prop(tool, "bsi:component:executable"), Some("executable"));
-    assert_eq!(prop(named(&cdx, "Fixture.pm"), "bsi:component:executable"), Some("executable"));
-    assert!(all(&cdx).iter().all(|(c, _)| c["name"] != "waybill-fixture.conf"), "configuration is not executable");
+    assert_eq!(prop(named(cdx, "Fixture.pm"), "bsi:component:executable"), Some("executable"));
+    assert!(all(cdx).iter().all(|(c, _)| c["name"] != "waybill-fixture.conf"), "configuration is not executable");
     // SPDX 2.3 contains it; SPDX 3 too.
     let tool23 = spdx["packages"].as_array().unwrap().iter().find(|p| p["name"] == "waybill-fixture-tool").unwrap();
     let id = tool23["SPDXID"].as_str().unwrap();
@@ -137,35 +134,53 @@ fn a_packages_executable_files_are_components_in_it() {
     );
     assert!(spdx3.to_string().contains("waybill-fixture-tool"));
     // FR-005: valid CycloneDX, and none of them unowned.
-    let errors = common::cdx_schema::cdx_validation_errors(&cdx);
+    let errors = common::cdx_schema::cdx_validation_errors(cdx);
     assert!(errors.is_empty(), "{errors:#?}");
-    for (c, _) in all(&cdx).into_iter().filter(|(c, _)| c["purl"].as_str().unwrap_or("").contains("?file-sha256=")) {
+    for (c, _) in all(cdx).into_iter().filter(|(c, _)| c["purl"].as_str().unwrap_or("").contains("?file-sha256=")) {
         assert!(prop(c, "waybill:orphan-reason").is_none(), "{c}");
     }
 }
 
 /// FR-002: without the profile, no file of the package is a nested component.
-#[test]
-fn without_the_profile_nothing_is_added() {
-    let t = tempfile::tempdir().unwrap();
-    dpkg_tree(t.path());
-    let (cdx, _, _) = scan(t.path(), false);
-    assert!(owned(&cdx).is_empty(), "{:?}", owned(&cdx));
+fn without_the_profile_nothing_is_added(s: &DpkgScans) {
+    let cdx = &s.plain.0;
+    assert!(owned(cdx).is_empty(), "{:?}", owned(cdx));
 }
 
 /// US3.2, D5: without deep hashing the owned ELF was a file-tier orphan; under
 /// the profile it is the nested component, and no file-tier copy remains.
-#[test]
-fn an_owned_file_tier_orphan_becomes_the_nested_component() {
-    let t = tempfile::tempdir().unwrap();
-    dpkg_tree(t.path());
+fn an_owned_file_tier_orphan_becomes_the_nested_component(s: &DpkgScans) {
     let tier = |cdx: &Value| {
         all(cdx).into_iter().filter(|(c, _)| prop(c, "waybill:component-tier") == Some("file") && c["name"] == "waybill-fixture-tool").count()
     };
-    let (plain, _, _) = scan(t.path(), false);
-    assert_eq!(tier(&plain), 1, "control: the plain scan reports it as a file-tier orphan");
-    let (bsi, _, _) = scan(t.path(), true);
-    assert_eq!(tier(&bsi), 0);
+    let plain = &s.plain.0;
+    assert_eq!(tier(plain), 1, "control: the plain scan reports it as a file-tier orphan");
+    let bsi = &s.bsi.0;
+    assert_eq!(tier(bsi), 0);
+}
+
+/// The dpkg tree's scans, under the BSI profile and without it.
+struct DpkgScans {
+    bsi: (Value, Value, Value),
+    plain: (Value, Value, Value),
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the dpkg
+/// tree with or without the profile, share one scan of each; a failure names
+/// every check that failed.
+#[test]
+fn the_dpkg_tree_scans_pass_every_check() {
+    let t = tempfile::tempdir().unwrap();
+    dpkg_tree(t.path());
+    let scans = DpkgScans { bsi: scan(t.path(), true), plain: scan(t.path(), false) };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("a_packages_executable_files_are_components_in_it", a_packages_executable_files_are_components_in_it),
+            ("without_the_profile_nothing_is_added", without_the_profile_nothing_is_added),
+            ("an_owned_file_tier_orphan_becomes_the_nested_component", an_owned_file_tier_orphan_becomes_the_nested_component),
+        ],
+    );
 }
 
 /// D5: a hard link and a copy of an owned file are further paths of one

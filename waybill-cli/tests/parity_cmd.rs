@@ -4,64 +4,28 @@
 //! Three scenarios cover the documented exit-code semantics
 //! (0 / 1 / 2) and the two output formats (table / json).
 //!
-//! Each scenario shells out via `Command::new(CARGO_BIN_EXE_waybill)`
-//! against a fresh tempdir; HOME / package-cache env vars are
-//! isolated per the cross-host-goldens convention.
+//! Each scenario is a check run by
+//! `holistic_parity::the_npm_scan_passes_every_check` against that test's
+//! triple-format scan of the npm fixture (HOME / package-cache env vars
+//! isolated per the cross-host-goldens convention), and shells out via
+//! `Command::new(CARGO_BIN_EXE_waybill)` to run `parity-check` on it.
 
 use std::process::Command;
 
 
 use crate::common;
-use common::normalize::apply_fake_home_env;
-use common::{bin, fixture_path, workspace_root};
+use common::{bin, workspace_root};
 
 
-/// Produce the three format outputs for the npm fixture into
-/// `<dir>/waybill.cdx.json` etc.
-fn scan_into(dir: &std::path::Path) {
-    let fixture = fixture_path("npm/node-modules-walk");
-    let fake_home = tempfile::tempdir().expect("fake-home");
-    let cdx = dir.join("waybill.cdx.json");
-    let spdx23 = dir.join("waybill.spdx.json");
-    let spdx3 = dir.join("waybill.spdx3.json");
-    let mut cmd = Command::new(bin());
-    apply_fake_home_env(&mut cmd, fake_home.path());
-    let out = cmd
-        .arg("--offline")
-        .arg("sbom")
-        .arg("scan")
-        .arg("--path")
-        .arg(&fixture)
-        .arg("--format")
-        .arg("cyclonedx-json,spdx-2.3-json,spdx-3-json")
-        .arg("--output")
-        .arg(format!("cyclonedx-json={}", cdx.to_string_lossy()))
-        .arg("--output")
-        .arg(format!("spdx-2.3-json={}", spdx23.to_string_lossy()))
-        .arg("--output")
-        .arg(format!("spdx-3-json={}", spdx3.to_string_lossy()))
-        .arg("--no-deep-hash")
-        .output()
-        .expect("scan runs");
-    assert!(
-        out.status.success(),
-        "scan failed: stderr={}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-}
-
-#[test]
-fn parity_check_exit_code_zero_table_output() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    scan_into(tmp.path());
-
+/// Run by `holistic_parity::the_npm_scan_passes_every_check`.
+pub(crate) fn parity_check_exit_code_zero_table_output(scan: &crate::holistic_parity::CaseScan) {
     let out = Command::new(bin())
         .current_dir(workspace_root())
         .arg("--offline")
         .arg("sbom")
         .arg("parity-check")
         .arg("--scan-dir")
-        .arg(tmp.path())
+        .arg(scan.dir.path())
         .output()
         .expect("parity-check runs");
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -85,13 +49,14 @@ fn parity_check_exit_code_zero_table_output() {
     );
 }
 
-#[test]
-fn parity_check_exit_code_two_when_input_missing() {
+/// Run by `holistic_parity::the_npm_scan_passes_every_check`.
+pub(crate) fn parity_check_exit_code_two_when_input_missing(scan: &crate::holistic_parity::CaseScan) {
+    // Copy two of the three files out of the shared scan, leaving the
+    // third out, to provoke the missing-input failure mode.
     let tmp = tempfile::tempdir().expect("tempdir");
-    scan_into(tmp.path());
-    // Delete one of the three files post-scan to provoke the
-    // missing-input failure mode.
-    std::fs::remove_file(tmp.path().join("waybill.spdx3.json")).expect("remove spdx3 file");
+    for f in ["waybill.cdx.json", "waybill.spdx.json"] {
+        std::fs::copy(scan.dir.path().join(f), tmp.path().join(f)).expect("copy a scan document");
+    }
 
     let out = Command::new(bin())
         .current_dir(workspace_root())

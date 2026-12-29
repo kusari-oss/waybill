@@ -4,7 +4,8 @@
 //! Contract `specs/1641-cmake-conditional-scope/contracts/wire.md`. Every
 //! case scans in three formats, checks parity on the scope (A1's component
 //! set with CycloneDX `scope`), C122, C232 and C236, validates CycloneDX,
-//! checks unique `bom-ref`s, and repeats 10 scans.
+//! checks unique `bom-ref`s. Repeatability is checked [`REPEATS`] times
+//! once for the family, on its richest tree (M-2): spec 2022 D1.
 
 #![allow(clippy::unwrap_used)]
 
@@ -19,8 +20,8 @@ use common::git_fixture::GitFixture;
 use corpus_harness_195::layer2_golden::{mask_nondeterministic, masked_difference};
 use serde_json::Value;
 
-/// Spec 2022 D1(b): each case is scanned this many times in all, not 10;
-/// `scan_determinism.rs` keeps the 20-scan check.
+/// Spec 2022 D1: 3 scans of the family's richest tree; `scan_determinism.rs`
+/// keeps the 20-scan check.
 const REPEATS: usize = 3;
 const ROWS: &[&str] = &["A1", "C122", "C232", "C236"];
 const C122: &str = "waybill:optional-derivation";
@@ -133,8 +134,16 @@ fn assert_repeatable(fx: &GitFixture, path: &Path, first: &Scan) {
     }
 }
 
-/// One checked scan: parity, schema, refs, repeatability.
+/// One checked scan: parity, schema, refs.
 fn check(files: &[(&str, &str)]) -> Scan {
+    let (fx, path) = tree(files);
+    let s = scan(&fx, &path);
+    parity(&s);
+    s
+}
+
+/// [`check`], and repeatability: the family's one determinism check.
+fn check_repeatable(files: &[(&str, &str)]) -> Scan {
     let (fx, path) = tree(files);
     let s = scan(&fx, &path);
     parity(&s);
@@ -512,10 +521,12 @@ fn s3_an_installed_record_searched_under_a_platform_check() {
 /// M-2: an unconditional declaration and a kept-in-scope one of the same
 /// PURL. The unconditional one survives, as on `main`, whichever file sorts
 /// first: C55 does not move because a sibling declaration came into scope.
+/// The file's determinism check (spec 2022 D1): two directories whose
+/// declarations merge, so the merge order is what a repeat would expose.
 #[test]
 fn m2_an_unconditional_declaration_still_survives_a_kept_one() {
     let fetch = "FetchContent_Declare(waybill-fixture-m2 URL \"https://example.invalid/waybill-fixture-m2-1.3.2.tar.gz\")\n";
-    let s = check(&[
+    let s = check_repeatable(&[
         ("CMakeLists.txt", &format!("{ROOT}add_subdirectory(a)\nadd_subdirectory(b)\n")),
         ("a/CMakeLists.txt", &under("UNIX", fetch)),
         ("b/CMakeLists.txt", &ep("m2")),

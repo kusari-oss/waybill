@@ -414,19 +414,8 @@ fn parity_check_reports_c212_in_every_format(s: &Scan) {
     ] {
         std::fs::write(dir.path().join(f), v.to_string()).unwrap();
     }
-    let out = {
-            // #1046: never reach Hackage from a test (Principle VII).
-            let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_waybill"));
-            c.env("WAYBILL_HACKAGE_URL", "http://127.0.0.1:9");
-            c
-        }
-        .args(["sbom", "parity-check", "--format", "json", "--scan-dir"])
-        .arg(dir.path())
-        .output()
-        .unwrap();
-    let report: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
-        panic!("{e}: {}", String::from_utf8_lossy(&out.stderr))
-    });
+    // Spec 2023: the parity report in-process, not a waybill run.
+    let report: Value = crate::common::parity::report_json(dir.path());
     let row = report["rows"]
         .as_array()
         .unwrap()

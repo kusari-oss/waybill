@@ -514,10 +514,20 @@ fn us4_compile_only_is_optional(s: &Scan) {
     assert_eq!(prop(one(&s.cdx, "waybill-fixture-testdep"), "waybill:lifecycle-scope"), Some("test"));
 }
 
-/// FR-005 holds for the Kotlin DSL reader too.
 #[test]
-fn us4_kotlin_compile_only_is_optional() {
+fn the_kts_shapes_scan_passes_every_check() {
     let s = scan_at(&fixture("kts-shapes"), &["--include-declared-deps"]);
+    crate::common::checks::run(
+        &s,
+        &[
+            ("us4_kotlin_compile_only_is_optional", us4_kotlin_compile_only_is_optional),
+            ("us5_kotlin_shapes_read_ignored_and_recorded", us5_kotlin_shapes_read_ignored_and_recorded),
+        ],
+    );
+}
+
+/// FR-005 holds for the Kotlin DSL reader too.
+fn us4_kotlin_compile_only_is_optional(s: &Scan) {
     let c = one(&s.cdx, "waybill-fixture-co");
     assert_eq!(c["scope"], "excluded", "{c}");
     assert_eq!(prop(c, "waybill:lifecycle-scope"), Some("optional"));
@@ -546,9 +556,7 @@ fn us5_an_unreadable_kotlin_declaration_is_recorded_and_counted() {
     assert!(s.log.contains("--gradle-resolve"), "the log does not name --gradle-resolve");
 }
 
-#[test]
-fn us5_kotlin_shapes_read_ignored_and_recorded() {
-    let s = scan_at(&fixture("kts-shapes"), &["--include-declared-deps"]);
+fn us5_kotlin_shapes_read_ignored_and_recorded(s: &Scan) {
     one(&s.cdx, "waybill-fixture-literal");
     one(&s.cdx, "waybill-fixture-alias");
     let u = unnamed(&s.cdx);

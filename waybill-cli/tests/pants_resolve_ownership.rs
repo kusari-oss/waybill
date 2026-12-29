@@ -14,35 +14,6 @@
 //! so it cannot tell them whether the repository is partitionable at all.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::process::Command;
-
-fn fixture(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(name)
-}
-
-fn scan(name: &str) -> serde_json::Value {
-    let out = tempfile::tempdir().expect("tempdir");
-    let path = out.path().join("actual.cdx.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            fixture(name).to_str().expect("fixture"),
-            "--offline",
-            "--format",
-            "cyclonedx-json",
-            "--output",
-            path.to_str().expect("out"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success(), "scan failed: {status}");
-    serde_json::from_slice(&std::fs::read(&path).expect("read")).expect("parse")
-}
 
 /// The decoded `waybill:resolve-ownership` object.
 fn ownership(doc: &serde_json::Value) -> serde_json::Value {
@@ -96,9 +67,8 @@ fn resolves_on_components(doc: &serde_json::Value) -> BTreeSet<String> {
 }
 
 /// FR-007 — a declaring repository names its declared resolves.
-#[test]
-fn a_declaring_repository_names_its_declared_resolves() {
-    let o = ownership(&scan("pants_resolve_edges"));
+pub(crate) fn a_declaring_repository_names_its_declared_resolves(doc: &serde_json::Value) {
+    let o = ownership(doc);
     assert_eq!(names(&o, "declared"), vec!["python:app", "python:tools"]);
     assert!(
         names(&o, "discovered").is_empty(),
@@ -109,9 +79,8 @@ fn a_declaring_repository_names_its_declared_resolves() {
 /// FR-007 — a convention-only repository names its discovered resolves.
 /// The count form could only say "2", which does not tell a consumer which
 /// two, nor whether it can partition.
-#[test]
-fn a_convention_only_repository_names_its_discovered_resolves() {
-    let o = ownership(&scan("pants_discovered_resolves"));
+pub(crate) fn a_convention_only_repository_names_its_discovered_resolves(doc: &serde_json::Value) {
+    let o = ownership(doc);
     assert_eq!(names(&o, "discovered"), vec!["python:app", "python:lint"]);
     assert!(
         names(&o, "declared").is_empty(),
@@ -122,16 +91,15 @@ fn a_convention_only_repository_names_its_discovered_resolves() {
 /// SC-006 — the two lists together account for every resolve named on any
 /// component. A resolve appearing in membership but in neither list is a
 /// defect, not a third category.
-#[test]
-fn the_two_lists_account_for_every_resolve_on_any_component() {
+pub(crate) fn the_two_lists_account_for_every_resolve_on_any_component(scans: &crate::pants_resolve_scans::Unsplit) {
     for f in ["pants_resolve_edges", "pants_discovered_resolves"] {
-        let doc = scan(f);
-        let o = ownership(&doc);
+        let doc = scans.get(f);
+        let o = ownership(doc);
         let listed: BTreeSet<String> = names(&o, "declared")
             .into_iter()
             .chain(names(&o, "discovered"))
             .collect();
-        let on_components = resolves_on_components(&doc);
+        let on_components = resolves_on_components(doc);
         assert_eq!(
             on_components, listed,
             "{f}: resolves named on components and resolves listed at document \
@@ -142,10 +110,9 @@ fn the_two_lists_account_for_every_resolve_on_any_component() {
 
 /// FR-008 — answerable from the document alone. The two lists are disjoint,
 /// so "which category is this resolve in" has exactly one answer.
-#[test]
-fn a_resolve_appears_in_exactly_one_category() {
+pub(crate) fn a_resolve_appears_in_exactly_one_category(scans: &crate::pants_resolve_scans::Unsplit) {
     for f in ["pants_resolve_edges", "pants_discovered_resolves"] {
-        let o = ownership(&scan(f));
+        let o = ownership(scans.get(f));
         let declared: BTreeSet<String> = names(&o, "declared").into_iter().collect();
         let discovered: BTreeSet<String> = names(&o, "discovered").into_iter().collect();
         let both: Vec<&String> = declared.intersection(&discovered).collect();
@@ -156,10 +123,8 @@ fn a_resolve_appears_in_exactly_one_category() {
 /// T027 / FR-009 — naming a discovered resolve is information, not an
 /// ownership claim. It still gets no anchor component. If this regresses,
 /// m868's distinction has been softened by the back door.
-#[test]
-fn a_discovered_resolve_is_named_but_still_unanchored() {
-    let doc = scan("pants_discovered_resolves");
-    let o = ownership(&doc);
+pub(crate) fn a_discovered_resolve_is_named_but_still_unanchored(doc: &serde_json::Value) {
+    let o = ownership(doc);
     assert_eq!(names(&o, "discovered"), vec!["python:app", "python:lint"]);
 
     let anchors: Vec<&str> = doc["components"]
@@ -178,9 +143,8 @@ fn a_discovered_resolve_is_named_but_still_unanchored() {
 }
 
 /// The annotation must survive as valid JSON in every format, not only CDX.
-#[test]
-fn the_value_is_json_not_the_pre_911_key_value_string() {
-    let o = ownership(&scan("pants_resolve_edges"));
+pub(crate) fn the_value_is_json_not_the_pre_911_key_value_string(doc: &serde_json::Value) {
+    let o = ownership(doc);
     assert!(o.is_object(), "expected a JSON object, got {o}");
     for key in ["declared", "discovered", "weak_classification", "unanchored_lockfiles"] {
         assert!(o.get(key).is_some(), "missing key {key} in {o}");

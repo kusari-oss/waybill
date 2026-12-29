@@ -72,12 +72,10 @@ fn bsi(c: &Value) -> (Option<&str>, Option<&str>, Option<&str>) {
 
 /// FR-001, FR-003: a versionless binary takes its file's time, marked by
 /// C350, in all three formats; without the profile, none of it.
-#[test]
-fn a_versionless_file_takes_its_modification_time() {
-    let t = tempfile::tempdir().unwrap();
-    put(t.path(), "lib/libwaybill-fixture.so.1", &common::archives::elf());
-    let (cdx, spdx, spdx3) = scan(t.path(), true);
-    let lib = named(&cdx, "libwaybill-fixture.so.1");
+fn a_versionless_file_takes_its_modification_time(shared: &Lib) {
+    let t = &shared.t;
+    let (cdx, spdx, spdx3) = &shared.docs;
+    let lib = named(cdx, "libwaybill-fixture.so.1");
     assert_eq!(lib["version"], PINNED);
     assert_eq!(prop(lib, "waybill:version-derivation"), Some("file-mtime"));
     let p = spdx["packages"].as_array().unwrap().iter().find(|p| p["name"] == "libwaybill-fixture.so.1").unwrap();
@@ -155,15 +153,36 @@ fn a_file_is_executable_only_when_interpreted() {
 }
 
 /// D6: a binary's distribution file carries the purposes, with §8.2's comment.
-#[test]
-fn spdx3_purposes_are_on_the_distribution_file() {
-    let t = tempfile::tempdir().unwrap();
-    put(t.path(), "lib/libwaybill-fixture.so.1", &common::archives::elf());
-    let (_, _, spdx3) = scan(t.path(), true);
+fn spdx3_purposes_are_on_the_distribution_file(shared: &Lib) {
+    let (_, _, spdx3) = &shared.docs;
     let graph = spdx3["@graph"].as_array().unwrap();
     let dist = graph.iter().find(|e| e["type"] == "software_File" && e["spdxId"].as_str().unwrap_or("").contains("/dist-")).unwrap();
     assert_eq!(dist["software_additionalPurpose"], serde_json::json!(["executable", "firmware"]));
     assert_eq!(dist["comment"], "software_additionalPurpose field is used to indicate the properties of BSI TR-03183-2");
+}
+
+/// A tree holding one versionless shared library, and its scan under the
+/// profile.
+struct Lib {
+    t: tempfile::TempDir,
+    docs: (Value, Value, Value),
+}
+
+/// Spec 2022: the checks reading that scan, each formerly its own test
+/// running it, run against one scan; a failure names every check that
+/// failed.
+#[test]
+fn the_versionless_library_scan_passes_every_check() {
+    let t = tempfile::tempdir().unwrap();
+    put(t.path(), "lib/libwaybill-fixture.so.1", &common::archives::elf());
+    let docs = scan(t.path(), true);
+    common::checks::run(
+        &Lib { t, docs },
+        &[
+            ("a_versionless_file_takes_its_modification_time", a_versionless_file_takes_its_modification_time),
+            ("spdx3_purposes_are_on_the_distribution_file", spdx3_purposes_are_on_the_distribution_file),
+        ],
+    );
 }
 
 /// D5: the subject, a logical component, gets none.

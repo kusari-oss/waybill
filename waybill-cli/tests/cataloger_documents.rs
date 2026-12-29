@@ -168,10 +168,37 @@ fn entries(doc: &Value) -> Vec<&Value> {
 // US1: see what each cataloger said
 // ---------------------------------------------------------------------
 
+/// The mixed tree, and its one scan dumping every cataloger's document.
+struct Mixed {
+    dir: tempfile::TempDir,
+    root: PathBuf,
+    _dump: tempfile::TempDir,
+    run: Run,
+}
+
+/// The four reader goldens keep their own tests and scans (FR-008, SC-005:
+/// `golden` scans and compares, and a change to one reader fails that
+/// reader's test only); `s1957_us1_a_failed_write_leaves_no_sbom` dumps into
+/// a read-only directory, and `s1957_us2_two_scans_give_identical_dumps`
+/// compares two roots.
 #[test]
-fn s1957_us1_one_document_per_cataloger() {
-    let (_d, root) = tree(mixed_tree);
+fn the_mixed_tree_dump_passes_every_check() {
+    let (dir, root) = tree(mixed_tree);
     let (_dump, run) = dumped(&root, &[]);
+    common::checks::run(
+        &Mixed { dir, root, _dump, run },
+        &[
+            ("s1957_us1_one_document_per_cataloger", s1957_us1_one_document_per_cataloger),
+            ("s1957_us1_readers_say_what_they_found", s1957_us1_readers_say_what_they_found),
+            ("s1957_us1_no_host_values", s1957_us1_no_host_values),
+            ("s1957_us1_the_sboms_are_unchanged", s1957_us1_the_sboms_are_unchanged),
+            ("s1957_us3_every_document_validates", s1957_us3_every_document_validates),
+        ],
+    );
+}
+
+fn s1957_us1_one_document_per_cataloger(m: &Mixed) {
+    let run = &m.run;
     let ids: Vec<String> = run.texts.keys().cloned().collect();
     assert_eq!(ids, catalogers());
     for (id, text) in &run.texts {
@@ -182,10 +209,8 @@ fn s1957_us1_one_document_per_cataloger() {
     }
 }
 
-#[test]
-fn s1957_us1_readers_say_what_they_found() {
-    let (_d, root) = tree(mixed_tree);
-    let (_dump, run) = dumped(&root, &[]);
+fn s1957_us1_readers_say_what_they_found(m: &Mixed) {
+    let run = &m.run;
     let cargo = run.doc("cargo");
     let names: Vec<&str> = entries(&cargo).iter().map(|e| e["name"].as_str().unwrap()).collect();
     assert!(names.contains(&"waybill-fixture-crate") && names.contains(&"waybill-fixture-rs"), "{names:?}");
@@ -222,10 +247,8 @@ fn s1957_us1_statuses() {
 
 /// SC-002: no document holds the root, an inode number, a timestamp, or an
 /// internal key in an annotation map.
-#[test]
-fn s1957_us1_no_host_values() {
-    let (dir, root) = tree(mixed_tree);
-    let (_dump, run) = dumped(&root, &[]);
+fn s1957_us1_no_host_values(m: &Mixed) {
+    let Mixed { dir, root, run, .. } = m;
     let timestamp = regex::Regex::new(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}").unwrap();
     for (id, text) in &run.texts {
         for spelling in [root.to_string_lossy().to_string(), dir.path().to_string_lossy().to_string()] {
@@ -246,11 +269,9 @@ fn s1957_us1_no_host_values() {
 }
 
 /// FR-009: the SBOMs are the same with and without the option.
-#[test]
-fn s1957_us1_the_sboms_are_unchanged() {
-    let (_d, root) = tree(mixed_tree);
-    let without = scan("--path", &root, &[], None);
-    let (_dump, with) = dumped(&root, &[]);
+fn s1957_us1_the_sboms_are_unchanged(m: &Mixed) {
+    let without = scan("--path", &m.root, &[], None);
+    let with = &m.run;
     assert_eq!(without.status, 0, "{}", without.stderr);
     assert_eq!(with.sboms, without.sboms);
 }
@@ -423,11 +444,9 @@ fn validator() -> jsonschema::Validator {
 /// FR-005, SC-001: every document a scan writes, and every reader golden,
 /// validates against the committed schema; a document with an unknown
 /// status does not.
-#[test]
-fn s1957_us3_every_document_validates() {
+fn s1957_us3_every_document_validates(m: &Mixed) {
     let v = validator();
-    let (_d, root) = tree(mixed_tree);
-    let (_dump, run) = dumped(&root, &[]);
+    let run = &m.run;
     let mut checked = 0;
     for (id, text) in &run.texts {
         let doc: Value = serde_json::from_str(text).unwrap();

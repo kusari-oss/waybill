@@ -26,9 +26,9 @@ fn project_with_flake(fixture_name: &str) -> tempfile::TempDir {
 }
 
 fn scan(root: &Path, fmt: &str, ext: &str) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("nix-g-{}-{seq}.{ext}", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join(format!("out.{ext}"));
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", root.to_str().unwrap(), "--offline",
                "--format", fmt, "--output", out.to_str().unwrap()])
@@ -37,11 +37,28 @@ fn scan(root: &Path, fmt: &str, ext: &str) -> serde_json::Value {
     serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap()
 }
 
-/// C-5 / SC-003 — every emitted input is reachable from the document root.
+/// The `single-github` project, and its one CycloneDX scan.
+struct SingleGithub {
+    d: tempfile::TempDir,
+    cdx: serde_json::Value,
+}
+
 #[test]
-fn every_flake_input_is_reachable_from_the_root() {
+fn the_single_github_scan_passes_every_check() {
     let d = project_with_flake("single-github");
-    let v = scan(d.path(), "cyclonedx-json", "json");
+    let cdx = scan(d.path(), "cyclonedx-json", "json");
+    crate::common::checks::run(
+        &SingleGithub { d, cdx },
+        &[
+            ("every_flake_input_is_reachable_from_the_root", every_flake_input_is_reachable_from_the_root),
+            ("the_project_to_input_edge_is_build_scoped_not_runtime", the_project_to_input_edge_is_build_scoped_not_runtime),
+        ],
+    );
+}
+
+/// C-5 / SC-003 — every emitted input is reachable from the document root.
+fn every_flake_input_is_reachable_from_the_root(shared: &SingleGithub) {
+    let v = &shared.cdx;
 
     let refs: BTreeSet<&str> = v["components"].as_array().unwrap().iter()
         .filter_map(|c| c["bom-ref"].as_str()).collect();
@@ -70,12 +87,11 @@ fn every_flake_input_is_reachable_from_the_root() {
 /// Asserting only that an edge exists would pass under the plain `DependsOn`
 /// that FR-007a forbids, which is the whole reason this assertion is separate
 /// from the reachability one above.
-#[test]
-fn the_project_to_input_edge_is_build_scoped_not_runtime() {
-    let d = project_with_flake("single-github");
+fn the_project_to_input_edge_is_build_scoped_not_runtime(shared: &SingleGithub) {
+    let d = &shared.d;
 
     // CycloneDX: a non-runtime scope a consumer can filter on.
-    let cdx = scan(d.path(), "cyclonedx-json", "json");
+    let cdx = &shared.cdx;
     let scopes: Vec<&str> = cdx["components"].as_array().unwrap().iter()
         .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:github/")))
         .filter_map(|c| c["scope"].as_str())

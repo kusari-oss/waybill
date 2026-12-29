@@ -120,13 +120,26 @@ fn write_mixed_fixture(root: &Path) {
     .unwrap();
 }
 
+/// One scan of the mixed fixture, shared by the checks that read it.
 #[test]
-fn hosted_default_pubdev_emits_bare_purl() {
+fn the_mixed_scan_passes_every_check() {
     let tmp = tempfile::tempdir().unwrap();
     write_mixed_fixture(tmp.path());
 
     let doc = run_scan(tmp.path());
-    let http = component_with_purl(&doc, "pkg:pub/http@1.1.0")
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("hosted_default_pubdev_emits_bare_purl", hosted_default_pubdev_emits_bare_purl),
+            ("git_source_emits_resolved_sha_plus_vcs_url", git_source_emits_resolved_sha_plus_vcs_url),
+            ("path_source_emits_generic_placeholder", path_source_emits_generic_placeholder),
+            ("sdk_source_emits_zero_zero_zero_version", sdk_source_emits_zero_zero_zero_version),
+        ],
+    );
+}
+
+fn hosted_default_pubdev_emits_bare_purl(doc: &Value) {
+    let http = component_with_purl(doc, "pkg:pub/http@1.1.0")
         .expect("hosted-default http must emit as bare PURL");
     assert_eq!(
         property_value(http, "waybill:source-type"),
@@ -172,15 +185,10 @@ fn hosted_self_hosted_emits_repository_url_qualifier() {
     );
 }
 
-#[test]
-fn git_source_emits_resolved_sha_plus_vcs_url() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
+fn git_source_emits_resolved_sha_plus_vcs_url(doc: &Value) {
     // Spec 1978 (FR-011a): the lock's version, the commit in `vcs_url`.
     let expected = "pkg:pub/window_size@0.1.0?vcs_url=git+https://github.com/google/flutter-desktop-embedding.git@eb39649a76b87e8451baf75d10ce82ca3a3d5601#plugins/window_size";
-    let window = component_with_purl(&doc, expected)
+    let window = component_with_purl(doc, expected)
         .unwrap_or_else(|| panic!("git-source PURL {expected} not found"));
     assert_eq!(
         property_value(window, "waybill:source-type"),
@@ -193,13 +201,8 @@ fn git_source_emits_resolved_sha_plus_vcs_url() {
     );
 }
 
-#[test]
-fn path_source_emits_generic_placeholder() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
-    let my_local = component_with_purl(&doc, "pkg:generic/my_local_lib@0.1.0")
+fn path_source_emits_generic_placeholder(doc: &Value) {
+    let my_local = component_with_purl(doc, "pkg:generic/my_local_lib@0.1.0")
         .expect("path-source PURL must use pkg:generic/ placeholder");
     assert_eq!(
         property_value(my_local, "waybill:source-type"),
@@ -211,14 +214,9 @@ fn path_source_emits_generic_placeholder() {
     );
 }
 
-#[test]
-fn sdk_source_emits_zero_zero_zero_version() {
-    let tmp = tempfile::tempdir().unwrap();
-    write_mixed_fixture(tmp.path());
-
-    let doc = run_scan(tmp.path());
+fn sdk_source_emits_zero_zero_zero_version(doc: &Value) {
     for sdk_purl in &["pkg:pub/flutter@0.0.0", "pkg:pub/flutter_test@0.0.0"] {
-        let c = component_with_purl(&doc, sdk_purl)
+        let c = component_with_purl(doc, sdk_purl)
             .unwrap_or_else(|| panic!("SDK pseudo-dep PURL {sdk_purl} not found"));
         assert_eq!(
             property_value(c, "waybill:source-type"),

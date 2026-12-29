@@ -103,11 +103,7 @@ fn row(id: &str) -> &'static waybill::parity::extractors::ParityExtractor {
         .unwrap_or_else(|| panic!("row {id} is not registered in EXTRACTORS"))
 }
 
-#[test]
-fn c198_agrees_across_all_three_formats_on_data_that_carries_it() {
-    let root = tempfile::tempdir().expect("tempdir");
-    write_rootfs(root.path());
-    let scan = triple_scan(root.path());
+fn c198_agrees_across_all_three_formats_on_data_that_carries_it(scan: &Triple) {
     let r = row("C198");
 
     let cdx: BTreeSet<String> = (r.cdx)(&scan.cdx);
@@ -160,11 +156,7 @@ fn c198_agrees_across_all_three_formats_on_data_that_carries_it() {
     );
 }
 
-#[test]
-fn a1_purl_parity_survives_the_second_spdx23_purl_ref() {
-    let root = tempfile::tempdir().expect("tempdir");
-    write_rootfs(root.path());
-    let scan = triple_scan(root.path());
+fn a1_purl_parity_survives_the_second_spdx23_purl_ref(scan: &Triple) {
     let r = row("A1");
 
     let cdx: BTreeSet<String> = (r.cdx)(&scan.cdx);
@@ -191,11 +183,7 @@ fn a1_purl_parity_survives_the_second_spdx23_purl_ref() {
 /// picked up a different `distro` or `epoch` would be matched against
 /// a different distro release's advisories than the package it
 /// describes.
-#[test]
-fn source_purl_mirrors_the_installed_purls_qualifiers() {
-    let root = tempfile::tempdir().expect("tempdir");
-    write_rootfs(root.path());
-    let scan = triple_scan(root.path());
+fn source_purl_mirrors_the_installed_purls_qualifiers(scan: &Triple) {
 
     let mut checked = 0usize;
     for c in scan.cdx["components"].as_array().expect("components") {
@@ -237,5 +225,23 @@ fn source_purl_mirrors_the_installed_purls_qualifiers() {
     assert!(
         checked >= 3,
         "expected at least 3 components with a source package, checked {checked}"
+    );
+}
+
+/// Spec 2022: the checks above, each formerly its own test writing and scanning
+/// `write_rootfs`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_rootfs_passes_every_check() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write_rootfs(root.path());
+    let scan = triple_scan(root.path());
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("c198_agrees_across_all_three_formats_on_data_that_carries_it", c198_agrees_across_all_three_formats_on_data_that_carries_it),
+            ("a1_purl_parity_survives_the_second_spdx23_purl_ref", a1_purl_parity_survives_the_second_spdx23_purl_ref),
+            ("source_purl_mirrors_the_installed_purls_qualifiers", source_purl_mirrors_the_installed_purls_qualifiers),
+        ],
     );
 }

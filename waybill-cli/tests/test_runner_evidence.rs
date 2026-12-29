@@ -249,22 +249,46 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
 
 #[test]
 fn s1706_frameworks_tree() {
-    compare("frameworks", frameworks_tree, &[]);
+    let run = compare("frameworks", frameworks_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1706_us2_every_framework_programs_are_scoped", s1706_us2_every_framework_programs_are_scoped),
+        ],
+    );
 }
 
 #[test]
 fn s1706_products_tree() {
-    compare("products", products_tree, &[]);
+    let run = compare("products", products_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1706_us2_products_are_not_scoped", s1706_us2_products_are_not_scoped),
+        ],
+    );
 }
 
 #[test]
 fn s1706_selftest_tree() {
-    compare("selftest", selftest_tree, &[]);
+    let run = compare("selftest", selftest_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1706_known_gap_a_statically_linked_self_test_product_is_scoped", s1706_known_gap_a_statically_linked_self_test_product_is_scoped),
+        ],
+    );
 }
 
 #[test]
 fn s1706_os_owned_tree() {
-    compare("os-owned", os_owned_tree, &[]);
+    let run = compare("os-owned", os_owned_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1706_an_os_owned_test_program_is_not_scoped", s1706_an_os_owned_test_program_is_not_scoped),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------------
@@ -321,10 +345,7 @@ fn c226(run: &Run) -> Value {
 
 /// US2: each framework family's program is test (or benchmark) payload, with
 /// its derivation, in all three formats, however it was linked.
-#[test]
-fn s1706_us2_every_framework_programs_are_scoped() {
-    let (_dir, root) = tree(frameworks_tree);
-    let run = scan(&root, &[]);
+fn s1706_us2_every_framework_programs_are_scoped(run: &Run) {
     let expect = [
         ("waybill-fixture-glib-unit", "test-runner"),
         ("waybill-fixture-gtest-static", "test-runner"),
@@ -335,11 +356,11 @@ fn s1706_us2_every_framework_programs_are_scoped() {
         ("waybill-fixture-bench", "benchmark-runner"),
     ];
     for (name, derivation) in expect {
-        assert_eq!(cdx_scope(&run, name), (Some("excluded".to_string()), Some(derivation.to_string())), "{name}");
+        assert_eq!(cdx_scope(run, name), (Some("excluded".to_string()), Some(derivation.to_string())), "{name}");
         assert_eq!(spdx_c62(&run.spdx, name), [derivation], "SPDX 2.3: {name}");
         assert_eq!(spdx_c62(&run.spdx3, name), [derivation], "SPDX 3: {name}");
     }
-    let cov = c226(&run);
+    let cov = c226(run);
     assert_eq!(cov["scoped"]["test-runner"], 6);
     assert_eq!(cov["scoped"]["benchmark-runner"], 1);
     assert_eq!(cov["runner-evidence"]["googletest"]["scoped"], 4);
@@ -349,31 +370,22 @@ fn s1706_us2_every_framework_programs_are_scoped() {
 /// US2 scenarios 2-3, US3: products are not scoped. An init function alone
 /// is not evidence, a name is not evidence, and a framework's libraries are
 /// libraries (counted, never scoped).
-#[test]
-fn s1706_us2_products_are_not_scoped() {
-    let (_dir, root) = tree(products_tree);
-    let run = scan(&root, &[]);
+fn s1706_us2_products_are_not_scoped(run: &Run) {
     for name in ["waybill-fixture-encode", "waybill-fixture-x-test", "libgtest.so.1.15.2", "libgtest_main.so.1.15.2"] {
-        assert_eq!(cdx_scope(&run, name), (None, None), "{name}");
+        assert_eq!(cdx_scope(run, name), (None, None), "{name}");
     }
-    assert_eq!(c226(&run)["runner-evidence"]["googletest"]["library"], 2);
+    assert_eq!(c226(run)["runner-evidence"]["googletest"]["library"], 2);
 }
 
 /// The recorded gap (`rule.md` gap 4): a product that statically links a
 /// test framework carries what a test program carries, and is scoped.
-#[test]
-fn s1706_known_gap_a_statically_linked_self_test_product_is_scoped() {
-    let (_dir, root) = tree(selftest_tree);
-    let run = scan(&root, &[]);
-    assert_eq!(cdx_scope(&run, "waybill-fixture-tool").1.as_deref(), Some("test-runner"));
+fn s1706_known_gap_a_statically_linked_self_test_product_is_scoped(run: &Run) {
+    assert_eq!(cdx_scope(run, "waybill-fixture-tool").1.as_deref(), Some("test-runner"));
 }
 
 /// FR-014: a test program an OS package owns is never read by the binary
 /// tier, so it carries no evidence and is not scoped by this rule.
-#[test]
-fn s1706_an_os_owned_test_program_is_not_scoped() {
-    let (_dir, root) = tree(os_owned_tree);
-    let run = scan(&root, &[]);
+fn s1706_an_os_owned_test_program_is_not_scoped(run: &Run) {
     assert!(!run.cdx.to_string().contains("test-runner"));
 }
 

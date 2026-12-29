@@ -19,6 +19,8 @@ use std::process::Command;
 
 use serde_json::Value;
 
+use crate::common;
+
 fn binary_path() -> &'static str {
     env!("CARGO_BIN_EXE_waybill")
 }
@@ -164,8 +166,7 @@ fn ifd_marker_in_store() -> bool {
 
 // ---------------------------------------------------------------- US3, safety
 
-#[test]
-fn a_scan_builds_no_derivation() {
+fn a_scan_builds_no_derivation(r: &ScanResult) {
     // What this DOES prove: a `--nix-eval` scan of a project whose own flake
     // would build something on evaluation leaves nothing in the store.
     //
@@ -184,18 +185,9 @@ fn a_scan_builds_no_derivation() {
     // Until then the property under test here is the weaker "a scan builds
     // nothing", and `a_nix_whose_config_omits_the_setting_is_refused_not_trusted`
     // is what actually exercises the safety gate.
-    if !nix_on_path() {
-        eprintln!("skipping: no nix on PATH");
-        return;
-    }
-    assert!(
-        !ifd_marker_in_store(),
-        "the store already holds a waybill-ifd-marker; this test cannot \
-         distinguish a refusal from a leftover — remove it and re-run"
-    );
-
-    let r = scan(&fixture("ifd"), &["--nix-eval"], false);
-
+    // The store held no marker before the scan: asserted by
+    // `the_evaluated_scan_passes_every_check`, which scans once for every
+    // check that reads a `--nix-eval` scan with `nix` on PATH.
     assert!(r.ok, "the scan must succeed, not abort: {}", r.stderr);
     assert!(
         !ifd_marker_in_store(),
@@ -273,18 +265,16 @@ fn a_nix_whose_config_omits_the_setting_is_refused_not_trusted() {
 
 // ------------------------------------------------------------ US2, degradation
 
-#[test]
-fn an_absent_nix_degrades_and_the_scan_succeeds() {
-    let r = scan(&fixture("ifd"), &["--nix-eval"], true);
+fn an_absent_nix_degrades_and_the_scan_succeeds(s: &Scans) {
+    let r = &s.degraded;
     assert!(r.ok, "scan must succeed with nix absent: {}", r.stderr);
     assert_eq!(r.degraded_reason().as_deref(), Some("tool-absent"));
 }
 
-#[test]
-fn the_flag_off_path_emits_no_tier_metadata_at_all() {
+fn the_flag_off_path_emits_no_tier_metadata_at_all(s: &Scans) {
     // FR-002: without the flag nothing is started and nothing is recorded,
     // which is what makes the default path byte-identical.
-    let r = scan(&fixture("ifd"), &[], false);
+    let r = &s.off;
     assert!(r.ok, "{}", r.stderr);
     assert!(
         r.tier_properties().is_empty(),
@@ -293,8 +283,7 @@ fn the_flag_off_path_emits_no_tier_metadata_at_all() {
     );
 }
 
-#[test]
-fn degraded_output_differs_from_flag_off_only_by_tier_metadata() {
+fn degraded_output_differs_from_flag_off_only_by_tier_metadata(s: &Scans) {
     // SC-003. Strip the two fields that vary per run, then compare.
     //
     // Spec 1678: C219 says why the evaluation established no compiler, which
@@ -320,16 +309,39 @@ fn degraded_output_differs_from_flag_off_only_by_tier_metadata() {
         }
         d
     };
-    let off = scan(&fixture("ifd"), &[], false);
-    let degraded = scan(&fixture("ifd"), &["--nix-eval"], true);
+    let (off, degraded) = (&s.off, &s.degraded);
     assert!(off.ok && degraded.ok);
     assert_eq!(c219_reason(off.doc.as_ref().unwrap()).as_deref(), Some("not-requested"));
     assert_eq!(c219_reason(degraded.doc.as_ref().unwrap()).as_deref(), Some("evaluation-failed"), "no `nix`: the tier ran and failed");
     assert_eq!(
-        strip(off.doc.unwrap()),
-        strip(degraded.doc.unwrap()),
+        strip(off.doc.clone().unwrap()),
+        strip(degraded.doc.clone().unwrap()),
         "a degraded --nix-eval scan must match the flag-off scan apart from \
          its own metadata"
+    );
+}
+
+/// A flag-off scan of the `ifd` fixture and a `--nix-eval` scan of it with
+/// `nix` off PATH.
+struct Scans {
+    off: ScanResult,
+    degraded: ScanResult,
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the
+/// `ifd` fixture flag off or degraded, run against one scan of each; a
+/// failure names every check that failed.
+#[test]
+fn the_flag_off_and_degraded_scans_pass_every_check() {
+    let s = Scans { off: scan(&fixture("ifd"), &[], false), degraded: scan(&fixture("ifd"), &["--nix-eval"], true) };
+    common::checks::run(
+        &s,
+        &[
+            ("an_absent_nix_degrades_and_the_scan_succeeds", an_absent_nix_degrades_and_the_scan_succeeds),
+            ("the_flag_off_path_emits_no_tier_metadata_at_all", the_flag_off_path_emits_no_tier_metadata_at_all),
+            ("degraded_output_differs_from_flag_off_only_by_tier_metadata", degraded_output_differs_from_flag_off_only_by_tier_metadata),
+            ("the_flag_off_path_carries_no_per_component_tier_metadata", the_flag_off_path_carries_no_per_component_tier_metadata),
+        ],
     );
 }
 
@@ -404,18 +416,12 @@ fn component_tier_props(doc: &Value) -> Vec<(String, String, String)> {
         .collect()
 }
 
-#[test]
-fn every_haskell_component_carries_an_origin_when_the_tier_ran() {
+fn every_haskell_component_carries_an_origin_when_the_tier_ran(r: &ScanResult) {
     // C181's contract: absence must be unambiguous. If only the evaluated
     // components were marked, a bare component would be indistinguishable
     // from one in a scan where the tier never ran — two different claims.
-    if !nix_on_path() {
-        eprintln!("skipping: no nix on PATH");
-        return;
-    }
-    let r = scan(&fixture("ifd"), &["--nix-eval"], false);
     assert!(r.ok, "{}", r.stderr);
-    let doc = r.doc.expect("a document");
+    let doc = r.doc.clone().expect("a document");
 
     let hackage: Vec<&Value> = doc["components"]
         .as_array()
@@ -453,17 +459,11 @@ fn every_haskell_component_carries_an_origin_when_the_tier_ran() {
     }
 }
 
-#[test]
-fn the_platform_is_recorded_both_as_a_scalar_and_inside_the_tier_record() {
+fn the_platform_is_recorded_both_as_a_scalar_and_inside_the_tier_record(r: &ScanResult) {
     // C179 duplicates C178's `system` key deliberately: it is the fact that
     // changes what the document means, and a consumer should not have to
     // parse a nested JSON string out of a property value to find it. The two
     // must agree, or the duplication becomes a second source of truth.
-    if !nix_on_path() {
-        eprintln!("skipping: no nix on PATH");
-        return;
-    }
-    let r = scan(&fixture("ifd"), &["--nix-eval"], false);
     let props = r.tier_properties();
 
     let scalar = props
@@ -514,15 +514,40 @@ fn an_explicit_platform_is_honoured_rather_than_the_hosts() {
     );
 }
 
-#[test]
-fn the_flag_off_path_carries_no_per_component_tier_metadata() {
-    let r = scan(&fixture("ifd"), &[], false);
+fn the_flag_off_path_carries_no_per_component_tier_metadata(s: &Scans) {
+    let r = &s.off;
     assert!(r.ok, "{}", r.stderr);
-    let doc = r.doc.expect("a document");
+    let doc = r.doc.clone().expect("a document");
     assert!(
         component_tier_props(&doc).is_empty(),
         "flag-off scan carried per-component tier metadata: {:?}",
         component_tier_props(&doc)
+    );
+}
+
+/// Spec 2022: the checks that read a `--nix-eval` scan of the `ifd` fixture
+/// with `nix` on PATH, each formerly its own test, run against one scan; a
+/// failure names every check that failed.
+#[test]
+fn the_evaluated_scan_passes_every_check() {
+    if !nix_on_path() {
+        eprintln!("skipping: no nix on PATH");
+        return;
+    }
+    assert!(
+        !ifd_marker_in_store(),
+        "the store already holds a waybill-ifd-marker; this test cannot \
+         distinguish a refusal from a leftover — remove it and re-run"
+    );
+
+    let r = scan(&fixture("ifd"), &["--nix-eval"], false);
+    common::checks::run(
+        &r,
+        &[
+            ("a_scan_builds_no_derivation", a_scan_builds_no_derivation),
+            ("every_haskell_component_carries_an_origin_when_the_tier_ran", every_haskell_component_carries_an_origin_when_the_tier_ran),
+            ("the_platform_is_recorded_both_as_a_scalar_and_inside_the_tier_record", the_platform_is_recorded_both_as_a_scalar_and_inside_the_tier_record),
+        ],
     );
 }
 

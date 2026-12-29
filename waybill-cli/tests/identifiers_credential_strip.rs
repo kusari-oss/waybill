@@ -214,25 +214,51 @@ fn extract_vcs_ref(cdx: &serde_json::Value) -> Option<(String, Option<String>)> 
         })
 }
 
+/// A credentialed-origin checkout and its source-tier scan, kept until the
+/// checks have read them.
+struct OriginScan {
+    url: String,
+    td: tempfile::TempDir,
+    cdx: serde_json::Value,
+}
+
+fn origin_scan(extra_args: &[&str]) -> OriginScan {
+    let url = credentialed_origin_url();
+    let td = make_git_fixture(&[("origin", &url)], false);
+    let cdx = run_scan_to_cdx(td.path(), extra_args);
+    OriginScan { url, td, cdx }
+}
+
 // ---------------------------------------------------------------------
 // User Story 1 — source-tier strip-by-default
 // ---------------------------------------------------------------------
 
+/// One default scan of the credentialed origin, shared by US1's checks.
+#[test]
+fn the_default_origin_scan_passes_every_check() {
+    let scan = origin_scan(&[]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("source_tier_strips_credentials_from_https_origin", source_tier_strips_credentials_from_https_origin),
+            ("source_tier_source_label_carries_stripped_suffix", source_tier_source_label_carries_stripped_suffix),
+            ("source_tier_emits_redacted_info_log", source_tier_emits_redacted_info_log),
+        ],
+    );
+}
+
 /// US1 (a) — source-tier scan over a credentialed origin emits a
 /// sanitized `repo:` URL; the literal token string occurs zero times
 /// in the document. Validates FR-001 + SC-001.
-#[test]
-fn source_tier_strips_credentials_from_https_origin() {
-    let url = credentialed_origin_url();
-    let td = make_git_fixture(&[("origin", &url)], false);
-    let cdx = run_scan_to_cdx(td.path(), &[]);
-    let (vcs_url, _comment) = extract_vcs_ref(&cdx).expect("vcs externalReference present");
+fn source_tier_strips_credentials_from_https_origin(scan: &OriginScan) {
+    let cdx = &scan.cdx;
+    let (vcs_url, _comment) = extract_vcs_ref(cdx).expect("vcs externalReference present");
     assert_eq!(
         vcs_url, SANITIZED_ORIGIN_URL,
         "FR-001: auto-detected URL must have userinfo stripped"
     );
     // SC-001: zero literal-token occurrences anywhere in the document.
-    let bytes = serde_json::to_vec(&cdx).unwrap();
+    let bytes = serde_json::to_vec(cdx).unwrap();
     let body = String::from_utf8(bytes).unwrap();
     assert_eq!(
         body.matches(FAKE_TOKEN).count(),
@@ -251,12 +277,9 @@ fn source_tier_strips_credentials_from_https_origin() {
 /// US1 (b) — source_label / `comment` field reflects the
 /// sanitization with the `(credentials stripped)` suffix per FR-008
 /// + SC-006.
-#[test]
-fn source_tier_source_label_carries_stripped_suffix() {
-    let url = credentialed_origin_url();
-    let td = make_git_fixture(&[("origin", &url)], false);
-    let cdx = run_scan_to_cdx(td.path(), &[]);
-    let (_vcs_url, comment) = extract_vcs_ref(&cdx).expect("vcs externalReference present");
+fn source_tier_source_label_carries_stripped_suffix(scan: &OriginScan) {
+    let cdx = &scan.cdx;
+    let (_vcs_url, comment) = extract_vcs_ref(cdx).expect("vcs externalReference present");
     let comment = comment.expect("comment field present (carries source_label)");
     assert!(
         comment.contains("(credentials stripped)"),
@@ -280,19 +303,16 @@ fn source_tier_source_label_carries_stripped_suffix() {
 /// matching source_label suffix, zero token occurrences. Direct
 /// log-content assertion is reserved for a future tracing-subscriber
 /// addition.
-#[test]
-fn source_tier_emits_redacted_info_log() {
-    let url = credentialed_origin_url();
-    let td = make_git_fixture(&[("origin", &url)], false);
-    let cdx = run_scan_to_cdx(td.path(), &[]);
-    let (vcs_url, comment) = extract_vcs_ref(&cdx).expect("vcs externalReference present");
+fn source_tier_emits_redacted_info_log(scan: &OriginScan) {
+    let cdx = &scan.cdx;
+    let (vcs_url, comment) = extract_vcs_ref(cdx).expect("vcs externalReference present");
     // Triple-check: identifier sanitized, label augmented, no token.
     assert_eq!(vcs_url, SANITIZED_ORIGIN_URL);
     assert!(comment
         .as_deref()
         .unwrap_or("")
         .contains("(credentials stripped)"));
-    let body = serde_json::to_string(&cdx).unwrap();
+    let body = serde_json::to_string(cdx).unwrap();
     assert!(!body.contains(FAKE_TOKEN));
 }
 
@@ -432,15 +452,26 @@ fn manual_repo_overrides_strip_with_credentials_in_value() {
 // User Story 4 — opt-out flag preserves credentials
 // ---------------------------------------------------------------------
 
+/// One `--keep-credentials-in-identifiers` scan of the credentialed origin,
+/// shared by the source-tier US4 checks.
+#[test]
+fn the_keep_credentials_origin_scan_passes_every_check() {
+    let scan = origin_scan(&["--keep-credentials-in-identifiers"]);
+    crate::common::checks::run(
+        &scan,
+        &[
+            ("keep_credentials_flag_preserves_userinfo_source_tier", keep_credentials_flag_preserves_userinfo_source_tier),
+            ("keep_credentials_flag_emits_acknowledgment_log", keep_credentials_flag_emits_acknowledgment_log),
+        ],
+    );
+}
+
 /// US4 (a) — `--keep-credentials-in-identifiers` preserves userinfo
 /// in source-tier auto-detected `repo:` and skips the
 /// `(credentials stripped)` suffix. Validates FR-005 + FR-007.
-#[test]
-fn keep_credentials_flag_preserves_userinfo_source_tier() {
-    let url = credentialed_origin_url();
-    let td = make_git_fixture(&[("origin", &url)], false);
-    let cdx = run_scan_to_cdx(td.path(), &["--keep-credentials-in-identifiers"]);
-    let (vcs_url, comment) = extract_vcs_ref(&cdx).expect("vcs ref present");
+fn keep_credentials_flag_preserves_userinfo_source_tier(scan: &OriginScan) {
+    let (url, cdx) = (scan.url.clone(), &scan.cdx);
+    let (vcs_url, comment) = extract_vcs_ref(cdx).expect("vcs ref present");
     assert_eq!(
         vcs_url, url,
         "opt-out: auto-detected URL MUST be preserved verbatim including userinfo"
@@ -455,7 +486,7 @@ fn keep_credentials_flag_preserves_userinfo_source_tier() {
         "comment field byte-identical to milestone-073/074 source-tier label"
     );
     // Token IS present (intentional).
-    let body = serde_json::to_string(&cdx).unwrap();
+    let body = serde_json::to_string(cdx).unwrap();
     assert!(body.contains(FAKE_TOKEN));
 }
 
@@ -498,14 +529,11 @@ fn keep_credentials_flag_preserves_userinfo_build_tier() {
 /// fired, both identifier slots preserve userinfo, source_label
 /// unchanged. Direct log-line assertion is reserved for a future
 /// tracing-subscriber addition.
-#[test]
-fn keep_credentials_flag_emits_acknowledgment_log() {
-    let url = credentialed_origin_url();
-    let td = make_git_fixture(&[("origin", &url)], false);
+fn keep_credentials_flag_emits_acknowledgment_log(scan: &OriginScan) {
+    let (url, td, cdx) = (scan.url.clone(), &scan.td, &scan.cdx);
     // Source-tier path — invokes the FR-007 log emission at the top
     // of `auto_detect_repo_identifier`.
-    let cdx = run_scan_to_cdx(td.path(), &["--keep-credentials-in-identifiers"]);
-    let (vcs_url, comment) = extract_vcs_ref(&cdx).expect("vcs ref present");
+    let (vcs_url, comment) = extract_vcs_ref(cdx).expect("vcs ref present");
     assert_eq!(vcs_url, url);
     assert!(!comment
         .as_deref()

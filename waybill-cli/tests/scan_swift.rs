@@ -109,12 +109,21 @@ fn component_property<'a>(
 // =========================================================================
 
 #[test]
-fn us1_as1_swift_argument_parser_emits_as_pkg_swift() {
+fn the_swift_package_resolved_scan_passes_every_check() {
     let fixture = workspace_fixture("swift_package_resolved");
     let (cdx, _out) = run_scan(&fixture);
-
-    let arg_parser = component_by_purl(
+    crate::common::checks::run(
         &cdx,
+        &[
+            ("us1_as1_swift_argument_parser_emits_as_pkg_swift", us1_as1_swift_argument_parser_emits_as_pkg_swift),
+            ("us1_as2_dot_git_suffix_stripped_from_purl", us1_as2_dot_git_suffix_stripped_from_purl),
+        ],
+    );
+}
+
+fn us1_as1_swift_argument_parser_emits_as_pkg_swift(cdx: &serde_json::Value) {
+    let arg_parser = component_by_purl(
+        cdx,
         "pkg:swift/github.com/apple/swift-argument-parser@1.3.0",
     )
     .expect("swift-argument-parser component");
@@ -128,15 +137,11 @@ fn us1_as1_swift_argument_parser_emits_as_pkg_swift() {
     );
 }
 
-#[test]
-fn us1_as2_dot_git_suffix_stripped_from_purl() {
-    let fixture = workspace_fixture("swift_package_resolved");
-    let (cdx, _out) = run_scan(&fixture);
-
+fn us1_as2_dot_git_suffix_stripped_from_purl(cdx: &serde_json::Value) {
     // The location was `https://github.com/Alamofire/Alamofire.git` — the
     // `.git` suffix is stripped before PURL projection.
     let alamofire =
-        component_by_purl(&cdx, "pkg:swift/github.com/Alamofire/Alamofire@5.9.0")
+        component_by_purl(cdx, "pkg:swift/github.com/Alamofire/Alamofire@5.9.0")
             .expect("Alamofire component");
     assert!(
         alamofire

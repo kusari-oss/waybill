@@ -203,13 +203,19 @@ fn depends_on(doc: &Value, from: &str) -> Vec<String> {
     v
 }
 
-#[test]
-fn s1997_us1_an_erlang_project_is_at_its_own_directory() {
-    let w = fresh();
+/// The work directory, and its `rebar-nolock` tree scanned once: two checks
+/// read it (spec 2022).
+struct NoLock {
+    w: tempfile::TempDir,
+    scan: Scan,
+}
+
+fn s1997_us1_an_erlang_project_is_at_its_own_directory(n: &NoLock) {
+    let w = &n.w;
     let s = scan(w.path(), &tree(w.path(), "erl-umbrella"), &[]);
     assert_eq!(doc_prop(&s.cdx, "waybill:workspaces-detected"), Some(r#"["apps/one","apps/two"]"#));
     assert_eq!(prop(&s.cdx, "pkg:hex/waybill_fixture_one@1.0.0", "waybill:workspace-member"), Some(r#"["apps/one"]"#));
-    let solo = scan(w.path(), &tree(w.path(), "rebar-nolock"), &[]);
+    let solo = &n.scan;
     assert_eq!(prop(&solo.cdx, "pkg:hex/waybill_fixture_app@1.0.0", "waybill:workspace-member"), Some(r#"["."]"#));
     for doc in [&s.cdx, &s.spdx2, &s.spdx3] {
         assert!(!doc.to_string().contains("apps/one/src\\\""), "a project is still named by its src/");
@@ -254,11 +260,10 @@ fn s1997_us2_mix_lock_dependencies_are_edges() {
     assert!(!c115.contains("waybill_fixture_extra"), "{c115}");
 }
 
-#[test]
-fn s1997_us3_a_profile_dependency_is_not_dropped_by_a_lock() {
-    let w = fresh();
+fn s1997_us3_a_profile_dependency_is_not_dropped_by_a_lock(n: &NoLock) {
+    let w = &n.w;
     let with = scan(w.path(), &tree(w.path(), "rebar-profile"), &[]);
-    let without = scan(w.path(), &tree(w.path(), "rebar-nolock"), &[]);
+    let without = &n.scan;
     const TESTDEP: &str = "pkg:hex/waybill_fixture_testdep@0.9.2";
     let scope = |doc: &Value| components(doc).into_iter().find(|c| c["purl"] == TESTDEP).map(|c| c["scope"].clone());
     assert!(purls(&with.cdx).contains(TESTDEP), "{:?}", purls(&with.cdx));
@@ -281,4 +286,21 @@ fn s1997_us3_a_locked_profile_dependency_keeps_the_lock_entry() {
     let files = prop(&s.cdx, "pkg:hex/waybill_fixture_testdep@0.9.2", "waybill:source-files").unwrap_or_default();
     assert!(!files.contains("rebar.config"), "{files}");
     assert_eq!(prop(&s.cdx, "pkg:hex/waybill_fixture_testdep@0.9.2", "waybill:requirement-ranges"), None);
+}
+
+/// Spec 2022: the checks above, each formerly its own test building and scanning
+/// `rebar-nolock`, run
+/// against one scan; a failure names every check that failed.
+#[test]
+fn the_rebar_nolock_tree_passes_every_check() {
+    let w = fresh();
+    let scan = scan(w.path(), &tree(w.path(), "rebar-nolock"), &[]);
+    let n = NoLock { w, scan };
+    crate::common::checks::run(
+        &n,
+        &[
+            ("s1997_us1_an_erlang_project_is_at_its_own_directory", s1997_us1_an_erlang_project_is_at_its_own_directory),
+            ("s1997_us3_a_profile_dependency_is_not_dropped_by_a_lock", s1997_us3_a_profile_dependency_is_not_dropped_by_a_lock),
+        ],
+    );
 }

@@ -465,37 +465,79 @@ fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
 
 #[test]
 fn s1714_listed_by_record_tree() {
-    compare("listed_by_record", listed_by_record_tree, &[]);
+    let run = compare("listed_by_record", listed_by_record_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us1_owners_contain_their_binaries", s1714_us1_owners_contain_their_binaries),
+        ],
+    );
 }
 
 #[test]
 fn s1714_listed_by_submodule_tree() {
-    compare("listed_by_submodule", listed_by_submodule_tree, &[]);
+    let run = compare("listed_by_submodule", listed_by_submodule_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us1_a_submodule_contains_its_binary", s1714_us1_a_submodule_contains_its_binary),
+        ],
+    );
 }
 
 #[test]
 fn s1714_listed_twice_tree() {
-    compare("listed_twice", listed_twice_tree, &[]);
+    let run = compare("listed_twice", listed_twice_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us1_two_listers_one_copy_each", s1714_us1_two_listers_one_copy_each),
+        ],
+    );
 }
 
 #[test]
 fn s1714_listed_under_orphan_tree() {
-    compare("listed_under_orphan", listed_under_orphan_tree, &[]);
+    let run = compare("listed_under_orphan", listed_under_orphan_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan", s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan),
+        ],
+    );
 }
 
 #[test]
 fn s1714_pc_link_names_tree() {
-    compare("pc_link_names", pc_link_names_tree, &[]);
+    let run = compare("pc_link_names", pc_link_names_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us2_link_names_attribute_their_files", s1714_us2_link_names_attribute_their_files),
+        ],
+    );
 }
 
 #[test]
 fn s1714_vendored_tree() {
-    compare("vendored", vendored_tree, &[]);
+    let run = compare("vendored", vendored_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us3_a_vendored_tree_build_is_contained_in_its_project", s1714_us3_a_vendored_tree_build_is_contained_in_its_project),
+        ],
+    );
 }
 
 #[test]
 fn s1714_sysdeps_paths_tree() {
-    compare("sysdeps_paths", sysdeps_paths_tree, &[]);
+    let run = compare("sysdeps_paths", sysdeps_paths_tree, &[]);
+    crate::common::checks::run(
+        &run,
+        &[
+            ("s1714_us4_a_sysdeps_build_directory_names_the_upstream", s1714_us4_a_sysdeps_build_directory_names_the_upstream),
+        ],
+    );
 }
 
 /// FR-014: unchanged by this spec, byte for byte.
@@ -634,79 +676,67 @@ fn root_edges(run: &Run) -> [Vec<String>; 3] {
 // ---------------------------------------------------------------------
 
 /// Scenarios 1, 3, 5, 6 and 7, and the edges into and out of nested binaries.
-#[test]
-fn s1714_us1_owners_contain_their_binaries() {
-    let (_d, root) = tree(listed_by_record_tree);
-    let run = scan(&root, &[]);
+fn s1714_us1_owners_contain_their_binaries(run: &Run) {
     let pkg = "waybill-fixture-pkg";
     let exp = "waybill-fixture-exp";
     // Scenario 1 (C227) and 6 (exported target, FR-018), in three formats.
     for (bin, owner) in [("waybill-fixture-pkg-tool", pkg), ("libwaybill-fixture-pkgcore.so.1", pkg), ("libwaybill-fixture-expimpl.so.2", exp)] {
-        assert_eq!(cdx_containers(&run, bin), [Some(owner.to_string())], "{bin}: CycloneDX nests it under {owner}");
-        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, bin)), "{bin}: SPDX 2.3 CONTAINS");
-        assert!(spdx3_rel(&run, "contains").contains(&pair(owner, bin)), "{bin}: SPDX 3 contains");
+        assert_eq!(cdx_containers(run, bin), [Some(owner.to_string())], "{bin}: CycloneDX nests it under {owner}");
+        assert!(spdx_rel(run, "CONTAINS").contains(&pair(owner, bin)), "{bin}: SPDX 2.3 CONTAINS");
+        assert!(spdx3_rel(run, "contains").contains(&pair(owner, bin)), "{bin}: SPDX 3 contains");
         // Spec 1972: an installed library's record is the tree's contents,
         // which the root reaches, so the binary it contains is reached too.
         // (Before, the records were unreachable, as 24 of 31 listers were on
         // the SDK, and the binary was `contained-in-orphan`.)
-        assert_eq!(cdx_reason(&run, bin), [None], "{bin} (FR-017, spec 1972)");
+        assert_eq!(cdx_reason(run, bin), [None], "{bin} (FR-017, spec 1972)");
     }
     // FR-018: no file -> package edge remains.
-    for edges in [cdx_edges(&run), spdx_rel(&run, "DEPENDS_ON"), spdx3_rel(&run, "dependsOn")] {
+    for edges in [cdx_edges(run), spdx_rel(run, "DEPENDS_ON"), spdx3_rel(run, "dependsOn")] {
         assert!(!edges.contains(&pair("libwaybill-fixture-expimpl.so.2", exp)), "{edges:?}");
     }
     // The program's link edge reaches the now-nested library in every format.
     let link = pair("waybill-fixture-pkg-tool", "libwaybill-fixture-pkgcore.so.1");
-    assert!(cdx_edges(&run).contains(&link), "CycloneDX resolves the nested bom-ref");
-    assert!(spdx_rel(&run, "DEPENDS_ON").contains(&link));
-    assert!(spdx3_rel(&run, "dependsOn").contains(&link));
+    assert!(cdx_edges(run).contains(&link), "CycloneDX resolves the nested bom-ref");
+    assert!(spdx_rel(run, "DEPENDS_ON").contains(&link));
+    assert!(spdx3_rel(run, "dependsOn").contains(&link));
     // Scenario 7: two records of different versions; scenario 3: no evidence.
-    assert_eq!(cdx_containers(&run, "libwaybill-fixture-both.so.1"), [None]);
-    assert_eq!(cdx_reason(&run, "libwaybill-fixture-both.so.1"), [Some("unowned-binary".to_string())]);
-    assert_eq!(cdx_reason(&run, "waybill-fixture-stray"), [Some("unowned-binary".to_string())]);
-    assert_eq!(c225(&run)["file-package-containment"], serde_json::json!({"added": 1, "ambiguous": 1}));
-    assert!(c225(&run).get("file-package-edges").is_none());
-    let [a, b, c] = root_edges(&run);
+    assert_eq!(cdx_containers(run, "libwaybill-fixture-both.so.1"), [None]);
+    assert_eq!(cdx_reason(run, "libwaybill-fixture-both.so.1"), [Some("unowned-binary".to_string())]);
+    assert_eq!(cdx_reason(run, "waybill-fixture-stray"), [Some("unowned-binary".to_string())]);
+    assert_eq!(c225(run)["file-package-containment"], serde_json::json!({"added": 1, "ambiguous": 1}));
+    assert!(c225(run).get("file-package-edges").is_none());
+    let [a, b, c] = root_edges(run);
     assert!(a == b && b == c, "root edges agree across formats: {a:?} {b:?} {c:?}");
 }
 
 /// Scenario 2: a submodule contains the binary it lists; the submodule is
 /// reachable, so the binary is too.
-#[test]
-fn s1714_us1_a_submodule_contains_its_binary() {
-    let (_d, root) = tree(listed_by_submodule_tree);
-    let run = scan(&root, &[]);
+fn s1714_us1_a_submodule_contains_its_binary(run: &Run) {
     let bin = "libwaybill-fixture-mono.so.1";
-    assert_eq!(cdx_containers(&run, bin), [Some("waybill-fixture-mono".to_string())]);
-    assert!(spdx_rel(&run, "CONTAINS").contains(&pair("waybill-fixture-mono", bin)));
-    assert!(spdx3_rel(&run, "contains").contains(&pair("waybill-fixture-mono", bin)));
-    assert_eq!(cdx_reason(&run, bin), [None], "reachable through its submodule");
+    assert_eq!(cdx_containers(run, bin), [Some("waybill-fixture-mono".to_string())]);
+    assert!(spdx_rel(run, "CONTAINS").contains(&pair("waybill-fixture-mono", bin)));
+    assert!(spdx3_rel(run, "contains").contains(&pair("waybill-fixture-mono", bin)));
+    assert_eq!(cdx_reason(run, bin), [None], "reachable through its submodule");
 }
 
 /// Two listers: a copy under each in CycloneDX, one SPDX package that each
 /// contains. Spec 1972: its listers' records are reached, so it is too, and
 /// carries no reason (it was `test-data-binary` under unreachable listers).
-#[test]
-fn s1714_us1_two_listers_one_copy_each() {
-    let (_d, root) = tree(listed_twice_tree);
-    let run = scan(&root, &[]);
+fn s1714_us1_two_listers_one_copy_each(run: &Run) {
     let bin = "waybill-fixture-abtst";
-    assert_eq!(cdx_containers(&run, bin), [Some("waybill-fixture-a".to_string()), Some("waybill-fixture-b".to_string())]);
+    assert_eq!(cdx_containers(run, bin), [Some("waybill-fixture-a".to_string()), Some("waybill-fixture-b".to_string())]);
     for owner in ["waybill-fixture-a", "waybill-fixture-b"] {
-        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, bin)), "{owner}");
-        assert!(spdx3_rel(&run, "contains").contains(&pair(owner, bin)), "{owner}");
+        assert!(spdx_rel(run, "CONTAINS").contains(&pair(owner, bin)), "{owner}");
+        assert!(spdx3_rel(run, "contains").contains(&pair(owner, bin)), "{owner}");
     }
     assert_eq!(run.spdx["packages"].as_array().unwrap().iter().filter(|p| p["name"] == bin).count(), 1, "one SPDX package");
-    assert!(cdx_reason(&run, bin).iter().all(Option::is_none), "{:?}", cdx_reason(&run, bin));
+    assert!(cdx_reason(run, bin).iter().all(Option::is_none), "{:?}", cdx_reason(run, bin));
 }
 
 /// FR-017: a bundled tree inside an unlisted orphan binary.
-#[test]
-fn s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan() {
-    let (_d, root) = tree(listed_under_orphan_tree);
-    let run = scan(&root, &[]);
-    assert_eq!(cdx_reason(&run, "libwaybill-fixture-holder.so.1"), [Some("unowned-binary".to_string())]);
-    assert_eq!(cdx_reason(&run, "waybill-fixture-bt"), [Some("contained-in-orphan".to_string())]);
+fn s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan(run: &Run) {
+    assert_eq!(cdx_reason(run, "libwaybill-fixture-holder.so.1"), [Some("unowned-binary".to_string())]);
+    assert_eq!(cdx_reason(run, "waybill-fixture-bt"), [Some("contained-in-orphan".to_string())]);
 }
 
 // ---------------------------------------------------------------------
@@ -716,10 +746,7 @@ fn s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan() {
 /// Scenarios 1–4, FR-004a and FR-006, in three formats. Scenario 5 (two
 /// records naming one file) and "listed once" are unit tests in
 /// `installed_lib/resolve.rs`: no fixture file is reached both ways.
-#[test]
-fn s1714_us2_link_names_attribute_their_files() {
-    let (_d, root) = tree(pc_link_names_tree);
-    let run = scan(&root, &[]);
+fn s1714_us2_link_names_attribute_their_files(run: &Run) {
     for (owner, file) in [
         // Scenarios 1 and 2: `-l` through a two-variable `libdir` under
         // `${pcfiledir}`, reaching the renamed file through its link.
@@ -732,22 +759,22 @@ fn s1714_us2_link_names_attribute_their_files() {
         ("waybill-fixture-two", "libwaybill-fixture-two.so.6"),
         ("waybill-fixture-priv", "libwaybill-fixture-priv.so"),
     ] {
-        assert_eq!(cdx_containers(&run, file), [Some(owner.to_string())], "{file}");
-        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, file)), "{owner} CONTAINS {file}");
-        assert!(spdx3_rel(&run, "contains").contains(&pair(owner, file)), "{owner} contains {file}");
+        assert_eq!(cdx_containers(run, file), [Some(owner.to_string())], "{file}");
+        assert!(spdx_rel(run, "CONTAINS").contains(&pair(owner, file)), "{owner} CONTAINS {file}");
+        assert!(spdx3_rel(run, "contains").contains(&pair(owner, file)), "{owner} contains {file}");
     }
     // FR-004a: `two`'s line also names `-lwaybill-fixture-dep`, in the tree,
     // so `-l` attributes nothing there. Scenario 4: `Requires` and
     // `Libs.private` attribute nothing; `-L/opt/outside` and an absent name
     // create nothing.
     for file in ["libwaybill-fixture-dep.so.10", "libwaybill-fixture-req.so"] {
-        assert_eq!(cdx_containers(&run, file), [None], "{file}");
-        assert_eq!(cdx_reason(&run, file), [Some("unowned-binary".to_string())], "{file}");
+        assert_eq!(cdx_containers(run, file), [None], "{file}");
+        assert_eq!(cdx_reason(run, file), [Some("unowned-binary".to_string())], "{file}");
     }
-    assert!(cdx_all(&run).iter().all(|(_, c)| !c["name"].as_str().unwrap().contains("absent.so")), "no component for an absent file");
-    assert_eq!(c225(&run)["file-package-containment"], serde_json::json!({"added": 5, "ambiguous": 0}));
+    assert!(cdx_all(run).iter().all(|(_, c)| !c["name"].as_str().unwrap().contains("absent.so")), "no component for an absent file");
+    assert_eq!(c225(run)["file-package-containment"], serde_json::json!({"added": 5, "ambiguous": 0}));
     // No edges from `-l`: the records depend on nothing they did not before.
-    for (from, _) in cdx_edges(&run) {
+    for (from, _) in cdx_edges(run) {
         assert!(!from.starts_with("waybill-fixture-cap") && !from.starts_with("waybill-fixture-nl"), "{from}");
     }
 }
@@ -789,10 +816,7 @@ fn assert_acyclic(rels: &[(String, String)], format: &str) {
 /// Scenarios 1, 2, 5 and 6; scenario 3 (`mixed`, a path in the project's
 /// own sources) stays with its C227 listing. Scenario 4 (a listed build with
 /// a `sole_tree`) and two trees are unit tests in `installed_lib/vendored.rs`.
-#[test]
-fn s1714_us3_a_vendored_tree_build_is_contained_in_its_project() {
-    let (_d, root) = tree(vendored_tree);
-    let run = scan(&root, &[]);
+fn s1714_us3_a_vendored_tree_build_is_contained_in_its_project(run: &Run) {
     let proj = "waybill-fixture-proj";
     // Scenarios 1 and 2: every build in the project's record, in three
     // formats, keeping its nested tree identity (spec 1534); the `.C` ones
@@ -805,32 +829,32 @@ fn s1714_us3_a_vendored_tree_build_is_contained_in_its_project() {
         ("libwaybill-fixture-walk.so.13", &["waybill-fixture-dyn"]),
         ("libwaybill-fixture-inner.so.2", &["waybill-fixture-inner", "waybill-fixture-outer"]),
     ] {
-        assert_eq!(cdx_containers(&run, build), [Some(proj.to_string())], "{build}");
-        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(proj, build)), "{build}: SPDX 2.3");
-        assert!(spdx3_rel(&run, "contains").contains(&pair(proj, build)), "{build}: SPDX 3");
+        assert_eq!(cdx_containers(run, build), [Some(proj.to_string())], "{build}");
+        assert!(spdx_rel(run, "CONTAINS").contains(&pair(proj, build)), "{build}: SPDX 2.3");
+        assert!(spdx3_rel(run, "contains").contains(&pair(proj, build)), "{build}: SPDX 3");
         for t in trees {
-            assert!(cdx_containers(&run, t).contains(&Some(build.to_string())), "{build} keeps {t}");
-            assert!(spdx_rel(&run, "CONTAINS").contains(&pair(build, t)), "{build} CONTAINS {t}");
+            assert!(cdx_containers(run, t).contains(&Some(build.to_string())), "{build} keeps {t}");
+            assert!(spdx_rel(run, "CONTAINS").contains(&pair(build, t)), "{build} CONTAINS {t}");
         }
     }
     // No tree component of its own: every copy of a tree is inside a build.
     for t in ["waybill-fixture-dyn", "waybill-fixture-inner", "waybill-fixture-outer"] {
-        assert!(cdx_containers(&run, t).iter().all(|c| c.as_deref().is_some_and(|c| c.starts_with("lib"))), "{t}: {:?}", cdx_containers(&run, t));
+        assert!(cdx_containers(run, t).iter().all(|c| c.as_deref().is_some_and(|c| c.starts_with("lib"))), "{t}: {:?}", cdx_containers(run, t));
     }
     // Scenario 3: a path in the project's own sources; contained by its listing.
-    assert_eq!(cdx_containers(&run, "libwaybill-fixture-mixed.so.1"), [Some(proj.to_string())]);
+    assert_eq!(cdx_containers(run, "libwaybill-fixture-mixed.so.1"), [Some(proj.to_string())]);
     // Scenarios 5 and 6: `_deps`, whose project has no record.
     let z = "libwaybill-fixture-z.so.1";
-    assert_eq!(cdx_containers(&run, z), [None]);
-    assert_eq!(cdx_reason(&run, z), [Some("unrecorded-vendoring-project".to_string())]);
-    assert_eq!(cdx_reason(&run, "waybill-fixture-z"), [Some("contained-in-orphan".to_string())]);
+    assert_eq!(cdx_containers(run, z), [None]);
+    assert_eq!(cdx_reason(run, z), [Some("unrecorded-vendoring-project".to_string())]);
+    assert_eq!(cdx_reason(run, "waybill-fixture-z"), [Some("contained-in-orphan".to_string())]);
     // The internal marker never reaches a document.
     for doc in [&run.cdx, &run.spdx, &run.spdx3] {
         assert!(!doc.to_string().contains("waybill:vendoring-project"));
     }
     // FR-009a: no cycle, in either SPDX graph.
-    assert_acyclic(&spdx_rel(&run, "CONTAINS"), "SPDX 2.3");
-    assert_acyclic(&spdx3_rel(&run, "contains"), "SPDX 3");
+    assert_acyclic(&spdx_rel(run, "CONTAINS"), "SPDX 2.3");
+    assert_acyclic(&spdx3_rel(run, "contains"), "SPDX 3");
 }
 
 /// Control: the cycle check fails on a cycle.
@@ -849,21 +873,18 @@ fn s1714_the_cycle_check_finds_a_cycle() {
 /// contains the file. Two directories name nothing. Scenario 2 (a table row
 /// wins over its build directory, `dw` → `libdw`) is a unit test in
 /// `therock/join.rs`; scenario 3 is FR-012, measured unnecessary (T003).
-#[test]
-fn s1714_us4_a_sysdeps_build_directory_names_the_upstream() {
-    let (_d, root) = tree(sysdeps_paths_tree);
-    let run = scan(&root, &[]);
+fn s1714_us4_a_sysdeps_build_directory_names_the_upstream(run: &Run) {
     let (up, file) = ("waybill-fixture-up", "librocm_sysdeps_waybill_fixture_up.so.1");
-    assert_eq!(cdx_containers(&run, file), [Some(up.to_string())]);
-    assert!(spdx_rel(&run, "CONTAINS").contains(&pair(up, file)));
-    assert!(spdx3_rel(&run, "contains").contains(&pair(up, file)));
-    let c = cdx_all(&run).into_iter().find(|(_, c)| c["name"] == up).map(|(_, c)| c).unwrap();
+    assert_eq!(cdx_containers(run, file), [Some(up.to_string())]);
+    assert!(spdx_rel(run, "CONTAINS").contains(&pair(up, file)));
+    assert!(spdx3_rel(run, "contains").contains(&pair(up, file)));
+    let c = cdx_all(run).into_iter().find(|(_, c)| c["name"] == up).map(|(_, c)| c).unwrap();
     assert_eq!(c["purl"], "pkg:generic/waybill-fixture-up");
     assert_eq!(prop(c, "waybill:source-mechanism"), Some("therock-sysdeps"));
-    for edges in [cdx_edges(&run), spdx_rel(&run, "DEPENDS_ON"), spdx3_rel(&run, "dependsOn")] {
+    for edges in [cdx_edges(run), spdx_rel(run, "DEPENDS_ON"), spdx3_rel(run, "dependsOn")] {
         assert!(!edges.contains(&pair(file, up)), "no file -> upstream edge (FR-018)");
     }
     let two = "librocm_sysdeps_waybill_fixture_two.so.1";
-    assert_eq!(cdx_containers(&run, two), [None], "two build directories name nothing");
-    assert_eq!(cdx_reason(&run, two), [Some("unowned-binary".to_string())]);
+    assert_eq!(cdx_containers(run, two), [None], "two build directories name nothing");
+    assert_eq!(cdx_reason(run, two), [Some("unowned-binary".to_string())]);
 }

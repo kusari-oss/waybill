@@ -47,7 +47,7 @@ fn has_go_binary() -> bool {
 ///
 /// Isolates `$HOME` to a fresh tempdir so `$GOMODCACHE` starts empty
 /// (matches the m172 cdx_regression harness pattern).
-fn scan(path: &Path, warm_mode: Option<&str>, offline: bool) -> (serde_json::Value, String) {
+pub(crate) fn scan(path: &Path, warm_mode: Option<&str>, offline: bool) -> (serde_json::Value, String) {
     let tmp = tempfile::NamedTempFile::new().expect("tempfile");
     let out_path = tmp.path().to_path_buf();
     let fake_home = tempfile::tempdir().expect("fake-home tempdir");
@@ -119,13 +119,9 @@ fn write_empty_rust_project(dir: &Path) {
 /// FR-001 + FR-011: healthy Go scan without any flag emits C118 =
 /// `"off"` (default). Verifies the annotation is present with the
 /// expected default value, confirming the flag machinery is wired.
-#[test]
-fn t021_us1_healthy_go_scan_default_mode_off() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_empty_go_project(tmp.path());
-
-    let (sbom, _stderr) = scan(tmp.path(), None, /* offline */ false);
-    let mode = doc_property(&sbom, "waybill:go-cache-warming-mode");
+pub(crate) fn t021_us1_healthy_go_scan_default_mode_off(scan: &(serde_json::Value, String)) {
+    let (sbom, _stderr) = scan;
+    let mode = doc_property(sbom, "waybill:go-cache-warming-mode");
     assert_eq!(
         mode,
         Some("off"),
@@ -309,13 +305,8 @@ fn t025_us2_advisory_suppressed_on_explicit_off() {
 /// of fallback count. The C117 signal still fires (via m172); the
 /// advisory would be misleading because warming is a no-op in
 /// offline mode anyway.
-#[test]
-fn t025_us2_advisory_suppressed_in_offline_mode() {
-    let (_sbom, stderr) = scan(
-        &go_fixture("simple-module"),
-        None, // default flag
-        /* offline */ true,
-    );
+pub(crate) fn t025_us2_advisory_suppressed_in_offline_mode(scan: &(serde_json::Value, String)) {
+    let (_sbom, stderr) = scan;
     let matches = stderr.matches(ADVISORY_SUBSTRING).count();
     assert_eq!(
         matches, 0,
@@ -326,12 +317,8 @@ fn t025_us2_advisory_suppressed_in_offline_mode() {
 /// FR-009: non-Go scans MUST NOT emit the advisory (nothing to advise
 /// about — there's no Go component whose transitive graph could be
 /// degraded).
-#[test]
-fn t025_us2_advisory_suppressed_on_non_go_scan() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_empty_rust_project(tmp.path());
-
-    let (_sbom, stderr) = scan(tmp.path(), None, /* offline */ false);
+pub(crate) fn t025_us2_advisory_suppressed_on_non_go_scan(scan: &(serde_json::Value, String)) {
+    let (_sbom, stderr) = scan;
     let matches = stderr.matches(ADVISORY_SUBSTRING).count();
     assert_eq!(
         matches, 0,
@@ -342,15 +329,11 @@ fn t025_us2_advisory_suppressed_on_non_go_scan() {
 /// Structural verification: on a healthy Go scan (empty go.mod →
 /// C117 = "0"), the advisory MUST NOT fire because the fallback count
 /// is zero.
-#[test]
-fn t025_us2_advisory_suppressed_when_c117_zero() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    write_empty_go_project(tmp.path());
-
-    let (sbom, stderr) = scan(tmp.path(), None, /* offline */ false);
+pub(crate) fn t025_us2_advisory_suppressed_when_c117_zero(scan: &(serde_json::Value, String)) {
+    let (sbom, stderr) = scan;
     // Sanity: C117 IS emitted (Go scan happened) but value is "0".
     assert_eq!(
-        doc_property(&sbom, "waybill:go-transitive-fallback-count"),
+        doc_property(sbom, "waybill:go-transitive-fallback-count"),
         Some("0"),
         "sanity: empty Go project must produce C117 = 0"
     );

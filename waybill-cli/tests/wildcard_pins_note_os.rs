@@ -295,13 +295,18 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path)) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparison of one run with `name`'s files.
+fn compare_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
+    let docs = documents(run);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 // ---------------------------------------------------------------------
@@ -311,11 +316,12 @@ fn compare(name: &str, build: impl Fn(&Path)) -> Run {
 /// Both pin trees match their baselines, and the two readers agree on every
 /// exact pin. (Spec 2022: the agreement was a separate test that scanned
 /// both trees again; it now reads these runs.)
-#[test]
-fn s1707_pins_trees_and_both_readers_agree_on_exact_pins() {
-    let req = compare("pins", pins_tree);
-    let py = compare("pins_pyproject", pins_pyproject_tree);
-    assert_no_wildcard_version(&py);
+fn s1707_pins_trees_and_both_readers_agree_on_exact_pins(runs: &Runs) {
+    let req = &runs["pins"];
+    compare_run("pins", req);
+    let py = &runs["pins_pyproject"];
+    compare_run("pins_pyproject", py);
+    assert_no_wildcard_version(py);
     let pinned = |v: String| (v != "unresolved" && !v.is_empty()).then_some(v);
     for d in DECLARATIONS {
         let name = d.split(|c: char| "=<>!~ ".contains(c)).next().unwrap();
@@ -323,19 +329,57 @@ fn s1707_pins_trees_and_both_readers_agree_on_exact_pins() {
     }
 }
 
-#[test]
-fn s1707_notes_bare_tree() {
-    compare("notes_bare", notes_bare_tree);
+fn s1707_notes_bare_tree(runs: &Runs) {
+    compare_run("notes_bare", &runs["notes_bare"]);
 }
 
-#[test]
-fn s1707_notes_same_os_tree() {
-    compare("notes_same_os", notes_same_os_tree);
+fn s1707_notes_same_os_tree(runs: &Runs) {
+    compare_run("notes_same_os", &runs["notes_same_os"]);
 }
 
+fn s1707_notes_other_os_tree(runs: &Runs) {
+    compare_run("notes_other_os", &runs["notes_other_os"]);
+}
+
+/// The trees' runs, by baseline name: each tree is scanned once by
+/// `the_shared_scans_pass_every_check`, and both its baseline and the checks
+/// below that read that scan run against it.
+type Runs = std::collections::BTreeMap<&'static str, Run>;
+
+/// A baseline's name and the function that builds its tree.
+type NamedTree = (&'static str, fn(&Path));
+
+const SHARED: [NamedTree; 5] = [
+    ("pins", pins_tree),
+    ("pins_pyproject", pins_pyproject_tree),
+    ("notes_bare", notes_bare_tree),
+    ("notes_same_os", notes_same_os_tree),
+    ("notes_other_os", notes_other_os_tree),
+];
+
+/// Spec 2022: the baselines above and the checks below, each formerly its own
+/// test scanning the trees it reads, run against one scan of each tree; a
+/// failure names every check that failed.
 #[test]
-fn s1707_notes_other_os_tree() {
-    compare("notes_other_os", notes_other_os_tree);
+fn the_shared_scans_pass_every_check() {
+    let runs: Runs = SHARED
+        .iter()
+        .map(|(name, build)| {
+            let (_dir, root) = tree(build);
+            (*name, scan(&root))
+        })
+        .collect();
+    common::checks::run(
+        &runs,
+        &[
+            ("s1707_pins_trees_and_both_readers_agree_on_exact_pins", s1707_pins_trees_and_both_readers_agree_on_exact_pins),
+            ("s1707_notes_bare_tree", s1707_notes_bare_tree),
+            ("s1707_notes_same_os_tree", s1707_notes_same_os_tree),
+            ("s1707_notes_other_os_tree", s1707_notes_other_os_tree),
+            ("s1707_us1_a_wildcard_is_not_a_version", s1707_us1_a_wildcard_is_not_a_version),
+            ("s1707_us2_the_note_os_names_the_namespace", s1707_us2_the_note_os_names_the_namespace),
+        ],
+    );
 }
 
 #[test]
@@ -411,16 +455,14 @@ fn assert_no_wildcard_version(run: &Run) {
 }
 
 /// US1: a wildcard is not a version; `===` is not a pin; the range is kept.
-#[test]
-fn s1707_us1_a_wildcard_is_not_a_version() {
-    let (_dir, root) = tree(pins_tree);
-    let run = scan(&root);
-    assert_no_wildcard_version(&run);
+fn s1707_us1_a_wildcard_is_not_a_version(runs: &Runs) {
+    let run = &runs["pins"];
+    assert_no_wildcard_version(run);
     for name in ["waybill-fixture-a", "waybill-fixture-d", "waybill-fixture-e", "waybill-fixture-b", "waybill-fixture-r"] {
         assert_eq!(version_of(&run.cdx, name), "", "{name}");
         let c = components(&run.cdx).into_iter().find(|c| c.0 == name).unwrap();
         assert!(c.3.iter().any(|(k, _)| k == "waybill:requirement-ranges"), "{name} keeps its declared range");
-        for p in purls(&run, name) {
+        for p in purls(run, name) {
             assert_eq!(p, format!("pkg:pypi/{name}"), "{name}");
         }
     }
@@ -428,18 +470,16 @@ fn s1707_us1_a_wildcard_is_not_a_version() {
     assert_eq!(version_of(&run.cdx, "waybill-fixture-m"), "1.0", "a `*` in a marker is not the operand");
 }
 
-/// A tree, its builder, and (note package name, expected purl) rows.
-type NoteCase = (&'static str, fn(&Path), Vec<(&'static str, String)>);
+/// A tree and its (note package name, expected purl) rows.
+type NoteCase = (&'static str, Vec<(&'static str, String)>);
 
 /// US2, contracts/document.md row by row: the note's OS names the namespace
 /// and the `distro` qualifier, identically in all three formats (FR-008).
-#[test]
-fn s1707_us2_the_note_os_names_the_namespace() {
+fn s1707_us2_the_note_os_names_the_namespace(runs: &Runs) {
     let q = "@1.0-1?arch=amd64";
     let cases: [NoteCase; 3] = [
         (
             "notes_bare",
-            notes_bare_tree,
             vec![
                 ("waybill-fixture-os-version", format!("pkg:deb/ubuntu/waybill-fixture-os-version{q}&distro=ubuntu-24.04")),
                 ("waybill-fixture-os-only", format!("pkg:deb/ubuntu/waybill-fixture-os-only{q}")),
@@ -454,7 +494,6 @@ fn s1707_us2_the_note_os_names_the_namespace() {
         ),
         (
             "notes_same_os",
-            notes_same_os_tree,
             vec![
                 ("waybill-fixture-os-only", format!("pkg:deb/ubuntu/waybill-fixture-os-only{q}&distro=ubuntu-24.04")),
                 ("waybill-fixture-distro-only", format!("pkg:deb/debian/waybill-fixture-distro-only{q}")),
@@ -463,20 +502,18 @@ fn s1707_us2_the_note_os_names_the_namespace() {
         ),
         (
             "notes_other_os",
-            notes_other_os_tree,
             vec![
                 ("waybill-fixture-os-only", format!("pkg:deb/ubuntu/waybill-fixture-os-only{q}")),
                 ("waybill-fixture-neither", format!("pkg:deb/debian/waybill-fixture-neither{q}&distro=debian-12")),
             ],
         ),
     ];
-    for (tree_name, build, rows) in cases {
-        let (_dir, root) = tree(build);
-        let run = scan(&root);
+    for (tree_name, rows) in cases {
+        let run = &runs[tree_name];
         for (name, want) in rows {
             // The note's component carries the package name; the file's
             // component is named after the file and has a `file-sha256` purl.
-            let got: Vec<String> = purls_of_note(&run, name);
+            let got: Vec<String> = purls_of_note(run, name);
             assert_eq!(got, vec![want.clone(); 3], "{tree_name}: {name}");
         }
     }

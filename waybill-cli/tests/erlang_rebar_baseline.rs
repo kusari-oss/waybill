@@ -124,12 +124,8 @@ fn write_rebar3_fixture(root: &Path) {
     .unwrap();
 }
 
-#[test]
-fn sc001_baseline_five_hex_components() {
-    let dir = tempfile::tempdir().unwrap();
-    write_rebar3_fixture(dir.path());
-    let doc = run_scan(dir.path());
-    let mut purls = hex_purls(&doc);
+fn sc001_baseline_five_hex_components(doc: &Value) {
+    let mut purls = hex_purls(doc);
     purls.sort();
     // Exactly 5 pinned hex deps from rebar.lock (no main-module emitted
     // because no *.app.src present in this US1 baseline fixture).
@@ -146,12 +142,8 @@ fn sc001_baseline_five_hex_components() {
     );
 }
 
-#[test]
-fn sc001_inner_sha256_hash_emitted() {
-    let dir = tempfile::tempdir().unwrap();
-    write_rebar3_fixture(dir.path());
-    let doc = run_scan(dir.path());
-    let cowboy = component_with_name(&doc, "cowboy").expect("cowboy component");
+fn sc001_inner_sha256_hash_emitted(doc: &Value) {
+    let cowboy = component_with_name(doc, "cowboy").expect("cowboy component");
     let hashes = cowboy
         .get("hashes")
         .and_then(|v| v.as_array())
@@ -169,12 +161,8 @@ fn sc001_inner_sha256_hash_emitted() {
     assert_eq!(content, "a".repeat(64));
 }
 
-#[test]
-fn sc001_source_type_annotation() {
-    let dir = tempfile::tempdir().unwrap();
-    write_rebar3_fixture(dir.path());
-    let doc = run_scan(dir.path());
-    let cowboy = component_with_name(&doc, "cowboy").expect("cowboy component");
+fn sc001_source_type_annotation(doc: &Value) {
+    let cowboy = component_with_name(doc, "cowboy").expect("cowboy component");
     let props = cowboy
         .get("properties")
         .and_then(|v| v.as_array())
@@ -185,4 +173,21 @@ fn sc001_source_type_annotation() {
         .and_then(|p| p.get("value").and_then(|v| v.as_str()))
         .expect("waybill:source-type property");
     assert_eq!(st, "erlang-hex");
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning the rebar3 fixture,
+/// run against one scan; a failure names every check that failed.
+#[test]
+fn the_rebar3_scan_passes_every_check() {
+    let dir = tempfile::tempdir().unwrap();
+    write_rebar3_fixture(dir.path());
+    let doc = run_scan(dir.path());
+    crate::common::checks::run(
+        &doc,
+        &[
+            ("sc001_baseline_five_hex_components", sc001_baseline_five_hex_components),
+            ("sc001_inner_sha256_hash_emitted", sc001_inner_sha256_hash_emitted),
+            ("sc001_source_type_annotation", sc001_source_type_annotation),
+        ],
+    );
 }

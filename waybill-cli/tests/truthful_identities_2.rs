@@ -54,6 +54,15 @@ fn scan(root: &Path) -> Scan {
     Scan { cdx: read(&cdx), spdx2: read(&spdx2), spdx3: read(&spdx3), log }
 }
 
+/// Each named fixture, scanned once.
+struct Fixtures(Vec<(&'static str, Scan)>);
+
+impl Fixtures {
+    fn of(&self, name: &str) -> &Scan {
+        &self.0.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no shared scan of {name}")).1
+    }
+}
+
 /// Every component, nested ones included.
 fn components(cdx: &Value) -> Vec<&Value> {
     fn walk<'a>(cs: &'a Value, out: &mut Vec<&'a Value>) {
@@ -97,9 +106,8 @@ fn unnamed(cdx: &Value) -> Vec<Value> {
 // User story 1 (#2070): a Maven coordinate is never a placeholder.
 // ---------------------------------------------------------------------
 
-#[test]
-fn us1_an_inherited_project_group_expands_in_a_dependency() {
-    let s = scan(&fixture("maven"));
+fn us1_an_inherited_project_group_expands_in_a_dependency(scans: &Fixtures) {
+    let s = scans.of("maven");
     let all = purls(&s.cdx);
     assert!(all.iter().all(|p| !p.contains("${")), "a placeholder purl: {all:?}");
     let core = component(&s.cdx, "pkg:maven/org.waybill.fixture/waybill-fixture-core@1.4.0-SNAPSHOT");
@@ -108,9 +116,8 @@ fn us1_an_inherited_project_group_expands_in_a_dependency() {
     assert_eq!(copies, 1, "{all:?}");
 }
 
-#[test]
-fn us1_two_groups_with_one_artifact_are_two_components() {
-    let s = scan(&fixture("maven-dedup"));
+fn us1_two_groups_with_one_artifact_are_two_components(scans: &Fixtures) {
+    let s = scans.of("maven-dedup");
     component(&s.cdx, "pkg:maven/org.waybill.fixture.alpha/waybill-fixture-common@2.0.0");
     component(&s.cdx, "pkg:maven/org.waybill.fixture.beta/waybill-fixture-common@2.0.0");
 }
@@ -148,9 +155,8 @@ fn us1_an_unresolvable_group_is_recorded_not_emitted() {
 /// `${project.groupId}` and `${project.version}`: the effective self
 /// coordinate (the parent's group and version) resolves both. Main gave
 /// `pkg:maven/${project.groupId}/waybill-fixture-managed@unknown`.
-#[test]
-fn us1_an_inherited_group_resolves_a_managed_version() {
-    let s = scan(&fixture("maven-managed"));
+fn us1_an_inherited_group_resolves_a_managed_version(scans: &Fixtures) {
+    let s = scans.of("maven-managed");
     component(&s.cdx, "pkg:maven/org.waybill.fixture/waybill-fixture-managed@3.1.0");
     assert!(unnamed(&s.cdx).is_empty(), "{:?}", unnamed(&s.cdx));
 }
@@ -174,9 +180,8 @@ fn qualifier(purl: &str, key: &str) -> Option<String> {
     q.split('&').find_map(|kv| kv.split_once('=').filter(|(k, _)| *k == key).map(|(_, v)| v.to_string()))
 }
 
-#[test]
-fn us2_the_lock_gives_versions_revisions_and_transitive_packages() {
-    let s = scan(&fixture("conan"));
+fn us2_the_lock_gives_versions_revisions_and_transitive_packages(scans: &Fixtures) {
+    let s = scans.of("conan");
     let all = purls(&s.cdx);
     assert!(all.iter().all(|p| !p.contains('[') && !p.contains("%5B")), "a range in a purl: {all:?}");
     let ranged = conan(&s.cdx, "waybill-fixture-ranged");
@@ -200,9 +205,8 @@ fn us2_the_lock_gives_versions_revisions_and_transitive_packages() {
     assert!(reason.contains("transitive-edges-unresolvable: conan"), "C105: {reason}");
 }
 
-#[test]
-fn us2_a_recipe_alone_is_design_tier_and_a_range_is_a_range() {
-    let s = scan(&fixture("conan-nolock"));
+fn us2_a_recipe_alone_is_design_tier_and_a_range_is_a_range(scans: &Fixtures) {
+    let s = scans.of("conan-nolock");
     let ranged = conan(&s.cdx, "waybill-fixture-ranged");
     assert_eq!(ranged, "pkg:conan/waybill-fixture-ranged", "versionless");
     let c = component(&s.cdx, &ranged);
@@ -240,9 +244,8 @@ fn us2_a_lock_alone_is_read() {
 // User story 3 (#2079): a vcpkg floor is a requirement, not a version.
 // ---------------------------------------------------------------------
 
-#[test]
-fn us3_a_floor_is_a_range_and_an_override_still_pins() {
-    let s = scan(&fixture("vcpkg"));
+fn us3_a_floor_is_a_range_and_an_override_still_pins(scans: &Fixtures) {
+    let s = scans.of("vcpkg");
     let zlib = component(&s.cdx, "pkg:vcpkg/waybill-fixture-zlib");
     assert_eq!(zlib["version"].as_str().unwrap_or(""), "");
     assert_eq!(prop(zlib, "waybill:sbom-tier"), Some("design"));
@@ -261,9 +264,8 @@ fn pypi(cdx: &Value, name: &str) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn us4_a_pants_requirement_and_its_lock_entry_are_one_component() {
-    let s = scan(&fixture("pants"));
+fn us4_a_pants_requirement_and_its_lock_entry_are_one_component(scans: &Fixtures) {
+    let s = scans.of("pants");
     assert_eq!(pypi(&s.cdx, "waybill-fixture-ranged"), vec!["pkg:pypi/waybill-fixture-ranged@1.2.0".to_string()]);
     let git = pypi(&s.cdx, "waybill-fixture-gitpkg");
     assert_eq!(git.len(), 1, "{git:?}");
@@ -302,9 +304,8 @@ fn us4_a_lock_edge_between_requirements_keeps_both_direct() {
     }
 }
 
-#[test]
-fn us4_a_uv_git_package_is_one_pypi_component() {
-    let s = scan(&fixture("uvgit"));
+fn us4_a_uv_git_package_is_one_pypi_component(scans: &Fixtures) {
+    let s = scans.of("uvgit");
     let git = pypi(&s.cdx, "waybill-fixture-gitpkg");
     assert_eq!(git.len(), 1, "{git:?}");
     assert!(git[0].starts_with("pkg:pypi/waybill-fixture-gitpkg@0.4.0?"), "{git:?}");
@@ -339,9 +340,8 @@ fn us4_an_unpinned_requirement_no_lock_pins_says_so() {
 // User story 5 (#2072): a Gradle declaration is read, or recorded.
 // ---------------------------------------------------------------------
 
-#[test]
-fn us5_ext_map_entries_are_read() {
-    let s = scan(&fixture("gradle"));
+fn us5_ext_map_entries_are_read(scans: &Fixtures) {
+    let s = scans.of("gradle");
     let maven: Vec<String> = purls(&s.cdx).into_iter().filter(|p| p.starts_with("pkg:maven/")).collect();
     assert_eq!(maven.len(), 4, "{maven:?}");
     component(&s.cdx, "pkg:maven/org.waybill.fixture/waybill-fixture-web@3.2.1");
@@ -389,12 +389,11 @@ fn us5_an_unreadable_notation_is_recorded_and_counted() {
 // contracts/identities.md: each identity is the same in all three formats.
 // ---------------------------------------------------------------------
 
-#[test]
-fn every_identity_is_the_same_in_all_three_formats() {
+fn every_identity_is_the_same_in_all_three_formats(scans: &Fixtures) {
     let ecosystems = ["pkg:maven/", "pkg:conan/", "pkg:vcpkg/", "pkg:pypi/"];
     let ours = |p: &str| ecosystems.iter().any(|e| p.starts_with(e));
     for name in ["maven", "maven-dedup", "maven-managed", "vcpkg", "conan", "conan-nolock", "gradle", "pants", "uvgit"] {
-        let s = scan(&fixture(name));
+        let s = scans.of(name);
         // CycloneDX keeps the document's subject in `metadata.component`.
         let subject = s.cdx["metadata"]["component"]["purl"].as_str().map(str::to_string);
         let cdx: std::collections::BTreeSet<String> =
@@ -419,4 +418,29 @@ fn every_identity_is_the_same_in_all_three_formats() {
         assert_eq!(spdx2, cdx, "{name}: SPDX 2.3 against CycloneDX");
         assert_eq!(spdx3, cdx, "{name}: SPDX 3 against CycloneDX");
     }
+}
+
+/// Spec 2022: the checks above, each formerly its own test scanning its
+/// fixture (and `every_identity_is_the_same_in_all_three_formats` all nine),
+/// run against one scan of each fixture; a failure names every check that
+/// failed.
+#[test]
+fn the_shared_scans_pass_every_check() {
+    let names = ["maven", "maven-dedup", "maven-managed", "vcpkg", "conan", "conan-nolock", "gradle", "pants", "uvgit"];
+    let scans = Fixtures(names.into_iter().map(|name| (name, scan(&fixture(name)))).collect());
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("us1_an_inherited_project_group_expands_in_a_dependency", us1_an_inherited_project_group_expands_in_a_dependency),
+            ("us1_two_groups_with_one_artifact_are_two_components", us1_two_groups_with_one_artifact_are_two_components),
+            ("us1_an_inherited_group_resolves_a_managed_version", us1_an_inherited_group_resolves_a_managed_version),
+            ("us2_the_lock_gives_versions_revisions_and_transitive_packages", us2_the_lock_gives_versions_revisions_and_transitive_packages),
+            ("us2_a_recipe_alone_is_design_tier_and_a_range_is_a_range", us2_a_recipe_alone_is_design_tier_and_a_range_is_a_range),
+            ("us3_a_floor_is_a_range_and_an_override_still_pins", us3_a_floor_is_a_range_and_an_override_still_pins),
+            ("us4_a_pants_requirement_and_its_lock_entry_are_one_component", us4_a_pants_requirement_and_its_lock_entry_are_one_component),
+            ("us4_a_uv_git_package_is_one_pypi_component", us4_a_uv_git_package_is_one_pypi_component),
+            ("us5_ext_map_entries_are_read", us5_ext_map_entries_are_read),
+            ("every_identity_is_the_same_in_all_three_formats", every_identity_is_the_same_in_all_three_formats),
+        ],
+    );
 }

@@ -85,8 +85,13 @@ fn scan_to_spdx3(case: &EcosystemCase) -> serde_json::Value {
 
 fn validate(case: &EcosystemCase) {
     let doc = scan_to_spdx3(case);
+    validate_doc(case, &doc);
+}
+
+/// [`validate`]'s check of a document already scanned.
+fn validate_doc(case: &EcosystemCase, doc: &serde_json::Value) {
     let errors: Vec<String> = validator()
-        .iter_errors(&doc)
+        .iter_errors(doc)
         .map(|e| format!("{} (path={})", e, e.instance_path()))
         .collect();
     assert!(
@@ -108,9 +113,10 @@ fn validates_apk() {
     validate(&CASES[0]);
 }
 
-#[test]
-fn validates_cargo() {
-    validate(&CASES[1]);
+/// Run by `sbom_type_signaling::the_shared_scans_pass_every_check`, whose
+/// plain SPDX 3 scan of the cargo fixture is [`scan_to_spdx3`]'s.
+pub(crate) fn validates_cargo(doc: &serde_json::Value) {
+    validate_doc(&CASES[1], doc);
 }
 
 #[test]
@@ -133,9 +139,10 @@ fn validates_maven() {
     validate(&CASES[5]);
 }
 
-#[test]
-fn validates_npm() {
-    validate(&CASES[6]);
+/// Run by `spdx3_us3_acceptance::the_alias_scans_pass_every_check`, whose
+/// stable-identifier scan of the npm fixture is [`scan_to_spdx3`]'s.
+pub(crate) fn validates_npm(doc: &serde_json::Value) {
+    validate_doc(&CASES[6], doc);
 }
 
 #[test]

@@ -141,9 +141,7 @@ fn spdx3_d1(doc: &Value) -> Vec<(String, Value)> {
 
 /// US1: every file-level component, of every kind, is `hash-comparison` at
 /// 1.0 in CycloneDX.
-#[test]
-fn s1964_file_level_components_are_hash_comparison() {
-    let (_d, docs) = scan(&[]);
+fn s1964_file_level_components_are_hash_comparison(docs: &Docs) {
     let file_level: Vec<&Value> = cdx_components(&docs.cdx).into_iter().filter(|c| is_file_level(purl(c))).collect();
     let names: BTreeSet<&str> = file_level.iter().filter_map(|c| c["name"].as_str()).collect();
     for want in [
@@ -166,9 +164,7 @@ fn s1964_file_level_components_are_hash_comparison() {
 
 /// US1: in both SPDX formats the D1 annotation says `hash-match` at 1.0, the
 /// SPDX name of the same technique.
-#[test]
-fn s1964_spdx_d1_is_hash_match() {
-    let (_d, docs) = scan(&[]);
+fn s1964_spdx_d1_is_hash_match(docs: &Docs) {
     for (format, d1) in [("SPDX 2.3", spdx23_d1(&docs.spdx23)), ("SPDX 3", spdx3_d1(&docs.spdx3))] {
         let file_level: Vec<_> = d1.iter().filter(|(u, _)| is_file_level(u)).collect();
         assert!(file_level.len() >= 8, "CONTROL: {format} has the file-level packages: {}", file_level.len());
@@ -179,9 +175,7 @@ fn s1964_spdx_d1_is_hash_match() {
 }
 
 /// US2: a component identified from a file's contents keeps its technique.
-#[test]
-fn s1964_contents_identified_components_keep_their_technique() {
-    let (_d, docs) = scan(&[]);
+fn s1964_contents_identified_components_keep_their_technique(docs: &Docs) {
     let c = cdx_components(&docs.cdx).into_iter().find(|c| purl(c) == BANNER);
     let c = c.unwrap_or_else(|| panic!("CONTROL: the banner gives {BANNER}\n{}", docs.stderr));
     let ident = &c["evidence"]["identity"][0];
@@ -195,9 +189,7 @@ fn s1964_contents_identified_components_keep_their_technique() {
 }
 
 /// FR-001: CycloneDX 1.7 carries the same identity entries, and validates.
-#[test]
-fn s1964_cyclonedx_1_7_matches() {
-    let (_d, v16) = scan(&[]);
+fn s1964_cyclonedx_1_7_matches(v16: &Docs) {
     let (_e, v17) = scan(&["--cyclonedx-version", "1.7"]);
     let identities = |cdx: &Value| -> Vec<(String, Value)> {
         let mut v: Vec<_> = cdx_components(cdx)
@@ -210,6 +202,23 @@ fn s1964_cyclonedx_1_7_matches() {
     assert_eq!(identities(&v16.cdx), identities(&v17.cdx));
     assert!(identities(&v17.cdx).iter().any(|(p, i)| is_file_level(p) && *i == hash_comparison()));
     assert!(cdx17_validation_errors(&v17.cdx).is_empty(), "{:?}", cdx17_validation_errors(&v17.cdx));
+}
+
+/// Spec 2022: the checks above, each formerly its own test running `scan(&[])`, run
+/// against one scan; a failure names every check that failed.
+/// `s1964_cyclonedx_1_7_matches` still runs its own 1.7 scan.
+#[test]
+fn the_fixture_passes_every_check() {
+    let (_d, docs) = scan(&[]);
+    crate::common::checks::run(
+        &docs,
+        &[
+            ("s1964_file_level_components_are_hash_comparison", s1964_file_level_components_are_hash_comparison),
+            ("s1964_spdx_d1_is_hash_match", s1964_spdx_d1_is_hash_match),
+            ("s1964_contents_identified_components_keep_their_technique", s1964_contents_identified_components_keep_their_technique),
+            ("s1964_cyclonedx_1_7_matches", s1964_cyclonedx_1_7_matches),
+        ],
+    );
 }
 
 /// Spec Edge Cases: an imported cataloger document carries no technique, so

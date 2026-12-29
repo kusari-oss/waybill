@@ -54,9 +54,9 @@ fn fixture(freeze: Option<&str>) -> tempfile::TempDir {
 }
 
 fn scan(root: &Path) -> serde_json::Value {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("m937-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let st = Command::new(binary_path())
         .args(["sbom", "scan", "--path", root.to_str().unwrap(), "--offline",
                "--format", "cyclonedx-json", "--output", out.to_str().unwrap()])
@@ -79,18 +79,43 @@ fn pinned(v: &serde_json::Value) -> Vec<(String, String)> {
         .collect()
 }
 
-/// #937 row A — the case users hit. Real freeze output must produce pins.
+/// The three scans the checks compare, each run once: a real freeze, no
+/// freeze, and a freeze yielding no constraints.
+struct Scans {
+    real: serde_json::Value,
+    none: serde_json::Value,
+    empty: serde_json::Value,
+}
+
 #[test]
-fn a_real_cabal_freeze_produces_pinned_versions_m937() {
-    let d = fixture(Some(REAL_FREEZE));
-    let rep = scan(d.path());
-    let p: std::collections::BTreeMap<_, _> = pinned(&rep).into_iter().collect();
+fn the_shared_scans_pass_every_check() {
+    // Well-formed enough to parse: has the keyword, no usable entries.
+    let empty_freeze = "active-repositories: hackage.haskell.org:merge\nconstraints:\n";
+    let scans = Scans {
+        real: scan(fixture(Some(REAL_FREEZE)).path()),
+        none: scan(fixture(None).path()),
+        empty: scan(fixture(Some(empty_freeze)).path()),
+    };
+    crate::common::checks::run(
+        &scans,
+        &[
+            ("a_real_cabal_freeze_produces_pinned_versions_m937", a_real_cabal_freeze_produces_pinned_versions_m937),
+            ("pinning_never_yields_fewer_components_than_not_pinning_m937", pinning_never_yields_fewer_components_than_not_pinning_m937),
+            ("a_freeze_yielding_no_constraints_falls_back_to_design_tier_m937", a_freeze_yielding_no_constraints_falls_back_to_design_tier_m937),
+        ],
+    );
+}
+
+/// #937 row A — the case users hit. Real freeze output must produce pins.
+fn a_real_cabal_freeze_produces_pinned_versions_m937(scans: &Scans) {
+    let rep = &scans.real;
+    let p: std::collections::BTreeMap<_, _> = pinned(rep).into_iter().collect();
 
     assert!(!p.is_empty(),
         "a real `cabal v2-freeze` file produced ZERO pinned components. \
          Its constraints are scope-qualified (`any.aeson ==…`); a parser that \
          only matches unqualified names extracts nothing from real output. \
-         Got components: {:?}", names(&rep));
+         Got components: {:?}", names(rep));
 
     assert_eq!(p.get("aeson").map(String::as_str), Some("2.2.3.0"));
     assert_eq!(p.get("text").map(String::as_str), Some("2.0.2"));
@@ -102,38 +127,34 @@ fn a_real_cabal_freeze_produces_pinned_versions_m937() {
 
 /// The invariant the whole issue reduces to: pinning must never lose
 /// information. Row A against row C.
-#[test]
-fn pinning_never_yields_fewer_components_than_not_pinning_m937() {
-    let with = scan(fixture(Some(REAL_FREEZE)).path());
-    let without = scan(fixture(None).path());
+fn pinning_never_yields_fewer_components_than_not_pinning_m937(scans: &Scans) {
+    let with = &scans.real;
+    let without = &scans.none;
 
-    let (nw, nwo) = (names(&with).len(), names(&without).len());
+    let (nw, nwo) = (names(with).len(), names(without).len());
     assert!(nw >= nwo,
         "adding a real cabal.project.freeze REDUCED the component count from \
          {nwo} to {nw}. A lockfile must add precision, never delete \
          dependencies.\n  with:    {:?}\n  without: {:?}",
-        names(&with), names(&without));
-    assert!(pinned(&with).len() > pinned(&without).len(),
+        names(with), names(without));
+    assert!(pinned(with).len() > pinned(without).len(),
         "and it must add versions the unpinned scan did not have");
 }
 
 /// #937 defect 2 — a freeze that parses but yields nothing must fall back,
 /// not silence the dependencies it failed to describe.
-#[test]
-fn a_freeze_yielding_no_constraints_falls_back_to_design_tier_m937() {
-    // Well-formed enough to parse: has the keyword, no usable entries.
-    let empty_freeze = "active-repositories: hackage.haskell.org:merge\nconstraints:\n";
-    let with = scan(fixture(Some(empty_freeze)).path());
-    let without = scan(fixture(None).path());
+fn a_freeze_yielding_no_constraints_falls_back_to_design_tier_m937(scans: &Scans) {
+    let with = &scans.empty;
+    let without = &scans.none;
 
     assert_eq!(
-        names(&with).len(), names(&without).len(),
+        names(with).len(), names(without).len(),
         "a freeze file yielding no constraints must behave as if absent \
          (FR-009's fallback), not suppress design-tier emission.\n  \
-         with: {:?}\n  without: {:?}", names(&with), names(&without),
+         with: {:?}\n  without: {:?}", names(with), names(without),
     );
     for dep in ["base", "text", "aeson", "bytestring"] {
-        assert!(names(&with).iter().any(|n| n == dep),
-            "{dep} vanished when an empty freeze file was present: {:?}", names(&with));
+        assert!(names(with).iter().any(|n| n == dep),
+            "{dep} vanished when an empty freeze file was present: {:?}", names(with));
     }
 }

@@ -32,15 +32,14 @@ fn fixture() -> tempfile::TempDir {
 }
 
 fn run(root: &Path, extra: &[&str]) -> (serde_json::Value, String) {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let seq = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // Write OUTSIDE the scanned tree. Writing the report into the directory
     // being scanned makes the next run observe the previous run's output --
     // which surfaces as a determinism failure that is the harness's fault, not
     // the tool's. (It is also a real hazard for operators: `--output` inside
     // the scan root perturbs the very thing being reported on.)
-    let out = std::env::temp_dir()
-        .join(format!("m924-schema-{}-{seq}.json", std::process::id()));
+    // Removed with this helper, not left in $TMPDIR (#2225).
+    let out_dir = tempfile::tempdir().unwrap();
+    let out = out_dir.path().join("out.json");
     let mut args: Vec<&str> = vec!["repo", "report", "--path", root.to_str().unwrap(),
                                    "--output", out.to_str().unwrap()];
     args.extend_from_slice(extra);
@@ -48,6 +47,24 @@ fn run(root: &Path, extra: &[&str]) -> (serde_json::Value, String) {
     assert!(o.status.success(), "repo report failed: {o:?}");
     let v = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
     (v, String::from_utf8_lossy(&o.stderr).to_string())
+}
+
+/// The fixture, and one report of it in each mode.
+struct Reports {
+    d: tempfile::TempDir,
+    plain: (serde_json::Value, String),
+    redacted: (serde_json::Value, String),
+}
+
+impl Reports {
+    /// The shared report in `mode` (`[]` or `["--redact"]`).
+    fn of(&self, mode: &[&str]) -> (serde_json::Value, String) {
+        match mode {
+            [] => self.plain.clone(),
+            ["--redact"] => self.redacted.clone(),
+            _ => panic!("no shared report in mode {mode:?}"),
+        }
+    }
 }
 
 fn validator() -> jsonschema::Validator {
@@ -59,12 +76,10 @@ fn validator() -> jsonschema::Validator {
 /// field emitted. `additionalProperties: false` throughout is what makes the
 /// second half real: a field added to the report without a schema entry fails
 /// here rather than drifting quietly.
-#[test]
-fn every_emitted_report_validates_against_the_published_schema_m924() {
-    let d = fixture();
+fn every_emitted_report_validates_against_the_published_schema_m924(r: &Reports) {
     let v = validator();
     for mode in [vec![], vec!["--redact"]] {
-        let (rep, _) = run(d.path(), &mode);
+        let (rep, _) = r.of(&mode);
         if let Err(e) = v.validate(&rep) {
             panic!("report failed schema validation (mode {mode:?}): {e}");
         }
@@ -72,12 +87,10 @@ fn every_emitted_report_validates_against_the_published_schema_m924() {
 }
 
 /// SC-004 / FR-019 — unconditional in BOTH modes. Not a setting: a property.
-#[test]
-fn no_absolute_paths_and_no_file_contents_in_either_mode_m924() {
-    let d = fixture();
-    let root_str = d.path().to_string_lossy().to_string();
+fn no_absolute_paths_and_no_file_contents_in_either_mode_m924(r: &Reports) {
+    let root_str = r.d.path().to_string_lossy().to_string();
     for mode in [vec![], vec!["--redact"]] {
-        let (rep, _) = run(d.path(), &mode);
+        let (rep, _) = r.of(&mode);
         let text = serde_json::to_string(&rep).unwrap();
         assert!(
             !text.contains(&root_str),
@@ -96,10 +109,8 @@ fn no_absolute_paths_and_no_file_contents_in_either_mode_m924() {
 /// Without this, a default silently flipped to `paths` passes every other test
 /// in this file while quietly destroying the report's usefulness to the person
 /// it is sent to.
-#[test]
-fn the_default_mode_retains_repository_relative_names_m924() {
-    let d = fixture();
-    let (rep, _) = run(d.path(), &[]);
+fn the_default_mode_retains_repository_relative_names_m924(r: &Reports) {
+    let (rep, _) = r.of(&[]);
     assert_eq!(rep["redaction_mode"], "none");
     let text = serde_json::to_string(&rep).unwrap();
     assert!(text.contains("billing-service"),
@@ -109,10 +120,9 @@ fn the_default_mode_retains_repository_relative_names_m924() {
 }
 
 /// SC-011 — redaction removes names, keeps structure.
-#[test]
-fn redaction_removes_names_but_preserves_structure_m924() {
-    let d = fixture();
-    let (rep, _) = run(d.path(), &["--redact"]);
+fn redaction_removes_names_but_preserves_structure_m924(r: &Reports) {
+    let d = &r.d;
+    let (rep, _) = r.of(&["--redact"]);
     assert_eq!(rep["redaction_mode"], "paths");
     let text = serde_json::to_string(&rep).unwrap();
     for name in ["billing-service", "codegen", "samples", "blobs"] {
@@ -132,13 +142,11 @@ fn redaction_removes_names_but_preserves_structure_m924() {
 
 /// SC-012 / FR-019d — the stricter mode is advertised at the moment it
 /// matters, not buried in documentation a sharer reads afterwards.
-#[test]
-fn the_default_run_tells_the_operator_a_stricter_mode_exists_m924() {
-    let d = fixture();
-    let (_, stderr) = run(d.path(), &[]);
+fn the_default_run_tells_the_operator_a_stricter_mode_exists_m924(r: &Reports) {
+    let (_, stderr) = r.of(&[]);
     assert!(stderr.contains("--redact"),
         "a default run must mention --redact in its own output; got: {stderr}");
-    let (_, stderr_redacted) = run(d.path(), &["--redact"]);
+    let (_, stderr_redacted) = r.of(&["--redact"]);
     assert!(!stderr_redacted.contains("Re-run with --redact"),
         "a run already redacting should not advise redacting: {stderr_redacted}");
 }
@@ -146,10 +154,9 @@ fn the_default_run_tells_the_operator_a_stricter_mode_exists_m924() {
 /// SC-005 / FR-020 — determinism, with the volatile set read FROM the
 /// document rather than hard-coded, so the test stays correct as the schema
 /// grows (contract C-5).
-#[test]
-fn two_runs_are_identical_once_declared_volatile_fields_are_masked_m924() {
-    let d = fixture();
-    let (a, _) = run(d.path(), &[]);
+fn two_runs_are_identical_once_declared_volatile_fields_are_masked_m924(r: &Reports) {
+    let d = &r.d;
+    let (a, _) = r.of(&[]);
     let (b, _) = run(d.path(), &[]);
 
     let volatile: Vec<String> = a["volatile_fields"].as_array().unwrap().iter()
@@ -180,10 +187,8 @@ fn two_runs_are_identical_once_declared_volatile_fields_are_masked_m924() {
 /// lands. Adding an enum member is only a MINOR bump, yet it silently breaks a
 /// consumer that matches exhaustively -- which is the bug class this repo
 /// already shipped once in an allowlist that survived roughly two years.
-#[test]
-fn a_consumer_refuses_an_unknown_major_and_surfaces_unknown_enum_members_m924() {
-    let d = fixture();
-    let (rep, _) = run(d.path(), &[]);
+fn a_consumer_refuses_an_unknown_major_and_surfaces_unknown_enum_members_m924(r: &Reports) {
+    let (rep, _) = r.of(&[]);
     let major = rep["schema_version"]["major"].as_u64().unwrap();
 
     // A consumer that understands only this major.
@@ -208,4 +213,28 @@ fn a_consumer_refuses_an_unknown_major_and_surfaces_unknown_enum_members_m924() 
     assert!(v.validate(&odd).is_err(),
         "the schema must reject an unknown claim_status so a consumer learns of \
          it, rather than silently accepting a value it cannot interpret");
+}
+
+/// Spec 2022: the checks above, each formerly its own test reporting on
+/// `fixture()`, run against one report in each mode; a failure names every
+/// check that failed. The two determinism checks still compare a shared
+/// report with a run of their own.
+#[test]
+fn the_shared_reports_pass_every_check() {
+    let d = fixture();
+    let plain = run(d.path(), &[]);
+    let redacted = run(d.path(), &["--redact"]);
+    let reports = Reports { d, plain, redacted };
+    crate::common::checks::run(
+        &reports,
+        &[
+            ("every_emitted_report_validates_against_the_published_schema_m924", every_emitted_report_validates_against_the_published_schema_m924),
+            ("no_absolute_paths_and_no_file_contents_in_either_mode_m924", no_absolute_paths_and_no_file_contents_in_either_mode_m924),
+            ("the_default_mode_retains_repository_relative_names_m924", the_default_mode_retains_repository_relative_names_m924),
+            ("redaction_removes_names_but_preserves_structure_m924", redaction_removes_names_but_preserves_structure_m924),
+            ("the_default_run_tells_the_operator_a_stricter_mode_exists_m924", the_default_run_tells_the_operator_a_stricter_mode_exists_m924),
+            ("two_runs_are_identical_once_declared_volatile_fields_are_masked_m924", two_runs_are_identical_once_declared_volatile_fields_are_masked_m924),
+            ("a_consumer_refuses_an_unknown_major_and_surfaces_unknown_enum_members_m924", a_consumer_refuses_an_unknown_major_and_surfaces_unknown_enum_members_m924),
+        ],
+    );
 }

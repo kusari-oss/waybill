@@ -43,28 +43,6 @@ fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pants_resolve_edges")
 }
 
-/// Scan the fixture and return the emitted CycloneDX document.
-fn scan_cdx() -> serde_json::Value {
-    let out = tempfile::tempdir().expect("tempdir");
-    let path = out.path().join("actual.cdx.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_waybill"))
-        .args([
-            "sbom",
-            "scan",
-            "--path",
-            fixture().to_str().expect("fixture path"),
-            "--offline",
-            "--format",
-            "cyclonedx-json",
-            "--output",
-            path.to_str().expect("out path"),
-        ])
-        .status()
-        .expect("run waybill");
-    assert!(status.success(), "scan failed: {status}");
-    serde_json::from_slice(&std::fs::read(&path).expect("read sbom")).expect("parse sbom")
-}
-
 /// Every `from -> to` pair in the CDX `dependencies` array.
 fn edges(doc: &serde_json::Value) -> Vec<(String, String)> {
     let mut out = Vec::new();
@@ -118,7 +96,7 @@ const SHARED_2: &str = "pkg:pypi/waybill-fixture-shared@2.0.0";
 /// Guard on the fixture itself. If both `shared` versions stop being emitted
 /// as distinct components, the edge assertions below become vacuous — they
 /// would pass because there is nothing left to confuse.
-fn fixture_emits_both_shared_versions_in_distinct_resolves(doc: &serde_json::Value) {
+pub(crate) fn fixture_emits_both_shared_versions_in_distinct_resolves(doc: &serde_json::Value) {
     assert_eq!(
         resolve_of(doc, SHARED_1).as_deref(),
         Some("app"),
@@ -134,7 +112,7 @@ fn fixture_emits_both_shared_versions_in_distinct_resolves(doc: &serde_json::Val
 }
 
 /// #910 — the edge must land inside the declaring component's own resolve.
-fn requires_dists_edges_stay_inside_their_resolve(doc: &serde_json::Value) {
+pub(crate) fn requires_dists_edges_stay_inside_their_resolve(doc: &serde_json::Value) {
     let edges = edges(doc);
 
     assert!(
@@ -162,7 +140,7 @@ fn requires_dists_edges_stay_inside_their_resolve(doc: &serde_json::Value) {
 /// The masking half. With both `shared` versions reachable from their own
 /// consumer, neither needs adopting by the root — so a root edge to either is
 /// evidence that a real edge went missing and the fallback covered for it.
-fn root_does_not_adopt_a_package_its_consumer_should_reach(doc: &serde_json::Value) {
+pub(crate) fn root_does_not_adopt_a_package_its_consumer_should_reach(doc: &serde_json::Value) {
     let edges = edges(doc);
     let root = doc["metadata"]["component"]["bom-ref"]
         .as_str()
@@ -282,19 +260,4 @@ fn spdx_23_agrees_with_cyclonedx_on_which_shared_version_each_consumer_reaches()
             "SPDX 2.3 has a cross-resolve edge {wrong:?}. Edges:\n{edges:#?}"
         );
     }
-}
-
-/// Spec 2022: the checks above, each formerly its own test running `scan_cdx()`,
-/// run against one scan; a failure names every check that failed.
-#[test]
-fn the_shared_scan_passes_every_check() {
-    let scan = scan_cdx();
-    crate::common::checks::run(
-        &scan,
-        &[
-            ("fixture_emits_both_shared_versions_in_distinct_resolves", fixture_emits_both_shared_versions_in_distinct_resolves),
-            ("requires_dists_edges_stay_inside_their_resolve", requires_dists_edges_stay_inside_their_resolve),
-            ("root_does_not_adopt_a_package_its_consumer_should_reach", root_does_not_adopt_a_package_its_consumer_should_reach),
-        ],
-    );
 }

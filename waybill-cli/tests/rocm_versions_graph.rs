@@ -351,42 +351,84 @@ fn check(name: &str, actual: &str) {
 fn compare(name: &str, build: impl Fn(&Path), extra: &[&str]) -> Run {
     let (_dir, root) = tree(build);
     let run = scan(&root, extra);
+    compare_run(name, &run);
+    run
+}
+
+/// `compare`'s comparison of one run with `name`'s files.
+fn compare_run(name: &str, run: &Run) {
     assert!(run.written, "{name}: no document was written: {}", run.stderr);
-    let docs = documents(&run);
+    let docs = documents(run);
     // Spec 2022 D2: one scan; the saved baseline is the repeat check.
     for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
         check(&format!("{name}.{s}"), d);
     }
-    run
 }
 
 // ---------------------------------------------------------------------
 // Baselines
 // ---------------------------------------------------------------------
 
-#[test]
-fn s1705_exported_targets_tree() {
-    compare("exported", exported_tree, &[]);
+fn s1705_exported_targets_tree(runs: &Runs) {
+    compare_run("exported", &runs["exported"]);
 }
 
-#[test]
-fn s1705_sysdeps_tree() {
-    compare("sysdeps", sysdeps_tree, &[]);
+fn s1705_sysdeps_tree(runs: &Runs) {
+    compare_run("sysdeps", &runs["sysdeps"]);
 }
 
-#[test]
-fn s1705_nested_tree() {
-    compare("nested", nested_tree, &[]);
+fn s1705_nested_tree(runs: &Runs) {
+    compare_run("nested", &runs["nested"]);
 }
 
-#[test]
-fn s1705_therock_tree() {
-    compare("therock", therock_tree, &[]);
+fn s1705_therock_tree(runs: &Runs) {
+    compare_run("therock", &runs["therock"]);
 }
 
+fn s1705_bundled_tree(runs: &Runs) {
+    compare_run("bundled", &runs["bundled"]);
+}
+
+/// The baselines above' runs, by baseline name: each tree is scanned once by
+/// `the_shared_scans_pass_every_check`, and both its baseline and the checks
+/// below that read that scan run against it.
+type Runs = std::collections::BTreeMap<&'static str, Run>;
+
+const SHARED: [NamedTree; 5] = [
+    ("exported", exported_tree),
+    ("sysdeps", sysdeps_tree),
+    ("nested", nested_tree),
+    ("therock", therock_tree),
+    ("bundled", bundled_tree),
+];
+
+/// Spec 2022: the baselines above and the checks below, each formerly its own
+/// test scanning the tree it reads, run against one scan of each tree; a
+/// failure names every check that failed.
 #[test]
-fn s1705_bundled_tree() {
-    compare("bundled", bundled_tree, &[]);
+fn the_shared_scans_pass_every_check() {
+    let runs: Runs = SHARED
+        .iter()
+        .map(|(name, build)| {
+            let (_dir, root) = tree(build);
+            (*name, scan(&root, &[]))
+        })
+        .collect();
+    common::checks::run(
+        &runs,
+        &[
+            ("s1705_exported_targets_tree", s1705_exported_targets_tree),
+            ("s1705_sysdeps_tree", s1705_sysdeps_tree),
+            ("s1705_nested_tree", s1705_nested_tree),
+            ("s1705_therock_tree", s1705_therock_tree),
+            ("s1705_bundled_tree", s1705_bundled_tree),
+            ("s1705_us3_a_linked_file_reaches_its_packages", s1705_us3_a_linked_file_reaches_its_packages),
+            ("s1705_us2_renamed_libraries_reach_their_records", s1705_us2_renamed_libraries_reach_their_records),
+            ("s1705_us1_therock_submodules_have_pinned_identities", s1705_us1_therock_submodules_have_pinned_identities),
+            ("s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope", s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope),
+            ("s1705_us4_a_bundled_tree_joins_only_on_evidence", s1705_us4_a_bundled_tree_joins_only_on_evidence),
+        ],
+    );
 }
 
 /// SC-006: unchanged by this spec, byte for byte.
@@ -567,31 +609,27 @@ fn c225(run: &Run) -> Value {
 /// US3 (#1894): a binary reaches the versioned packages its linked file
 /// belongs to, through the file, in all three formats; the binary -> file
 /// edge stays. Since spec 1714 the packages contain the file (FR-018).
-#[test]
-fn s1705_us3_a_linked_file_reaches_its_packages() {
-    let (_dir, root) = tree(exported_tree);
-    let run = scan(&root, &[]);
+fn s1705_us3_a_linked_file_reaches_its_packages(runs: &Runs) {
+    let run = &runs["exported"];
     let file = "libwaybill-fixture-impl.so.2.4.0";
-    assert!(has_edge(&run, "waybill-fixture-tool", file));
-    assert!(contains(&run, "waybill-fixture-core", file));
-    assert!(contains(&run, "waybill-fixture-core-lang", file));
+    assert!(has_edge(run, "waybill-fixture-tool", file));
+    assert!(contains(run, "waybill-fixture-core", file));
+    assert!(contains(run, "waybill-fixture-core-lang", file));
     // Two packages stating different versions: neither contains the file.
     for p in ["waybill-fixture-left", "waybill-fixture-right"] {
-        assert!(!contains(&run, p, "libwaybill-fixture-both.so.1"), "{p}");
+        assert!(!contains(run, p, "libwaybill-fixture-both.so.1"), "{p}");
     }
-    assert!(has_edge(&run, "waybill-fixture-both-tool", "libwaybill-fixture-both.so.1"));
-    assert_eq!(c225(&run)["file-package-containment"], serde_json::json!({"added": 1, "ambiguous": 1}));
+    assert!(has_edge(run, "waybill-fixture-both-tool", "libwaybill-fixture-both.so.1"));
+    assert_eq!(c225(run)["file-package-containment"], serde_json::json!({"added": 1, "ambiguous": 1}));
 }
 
 /// US2 through US3: a renamed library reaches the upstream package that
 /// names it, by its exported target or by pkg-config through its link name.
-#[test]
-fn s1705_us2_renamed_libraries_reach_their_records() {
-    let (_dir, root) = tree(sysdeps_tree);
-    let run = scan(&root, &[]);
-    assert!(contains(&run, "waybill-fixture-z", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
-    assert!(contains(&run, "waybill-fixture-x", "librocm_sysdeps_waybill-fixture-x.so.1"));
-    assert!(has_edge(&run, "waybill-fixture-app", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
+fn s1705_us2_renamed_libraries_reach_their_records(runs: &Runs) {
+    let run = &runs["sysdeps"];
+    assert!(contains(run, "waybill-fixture-z", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
+    assert!(contains(run, "waybill-fixture-x", "librocm_sysdeps_waybill-fixture-x.so.1"));
+    assert!(has_edge(run, "waybill-fixture-app", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
 }
 
 fn cdx_component<'a>(run: &'a Run, purl_prefix: &str) -> Vec<&'a Value> {
@@ -621,40 +659,38 @@ fn cdx_vcs(c: &Value) -> Vec<String> {
 }
 
 /// US1 (#1541), FR-007's three cases and FR-008, in all three formats.
-#[test]
-fn s1705_us1_therock_submodules_have_pinned_identities() {
-    let (_dir, root) = tree(therock_tree);
-    let run = scan(&root, &[]);
+fn s1705_us1_therock_submodules_have_pinned_identities(runs: &Runs) {
+    let run = &runs["therock"];
     let base_pin = "git+https://github.com/waybill-fixture/waybill-fixture-base.git@2222222222222222222222222222222222222222";
     let libs_pin = "git+https://github.com/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333";
 
     // One record: the submodule is that record, which keeps its version.
-    assert!(cdx_component(&run, "pkg:github/waybill-fixture/waybill-fixture-base").is_empty(), "merged into its record");
-    let base = cdx_component(&run, "pkg:generic/waybill-fixture-base@1.0.0");
+    assert!(cdx_component(run, "pkg:github/waybill-fixture/waybill-fixture-base").is_empty(), "merged into its record");
+    let base = cdx_component(run, "pkg:generic/waybill-fixture-base@1.0.0");
     assert_eq!(base.len(), 1);
     assert_eq!(cdx_vcs(base[0]), [base_pin]);
     assert!(property(base[0], "waybill:therock-submodule").unwrap().contains("\"path\":\"base/waybill-fixture-base\""));
 
     // A monorepo: its own component; each record gains it as source; the
     // binary no record lists is attributed to it.
-    let libs = cdx_component(&run, "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333");
+    let libs = cdx_component(run, "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333");
     assert_eq!(libs.len(), 1);
     for r in ["pkg:generic/waybill-fixture-alpha@3.1.0", "pkg:generic/waybill-fixture-beta@4.0.0"] {
-        assert_eq!(cdx_vcs(cdx_component(&run, r)[0]), [libs_pin], "{r}");
+        assert_eq!(cdx_vcs(cdx_component(run, r)[0]), [libs_pin], "{r}");
     }
     let c227: Value = serde_json::from_str(property(libs[0], "waybill:embedded-path-binaries").unwrap()).unwrap();
     assert_eq!(c227, serde_json::json!([{"path": "opt/sdk/bin/waybill-fixture-runner"}]));
-    assert_eq!(c225(&run)["embedded-paths"]["submodule"], 1);
-    assert_eq!(c225(&run)["embedded-paths"]["no-versioned-match"], 1, "the lookalike path matches nothing");
+    assert_eq!(c225(run)["embedded-paths"]["submodule"], 1);
+    assert_eq!(c225(run)["embedded-paths"]["no-versioned-match"], 1, "the lookalike path matches nothing");
 
     // TheRock itself, at its commit, carrying the release; the release is
     // nobody's version.
-    let rock = cdx_component(&run, "pkg:github/rocm/therock@1111111111111111111111111111111111111111");
+    let rock = cdx_component(run, "pkg:github/rocm/therock@1111111111111111111111111111111111111111");
     assert_eq!(rock.len(), 1);
     let release: Value = serde_json::from_str(property(rock[0], "waybill:therock-release").unwrap()).unwrap();
     assert_eq!(release["rocm_package_version"], "9.9.0a20260101");
-    assert!(has_edge(&run, "therock", "waybill-fixture-base"));
-    assert!(has_edge(&run, "therock", "waybill-fixture-libs"));
+    assert!(has_edge(run, "therock", "waybill-fixture-base"));
+    assert!(has_edge(run, "therock", "waybill-fixture-libs"));
     for doc in [&run.cdx, &run.spdx, &run.spdx3] {
         let text = doc.to_string();
         for v in ["\"version\":\"9.9.0a20260101\"", "\"versionInfo\":\"9.9.0a20260101\"", "\"software_packageVersion\":\"9.9.0a20260101\""] {
@@ -752,11 +788,9 @@ fn s1705_us5_what_is_compiled_into_a_test_binary_is_test() {
 /// US5: copies that disagree (one in a test binary, one in a product
 /// library) are one package in SPDX; it is shipped, so no copy is scoped.
 /// The `nested` baseline is the base document, unchanged.
-#[test]
-fn s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope() {
-    let (_dir, root) = tree(nested_tree);
-    let run = scan(&root, &[]);
-    for c in cdx_component(&run, "pkg:generic/waybill-fixture-gtest") {
+fn s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope(runs: &Runs) {
+    let run = &runs["nested"];
+    for c in cdx_component(run, "pkg:generic/waybill-fixture-gtest") {
         assert!(c.get("scope").is_none(), "{c}");
     }
 }
@@ -764,12 +798,10 @@ fn s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope() {
 /// US4 (#1820): a bundled tree joins a same-named record only when the
 /// record lists the binary it is compiled into; otherwise the candidate and
 /// the reason are recorded, in all three formats.
-#[test]
-fn s1705_us4_a_bundled_tree_joins_only_on_evidence() {
+fn s1705_us4_a_bundled_tree_joins_only_on_evidence(runs: &Runs) {
     // Not listed: the candidate is recorded.
-    let (_dir, root) = tree(bundled_tree);
-    let run = scan(&root, &[]);
-    let copy = cdx_component(&run, "pkg:generic/waybill-fixture-proto");
+    let run = &runs["bundled"];
+    let copy = cdx_component(run, "pkg:generic/waybill-fixture-proto");
     let nested: Vec<&&Value> = copy.iter().filter(|c| c.get("version").is_none()).collect();
     assert_eq!(nested.len(), 1);
     let cand: Value = serde_json::from_str(property(nested[0], "waybill:bundled-candidate").unwrap()).unwrap();

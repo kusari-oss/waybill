@@ -85,17 +85,27 @@ fn scan_fixture(tmp: &std::path::Path, format: &str) -> serde_json::Value {
     serde_json::from_str(&raw).expect("valid JSON")
 }
 
-// ---------------------------------------------------------------------
-// T009 assertion 1 (FR-007 CDX 1.6) — orphan npm component carries the
-// property; non-orphan components do not.
-// ---------------------------------------------------------------------
 #[test]
-fn t009_cdx_hoisted_unused_on_declared_only_npm_orphan() {
+fn the_cdx_scan_passes_every_check() {
     let tmp_holder = tempfile::tempdir().expect("tempdir");
     let tmp = tmp_holder.path();
     build_fixture(tmp);
 
     let sbom = scan_fixture(tmp, "cyclonedx-json");
+    crate::common::checks::run(
+        &sbom,
+        &[
+            ("t009_cdx_hoisted_unused_on_declared_only_npm_orphan", t009_cdx_hoisted_unused_on_declared_only_npm_orphan),
+            ("t009_cdx_non_npm_components_carry_no_orphan_reason", t009_cdx_non_npm_components_carry_no_orphan_reason),
+        ],
+    );
+}
+
+// ---------------------------------------------------------------------
+// T009 assertion 1 (FR-007 CDX 1.6) — orphan npm component carries the
+// property; non-orphan components do not.
+// ---------------------------------------------------------------------
+fn t009_cdx_hoisted_unused_on_declared_only_npm_orphan(sbom: &serde_json::Value) {
     let components = sbom
         .get("components")
         .and_then(|c| c.as_array())
@@ -160,14 +170,7 @@ fn t009_cdx_hoisted_unused_on_declared_only_npm_orphan() {
 // `pkg:generic/test-fixture-167@1.0.0` root) carry NO
 // `waybill:orphan-reason` property.
 // ---------------------------------------------------------------------
-#[test]
-fn t009_cdx_non_npm_components_carry_no_orphan_reason() {
-    let tmp_holder = tempfile::tempdir().expect("tempdir");
-    let tmp = tmp_holder.path();
-    build_fixture(tmp);
-
-    let sbom = scan_fixture(tmp, "cyclonedx-json");
-
+fn t009_cdx_non_npm_components_carry_no_orphan_reason(sbom: &serde_json::Value) {
     // The root component lives at `metadata.component` in CDX.
     if let Some(root) = sbom
         .get("metadata")
