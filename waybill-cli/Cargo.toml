@@ -18,8 +18,8 @@ path = "src/main.rs"
 # by integration tests under `tests/`. Only `pub mod parity;` is
 # exported today; nothing else from `src/` is intentionally
 # library-public — the binary remains the canonical surface for
-# every other module (cli, generate, resolve, etc.) per the
-# three-crate architecture (Constitution Principle VI).
+# every other module (cli, generate, resolve, etc.) until spec 2025 moves
+# it out (Constitution Principle VI, docs/architecture/crates.md).
 [[test]]
 name = "it"
 path = "tests/it.rs"

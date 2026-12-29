@@ -2,6 +2,42 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
+  Version change: 4.3.0 → 5.0.0
+  Bump rationale: MAJOR — Principle VI is redefined. "Exactly three
+  crates" becomes crates by responsibility, in layers whose
+  dependency direction a test enforces.
+
+  Why (spec 2025): the maintainer (2026-12-29) said Principle VI's
+  intent was "that not everything ends up in one crate, but also so
+  that not everything sprawls across a bunch of random crates."
+  Measured: `waybill-cli` is one 379k-line compile; with its unit
+  tests its peak rustc memory reached 5.75 GB, and it swapped the
+  7 GB macOS runner (spec 2024). 96% of its lines form one
+  dependency cycle (specs/2025-crate-split/research.md). The
+  principle also no longer matched the workspace, whose members
+  are `waybill-cli`, `waybill-common` and `xtask`, with
+  `waybill-ebpf` built outside it.
+
+  Changes:
+    - Principle VI: "Three-Crate Architecture" → "Crates by
+      Responsibility": seven layers, top to bottom, with
+      ecosystems as modules of family crates (a family may be one
+      ecosystem, and a crate grown too large splits further); `waybill-ebpf` and
+      `xtask` outside them; dependencies point down only
+      (`crate_layers::every_dependency_points_down`); the map is
+      `docs/architecture/crates.md`.
+    - Principle VI's rationale keeps the `aya` kernel and user
+      split and the shared-struct reason, and replaces "prevents
+      premature modularization" with the measured costs of one
+      crate and of a crate per ecosystem.
+    - Last Amended field: 2026-12-29 (unchanged date, new version).
+  Templates: none affected. Specs: 2025 implements the layers, one
+  crate per pull request.
+  ============================================================
+  Previous report (4.2.0 → 4.3.0) follows.
+  ============================================================
+  SYNC IMPACT REPORT
+  ============================================================
   Version change: 4.2.0 → 4.3.0
   Bump rationale: MINOR — the Pre-PR Verification section's
   guidance is expanded: it now says what each CI lane runs. No
@@ -794,24 +830,46 @@ milestone 052 in favor of CDX `scope`, SPDX 2.3
 `DEV/BUILD/TEST_DEPENDENCY_OF`, and SPDX 3
 `LifecycleScopeType`) is the canonical motivating case.
 
-### VI. Three-Crate Architecture
+### VI. Crates by Responsibility
 
-The Cargo workspace MUST contain exactly three crates:
+The workspace MUST split by responsibility, never by size, and its
+crates MUST fit on one screen. Top to bottom:
 
-- `waybill-ebpf/` — `no_std` eBPF programs for the kernel.
-- `waybill-common/` — shared struct definitions (ring buffer
-  event payloads) used by both kernel and user space.
-- `waybill-cli/` — user-space application: eBPF loader,
-  event processor, API client, SBOM serializer.
+- `waybill-cli`: the command line only: argument parsing,
+  dispatch and top-level diagnostics.
+- Features usable on their own (enrichment, attestation,
+  tracing, editing): one crate each.
+- The document writers (CycloneDX, SPDX, OpenVEX).
+- Scan orchestration and the reader registry.
+- Ecosystem families: one crate per family of ecosystems that
+  share code, with each ecosystem a module of it. A family may
+  be a single ecosystem. Ecosystems MUST NOT get a crate each as
+  a rule.
+- The cataloger interface every reader implements, with the
+  helpers shared across families.
+- `waybill-common`: the vocabulary every layer shares, and the
+  struct definitions shared with the kernel (`no_std`).
 
-Additional crates require explicit justification and a
-constitution amendment.
+`waybill-ebpf` (`no_std` kernel programs) and `xtask` (build
+tooling) sit outside these layers, and no crate may depend on
+`xtask`.
 
-**Rationale**: The `aya` framework requires this separation
-between `no_std` kernel code and `std` user code. A shared
-crate prevents struct definition drift. Keeping it to three
-crates enforces simplicity and prevents premature
-modularization.
+Dependencies MUST point down this list, never up or sideways,
+and `crate_layers::every_dependency_points_down` enforces it.
+`docs/architecture/crates.md` MUST name each crate, its layer
+and its job, and where to change what. A new crate needs a
+responsibility no existing crate has. A crate that grows too
+large splits along the responsibilities inside it, within its
+layer; size alone never sets a boundary.
+
+**Rationale**: the `aya` framework requires kernel `no_std` code
+to be separate from `std` user code, and a shared crate prevents
+struct definition drift. One user-space crate became one
+379k-line compile that swapped the 7 GB macOS CI runner
+(spec 2024), and 96% of its lines formed one dependency cycle
+(spec 2025). A crate per ecosystem, about 60, would sprawl past
+what a person or an agent can follow. Families of ecosystems,
+in layers whose direction a test enforces, keep both in check.
 
 ### VII. Test Isolation
 
@@ -1140,4 +1198,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 4.3.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-29
+**Version**: 5.0.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-29

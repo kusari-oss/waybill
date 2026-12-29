@@ -1,0 +1,23 @@
+# Tasks: split waybill-cli into crates
+
+## Phase 1: Principle VI (this PR)
+
+- [x] T001 Constitution 5.0.0: Principle VI, "Crates by Responsibility", with its Sync Impact Report (FR-008)
+- [x] T002 `docs/architecture/crates.md`: the layers, today's crates, where to change what, and the table the test reads (FR-001)
+- [x] T003 `waybill-cli/tests/crate_layers.rs`, with its `mod` line in `it.rs` (FR-007)
+- [x] T004 `measurements/mutations/mutations.py`
+- [x] T005 Every other statement of the three-crate rule: CONTRIBUTING.md's principle summary, `docs/user-guide/installation.md`, `waybill-cli/Cargo.toml`'s comment
+- [x] T006 `research.md`, `docs/development/spec-notes.md`
+
+## Phase 2: prototype the OS package family
+
+- [ ] T007 Baseline on main, per FR-003, in `measurements/baseline.md`
+- [ ] T008 The interface items the family needs move below it
+- [ ] T009 The OS package family crate; its table line in `docs/architecture/crates.md`
+- [ ] T010 The same measurements on the branch, in `measurements/os-packages.md`; decide on the rest (D6)
+
+## Phases 3 to 5
+
+- [ ] T011 The cataloger interface crate
+- [ ] T012 The remaining families, one per PR
+- [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

@@ -1,0 +1,40 @@
+# Crates
+
+Constitution Principle VI: the workspace splits by responsibility, never by size, and dependencies point down the layers below, never up. `crate_layers::every_dependency_points_down` reads `cargo metadata` and fails on a crate this table doesn't list, and on a dependency that points up or sideways. Spec 2025 moves code out of `waybill-cli` into the layers below it, one crate per pull request.
+
+## The layers, top to bottom
+
+| Layer | What it owns | Crates today |
+|---|---|---|
+| 1. cli | The command line only: argument parsing, dispatch, top-level diagnostics. | `waybill` (`waybill-cli/`), which holds every user-space layer below until spec 2025 moves them |
+| 2. features | Features usable on their own: enrichment, attestation, tracing, editing. One crate each. | none yet |
+| 3. sbom | The document writers: CycloneDX, SPDX, OpenVEX. | none yet |
+| 4. scan | Scan orchestration and the reader registry; binaries, archives and image pulls. | none yet |
+| 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | none yet |
+| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | none yet |
+| 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common` |
+
+Outside the layers:
+- `waybill-ebpf`: the kernel programs, `no_std`, outside the workspace (`exclude` in the root `Cargo.toml`).
+- `xtask`: build tooling. No crate may depend on it.
+
+## Where to change what
+
+| To change | Look in |
+|---|---|
+| A command, a flag, or what the binary prints | layer 1, `waybill-cli/src/cli/` |
+| How an ecosystem's files are read | `waybill-cli/src/scan_fs/package_db/<ecosystem>/` (layer 5, once moved) |
+| The interface a reader implements | `waybill-cli/src/scan_fs/catalog/` (layer 6, once moved) |
+| A CycloneDX or SPDX field | `waybill-cli/src/generate/` (layer 3, once moved) |
+| A type or property key every layer reads | `waybill-common/src/types/` |
+
+## The table the test reads
+
+One line per crate, `crate<TAB>layer`. A crate may depend only on crates in a lower layer, which has a larger number. `-` marks a crate outside the layers.
+
+<!-- crate-layers -->
+```
+waybill	1
+waybill-common	7
+xtask	-
+```

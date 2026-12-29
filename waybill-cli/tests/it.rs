@@ -137,6 +137,7 @@ mod conclude_licenses;
 mod corpus_harness_self_tests;
 mod cpe_identity_corpus;
 mod cpe_v3_acceptance;
+mod crate_layers;
 mod cross_reader_dedup_ecosystem_107;
 mod cyclonedx_1_7;
 mod dart_design_tier;

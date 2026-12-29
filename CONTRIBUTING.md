@@ -420,9 +420,13 @@ Twelve principles to be aware of:
   take precedence over `waybill:*` properties** — every new
   `waybill:*` field MUST first audit each target format for an
   existing native construct.
-- **VI. Three-Crate Architecture** — `waybill-ebpf/` (no_std kernel
-  programs), `waybill-common/` (shared structs), `waybill-cli/`
-  (user-space). Additional crates require a constitution amendment.
+- **VI. Crates by Responsibility** — crates split by responsibility,
+  in layers from the command line down to `waybill-common`'s shared
+  vocabulary; dependencies point down only, and
+  `crate_layers::every_dependency_points_down` enforces it. Each
+  ecosystem is a module of its family's crate; a family may be one
+  ecosystem, and a crate grown too large splits further. The map is
+  [`docs/architecture/crates.md`](docs/architecture/crates.md).
 - **VII. Test Isolation** — privilege-dependent tests (eBPF) gated
   behind CAP_BPF; unprivileged unit tests run in CI without privileges
   (all of them on Linux).
