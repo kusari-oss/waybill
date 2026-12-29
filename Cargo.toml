@@ -105,3 +105,14 @@ sigstore = { git = "https://github.com/kusari-sandbox/sigstore-rs.git", tag = "v
 
 # waybill-ebpf is built separately via xtask (different target triple)
 # and is NOT a workspace member — it uses #![no_std] + nightly + bpf target
+
+# Dependencies are optimised in debug and test builds; the workspace's own
+# crates are not, so they still debug as before. The integration tests
+# spend their time scanning, and a scan's time is mostly dependency code:
+# JSON, hashing, decompression and archive parsing. Measured on the `it`
+# suite, three runs each on an 18-core Mac: 54.4 s with dependencies at
+# opt-level 0, 44.4 s at 2; user CPU 585 against 372 s. The first
+# dependency build from clean took 92 to 99 s, and it reruns only when
+# Cargo.lock changes.
+[profile.dev.package."*"]
+opt-level = 2
