@@ -70,6 +70,8 @@ Spec 2013's slips were all in that sequencing:
 - **Amendment (2026-12-29), fewer repeated steps (#2230):** FR-001's order becomes target guard → static checks → build → mutations → gate → scan budget → corpus diff, fixtures and quality diff → bands.
   - **FR-001, near tests removed:** the gate that follows runs every test.
   - **FR-001, static checks once:** `verify-local` hands the gate `WAYBILL_PREPR_STATIC_CHECKED`, the fingerprint of the tree they passed on (`scripts/verify/tree-fingerprint.sh`: HEAD, `git status --porcelain`, `git diff`). `pre-pr.sh` skips them only while the tree still has it, and logs `not run again`; called any other way, it runs them.
+  - **D1 amended, for this amendment only:** the maintainer decided on 2026-12-29 to change one gate and one workflow, both listed below. The documents D1 points to now require both: CLAUDE.md, CONTRIBUTING.md's "Pre-PR gate" and `refreshing-corpus-goldens.md` are updated in the same PR. The scripts again run only what those documents require. No threshold and no waybill behaviour changes.
+  - **D2 amended:** `verify-local` stops at the first failing step before the measurements (target guard, static checks, either build, mutations, gate, scan budget); the near tests are gone.
   - **FR-002:** the corpus dispatch passes `nix_closures` from `WAYBILL_NIX_CLOSURES` (`auto` or `always`). `public-corpus.yml` runs its three heavy nix-closure targets only on the nightly schedule or with `always`, no longer when a branch changes Nix or Haskell paths.
   - **Why:**
     - The near tests took 64–134 s. The gate's full run took 45–60 s after #2227.
