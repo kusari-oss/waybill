@@ -14,32 +14,30 @@
 #      hygiene, in seconds and before any build;
 #   1. build HEAD's binary, and BASE_REF's in a worktree (target/verify-base,
 #      kept so its builds stay warm, unless step 0 cleaned target/);
-#   2. the tests near the change: every changed test file's module, and every
-#      test whose name holds a changed source file's stem (a cheap first pass,
-#      so a predictable failure costs seconds, not a whole gate);
-#   3. the spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`,
+#   2. the spec's mutations (`specs/<branch>/measurements/mutations/mutations.py`,
 #      through `scripts/verify/mutate.py`), when the spec has them: before the
 #      gate, so a surviving mutation is found without it;
-#   4. the gate (`scripts/gate.sh … scripts/pre-pr.sh`, clippy included), then
+#   3. the gate (`scripts/gate.sh … scripts/pre-pr.sh`, clippy included; it
+#      skips the static checks step 0b ran on the same tree), then
 #      the integration tests' scan budget: how often each ran waybill
 #      (`scripts/verify/scan-budget.py`, `waybill-cli/tests/scan-budget.tsv`);
-#   5. the local corpus diff (`scripts/corpus-diff-local.sh BASE_REF`);
-#   6. the committed fixtures, whole documents, base against head
+#   4. the local corpus diff (`scripts/corpus-diff-local.sh BASE_REF`);
+#   5. the committed fixtures, whole documents, base against head
 #      (`scripts/verify/fixture-diff.py`);
-#   7. the quality corpus, whole documents, base against head
+#   6. the quality corpus, whole documents, base against head
 #      (`scripts/verify/quality-diff.sh`);
-#   8. the quality bands with HEAD's binary (`xtask quality`, gated).
+#   7. the quality bands with HEAD's binary (`xtask quality`, gated).
 #
 # Verification is linear (docs/development/verify.md): each step runs on a
-# tree nothing after it will change. So a failing step 0b to 4 stops the run:
+# tree nothing after it will change. So a failing step 0b to 3 stops the run:
 # a failing test or a surviving mutation is answered by a commit, and every
 # measurement after it would be of a tree that is about to change. The
 # mutations run alone, since they and the corpus diff both build target/debug.
-# Steps 5 to 8 all run, and 6 and 7 run beside 5.
+# Steps 4 to 7 all run, and 5 and 6 run beside 4.
 # Results go to target/verify/; target/verify/summary.txt has one line per
 # step, `PASS`, `FAIL` or `DIFFERS`, with the step's duration last, and the run
 # exits 1 if any step failed.
-# Differences in steps 5 to 7 are reported, not failures: whether they were
+# Differences in steps 4 to 6 are reported, not failures: whether they were
 # predicted is the spec's question (its `predictions.md`).
 set -uo pipefail
 
@@ -81,13 +79,16 @@ else
 fi
 
 # 0b. The static checks, cheapest first (spec 2022): seconds, no toolchain.
-# pre-pr.sh runs them again inside the gate, where CI runs them too.
+# CI runs them too; the gate's pre-pr.sh does not run them again (step 3).
 step_start
 for check in "python3 scripts/check-homoglyphs.py" "bash scripts/check-walker-audit.sh" \
     "python3 -I -B scripts/check-held-temp-paths.py" "python3 -I -B scripts/check-test-hygiene.py"; do
   $check >> "$V/static.log" 2>&1 || stop static "$check failed; see static.log"
 done
 note static PASS "homoglyphs, walker audit, held temp paths, test hygiene"
+# The gate's pre-pr.sh skips them while the tree keeps this fingerprint; the
+# mutations step below must leave the tree as it found it.
+static_fp=$(bash scripts/verify/tree-fingerprint.sh) || stop static "no tree fingerprint"
 
 # 1. Binaries.
 step_start
@@ -101,36 +102,7 @@ cp "$repo/target/verify-base/debug/waybill" "$V/base-waybill"
 git worktree remove --force "$wt"
 note build PASS "head ${head_sha:0:9}, base ${base_sha:0:9}"
 
-# 2. The tests near the change.
-step_start
-filters=()
-while IFS= read -r f; do
-  case "$f" in
-    waybill-cli/tests/*.rs) m=$(basename "$f" .rs); [ "$m" != it ] && [ "$m" != common ] && filters+=("test(/^$m::/)") ;;
-    waybill-cli/src/*.rs) s=$(basename "$f" .rs); [ "$s" != mod ] && [ "$s" != lib ] && [ "$s" != main ] && filters+=("test(/$s/)") ;;
-  esac
-done < <(git diff --name-only "$base_sha" HEAD)
-if [ "${#filters[@]}" -gt 0 ]; then
-  expr=$(IFS='|'; echo "${filters[*]}" | sed 's/|/ | /g')
-  cargo nextest run -p waybill --no-fail-fast --color never --lib --bins --test it -E "$expr" > "$V/near.log" 2>&1
-  # Spec 2022: what the local run caught, for later decisions about tests.
-  python3 -I scripts/verify/record-failures.py near-tests "$V/near.log" "$head_sha" >> "$V/ledger.out" 2>&1 || true
-  line=$(grep -E '^ +Summary \[' "$V/near.log" | tail -1)
-  if grep -qE '^ +Summary \[.* [1-9][0-9]* failed' "$V/near.log" || [ -z "$line" ]; then
-    stop near-tests "${line:-no Summary line; see near.log}"
-  fi
-  # A positive signal: the Summary names at least one passed test. A filter
-  # that matched nothing verified nothing, and says so; the gate runs every test.
-  if echo "$line" | grep -qE ' [1-9][0-9]* passed'; then
-    note near-tests PASS "$(echo "$line" | sed 's/^ *//')"
-  else
-    note near-tests EMPTY "the filter matched no test: $(echo "$line" | sed 's/^ *//')"
-  fi
-else
-  note near-tests PASS "no changed source or test file"
-fi
-
-# 3. Mutations, before the gate (spec 2022): they need only the near
+# 2. Mutations, before the gate (spec 2022): each runs only its own
 # tests, so a surviving one is found without the gate first. The spec's directory is the branch's name, with or without
 # its number (`specs/2014-verify-automation` for branch `verify-automation`).
 branch=$(git rev-parse --abbrev-ref HEAD)
@@ -151,14 +123,14 @@ else
   note mutations PASS "none ($mdir/mutations.py absent)"
 fi
 
-# 4. The gate, then the integration tests' scan budget (spec 2022 FR-006):
+# 3. The gate, then the integration tests' scan budget (spec 2022 FR-006):
 # how often each ran waybill, as the gate's debug waybill recorded it.
 step_start
 rm -rf "$repo/target/invocation-count"
 ./scripts/gate.sh \
   --expect '>>> all pre-PR checks passed\.' \
   --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' \
-  prepr -- ./scripts/pre-pr.sh > "$V/gate.out" 2>&1
+  prepr -- env WAYBILL_PREPR_STATIC_CHECKED="$static_fp" ./scripts/pre-pr.sh > "$V/gate.out" 2>&1
 gate=$?
 python3 -I scripts/verify/record-failures.py gate target/gate/prepr.log "$head_sha" >> "$V/ledger.out" 2>&1 || true
 line=$(grep -E '^ +Summary \[' target/gate/prepr.log | tail -1 | sed 's/^ *//')
@@ -171,7 +143,7 @@ else
   stop budget "$(grep -c . "$V/budget.out") line(s); see budget.out"
 fi
 
-# 5 to 7. Measurements, 6 and 7 beside 5.
+# 4 to 6. Measurements, 5 and 6 beside 4.
 step_start
 python3 -I scripts/verify/fixture-diff.py "$V/base-waybill" "$V/head-waybill" waybill-cli/tests/fixtures "$V/fixtures" > "$V/fixtures.out" 2>&1 &
 fx=$!
@@ -200,7 +172,7 @@ if wait $qd; then
   else note quality-diff DIFFERS "$moved target(s); see quality.out"; fi
 else note quality-diff FAIL "see quality.out"; failed=1; fi
 
-# 8. The bands.
+# 7. The bands.
 step_start
 if cargo run -q -p xtask -- quality --waybill-bin "$V/head-waybill" --output "$V/bands.md" > "$V/bands.out" 2>&1 \
     && grep -qE '^No violations' "$V/bands.out"; then

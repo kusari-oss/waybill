@@ -33,13 +33,14 @@ Reproducibility (step 7) is then shown by the next nightly run on main,
 which compares a fresh scan with the committed goldens.
 
 The three Haskell nix-closure targets (openai, slacklinker, slack-web)
-run on the nightly schedule, with `-f nix_closures=always`, and when the
-branch changes `scan_fs/package_db/{nix,haskell}`, the corpus harness or
-their goldens. Otherwise a dispatch filters them out (`Choose the targets`
-in the run's summary says which), and their goldens are neither
-regenerated nor compared. A change elsewhere that moves their documents
-fails the next nightly run on main; dispatch with
-`-f nix_closures=always` when a change might.
+run on the nightly schedule and with `-f nix_closures=always`, never on an
+ordinary dispatch (`Choose the targets` in the run's summary says which);
+skipped, their goldens are neither regenerated nor compared. A branch that
+changes `scan_fs/package_db/{nix,haskell}`, the corpus harness or their
+goldens dispatches with `-f nix_closures=always`
+(`WAYBILL_NIX_CLOSURES=always make verify-pr`). A change elsewhere that
+moves their documents fails the next nightly run on main, which opens an
+issue.
 
 ## Before you start
 

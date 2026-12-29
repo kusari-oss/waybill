@@ -53,11 +53,13 @@ fi
 # path or a silent environment skip in an integration test, against
 # waybill-cli/tests/test-hygiene.allowlist.
 
-steps=(
+static_steps=(
     "python3 scripts/check-homoglyphs.py"
     "bash scripts/check-walker-audit.sh"
     "python3 -I -B scripts/check-held-temp-paths.py"
     "python3 -I -B scripts/check-test-hygiene.py"
+)
+steps=(
     "cargo clippy --workspace --all-targets ${feature_args[*]:-} -- -D warnings"
     "cargo nextest run --workspace --no-fail-fast --color never ${feature_args[*]:-}"
     "cargo test --workspace --doc ${feature_args[*]:-}"
@@ -87,6 +89,18 @@ if [[ -z "${WAYBILL_PREPR_KEEP_TMPDIR:-}" ]]; then
     test_tmp=$(mktemp -d "$(cd /tmp && pwd -P)/waybill-tests.XXXXXX")
     trap 'rm -rf "$test_tmp"' EXIT
     export TMPDIR="$test_tmp/"
+fi
+
+# `make verify-local` runs the four static checks as its first step and then
+# calls this script on the same tree. It passes WAYBILL_PREPR_STATIC_CHECKED,
+# a fingerprint of HEAD and the working tree's state taken when they passed;
+# they are skipped here only when the tree still has that fingerprint, and
+# the log says so. Any other caller runs them.
+# The fingerprint is scripts/verify/tree-fingerprint.sh's.
+if [[ -n "${WAYBILL_PREPR_STATIC_CHECKED:-}" && "$WAYBILL_PREPR_STATIC_CHECKED" == "$(bash scripts/verify/tree-fingerprint.sh)" ]]; then
+    printf '\n>>> static checks: passed on this tree already (fingerprint %s); not run again\n' "${WAYBILL_PREPR_STATIC_CHECKED:0:12}"
+else
+    steps=("${static_steps[@]}" "${steps[@]}")
 fi
 
 for cmd in "${steps[@]}"; do
