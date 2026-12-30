@@ -21,42 +21,13 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use waybill_common::resolution::ResolvedComponent;
 use waybill_common::types::purl::Purl;
 
 use crate::scan_fs::package_db::exclude_path::ExclusionSet;
 use crate::scan_fs::package_db::{go_binary, PackageDbEntry};
 
-/// Which ecosystem a binary's self-description belongs to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum SelfEcosystem {
-    Golang,
-    Cargo,
-}
-
-/// What a binary says about its own module or crate.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct SelfDescription {
-    pub(crate) ecosystem: SelfEcosystem,
-    /// Go module path or crate name.
-    pub(crate) name: String,
-    /// `None` when the binary does not know: Go writes `(devel)` for a build
-    /// outside version control, which is every nixpkgs build.
-    pub(crate) version: Option<String>,
-    pub(crate) binary: PathBuf,
-}
-
-/// What the two readers found under one path.
-#[derive(Debug, Default)]
-pub(crate) struct EmbeddedContents {
-    /// Go dependency and `stdlib` entries and non-root crates, as the
-    /// standalone readers build them, deduplicated by PURL across binaries.
-    pub(crate) modules: Vec<PackageDbEntry>,
-    pub(crate) self_descriptions: Vec<SelfDescription>,
-    pub(crate) binaries_examined: usize,
-    /// A discovered binary could not be read. Distinct from "read and found
-    /// nothing", which is the ordinary case and not a failure.
-    pub(crate) failed: bool,
-}
+pub(crate) use waybill_catalog::embedded_contents::{EmbeddedContents, SelfDescription, SelfEcosystem};
 
 /// Read the embedded build information of every binary under `path`.
 ///
@@ -177,6 +148,79 @@ fn crate_entries(
         e.depends.clear();
     }
     entries
+}
+
+/// The component a module the Nix closure tier recovers from a member's
+/// binaries becomes (`nix::closure::contents::read`, which is passed it).
+///
+/// Mirrors the field propagation the scan path applies to a reader entry
+/// (`scan_fs/mod.rs`), so a module recovered here is the component a
+/// standalone scan of the same binary would emit. A test pins the two
+/// together field by field, because a mirror is exactly the kind of second
+/// copy that drifts.
+pub(crate) fn component_from_entry(entry: &PackageDbEntry) -> ResolvedComponent {
+    // Spec 1646, spec 1964: the same technique and confidence rule as the
+    // scan's own conversion.
+    crate::scan_fs::census_entry_technique(entry);
+    let (technique, confidence) = crate::scan_fs::entry_evidence(entry);
+    ResolvedComponent {
+        name: entry.name.clone(),
+        version: entry.version.clone(),
+        purl: entry.purl.clone(),
+        evidence: waybill_common::resolution::ResolutionEvidence {
+            technique,
+            confidence,
+            source_connection_ids: vec![],
+            // The binary's absolute store path. There is no scan root to be
+            // relative to: the output lives outside the scanned project.
+            source_file_paths: std::iter::once(&entry.source_path)
+                .chain(&entry.extra_source_paths)
+                .cloned()
+                .collect(),
+            deps_dev_match: None,
+            also: Vec::new(),
+        },
+        licenses: entry.licenses.clone(),
+        concluded_licenses: Vec::new(),
+        hashes: entry.hashes.clone(),
+        supplier: entry
+            .maintainer
+            .clone()
+            .or_else(|| crate::scan_fs::supplier_from_purl(&entry.purl, entry.source_type.as_deref())),
+        cpes: vec![],
+        advisories: vec![],
+        occurrences: vec![],
+        lifecycle_scope: entry.lifecycle_scope,
+        build_inclusion: entry.build_inclusion,
+        requirement_ranges: entry.requirement_ranges.clone(),
+        source_type: entry.source_type.clone(),
+        sbom_tier: entry.sbom_tier,
+        buildinfo_status: entry.buildinfo_status,
+        evidence_kind: entry.evidence_kind,
+        binary_class: entry.binary_class,
+        binary_stripped: entry.binary_stripped,
+        linkage_kind: entry.linkage_kind,
+        detected_go: entry.detected_go,
+        confidence: entry.confidence,
+        binary_packed: entry.binary_packed,
+        npm_role: entry.npm_role.clone(),
+        raw_version: entry.raw_version.clone(),
+        parent_purl: None,
+        co_owned_by: entry.co_owned_by.clone(),
+        shade_relocation: entry.shade_relocation,
+        external_references: crate::scan_fs::external_refs_from_purl(
+            &entry.purl,
+            entry.source_type.as_deref(),
+            &entry.extra_annotations,
+        ),
+        extra_annotations: entry.extra_annotations.clone(),
+        binary_role: entry.binary_role,
+        // Milestone 1423 — undecided here. The scope pass decides a module's
+        // presence from its hosts' (`closure_role_scope::assign_role_scope`),
+        // so exactly one place decides it.
+        artifact_presence: None,
+        scope_evidence: None,
+    }
 }
 
 /// Test fixtures: the smallest files the two readers accept.

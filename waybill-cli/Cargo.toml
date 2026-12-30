@@ -129,6 +129,7 @@ waybill-catalog = { path = "../waybill-catalog" }
 waybill-go = { path = "../waybill-go" }
 waybill-javascript = { path = "../waybill-javascript" }
 waybill-jvm = { path = "../waybill-jvm" }
+waybill-nix = { path = "../waybill-nix" }
 waybill-os-packages = { path = "../waybill-os-packages" }
 waybill-version = { path = "../waybill-version" }
 

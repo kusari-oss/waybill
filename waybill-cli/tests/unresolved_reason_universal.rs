@@ -133,15 +133,15 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         // project and a Stack project apart, so it told the cabal project to
         // produce a stack.yaml.lock it had no use for.
         (
-            "waybill-cli/src/scan_fs/package_db/haskell.rs",
+            "waybill-nix/src/haskell.rs",
             "declared in stack.yaml / .cabal; no stack.yaml.lock fallback",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/haskell.rs",
+            "waybill-nix/src/haskell.rs",
             "declared in .cabal / package.yaml; no cabal.project.freeze fallback",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/haskell.rs",
+            "waybill-nix/src/haskell.rs",
             "declared in cabal.project.freeze as a version range, not a pin",
         ),
         (

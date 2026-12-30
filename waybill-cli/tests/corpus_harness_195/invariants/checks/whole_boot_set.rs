@@ -39,7 +39,7 @@ const C219: &str = "waybill:ghc-boot-libraries";
 const PRESENT: &str = "compiler-output-present";
 
 fn table_rows(file: &str) -> Vec<Vec<String>> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/package_db/nix/haskell_packages").join(file);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-nix/src/nix/haskell_packages").join(file);
     std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
         .lines()

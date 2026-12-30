@@ -180,7 +180,7 @@ pub fn build_evidence(
 /// with milestone 1366's 0.8.
 pub fn cpe_identity(
     cpe: &str,
-    source: crate::scan_fs::package_db::nix::closure::identifiers::CpeSource,
+    source: crate::generate::cpe_source::CpeSource,
 ) -> serde_json::Value {
     let (technique, value, confidence) = source.cdx_method();
     json!({
@@ -197,7 +197,7 @@ pub fn append_cpe_identity(
     evidence: &mut serde_json::Value,
     component: &waybill_common::resolution::ResolvedComponent,
 ) {
-    let Some(source) = crate::scan_fs::package_db::nix::closure::identifiers::cpe_source(component)
+    let Some(source) = crate::generate::cpe_source::cpe_source(component)
     else {
         return;
     };
@@ -394,7 +394,7 @@ mod tests {
     /// `contracts/wire.md` §3.
     #[test]
     fn m1377_cpe_identity_for_a_declared_and_a_curated_cpe() {
-        use crate::scan_fs::package_db::nix::closure::identifiers::CpeSource;
+        use crate::generate::cpe_source::CpeSource;
         let bash = "cpe:2.3:a:gnu:bash:5.3:9:*:*:*:*:*:*";
         assert_eq!(
             cpe_identity(bash, CpeSource::NixpkgsDeclared),

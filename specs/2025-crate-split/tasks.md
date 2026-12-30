@@ -23,4 +23,5 @@
   - [x] JavaScript (`waybill-javascript`, phase 3a)
   - [x] JVM (`waybill-jvm`, phase 3b)
   - [x] Go (`waybill-go`, phase 3c; `waybill-version` first)
+  - [x] Nix and Haskell (`waybill-nix`, phase 3d)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

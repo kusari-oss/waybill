@@ -127,7 +127,7 @@ static NIX_FLAKE_INPUTS: Simple = Simple {
     reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode],
     writes: &[Relationships, FlakeRootAnchors],
     run: |s| {
-        s.flake_root_anchors = package_db::nix::attach_inputs_to_projects(
+        s.flake_root_anchors = crate::scan_fs::flake_attach::attach_inputs_to_projects(
             &s.components,
             &mut s.relationships,
             &s.root,

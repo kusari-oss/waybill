@@ -1,0 +1,30 @@
+[package]
+name = "waybill-nix"
+description = "waybill's readers for the Nix family: flake lockfiles, the Nix closure and evaluation tiers, nixpkgs' Haskell package set, and Haskell's Cabal, Stack and hpack files (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+data-encoding = "2"
+globset = "0.4"
+regex = "1"
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml = "0.9"
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+waybill-catalog = { path = "../waybill-catalog" }
+waybill-common = { path = "../waybill-common", features = ["std"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio.workspace = true
+tracing-subscriber.workspace = true
+waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }
+wiremock = "0.6"

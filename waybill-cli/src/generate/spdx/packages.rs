@@ -467,7 +467,7 @@ fn cpe_external_ref(c: &ResolvedComponent) -> Option<SpdxExternalRef> {
         category: SpdxExternalRefCategory::Security,
         ref_type: "cpe23Type".to_string(),
         locator: primary_cpe.as_str().to_string(),
-        comment: crate::scan_fs::package_db::nix::closure::identifiers::cpe_source(c)
+        comment: crate::generate::cpe_source::cpe_source(c)
             .map(|s| s.comment().to_string()),
     })
 }
@@ -476,7 +476,7 @@ fn cpe_external_ref(c: &ResolvedComponent) -> Option<SpdxExternalRef> {
 /// references (#1430). grype reads every one; see
 /// [`crate::generate::cpe::secondary_cpes`] for which CPEs qualify.
 fn secondary_cpe_external_refs(c: &ResolvedComponent) -> Vec<SpdxExternalRef> {
-    let comment = crate::scan_fs::package_db::nix::closure::identifiers::cpe_source(c)
+    let comment = crate::generate::cpe_source::cpe_source(c)
         .map(|s| s.comment().to_string());
     crate::generate::cpe::secondary_cpes(c)
         .into_iter()

@@ -102,7 +102,7 @@ fn purls_where(cdx: &Value, f: impl Fn(&Value) -> bool) -> BTreeSet<String> {
 /// with a dependency row, at the version the version table gives on Linux.
 /// Read from the tables, not from anything waybill computes.
 fn table_set_910() -> BTreeSet<String> {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/package_db/nix/haskell_packages");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-nix/src/nix/haskell_packages");
     let rows = |f: &str| -> Vec<Vec<String>> {
         std::fs::read_to_string(src.join(f))
             .unwrap()

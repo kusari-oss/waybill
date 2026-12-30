@@ -22,7 +22,7 @@ pub mod elf;
 pub(crate) mod identity;
 pub mod jdk_collapse;
 pub mod linkage;
-pub mod macho;
+pub use waybill_catalog::macho;
 pub mod packer; // stub
 pub mod pe;
 pub mod python_collapse;

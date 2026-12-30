@@ -62,7 +62,7 @@ mod tests {
     fn components() -> Vec<waybill_common::resolution::ResolvedComponent> {
         let raw = RawClosure::parse(CLOSURE).unwrap();
         let roles = classify(&raw);
-        emit::components_embedded(&ClassifiedClosure {
+        emit::components(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,
@@ -75,7 +75,7 @@ mod tests {
             degraded_licenses: None,
             license_coverage: Default::default(),
             identifiers: Default::default(),
-        })
+        }, &|c| crate::generate::cpe::synthesize_cpes(c, crate::scan_fs::binary::identity::embedded()))
     }
 
     #[test]

@@ -55,7 +55,7 @@ fn read(name: &str) -> String {
 /// The committed table, parsed independently of the binary under test.
 fn table() -> BTreeMap<(String, String), (String, String)> {
     let p = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv");
+        .join("../waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv");
     std::fs::read_to_string(p)
         .unwrap()
         .lines()
@@ -77,7 +77,7 @@ fn version(release: &str, lib: &str) -> String {
 
 fn table_date() -> String {
     let p = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv");
+        .join("../waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv");
     std::fs::read_to_string(p)
         .unwrap()
         .lines()

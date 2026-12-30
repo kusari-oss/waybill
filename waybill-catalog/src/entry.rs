@@ -245,6 +245,18 @@ pub fn fold_same_purl_project(kept: &mut PackageDbEntry, other: &PackageDbEntry)
     }
 }
 
+/// Milestone 1377 (#1398) — marks the component the evaluated Nix attribute
+/// built: the closure's `graph.root`. Set by the closure tier, read by the
+/// root selector's (`generate::root_selector`) `ScanTargetKind::NixClosure` rung, never emitted. Carries
+/// `serde_json::Value::Bool(true)`.
+pub const NIX_EVALUATED_PACKAGE_KEY: &str = "waybill:nix-evaluated-package";
+
+/// Spec 1695: a main module's own directory, when its recorded source file
+/// does not locate it. The cargo reader sets it: a crate records its
+/// workspace's `Cargo.lock`, which every member shares. The value is a
+/// `path+file://<absolute directory>` marker. Never emitted.
+pub const MANIFEST_DIR_KEY: &str = "waybill:manifest-dir";
+
 /// Spec 1986 (research R1): the internal mark of a component whose dependency
 /// claim cannot be `complete`. Never emitted (`KeyKind::Internal`); read by
 /// CycloneDX `compositions` and the completeness classifier.

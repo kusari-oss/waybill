@@ -673,7 +673,7 @@ fn non_test_text(src: &str) -> String {
 /// after skipping whitespace and commas, across lines.
 #[test]
 fn t019_no_nix_call_site_hard_codes_the_ifd_value() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/package_db/nix");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-nix/src/nix");
     let mut files = Vec::new();
     nix_sources(&root, &mut files);
     files.sort();
