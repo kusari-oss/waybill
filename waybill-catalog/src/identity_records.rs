@@ -10,16 +10,16 @@
 
 use std::path::Path;
 
-use crate::scan_fs::catalog::facts::{Across, DocumentFact, FactDecl, Row, Rule};
+use crate::facts::{Across, DocumentFact, FactDecl, Row, Rule};
 
 /// C341's key.
-pub(crate) const UNNAMED_DECLARATIONS_KEY: &str = "waybill:unnamed-declarations";
+pub const UNNAMED_DECLARATIONS_KEY: &str = "waybill:unnamed-declarations";
 /// C342's key.
-pub(crate) const TEMPLATE_MANIFESTS_KEY: &str = "waybill:template-manifests";
+pub const TEMPLATE_MANIFESTS_KEY: &str = "waybill:template-manifests";
 
 /// Why a declaration could not be named (C341 `reason`, closed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum UnnamedReason {
+pub enum UnnamedReason {
     /// A path requirement whose target under the scan root has no
     /// `pyproject.toml` the pip reader can read.
     PathNotAProject,
@@ -64,7 +64,7 @@ pub(crate) enum UnnamedReason {
 }
 
 impl UnnamedReason {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::PathNotAProject => "path-not-a-project",
             Self::PathOutsideScanRoot => "path-outside-scan-root",
@@ -88,7 +88,7 @@ impl UnnamedReason {
     /// included, so C104/C105 and C341 agree for every reader. pip's were
     /// left out (spec 1981, research R6), and a document said `complete`
     /// while listing requirements it could not name.
-    pub(crate) fn unread_reader(self) -> Option<&'static str> {
+    pub fn unread_reader(self) -> Option<&'static str> {
         match self {
             Self::GradleVariableUnresolved | Self::GradleNotationUnread => Some("gradle"),
             Self::MavenPlaceholderUnresolved => Some("maven"),
@@ -105,7 +105,7 @@ impl UnnamedReason {
 
 /// Spec 1981 (FR-014): the C341 records that count as declarations not read,
 /// as `(reader, count)` for graph completeness's `declarations-unread`.
-pub(crate) fn unread_declaration_counts(records: Option<&Vec<UnnamedDeclaration>>) -> Vec<(&'static str, usize)> {
+pub fn unread_declaration_counts(records: Option<&Vec<UnnamedDeclaration>>) -> Vec<(&'static str, usize)> {
     let mut counts: std::collections::BTreeMap<&'static str, usize> = std::collections::BTreeMap::new();
     for r in records.into_iter().flatten() {
         if let Some(reader) = r.reason.unread_reader() {
@@ -117,17 +117,17 @@ pub(crate) fn unread_declaration_counts(records: Option<&Vec<UnnamedDeclaration>
 
 /// One declaration no rule could name.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct UnnamedDeclaration {
+pub struct UnnamedDeclaration {
     /// The declaring file, scan-root-relative, `/`-separated.
-    pub(crate) file: String,
+    pub file: String,
     /// The declaration as written (one requirements line, one coordinate).
-    pub(crate) declaration: String,
-    pub(crate) reason: UnnamedReason,
+    pub declaration: String,
+    pub reason: UnnamedReason,
 }
 
 /// Internal fact: each reader's unnamed declarations, concatenated in
 /// dispatch order; `read_all` sorts them into [`UNNAMED_DECLARATIONS_DOC`].
-pub(crate) static UNNAMED_DECLARATIONS: FactDecl<Vec<UnnamedDeclaration>> =
+pub static UNNAMED_DECLARATIONS: FactDecl<Vec<UnnamedDeclaration>> =
     FactDecl { id: "unnamed-declarations", rule: Rule::Combine(concat), to_json: None };
 
 fn concat<T>(mut a: Vec<T>, b: Vec<T>) -> Vec<T> {
@@ -136,7 +136,7 @@ fn concat<T>(mut a: Vec<T>, b: Vec<T>) -> Vec<T> {
 }
 
 /// Spec 1978: C341, sorted and de-duplicated; absent when empty.
-pub(crate) static UNNAMED_DECLARATIONS_DOC: DocumentFact<Vec<UnnamedDeclaration>> = DocumentFact {
+pub static UNNAMED_DECLARATIONS_DOC: DocumentFact<Vec<UnnamedDeclaration>> = DocumentFact {
     id: "unnamed-declarations",
     keys: &[UNNAMED_DECLARATIONS_KEY],
     rows: unnamed_rows,
@@ -167,17 +167,17 @@ fn rebase_unnamed(v: &mut Vec<UnnamedDeclaration>, mount: &dyn Fn(&Path) -> std:
 
 /// One template manifest set aside (C342).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct TemplateManifest {
+pub struct TemplateManifest {
     /// The manifest, scan-root-relative, `/`-separated.
-    pub(crate) file: String,
+    pub file: String,
     /// The lockfiles of its ecosystem in its directory, dropped with it.
-    pub(crate) lockfiles: Vec<String>,
+    pub lockfiles: Vec<String>,
     /// The marker found: `{{` or `<%`.
-    pub(crate) marker: &'static str,
+    pub marker: &'static str,
 }
 
 /// Spec 1978: C342, sorted by file; absent when empty.
-pub(crate) static TEMPLATE_MANIFESTS_DOC: DocumentFact<Vec<TemplateManifest>> = DocumentFact {
+pub static TEMPLATE_MANIFESTS_DOC: DocumentFact<Vec<TemplateManifest>> = DocumentFact {
     id: "template-manifests",
     keys: &[TEMPLATE_MANIFESTS_KEY],
     rows: template_rows,
@@ -211,7 +211,7 @@ fn rebase_templates(v: &mut Vec<TemplateManifest>, mount: &dyn Fn(&Path) -> std:
 
 /// A member's root-relative path under the archive's mount, `/`-separated.
 fn rebased(rel: &str, mount: &dyn Fn(&Path) -> std::path::PathBuf) -> String {
-    crate::scan_fs::package_db::go_crypto::relative(&mount(Path::new(rel)), Path::new(""))
+    crate::root_path::portable_relative(&mount(Path::new(rel)), Path::new(""))
 }
 
 #[allow(clippy::ptr_arg, reason = "Across::Union is fn(&T, &T) -> T")]
@@ -223,7 +223,7 @@ fn union_sorted<T: Clone + Ord>(a: &Vec<T>, b: &Vec<T>) -> Vec<T> {
 }
 
 /// Sorted and de-duplicated, as both records are written.
-pub(crate) fn normalised<T: Ord>(mut v: Vec<T>) -> Vec<T> {
+pub fn normalised<T: Ord>(mut v: Vec<T>) -> Vec<T> {
     v.sort();
     v.dedup();
     v

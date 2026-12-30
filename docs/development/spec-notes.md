@@ -10,6 +10,10 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3 preparation (helpers families share, to `waybill-catalog`):
+  - **Moved:** `identity_records` and `pants_resolve` (both whole modules), `entry::{ManagementRecord, add_management_records}`, and `go_crypto::relative`, which 15 readers in other families called, as `root_path::portable_relative` (`root_path::relative` already names another function). The old paths re-export them; callers outside `go_crypto` name the new one.
+  - **Why:** Principle VI refuses a dependency between two family crates, and these were what the JVM, Cargo, gem, Swift, Helm, conan, pip and Pants readers reached across families for.
+  - **Log targets:** `pants_resolve`'s three warnings name `waybill::scan_fs::package_db::pants_resolve`.
 - 2025-crate-split, phase 3a (`waybill-javascript`, layer 5):
   - **Crate:** `waybill-javascript/` holds npm (`npm/`: package-lock, yarn, pnpm, bun, `node_modules`, jsonc) and Deno (`deno.rs`), which reuses npm's. `package_db/mod.rs` re-exports both.
   - **Moved to `waybill-catalog`:** the helpers they share with other readers, `declared_license`, `authors`, `version_requirement`, `workspace`, `lock_scope`, `produces_binaries`, `entry::{DependenciesUnread, DEPENDENCIES_UNREAD_KEY, fold_same_purl_project}`, and `archive_members`, the table archive extraction writes and readers read (`directory_name`, `member_name`, `register_member`, `MemberName`). Each keeps its old path by re-export.

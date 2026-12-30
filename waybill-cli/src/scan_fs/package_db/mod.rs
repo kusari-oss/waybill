@@ -74,7 +74,7 @@ pub mod maven_sidecar;
 pub(crate) mod maven_install;
 pub(crate) mod maven_requirements;
 pub(crate) mod name_validation;
-pub(crate) mod identity_records;
+pub use waybill_catalog::identity_records;
 pub(crate) mod templates;
 pub use waybill_javascript::npm;
 pub mod nuget;
@@ -82,7 +82,7 @@ pub use waybill_os_packages::opkg;
 pub(crate) mod owned_files;
 pub(crate) mod package_archive;
 pub mod pants;
-pub mod pants_resolve;
+pub use waybill_catalog::pants_resolve;
 pub mod pants_common;
 pub mod pants_go;
 pub mod pants_jvm;
@@ -116,45 +116,9 @@ pub use waybill_catalog::entry::DEPENDENCIES_UNREAD_KEY;
 
 pub use waybill_catalog::entry::DependenciesUnread;
 
-/// Spec 1986 (research R7): one C345 element's `(source, from)` and one
-/// value it decided (`version`, `scope`, `hashes`, since spec 1987
-/// `dependencies`, and since spec 1990 `build-inclusion`).
-pub(crate) type ManagementRecord = (String, String, &'static str);
+pub use waybill_catalog::entry::ManagementRecord;
 
-/// Spec 1986 (research R7): add elements to a component's C345 array, one
-/// per distinct `(source, from)`, sorted by them, each `decided` in the
-/// order `version`, `scope`, `hashes`, `dependencies`, `build-inclusion`.
-/// Shared by the Maven and Gradle readers since spec 1987 (research R3), and
-/// by the Go and cargo readers since spec 1990.
-pub(crate) fn add_management_records(
-    annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
-    records: impl IntoIterator<Item = ManagementRecord>,
-) {
-    const KEY: &str = "waybill:management-source";
-    let rank = |d: &str| ["version", "scope", "hashes", "dependencies", "build-inclusion"].iter().position(|x| *x == d).unwrap_or(usize::MAX);
-    let mut by: std::collections::BTreeMap<(String, String), Vec<String>> = std::collections::BTreeMap::new();
-    for e in annotations.get(KEY).and_then(|v| v.as_array()).into_iter().flatten() {
-        if let (Some(source), Some(from)) = (e["source"].as_str(), e["from"].as_str()) {
-            let decided = e["decided"].as_array().into_iter().flatten().filter_map(|d| d.as_str().map(str::to_string));
-            by.entry((source.to_string(), from.to_string())).or_default().extend(decided);
-        }
-    }
-    for (source, from, decided) in records {
-        by.entry((source, from)).or_default().push(decided.to_string());
-    }
-    if by.is_empty() {
-        return;
-    }
-    let elements: Vec<serde_json::Value> = by
-        .into_iter()
-        .map(|((source, from), mut decided)| {
-            decided.sort_by_key(|d| rank(d));
-            decided.dedup();
-            serde_json::json!({"source": source, "from": from, "decided": decided})
-        })
-        .collect();
-    annotations.insert(KEY.to_string(), serde_json::Value::Array(elements));
-}
+pub use waybill_catalog::entry::add_management_records;
 
 /// Hard failures a database reader can raise that MUST abort the scan
 /// rather than degrade silently. Currently the only case is the npm

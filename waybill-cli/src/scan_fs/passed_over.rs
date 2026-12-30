@@ -78,7 +78,7 @@ fn union_sorted(a: &Vec<InputWithoutReader>, b: &Vec<InputWithoutReader>) -> Vec
 #[allow(clippy::ptr_arg, reason = "Rebase is fn(&mut T, ..)")]
 fn rebase_inputs(v: &mut Vec<InputWithoutReader>, mount: &dyn Fn(&Path) -> std::path::PathBuf) {
     for i in v.iter_mut() {
-        i.file = crate::scan_fs::package_db::go_crypto::relative(&mount(Path::new(&i.file)), Path::new(""));
+        i.file = waybill_catalog::root_path::portable_relative(&mount(Path::new(&i.file)), Path::new(""));
     }
     v.sort();
     v.dedup();

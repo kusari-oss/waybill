@@ -395,7 +395,7 @@ pub(crate) fn plan_includes(
             let outside = |unnamed: &mut Vec<UnnamedDeclaration>| {
                 if requirement {
                     unnamed.push(UnnamedDeclaration {
-                        file: crate::scan_fs::package_db::go_crypto::relative(&file, &root),
+                        file: waybill_catalog::root_path::portable_relative(&file, &root),
                         declaration: line.clone(),
                         reason: UnnamedReason::PathOutsideScanRoot,
                     });
@@ -588,7 +588,7 @@ fn read_one_file(
     for line in &parsed.rejected {
         tracing::debug!(path = %source_path, line = %line, "pip: skipping a line that is not a PEP 508 requirement");
     }
-    let file_rel = crate::scan_fs::package_db::go_crypto::relative(path, scan_root);
+    let file_rel = waybill_catalog::root_path::portable_relative(path, scan_root);
     let mut file_entries: Vec<PackageDbEntry> = Vec::new();
     for mut entry in parsed.entries {
         if let Some(reason) = name_from_file(&mut entry, path, scan_root) {

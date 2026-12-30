@@ -4301,7 +4301,7 @@ pub(crate) fn finalize_with_unread(
                     "maven: dependency coordinate keeps a ${{...}} placeholder after expansion; not emitted"
                 );
                 unread.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
-                    file: crate::scan_fs::package_db::go_crypto::relative(
+                    file: waybill_catalog::root_path::portable_relative(
                         pom_path,
                         &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
                     ),

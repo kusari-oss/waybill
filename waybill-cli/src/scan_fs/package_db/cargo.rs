@@ -2686,7 +2686,7 @@ fn finalize(
                 }
                 if !governed.contains(&canon(manifest_path)) {
                     let declared = declarations_as_written(manifest_path, include_dev);
-                    let file = crate::scan_fs::package_db::go_crypto::relative(manifest_path, rootfs);
+                    let file = waybill_catalog::root_path::portable_relative(manifest_path, rootfs);
                     unnamed.extend(declared.into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
                         file: file.clone(),
                         declaration,
@@ -2745,7 +2745,7 @@ fn finalize(
             if !governed.contains(&canon(manifest_path)) {
                 let declared = declarations_as_written(manifest_path, include_dev);
                 if !declared.is_empty() {
-                    let file = crate::scan_fs::package_db::go_crypto::relative(manifest_path, rootfs);
+                    let file = waybill_catalog::root_path::portable_relative(manifest_path, rootfs);
                     unnamed.extend(declared.into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
                         file: file.clone(),
                         declaration,

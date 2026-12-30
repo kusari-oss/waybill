@@ -59,13 +59,7 @@ fn extract_paths(registration: &ReaderRegistration) -> Vec<PathBuf> {
     files
 }
 
-/// `path` relative to `root`, `/`-separated; the file name when it is not
-/// under the root.
-pub(crate) fn relative(path: &Path, root: &Path) -> String {
-    let rel = path.strip_prefix(root).unwrap_or(path);
-    let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
-    parts.join("/")
-}
+pub(crate) use waybill_catalog::root_path::portable_relative as relative;
 
 /// What the scan found, before providers are resolved.
 #[derive(Debug, Default, PartialEq)]

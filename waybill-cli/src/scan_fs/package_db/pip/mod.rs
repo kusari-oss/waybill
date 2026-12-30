@@ -274,7 +274,7 @@ impl crate::scan_fs::catalog::Cataloger for PipCataloger {
         let templates: Vec<super::identity_records::TemplateManifest> = templates
             .into_iter()
             .map(|(manifest, marker)| super::identity_records::TemplateManifest {
-                file: super::go_crypto::relative(&manifest.canonicalize().unwrap_or(manifest), &root),
+                file: waybill_catalog::root_path::portable_relative(&manifest.canonicalize().unwrap_or(manifest), &root),
                 lockfiles: Vec::new(),
                 marker,
             })

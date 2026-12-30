@@ -33,7 +33,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// The per-component annotation key. Catalogue row C143.
-pub(crate) const ANNOTATION_KEY: &str = "waybill:pants-resolve";
+pub const ANNOTATION_KEY: &str = "waybill:pants-resolve";
 
 /// Read membership from an annotation bag.
 ///
@@ -45,7 +45,7 @@ pub(crate) const ANNOTATION_KEY: &str = "waybill:pants-resolve";
 /// It is explicitly **not** the thing that catches a writer left on the old
 /// form — a lenient reader would mask that. The output assertion does: no
 /// emitted document may contain a bare-string value for this key.
-pub(crate) fn read(annotations: &BTreeMap<String, Value>) -> Vec<String> {
+pub fn read(annotations: &BTreeMap<String, Value>) -> Vec<String> {
     match annotations.get(ANNOTATION_KEY) {
         Some(Value::Array(items)) => items
             .iter()
@@ -63,13 +63,14 @@ pub(crate) fn read(annotations: &BTreeMap<String, Value>) -> Vec<String> {
 /// lockfile. Returns `None` when membership is absent OR plural, because a
 /// plural value here means an assumption has been violated and silently using
 /// the first element would hide it.
-pub(crate) fn read_single(annotations: &BTreeMap<String, Value>) -> Option<String> {
+pub fn read_single(annotations: &BTreeMap<String, Value>) -> Option<String> {
     let names = read(annotations);
     match names.len() {
         1 => names.into_iter().next(),
         0 => None,
         n => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::pants_resolve",
                 count = n,
                 "resolve membership is plural at a site that expects exactly one — \
                  entries come from a single lockfile, so this means membership was \
@@ -86,7 +87,7 @@ pub(crate) fn read_single(annotations: &BTreeMap<String, Value>) -> Option<Strin
 /// Sorting is not cosmetic. Two scans of one repository must produce
 /// byte-identical membership (FR-003), and read order is the thing that
 /// varies between them.
-pub(crate) fn write<I, S>(names: I) -> Value
+pub fn write<I, S>(names: I) -> Value
 where
     I: IntoIterator<Item = S>,
     S: Into<String>,
@@ -101,7 +102,7 @@ where
 ///
 /// Order-independent by construction: the result does not depend on which
 /// component won the merge.
-pub(crate) fn union(a: &Value, b: &Value) -> Value {
+pub fn union(a: &Value, b: &Value) -> Value {
     let mut names: Vec<String> = Vec::new();
     for value in [a, b] {
         match value {
@@ -204,7 +205,7 @@ pub fn qualify(namespace: LanguageNamespace, resolve: &str) -> String {
 /// resolves the repository does not configure, as `(name, lockfile path)`.
 /// Pants 2.31: `jvm/subsystems.py:66-72`,
 /// `backend/python/subsystems/setup.py:187-237` (research R2).
-pub(crate) fn pants_builtin_default(namespace: LanguageNamespace) -> (&'static str, &'static str) {
+pub fn pants_builtin_default(namespace: LanguageNamespace) -> (&'static str, &'static str) {
     match namespace {
         LanguageNamespace::Python => ("python-default", "3rdparty/python/default.lock"),
         LanguageNamespace::Jvm => ("jvm-default", "3rdparty/jvm/default.lock"),
@@ -215,7 +216,7 @@ pub(crate) fn pants_builtin_default(namespace: LanguageNamespace) -> (&'static s
 /// the repository has a readable `pants.toml` (it is a Pants repository) and
 /// that file has no `<language>.resolves` table. An explicit table, even an
 /// empty inline one, replaces the default, as it does in Pants.
-pub(crate) fn builtin_default_applies(scan_root: &std::path::Path, namespace: LanguageNamespace) -> bool {
+pub fn builtin_default_applies(scan_root: &std::path::Path, namespace: LanguageNamespace) -> bool {
     let Ok(text) = std::fs::read_to_string(scan_root.join("pants.toml")) else {
         return false;
     };
@@ -234,7 +235,7 @@ pub(crate) fn builtin_default_applies(scan_root: &std::path::Path, namespace: La
 /// distinct (contracts/anchor-identity.md) while `purl.name()` stays the
 /// resolve's name, which split filenames derive from. `pants-namespace` is
 /// waybill's own qualifier key; there is no community convention yet (#1106).
-pub(crate) fn anchor_purl(
+pub fn anchor_purl(
     namespace: LanguageNamespace,
     resolve: &str,
 ) -> Option<waybill_common::types::purl::Purl> {
@@ -249,7 +250,7 @@ pub(crate) fn anchor_purl(
 /// The `pants-namespace` qualifier of an owning component's PURL; `None` for
 /// every other PURL. Identity that compares PURLs without qualifiers must add
 /// this, or same-named resolves in different namespaces merge.
-pub(crate) fn anchor_namespace(purl: &waybill_common::types::purl::Purl) -> Option<&str> {
+pub fn anchor_namespace(purl: &waybill_common::types::purl::Purl) -> Option<&str> {
     if purl.ecosystem() != "generic" {
         return None;
     }
@@ -264,7 +265,7 @@ pub(crate) fn anchor_namespace(purl: &waybill_common::types::purl::Purl) -> Opti
 /// exists. It decides whether the resolve gets an owning component and how
 /// strongly it is classified (data-model.md `Declaration`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Declaration {
+pub enum Declaration {
     /// Found by the lockfile-filename convention only. Not a declaration, so
     /// not anchored (m868 FR-003).
     Discovered,
@@ -283,13 +284,13 @@ pub(crate) enum Declaration {
 
 impl Declaration {
     /// Whether the resolve gets an owning component.
-    pub(crate) fn is_declared(self) -> bool {
+    pub fn is_declared(self) -> bool {
         !matches!(self, Self::Discovered)
     }
 
     /// The stronger of two declarations for the same lockfile:
     /// `Configured > ToolLockfile > PantsDefault > Discovered`.
-    pub(crate) fn stronger(self, other: Self) -> Self {
+    pub fn stronger(self, other: Self) -> Self {
         fn rank(d: Declaration) -> u8 {
             match d {
                 Declaration::Discovered => 0,
@@ -307,7 +308,7 @@ impl Declaration {
 }
 
 /// Per-component annotation key. Catalogue row C164.
-pub(crate) const NAMESPACE_KEY: &str = "waybill:pants-resolve-namespace";
+pub const NAMESPACE_KEY: &str = "waybill:pants-resolve-namespace";
 
 /// Build the per-component namespace value.
 pub fn write_namespace(namespace: LanguageNamespace) -> Value {
@@ -324,6 +325,7 @@ pub fn read_namespace(annotations: &BTreeMap<String, Value>) -> Option<LanguageN
         "jvm" => Some(LanguageNamespace::Jvm),
         other => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::pants_resolve",
                 value = other,
                 "unrecognised Pants language namespace on a component; treating it as \
                  absent rather than guessing. The namespace is a closed set."
@@ -345,6 +347,7 @@ pub fn namespace_conflict(existing: &Value, incoming: &Value) -> Option<Value> {
         return Some(existing.clone());
     }
     tracing::warn!(
+        target: "waybill::scan_fs::package_db::pants_resolve",
         existing = %existing,
         incoming = %incoming,
         "two components merged with DIFFERENT Pants language namespaces. This is not \
@@ -378,7 +381,7 @@ pub fn namespace_conflict(existing: &Value, incoming: &Value) -> Option<Value> {
 /// component is and reserves enum extension; binding "has no version" to
 /// its presence would make every future kind inherit a promise its name
 /// does not make.
-pub(crate) const VERSION_ABSENCE_KEY: &str = "waybill:version-absence";
+pub const VERSION_ABSENCE_KEY: &str = "waybill:version-absence";
 
 /// The only value `VERSION_ABSENCE_KEY` currently takes: no version
 /// exists to be found for this component, which is a property of the
@@ -387,7 +390,7 @@ pub(crate) const VERSION_ABSENCE_KEY: &str = "waybill:version-absence";
 /// The invariant checkers key acceptance to this exact string rather than
 /// to the key's presence, so an unrecognised value fails instead of
 /// passing on the strength of the key alone.
-pub(crate) const BY_CONSTRUCTION: &str = "by-construction";
+pub const BY_CONSTRUCTION: &str = "by-construction";
 
 
 

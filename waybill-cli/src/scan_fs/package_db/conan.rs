@@ -188,7 +188,7 @@ fn read_project_dirs(
             Some((path, Lock::Unread(what))) => {
                 tracing::warn!(path = %path.display(), %what, "conan: lock not read; reading the recipe alone");
                 unread.push(super::identity_records::UnnamedDeclaration {
-                    file: super::go_crypto::relative(path, &root),
+                    file: waybill_catalog::root_path::portable_relative(path, &root),
                     declaration: format!("conan.lock {what}"),
                     reason: super::identity_records::UnnamedReason::ConanLockUnsupported,
                 });

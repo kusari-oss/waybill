@@ -1557,7 +1557,7 @@ fn lockless_declarations(
     include_dev: bool,
 ) -> Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> {
     let dev_only = |groups: &BTreeSet<String>| !groups.is_empty() && groups.iter().all(|g| g == "development" || g == "test");
-    let file = crate::scan_fs::package_db::go_crypto::relative(manifest, rootfs);
+    let file = waybill_catalog::root_path::portable_relative(manifest, rootfs);
     calls
         .into_iter()
         .filter(|(_, groups, _)| include_dev || !dev_only(groups))
