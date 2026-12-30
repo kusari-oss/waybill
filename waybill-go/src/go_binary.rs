@@ -26,14 +26,14 @@ use std::sync::{Arc, Mutex};
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 use object::{Object, ObjectSection};
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US4 T057 (2026-08-23): shared-walker migration.
 // Two-phase pattern: pilot collects candidate binary paths (files
 // matching size + non-intermediate-extension checks); post-pilot
 // finalize runs the read_binary probe once `claimed_paths` +
 // `claimed_inodes` are available from the OS-package readers.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -578,7 +578,7 @@ fn read_go_bytes(path: &Path) -> Option<Vec<u8>> {
 /// [`read_binary`], and under `--cbom` (spec 1961) the public crypto
 /// packages a Go binary links, from the same bytes. `None` for the packages
 /// when `crypto` is false or the file is not a Go binary.
-type LinkedOutcome = Result<std::collections::BTreeSet<String>, super::go_crypto::pclntab::Unread>;
+type LinkedOutcome = Result<std::collections::BTreeSet<String>, crate::go_crypto::pclntab::Unread>;
 
 fn read_binary_and_crypto(path: &Path, crypto: bool) -> (BuildInfoStatus, Option<GoBinaryInfo>, Option<LinkedOutcome>) {
     if !crypto {
@@ -589,7 +589,7 @@ fn read_binary_and_crypto(path: &Path, crypto: bool) -> (BuildInfoStatus, Option
         return (BuildInfoStatus::NotGoBinary, None, None);
     };
     let (status, info) = read_binary_bytes(path, &bytes);
-    let linked = (status != BuildInfoStatus::NotGoBinary).then(|| super::go_crypto::pclntab::linked_crypto(&bytes));
+    let linked = (status != BuildInfoStatus::NotGoBinary).then(|| crate::go_crypto::pclntab::linked_crypto(&bytes));
     (status, info, linked)
 }
 
@@ -599,7 +599,7 @@ fn read_binary_and_crypto(path: &Path, crypto: bool) -> (BuildInfoStatus, Option
 /// asks both this reader and the cargo-auditable one about the same bytes.
 /// Split out of `read_binary` rather than written beside it, so the size
 /// gate, detection and decoding are one implementation.
-pub(crate) fn read_binary_bytes(path: &Path, bytes: &[u8]) -> (BuildInfoStatus, Option<GoBinaryInfo>) {
+pub fn read_binary_bytes(path: &Path, bytes: &[u8]) -> (BuildInfoStatus, Option<GoBinaryInfo>) {
     let size = bytes.len() as u64;
     if !(MIN_BINARY_SIZE_BYTES..=MAX_BINARY_SIZE_BYTES).contains(&size) {
         return (BuildInfoStatus::NotGoBinary, None);
@@ -647,8 +647,8 @@ pub(crate) fn read_binary_bytes(path: &Path, bytes: &[u8]) -> (BuildInfoStatus, 
 /// walker pilot phase; consumed post-pilot once `claimed_paths` +
 /// `claimed_inodes` are available.
 #[derive(Default, Debug)]
-pub(crate) struct GoBinaryDiscoveredPaths {
-    pub(crate) candidate_paths: Vec<PathBuf>,
+pub struct GoBinaryDiscoveredPaths {
+    pub candidate_paths: Vec<PathBuf>,
 }
 
 /// Legacy-only ancestor-path skip additions (NOT in shared walker
@@ -715,9 +715,9 @@ fn on_go_binary_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// Spec 1961: the function table is read only for the Go crypto cataloger,
 /// so only under `--cbom` and when it is not deselected; otherwise the
 /// reader's work is unchanged.
-pub(crate) fn reads_function_tables(
-    flags: &crate::scan_fs::catalog::selection::FlagState,
-    deselected: &std::collections::BTreeSet<crate::scan_fs::catalog::CatalogerId>,
+pub fn reads_function_tables(
+    flags: &waybill_catalog::catalog::flags::FlagState,
+    deselected: &std::collections::BTreeSet<waybill_catalog::catalog::CatalogerId>,
 ) -> bool {
     flags.cbom_requested && !deselected.contains(&ReaderId::GO_CRYPTO)
 }
@@ -725,26 +725,26 @@ pub(crate) fn reads_function_tables(
 /// Spec 1961: one Go binary's linked public crypto packages, or why its
 /// function table was not read.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct LinkedCrypto {
-    pub(crate) path: PathBuf,
-    pub(crate) linked: LinkedOutcome,
+pub struct LinkedCrypto {
+    pub path: PathBuf,
+    pub linked: LinkedOutcome,
 }
 
 /// Spec 1961: every Go binary's [`LinkedCrypto`], sorted by path. Produced
 /// only under `--cbom`, for the Go crypto cataloger.
-pub(crate) static LINKED_CRYPTO: crate::scan_fs::catalog::facts::FactDecl<Vec<LinkedCrypto>> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static LINKED_CRYPTO: waybill_catalog::facts::FactDecl<Vec<LinkedCrypto>> =
+    waybill_catalog::facts::FactDecl {
         id: "go-binary-linked-crypto",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
 /// Spec 1696: the main modules of the Go binaries read (`read_all` uses
 /// them for the source-tree scope hint and the Go main-module set).
-pub(crate) static MAIN_MODULES: crate::scan_fs::catalog::facts::FactDecl<std::collections::HashSet<String>> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static MAIN_MODULES: waybill_catalog::facts::FactDecl<std::collections::HashSet<String>> =
+    waybill_catalog::facts::FactDecl {
         id: "go-binary-main-modules",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
@@ -754,15 +754,15 @@ pub(crate) static MAIN_MODULES: crate::scan_fs::catalog::facts::FactDecl<std::co
 /// Go toolchain binary an OS package owns ships with unreadable build
 /// information, and gets no diagnostic entry) and the pip reader's
 /// record owners (spec 1536).
-pub(crate) struct GoBinaryCataloger;
+pub struct GoBinaryCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for GoBinaryCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("golang"), Tier("analyzed"), Evidence("binary")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::GO_BINARY
     }
 
@@ -774,25 +774,25 @@ impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
         true
     }
 
-    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
-        &[crate::scan_fs::catalog::inputs::InputDecl { producer: ReaderId::PIP, fact: "pip-record-owners" }]
+    fn inputs(&self) -> &'static [waybill_catalog::catalog::inputs::InputDecl] {
+        &[waybill_catalog::catalog::inputs::InputDecl { producer: ReaderId::PIP, fact: "pip-record-owners" }]
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let no_owners = super::pip::RecordOwners::default();
-        let record_owners = match ctx.inputs.get(&super::pip::RECORD_OWNERS) {
-            crate::scan_fs::catalog::inputs::Input::Present(owners) => owners,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        let no_owners = waybill_catalog::record_owners::RecordOwners::default();
+        let record_owners = match ctx.inputs.get(&waybill_catalog::record_owners::RECORD_OWNERS) {
+            waybill_catalog::catalog::inputs::Input::Present(owners) => owners,
             _ => &no_owners,
         };
         // Spec 1960 (clarification 5): a binary an import claims is not
@@ -809,7 +809,7 @@ impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
             record_owners,
             crypto,
         );
-        let out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&MAIN_MODULES, main_modules);
+        let out = waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_fact(&MAIN_MODULES, main_modules);
         Ok(if crypto { out.with_fact(&LINKED_CRYPTO, linked) } else { out })
     }
 }
@@ -861,7 +861,7 @@ fn extract_paths(reg: &ReaderRegistration) -> GoBinaryDiscoveredPaths {
 /// precomputed candidate path with the claimed-paths / claimed-inodes
 /// available. Same emission logic as legacy `pub fn read`; only the
 /// path-discovery step differs.
-pub(crate) fn finalize(
+pub fn finalize(
     paths: GoBinaryDiscoveredPaths,
     rootfs: &Path,
     claimed_paths: &std::collections::HashSet<std::path::PathBuf>,
@@ -869,7 +869,7 @@ pub(crate) fn finalize(
     // Spec 1536 (research R1): a `RECORD`-owned binary keeps today's
     // diagnostic suppression. The binary scan reports it, nested under its
     // package, so a diagnostic would be a second component for one file.
-    record_owners: &super::pip::RecordOwners,
+    record_owners: &waybill_catalog::record_owners::RecordOwners,
     // Spec 1961: also read each Go binary's function table.
     crypto: bool,
 ) -> (
@@ -910,7 +910,7 @@ pub(crate) fn finalize(
                     _ => unreachable!(),
                 };
                 let status_str = status_value.as_str();
-                if crate::scan_fs::binary::is_path_claimed(
+                if waybill_catalog::catalog::is_path_claimed(
                     path,
                     claimed_paths,
                     #[cfg(unix)]
@@ -918,6 +918,7 @@ pub(crate) fn finalize(
                 ) || record_owners.owner_of(path).is_some()
                 {
                     tracing::debug!(
+                        target: "waybill::scan_fs::package_db::go_binary",
                         binary = %path.display(),
                         status = status_str,
                         "go binary is package-claimed — suppressing diagnostic",
@@ -925,6 +926,7 @@ pub(crate) fn finalize(
                     continue;
                 }
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::go_binary",
                     binary = %path.display(),
                     status = status_str,
                     "go binary has no readable BuildInfo",
@@ -936,13 +938,14 @@ pub(crate) fn finalize(
     }
     if !out.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::go_binary",
             rootfs = %rootfs.display(),
             entries = out.len(),
             main_modules = main_modules.len(),
             "extracted Go binary BuildInfo components",
         );
     } else {
-        tracing::debug!(rootfs = %rootfs.display(), "no Go binaries found");
+        tracing::debug!(target: "waybill::scan_fs::package_db::go_binary", rootfs = %rootfs.display(), "no Go binaries found");
     }
     (out, main_modules, linked_crypto)
 }
@@ -956,14 +959,14 @@ pub fn read(
     _include_dev: bool,
     claimed_paths: &std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> (
     Vec<PackageDbEntry>,
     std::collections::HashSet<String>,
 ) {
     // Discover candidate paths via legacy safe_walk (byte-identity
     // shim), then delegate to finalize() for probe + emit.
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_BINARY_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             should_skip_binary_descent(candidate)
@@ -974,7 +977,7 @@ pub fn read(
     // T057 (2026-08-23): legacy safe_walk shim retained for test
     // callers. Production path uses `run_shared_walker_pilot` +
     // `finalize()`.
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         let Ok(meta) = std::fs::metadata(path) else { return };
         if !meta.is_file() || meta.len() < MIN_BINARY_SIZE_BYTES {
             return;
@@ -993,7 +996,7 @@ pub fn read(
         claimed_paths,
         #[cfg(unix)]
         claimed_inodes,
-        &super::pip::RecordOwners::default(),
+        &waybill_catalog::record_owners::RecordOwners::default(),
         false,
     );
     (entries, main_modules)
@@ -1052,7 +1055,7 @@ fn should_skip_binary_descent(path: &Path) -> bool {
 /// the dependency and `stdlib` entries are byte-for-byte what a standalone
 /// scan of the same binary emits. The main module is withheld by clearing it
 /// on a copy; nothing else about the input changes.
-pub(crate) fn dependency_entries(info: &GoBinaryInfo) -> Vec<PackageDbEntry> {
+pub fn dependency_entries(info: &GoBinaryInfo) -> Vec<PackageDbEntry> {
     let mut without_main = info.clone();
     without_main.main_module = None;
     let mut out = Vec::new();
@@ -1244,7 +1247,7 @@ fn emit_entries_from_info_inner(
 /// `$GOROOT/VERSION` starts `go1.26.6`. All give the bare release.
 /// `None` for a development build (`devel go1.24-abcdef ...`), which
 /// names no release.
-pub(crate) fn go_release_version(raw: &str) -> Option<String> {
+pub fn go_release_version(raw: &str) -> Option<String> {
     let rest = raw.trim().strip_prefix("go")?;
     let release = rest
         .split(|c: char| c.is_whitespace() || c == '-')
@@ -1361,7 +1364,7 @@ mod tests {
 
     #[test]
     fn s1961_function_tables_are_read_only_for_go_crypto() {
-        use crate::scan_fs::catalog::selection::FlagState;
+        use waybill_catalog::catalog::flags::FlagState;
         let none = std::collections::BTreeSet::new();
         assert!(!reads_function_tables(&FlagState::DEFAULT, &none), "not without --cbom");
         assert!(reads_function_tables(&FlagState::DEFAULT.with_cbom(true), &none));
@@ -1653,7 +1656,7 @@ mod tests {
         assert!(read_if_maybe_go(&mut r, 2).unwrap().is_none());
     }
 
-    use crate::scan_fs::binary::embedded::fixtures::elf_with_section;
+    use waybill_catalog::fixtures::elf_with_section;
 
     /// `elf_with_section` with `extra` zero bytes appended, so the file is
     /// far larger than its header and section table.

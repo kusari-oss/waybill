@@ -163,12 +163,13 @@ fn push_token(
             // #1110: GOPROXY entries may carry credentials as userinfo.
             // Neither the parse error nor the warning may show them.
             let url = Url::parse(token).map_err(|e| ProxyParseError::InvalidUrl {
-                url: crate::scan_fs::package_db::golang::proxy_bounds::redact_userinfo(token),
+                url: crate::golang::proxy_bounds::redact_userinfo(token),
                 detail: e.to_string(),
             })?;
             if url.scheme() == "http" {
                 tracing::warn!(
-                    proxy_url = %crate::scan_fs::package_db::golang::proxy_bounds::entry_label(&url),
+                    target: "waybill::scan_fs::package_db::golang::goprivate",
+                    proxy_url = %crate::golang::proxy_bounds::entry_label(&url),
                     "$GOPROXY entry uses http://; module list is sent to the proxy in cleartext"
                 );
             }
@@ -247,7 +248,7 @@ pub fn parse_private_patterns(env_value: &str) -> PrivatePatterns {
             })
             .collect();
         if segments.is_empty() {
-            tracing::warn!(pattern = raw, "$GOPRIVATE entry parses to zero segments; skipped");
+            tracing::warn!(target: "waybill::scan_fs::package_db::golang::goprivate", pattern = raw, "$GOPRIVATE entry parses to zero segments; skipped");
             continue;
         }
         patterns.push(PrivatePattern { segments });

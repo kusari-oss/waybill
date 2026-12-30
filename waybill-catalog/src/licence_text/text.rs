@@ -15,19 +15,19 @@ use waybill_common::types::license::SpdxExpression;
 
 /// Cap on bytes read for an `SPDX-License-Identifier:` header (milestone
 /// 057): the header is conventionally on the first line.
-pub(crate) const LICENSE_READ_LIMIT: usize = 4 * 1024;
+pub const LICENSE_READ_LIMIT: usize = 4 * 1024;
 
 /// SPDX header marker per <https://spdx.dev/specifications/>.
-pub(crate) const SPDX_HEADER_MARKER: &str = "SPDX-License-Identifier:";
+pub const SPDX_HEADER_MARKER: &str = "SPDX-License-Identifier:";
 
 /// Research R6: the largest licence file carried. Measured largest on the
 /// ROCm SDK is 15,014 bytes; Debian copyright files are capped the same.
-pub(crate) const MAX_LICENCE_TEXT_BYTES: usize = 128 * 1024;
+pub const MAX_LICENCE_TEXT_BYTES: usize = 128 * 1024;
 
 /// The value of an `SPDX-License-Identifier:` header in `text`, without a
 /// trailing comment closer (`-->`, `*/`). `None` when absent or empty.
 /// Milestone 057's parser, shared since spec 1713.
-pub(crate) fn extract_spdx_header(text: &str) -> Option<&str> {
+pub fn extract_spdx_header(text: &str) -> Option<&str> {
     let idx = text.find(SPDX_HEADER_MARKER)?;
     let after = &text[idx + SPDX_HEADER_MARKER.len()..];
     let line_end = after.find(['\n', '\r']).unwrap_or(after.len());
@@ -47,7 +47,7 @@ pub(crate) fn extract_spdx_header(text: &str) -> Option<&str> {
 
 /// `LicenseRef-` plus 16 base32 characters of SHA-256 of the bytes (R5):
 /// one text gives one reference, in every document and every package.
-pub(crate) fn licence_ref(bytes: &[u8]) -> String {
+pub fn licence_ref(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     let encoded = BASE32_NOPAD.encode(&digest);
     format!("LicenseRef-{}", &encoded[..16])
@@ -55,14 +55,14 @@ pub(crate) fn licence_ref(bytes: &[u8]) -> String {
 
 /// Why a licence file gave nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Unread {
+pub enum Unread {
     Unreadable,
     OverSizeLimit,
     NotUtf8,
 }
 
 impl Unread {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Unreadable => "unreadable",
             Self::OverSizeLimit => "over-size-limit",
@@ -73,7 +73,7 @@ impl Unread {
 
 /// What a licence file gives (data-model "Licence").
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum FileLicence {
+pub enum FileLicence {
     /// The file names its licence: an SPDX header or Debian `License:` values.
     Stated(Vec<SpdxExpression>),
     /// The file's text, under its reference.
@@ -84,7 +84,7 @@ pub(crate) enum FileLicence {
 impl FileLicence {
     /// Spec 1977: what the file gave, for C339's `licence-files`: its
     /// expression(s), its `LicenseRef`, or `unread:<reason>`.
-    pub(crate) fn describe(&self) -> String {
+    pub fn describe(&self) -> String {
         match self {
             Self::Stated(v) => v.iter().map(|e| e.as_str().to_string()).collect::<Vec<_>>().join(" AND "),
             Self::Text { reference, .. } => reference.clone(),
@@ -95,7 +95,7 @@ impl FileLicence {
 
 /// Research R3. `bytes` are the file's whole contents, already capped by
 /// the reader (a larger file never reaches here).
-pub(crate) fn classify(bytes: &[u8]) -> FileLicence {
+pub fn classify(bytes: &[u8]) -> FileLicence {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return FileLicence::Unread(Unread::NotUtf8);
     };
@@ -109,7 +109,7 @@ pub(crate) fn classify(bytes: &[u8]) -> FileLicence {
             return FileLicence::Stated(vec![expr]);
         }
     }
-    if let Some(stated) = crate::scan_fs::package_db::copyright::dep5_licenses(text) {
+    if let Some(stated) = crate::copyright::dep5_licenses(text) {
         if !stated.is_empty() {
             return FileLicence::Stated(stated);
         }

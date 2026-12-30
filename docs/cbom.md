@@ -25,7 +25,7 @@ related material come in a later spec.
   unread (see [Coverage](#coverage)).
 
 Each public crypto package maps to the assets it provides through a committed
-table (`waybill-cli/src/scan_fs/package_db/go_crypto/packages.tsv`):
+table (`waybill-go/src/go_crypto/packages.tsv`):
 `crypto/sha256` to SHA-224 and SHA-256, `crypto/tls` to TLS,
 `golang.org/x/crypto/argon2` to Argon2, and so on. A package with no algorithm
 meaning, such as `crypto/rand` or `crypto/cipher`, gives none. Internal

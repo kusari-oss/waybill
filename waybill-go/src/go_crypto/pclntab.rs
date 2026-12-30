@@ -23,7 +23,7 @@ use super::table;
 
 /// Why a Go binary's linked packages were not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Unread {
+pub enum Unread {
     /// No consistent function-table header.
     NoTable,
     /// A Go 1.2–1.15 table, which has no separate name table.
@@ -31,7 +31,7 @@ pub(crate) enum Unread {
 }
 
 impl Unread {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Unread::NoTable => "no-table",
             Unread::GoBefore116 => "go-before-1.16",
@@ -123,7 +123,7 @@ fn function_names(data: &[u8]) -> Result<&[u8], Unread> {
 /// The package of a function name, as Go's `debug/gosym` derives it: drop a
 /// generic instantiation (`[`…`]`), then take everything up to the first
 /// `.` after the last `/`. `crypto/tls.(*Conn).Read` is `crypto/tls`.
-pub(crate) fn package_of(name: &str) -> Option<String> {
+pub fn package_of(name: &str) -> Option<String> {
     let bare = match (name.find('['), name.rfind(']')) {
         (Some(start), Some(end)) if end > start => format!("{}{}", &name[..start], &name[end + 1..]),
         _ => name.to_string(),
@@ -137,7 +137,7 @@ const PREFIXES: [&str; 3] = ["crypto/", "golang.org/x/crypto/", "vendor/golang.o
 
 /// The public crypto packages `data` (a whole Go binary) links, or why its
 /// function table was not read.
-pub(crate) fn linked_crypto(data: &[u8]) -> Result<BTreeSet<String>, Unread> {
+pub fn linked_crypto(data: &[u8]) -> Result<BTreeSet<String>, Unread> {
     let names = function_names(data)?;
     Ok(names
         .split(|b| *b == 0)

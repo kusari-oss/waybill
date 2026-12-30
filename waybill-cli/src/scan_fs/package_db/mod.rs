@@ -52,16 +52,16 @@ pub mod nix;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
 // alternative groups and marker-gated requirements.
 pub(crate) use waybill_catalog::dependency_hints;
-pub mod copyright;
+pub use waybill_catalog::copyright;
 pub use waybill_os_packages::dpkg;
 pub mod elixir;
 pub mod erlang;
 pub use waybill_catalog::exclude_path;
 pub mod file_hashes;
 pub mod gem;
-pub mod go_binary;
-pub mod go_crypto;
-pub mod golang;
+pub use waybill_go::go_binary;
+pub use waybill_go::go_crypto;
+pub use waybill_go::golang;
 pub use waybill_jvm::gradle;
 pub mod haskell;
 // Milestone 188 (#455) — Helm chart reader. Auto-detects Chart.yaml
@@ -319,27 +319,7 @@ impl HelmExtractionMode {
     }
 }
 
-/// Document-level completeness classification for the Go ecosystem
-/// graph. Per Constitution Principle X (Transparency): when waybill
-/// can't supply every transitive edge for `go.sum` components (typical
-/// in `--offline` + empty cache + `// indirect` requires), the SBOM
-/// MUST signal that limitation so consumers can distinguish "dead dep"
-/// from "couldn't resolve."
-///
-/// Serializes as kebab-case for the document-level annotation values:
-/// `complete` / `partial`.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum GraphCompleteness {
-    /// All Go components emitted from `go.sum` have at least one
-    /// incoming `dependsOn` edge. The graph is fully connected from
-    /// the workspace root through transitive components.
-    Complete,
-    /// One or more Go components are orphans (no incoming
-    /// `dependsOn`). Per-orphan reason carried via the milestone 061
-    /// per-component `waybill:orphan-reason` annotation.
-    Partial,
-}
+pub use waybill_go::golang::GraphCompleteness;
 
 /// Insert a claimed path into the set in BOTH raw and parent-canonical
 /// forms AND (on unix) record the file's (device, inode) tuple.
@@ -2595,6 +2575,10 @@ fn is_archive_file_evidence_kind(kind: Option<waybill_common::types::vocab::Evid
 }
 
 pub use waybill_catalog::os_release::rpm_vendor_from_id;
+
+/// The Go resolver's tests that read the fixtures cache (spec 2025).
+#[cfg(test)]
+mod go_fixture_tests;
 
 /// rpm's tests that read the fixtures cache (spec 2025).
 #[cfg(test)]

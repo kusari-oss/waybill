@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-pub(crate) use waybill_catalog::scratch::{scratch_dir, scratch_subdir, ScratchRootGuard};
+pub use waybill_catalog::scratch::{scratch_dir, scratch_subdir, ScratchRootGuard};
 use waybill_catalog::scratch::scratch_root;
 
 /// Spec 1990 (#2129, research R3): the scan's own module cache and `GOPATH`,
@@ -88,7 +88,7 @@ struct ScanGoDirs {
 /// `XDG_CONFIG_HOME`, on Windows `APPDATA`. The online fetchers (`go mod
 /// graph`, `go mod download`, and online `go list` and `go mod why`, which
 /// can fetch modules) keep the user's, for their credentials.
-pub(crate) fn isolate_home(cmd: &mut Command) {
+pub fn isolate_home(cmd: &mut Command) {
     if super::host_cache::allowed() {
         return;
     }
@@ -105,7 +105,7 @@ pub(crate) fn isolate_home(cmd: &mut Command) {
 
 /// Spec 1991 (#2141): `go version`, with [`isolate_home`]: it never reaches
 /// the network, and Go writes telemetry even for it (measured).
-pub(crate) fn go_version() -> std::io::Result<std::process::Output> {
+pub fn go_version() -> std::io::Result<std::process::Output> {
     let mut cmd = Command::new("go");
     cmd.arg("version");
     isolate_home(&mut cmd);
@@ -127,14 +127,14 @@ enum Mode {
 
 /// One scratch copy, for one `go` child. Removed when dropped.
 #[derive(Debug)]
-pub(crate) struct GoScratch {
+pub struct GoScratch {
     _dir: Option<tempfile::TempDir>,
     mode: Mode,
 }
 
 impl GoScratch {
     /// Prepares the scratch for a `go` child that will run in `cwd`.
-    pub(crate) fn prepare(cwd: &Path) -> std::io::Result<GoScratch> {
+    pub fn prepare(cwd: &Path) -> std::io::Result<GoScratch> {
         let gowork = std::env::var("GOWORK").ok();
         match go_work_in_use(cwd, gowork.as_deref()) {
             WorkFile::Off => Self::module(cwd),
@@ -145,7 +145,7 @@ impl GoScratch {
 
     /// A scratch that redirects nothing, for tests of how a command is built.
     #[cfg(test)]
-    pub(crate) fn nothing() -> GoScratch {
+    pub fn nothing() -> GoScratch {
         GoScratch { _dir: None, mode: Mode::Nothing }
     }
 
@@ -183,7 +183,7 @@ impl GoScratch {
     /// Points `cmd` at the scratch. `args` are the `go` arguments; a
     /// module-mode `-modfile=` is inserted after the subcommand words
     /// (`list`, or `mod <verb>`), so it is never read as a package.
-    pub(crate) fn apply(&self, cmd: &mut Command, args: &[String]) {
+    pub fn apply(&self, cmd: &mut Command, args: &[String]) {
         add_goflag(cmd, "-buildvcs=false");
         // Spec 1990 (#2129, research R3): without `--go-host-cache` on a
         // directory scan, the child reads and writes neither the host's
@@ -354,7 +354,7 @@ fn rewrite_replace_entry(code: &str, base: &Path) -> String {
 
 /// `go.work` text with local `use` paths and `replace` targets made
 /// absolute against `base`; every other byte kept.
-pub(crate) fn absolutize_go_work(text: &str, base: &Path) -> String {
+pub fn absolutize_go_work(text: &str, base: &Path) -> String {
     #[derive(PartialEq)]
     enum Block {
         None,
@@ -468,7 +468,7 @@ mod tests {
     fn module_mode_inserts_modfile_after_the_subcommand_and_copies_go_sum() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let m = dir.path().join("m");
         std::fs::create_dir_all(m.join("pkg")).unwrap();
@@ -494,7 +494,7 @@ mod tests {
     fn workspace_mode_sets_gowork_and_copies_go_work_sum() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let ws = dir.path().join("ws");
         std::fs::create_dir_all(&ws).unwrap();
@@ -515,7 +515,7 @@ mod tests {
         // With `--go-host-cache` (spec 1990), so `apply` adds only spec
         // 1975's flag; `s1990_a_go_childs_environment_follows_the_gate` covers
         // the rest.
-        let mut env = crate::testing::EnvGuard::acquire();
+        let mut env = waybill_catalog::env_guard::EnvGuard::acquire();
         env.set(super::super::host_cache::ENV, "1");
         let goflags = |cmd: &Command| cmd.get_envs().find(|(k, _)| *k == "GOFLAGS").and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned());
         let mut offline = Command::new("go");
@@ -550,7 +550,7 @@ mod tests {
     /// it, none of them.
     #[test]
     fn s1991_the_build_cache_and_home_follow_the_gate() {
-        let mut env = crate::testing::EnvGuard::acquire();
+        let mut env = waybill_catalog::env_guard::EnvGuard::acquire();
         let _root = ScratchRootGuard::new();
         let get = |cmd: &Command, k: &str| {
             cmd.get_envs().find(|(n, _)| *n == k).and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned())
@@ -588,8 +588,8 @@ mod tests {
     fn s1990_a_go_childs_environment_follows_the_gate() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
-        let mut env = crate::testing::EnvGuard::acquire();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
+        let mut env = waybill_catalog::env_guard::EnvGuard::acquire();
         let get = |cmd: &Command, k: &str| {
             cmd.get_envs().find(|(n, _)| *n == k).and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned())
         };

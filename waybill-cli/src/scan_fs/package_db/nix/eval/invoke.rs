@@ -1,16 +1,12 @@
 //! Running `nix`, bounded, with the safety control verified.
 
-use std::io::Read;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::Stdio;
+use std::time::Duration;
 
 use super::preflight::{self, IfdPolicy, NixEnvironment};
 use super::reason::DegradationReason;
 use super::stderr::{classify_failure, salient_stderr};
 use super::result::{CompilerQuery, EvaluatedSet, IfdPolicyVerified, NixSystem, SetCompiler};
-
-/// How often the budget is checked while waiting.
-const POLL: Duration = Duration::from_millis(50);
 
 /// Captured result of a bounded `nix` run.
 #[derive(Debug)]
@@ -49,32 +45,24 @@ pub(crate) fn run_bounded(
     })
 }
 
-/// Captured result of a bounded run of any program, as raw bytes.
-#[derive(Debug)]
-pub(crate) struct BoundedBytes {
-    pub(crate) status_success: bool,
-    pub(crate) stdout: Vec<u8>,
-    pub(crate) stderr: Vec<u8>,
-}
+/// Spec 2025: the runner is `waybill_catalog::bounded`, which the Go reader
+/// uses too. These keep nix's signatures, with its failures as
+/// [`DegradationReason`]s.
+pub(crate) use waybill_catalog::bounded::BoundedBytes;
 
-/// Run `program` under a wall-clock budget, with the same kill-on-expiry and
-/// drain-on-threads behaviour as [`run_bounded`] (spec 1530, research R15).
-///
-/// Output is returned as bytes: `git ls-tree -z` separates entries with NUL
-/// and paths need not be UTF-8. `envs` are added to the inherited
-/// environment. stdin is null.
+/// [`waybill_catalog::bounded::run_bounded_program`], failing with a
+/// [`DegradationReason`].
 pub(crate) fn run_bounded_program<S: AsRef<std::ffi::OsStr>>(
     program: &str,
     args: &[S],
     envs: &[(&str, &str)],
     budget: Duration,
 ) -> Result<BoundedBytes, DegradationReason> {
-    run_bounded_program_with_stdin(program, args, envs, budget, Stdio::null())
+    waybill_catalog::bounded::run_bounded_program(program, args, envs, budget).map_err(DegradationReason::from)
 }
 
-/// [`run_bounded_program`] with a caller-chosen stdin, for a program that
-/// reads its input from it (spec 1977: `git hash-object --stdin-paths` and
-/// `git check-ignore --stdin`, given a file).
+/// [`waybill_catalog::bounded::run_bounded_program_with_stdin`], failing
+/// with a [`DegradationReason`].
 pub(crate) fn run_bounded_program_with_stdin<S: AsRef<std::ffi::OsStr>>(
     program: &str,
     args: &[S],
@@ -82,93 +70,8 @@ pub(crate) fn run_bounded_program_with_stdin<S: AsRef<std::ffi::OsStr>>(
     budget: Duration,
     stdin: Stdio,
 ) -> Result<BoundedBytes, DegradationReason> {
-    run_bounded_in(program, args, envs, budget, stdin, None)
-}
-
-/// [`run_bounded_program`] run in `dir`, for a program that must not see
-/// the caller's working directory (spec 1990: `go env` reads a `go.mod` or
-/// `go.work` there).
-pub(crate) fn run_bounded_program_in<S: AsRef<std::ffi::OsStr>>(
-    dir: &std::path::Path,
-    program: &str,
-    args: &[S],
-    envs: &[(&str, &str)],
-    budget: Duration,
-) -> Result<BoundedBytes, DegradationReason> {
-    run_bounded_in(program, args, envs, budget, Stdio::null(), Some(dir))
-}
-
-fn run_bounded_in<S: AsRef<std::ffi::OsStr>>(
-    program: &str,
-    args: &[S],
-    envs: &[(&str, &str)],
-    budget: Duration,
-    stdin: Stdio,
-    dir: Option<&std::path::Path>,
-) -> Result<BoundedBytes, DegradationReason> {
-    let mut command = Command::new(program);
-    if let Some(dir) = dir {
-        command.current_dir(dir);
-    }
-    command
-        .args(args)
-        .stdin(stdin)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    for (k, v) in envs {
-        command.env(k, v);
-    }
-    let mut child = command.spawn().map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => DegradationReason::ToolAbsent,
-        _ => DegradationReason::ToolUnusable(e.to_string()),
-    })?;
-
-    fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> Option<std::thread::JoinHandle<Vec<u8>>> {
-        pipe.map(|mut p| {
-            std::thread::spawn(move || {
-                let mut buf = Vec::new();
-                let _ = p.read_to_end(&mut buf);
-                buf
-            })
-        })
-    }
-    let out_thread = drain(child.stdout.take());
-    let err_thread = drain(child.stderr.take());
-
-    let deadline = Instant::now() + budget;
-    // Spec 1977: the wait between checks grows from 1 ms to `POLL`, so a
-    // program that exits at once (most `git` calls) costs about its own
-    // run time, not a whole `POLL`; a long run is checked as before.
-    let mut wait = Duration::from_millis(1);
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(DegradationReason::BudgetExceeded {
-                        budget_secs: budget.as_secs(),
-                    });
-                }
-                std::thread::sleep(wait);
-                wait = (wait * 2).min(POLL);
-            }
-            Err(e) => {
-                let _ = child.kill();
-                return Err(DegradationReason::ToolUnusable(e.to_string()));
-            }
-        }
-    };
-
-    let join = |t: Option<std::thread::JoinHandle<Vec<u8>>>| {
-        t.and_then(|h| h.join().ok()).unwrap_or_default()
-    };
-    Ok(BoundedBytes {
-        status_success: status.success(),
-        stdout: join(out_thread),
-        stderr: join(err_thread),
-    })
+    waybill_catalog::bounded::run_bounded_program_with_stdin(program, args, envs, budget, stdin)
+        .map_err(DegradationReason::from)
 }
 
 /// Confirm the requested import-from-derivation policy is in effect (spec
@@ -263,6 +166,8 @@ pub(crate) fn detect_host_system(budget: Duration) -> Result<NixSystem, Degradat
 mod tests {
 
     use super::*;
+    use std::process::Command;
+    use std::time::Instant;
 
     fn nix_available() -> bool {
         Command::new("nix")

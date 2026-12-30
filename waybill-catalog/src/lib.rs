@@ -6,18 +6,23 @@
 
 pub mod archive_members;
 pub mod authors;
+pub mod bounded;
 pub mod catalog;
 pub mod census;
+pub mod copyright;
 pub mod declared_license;
 pub mod dependency_hints;
 pub mod entry;
 pub mod env_guard;
 pub mod exclude_path;
 pub mod facts;
+#[cfg(any(test, feature = "testing"))]
+pub mod fixtures;
 pub mod forge;
 pub mod identifiers;
 pub mod identity_records;
 pub mod licence_coverage;
+pub mod licence_text;
 pub mod lock_scope;
 pub mod losses;
 pub mod options;
@@ -26,6 +31,7 @@ pub mod os_source_package;
 pub mod pants_resolve;
 pub mod produces_binaries;
 pub mod project_roots;
+pub mod record_owners;
 pub mod root_path;
 pub mod scope_merge;
 pub mod scratch;

@@ -126,6 +126,7 @@ oci-registry = [
 [dependencies]
 waybill-common = { path = "../waybill-common", features = ["std"] }
 waybill-catalog = { path = "../waybill-catalog" }
+waybill-go = { path = "../waybill-go" }
 waybill-javascript = { path = "../waybill-javascript" }
 waybill-jvm = { path = "../waybill-jvm" }
 waybill-os-packages = { path = "../waybill-os-packages" }
@@ -162,8 +163,8 @@ data-encoding = "2"
 # direct dep, not a new runtime crate (already in the lockfile).
 # Plan.md / spec Primary Dependencies explicitly names regex.
 regex = "1"
-# Substring search for the Go build-info marker in binaries
-# (`scan_fs/package_db/go_binary.rs`). Already in the lockfile through
+# Substring search in binaries: the binary scan here, and the Go
+# build-info marker (`waybill-go/src/go_binary.rs`). Already in the lockfile through
 # `regex`, so promoting it adds no crate.
 memchr = "2"
 

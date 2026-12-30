@@ -13,10 +13,10 @@
 //! packages over as an internal fact; each becomes an occurrence at level
 //! `linked`, located at the binary.
 
-pub(crate) mod imports;
-pub(crate) mod pclntab;
-pub(crate) mod providers;
-pub(crate) mod table;
+pub mod imports;
+pub mod pclntab;
+pub mod providers;
+pub mod table;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 
 use waybill_common::crypto::{CryptoAsset, EvidenceLevel, Occurrence};
 
-use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistration, SharedWalkerContext};
+use waybill_catalog::walk_registry::{ReaderId, ReaderRegistration, SharedWalkerContext};
 
 /// The `*.go` files the walk reached.
 #[derive(Default, Debug)]
@@ -59,19 +59,19 @@ fn extract_paths(registration: &ReaderRegistration) -> Vec<PathBuf> {
     files
 }
 
-pub(crate) use waybill_catalog::root_path::portable_relative as relative;
+pub use waybill_catalog::root_path::portable_relative as relative;
 
 /// What the scan found, before providers are resolved.
 #[derive(Debug, Default, PartialEq)]
-pub(crate) struct Findings {
-    pub(crate) assets: Vec<CryptoAsset>,
+pub struct Findings {
+    pub assets: Vec<CryptoAsset>,
     /// Public crypto packages the table does not know (a newer Go release).
-    pub(crate) unmapped: BTreeSet<String>,
+    pub unmapped: BTreeSet<String>,
 }
 
 impl Findings {
     /// Records that `package` was seen at `path` with `level`.
-    pub(crate) fn add(&mut self, package: &str, path: &str, level: EvidenceLevel, test_only: bool) {
+    pub fn add(&mut self, package: &str, path: &str, level: EvidenceLevel, test_only: bool) {
         if !table::is_public_crypto(package) {
             return;
         }
@@ -91,15 +91,15 @@ impl Findings {
         }
     }
 
-    pub(crate) fn merged(self) -> Findings {
+    pub fn merged(self) -> Findings {
         Findings { assets: CryptoAsset::merge_all(self.assets), unmapped: self.unmapped }
     }
 }
 
 /// The binary findings of the Go-binary reader's fact, under `root`, and
 /// the binaries whose function table was not read, with why.
-pub(crate) fn binary_findings(
-    linked: &[super::go_binary::LinkedCrypto],
+pub fn binary_findings(
+    linked: &[crate::go_binary::LinkedCrypto],
     root: &Path,
     found: &mut Findings,
 ) -> Vec<(String, pclntab::Unread)> {
@@ -119,11 +119,11 @@ pub(crate) fn binary_findings(
 }
 
 /// The source findings of `files`, under `root`.
-pub(crate) fn source_findings(files: &[PathBuf], root: &Path) -> Findings {
+pub fn source_findings(files: &[PathBuf], root: &Path) -> Findings {
     let mut found = Findings::default();
     for file in files {
         let Ok(bytes) = std::fs::read(file) else {
-            tracing::debug!(file = %file.display(), "go_crypto: cannot read a Go source file");
+            tracing::debug!(target: "waybill::scan_fs::package_db::go_crypto", file = %file.display(), "go_crypto: cannot read a Go source file");
             continue;
         };
         let rel = relative(file, root);
@@ -138,17 +138,17 @@ pub(crate) fn source_findings(files: &[PathBuf], root: &Path) -> Findings {
 /// Spec 1961 (research R11): what the crypto inventory covers, and what it
 /// could not read. C331, written whenever `--cbom` is given.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct CryptoCoverage {
+pub struct CryptoCoverage {
     /// The catalogers that looked for cryptography.
-    pub(crate) detectors: BTreeSet<String>,
+    pub detectors: BTreeSet<String>,
     /// The evidence levels they could establish.
-    pub(crate) evidence: BTreeSet<EvidenceLevel>,
+    pub evidence: BTreeSet<EvidenceLevel>,
     /// Go binaries whose function table was not read: (path, why).
-    pub(crate) binaries_unread: BTreeSet<(String, pclntab::Unread)>,
+    pub binaries_unread: BTreeSet<(String, pclntab::Unread)>,
     /// Public crypto packages the table does not map (a newer Go release).
-    pub(crate) packages_unmapped: BTreeSet<String>,
+    pub packages_unmapped: BTreeSet<String>,
     /// Occurrences whose providing component was not found.
-    pub(crate) providers_unresolved: usize,
+    pub providers_unresolved: usize,
 }
 
 impl CryptoCoverage {
@@ -183,32 +183,32 @@ impl CryptoCoverage {
 }
 
 /// C331's key.
-pub(crate) const COVERAGE_KEY: &str = "waybill:crypto-coverage";
+pub const COVERAGE_KEY: &str = "waybill:crypto-coverage";
 
 /// Spec 1961: the cataloger's coverage, for `read_all` (internal).
-pub(crate) static COVERAGE: crate::scan_fs::catalog::facts::FactDecl<CryptoCoverage> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static COVERAGE: waybill_catalog::facts::FactDecl<CryptoCoverage> =
+    waybill_catalog::facts::FactDecl {
         id: "go-crypto-coverage",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
 /// Spec 1961: C331. The provider pass adds its unresolved count; archive
 /// members' records are combined into the parent's.
-pub(crate) static COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<CryptoCoverage> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static COVERAGE_DOC: waybill_catalog::facts::DocumentFact<CryptoCoverage> =
+    waybill_catalog::facts::DocumentFact {
         id: "go-crypto-coverage",
         keys: &[COVERAGE_KEY],
-        rows: |c| vec![crate::scan_fs::catalog::facts::Row::new(COVERAGE_KEY, c.wire())],
-        across: crate::scan_fs::catalog::facts::Across::Union(CryptoCoverage::union),
+        rows: |c| vec![waybill_catalog::facts::Row::new(COVERAGE_KEY, c.wire())],
+        across: waybill_catalog::facts::Across::Union(CryptoCoverage::union),
         rebase: Some(CryptoCoverage::rebase),
     };
 
 /// Spec 1961: the Go crypto cataloger.
-pub(crate) struct GoCryptoCataloger;
+pub struct GoCryptoCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for GoCryptoCataloger {
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+impl waybill_catalog::catalog::Cataloger for GoCryptoCataloger {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::GO_CRYPTO
     }
 
@@ -216,20 +216,20 @@ impl crate::scan_fs::catalog::Cataloger for GoCryptoCataloger {
     /// empty: its failure does not make Go's packages incomplete. Its tags,
     /// as the licence-file cataloger's, say what it reads: Go (`golang`),
     /// source and analyzed binaries.
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("golang"), Tier("analyzed"), Tier("source"), Evidence("binary"), Evidence("file")]
     }
 
     /// Spec 1961 (US2): the Go binaries' linked crypto packages.
-    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
-        &[crate::scan_fs::catalog::inputs::InputDecl { producer: ReaderId::GO_BINARY, fact: "go-binary-linked-crypto" }]
+    fn inputs(&self) -> &'static [waybill_catalog::catalog::inputs::InputDecl] {
+        &[waybill_catalog::catalog::inputs::InputDecl { producer: ReaderId::GO_BINARY, fact: "go-binary-linked-crypto" }]
     }
 
-    fn registration(&self, _ctx: &crate::scan_fs::catalog::CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
+    fn registration(&self, _ctx: &waybill_catalog::catalog::CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
         Ok(ReaderRegistration {
             reader_id: ReaderId::GO_CRYPTO,
-            patterns: crate::scan_fs::walk_registry::globset_from_patterns(&["**/*.go"])?,
+            patterns: waybill_catalog::walk_registry::globset_from_patterns(&["**/*.go"])?,
             state: Some(Arc::new(Mutex::new(State::default()))),
             on_file: Some(on_go_file),
             on_dir: None,
@@ -239,22 +239,22 @@ impl crate::scan_fs::catalog::Cataloger for GoCryptoCataloger {
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let mut found = source_findings(&extract_paths(registration), ctx.root);
         let mut coverage = CryptoCoverage {
             detectors: [ReaderId::GO_CRYPTO.as_str().to_string()].into(),
             evidence: [EvidenceLevel::Imported].into(),
             ..CryptoCoverage::default()
         };
-        if let crate::scan_fs::catalog::inputs::Input::Present(linked) = ctx.inputs.get(&super::go_binary::LINKED_CRYPTO) {
+        if let waybill_catalog::catalog::inputs::Input::Present(linked) = ctx.inputs.get(&crate::go_binary::LINKED_CRYPTO) {
             coverage.evidence.insert(EvidenceLevel::Linked);
             coverage.binaries_unread = binary_findings(linked, ctx.root, &mut found).into_iter().collect();
         }
         let found = found.merged();
         coverage.packages_unmapped = found.unmapped;
-        Ok(crate::scan_fs::catalog::CatalogOutput::default()
+        Ok(waybill_catalog::catalog::CatalogOutput::default()
             .with_crypto_assets(found.assets)
             .with_fact(&COVERAGE, coverage))
     }

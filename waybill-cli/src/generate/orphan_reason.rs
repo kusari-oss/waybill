@@ -4,7 +4,7 @@
 //! Extends the milestone-061 C45 vocabulary from 2 codes
 //! (`unresolved-indirect-require`, `flat-attached-fallback` — both
 //! Go-only, both emitted at Go-reader-time in
-//! `scan_fs/package_db/golang/legacy.rs:2091,2118`) to 5 codes covering
+//! `waybill-go/src/golang/legacy.rs`) to 5 codes covering
 //! Go + npm orphans per milestone-165 audit classifications.
 //!
 //! Runs AFTER `compute_graph_completeness` (m158) so the

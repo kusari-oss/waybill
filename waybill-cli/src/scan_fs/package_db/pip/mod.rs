@@ -303,14 +303,7 @@ impl crate::scan_fs::catalog::Cataloger for PipCataloger {
     }
 }
 
-/// Spec 1696: which installed distribution's `RECORD` lists which file.
-/// Internal: it holds absolute paths.
-pub(crate) static RECORD_OWNERS: crate::scan_fs::catalog::facts::FactDecl<RecordOwners> =
-    crate::scan_fs::catalog::facts::FactDecl {
-        id: "pip-record-owners",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
-        to_json: None,
-    };
+pub(crate) use waybill_catalog::record_owners::RECORD_OWNERS;
 
 fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[

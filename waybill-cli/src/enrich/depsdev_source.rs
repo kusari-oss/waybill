@@ -193,7 +193,7 @@ pub(crate) const BATCH_TRIP_WARNING: &str = "deps.dev batch endpoint failed — 
 /// install global subscribers that preempt a thread-local `set_default`, so
 /// the capture comes back empty depending on what else is running. Same
 /// finding and same remedy as m774's summary-log test in
-/// `scan_fs/package_db/golang/legacy.rs`.
+/// `waybill-go/src/golang/legacy.rs`.
 #[cfg(test)]
 #[allow(clippy::type_complexity)]
 pub(crate) static BATCH_TRIP_SINK: std::sync::Mutex<Option<(String, Vec<String>)>> =

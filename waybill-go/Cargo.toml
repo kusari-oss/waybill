@@ -1,0 +1,28 @@
+[package]
+name = "waybill-go"
+description = "waybill's readers for the Go family: Go modules (go.mod, go.sum, go.work, the module graph and proxy), Go binaries' build info, and the crypto they link (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+base64 = "0.22"
+memchr = "2"
+object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+thiserror.workspace = true
+tracing.workspace = true
+url.workspace = true
+waybill-catalog = { path = "../waybill-catalog" }
+waybill-common = { path = "../waybill-common", features = ["std"] }
+waybill-version = { path = "../waybill-version" }
+
+[dev-dependencies]
+tracing-subscriber.workspace = true
+waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }

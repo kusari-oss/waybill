@@ -4602,6 +4602,7 @@ dependencies = [
  "uuid",
  "waybill-catalog",
  "waybill-common",
+ "waybill-go",
  "waybill-javascript",
  "waybill-jvm",
  "waybill-os-packages",
@@ -4616,10 +4617,12 @@ name = "waybill-catalog"
 version = "0.22.0"
 dependencies = [
  "anyhow",
+ "data-encoding",
  "globset",
  "regex",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "thiserror 2.0.18",
  "toml",
@@ -4641,6 +4644,27 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-go"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "memchr",
+ "object",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "waybill-catalog",
+ "waybill-common",
+ "waybill-version",
 ]
 
 [[package]]

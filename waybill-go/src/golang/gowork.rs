@@ -19,7 +19,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::scan_fs::package_db::golang::module_id::ModuleId;
+use crate::golang::module_id::ModuleId;
 
 // --------------------------------------------------------------------
 // E1 — WorkspaceMode (C112 doc-scope signal)
@@ -50,17 +50,17 @@ pub enum WorkspaceMode {
 /// whenever the Go reader set it, `Absent` included; `Absent` writes no row
 /// (SC-003's byte identity on scans without `go.work`). It describes the
 /// scan's root, so an archive member's is dropped and counted.
-pub(crate) const ANN_GO_WORKSPACE_MODE: &str = "waybill:go-workspace-mode";
+pub const ANN_GO_WORKSPACE_MODE: &str = "waybill:go-workspace-mode";
 
-pub(crate) static WORKSPACE_MODE_DOC: crate::scan_fs::catalog::facts::DocumentFact<WorkspaceMode> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static WORKSPACE_MODE_DOC: waybill_catalog::facts::DocumentFact<WorkspaceMode> =
+    waybill_catalog::facts::DocumentFact {
         id: "go-workspace-mode",
         keys: &[ANN_GO_WORKSPACE_MODE],
         rows: |mode| match mode {
             WorkspaceMode::Absent => Vec::new(),
-            _ => vec![crate::scan_fs::catalog::facts::Row::new(ANN_GO_WORKSPACE_MODE, serde_json::json!(mode.as_wire_str()))],
+            _ => vec![waybill_catalog::facts::Row::new(ANN_GO_WORKSPACE_MODE, serde_json::json!(mode.as_wire_str()))],
         },
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
@@ -174,12 +174,12 @@ enum ParserState {
 /// `GoWorkDocument`, because nothing downstream consumes them. Go
 /// permits repeated `godebug` lines, so no duplicate detection applies
 /// (unlike `use` paths, which keep `duplicate-use-path`).
-pub(super) const GO_WORK_DIRECTIVES: &[&str] =
+pub const GO_WORK_DIRECTIVES: &[&str] =
     &["go", "toolchain", "godebug", "use", "replace"];
 
 /// True when `line`'s leading token is a directive the `go.work`
 /// format defines. Used by both parsers via [`GO_WORK_DIRECTIVES`].
-pub(super) fn is_known_go_work_directive(line: &str) -> bool {
+pub fn is_known_go_work_directive(line: &str) -> bool {
     match line.split_whitespace().next() {
         Some(first) => {
             // Tolerate block-open forms like `use (` / `replace(`.
@@ -428,7 +428,7 @@ mod tests {
     /// `Absent`.
     #[test]
     fn s1723_workspace_mode_rows() {
-        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        use waybill_catalog::facts::{DocumentFacts, Row};
         let rows = |m: WorkspaceMode| {
             let mut facts = DocumentFacts::default();
             facts.insert(&WORKSPACE_MODE_DOC, m);
@@ -828,7 +828,7 @@ use (
             );
             // Lenient parser: must extract the same member count.
             let lenient =
-                crate::scan_fs::package_db::golang::mod_why::parse_go_work(src);
+                crate::golang::mod_why::parse_go_work(src);
             let strict_count = match strict {
                 WorkspaceMode::Detected { use_count } => use_count,
                 other => panic!("expected Detected, got {other:?}"),

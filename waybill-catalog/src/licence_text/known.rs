@@ -99,7 +99,7 @@ fn preamble_ok(text: &str, start: &str) -> bool {
 }
 
 /// The SPDX identifier whose exact body `text` is, if exactly one is.
-pub(crate) fn identify(text: &str) -> Option<SpdxExpression> {
+pub fn identify(text: &str) -> Option<SpdxExpression> {
     let t = normalise(text);
     let mut hits = KNOWN.iter().filter(|(id, start, end, hash)| {
         let Some(i) = t.find(start) else { return false };
@@ -132,7 +132,7 @@ mod tests {
 
     /// waybill's own `LICENSE`: the Apache-2.0 text, measured as an exact
     /// body match (`measurements/licence_match.py`).
-    const APACHE: &str = include_str!("../../../../../LICENSE");
+    const APACHE: &str = include_str!("../../../LICENSE");
 
     const MIT_BODY: &str = "Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the \"Software\"), to deal
