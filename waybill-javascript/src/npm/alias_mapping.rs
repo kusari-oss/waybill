@@ -34,24 +34,24 @@ use std::collections::HashMap;
 ///   3. Populate the `waybill:pnpm-alias` / `waybill:yarn-alias`
 ///      annotation on the aliased component (FR-006).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct AliasResolution {
+pub struct AliasResolution {
     /// The dep name as it appears in the depender's lockfile section.
     /// Preserved byte-identically from the lockfile per FR-007.
-    pub(crate) local_name: String,
+    pub local_name: String,
     /// The actual npm-registry package name that the local name
     /// resolves to. Used as the emitted component's `name` field.
-    pub(crate) aliased_name: String,
+    pub aliased_name: String,
     /// The resolved version of the aliased package.
-    pub(crate) aliased_version: String,
+    pub aliased_version: String,
     /// The pnpm peer-suffix if present in the source lockfile value.
     /// Discarded per Q1 but retained in the type for future debugging.
-    pub(crate) pnpm_peer_suffix: Option<String>,
+    pub pnpm_peer_suffix: Option<String>,
     /// Which lockfile ecosystem the alias originated from.
-    pub(crate) ecosystem: AliasEcosystem,
+    pub ecosystem: AliasEcosystem,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AliasEcosystem {
+pub enum AliasEcosystem {
     Pnpm,
     YarnV1,
     /// Milestone 199 US2 — package.json inline alias declarations of the
@@ -68,7 +68,7 @@ impl AliasEcosystem {
     /// Wire annotation name per FR-006. Reserved for future emission-
     /// layer callers that need to dispatch by ecosystem; today the
     /// pnpm_lock.rs + yarn_lock.rs sites use the literal string.
-    pub(crate) fn annotation_name(&self) -> &'static str {
+    pub fn annotation_name(&self) -> &'static str {
         match self {
             Self::Pnpm => "waybill:pnpm-alias",
             Self::YarnV1 => "waybill:yarn-alias",
@@ -78,7 +78,7 @@ impl AliasEcosystem {
 
     /// Wire tracing-log ecosystem name per FR-011. Similarly reserved
     /// for future callers.
-    pub(crate) fn log_name(&self) -> &'static str {
+    pub fn log_name(&self) -> &'static str {
         match self {
             Self::Pnpm => "pnpm",
             Self::YarnV1 => "yarn",
@@ -102,7 +102,7 @@ impl AliasEcosystem {
 /// time. The caller keys the emitted `PackageDbEntry.purl` on
 /// `aliased_name` (resolved identity) and stamps
 /// `waybill:declared-as: [local_name]` on the entry.
-pub(crate) fn parse_package_json_alias(
+pub fn parse_package_json_alias(
     dep_name: &str,
     dep_ver_raw: &str,
 ) -> Option<AliasResolution> {
@@ -127,12 +127,12 @@ pub(crate) fn parse_package_json_alias(
 
 /// Per-lockfile alias-resolution table used during the second-pass
 /// edge rewrite.
-pub(crate) type AliasMap = HashMap<String, AliasedIdentity>;
+pub type AliasMap = HashMap<String, AliasedIdentity>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct AliasedIdentity {
-    pub(crate) aliased_name: String,
-    pub(crate) aliased_version: String,
+pub struct AliasedIdentity {
+    pub aliased_name: String,
+    pub aliased_version: String,
 }
 
 /// Parse `<name>@<version>[(peers)]` into `(name, version, optional_peer_suffix)`.
@@ -167,7 +167,7 @@ fn split_pnpm_value(raw_value: &str) -> Option<(String, String, Option<String>)>
 ///     self-referential value form like `foo: foo@1.0.0`).
 ///
 /// The `source_path` param is only used for the FR-010 warn log.
-pub(crate) fn detect_pnpm_alias(
+pub fn detect_pnpm_alias(
     local_name: &str,
     raw_value: &str,
     source_path: &str,
@@ -211,8 +211,9 @@ pub(crate) fn detect_pnpm_alias(
     else {
         // Genuinely malformed alias-shaped value → FR-010 warn.
         // Spec 2005 (#2156): the document says so.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::npm::alias_mapping",
             lockfile = %source_path,
             local_name = %local_name,
             raw_value = %raw_value,
@@ -283,7 +284,7 @@ fn split_yarn_v1_spec(spec: &str) -> Option<(String, String)> {
 ///
 /// Returns `None` when no `npm:` marker is found or when the key
 /// fails to parse — malformed keys emit an FR-010 warn log.
-pub(crate) fn detect_yarn_v1_alias(
+pub fn detect_yarn_v1_alias(
     key_line: &str,
     resolved_version: &str,
     source_path: &str,
@@ -308,8 +309,9 @@ pub(crate) fn detect_yarn_v1_alias(
         if let Some(rest) = ver.strip_prefix("npm:") {
             if rest.is_empty() {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::alias_mapping",
                     lockfile = %source_path,
                     local_name = %local,
                     raw_value = %key_line,
@@ -341,8 +343,9 @@ pub(crate) fn detect_yarn_v1_alias(
     let aliased_name = aliased_name?;
     if resolved_version.is_empty() {
         // Spec 2005 (#2156): the document says so.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::npm::alias_mapping",
             lockfile = %source_path,
             local_name = %local_name,
             raw_value = %key_line,
@@ -379,7 +382,7 @@ pub(crate) fn detect_yarn_v1_alias(
 ///   - Otherwise preserve byte-identically (both name and any version).
 ///
 /// Preserves the input ordering.
-pub(crate) fn rewrite_dep_names(dep_names: &[String], alias_map: &AliasMap) -> Vec<String> {
+pub fn rewrite_dep_names(dep_names: &[String], alias_map: &AliasMap) -> Vec<String> {
     dep_names
         .iter()
         .map(|dep| {

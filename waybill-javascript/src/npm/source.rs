@@ -20,11 +20,11 @@
 
 use waybill_common::types::purl::Purl;
 
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Where a lock entry came from.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Source {
+pub enum Source {
     Registry,
     /// A git repository: its URL (no `git+`, no fragment) and the commit.
     Git { url: String, commit: String },
@@ -38,20 +38,20 @@ pub(crate) enum Source {
 
 /// What a lock entry is named.
 #[derive(Debug)]
-pub(crate) struct Named {
-    pub(crate) purl: Purl,
-    pub(crate) version: String,
+pub struct Named {
+    pub purl: Purl,
+    pub version: String,
     /// C1: `git`, `local` or `url`; `None` for registry packages.
-    pub(crate) source_type: Option<&'static str>,
+    pub source_type: Option<&'static str>,
 }
 
 /// The C1 values [`Named::source_type`] gives a non-registry entry.
-pub(crate) const LOCAL_SOURCE_TYPE: &str = "local";
+pub const LOCAL_SOURCE_TYPE: &str = "local";
 
 /// Where a specifier, a resolution or a `resolved` URL says an entry came
 /// from. One rule for every reader: bun's and yarn's specifiers, pnpm's key
 /// version, `package-lock.json`'s and yarn 1's `resolved`.
-pub(crate) fn classify(spec: &str) -> Source {
+pub fn classify(spec: &str) -> Source {
     let spec = spec.trim();
     for (prefix, host) in [("github:", "github.com"), ("gitlab:", "gitlab.com"), ("bitbucket:", "bitbucket.org")] {
         if let Some(rest) = spec.strip_prefix(prefix) {
@@ -113,7 +113,7 @@ fn commit_of(frag: &str) -> String {
 
 /// A lock version that is a version: not empty, not yarn's local
 /// placeholder, and no specifier or URL.
-pub(crate) fn real_version(v: &str) -> Option<&str> {
+pub fn real_version(v: &str) -> Option<&str> {
     let v = v.trim();
     let specifier = v.contains(':') || v.contains('/') || v.contains('#');
     (!v.is_empty() && v != "0.0.0-use.local" && !specifier).then_some(v)
@@ -123,9 +123,9 @@ pub(crate) fn real_version(v: &str) -> Option<&str> {
 /// package's version (for a registry entry, its version; for a git one, the
 /// `version` field npm, yarn 1 and pnpm write). `manifest` names the lockfile
 /// in the credential warning.
-pub(crate) fn name_entry(name: &str, lock_version: &str, source: &Source, manifest: &str) -> Option<Named> {
+pub fn name_entry(name: &str, lock_version: &str, source: &Source, manifest: &str) -> Option<Named> {
     let build = |n: &str, v: &str| super::build_npm_purl(n, v);
-    let clean = |url: &str| waybill::identifiers::sanitize::sanitize_declared_url(url, manifest).into_owned();
+    let clean = |url: &str| waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, manifest).into_owned();
     match source {
         Source::Registry => {
             Some(Named { purl: build(name, lock_version)?, version: lock_version.to_string(), source_type: None })
@@ -159,7 +159,7 @@ pub(crate) fn name_entry(name: &str, lock_version: &str, source: &Source, manife
 /// entry of a package URL, so yarn's `file:` entry at the project's version
 /// was given the main-module role). It stays, as the project, with no local
 /// source type: the spec leaves a project's own fields as they were.
-pub(crate) fn drop_local_duplicates(entries: &mut Vec<PackageDbEntry>) {
+pub fn drop_local_duplicates(entries: &mut Vec<PackageDbEntry>) {
     let is_main = |e: &PackageDbEntry| {
         e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str()) == Some("main-module")
     };

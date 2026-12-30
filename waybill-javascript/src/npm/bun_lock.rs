@@ -33,8 +33,8 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use super::super::workspace::{synthesize_workspace_root, workspace_root_name};
-use super::super::PackageDbEntry;
+use waybill_catalog::workspace::{synthesize_workspace_root, workspace_root_name};
+use waybill_catalog::entry::PackageDbEntry;
 use super::build_npm_purl;
 
 /// Placeholder version used when a workspace member's `package.json`
@@ -485,8 +485,9 @@ pub(super) fn read_bun_lock(
         Ok(v) => v,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, &path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, &path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::npm::bun_lock",
                 path = %path.display(),
                 error = %e,
                 "bun.lock JSONC parse failed; skipping (FR-010 warn-and-continue)"
@@ -502,7 +503,7 @@ pub(super) fn read_bun_lock(
 /// module for unit testing. `rootfs` is used to read workspace member
 /// `package.json` files for the version field; tests can pass a
 /// tempdir.
-pub(crate) fn parse_bun_lock(
+pub fn parse_bun_lock(
     root: &serde_json::Value,
     source_path: &str,
     rootfs: &Path,
@@ -593,8 +594,9 @@ pub(crate) fn parse_bun_lock(
 
             let Some(purl) = build_npm_purl(&member_name, &version) else {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NPM, &member_name, std::path::Path::new(source_path));
+                waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::NPM, &member_name, std::path::Path::new(source_path));
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::bun_lock",
                     workspace_member = %member_name,
                     "bun workspace member produced invalid PURL; skipping"
                 );
@@ -759,8 +761,9 @@ pub(crate) fn parse_bun_lock(
             let source = super::source::classify(source_spec);
             let Some(named) = super::source::name_entry(name, &resolved_version, &source, source_path) else {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NPM, &format!("{name}@{resolved_version}"), std::path::Path::new(source_path));
+                waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::NPM, &format!("{name}@{resolved_version}"), std::path::Path::new(source_path));
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::bun_lock",
                     package = %name,
                     version = %resolved_version,
                     "bun.lock packages entry produced invalid PURL; skipping"
@@ -922,8 +925,9 @@ pub(crate) fn parse_bun_lock(
                 Some(serde_json::Value::Object(m)) => m,
                 Some(_) => {
                     // Spec 2005 (#2156): the document says so.
-                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
+                    waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::npm::bun_lock",
                         parent = %parent_key,
                         reason = "metadata_malformed",
                         "bun.lock edge dropped"
@@ -932,6 +936,7 @@ pub(crate) fn parse_bun_lock(
                 }
                 None => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::npm::bun_lock",
                         parent = %parent_key,
                         reason = "metadata_absent",
                         "bun.lock edge dropped"
@@ -972,6 +977,7 @@ pub(crate) fn parse_bun_lock(
                         Some(s) if !s.is_empty() => (),
                         _ => {
                             tracing::warn!(
+                                target: "waybill::scan_fs::package_db::npm::bun_lock",
                                 parent = %parent_key,
                                 dep = %dep_name,
                                 reason = "empty_range",
@@ -987,6 +993,7 @@ pub(crate) fn parse_bun_lock(
                         &packages_keys,
                     ) else {
                         tracing::warn!(
+                            target: "waybill::scan_fs::package_db::npm::bun_lock",
                             parent = %parent_key,
                             dep = %dep_name,
                             reason = "unresolved",
@@ -1162,6 +1169,7 @@ pub(crate) fn parse_bun_lock(
             }
             if tagged > 0 {
                 tracing::info!(
+                    target: "waybill::scan_fs::package_db::npm::bun_lock",
                     development_seeds = tagged,
                     runtime_protected = scopes.protected.len(),
                     "bun.lock: seeded development scope from the workspaces map",
@@ -1400,7 +1408,7 @@ mod tests {
     #[test]
     fn parse_bun_lock_emits_transitive_edges() {
         let src = include_str!(
-            "../../../../tests/fixtures/bun_lock/minimal_repro/bun.lock"
+            "../../../waybill-cli/tests/fixtures/bun_lock/minimal_repro/bun.lock"
         );
         let parsed: serde_json::Value = serde_json::from_str(src).unwrap();
         let tmp = tempfile::tempdir().unwrap();
@@ -1442,7 +1450,7 @@ mod tests {
     #[test]
     fn parse_bun_lock_multi_version_disambiguation() {
         let src = include_str!(
-            "../../../../tests/fixtures/bun_lock/multi_version/bun.lock"
+            "../../../waybill-cli/tests/fixtures/bun_lock/multi_version/bun.lock"
         );
         let parsed: serde_json::Value = serde_json::from_str(src).unwrap();
         let tmp = tempfile::tempdir().unwrap();
@@ -1507,7 +1515,7 @@ mod tests {
     #[test]
     fn parse_bun_lock_scoped_name_resolver() {
         let src = include_str!(
-            "../../../../tests/fixtures/bun_lock/scoped_name/bun.lock"
+            "../../../waybill-cli/tests/fixtures/bun_lock/scoped_name/bun.lock"
         );
         let parsed: serde_json::Value = serde_json::from_str(src).unwrap();
         let tmp = tempfile::tempdir().unwrap();
@@ -1544,7 +1552,7 @@ mod tests {
         use waybill_common::resolution::LifecycleScope;
 
         let src = include_str!(
-            "../../../../tests/fixtures/bun_lock/optional_deps/bun.lock"
+            "../../../waybill-cli/tests/fixtures/bun_lock/optional_deps/bun.lock"
         );
         let parsed: serde_json::Value = serde_json::from_str(src).unwrap();
         let tmp = tempfile::tempdir().unwrap();
@@ -1708,7 +1716,7 @@ mod tests {
     #[test]
     fn parse_bun_lock_preserves_component_count_vs_pre_fix() {
         let src = include_str!(
-            "../../../../tests/fixtures/bun_lock/minimal_repro/bun.lock"
+            "../../../waybill-cli/tests/fixtures/bun_lock/minimal_repro/bun.lock"
         );
         let parsed: serde_json::Value = serde_json::from_str(src).unwrap();
         let tmp = tempfile::tempdir().unwrap();
@@ -2018,7 +2026,7 @@ mod tests {
 
     fn m1271_fixture(name: &str) -> std::path::PathBuf {
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
+            .join("../waybill-cli/tests")
             .join("fixtures")
             .join("bun_lock")
             .join(name)
@@ -2244,7 +2252,7 @@ mod tests {
             dir.path().join("bun.lock"),
         )
         .expect("copy lockfile");
-        let sink = crate::scan_fs::package_db::npm::yarn_lock::diagnostic_sink_install(dir.path());
+        let sink = crate::npm::yarn_lock::diagnostic_sink_install(dir.path());
         let entries = read_bun_lock(dir.path()).expect("fixture must parse");
         assert_eq!(
             sink.records(),

@@ -13,7 +13,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use super::NpmIntegrity;
 
 /// Milestone 157: pnpm dep-section names walked by both the snapshots
@@ -103,7 +103,7 @@ fn collect_pnpm_dep_names(
                 .strip_prefix('/')
                 .unwrap_or(&dep_pair_raw);
             let Some((canon_name, canon_ver)) = parse_pnpm_key(stripped) else {
-                tracing::debug!(dep = %dep_pair_raw, "pnpm-lock: skipping non-registry dep value");
+                tracing::debug!(target: "waybill::scan_fs::package_db::npm::pnpm_lock", dep = %dep_pair_raw, "pnpm-lock: skipping non-registry dep value");
                 continue;
             };
             // Milestone 164 (T003, FR-001 + FR-008): thread the version
@@ -111,6 +111,7 @@ fn collect_pnpm_dep_names(
             if emit_versioned {
                 if canon_ver.is_empty() {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::npm::pnpm_lock",
                         key = %stripped,
                         "pnpm-lock v9: peer-dep-suffixed key parsed to empty version; falling back to bare-name form"
                     );
@@ -189,7 +190,7 @@ fn build_snapshots_lookup(
         };
         let stripped = key_str.strip_prefix('/').unwrap_or(key_str);
         let Some((name, version)) = parse_pnpm_key(stripped) else {
-            tracing::debug!(snapshot_key = %key_str, "pnpm-lock: skipping non-registry snapshot key");
+            tracing::debug!(target: "waybill::scan_fs::package_db::npm::pnpm_lock", snapshot_key = %key_str, "pnpm-lock: skipping non-registry snapshot key");
             continue;
         };
         let canonical = format!("{name}@{version}");
@@ -388,8 +389,9 @@ fn project_lockfile_document(text: &str, source_path: &str) -> Option<serde_yaml
             Ok(v) => v,
             Err(error) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NPM, std::path::Path::new(source_path));
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::npm::pnpm_lock",
                     path = %source_path,
                     %error,
                     "pnpm: pnpm-lock.yaml could not be parsed; no version is read from it",
@@ -408,6 +410,7 @@ fn project_lockfile_document(text: &str, source_path: &str) -> Option<serde_yaml
     }
     if project.len() > 1 {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::npm::pnpm_lock",
             path = %source_path,
             documents = project.len(),
             "pnpm: pnpm-lock.yaml holds several project documents; reading the first",
@@ -416,6 +419,7 @@ fn project_lockfile_document(text: &str, source_path: &str) -> Option<serde_yaml
     let first = project.into_iter().next();
     if first.is_none() {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::npm::pnpm_lock",
             path = %source_path,
             package_manager_documents = package_manager,
             "pnpm: pnpm-lock.yaml holds no project lockfile document; no version is read from it",
@@ -448,7 +452,7 @@ fn is_package_manager_document(doc: &serde_yaml::Value) -> bool {
 /// paths now walk the union of the three non-dev sub-mappings
 /// (`dependencies`, `peerDependencies`, `optionalDependencies`) per
 /// Q1 clarification 2026-07-03, matching milestone-147 npm parity.
-pub(crate) fn parse_pnpm_lock(
+pub fn parse_pnpm_lock(
     root: &serde_yaml::Value,
     source_path: &str,
 ) -> Vec<PackageDbEntry> {
@@ -811,6 +815,7 @@ pub(crate) fn parse_pnpm_lock(
         // suppressed to preserve pre-159 byte-identity on unrelated
         // fixtures.
         tracing::info!(
+            target: "waybill::scan_fs::package_db::npm::pnpm_lock",
             lockfile_path = %source_path,
             alias_count = alias_count,
             alias_ecosystem = "pnpm",
@@ -823,6 +828,7 @@ pub(crate) fn parse_pnpm_lock(
     // will be 0 (inline path always populated); on well-formed v9
     // lockfiles, it approaches packages_count.
     tracing::info!(
+        target: "waybill::scan_fs::package_db::npm::pnpm_lock",
         lockfile = %source_path,
         lockfile_version = %lock_version,
         packages_count = packages.len(),
@@ -842,6 +848,7 @@ pub(crate) fn parse_pnpm_lock(
     // emits the identity-only graph with a diagnostic).
     if is_v9_or_later && snapshots_lookup.is_empty() {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::npm::pnpm_lock",
             lockfile = %source_path,
             lockfile_version = %lock_version,
             "pnpm-lock v9 with no snapshots section — dep-graph will be empty for all non-root components. Check lockfile validity."
@@ -881,7 +888,7 @@ mod tests {
     #[test]
     fn pnpm_v9_importer_generated_fixture_seeds_direct_dev_only() {
         let root: serde_yaml::Value = serde_yaml::from_str(include_str!(
-            "../../../../tests/fixtures/pnpm_v9_scope/pnpm-lock.yaml"
+            "../../../waybill-cli/tests/fixtures/pnpm_v9_scope/pnpm-lock.yaml"
         ))
         .unwrap();
         let entries = parse_pnpm_lock(&root, "/pnpm-lock.yaml");

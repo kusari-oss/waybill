@@ -1,0 +1,24 @@
+[package]
+name = "waybill-javascript"
+description = "waybill's readers for the JavaScript family: npm (package-lock, yarn, pnpm, bun, node_modules) and Deno (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+base64 = "0.22"
+globset = "0.4"
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml = "0.9"
+tracing.workspace = true
+waybill-catalog = { path = "../waybill-catalog" }
+waybill-common = { path = "../waybill-common", features = ["std"] }
+
+[dev-dependencies]
+tempfile = "3"
+tracing-subscriber.workspace = true
+waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }

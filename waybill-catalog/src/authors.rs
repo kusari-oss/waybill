@@ -9,13 +9,13 @@
 /// `{"name", "email"?}`, carried to the writers, which emit them as the
 /// formats' author fields (CycloneDX `authors[]`, SPDX 2.3 `originator`,
 /// SPDX 3 `originatedBy`). Internal: never emitted as a property.
-pub(crate) const MANIFEST_AUTHORS_KEY: &str = "waybill:manifest-authors";
+pub const MANIFEST_AUTHORS_KEY: &str = "waybill:manifest-authors";
 
 /// One author: a name, and an email when one is declared.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Author {
-    pub(crate) name: String,
-    pub(crate) email: Option<String>,
+pub struct Author {
+    pub name: String,
+    pub email: Option<String>,
 }
 
 impl Author {
@@ -23,7 +23,7 @@ impl Author {
     /// without the URL, which no format's component author can carry (spec
     /// 1989 research R2). A bare email, `a@x` or `<a@x>`, is both the name and
     /// the email. Anything else is a name; an empty string is nothing.
-    pub(crate) fn parse(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         let mut s = s.trim();
         if s.ends_with(')') {
             if let Some(open) = s.rfind('(').filter(|&i| i == 0 || s[..i].ends_with(char::is_whitespace)) {
@@ -49,7 +49,7 @@ impl Author {
     /// From a name and an email declared apart (an npm `author` object, pip's
     /// `Author` with an `Author-email` holding one bare address). A missing
     /// name takes the email.
-    pub(crate) fn from_parts(name: Option<&str>, email: Option<&str>) -> Option<Self> {
+    pub fn from_parts(name: Option<&str>, email: Option<&str>) -> Option<Self> {
         let name = name.map(str::trim).filter(|n| !n.is_empty());
         let email = email.map(str::trim).filter(|e| !e.is_empty());
         match (name, email) {
@@ -59,7 +59,7 @@ impl Author {
         }
     }
 
-    pub(crate) fn to_json(&self) -> serde_json::Value {
+    pub fn to_json(&self) -> serde_json::Value {
         match &self.email {
             Some(e) => serde_json::json!({"name": self.name, "email": e}),
             None => serde_json::json!({"name": self.name}),
@@ -79,7 +79,7 @@ fn is_email(s: &str) -> bool {
 /// Several authors in one string: split on any of `seps`, but not inside
 /// double quotes (core metadata's `"Last, First" <a@x>`), each piece parsed
 /// by [`Author::parse`] with its quotes removed.
-pub(crate) fn parse_list(s: &str, seps: &[char]) -> Vec<Author> {
+pub fn parse_list(s: &str, seps: &[char]) -> Vec<Author> {
     let mut out = Vec::new();
     let mut piece = String::new();
     let mut quoted = false;
@@ -101,7 +101,7 @@ pub(crate) fn parse_list(s: &str, seps: &[char]) -> Vec<Author> {
 
 /// Give an entry its authors, in order, as [`MANIFEST_AUTHORS_KEY`] in its
 /// `extra_annotations`. An empty list adds nothing.
-pub(crate) fn set(annotations: &mut std::collections::BTreeMap<String, serde_json::Value>, authors: &[Author]) {
+pub fn set(annotations: &mut std::collections::BTreeMap<String, serde_json::Value>, authors: &[Author]) {
     if authors.is_empty() {
         return;
     }
@@ -110,7 +110,7 @@ pub(crate) fn set(annotations: &mut std::collections::BTreeMap<String, serde_jso
 }
 
 /// The authors a component carries under [`MANIFEST_AUTHORS_KEY`], in order.
-pub(crate) fn manifest_authors(annotations: &std::collections::BTreeMap<String, serde_json::Value>) -> Vec<Author> {
+pub fn manifest_authors(annotations: &std::collections::BTreeMap<String, serde_json::Value>) -> Vec<Author> {
     annotations
         .get(MANIFEST_AUTHORS_KEY)
         .and_then(|v| v.as_array())

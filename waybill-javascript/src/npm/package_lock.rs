@@ -3,7 +3,7 @@
 use std::path::Path;
 
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use super::NpmIntegrity;
 
 pub(super) fn read_package_lock(rootfs: &Path) -> Option<Vec<PackageDbEntry>> {
@@ -18,7 +18,7 @@ pub(super) fn read_package_lock(rootfs: &Path) -> Option<Vec<PackageDbEntry>> {
 /// Parse a deserialised `package-lock.json` v2/v3 document. Iterates
 /// the top-level `packages` object; skips the root entry (`""`) and
 /// any workspace sub-roots (detected via `link: true`).
-pub(crate) fn parse_package_lock(
+pub fn parse_package_lock(
     root: &serde_json::Value,
     source_path: &str,
 ) -> Vec<PackageDbEntry> {
@@ -607,7 +607,7 @@ mod tests {
             r#"{"name":"old","lockfileVersion":1,"dependencies":{"waybill-fixture-old":{"version":"1.0.4"}}}"#,
         )
         .unwrap();
-        let out = read(dir.path(), crate::scan_fs::ScanMode::Path, &Default::default());
+        let out = read(dir.path(), waybill_catalog::options::ScanMode::Path, &Default::default());
         assert!(out.is_empty(), "{:?}", out.iter().map(|e| e.purl.as_str().to_string()).collect::<Vec<_>>());
     }
 

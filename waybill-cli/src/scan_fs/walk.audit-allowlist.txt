@@ -6,6 +6,6 @@ waybill-cli/src/scan_fs/package_db/gradle/cache_reader.rs:pub(super) fn walk_tra
 waybill-cli/src/scan_fs/package_db/maven.rs:    pub(crate) fn walk_rootfs_poms(
 waybill-cli/src/scan_fs/package_db/maven.rs:fn walk_m2_jars(repo_cache: &MavenRepoCache) -> Vec<PathBuf> {
 waybill-cli/src/scan_fs/package_db/maven_sidecar.rs:    fn walk(dir: &Path, depth: usize, out: &mut HashMap<String, PathBuf>) {
-waybill-cli/src/scan_fs/package_db/npm/walk.rs:fn walk_node_modules(
 waybill-cli/src/scan_fs/walker.rs:fn walk(root: &Path, dir: &Path, exclude: &ExclusionSet, out: &mut Vec<PathBuf>) {
 waybill-cli/src/scan_fs/walker.rs:pub fn walk_and_hash(
+waybill-javascript/src/npm/walk.rs:fn walk_node_modules(

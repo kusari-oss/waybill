@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 
 /// CDX property + SPDX annotation key. Public so per-ecosystem extractors
 /// and the cross-tier binder share one string literal.
-pub(crate) const PROPERTY_NAME: &str = "waybill:produces-binaries";
+pub const PROPERTY_NAME: &str = "waybill:produces-binaries";
 
 /// Stamp a normalized + union-merged produces-binaries declaration onto a
 /// main-module component's `extra_annotations` map. Performs:
@@ -35,7 +35,7 @@ pub(crate) const PROPERTY_NAME: &str = "waybill:produces-binaries";
 ///   5. Otherwise stamp as `serde_json::Value::Array` so downstream CDX
 ///      serialization renders a JSON-array-as-string and the SPDX paths
 ///      wrap it in the existing `MikebomAnnotationCommentV1` envelope.
-pub(crate) fn stamp_into_annotations(
+pub fn stamp_into_annotations(
     extra_annotations: &mut std::collections::BTreeMap<String, serde_json::Value>,
     candidates: Vec<String>,
 ) {
@@ -72,7 +72,7 @@ pub(crate) fn stamp_into_annotations(
 /// filtered to the `[a-z0-9][a-z0-9_-]*` shape invariant, deduped, and lex-sorted.
 /// Empty input or all-invalid input produces an empty `Vec`; callers MUST omit
 /// the SBOM property entirely when the result is empty (FR-001).
-pub(crate) fn normalize_produces_binaries<I, S>(names: I) -> Vec<String>
+pub fn normalize_produces_binaries<I, S>(names: I) -> Vec<String>
 where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,

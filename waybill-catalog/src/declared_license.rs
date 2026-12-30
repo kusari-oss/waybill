@@ -65,7 +65,7 @@ use waybill_common::types::license::{conjoin_license_expressions, SpdxExpression
 // tests; splitting the helper from its contract would invite the two to drift.
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum LicenseJoin {
+pub enum LicenseJoin {
     /// The ecosystem documents its list as a choice among licenses. Composer is
     /// the only verified instance: "when there is a choice between licenses
     /// (\"disjunctive license\"), multiple can be specified as an array".
@@ -100,7 +100,7 @@ impl LicenseJoin {
 /// identifier. Encoding the difference in the type makes FR-004c enforceable by
 /// the compiler rather than by reviewer attention (Constitution Principle IV).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum DeclaredLicense {
+pub enum DeclaredLicense {
     /// Parsed and canonicalised. Safe to emit as a license identifier.
     Canonical(SpdxExpression),
     /// Did not canonicalise; the raw declaration is retained so emission can
@@ -117,7 +117,7 @@ impl DeclaredLicense {
     ///
     /// At most one element, by design: a reader combines several declarations
     /// itself (FR-010b), so this never returns more.
-    pub(crate) fn into_licenses(self) -> Vec<SpdxExpression> {
+    pub fn into_licenses(self) -> Vec<SpdxExpression> {
         match self {
             Self::Canonical(expr) | Self::Preserved(expr) => vec![expr],
             Self::Absent => Vec::new(),
@@ -127,7 +127,7 @@ impl DeclaredLicense {
     /// Whether a declaration was found at all, regardless of how it resolved.
     /// Used by callers that log coverage rather than by emission.
     #[allow(dead_code)] // for readers that log declaration coverage
-    pub(crate) fn is_present(&self) -> bool {
+    pub fn is_present(&self) -> bool {
         !matches!(self, Self::Absent)
     }
 }
@@ -137,7 +137,7 @@ impl DeclaredLicense {
 /// `manifest` is used only for the FR-004b diagnostic, so that an operator
 /// raising log verbosity learns which file carried the value that would not
 /// canonicalise.
-pub(crate) fn resolve(raw: &str, manifest: &Path) -> DeclaredLicense {
+pub fn resolve(raw: &str, manifest: &Path) -> DeclaredLicense {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return DeclaredLicense::Absent;
@@ -148,6 +148,7 @@ pub(crate) fn resolve(raw: &str, manifest: &Path) -> DeclaredLicense {
         Err(canon_err) => match SpdxExpression::new(trimmed) {
             Ok(expr) => {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::declared_license",
                     manifest = %manifest.display(),
                     raw = trimmed,
                     error = %canon_err,
@@ -162,6 +163,7 @@ pub(crate) fn resolve(raw: &str, manifest: &Path) -> DeclaredLicense {
             // must not fail a scan (FR-007).
             Err(lenient_err) => {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::declared_license",
                     manifest = %manifest.display(),
                     error = %lenient_err,
                     "declared license could not be stored even leniently; omitted"
@@ -184,7 +186,7 @@ pub(crate) fn resolve(raw: &str, manifest: &Path) -> DeclaredLicense {
 /// silently keeping only the terms that parsed. Emitting a subset would assert
 /// a narrower license than the project declared.
 #[allow(dead_code)] // consumed by the list-valued readers; see `LicenseJoin`
-pub(crate) fn resolve_many<S: AsRef<str>>(
+pub fn resolve_many<S: AsRef<str>>(
     raws: &[S],
     join: LicenseJoin,
     manifest: &Path,
@@ -215,7 +217,7 @@ pub(crate) fn resolve_many<S: AsRef<str>>(
 /// license *terms*, and a term containing an escaped quote is not a license
 /// identifier. In the sbt case this also picks up the URL half of each tuple;
 /// callers that expect tuples keep only the first of each pair.
-pub(crate) fn extract_quoted_terms(fragment: &str) -> Vec<String> {
+pub fn extract_quoted_terms(fragment: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut chars = fragment.char_indices().peekable();
     while let Some((_, c)) = chars.next() {

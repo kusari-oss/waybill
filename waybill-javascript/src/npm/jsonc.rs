@@ -39,7 +39,7 @@
 /// `packages` map, causing pre-m189 silent parser rejection + resolved-
 /// tree truncation.
 #[allow(dead_code)] // wired by US2 (T024); see milestone 106 plan
-pub(crate) fn strip_comments(input: &str) -> String {
+pub fn strip_comments(input: &str) -> String {
     let after_comments = strip_comments_only(input);
     strip_trailing_commas(&after_comments)
 }

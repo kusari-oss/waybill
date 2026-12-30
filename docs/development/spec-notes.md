@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3a (`waybill-javascript`, layer 5):
+  - **Crate:** `waybill-javascript/` holds npm (`npm/`: package-lock, yarn, pnpm, bun, `node_modules`, jsonc) and Deno (`deno.rs`), which reuses npm's. `package_db/mod.rs` re-exports both.
+  - **Moved to `waybill-catalog`:** the helpers they share with other readers, `declared_license`, `authors`, `version_requirement`, `workspace`, `lock_scope`, `produces_binaries`, `entry::{DependenciesUnread, DEPENDENCIES_UNREAD_KEY, fold_same_purl_project}`, and `archive_members`, the table archive extraction writes and readers read (`directory_name`, `member_name`, `register_member`, `MemberName`). Each keeps its old path by re-export.
+  - **Log targets:** the 42 moved calls without one name their old module path (`target: "waybill::scan_fs::package_db::npm::yarn_lock"`).
+  - **Tests:** npm's fixture paths point at `waybill-cli/tests/fixtures`; `offline_mode_audit_ecosystem_106` and `unresolved_reason_universal` name the new paths, and the walker allow-list and its rationale name `waybill-javascript/src/npm/walk.rs`.
 - 2025-crate-split, phase 2b (`waybill-os-packages`, layer 5):
   - **Crate:** `waybill-os-packages/` holds the OS package database readers: `alpm`, `apk`, `brew`, `brew_licence`, `control_file`, `dpkg`, `ipk_file`, `opkg`, `rpm`, `rpm_file`, `rpmdb_sqlite`, `yocto`. `package_db/mod.rs` re-exports them. The helpers they share with other readers (`forge`, `dependency_hints` with pip's `has_environment_marker`, `os_release` with `rpm_vendor_from_id`, `insert_claim_with_canonical_cached`, `root_path::relative`, `licence_coverage::HomebrewCoverage`, `identifiers`, `os_source_package`) moved to `waybill-catalog`.
   - **Log targets:** every moved `tracing` call names its old module path (`target: "waybill::scan_fs::package_db::rpm_file"`), so stderr and `RUST_LOG` filters are unchanged.

@@ -44,7 +44,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/npm/walk.rs",
+            "waybill-javascript/src/npm/walk.rs",
             "workspace member; no lockfile-resolved version",
         ),
         // Spec 1993 (FR-007): a lockfile beside the pyproject that does not
@@ -163,9 +163,9 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "find_package() states a requirement; the version found at build time is not in source",
         ),
         // Spec 2015 (#2075): a Deno config's import the lock does not resolve.
-        ("waybill-cli/src/scan_fs/package_db/deno.rs", "declared in deno.json; not in deno.lock"),
-        ("waybill-cli/src/scan_fs/package_db/deno.rs", "declared in deno.json; no deno.lock"),
-        ("waybill-cli/src/scan_fs/package_db/deno.rs", "declared in deno.json; deno.lock not read"),
+        ("waybill-javascript/src/deno.rs", "declared in deno.json; not in deno.lock"),
+        ("waybill-javascript/src/deno.rs", "declared in deno.json; no deno.lock"),
+        ("waybill-javascript/src/deno.rs", "declared in deno.json; deno.lock not read"),
     ]
 }
 
