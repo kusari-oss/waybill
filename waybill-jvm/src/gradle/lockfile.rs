@@ -28,7 +28,7 @@ use std::path::Path;
 use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 const BUILDSCRIPT_FILENAME: &str = "buildscript-gradle.lockfile";
 
@@ -69,13 +69,14 @@ fn is_compile_only_shape(configs: &str) -> bool {
 /// Parse a single Gradle lockfile and return one `PackageDbEntry` per
 /// resolved coordinate. Returns empty on read failure or when the file
 /// contains no resolvable entries (e.g. only the header lines).
-pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
+pub fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
     let text = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::gradle::lockfile",
                 path = %path.display(),
                 error = %e,
                 "failed to read Gradle lockfile (skipping; FR-015)"
@@ -101,8 +102,9 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
         }
         let Some((coord, configs)) = line.split_once('=') else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::gradle::lockfile",
                 path = %path.display(),
                 line = %raw_line,
                 "Gradle lockfile line missing `=` separator; skipping"
@@ -116,8 +118,9 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
         // name + version.
         if segments.len() < 3 {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::gradle::lockfile",
                 path = %path.display(),
                 line = %raw_line,
                 "Gradle lockfile entry has fewer than 3 colon-separated segments; skipping"
@@ -130,8 +133,9 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
         let group = group.trim();
         if group.is_empty() || name.is_empty() || version.is_empty() {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::GRADLE, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::GRADLE, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::gradle::lockfile",
                 path = %path.display(),
                 line = %raw_line,
                 "Gradle lockfile entry has empty group/name/version; skipping"
@@ -141,8 +145,9 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
 
         let Some(purl) = build_maven_purl(group, name, version) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::GRADLE, raw_line, path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::GRADLE, raw_line, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::gradle::lockfile",
                 path = %path.display(),
                 line = %raw_line,
                 "Gradle lockfile coord produced invalid PURL; skipping"
@@ -181,7 +186,7 @@ pub(super) fn read_gradle_lockfile(path: &Path) -> Vec<PackageDbEntry> {
 
         // Spec 1986 (research R2): `gradle.lockfile` lists coordinates, not
         // what each depends on.
-        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+        waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
         out.push(PackageDbEntry {
             extra_source_paths: Vec::new(),
             depends_ecosystem: None,

@@ -158,65 +158,7 @@ fn content_hash(purl: &waybill_common::types::purl::Purl) -> Option<String> {
         .map(|(_, rest)| rest.split(['&', '#']).next().unwrap_or(rest).to_string())
 }
 
-/// The scope of one component declared twice (milestone 052, R8): production
-/// wins over any non-runtime scope; `None` merges with a non-runtime scope
-/// without overriding it; `Build > Development > Test`; and two `Optional`
-/// declarations stay `Optional` (spec 1613). Shared with the pip reader's
-/// cross-project merge, so a pair merged early gets the scope it would get
-/// merged here.
-pub(crate) fn merge_lifecycle_scope(
-    a: Option<waybill_common::resolution::LifecycleScope>,
-    b: Option<waybill_common::resolution::LifecycleScope>,
-) -> Option<waybill_common::resolution::LifecycleScope> {
-    use waybill_common::resolution::LifecycleScope;
-    match (a, b) {
-        (Some(LifecycleScope::Runtime), _) | (_, Some(LifecycleScope::Runtime)) => {
-            Some(LifecycleScope::Runtime)
-        }
-        (Some(LifecycleScope::Build), _) | (_, Some(LifecycleScope::Build)) => {
-            Some(LifecycleScope::Build)
-        }
-        (Some(LifecycleScope::Development), _) | (_, Some(LifecycleScope::Development)) => {
-            Some(LifecycleScope::Development)
-        }
-        (Some(LifecycleScope::Test), _) | (_, Some(LifecycleScope::Test)) => {
-            Some(LifecycleScope::Test)
-        }
-        // Spec 1613 (#1610): two Optional declarations stay Optional.
-        // Without this arm they fell to `None`, which reads as
-        // runtime, so a package pinned in two non-runtime files (a
-        // CI and a docs requirements file) became runtime. `Optional`
-        // with `None` stays `None`: an unscoped requirements file is
-        // a runtime declaration, and it wins (FR-006).
-        (Some(LifecycleScope::Optional), Some(LifecycleScope::Optional)) => {
-            Some(LifecycleScope::Optional)
-        }
-        _ => None,
-    }
-}
-
-/// Spec 1983 (A8, #2098): [`merge_lifecycle_scope`] for a component of
-/// `ecosystem`, with one Maven difference. `<optional>` restricts
-/// transitivity, not scope: the declaring module needs the dependency at run
-/// time, so for a Maven coordinate optional ranks just below runtime, above
-/// build, development and test. Elsewhere optional ranks below them (pip's
-/// optional is a CI or docs requirements file, spec 1613). The Maven reader
-/// merges its own declarations with this too, so the rank lives once.
-pub(crate) fn merge_scope_for(
-    ecosystem: &str,
-    a: Option<waybill_common::resolution::LifecycleScope>,
-    b: Option<waybill_common::resolution::LifecycleScope>,
-) -> Option<waybill_common::resolution::LifecycleScope> {
-    use waybill_common::resolution::LifecycleScope::{Build, Development, Optional, Test};
-    match (a, b) {
-        (Some(Optional), Some(Build | Development | Test)) | (Some(Build | Development | Test), Some(Optional))
-            if ecosystem == "maven" =>
-        {
-            Some(Optional)
-        }
-        _ => merge_lifecycle_scope(a, b),
-    }
-}
+pub(crate) use waybill_catalog::scope_merge::{merge_lifecycle_scope, merge_scope_for};
 
 const UNRESOLVED_REASON: &str = "waybill:unresolved-reason";
 const OPTIONAL_DERIVATION: &str = "waybill:optional-derivation";
@@ -934,7 +876,7 @@ fn fold_declared_not_cached(components: &mut Vec<ResolvedComponent>) {
 ///
 /// After the existing `deduplicate()` pass merges same-(ecosystem, name,
 /// version, parent_purl)-key groups, some ecosystems (Maven nested-coord
-/// case at `scan_fs/package_db/maven.rs:3429-3457`, Cargo workspace
+/// case at `waybill-jvm/src/maven.rs:3429-3457`, Cargo workspace
 /// vendoring, Go vendored modules) intentionally retain multiple
 /// `ResolvedComponent` instances sharing the same `Purl::as_str()` value
 /// but differing in `parent_purl`. The CDX nested-components topology

@@ -40,14 +40,14 @@
 //!   bound, and yields every matching file under the root. None of
 //!   [`WalkConfig`]'s three fields fit; migrating would bloat the
 //!   helper API. Stays hand-rolled.
-//! - `scan_fs/package_db/npm/walk.rs` — **documented exception**:
+//! - `waybill-javascript/src/npm/walk.rs` — **documented exception**:
 //!   npm `@scope`-aware walker. Recurses one level only into
 //!   directories whose name starts with `@`, and propagates an
 //!   `in_npm_internals: bool` per-descent state through the recursive
 //!   calls (npm-self-bundled-internals tagging — feature 005 US1).
 //!   The generic [`WalkConfig::should_skip`] can't express either
 //!   semantic. Stays hand-rolled.
-//! - `scan_fs/package_db/maven_sidecar.rs::walk` (impl method) —
+//! - `waybill-jvm/src/maven_sidecar.rs::walk` (impl method) —
 //!   **documented exception**: M2 cache walker that intentionally
 //!   uses `entry.file_type()` (lstat-equivalent — does NOT dereference
 //!   symlinks) instead of canonicalize-keyed visited-set for symlink-
@@ -60,13 +60,13 @@
 //!
 //! ## B. Non-filesystem-walker false positives (catch the regex but aren't walkers)
 //!
-//! - `scan_fs/package_db/maven.rs::walk_m2_jars` — iterates a
+//! - `waybill-jvm/src/maven.rs::walk_m2_jars` — iterates a
 //!   precomputed `Vec<PathBuf>` returned by `MavenRepoCache::discover`;
 //!   no `read_dir` recursion.
-//! - `scan_fs/package_db/maven.rs::walk_jar_maven_meta` — walks JAR
+//! - `waybill-jvm/src/maven.rs::walk_jar_maven_meta` — walks JAR
 //!   archive internal content (via the `zip` crate), not the
 //!   filesystem.
-//! - `scan_fs/package_db/maven.rs::MavenRepoCache::walk_rootfs_poms`
+//! - `waybill-jvm/src/maven.rs::MavenRepoCache::walk_rootfs_poms`
 //!   — multi-root cap-bounded stack-based walker for the M2 cache.
 //!   Different semantics (multiple roots + cap-limit + no
 //!   canonicalize-keyed dedup, by design — `seen` is keyed on

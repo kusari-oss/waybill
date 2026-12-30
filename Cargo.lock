@@ -4603,6 +4603,7 @@ dependencies = [
  "waybill-catalog",
  "waybill-common",
  "waybill-javascript",
+ "waybill-jvm",
  "waybill-os-packages",
  "wiremock",
  "x509-parser",
@@ -4656,6 +4657,27 @@ dependencies = [
  "tracing-subscriber",
  "waybill-catalog",
  "waybill-common",
+]
+
+[[package]]
+name = "waybill-jvm"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "quick-xml",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.18",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
+ "zip",
 ]
 
 [[package]]

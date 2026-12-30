@@ -678,7 +678,7 @@ where
     // Intentionally NOT emitting the project's own go.mod module as a
     // component — it's the workspace root being scanned, not a
     // dependency consumed by it. This mirrors the cargo + npm + maven
-    // workspace filters (see `scan_fs/package_db/maven.rs` comment
+    // workspace filters (see `waybill-jvm/src/maven.rs` comment
     // block for the full rationale). The project's declared `module X`
     // path has no upstream PURL (it's what we're producing the SBOM
     // FOR), so emitting it as a dependency is a false positive and

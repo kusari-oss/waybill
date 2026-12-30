@@ -1837,7 +1837,7 @@ urllib3>=2 \\
     /// Uniform by design. Invariant I7's mechanism-C population needs it on
     /// one component, but a reader that annotates part of its own output is
     /// not something a consumer can rely on either way. Mirrors the
-    /// equivalent assertion in `scan_fs/package_db/bazel.rs`.
+    /// equivalent assertion in `waybill-jvm/src/bazel.rs`.
     #[test]
     fn m1218_every_requirements_entry_carries_source_mechanism() {
         for (version, range, scope) in [

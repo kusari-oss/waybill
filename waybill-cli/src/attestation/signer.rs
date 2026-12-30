@@ -1492,7 +1492,7 @@ mod tests {
     }
 
     // NB: the ad-hoc `EnvGuard` that used to live here was promoted
-    // to the shared workspace helper at `waybill-cli/src/testing/env_guard.rs`
+    // to the shared workspace helper at `waybill-catalog/src/env_guard.rs`
     // when the pattern was needed by tests outside this file — the
     // shared version adds a process-global mutex that serializes
     // env-var-mutating tests across the whole binary, fixing the

@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 
 use super::ladder::{EdgeScope, GradleLadderConfig, GradleResolvedGraph};
 use super::tier::GradleResolutionTier;
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 /// Outcome of a subprocess invocation attempt.
@@ -57,7 +57,7 @@ pub enum SubprocessOutcome {
 /// The tree parser produces a flat `Vec<ParsedDepEntry>` in DFS order;
 /// the caller reconstructs parent-child edges via the `depth` field.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ParsedDepEntry {
+pub struct ParsedDepEntry {
     pub group: String,
     pub artifact: String,
     pub version: String,
@@ -72,7 +72,7 @@ pub(super) struct ParsedDepEntry {
 /// by the parser entirely — this variant exists for parser-internal
 /// bookkeeping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum EdgeMarker {
+pub enum EdgeMarker {
     Normal,
     /// Coordinate already shown elsewhere in the graph; parent-child
     /// edge still valid but children are NOT re-listed.
@@ -85,7 +85,7 @@ pub(super) enum EdgeMarker {
 ///
 /// Returns `Some(path)` to an executable that can run `dependencies`,
 /// or `None` if none is found (ladder maps to `MissingTool`).
-pub(super) fn discover_wrapper(project_dir: &Path) -> Option<PathBuf> {
+pub fn discover_wrapper(project_dir: &Path) -> Option<PathBuf> {
     #[cfg(unix)]
     let wrapper_names = ["gradlew"];
     #[cfg(windows)]
@@ -147,7 +147,7 @@ pub(super) fn discover_wrapper(project_dir: &Path) -> Option<PathBuf> {
 /// `nix/eval/invoke.rs`'s `POLL`.
 const WAIT_POLL: Duration = Duration::from_millis(50);
 
-pub(super) fn spawn_with_timeout(
+pub fn spawn_with_timeout(
     mut cmd: Command,
     timeout: Duration,
 ) -> Result<std::process::Output, SubprocessOutcome> {
@@ -239,7 +239,7 @@ pub(super) fn spawn_with_timeout(
 /// 5. `(c)` markers → `EdgeMarker::Constraint` (skipped entirely).
 /// 6. Section ends at the first blank line after the config header OR
 ///    at the next `<name> - <description>` header.
-pub(super) fn parse_dependencies_output(
+pub fn parse_dependencies_output(
     output: &str,
     config_name: &str,
 ) -> Result<Vec<ParsedDepEntry>, SubprocessOutcome> {
@@ -519,7 +519,7 @@ fn assemble_graph(
 /// `dependencies` resolves a configuration against remote repositories, so a
 /// scan running under `--offline` must pass Gradle's own `--offline` or it
 /// makes outbound calls the operator was promised would not happen.
-pub(super) fn dependency_task_args(
+pub fn dependency_task_args(
     task: &str,
     configuration: &str,
     daemon: bool,
@@ -541,7 +541,7 @@ pub(super) fn dependency_task_args(
 }
 
 /// (single-project build).
-pub(super) fn enumerate_subprojects(
+pub fn enumerate_subprojects(
     wrapper: &Path,
     project_dir: &Path,
     timeout: Duration,
@@ -613,7 +613,7 @@ pub fn resolve_via_subprocess(
     // Kotlin DSL project's tree is unchanged; `measurements/optin.md`).
     // Build outputs it still writes, such as `buildSrc/build/`, are
     // recorded as C337 by the scan command.
-    let project_cache = crate::scan_fs::package_db::golang::scratch::scratch_subdir("gradle-")
+    let project_cache = waybill_catalog::scratch::scratch_subdir("gradle-")
         .map_err(|e| SubprocessOutcome::ScratchUnavailable(e.to_string()))?;
     let subs = enumerate_subprojects(&wrapper, project_dir, timeout, config.offline, project_cache.path())?;
 

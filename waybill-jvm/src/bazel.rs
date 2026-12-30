@@ -25,10 +25,10 @@ use waybill_common::types::hash::ContentHash;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 use regex::Regex;
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T055: shared-walker marker-detect registration.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -48,17 +48,17 @@ const FULL_SHA_LEN: usize = 40;
 /// `WORKSPACE` at scan root); registration exists to gate the read
 /// on presence of any Bazel marker anywhere in the tree.
 #[derive(Default, Debug)]
-pub(crate) struct BazelMarkerState {
-    pub(crate) seen: bool,
+pub struct BazelMarkerState {
+    pub seen: bool,
     /// Spec 2013 (#2124): every `maven_install.json` the walker found.
-    pub(crate) maven_installs: Vec<std::path::PathBuf>,
+    pub maven_installs: Vec<std::path::PathBuf>,
 }
 
 fn on_bazel_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
         return;
     };
-    let is_lock = name == super::maven_install::FILE_NAME;
+    let is_lock = name == crate::maven_install::FILE_NAME;
     if name != MODULE_BAZEL && name != WORKSPACE_BAZEL && name != WORKSPACE && !is_lock {
         return;
     }
@@ -77,16 +77,16 @@ fn on_bazel_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct BazelCataloger;
+pub struct BazelCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for BazelCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for BazelCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("bazel"), Ecosystem("maven"), Tier("source"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::BAZEL
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::BAZEL
     }
 
     /// Spec 2013: `maven_install.json`'s artifacts are Maven's.
@@ -96,25 +96,25 @@ impl crate::scan_fs::catalog::Cataloger for BazelCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let mut marker = extract_marker(registration);
         let mut locks = std::mem::take(&mut marker.maven_installs);
         locks.sort();
         let mut entries = finalize(marker, ctx.root);
         // Spec 2013 (#2124): whether or not a Bazel file is at the root.
         for lock in locks {
-            entries.extend(super::maven_install::read(&lock));
+            entries.extend(crate::maven_install::read(&lock));
         }
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(entries))
     }
 }
 
@@ -197,8 +197,9 @@ fn parse_module_bazel(path: &Path) -> Vec<PackageDbEntry> {
         Ok(s) => s,
         Err(e) => {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::BAZEL, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::BAZEL, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::bazel",
                 path = %path.display(),
                 error = %e,
                 "failed to read MODULE.bazel (FR-013)"
@@ -213,7 +214,7 @@ fn parse_module_bazel(path: &Path) -> Vec<PackageDbEntry> {
     ) {
         Ok(r) => r,
         Err(e) => {
-            tracing::warn!(error = %e, "failed to compile MODULE.bazel regex");
+            tracing::warn!(target: "waybill::scan_fs::package_db::bazel", error = %e, "failed to compile MODULE.bazel regex");
             return Vec::new();
         }
     };
@@ -233,8 +234,9 @@ fn parse_workspace_bazel(path: &Path) -> Vec<PackageDbEntry> {
         Ok(s) => s,
         Err(e) => {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::BAZEL, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::BAZEL, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::bazel",
                 path = %path.display(),
                 error = %e,
                 "failed to read WORKSPACE.bazel (FR-013)"
@@ -257,7 +259,7 @@ fn parse_workspace_bazel(path: &Path) -> Vec<PackageDbEntry> {
             let body = c.get(3).map(|m| m.as_str()).unwrap_or("");
             // Spec 1640 (#1647, D4).
             let archive_url = extract_first_url(body)
-                .map(|u| waybill::identifiers::sanitize::sanitize_declared_url(&u, &source_path).into_owned());
+                .map(|u| waybill_catalog::identifiers::sanitize::sanitize_declared_url(&u, &source_path).into_owned());
             let sha256 = extract_sha256(body);
             let version = archive_url
                 .as_deref()
@@ -284,7 +286,7 @@ fn parse_workspace_bazel(path: &Path) -> Vec<PackageDbEntry> {
             let name = c.get(1).map(|m| m.as_str()).unwrap_or("");
             let body = c.get(2).map(|m| m.as_str()).unwrap_or("");
             let remote_url = extract_simple_string(body, "remote")
-                .map(|u| waybill::identifiers::sanitize::sanitize_declared_url(&u, &source_path).into_owned());
+                .map(|u| waybill_catalog::identifiers::sanitize::sanitize_declared_url(&u, &source_path).into_owned());
             let commit = extract_simple_string(body, "commit");
             let tag = extract_simple_string(body, "tag");
             // Prefer commit (truncated to short-SHA); fall back to tag.
@@ -379,7 +381,7 @@ fn build_bazel_entry(
     waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::BazelHttpArchive);
     // Spec 1986 (research R2): the reader reads neither `MODULE.bazel.lock`
     // nor a dependency's own `MODULE.bazel`, so no entry's list is read.
-    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+    waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
 
     let hashes = sha256_hex
         .and_then(|hex| ContentHash::sha256(hex).ok())

@@ -1,0 +1,28 @@
+[package]
+name = "waybill-jvm"
+description = "waybill's readers for the JVM family: Maven (POMs, JARs, the distribution sidecars), Gradle (Groovy and Kotlin DSL), Scala's sbt, and Bazel (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+quick-xml = { version = "0.31", default-features = false }
+regex = "1"
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+toml = "0.8"
+tracing.workspace = true
+waybill-catalog = { path = "../waybill-catalog" }
+waybill-common = { path = "../waybill-common", features = ["std"] }
+zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] }
+
+[dev-dependencies]
+tempfile = "3"
+tracing-subscriber.workspace = true
+waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }

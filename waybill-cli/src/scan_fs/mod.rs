@@ -939,7 +939,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             flat_insert(&e.name);
             // Milestone 085 — maven main-modules emit `entry.depends`
             // entries in canonical `groupId:artifactId` form (per
-            // `package_db/maven.rs:3451-3455`), but `e.name` is just
+            // `waybill-jvm/src/maven.rs:3451-3455`), but `e.name` is just
             // the artifact-id. Insert the disambiguated key so the
             // edge-emission loop below can resolve maven main-module
             // deps. Without this, every maven main-module → direct-dep

@@ -24,9 +24,9 @@
 //! `--include-declared-deps` flag per clarification Q5. The dispatcher
 //! threads the `include_dev` parameter through to `read()`.
 
-pub(super) mod build_script;
-pub(super) mod settings;
-pub(super) mod version_catalog;
+pub mod build_script;
+pub mod settings;
+pub mod version_catalog;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -34,12 +34,12 @@ use std::path::{Path, PathBuf};
 use waybill_common::types::purl::Purl;
 use serde_json::Value as JsonValue;
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use settings::SettingsScript;
 use version_catalog::VersionCatalog;
 
 // Milestone 664 US2 T042: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder,
     SharedWalker, SharedWalkerContext,
 };
@@ -49,10 +49,10 @@ use std::sync::{Arc, Mutex};
 /// output shape. Callback dispatches by basename + parent-dir check
 /// (`libs.versions.toml` is only meaningful under `gradle/`).
 #[derive(Default, Debug)]
-pub(crate) struct KotlinDslDiscoveredPaths {
-    pub(crate) settings_files: Vec<PathBuf>,
-    pub(crate) build_files: Vec<PathBuf>,
-    pub(crate) catalog_files: Vec<PathBuf>,
+pub struct KotlinDslDiscoveredPaths {
+    pub settings_files: Vec<PathBuf>,
+    pub build_files: Vec<PathBuf>,
+    pub catalog_files: Vec<PathBuf>,
 }
 
 fn on_kotlin_dsl_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -81,16 +81,16 @@ fn on_kotlin_dsl_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct KotlinDslCataloger;
+pub struct KotlinDslCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for KotlinDslCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("maven"), Tier("design"), Tier("source"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::KOTLIN_DSL
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -99,16 +99,16 @@ impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // Spec 1978: build files are resolved in the scan root's scope, and
         // coordinates nothing names go to C341.
         let mut unnamed = Vec::new();
@@ -116,7 +116,7 @@ impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
         // Spec 1983 (#2092): as the Groovy reader says it (`gradle/mod.rs`).
         let unread = unnamed
             .iter()
-            .filter(|d| d.reason == super::identity_records::UnnamedReason::GradleNotationUnread)
+            .filter(|d| d.reason == waybill_catalog::identity_records::UnnamedReason::GradleNotationUnread)
             .count();
         if unread > 0 {
             tracing::info!(
@@ -124,8 +124,8 @@ impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
                 "kotlin_dsl: {unread} dependency declaration(s) not read statically; --gradle-resolve runs Gradle to resolve them"
             );
         }
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
-            .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(entries)
+            .with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unnamed))
     }
 }
 
@@ -160,22 +160,22 @@ fn extract_paths(registration: &ReaderRegistration) -> KotlinDslDiscoveredPaths 
 }
 
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let reg = match registration() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "kotlin_dsl: registration() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::kotlin_dsl", error = %err, "kotlin_dsl: registration() failed");
             return Vec::new();
         }
     };
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "kotlin_dsl: build() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::kotlin_dsl", error = %err, "kotlin_dsl: build() failed");
             return Vec::new();
         }
     };
@@ -198,7 +198,7 @@ pub(crate) fn build_and_run(
 /// array on every duplicate so the milestone-105 dedup preserves the
 /// merged value regardless of which duplicate it picks as canonical.
 #[derive(Debug, Default)]
-pub(super) struct KmpSourceSetTracker {
+pub struct KmpSourceSetTracker {
     /// Keyed by canonical PURL string (`Purl` isn't `Ord`, so we key
     /// by the string the canonical form provides via `Purl::as_str`).
     /// `BTreeSet` preserves lex order on source-set names for
@@ -208,11 +208,11 @@ pub(super) struct KmpSourceSetTracker {
 }
 
 impl KmpSourceSetTracker {
-    pub(super) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-    pub(super) fn record(&mut self, purl: Purl, source_set: String) {
+    pub fn record(&mut self, purl: Purl, source_set: String) {
         self.map
             .entry(purl.as_str().to_string())
             .or_default()
@@ -222,7 +222,7 @@ impl KmpSourceSetTracker {
     /// Finalize the tracker into `(canonical-PURL-string, JSON-array)`
     /// pairs ready to stamp onto matching components' `extra_annotations`
     /// under the `waybill:kmp-source-set` key.
-    pub(super) fn finalize(self) -> Vec<(String, JsonValue)> {
+    pub fn finalize(self) -> Vec<(String, JsonValue)> {
         self.map
             .into_iter()
             .map(|(purl_str, set)| {
@@ -247,15 +247,15 @@ impl KmpSourceSetTracker {
 pub fn read(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 8,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
                 .file_name()
                 .and_then(|s| s.to_str())
-                .map(super::project_roots::should_skip_default_descent)
+                .map(waybill_catalog::project_roots::should_skip_default_descent)
                 .unwrap_or(true)
         },
         exclude_set,
@@ -268,7 +268,7 @@ pub fn read(
     let mut build_files: Vec<PathBuf> = Vec::new();
     let mut catalog_files: Vec<PathBuf> = Vec::new();
 
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |project_dir| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |project_dir| {
         if !project_dir.is_dir() {
             return;
         }
@@ -299,7 +299,7 @@ pub fn read(
 fn finalize(
     paths: KotlinDslDiscoveredPaths,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     finalize_with(paths, include_dev, exclude_set, Path::new(""), &mut Vec::new())
 }
@@ -309,9 +309,9 @@ fn finalize(
 fn finalize_with(
     paths: KotlinDslDiscoveredPaths,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     rootfs: &Path,
-    unnamed: &mut Vec<super::identity_records::UnnamedDeclaration>,
+    unnamed: &mut Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
 ) -> Vec<PackageDbEntry> {
     let _ = exclude_set;
     let KotlinDslDiscoveredPaths {
@@ -353,8 +353,9 @@ fn finalize_with(
             Ok(c) => Some(c),
             Err(e) => {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, p);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::KOTLIN_DSL, p);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::kotlin_dsl",
                     path = %p.display(),
                     error = %e,
                     "kotlin_dsl: libs.versions.toml parse failed; treating catalog as empty"
@@ -370,8 +371,9 @@ fn finalize_with(
     for build_path in &build_files {
         let Ok(content) = std::fs::read_to_string(build_path) else {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, build_path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::KOTLIN_DSL, build_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::kotlin_dsl",
                 path = %build_path.display(),
                 "kotlin_dsl: build.gradle.kts unreadable; skipping"
             );
@@ -379,7 +381,7 @@ fn finalize_with(
         };
         // Spec 1978 (#2036): variable references resolved in the build
         // file's scope, nearest first, never above the scan root.
-        let scope = crate::scan_fs::package_db::gradle::variables::Scope::for_build_file(build_path, rootfs);
+        let scope = crate::gradle::variables::Scope::for_build_file(build_path, rootfs);
         let file_rel = waybill_catalog::root_path::portable_relative(
             &build_path.canonicalize().unwrap_or_else(|_| build_path.to_path_buf()),
             &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
@@ -388,11 +390,11 @@ fn finalize_with(
         // Spec 1983 (#2092): a declaration the extractor cannot read is
         // recorded, as the Groovy reader records one (spec 1981).
         for declaration in build_script::unread_declarations(&content) {
-            tracing::warn!(file = %file_rel, declaration = %declaration, "kotlin_dsl: dependency declaration not read");
-            unnamed.push(super::identity_records::UnnamedDeclaration {
+            tracing::warn!(target: "waybill::scan_fs::package_db::kotlin_dsl", file = %file_rel, declaration = %declaration, "kotlin_dsl: dependency declaration not read");
+            unnamed.push(waybill_catalog::identity_records::UnnamedDeclaration {
                 file: file_rel.clone(),
                 declaration,
-                reason: super::identity_records::UnnamedReason::GradleNotationUnread,
+                reason: waybill_catalog::identity_records::UnnamedReason::GradleNotationUnread,
             });
         }
         let catalog = nearest_catalog(build_path, &catalogs);
@@ -439,7 +441,7 @@ fn synthesize_workspace_root(s: &SettingsScript) -> PackageDbEntry {
     let dir_name = s
         .source_path
         .parent()
-        .and_then(crate::scan_fs::archive::directory_name)
+        .and_then(waybill_catalog::archive_members::directory_name)
         .unwrap_or_else(|| "workspace-root".to_string());
     let root_name = s.root_project_name.clone().unwrap_or(dir_name);
     let purl = Purl::new(&format!(

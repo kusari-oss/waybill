@@ -17,18 +17,18 @@
 //! Cross-platform (no `#[cfg(unix)]`); zero new Cargo deps. Parse failures
 //! emit `tracing::warn!` and yield zero components for that file (FR-015).
 
-pub(super) mod cache_reader;
+pub mod cache_reader;
 // `ladder` + `tier` are `pub` (not `pub(super)`) because the scan's
 // document facts (spec 1722, [`SCAN_SUMMARY_DOC`]) carry
 // `GradleScanSummary` outside the module tree to the format emitters,
 // which write `waybill:gradle-resolution-tier`.
 pub mod ladder;
-pub(super) mod lockfile;
-pub(super) mod static_parser;
-pub(super) mod subprocess;
+pub mod lockfile;
+pub mod static_parser;
+pub mod subprocess;
 pub mod tier;
-pub(super) mod version_catalog;
-pub(crate) mod variables;
+pub mod version_catalog;
+pub mod variables;
 
 use std::path::{Path, PathBuf};
 
@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 /// declaration cites the build file that declares it, as a Maven one cites
 /// its pom; a directory equal to the scan root stayed an absolute host path
 /// in documents, and a directory has no hash for its occurrence.
-pub(crate) fn declaring_build_file(dir: &Path) -> PathBuf {
+pub fn declaring_build_file(dir: &Path) -> PathBuf {
     ["build.gradle", "build.gradle.kts"]
         .iter()
         .map(|f| dir.join(f))
@@ -45,10 +45,10 @@ pub(crate) fn declaring_build_file(dir: &Path) -> PathBuf {
         .unwrap_or_else(|| dir.to_path_buf())
 }
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T041: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 use std::ffi::OsStr;
@@ -59,8 +59,8 @@ use std::sync::{Arc, Mutex};
 /// use the sibling-lookup pattern from FR-003 + quickstart.md's
 /// "two-phase reader" recipe.
 #[derive(Default, Debug)]
-pub(crate) struct GradleDiscoveredPaths {
-    pub(crate) project_dirs: Vec<PathBuf>,
+pub struct GradleDiscoveredPaths {
+    pub project_dirs: Vec<PathBuf>,
 }
 
 /// Per-directory callback. Fires once per dir descended into. Consults
@@ -105,27 +105,27 @@ fn scan_summary_json(s: &ladder::GradleScanSummary) -> serde_json::Value {
 
 /// Spec 1690: which resolution tier this scan's Gradle projects used, as a
 /// document fact. One per scan (the archive merge keeps the parent's).
-pub(crate) static SCAN_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<ladder::GradleScanSummary> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static SCAN_SUMMARY: waybill_catalog::facts::FactDecl<ladder::GradleScanSummary> =
+    waybill_catalog::facts::FactDecl {
         id: "gradle-scan-summary",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: Some(scan_summary_json),
     };
 
 /// Spec 1722: the Gradle summary as a document fact. Its rows: the tier
 /// (`mixed` when subprojects differ), then the fallback reason when one was
 /// recorded. An archive member's is dropped and counted (spec 1683's rule).
-pub(crate) static SCAN_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<ladder::GradleScanSummary> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static SCAN_SUMMARY_DOC: waybill_catalog::facts::DocumentFact<ladder::GradleScanSummary> =
+    waybill_catalog::facts::DocumentFact {
         id: "gradle-scan-summary",
         keys: &["waybill:gradle-resolution-tier", "waybill:gradle-fallback-reason"],
         rows: scan_summary_rows,
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
-fn scan_summary_rows(summary: &ladder::GradleScanSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {
-    use crate::scan_fs::catalog::facts::Row;
+fn scan_summary_rows(summary: &ladder::GradleScanSummary) -> Vec<waybill_catalog::facts::Row> {
+    use waybill_catalog::facts::Row;
     let tier = if summary.aggregate_mixed { "mixed" } else { summary.aggregate_tier.as_annotation_str() };
     let mut rows = vec![Row::new("waybill:gradle-resolution-tier", serde_json::json!(tier))];
     if let Some(reason) = &summary.fallback_summary {
@@ -135,16 +135,16 @@ fn scan_summary_rows(summary: &ladder::GradleScanSummary) -> Vec<crate::scan_fs:
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct GradleCataloger;
+pub struct GradleCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for GradleCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("maven"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::GRADLE
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::GRADLE
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -153,23 +153,23 @@ impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let (entries, summary, unnamed) =
             finalize(extract_paths(registration), ctx.root, ctx.exclude_set, ctx.gradle, ctx.offline);
         // Spec 1978: coordinates whose group or artifact is an unresolved
         // variable, for C341. Spec 1981: and declarations not read at all.
         let unread = unnamed
             .iter()
-            .filter(|d| d.reason == super::identity_records::UnnamedReason::GradleNotationUnread)
+            .filter(|d| d.reason == waybill_catalog::identity_records::UnnamedReason::GradleNotationUnread)
             .count();
         if unread > 0 {
             tracing::info!(
@@ -177,8 +177,8 @@ impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
                 "gradle: {unread} dependency declaration(s) not read statically; --gradle-resolve runs Gradle to resolve them"
             );
         }
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
-            .with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unnamed);
+        let output = waybill_catalog::catalog::CatalogOutput::from_entries(entries)
+            .with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unnamed);
         Ok(match summary {
             Some(summary) => output.with_fact(&SCAN_SUMMARY, summary),
             None => output,
@@ -193,7 +193,7 @@ impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
 fn registration() -> anyhow::Result<ReaderRegistration> {
     // Empty GlobSet: on_dir fires unconditionally; on_file is None so
     // no file dispatches occur.
-    let patterns = crate::scan_fs::walk_registry::globset_from_patterns(&[])?;
+    let patterns = waybill_catalog::walk_registry::globset_from_patterns(&[])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::GRADLE,
         state: Some(Arc::new(Mutex::new(GradleDiscoveredPaths::default()))),
@@ -228,15 +228,15 @@ pub use waybill_catalog::options::OPTIONS_OFF;
 fn finalize(
     paths: GradleDiscoveredPaths,
     rootfs: &Path,
-    _exclude_set: &super::exclude_path::ExclusionSet,
+    _exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     options: &GradleOptions,
     offline: bool,
 ) -> (
     Vec<PackageDbEntry>,
     Option<ladder::GradleScanSummary>,
-    Vec<super::identity_records::UnnamedDeclaration>,
+    Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
 ) {
-    let mut unnamed: Vec<super::identity_records::UnnamedDeclaration> = Vec::new();
+    let mut unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration> = Vec::new();
     // Spec 1690: the summary is returned (and becomes a document fact),
     // not written into shared diagnostics.
     let mut scan_summary: Option<ladder::GradleScanSummary> = None;
@@ -284,7 +284,7 @@ fn finalize(
 
     // Spec 1983 (#2089): one component per project the static tier reads,
     // with its directory, and its declarations by package URL.
-    let mut projects: Vec<(std::path::PathBuf, crate::scan_fs::package_db::PackageDbEntry)> = Vec::new();
+    let mut projects: Vec<(std::path::PathBuf, waybill_catalog::entry::PackageDbEntry)> = Vec::new();
     // Spec 1987 (#2120): C146 is emitted whenever a Gradle project was found.
     // Before, every such project recorded a cache fallback on a host with no
     // cache (`cache:missing-tool`), and that is what fired the summary.
@@ -331,7 +331,7 @@ fn finalize(
             let static_ran = matches!(graph.tier, tier::GradleResolutionTier::Static | tier::GradleResolutionTier::Cache);
             let base_tier = if static_ran { tier::GradleResolutionTier::Static } else { graph.tier };
             let tier_str = base_tier.as_annotation_str();
-            let declared = |e: &crate::scan_fs::package_db::PackageDbEntry| !e.extra_annotations.contains_key("waybill:gradle-subproject-tier");
+            let declared = |e: &waybill_catalog::entry::PackageDbEntry| !e.extra_annotations.contains_key("waybill:gradle-subproject-tier");
             if static_ran && project_dir.join("build.gradle").is_file() {
                 // By package URL, which resolves exactly (spec 1530): two
                 // projects can declare one artifact at different versions

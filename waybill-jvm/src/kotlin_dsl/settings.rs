@@ -17,24 +17,24 @@ use regex::Regex;
 use thiserror::Error;
 
 #[derive(Debug, Clone)]
-pub(super) struct SettingsScript {
+pub struct SettingsScript {
     /// `rootProject.name = "..."` value, or `None` when the file
     /// doesn't declare one. Workspace-root component falls back to the
     /// containing directory name in that case.
-    pub(super) root_project_name: Option<String>,
+    pub root_project_name: Option<String>,
     /// Module names declared via `include(...)`. Leading colon stripped
     /// (`:app` → `app`). Reserved for a future per-module main-module
     /// emission pass; v0.1 synthesizes only the workspace-root, not the
     /// individual main-module entries.
     #[allow(dead_code)]
-    pub(super) includes: Vec<String>,
+    pub includes: Vec<String>,
     /// Path to the `settings.gradle.kts` file. Drives the workspace-
     /// root component's `waybill:source-files` annotation.
-    pub(super) source_path: PathBuf,
+    pub source_path: PathBuf,
 }
 
 #[derive(Debug, Error)]
-pub(super) enum SettingsError {
+pub enum SettingsError {
     #[error("settings.gradle.kts at `{path}` unreadable: {source}")]
     Io {
         path: PathBuf,
@@ -57,7 +57,7 @@ static QUOTED_ARG_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#""([^"]+)""#).expect("quoted-arg regex compiles")
 });
 
-pub(super) fn parse(path: &Path) -> Result<SettingsScript, SettingsError> {
+pub fn parse(path: &Path) -> Result<SettingsScript, SettingsError> {
     let content = std::fs::read_to_string(path).map_err(|source| SettingsError::Io {
         path: path.to_path_buf(),
         source,

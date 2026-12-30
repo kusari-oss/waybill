@@ -34,7 +34,7 @@ use regex::Regex;
 
 use super::ladder::{EdgeScope, GradleResolvedGraph};
 use super::tier::GradleResolutionTier;
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 /// Lightweight direct-dep coordinate representation.
@@ -42,7 +42,7 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 /// Shared with the US2 cache reader (which converts via
 /// `impl From<&DirectCoord> for MavenCoord`) as its seed input.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(super) struct DirectCoord {
+pub struct DirectCoord {
     pub group: String,
     pub artifact: String,
     pub version: String,
@@ -62,7 +62,7 @@ pub enum GradleStaticError {
 /// Covers ONLY the direct-string-coord patterns (skips version
 /// catalog references, platform BOMs, project refs). Enough to seed
 /// US2's cache lookup.
-pub(super) fn extract_direct_coords(project_dir: &Path) -> Vec<DirectCoord> {
+pub fn extract_direct_coords(project_dir: &Path) -> Vec<DirectCoord> {
     extract_direct_coords_with_scope(project_dir)
         .into_iter()
         .map(|(coord, _scope)| coord)
@@ -89,7 +89,7 @@ pub(super) fn extract_direct_coords(project_dir: &Path) -> Vec<DirectCoord> {
 /// would cause dedupe-order-dependent annotation loss (see
 /// `us3_kmp_workspace_root_and_kmp_source_set_provenance_present`
 /// test in `scan_kmp_polyglot.rs`).
-pub(super) fn extract_direct_coords_with_scope(
+pub fn extract_direct_coords_with_scope(
     project_dir: &Path,
 ) -> Vec<(DirectCoord, EdgeScope)> {
     extract_in(project_dir, project_dir).coords.into_iter().map(|(c, s, _)| (c, s)).collect()
@@ -98,17 +98,17 @@ pub(super) fn extract_direct_coords_with_scope(
 /// Spec 1978 (#2036): what one project's `build.gradle` declares, with
 /// variable references resolved (`gradle::variables`).
 #[derive(Debug, Default)]
-pub(super) struct Extracted {
+pub struct Extracted {
     /// Each coordinate, its scope, and the variable its version names when
     /// no literal defines it (the version is then empty).
-    pub(super) coords: Vec<(DirectCoord, EdgeScope, Option<String>)>,
+    pub coords: Vec<(DirectCoord, EdgeScope, Option<String>)>,
     /// Coordinates whose group or artifact is an unresolved variable.
-    pub(super) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    pub unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
 }
 
 /// [`extract_direct_coords_with_scope`], resolving variables in the scope
 /// of `project_dir`'s build file under `scan_root`.
-pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
+pub fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
     let mut out = Extracted::default();
     // Groovy DSL only — Kotlin DSL is m122's responsibility.
     let path = project_dir.join("build.gradle");
@@ -132,25 +132,26 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
                 s
             } else {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::gradle::static_parser",
                     file = %file,
                     line,
                     declaration = %arg,
                     "gradle: dependency declaration not read (not a quoted coordinate or a map entry)"
                 );
-                out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                out.unnamed.push(waybill_catalog::identity_records::UnnamedDeclaration {
                     file: file.clone(),
                     declaration: arg.clone(),
-                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleNotationUnread,
+                    reason: waybill_catalog::identity_records::UnnamedReason::GradleNotationUnread,
                 });
                 continue;
             };
             let coord_str = coord_str.as_str();
             let unread = |out: &mut Extracted| {
-                tracing::warn!(file = %file, line, declaration = %coord_str, "gradle: dependency coordinate not read");
-                out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                tracing::warn!(target: "waybill::scan_fs::package_db::gradle::static_parser", file = %file, line, declaration = %coord_str, "gradle: dependency coordinate not read");
+                out.unnamed.push(waybill_catalog::identity_records::UnnamedDeclaration {
                     file: file.clone(),
                     declaration: coord_str.to_string(),
-                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleNotationUnread,
+                    reason: waybill_catalog::identity_records::UnnamedReason::GradleNotationUnread,
                 });
             };
             // Spec 1981: `g:a` without a version (a platform or plugin
@@ -164,10 +165,10 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
             let (group, artifact) = match (scope.expand(g.trim()), scope.expand(a.trim())) {
                 (Ok(g), Ok(a)) => (g, a),
                 (Err(_), _) | (_, Err(_)) => {
-                    out.unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    out.unnamed.push(waybill_catalog::identity_records::UnnamedDeclaration {
                         file: file.clone(),
                         declaration: coord_str.to_string(),
-                        reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleVariableUnresolved,
+                        reason: waybill_catalog::identity_records::UnnamedReason::GradleVariableUnresolved,
                     });
                     continue;
                 }
@@ -190,7 +191,7 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
 /// file dependency, and a BOM import (read separately, C150), are not
 /// declarations this reader turns into Maven components. Spec 1983: the
 /// Kotlin DSL reader ignores the same calls (`kotlin_dsl::build_script`).
-pub(crate) const NOT_EXTERNAL: &[&str] =
+pub const NOT_EXTERNAL: &[&str] =
     &["project(", "files(", "fileTree(", "platform(", "enforcedPlatform(", "gradleApi(", "localGroovy(", "gradleTestKit("];
 
 /// Spec 1983: whether a dependency argument names no external coordinate:
@@ -198,7 +199,7 @@ pub(crate) const NOT_EXTERNAL: &[&str] =
 /// fixtures, `testFixtures(project(':core'))`, were recorded as unread
 /// (bitwarden: 12 of 12 Kotlin DSL records); `testFixtures('g:a:v')` names
 /// an external module, and is still recorded.
-pub(crate) fn names_no_external(arg: &str) -> bool {
+pub fn names_no_external(arg: &str) -> bool {
     let mut a = arg.trim();
     while let Some(inner) = a.strip_prefix("testFixtures(").and_then(|r| r.strip_suffix(')')) {
         a = inner.trim();
@@ -359,7 +360,7 @@ fn groovy_platform_import_re() -> &'static Regex {
 ///
 /// Returns sorted, deduplicated `g:a:v` strings. Empty when no BOM
 /// import is declared. Groovy DSL only (Kotlin DSL is m122's turf).
-pub(super) fn extract_platform_imports(project_dir: &Path) -> Vec<String> {
+pub fn extract_platform_imports(project_dir: &Path) -> Vec<String> {
     let path = project_dir.join("build.gradle");
     let Ok(content) = std::fs::read_to_string(&path) else {
         return Vec::new();
@@ -393,7 +394,7 @@ fn kotlin_string_coord_re() -> &'static Regex {
 /// Returns absolute paths of subproject directories. Empty when no
 /// `settings.gradle(.kts)` present or `include(...)` has no
 /// recognized args.
-pub(super) fn enumerate_subprojects_static(project_dir: &Path) -> Vec<PathBuf> {
+pub fn enumerate_subprojects_static(project_dir: &Path) -> Vec<PathBuf> {
     included_project_paths(project_dir)
         .into_iter()
         .map(|n| project_dir.join(n.replace(':', "/")))
@@ -403,7 +404,7 @@ pub(super) fn enumerate_subprojects_static(project_dir: &Path) -> Vec<PathBuf> {
 
 /// Spec 1983 (#2089): the project paths `settings.gradle(.kts)` in
 /// `project_dir` includes, `a` and `a:b`, without a leading `:`.
-pub(super) fn included_project_paths(project_dir: &Path) -> Vec<String> {
+pub fn included_project_paths(project_dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for name in ["settings.gradle", "settings.gradle.kts"] {
         let path = project_dir.join(name);
@@ -433,10 +434,10 @@ pub(super) fn included_project_paths(project_dir: &Path) -> Vec<String> {
 
 /// Spec 1983 (A1): what a project's build gives it for its package URL.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ProjectCoords {
-    pub(super) name: String,
-    pub(super) group: Option<String>,
-    pub(super) version: Option<String>,
+pub struct ProjectCoords {
+    pub name: String,
+    pub group: Option<String>,
+    pub version: Option<String>,
 }
 
 fn root_project_name_re() -> &'static Regex {
@@ -504,11 +505,11 @@ fn same_dir(a: &Path, b: &Path) -> bool {
 /// `subprojects`, for a subproject), then the project's and the root's
 /// `gradle.properties`. The root's name is `rootProject.name`, else its
 /// directory's; a subproject's is its directory's.
-pub(super) fn project_coords(project_dir: &Path, scan_root: &Path) -> ProjectCoords {
+pub fn project_coords(project_dir: &Path, scan_root: &Path) -> ProjectCoords {
     let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
     let root = super::variables::root_project(project_dir, scan_root).unwrap_or_else(|| project_dir.to_path_buf());
     let is_root = same_dir(&root, project_dir);
-    let dir_name = crate::scan_fs::archive::directory_name(project_dir).unwrap_or_default();
+    let dir_name = waybill_catalog::archive_members::directory_name(project_dir).unwrap_or_default();
     let name = if is_root {
         ["settings.gradle", "settings.gradle.kts"]
             .iter()
@@ -554,7 +555,7 @@ fn project_reference_re() -> &'static Regex {
 
 /// Spec 1983 (FR-002): the project paths a `build.gradle` declares a
 /// dependency on, `implementation project(':core')`, without the leading `:`.
-pub(super) fn project_references(project_dir: &Path) -> Vec<String> {
+pub fn project_references(project_dir: &Path) -> Vec<String> {
     let content = std::fs::read_to_string(project_dir.join("build.gradle")).unwrap_or_default();
     project_reference_re()
         .captures_iter(&content)
@@ -576,7 +577,7 @@ pub(super) fn project_references(project_dir: &Path) -> Vec<String> {
 /// the root project became the subject and lost what the placeholder subject
 /// reached: on solr, whose `build.gradle` files declare through the version
 /// catalog, 1,195 of 1,241 components (`measurements/subject.md`).
-pub(super) fn project_component(
+pub fn project_component(
     project_dir: &Path,
     coords: &ProjectCoords,
     depends: Vec<String>,
@@ -662,7 +663,7 @@ pub fn resolve_via_static_parse(
 
 /// [`resolve_via_static_parse`], resolving variables up to the root project
 /// within `scan_root` (spec 1978).
-pub(super) fn resolve_via_static_parse_in(
+pub fn resolve_via_static_parse_in(
     project_dir: &Path,
     scan_root: &Path,
 ) -> Result<GradleResolvedGraph, GradleStaticError> {
@@ -738,7 +739,7 @@ fn build_entry_with(
     // Spec 1984 (#2091): only an exact version is the package URL's version
     // (`1.4.0!!` gives `1.4.0`); a range, `1.+` or `latest.release` gives a
     // versionless package URL, kept as written in `requirement_ranges`.
-    let exact = if coord.version.is_empty() { None } else { crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &coord.version) };
+    let exact = if coord.version.is_empty() { None } else { waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Maven, &coord.version) };
     let ranges: Vec<String> = if exact.is_none() && !coord.version.is_empty() { vec![coord.version.clone()] } else { Vec::new() };
     let version = exact.as_deref().map(|v| format!("@{}", encode_purl_segment(v))).unwrap_or_default();
     let purl = Purl::new(&format!(

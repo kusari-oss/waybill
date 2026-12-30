@@ -40,7 +40,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "a version>= floor only; no override pins a version",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/maven.rs",
+            "waybill-jvm/src/maven.rs",
             "no <version> in pom.xml; no dependency-reduced-pom.xml or effective-pom fallback",
         ),
         (
@@ -76,15 +76,15 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         ),
         // US2 (PR #704).
         (
-            "waybill-cli/src/scan_fs/package_db/kotlin_dsl/build_script.rs",
+            "waybill-jvm/src/kotlin_dsl/build_script.rs",
             "Kotlin DSL buildscript declaration; --include-declared-deps enables emission",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/scala.rs",
+            "waybill-jvm/src/scala.rs",
             "declared in build.sbt; no coursier-resolved lockfile",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/gradle/static_parser.rs",
+            "waybill-jvm/src/gradle/static_parser.rs",
             "declared in build.gradle; US2 cache reader had no matching seed",
         ),
         // Spec 1993 (FR-010): one reason per kind of helm entry.

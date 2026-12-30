@@ -12,11 +12,11 @@ use std::path::Path;
 use waybill_common::types::hash::ContentHash;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
-use crate::scan_fs::catalog::losses;
-use crate::scan_fs::walk_registry::ReaderId;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::catalog::losses;
+use waybill_catalog::walk_registry::ReaderId;
 
-pub(crate) const FILE_NAME: &str = "maven_install.json";
+pub const FILE_NAME: &str = "maven_install.json";
 
 /// Maven Central, under the names rules_jvm_external writes it.
 const CENTRAL: &[&str] = &["https://repo1.maven.org/maven2", "https://repo.maven.apache.org/maven2"];
@@ -76,11 +76,11 @@ struct Artifact {
 
 /// Read one `maven_install.json`. What it cannot read is recorded (C255,
 /// C341) and the rest is returned.
-pub(crate) fn read(path: &Path) -> Vec<PackageDbEntry> {
+pub fn read(path: &Path) -> Vec<PackageDbEntry> {
     let doc: serde_json::Value = match std::fs::read(path).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string())) {
         Ok(doc) => doc,
         Err(e) => {
-            tracing::warn!(path = %path.display(), error = %e, "maven_install.json could not be read");
+            tracing::warn!(target: "waybill::scan_fs::package_db::maven_install", path = %path.display(), error = %e, "maven_install.json could not be read");
             losses::unreadable(ReaderId::BAZEL, path);
             return Vec::new();
         }
@@ -92,7 +92,7 @@ pub(crate) fn read(path: &Path) -> Vec<PackageDbEntry> {
             Some("2" | "3") => v23_artifacts(&doc, path),
             Some("4") => v4_artifacts(&doc, path),
             other => {
-                tracing::warn!(path = %path.display(), version = ?other, "maven_install.json version not read");
+                tracing::warn!(target: "waybill::scan_fs::package_db::maven_install", path = %path.display(), version = ?other, "maven_install.json version not read");
                 losses::lost(ReaderId::BAZEL, path, losses::Lost::UnsupportedVersion);
                 return Vec::new();
             }
@@ -310,7 +310,7 @@ fn entries(
             let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
             if unresolved {
                 // A dependency the lock names and does not list as an artifact.
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
             }
             let hashes = artifact.sha256.as_deref().and_then(|h| ContentHash::sha256(h).ok()).map(|h| vec![h]).unwrap_or_default();
             PackageDbEntry {

@@ -1728,7 +1728,7 @@ is computed in that case.
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/maven.rs`
+**Module:** `waybill-jvm/src/maven.rs`
 
 Maven is the most complex ecosystem. Transitive versions can live in
 parent POMs' `<dependencyManagement>` or be supplied by BOM imports. See
@@ -1888,7 +1888,7 @@ FR-002b.
 
 ### Gradle dependency-locking (milestone 106)
 
-**Module:** `waybill-cli/src/scan_fs/package_db/gradle/`
+**Module:** `waybill-jvm/src/gradle/`
 
 **Detection:** either `gradle.lockfile` (runtime classpath) or
 `buildscript-gradle.lockfile` (build-script / plugin classpath) found
@@ -1917,7 +1917,7 @@ gap is closed by milestone 235's subprocess resolver (below).
 
 ### Gradle transitive resolution (milestone 235; US1 subprocess live)
 
-**Module:** `waybill-cli/src/scan_fs/package_db/gradle/` (siblings to
+**Module:** `waybill-jvm/src/gradle/` (siblings to
 the milestone-106 `lockfile.rs`: `subprocess.rs`, `ladder.rs`,
 `tier.rs`, plus stubs for the follow-on US2/US3 tiers).
 

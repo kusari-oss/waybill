@@ -21,4 +21,5 @@
 - [x] T011 The cataloger interface crate (`waybill-catalog`, landed with phase 2 in #2238)
 - [ ] T012 The remaining families, one per PR
   - [x] JavaScript (`waybill-javascript`, phase 3a)
+  - [x] JVM (`waybill-jvm`, phase 3b)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

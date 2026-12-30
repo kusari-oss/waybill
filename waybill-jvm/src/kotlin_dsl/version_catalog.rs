@@ -25,20 +25,20 @@ use thiserror::Error;
 /// all populated. Failed resolutions are dropped at parse time so
 /// downstream consumers never see partials.
 #[derive(Debug, Clone)]
-pub(super) struct ResolvedRef {
-    pub(super) group: String,
-    pub(super) name: String,
-    pub(super) version: String,
+pub struct ResolvedRef {
+    pub group: String,
+    pub name: String,
+    pub version: String,
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct VersionCatalog {
-    pub(super) libraries: BTreeMap<String, ResolvedRef>,
-    pub(super) source_path: PathBuf,
+pub struct VersionCatalog {
+    pub libraries: BTreeMap<String, ResolvedRef>,
+    pub source_path: PathBuf,
 }
 
 #[derive(Debug, Error)]
-pub(super) enum CatalogError {
+pub enum CatalogError {
     #[error("libs.versions.toml at `{path}` unreadable: {source}")]
     Io {
         path: PathBuf,
@@ -56,7 +56,7 @@ pub(super) enum CatalogError {
     },
 }
 
-pub(super) fn parse(path: &Path) -> Result<VersionCatalog, CatalogError> {
+pub fn parse(path: &Path) -> Result<VersionCatalog, CatalogError> {
     let text = std::fs::read_to_string(path).map_err(|source| CatalogError::Io {
         path: path.to_path_buf(),
         source,
@@ -86,6 +86,7 @@ pub(super) fn parse(path: &Path) -> Result<VersionCatalog, CatalogError> {
                 }
                 Err(reason) => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::kotlin_dsl::version_catalog",
                         alias = %alias,
                         path = %path.display(),
                         reason = %reason,
@@ -162,7 +163,7 @@ fn resolve_version(
 /// `libs.foo.bar.baz` which references catalog key `foo-bar-baz` (the
 /// Gradle convention substitutes `-` for `.` between segments). The
 /// caller passes the dotted source form; we normalize here.
-pub(super) fn lookup<'a>(catalog: &'a VersionCatalog, dotted_alias: &str) -> Option<&'a ResolvedRef> {
+pub fn lookup<'a>(catalog: &'a VersionCatalog, dotted_alias: &str) -> Option<&'a ResolvedRef> {
     let dashed = dotted_alias.replace('.', "-");
     catalog.libraries.get(&dashed)
 }
