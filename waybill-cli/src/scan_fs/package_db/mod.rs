@@ -71,7 +71,7 @@ pub use waybill_os_packages::ipk_file;
 pub use waybill_jvm::kotlin_dsl;
 pub use waybill_jvm::maven;
 pub(crate) use waybill_jvm::maven_requirements;
-pub(crate) mod name_validation;
+pub(crate) use waybill_catalog::name_validation;
 pub use waybill_catalog::identity_records;
 pub(crate) mod templates;
 pub use waybill_javascript::npm;
@@ -79,13 +79,12 @@ pub mod nuget;
 pub use waybill_os_packages::opkg;
 pub(crate) mod owned_files;
 pub(crate) mod package_archive;
-pub mod pants;
+pub use waybill_python::pants;
 pub use waybill_catalog::pants_resolve;
-pub mod pants_common;
-pub mod pants_go;
-pub mod pants_jvm;
-pub mod pants_shell;
-pub mod pip;
+pub use waybill_python::pants_go;
+pub use waybill_python::pants_jvm;
+pub use waybill_python::pants_shell;
+pub use waybill_python::pip;
 // Milestone 664: promoted to pub(crate) so the shared walker in
 // scan_fs/walk_registry/ can reuse should_skip_default_descent for its
 // FR-002 base-name skip predicate (matches every reader's existing skip
@@ -98,7 +97,6 @@ pub mod swift;
 pub mod vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
 pub use waybill_catalog::version_requirement;
-pub use waybill_catalog::workspace;
 pub use waybill_os_packages::yocto;
 
 use std::path::{Path, PathBuf};

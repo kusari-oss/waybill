@@ -8,9 +8,7 @@
 
 use std::path::Path;
 
-use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::Purl;
-use sha2::{Digest, Sha256, Sha512};
 
 use super::cargo_auditable;
 use super::elf;
@@ -18,6 +16,7 @@ use super::macho;
 use super::packer;
 use super::version_strings;
 use super::super::package_db::{rpm_vendor_from_id, PackageDbEntry};
+pub(crate) use waybill_catalog::file_digests::{digest_file, digests, FileDigests};
 
 /// Spec 1534 (#1532, US2): a bundled third-party tree a binary's embedded
 /// source paths name (`third_party/<name>/`, `_deps/<name>-src/`, …). A
@@ -586,55 +585,6 @@ pub(super) fn make_file_level_component(
     detected_go: bool,
 ) -> PackageDbEntry {
     make_file_level_component_hashed(path, &digests(bytes), scan, detected_go)
-}
-
-/// Lowercase hex SHA-256 of `bytes`: a binary's file-level identity.
-pub(super) fn sha256_hex(bytes: &[u8]) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    format!("{:x}", hasher.finalize())
-}
-
-/// Spec 1712 (#1905): a file's SHA-256 (its identity) and SHA-512 (BSI
-/// TR-03183-2's hash of the deployable component), lowercase hex, always
-/// computed together from one read of the file (FR-002).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct FileDigests {
-    pub(crate) sha256: String,
-    pub(crate) sha512: String,
-}
-
-impl FileDigests {
-    /// Both digests, SHA-256 first, as a component's hashes.
-    pub(crate) fn hashes(&self) -> Vec<ContentHash> {
-        vec![
-            ContentHash::sha256(&self.sha256).expect("Sha256 hex is always well-formed"),
-            ContentHash::with_algorithm(HashAlgorithm::Sha512, &self.sha512).expect("Sha512 hex is always well-formed"),
-        ]
-    }
-}
-
-/// Spec 1712: both digests of bytes already in memory.
-pub(crate) fn digests(bytes: &[u8]) -> FileDigests {
-    FileDigests { sha256: sha256_hex(bytes), sha512: format!("{:x}", Sha512::digest(bytes)) }
-}
-
-/// Spec 1712: both digests of a file, streamed once, each chunk fed to both
-/// hashers (an archive can be gigabytes).
-pub(crate) fn digest_file(path: &Path) -> std::io::Result<FileDigests> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path)?;
-    let (mut a, mut b) = (Sha256::new(), Sha512::new());
-    let mut buf = vec![0u8; 1 << 16];
-    loop {
-        let n = file.read(&mut buf)?;
-        if n == 0 {
-            break;
-        }
-        a.update(&buf[..n]);
-        b.update(&buf[..n]);
-    }
-    Ok(FileDigests { sha256: format!("{:x}", a.finalize()), sha512: format!("{:x}", b.finalize()) })
 }
 
 /// [`make_file_level_component`] with the SHA-256 already computed, so the

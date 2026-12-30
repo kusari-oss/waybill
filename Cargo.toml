@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-catalog", "waybill-common", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-catalog", "waybill-common", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-python", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -65,6 +65,7 @@ waybill-javascript = { path = "waybill-javascript" }
 waybill-jvm = { path = "waybill-jvm" }
 waybill-nix = { path = "waybill-nix" }
 waybill-os-packages = { path = "waybill-os-packages" }
+waybill-python = { path = "waybill-python" }
 waybill-version = { path = "waybill-version" }
 
 # Milestone 222 (US2b keyless signing) — sigstore-rs 0.11.0 patch

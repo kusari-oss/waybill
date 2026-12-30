@@ -2212,7 +2212,7 @@ yet — tracked as a follow-up.
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/pip.rs`
+**Module:** `waybill-python/src/pip/`
 
 **Detection:** three parallel paths:
 1. Installed venvs: walk `<venv>/lib/python*/site-packages/*.dist-info/METADATA`.
@@ -2415,7 +2415,7 @@ analysis, as an OS package claim does.
 
 ### uv lockfile (milestone 106)
 
-**Module:** `waybill-cli/src/scan_fs/package_db/pip/uv_lock.rs`
+**Module:** `waybill-python/src/pip/uv_lock.rs`
 
 **Detection:** `uv.lock` (TOML) at any project root in the scan tree.
 Sibling to the existing Poetry / Pipfile readers; uv-only projects
@@ -2450,7 +2450,7 @@ name (lowercase, runs of non-alphanum collapsed to `-`).
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/pants/`
+**Module:** `waybill-python/src/pants/`
 
 **Trigger:** any `3rdparty/python/*.lock` file, OR a `pants.toml` at the
 scan root declaring `[python].lockfile = "..."`. Missing / malformed
@@ -2600,7 +2600,7 @@ annotation. `BTreeSet<PathBuf>` keeps ordering deterministic.
 
 ## pants (JVM)
 
-**Modules:** `waybill-cli/src/scan_fs/package_db/pants_jvm/`
+**Modules:** `waybill-python/src/pants_jvm/`
 (`mod.rs`, `lockfile.rs`, `config.rs`, `coordinate.rs`,
 `resolve_classifier.rs`).
 
@@ -2680,7 +2680,7 @@ for a walkthrough.
 
 ## pants (shell)
 
-**Modules:** `waybill-cli/src/scan_fs/package_db/pants_shell/`
+**Modules:** `waybill-python/src/pants_shell/`
 (`mod.rs`, `build_dsl.rs`, `target_resolver.rs`, `config.rs`,
 `component_emit.rs`).
 
@@ -2772,7 +2772,7 @@ for a walkthrough.
 
 ## pants (Go)
 
-**Modules:** `waybill-cli/src/scan_fs/package_db/pants_go/`
+**Modules:** `waybill-python/src/pants_go/`
 (`mod.rs`, `build_dsl.rs`, `ownership_index.rs`, `config.rs`,
 `enrichment.rs`).
 
