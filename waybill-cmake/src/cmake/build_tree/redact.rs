@@ -6,17 +6,17 @@ use std::path::{Component, Path, PathBuf};
 /// A path safe to emit: `build:<rel>` / `build<N>:<rel>` inside a named build
 /// tree, `<rel>` inside the scan root, or `<external>`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct RedactedPath(String);
+pub struct RedactedPath(String);
 
 impl RedactedPath {
-    pub(crate) fn as_str(&self) -> &str {
+    pub fn as_str(&self) -> &str {
         &self.0
     }
 }
 
-pub(crate) const EXTERNAL: &str = "<external>";
+pub const EXTERNAL: &str = "<external>";
 
-pub(crate) struct Redactor {
+pub struct Redactor {
     /// (label, literal root, canonical root), in command-line order.
     trees: Vec<(String, PathBuf, PathBuf)>,
     scan_root: (PathBuf, PathBuf),
@@ -39,7 +39,7 @@ fn slashed(rel: &Path) -> String {
 }
 
 impl Redactor {
-    pub(crate) fn new(trees: &[PathBuf], scan_root: &Path) -> Self {
+    pub fn new(trees: &[PathBuf], scan_root: &Path) -> Self {
         let single = trees.len() == 1;
         let trees = trees
             .iter()
@@ -53,7 +53,7 @@ impl Redactor {
         p.strip_prefix(literal).or_else(|_| p.strip_prefix(canon)).ok().map(Path::to_path_buf)
     }
 
-    pub(crate) fn redact(&self, p: &Path) -> RedactedPath {
+    pub fn redact(&self, p: &Path) -> RedactedPath {
         // Normalise Windows separators in paths read from build files.
         let owned;
         let p = if p.to_string_lossy().contains('\\') {

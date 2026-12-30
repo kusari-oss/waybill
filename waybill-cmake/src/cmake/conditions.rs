@@ -11,12 +11,12 @@ use std::collections::{BTreeSet, HashMap};
 /// Sentinel tokens for an `if()`'s parentheses (research R3). The tokenizer
 /// drops parentheses; `parse_commands` re-inserts these for `if`/`elseif`
 /// so grouping survives, and C232's strings leave them out.
-pub(crate) const OPEN: &str = "\u{1}(";
-pub(crate) const CLOSE: &str = "\u{1})";
+pub const OPEN: &str = "\u{1}(";
+pub const CLOSE: &str = "\u{1})";
 
 /// The arguments of an `if()`/`elseif()` with [`OPEN`]/[`CLOSE`] around
 /// each parenthesised group, from the tokenizer's per-argument depth.
-pub(crate) fn with_parens(args: Vec<crate::scan_fs::package_db::installed_lib::cmake_version::Arg>) -> Vec<String> {
+pub fn with_parens(args: Vec<crate::cmake_version::Arg>) -> Vec<String> {
     let mut out = Vec::with_capacity(args.len());
     let mut depth = 0usize;
     for a in args {
@@ -38,20 +38,20 @@ pub(crate) fn with_parens(args: Vec<crate::scan_fs::package_db::installed_lib::c
 }
 
 /// `args` without the sentinels: today's C232 form.
-pub(crate) fn without_parens(args: &[String]) -> Vec<&str> {
+pub fn without_parens(args: &[String]) -> Vec<&str> {
     args.iter().map(String::as_str).filter(|a| *a != OPEN && *a != CLOSE).collect()
 }
 
 /// One enclosing `if` block: the conditions of the branches before the
 /// current one, and the current one's (`None` in an `else`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Branch {
-    pub(crate) earlier: Vec<Vec<String>>,
-    pub(crate) current: Option<Vec<String>>,
+pub struct Branch {
+    pub earlier: Vec<Vec<String>>,
+    pub current: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Eval {
+pub enum Eval {
     Holds,
     DoesNotHold,
     Unknown,
@@ -61,11 +61,11 @@ pub(crate) enum Eval {
 impl Eval {
     /// Whether a chain with this value runs by default (FR-001, FR-004):
     /// everything but `DoesNotHold`.
-    pub(crate) fn in_scope(self) -> bool {
+    pub fn in_scope(self) -> bool {
         self != Eval::DoesNotHold
     }
 
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Eval::Holds => "holds",
             Eval::DoesNotHold => "does-not-hold",
@@ -82,7 +82,7 @@ impl Eval {
         }
     }
 
-    pub(crate) fn and(self, o: Eval) -> Eval {
+    pub fn and(self, o: Eval) -> Eval {
         use Eval::*;
         match (self, o) {
             (DoesNotHold, _) | (_, DoesNotHold) => DoesNotHold,
@@ -92,7 +92,7 @@ impl Eval {
         }
     }
 
-    pub(crate) fn or(self, o: Eval) -> Eval {
+    pub fn or(self, o: Eval) -> Eval {
         use Eval::*;
         match (self, o) {
             (Holds, _) | (_, Holds) => Holds,
@@ -105,7 +105,7 @@ impl Eval {
 
 /// What kind of atom decided a value, for the census (research R6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Atom {
+pub enum Atom {
     Platform,
     Superbuild,
     OptionOn,
@@ -132,7 +132,7 @@ impl Atom {
 
 /// The census category of the atoms a chain read: the one kind, or
 /// `compound` when it read several.
-pub(crate) fn category(atoms: &BTreeSet<Atom>) -> &'static str {
+pub fn category(atoms: &BTreeSet<Atom>) -> &'static str {
     match atoms.len() {
         0 => "unknown",
         1 => atoms.iter().next().map_or("unknown", |a| a.as_str()),
@@ -142,7 +142,7 @@ pub(crate) fn category(atoms: &BTreeSet<Atom>) -> &'static str {
 
 /// Where a default came from (data-model "Default").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Source {
+pub enum Source {
     Option,
     Literal,
 }
@@ -150,7 +150,7 @@ pub(crate) enum Source {
 /// The boolean defaults declared in one scope (research R4). Several
 /// definitions with different values make a name `Unknown`.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Defaults {
+pub struct Defaults {
     values: HashMap<String, (Eval, Source)>,
     /// Spec 1653 (FR-005): values a build configured, which replace source
     /// defaults of the same name. Empty without `--cmake-build-tree`, so every
@@ -160,7 +160,7 @@ pub(crate) struct Defaults {
 
 /// One configured value (data-model `ConfiguredOverlay`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Configured {
+pub enum Configured {
     Known(String),
     /// Build directories owning the file configured different values.
     Conflicting,
@@ -171,12 +171,12 @@ pub(crate) enum Configured {
 /// values), merged. Only `BOOL`, `STRING`, `UNINITIALIZED` and untyped cache
 /// entries are inputs; paths and internals never are.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct ConfiguredOverlay {
-    pub(crate) values: HashMap<String, Configured>,
+pub struct ConfiguredOverlay {
+    pub values: HashMap<String, Configured>,
 }
 
 impl ConfiguredOverlay {
-    pub(crate) fn add(&mut self, name: &str, value: &str) {
+    pub fn add(&mut self, name: &str, value: &str) {
         self.values
             .entry(name.to_string())
             .and_modify(|v| {
@@ -187,14 +187,14 @@ impl ConfiguredOverlay {
             .or_insert_with(|| Configured::Known(value.to_string()));
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.values.is_empty()
     }
 }
 
 /// `cmake_dependent_option` before its dependencies are evaluated.
 #[derive(Debug, Clone)]
-pub(crate) struct Dependent {
+pub struct Dependent {
     name: String,
     default: Eval,
     depends: Vec<Vec<String>>,
@@ -203,7 +203,7 @@ pub(crate) struct Dependent {
 
 /// One file's declarations, collected once and merged per scope.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct FileDefaults {
+pub struct FileDefaults {
     plain: Vec<(String, Eval, Source)>,
     dependent: Vec<Dependent>,
 }
@@ -211,7 +211,7 @@ pub(crate) struct FileDefaults {
 impl FileDefaults {
     /// Read `option()`, `cmake_dependent_option()`, `set(… CACHE BOOL …)` and
     /// literal `set()` from one file's commands.
-    pub(crate) fn collect(cmds: &[(String, Vec<String>)]) -> FileDefaults {
+    pub fn collect(cmds: &[(String, Vec<String>)]) -> FileDefaults {
         let mut out = FileDefaults::default();
         for (name, args) in cmds {
             let Some(var) = args.first() else { continue };
@@ -253,7 +253,7 @@ impl FileDefaults {
 
 impl Defaults {
     /// The defaults in reach: every file of a scope, merged.
-    pub(crate) fn merge<'a>(files: impl IntoIterator<Item = &'a FileDefaults>) -> Defaults {
+    pub fn merge<'a>(files: impl IntoIterator<Item = &'a FileDefaults>) -> Defaults {
         let mut values: HashMap<String, (Eval, Source)> = HashMap::new();
         let mut dependents: Vec<&Dependent> = Vec::new();
         let put = |values: &mut HashMap<String, (Eval, Source)>, name: &str, v: Eval, s: Source| {
@@ -286,13 +286,13 @@ impl Defaults {
     }
 
     /// These defaults with a build's configured values over them (FR-005).
-    pub(crate) fn with_overlay(mut self, overlay: &ConfiguredOverlay) -> Defaults {
+    pub fn with_overlay(mut self, overlay: &ConfiguredOverlay) -> Defaults {
         self.configured = overlay.values.clone();
         self
     }
 
     /// Whether any configured value is in force.
-    pub(crate) fn has_overlay(&self) -> bool {
+    pub fn has_overlay(&self) -> bool {
         !self.configured.is_empty()
     }
 
@@ -337,7 +337,7 @@ impl Defaults {
 
     /// One condition's tokens (with [`OPEN`]/[`CLOSE`]), recording the atom
     /// kinds read.
-    pub(crate) fn evaluate(&self, tokens: &[String], atoms: &mut BTreeSet<Atom>) -> Eval {
+    pub fn evaluate(&self, tokens: &[String], atoms: &mut BTreeSet<Atom>) -> Eval {
         let toks: Vec<&str> = tokens.iter().map(String::as_str).collect();
         if toks.is_empty() {
             return Eval::Holds;
@@ -353,7 +353,7 @@ impl Defaults {
 
     /// A whole chain: the reach value, then every enclosing branch, then
     /// extra condition strings (a wrapper body's), all conjoined (FR-003).
-    pub(crate) fn chain(&self, reach: Eval, branches: &[Branch], extra: &[String], atoms: &mut BTreeSet<Atom>) -> Eval {
+    pub fn chain(&self, reach: Eval, branches: &[Branch], extra: &[String], atoms: &mut BTreeSet<Atom>) -> Eval {
         let mut v = reach;
         for b in branches {
             for e in &b.earlier {
@@ -372,7 +372,7 @@ impl Defaults {
     /// A condition in C232's string form, where `else: ` negates and
     /// grouping is lost: a string with no `AND`/`OR`/`NOT` reads exactly,
     /// anything else is `Unknown`.
-    pub(crate) fn condition_string(&self, s: &str, atoms: &mut BTreeSet<Atom>) -> Eval {
+    pub fn condition_string(&self, s: &str, atoms: &mut BTreeSet<Atom>) -> Eval {
         if s.starts_with("function: ") {
             return Eval::Holds;
         }
@@ -632,7 +632,7 @@ impl<'a> Parser<'a, '_> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::package_db::installed_lib::cmake_version::commands;
+    use crate::cmake_version::commands;
 
     fn toks(cmake: &str) -> Vec<String> {
         let (_, args) = commands(&format!("if({cmake})")).into_iter().next().unwrap();

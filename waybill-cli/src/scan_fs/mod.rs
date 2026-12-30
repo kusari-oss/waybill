@@ -12,7 +12,7 @@
 pub mod archive;
 pub mod binary;
 pub mod catalog;
-pub(crate) mod also_detected;
+pub(crate) use waybill_catalog::also_detected;
 pub mod docker_daemon;
 pub mod docker_image;
 // Milestone 206 (#440) — local podman image scanning via

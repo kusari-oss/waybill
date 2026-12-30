@@ -9,12 +9,12 @@
 //! ExternalProject's `-build`, a super-build's fetched third-party source).
 //! Contracts: `specs/1653-cmake-build-tree/contracts/`.
 
-pub(crate) mod cache;
-pub(crate) mod compile_db;
-pub(crate) mod discover;
-pub(crate) mod file_api;
-pub(crate) mod redact;
-pub(crate) mod settle;
+pub mod cache;
+pub mod compile_db;
+pub mod discover;
+pub mod file_api;
+pub mod redact;
+pub mod settle;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -23,79 +23,79 @@ use cache::CacheView;
 use redact::{RedactedPath, Redactor};
 
 /// C245 `waybill:cmake-build-settlement`.
-pub(crate) const ANN_CMAKE_BUILD_SETTLEMENT: &str = "waybill:cmake-build-settlement";
+pub const ANN_CMAKE_BUILD_SETTLEMENT: &str = "waybill:cmake-build-settlement";
 /// C246 `waybill:cmake-build-tree-coverage`.
-pub(crate) const ANN_CMAKE_BUILD_TREE_COVERAGE: &str = "waybill:cmake-build-tree-coverage";
+pub const ANN_CMAKE_BUILD_TREE_COVERAGE: &str = "waybill:cmake-build-tree-coverage";
 
 /// Spec 1723 (C246): the build-tree counts, as their wire value. Present
 /// only when `--cmake-build-tree` named a tree. The owner-edge pass adds the
 /// compile-edge counts once owners are known. An archive member's counts are
 /// added to the parent's.
-pub(crate) static BUILD_TREE_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static BUILD_TREE_COVERAGE_DOC: waybill_catalog::facts::DocumentFact<String> =
+    waybill_catalog::facts::DocumentFact {
         id: "cmake-build-tree-coverage",
         keys: &[ANN_CMAKE_BUILD_TREE_COVERAGE],
-        rows: |wire| vec![crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_BUILD_TREE_COVERAGE, serde_json::json!(wire))],
-        across: crate::scan_fs::catalog::facts::Across::Sum(super::fetches::sum_wire_counts),
+        rows: |wire| vec![waybill_catalog::facts::Row::new(ANN_CMAKE_BUILD_TREE_COVERAGE, serde_json::json!(wire))],
+        across: waybill_catalog::facts::Across::Sum(super::fetches::sum_wire_counts),
         rebase: None,
     };
 /// The side channel `--cmake-build-tree` sets (contracts/cli.md).
-pub(crate) const ENV_BUILD_TREES: &str = "WAYBILL_CMAKE_BUILD_TREES";
+pub const ENV_BUILD_TREES: &str = "WAYBILL_CMAKE_BUILD_TREES";
 
 /// One configured CMake project of the scanned source.
 #[derive(Debug)]
-pub(crate) struct BuildDir {
-    pub(crate) root: PathBuf,
+pub struct BuildDir {
+    pub root: PathBuf,
     /// `CMAKE_HOME_DIRECTORY`, canonical. `None`: owns no declarations.
-    pub(crate) home: Option<PathBuf>,
-    pub(crate) cache: CacheView,
+    pub home: Option<PathBuf>,
+    pub cache: CacheView,
     /// FetchContent populations, lower-cased names (`_deps/<lc>-src`).
-    pub(crate) populations: BTreeSet<String>,
+    pub populations: BTreeSet<String>,
     /// ExternalProject names with a `<name>-download` stamp.
-    pub(crate) downloads: BTreeSet<String>,
+    pub downloads: BTreeSet<String>,
     /// ExternalProject names with a `<name>-stamp` directory.
-    pub(crate) stamp_dirs: BTreeSet<String>,
+    pub stamp_dirs: BTreeSet<String>,
     /// US3: each ExternalProject's default source directory, the sibling of
     /// its stamp directory (`<prefix>/src/<name>`), canonical → name.
-    pub(crate) ep_sources: BTreeMap<PathBuf, String>,
+    pub ep_sources: BTreeMap<PathBuf, String>,
     /// US3: `<name>_DIR` cache entries that name a package configuration
     /// directory, name as cached → canonical value.
-    pub(crate) package_dirs: BTreeMap<String, PathBuf>,
+    pub package_dirs: BTreeMap<String, PathBuf>,
     /// US3: the translation units of `compile_commands.json`. Empty when
     /// there is none, or it is empty or malformed.
-    pub(crate) units: Vec<compile_db::Unit>,
+    pub units: Vec<compile_db::Unit>,
 }
 
 /// C246, filled while reading and settling.
 #[derive(Debug, Default, Clone)]
-pub(crate) struct BuildTreeCoverage {
-    pub(crate) build_trees: usize,
-    pub(crate) build_dirs: usize,
-    pub(crate) declarations: BTreeMap<&'static str, usize>,
-    pub(crate) build_only: usize,
-    pub(crate) configured_values_applied: usize,
-    pub(crate) compile_edges: usize,
+pub struct BuildTreeCoverage {
+    pub build_trees: usize,
+    pub build_dirs: usize,
+    pub declarations: BTreeMap<&'static str, usize>,
+    pub build_only: usize,
+    pub configured_values_applied: usize,
+    pub compile_edges: usize,
     /// Spec 1673 US1: compile edges whose target no component stands for
     /// after pairing; set in `scan_fs`, where pairing has run.
-    pub(crate) compile_edges_dropped: usize,
-    pub(crate) include_dirs_unresolved: usize,
+    pub compile_edges_dropped: usize,
+    pub include_dirs_unresolved: usize,
     /// Spec 1673 US2: distinct include directories whose only rule-3 match was
     /// a build-root prefix, and which were therefore left to the own-directory
     /// check (Principle X: a dependency installed into a build root is lost).
-    pub(crate) build_root_prefixes_skipped: usize,
-    pub(crate) file_api_replies: usize,
+    pub build_root_prefixes_skipped: usize,
+    pub file_api_replies: usize,
     /// #1735 review: replies set aside because their cache disagreed with
     /// `CMakeCache.txt`, which a failed generate leaves behind.
-    pub(crate) file_api_stale_replies: usize,
-    pub(crate) conflicts: usize,
-    pub(crate) signal_disagreements: usize,
-    pub(crate) source_mismatch: usize,
-    pub(crate) unreadable_files: usize,
+    pub file_api_stale_replies: usize,
+    pub conflicts: usize,
+    pub signal_disagreements: usize,
+    pub source_mismatch: usize,
+    pub unreadable_files: usize,
 }
 
 impl BuildTreeCoverage {
     /// Sorted-key JSON (contracts/annotations.md).
-    pub(crate) fn wire(&self) -> String {
+    pub fn wire(&self) -> String {
         let decl = |k: &str| self.declarations.get(k).copied().unwrap_or(0);
         serde_json::json!({
             "build-dirs": self.build_dirs,
@@ -123,13 +123,13 @@ impl BuildTreeCoverage {
     }
 }
 
-pub(crate) struct BuildEvidence {
-    pub(crate) dirs: Vec<BuildDir>,
-    pub(crate) redactor: Redactor,
-    pub(crate) coverage: BuildTreeCoverage,
+pub struct BuildEvidence {
+    pub dirs: Vec<BuildDir>,
+    pub redactor: Redactor,
+    pub coverage: BuildTreeCoverage,
     /// Git submodule directories (canonical) → PURL, for compile-edge
     /// resolution rule 4. Set by the caller; empty without submodules.
-    pub(crate) submodules: BTreeMap<PathBuf, String>,
+    pub submodules: BTreeMap<PathBuf, String>,
 }
 
 fn canonical(p: &Path) -> PathBuf {
@@ -142,13 +142,13 @@ fn file_name(p: &Path) -> &str {
 
 impl BuildEvidence {
     /// The trees named through [`ENV_BUILD_TREES`], or `None` without the flag.
-    pub(crate) fn from_env(scan_root: &Path) -> Option<Self> {
+    pub fn from_env(scan_root: &Path) -> Option<Self> {
         let raw = std::env::var_os(ENV_BUILD_TREES)?;
         let trees: Vec<PathBuf> = std::env::split_paths(&raw).filter(|p| !p.as_os_str().is_empty()).collect();
         (!trees.is_empty()).then(|| Self::load(&trees, scan_root))
     }
 
-    pub(crate) fn load(trees: &[PathBuf], scan_root: &Path) -> Self {
+    pub fn load(trees: &[PathBuf], scan_root: &Path) -> Self {
         let mut coverage = BuildTreeCoverage { build_trees: trees.len(), ..Default::default() };
         let canonical_trees: Vec<PathBuf> = trees.iter().map(|t| canonical(t)).collect();
         let canonical_root = canonical(scan_root);
@@ -179,6 +179,7 @@ impl BuildEvidence {
                     let differ = rc.disagreements_with(fc);
                     if !differ.is_empty() {
                         tracing::warn!(
+                            target: "waybill::scan_fs::package_db::cmake::build_tree",
                             build_dir = %root.display(),
                             entries = ?differ,
                             "cmake build tree: the file-API reply disagrees with CMakeCache.txt and is stale; using the files"
@@ -288,7 +289,7 @@ impl BuildEvidence {
 
     /// The build directories that own a declaration in `decl_file`: those
     /// whose source directory is the deepest ancestor of it.
-    pub(crate) fn owners(&self, decl_file: &Path) -> Vec<usize> {
+    pub fn owners(&self, decl_file: &Path) -> Vec<usize> {
         // The directory is canonicalised, not the file, so a symlinked root
         // (`/var` → `/private/var`) resolves even for a path not on disk.
         let f = match (decl_file.parent(), decl_file.file_name()) {
@@ -312,7 +313,7 @@ impl BuildEvidence {
     /// Spec 1653 US2 (FR-005): the configured values in force for a file:
     /// its owning build directories' condition inputs, merged. Values that
     /// differ between owners conflict and read as unknown.
-    pub(crate) fn overlay_for(&self, decl_file: &Path) -> super::conditions::ConfiguredOverlay {
+    pub fn overlay_for(&self, decl_file: &Path) -> super::conditions::ConfiguredOverlay {
         let mut o = super::conditions::ConfiguredOverlay::default();
         for i in self.owners(decl_file) {
             for (k, v) in self.dirs[i].cache.condition_inputs() {
@@ -322,12 +323,12 @@ impl BuildEvidence {
         o
     }
 
-    pub(crate) fn dir_id(&self, i: usize) -> RedactedPath {
+    pub fn dir_id(&self, i: usize) -> RedactedPath {
         self.redactor.redact(&self.dirs[i].root)
     }
 
     #[cfg(test)]
-    pub(crate) fn for_tests(dirs: Vec<BuildDir>) -> Self {
+    pub fn for_tests(dirs: Vec<BuildDir>) -> Self {
         Self {
             dirs,
             redactor: Redactor::new(&[PathBuf::from("/b")], Path::new("/src")),
@@ -390,7 +391,7 @@ enum Kind {
 }
 
 /// C245's value for a settled declaration (contracts/annotations.md).
-pub(crate) fn settlement_value(ev: &BuildEvidence, s: &settle::Settlement, build_only: bool) -> serde_json::Value {
+pub fn settlement_value(ev: &BuildEvidence, s: &settle::Settlement, build_only: bool) -> serde_json::Value {
     let mut v = serde_json::json!({
         "basis": s.basis.iter().map(|b| b.as_str()).collect::<BTreeSet<_>>(),
         "build-only": build_only,
@@ -405,7 +406,7 @@ pub(crate) fn settlement_value(ev: &BuildEvidence, s: &settle::Settlement, build
 
 /// Merge two C245 values of declarations that became one component:
 /// the stronger state, the union of basis and builds.
-pub(crate) fn merge_settlement(a: &serde_json::Value, b: &serde_json::Value) -> serde_json::Value {
+pub fn merge_settlement(a: &serde_json::Value, b: &serde_json::Value) -> serde_json::Value {
     let state = |v: &serde_json::Value| v["state"].as_str().and_then(settle::SettlementState::parse).unwrap_or(settle::SettlementState::NoEvidence);
     let strs = |v: &serde_json::Value, k: &str| -> BTreeSet<String> {
         v[k].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect()
@@ -440,11 +441,11 @@ mod tests {
     fn s1723_build_tree_coverage_rows() {
         use super::{ANN_CMAKE_BUILD_TREE_COVERAGE, BUILD_TREE_COVERAGE_DOC};
         let wire = r#"{"build-dirs":1,"build-trees":1}"#.to_string();
-        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        let mut facts = waybill_catalog::facts::DocumentFacts::default();
         facts.insert(&BUILD_TREE_COVERAGE_DOC, wire.clone());
         assert_eq!(
             facts.rows(&BUILD_TREE_COVERAGE_DOC),
-            [crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_BUILD_TREE_COVERAGE, serde_json::json!(wire))]
+            [waybill_catalog::facts::Row::new(ANN_CMAKE_BUILD_TREE_COVERAGE, serde_json::json!(wire))]
         );
     }
     use super::*;

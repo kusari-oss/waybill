@@ -48,24 +48,24 @@ use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 use regex::Regex;
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Spec 1538 (#1516, #1519): the blocks around a fetch, and why it might not be taken.
-pub(crate) mod blocks;
+pub mod blocks;
 // Spec 1653 (#1535): what a build tree says the build used.
-pub(crate) mod build_tree;
-pub(crate) mod conditions;
-pub(crate) mod fallback;
-pub(crate) mod fetches;
-pub(crate) mod projects;
-pub(crate) mod reach;
-pub(crate) mod searches;
-pub(crate) mod wrappers;
+pub mod build_tree;
+pub mod conditions;
+pub mod fallback;
+pub mod fetches;
+pub mod projects;
+pub mod reach;
+pub mod searches;
+pub mod wrappers;
 pub mod links;
-pub(crate) use fetches::FetchCoverage;
+pub use fetches::FetchCoverage;
 
 // Milestone 664 US2 T056: shared-walker marker-detect registration.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns_case_insensitive, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -96,15 +96,15 @@ struct PkgCheckHit {
 /// existing `read()` on presence of a `CMakeLists.txt` OR `*.cmake`
 /// marker anywhere in the tree.
 #[derive(Default, Debug)]
-pub(crate) struct CMakeMarkerState {
-    pub(crate) seen: bool,
+pub struct CMakeMarkerState {
+    pub seen: bool,
     /// Spec 1538 (#1516): every CMake file the shared walker handed the
     /// reader. Fetch declarations are read from these, so the walker's skip
     /// set and `--exclude-path` apply exactly as they do to every reader.
-    pub(crate) files: Vec<PathBuf>,
+    pub files: Vec<PathBuf>,
     /// Spec 1614 research R9: `<name>Config.cmake.in` / `-config.cmake.in`
     /// templates, collected by name only: the tree builds `<name>`.
-    pub(crate) config_templates: Vec<PathBuf>,
+    pub config_templates: Vec<PathBuf>,
 }
 
 fn on_cmake_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -163,23 +163,23 @@ fn provided_config_stem(path: &Path) -> Option<String> {
 /// Spec 1693: the fetch accounting. `read_all` takes it and goes on editing
 /// it once every reader's entries are in (the cross-reader merge), then
 /// renders the rows from it. Internal: working state, never serialised.
-pub(crate) static FETCHES: crate::scan_fs::catalog::facts::FactDecl<FetchCoverage> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static FETCHES: waybill_catalog::facts::FactDecl<FetchCoverage> =
+    waybill_catalog::facts::FactDecl {
         id: "cmake-fetch-coverage",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
 /// Spec 1693: this reader as a cataloger. The one way a scan runs it.
-pub(crate) struct CmakeCataloger;
+pub struct CmakeCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for CmakeCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for CmakeCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("generic"), Ecosystem("github"), Tier("design"), Tier("source"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::CMAKE
     }
 
@@ -189,38 +189,38 @@ impl crate::scan_fs::catalog::Cataloger for CmakeCataloger {
 
     /// The submodule directories: an include directory under one is an
     /// edge to that submodule's component (the build-tree resolver).
-    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
-        &[crate::scan_fs::catalog::inputs::InputDecl {
+    fn inputs(&self) -> &'static [waybill_catalog::catalog::inputs::InputDecl] {
+        &[waybill_catalog::catalog::inputs::InputDecl {
             producer: ReaderId::GIT_SUBMODULE,
-            fact: super::git_submodule::DIRS_ID,
+            fact: waybill_catalog::submodule_dirs::DIRS_ID,
         }]
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        use crate::scan_fs::catalog::inputs::Input;
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        use waybill_catalog::catalog::inputs::Input;
         // Without the submodule reader's results this reader runs as on a
         // tree with no submodule; the dispatcher records that it did.
-        let none = super::git_submodule::SubmoduleDirs::new();
-        let submodules = match ctx.inputs.get(&super::git_submodule::DIRS) {
+        let none = waybill_catalog::submodule_dirs::SubmoduleDirs::new();
+        let submodules = match ctx.inputs.get(&waybill_catalog::submodule_dirs::DIRS) {
             Input::Present(dirs) => dirs,
             Input::NotProduced | Input::Unavailable => &none,
         };
         let (entries, downloads, fetches) =
             finalize(extract_marker(registration), ctx.root, ctx.include_vendored, ctx.exclude_set, submodules);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&FETCHES, fetches);
+        let output = waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_fact(&FETCHES, fetches);
         Ok(match downloads.wire() {
-            Some(wire) => output.with_fact(&super::cmake_download::DECLARED_DOWNLOADS, wire),
+            Some(wire) => output.with_fact(&crate::cmake_download::DECLARED_DOWNLOADS, wire),
             None => output,
         })
     }
@@ -242,7 +242,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         on_file: Some(on_cmake_file),
         on_dir: None,
         // Spec 1613 (#1610): CI configuration holds CMake scripts (LLVM's .github/workflows/test-suite).
-        descend_into: Some(super::project_roots::listed_dot_dir_globset()?.into()),
+        descend_into: Some(waybill_catalog::project_roots::listed_dot_dir_globset()?.into()),
     })
 }
 
@@ -267,9 +267,9 @@ fn finalize(
     marker: CMakeMarkerState,
     scan_root: &Path,
     include_vendored: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
-    submodules: &super::git_submodule::SubmoduleDirs,
-) -> (Vec<PackageDbEntry>, super::cmake_download::DownloadCoverage, FetchCoverage) {
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
+    submodules: &waybill_catalog::submodule_dirs::SubmoduleDirs,
+) -> (Vec<PackageDbEntry>, crate::cmake_download::DownloadCoverage, FetchCoverage) {
     if !marker.seen
         && !scan_root.join("CMakeLists.txt").is_file()
         && !scan_root.join("cmake").is_dir()
@@ -281,7 +281,7 @@ fn finalize(
     // Spec 1653: build trees named with `--cmake-build-tree`, read once.
     // Spec 2003 (#1979): by the scan, not again by each opened archive's
     // member, whose scan inherits the variable and whose C246 the merge adds.
-    let is_member = crate::scan_fs::archive::member_name(scan_root).is_some();
+    let is_member = waybill_catalog::archive_members::member_name(scan_root).is_some();
     let build_tree = (!is_member).then(|| build_tree::BuildEvidence::from_env(scan_root)).flatten().map(|mut ev| {
         ev.submodules = submodules.clone();
         ev
@@ -295,7 +295,7 @@ fn finalize(
 pub fn read(
     scan_root: &Path,
     include_vendored: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     read_with_downloads(scan_root, include_vendored, exclude_set, None, &[], None).0
 }
@@ -308,14 +308,14 @@ pub fn read(
 /// `pkg_check_modules`, `file(DOWNLOAD)` and vendored directories stay on
 /// [`discover_cmake_files`]' set (spec FR-002). Without a walker (the binary
 /// tier's call), fetches are read from that set too, as before.
-pub(crate) fn read_with_downloads(
+pub fn read_with_downloads(
     scan_root: &Path,
     include_vendored: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     walked: Option<Vec<PathBuf>>,
     config_templates: &[PathBuf],
     build_tree: Option<&build_tree::BuildEvidence>,
-) -> (Vec<PackageDbEntry>, super::cmake_download::DownloadCoverage, FetchCoverage) {
+) -> (Vec<PackageDbEntry>, crate::cmake_download::DownloadCoverage, FetchCoverage) {
     // Milestone 156: opt-in recursive descent for third_party/. Default
     // depth-1 (matches milestone-102 behavior) unless the CLI flag
     // `--cmake-third-party-recursive` OR the env var
@@ -365,17 +365,18 @@ pub(crate) fn read_with_downloads(
     let mut pkg_check_hits: Vec<PkgCheckHit> = Vec::new();
     // Spec 1535: every `file(DOWNLOAD)` across the discovered files, so one
     // dataset declared in two files becomes one component.
-    let mut downloads: Vec<super::cmake_download::DeclaredDownload> = Vec::new();
+    let mut downloads: Vec<crate::cmake_download::DeclaredDownload> = Vec::new();
     for path in &cmake_files {
         let content = match std::fs::read_to_string(path) {
             Ok(s) => s,
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::cmake",
                     path = %path.display(),
                     error = %e,
                     "failed to read CMake file (FR-013)"
                 );
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::CMAKE, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::CMAKE, path);
                 continue;
             }
         };
@@ -387,7 +388,7 @@ pub(crate) fn read_with_downloads(
             find_package_hits.extend(parse_find_package_calls(&content, &source_path));
             pkg_check_hits.extend(parse_pkg_check_modules_calls(&content, &source_path));
         }
-        downloads.extend(super::cmake_download::parse_downloads(&content, &source_path));
+        downloads.extend(crate::cmake_download::parse_downloads(&content, &source_path));
     }
     if tree_wide {
         fetches.finds.read = decls.searches.len() + decls.unresolved_searches;
@@ -453,9 +454,10 @@ pub(crate) fn read_with_downloads(
     fetches.finds.conditional = conditional;
     fetches.finds.test = test;
     entries.extend(search_entries);
-    let (datasets, coverage) = super::cmake_download::datasets(&downloads);
+    let (datasets, coverage) = crate::cmake_download::datasets(&downloads);
     if coverage.read > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::cmake",
             read = coverage.read,
             datasets = coverage.datasets,
             not_classified = coverage.not_classified,
@@ -702,7 +704,7 @@ fn fold_vendored_into_projects(entries: &mut Vec<PackageDbEntry>, projects: &mut
         });
         match owner {
             Some(p) => {
-                crate::scan_fs::also_detected::record("S7", p.purl.as_str(), &mut p.extra_annotations, &e.extra_annotations);
+                waybill_catalog::also_detected::record("S7", p.purl.as_str(), &mut p.extra_annotations, &e.extra_annotations);
                 if !p.extra_source_paths.contains(&e.source_path) && p.source_path != e.source_path {
                     p.extra_source_paths.push(e.source_path.clone());
                 }
@@ -716,7 +718,7 @@ fn fold_vendored_into_projects(entries: &mut Vec<PackageDbEntry>, projects: &mut
 /// Spec 1535 (data-model "Dataset"): one component per declared dataset
 /// element. Identity is the element (`Group/Name` gives namespace and name);
 /// the first URL and the declared digest are qualifiers; no version.
-fn dataset_entry(d: &super::cmake_download::DatasetDecl) -> Option<PackageDbEntry> {
+fn dataset_entry(d: &crate::cmake_download::DatasetDecl) -> Option<PackageDbEntry> {
     let (ns, name) = match d.element.rsplit_once('/') {
         Some((ns, name)) => (Some(ns), name),
         None => (None, d.element.as_str()),
@@ -728,7 +730,7 @@ fn dataset_entry(d: &super::cmake_download::DatasetDecl) -> Option<PackageDbEntr
     let mut files = d.files.iter();
     let first = files.next()?.clone();
     // Spec 1640 (#1647, D2).
-    let url = waybill::identifiers::sanitize::sanitize_declared_url(&d.url, &first);
+    let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(&d.url, &first);
     let mut qualifiers = Vec::new();
     if let Some((alg, hex)) = &d.digest {
         qualifiers.push(format!("checksum={}:{hex}", alg_name(*alg)));
@@ -789,6 +791,7 @@ fn parse_find_package_calls(content: &str, source_path: &str) -> Vec<FindPackage
         });
     if var_re.is_match(content) {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::cmake",
             source = %source_path,
             "milestone-155: find_package(${{VAR}}) skipped — CMake variable interpolation not resolved"
         );
@@ -831,7 +834,7 @@ fn find_package_requirement(version: &str, exact: bool) -> String {
 
 /// C151 reason for every `find_package` component (#1520): the call states
 /// a requirement, and which version satisfies it is decided at build time.
-pub(crate) const CMAKE_FIND_PACKAGE_REASON: &str =
+pub const CMAKE_FIND_PACKAGE_REASON: &str =
     "find_package() states a requirement; the version found at build time is not in source";
 
 /// Milestone 155 — parse `pkg_check_modules` / `pkg_search_module` call
@@ -1033,7 +1036,7 @@ pub fn collect_find_package_targets(scan_root: &Path) -> BTreeSet<String> {
     let cmake_files = discover_cmake_files(
         scan_root,
         false,
-        &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+        &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
     );
     let mut out: BTreeSet<String> = BTreeSet::new();
     for path in &cmake_files {
@@ -1041,6 +1044,7 @@ pub fn collect_find_package_targets(scan_root: &Path) -> BTreeSet<String> {
             Ok(s) => s,
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::cmake",
                     path = %path.display(),
                     error = %e,
                     "failed to read CMake file for find_package collection (FR-013)"
@@ -1083,7 +1087,7 @@ pub fn collect_cmake_path_references(scan_root: &Path) -> BTreeSet<PathBuf> {
     let files = discover_cmake_files(
         scan_root,
         false,
-        &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+        &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
     );
     for file in files {
         let Ok(content) = std::fs::read_to_string(&file) else { continue };
@@ -1130,7 +1134,7 @@ fn lexical_normalize(p: &Path) -> PathBuf {
 /// or a CMake path reference names the submodule directory or a path
 /// inside it; `declared-only` otherwise. `submodule_dir` is absolute and
 /// normalised; `find_package_targets` are lowercased by the collector.
-pub(crate) fn build_reference(
+pub fn build_reference(
     submodule_dir: &Path,
     find_package_targets: &BTreeSet<String>,
     path_refs: &BTreeSet<PathBuf>,
@@ -1272,14 +1276,14 @@ fn collect_cmake_files_depth1(dir: &Path, out: &mut Vec<PathBuf>) {
 fn collect_cmake_files_recursive(
     scan_root: &Path,
     subdir_root: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     out: &mut Vec<PathBuf>,
 ) {
-    use crate::scan_fs::walk::{safe_walk, WalkConfig};
+    use waybill_catalog::walk::{safe_walk, WalkConfig};
     // Pass safe_walk an empty ExclusionSet (rootfs mismatch would
     // silently miss operator-supplied scan-root-relative patterns).
     // We do the match ourselves in the visit closure below.
-    let empty = super::exclude_path::ExclusionSet::new_empty();
+    let empty = waybill_catalog::exclude_path::ExclusionSet::new_empty();
     let cfg = WalkConfig {
         max_depth: 16,
         should_skip: &|_candidate: &Path, _rootfs: &Path| false,
@@ -1301,6 +1305,7 @@ fn collect_cmake_files_recursive(
                 let rel_str = rel.to_string_lossy();
                 if exclude_set.matches(&rel_str) {
                     tracing::debug!(
+                        target: "waybill::scan_fs::package_db::cmake",
                         candidate = %rel.display(),
                         cause = "exclude-path",
                         "cmake walker: skipping file matched by --exclude-path"
@@ -1334,7 +1339,7 @@ fn collect_cmake_files_recursive(
 fn discover_cmake_files(
     scan_root: &Path,
     include_third_party_recursive: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let top = scan_root.join("CMakeLists.txt");
@@ -1363,7 +1368,7 @@ fn discover_cmake_files(
 /// Returns one `PackageDbEntry` per matched rule per research §3+§4.
 /// C151 reason for a fetch whose `URL`, `GIT_REPOSITORY` or `GIT_TAG` uses a
 /// variable with no single literal `set()` in the same file (#1517).
-pub(crate) const CMAKE_UNRESOLVED_VARIABLE_REASON: &str =
+pub const CMAKE_UNRESOLVED_VARIABLE_REASON: &str =
     "URL or GIT_TAG uses a CMake variable with no literal set() in the same file";
 
 /// Same-file `set(<VAR> <value>)` calls with exactly one literal value
@@ -1396,7 +1401,7 @@ fn collect_set_vars(content: &str) -> std::collections::HashMap<String, Option<S
 
 /// Substitute every `${VAR}` whose value is known, repeatedly, so a
 /// variable built from another resolves. Unknown references stay as written.
-pub(crate) fn expand_known_vars(text: &str, vars: &std::collections::HashMap<String, Option<String>>) -> String {
+pub fn expand_known_vars(text: &str, vars: &std::collections::HashMap<String, Option<String>>) -> String {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
     let Some(re) = RE
         .get_or_init(|| Regex::new(r"\$\{([A-Za-z_][A-Za-z0-9_.+-]*)\}").ok())
@@ -1441,7 +1446,7 @@ fn fetch_entry(
     // commit share a PURL.
     let github_pair = |g: &str| -> Option<(String, String)> {
         let m = github_re.as_ref()?.captures(g)?;
-        let fold = super::forge::lowercases_owner_and_name("github");
+        let fold = waybill_catalog::forge::lowercases_owner_and_name("github");
         let case = |s: &str| if fold { s.to_lowercase() } else { s.to_string() };
         Some((case(m.get(1)?.as_str()), case(m.get(2)?.as_str())))
     };
@@ -1450,7 +1455,7 @@ fn fetch_entry(
         // Spec 1640 (#1647): userinfo leaves a declared URL before it is
         // matched as GitHub, named, or recorded (D1, D3).
         let declared = |v: Option<String>| {
-            v.map(|u| waybill::identifiers::sanitize::sanitize_declared_url(&u, source_path).into_owned())
+            v.map(|u| waybill_catalog::identifiers::sanitize::sanitize_declared_url(&u, source_path).into_owned())
         };
         let git_repo = declared(extract_keyword(body, "GIT_REPOSITORY"));
         let git_tag = extract_keyword(body, "GIT_TAG");
@@ -1584,7 +1589,7 @@ fn extract_url_hash(body: &str) -> Option<ContentHash> {
         "SHA1" => HashAlgorithm::Sha1,
         "MD5" => HashAlgorithm::Md5,
         other => {
-            tracing::debug!(algorithm = other, "cmake: URL_HASH algorithm has no representation; hash dropped");
+            tracing::debug!(target: "waybill::scan_fs::package_db::cmake", algorithm = other, "cmake: URL_HASH algorithm has no representation; hash dropped");
             return None;
         }
     };
@@ -1803,7 +1808,7 @@ mod tests {
     #[test]
     fn empty_when_no_files() {
         let tmp = tempfile::tempdir().unwrap();
-        assert!(read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty()).is_empty());
+        assert!(read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty()).is_empty());
     }
 
     #[test]
@@ -1814,7 +1819,7 @@ mod tests {
             r#"FetchContent_Declare(googletest GIT_REPOSITORY https://github.com/google/googletest.git GIT_TAG release-1.14.0)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(
             entries[0].purl.as_str(),
@@ -1830,7 +1835,7 @@ mod tests {
             r#"FetchContent_Declare(zlib URL https://zlib.net/zlib-1.3.1.tar.gz URL_HASH SHA256=9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].purl.as_str(), "pkg:generic/zlib@1.3.1");
         assert_eq!(entries[0].hashes.len(), 1);
@@ -1851,7 +1856,7 @@ mod tests {
             r#"ExternalProject_Add(boost URL https://example.com/boost_1_84_0.tar.gz)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert!(entries[0].purl.as_str().starts_with("pkg:generic/boost@"));
     }
@@ -1868,7 +1873,7 @@ mod tests {
             r#"find_package(zlib REQUIRED)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(
             entries.len(),
             1,
@@ -1900,10 +1905,10 @@ mod tests {
         .unwrap();
 
         // Default off: no emission.
-        assert!(read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty()).is_empty());
+        assert!(read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty()).is_empty());
 
         // With include_vendored = true: 1 component with vendored annotation.
-        let entries = read(tmp.path(), true, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), true, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].purl.as_str(), "pkg:generic/foo@1.2.3");
         assert_eq!(
@@ -1923,7 +1928,7 @@ add_subdirectory(tests)"#,
         .unwrap();
         // Even with include_vendored=true, first-party `src/`/`tests/`
         // sub-modules MUST NOT emit per FR-008's path-prefix gate.
-        let entries = read(tmp.path(), true, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), true, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert!(
             entries.is_empty(),
             "first-party add_subdirectory(src) MUST NOT emit; got {entries:?}"
@@ -1940,7 +1945,7 @@ add_subdirectory(tests)"#,
             r#"FetchContent_Declare(googletest GIT_REPOSITORY https://github.com/google/googletest.git GIT_TAG release-1.14.0)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(
             entries[0]
@@ -1961,7 +1966,7 @@ add_subdirectory(tests)"#,
             r#"FetchContent_Declare(zlib URL https://zlib.net/zlib-1.3.1.tar.gz URL_HASH SHA256=9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(
             entries[0]
@@ -1980,7 +1985,7 @@ add_subdirectory(tests)"#,
             r#"ExternalProject_Add(boost URL https://example.com/boost_1_84_0.tar.gz)"#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(
             entries[0]
@@ -2002,7 +2007,7 @@ add_subdirectory(tests)"#,
         // Vendored dir needs a version source — use third_party/foo/version.txt
         std::fs::create_dir_all(tmp.path().join("third_party/foo")).unwrap();
         std::fs::write(tmp.path().join("third_party/foo/version.txt"), "1.2.3").unwrap();
-        let entries = read(tmp.path(), true, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), true, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(entries.len(), 1);
         assert_eq!(
             entries[0]
@@ -2134,7 +2139,7 @@ add_subdirectory(tests)"#,
             "#,
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let names = collect_find_package_targets(tmp.path());
         // Milestone 155 REVERSAL: `read()` now emits for find_package.
         let cmake_fp: Vec<_> = entries
@@ -2184,7 +2189,7 @@ add_subdirectory(tests)"#,
             "find_package(Foo REQUIRED)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 1);
         assert_eq!(fp[0].purl.as_str(), "pkg:generic/foo");
@@ -2204,7 +2209,7 @@ add_subdirectory(tests)"#,
             "find_package(OpenSSL 1.1.0)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 1);
         assert_eq!(fp[0].purl.as_str(), "pkg:generic/openssl");
@@ -2225,7 +2230,7 @@ add_subdirectory(tests)"#,
             "find_package(BOOST 1.75.0)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 1);
         assert_eq!(fp[0].purl.as_str(), "pkg:generic/boost");
@@ -2252,7 +2257,7 @@ add_subdirectory(tests)"#,
             "find_package(openssl 3.0)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         // Two emissions (one per site), with the same versionless PURL
         // so the milestone-148 union merges them; each carries both
@@ -2278,7 +2283,7 @@ add_subdirectory(tests)"#,
             "find_package(openssl REQUIRED)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 2);
         for e in &fp {
@@ -2295,7 +2300,7 @@ add_subdirectory(tests)"#,
             "find_package_handle_standard_args(Foo DEFAULT_MSG FOO_LIBRARY FOO_INCLUDE_DIR)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(
             fp.len(),
@@ -2312,7 +2317,7 @@ add_subdirectory(tests)"#,
             "find_package(${MY_LIB})\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 0, "FR-010: variable-interpolated find_package MUST NOT emit");
     }
@@ -2325,7 +2330,7 @@ add_subdirectory(tests)"#,
             "# find_package(SomeUnusedDep)\n    # find_package(AnotherUnusedDep 1.0)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 0, "FR-011: commented-out find_package MUST NOT emit");
     }
@@ -2338,7 +2343,7 @@ add_subdirectory(tests)"#,
             "pkg_check_modules(RADIUS REQUIRED IMPORTED_TARGET radcli)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let pcm = by_mechanism(&entries, "cmake-pkg-check-modules");
         assert_eq!(pcm.len(), 1);
         assert_eq!(pcm[0].purl.as_str(), "pkg:generic/radcli");
@@ -2358,7 +2363,7 @@ add_subdirectory(tests)"#,
             "pkg_check_modules(GLIB REQUIRED glib-2.0>=2.42 gio-2.0)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let pcm = by_mechanism(&entries, "cmake-pkg-check-modules");
         assert_eq!(pcm.len(), 2);
         let purls: std::collections::BTreeSet<_> =
@@ -2398,7 +2403,7 @@ add_subdirectory(tests)"#,
             "find_package(zlib 1.2.11)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 1);
         assert_eq!(fp[0].purl.as_str(), "pkg:generic/zlib");
@@ -2420,7 +2425,7 @@ add_subdirectory(tests)"#,
             "pkg_search_module(ZLIB REQUIRED zlib)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let pcm = by_mechanism(&entries, "cmake-pkg-check-modules");
         assert_eq!(pcm.len(), 1);
         assert_eq!(pcm[0].purl.as_str(), "pkg:generic/zlib");
@@ -2436,7 +2441,7 @@ add_subdirectory(tests)"#,
             "find_package(Boost 1.75.0 NO_MODULE COMPONENTS system filesystem thread PATHS /usr/local/lib)\n",
         )
         .unwrap();
-        let entries = read(tmp.path(), false, &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty());
+        let entries = read(tmp.path(), false, &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         let fp = by_mechanism(&entries, "cmake-find-package");
         assert_eq!(fp.len(), 1, "single component per parent package; NO sub-component emission");
         assert_eq!(fp[0].purl.as_str(), "pkg:generic/boost");
@@ -2457,8 +2462,8 @@ add_subdirectory(tests)"#,
     /// behavior) MUST NOT run concurrently.
     static ENV_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    fn empty_exclude_set() -> crate::scan_fs::package_db::exclude_path::ExclusionSet {
-        crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty()
+    fn empty_exclude_set() -> waybill_catalog::exclude_path::ExclusionSet {
+        waybill_catalog::exclude_path::ExclusionSet::new_empty()
     }
 
     #[test]
@@ -2559,7 +2564,7 @@ add_subdirectory(tests)"#,
     fn discover_cmake_files_respects_exclude_set() {
         // FR-005: --exclude-path integration. A file under an excluded
         // subdirectory is not walked.
-        use crate::scan_fs::package_db::exclude_path::ExclusionSet;
+        use waybill_catalog::exclude_path::ExclusionSet;
         let tmp = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(tmp.path().join("cmake").join("modules")).unwrap();
         std::fs::write(
@@ -2608,7 +2613,7 @@ add_subdirectory(tests)"#,
         let mut out = read(
             tmp.path(),
             false,
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         );
         out.sort_by(|a, b| a.purl.as_str().cmp(b.purl.as_str()));
         out

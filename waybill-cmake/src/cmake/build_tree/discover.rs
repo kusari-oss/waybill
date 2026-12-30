@@ -10,22 +10,22 @@
 
 use std::path::{Path, PathBuf};
 
-use super::super::super::exclude_path::ExclusionSet;
-use crate::scan_fs::walk::{safe_walk, WalkConfig};
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::walk::{safe_walk, WalkConfig};
 
 /// Deep enough for TheRock's `<subproject>/build/_deps/x-subbuild/…` and
 /// `<target>_fetch/src/<target>-stamp/` layouts.
 const MAX_DEPTH: usize = 16;
 
 #[derive(Debug, Default)]
-pub(crate) struct Found {
-    pub(crate) caches: Vec<PathBuf>,
+pub struct Found {
+    pub caches: Vec<PathBuf>,
     /// `_deps/<lc>-src` directories.
-    pub(crate) populations: Vec<PathBuf>,
+    pub populations: Vec<PathBuf>,
     /// `<name>-download` files inside a `*-stamp` directory.
-    pub(crate) downloads: Vec<PathBuf>,
+    pub downloads: Vec<PathBuf>,
     /// `*-stamp` directories.
-    pub(crate) stamp_dirs: Vec<PathBuf>,
+    pub stamp_dirs: Vec<PathBuf>,
 }
 
 fn name(p: &Path) -> &str {
@@ -43,7 +43,7 @@ fn skip(candidate: &Path, _root: &Path) -> bool {
     n == "CMakeFiles" || n == ".git" || (parent_name(candidate) == "_deps" && n.ends_with("-src"))
 }
 
-pub(crate) fn discover(tree: &Path) -> Found {
+pub fn discover(tree: &Path) -> Found {
     let mut found = Found::default();
     let exclude = ExclusionSet::new_empty();
     let cfg = WalkConfig { max_depth: MAX_DEPTH, should_skip: &skip, exclude_set: &exclude };

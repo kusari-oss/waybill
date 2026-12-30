@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-pub(crate) const ANN_ALSO_DETECTED_VIA: &str = "waybill:also-detected-via";
+pub const ANN_ALSO_DETECTED_VIA: &str = "waybill:also-detected-via";
 // Spec 1954: C56 records other readers' mechanisms as text, copied as is.
 const ANN_SOURCE_MECHANISM: &str = waybill_common::types::vocab::SourceMechanism::KEY;
 
@@ -34,7 +34,7 @@ fn recorded(a: &Annotations) -> BTreeSet<String> {
 
 /// The census event (research R6): one per absorbed member, at every site.
 /// `subject` is the survivor's PURL, so events group into merges.
-pub(crate) fn observe(site: &'static str, subject: &str, survivor: &Annotations, absorbed: &Annotations) {
+pub fn observe(site: &'static str, subject: &str, survivor: &Annotations, absorbed: &Annotations) {
     let kept = mechanism(survivor).unwrap_or("-");
     let lost = mechanism(absorbed).unwrap_or("-");
     tracing::debug!(target: "waybill::also_detected", site, subject, kept, absorbed = lost);
@@ -43,7 +43,7 @@ pub(crate) fn observe(site: &'static str, subject: &str, survivor: &Annotations,
 /// The part of `absorbed` that [`record`] reads (its C55 and C56), for a site
 /// that consumes the absorbed member before it can call `record` (S1's fold
 /// moves the loser's map).
-pub(crate) fn marks(absorbed: &Annotations) -> Annotations {
+pub fn marks(absorbed: &Annotations) -> Annotations {
     absorbed
         .iter()
         .filter(|(k, _)| k.as_str() == ANN_SOURCE_MECHANISM || k.as_str() == ANN_ALSO_DETECTED_VIA)
@@ -52,7 +52,7 @@ pub(crate) fn marks(absorbed: &Annotations) -> Annotations {
 }
 
 /// Record `absorbed` on `survivor` at a merge site.
-pub(crate) fn record(site: &'static str, subject: &str, survivor: &mut Annotations, absorbed: &Annotations) {
+pub fn record(site: &'static str, subject: &str, survivor: &mut Annotations, absorbed: &Annotations) {
     observe(site, subject, survivor, absorbed);
     let mut set = recorded(survivor);
     set.extend(mechanism(absorbed).map(str::to_string));

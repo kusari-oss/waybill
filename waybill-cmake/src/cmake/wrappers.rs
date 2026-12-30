@@ -27,11 +27,11 @@ use super::blocks::BlockStack;
 use super::fallback::FetchKind;
 
 /// Wrappers followed through other wrappers, at most (FR-004).
-pub(crate) const MAX_DEPTH: usize = 8;
+pub const MAX_DEPTH: usize = 8;
 
 /// How the caller's arguments reach the call in a wrapper's body (R1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum ForwardingShape {
+pub enum ForwardingShape {
     /// `${ARGN}`.
     Argn,
     /// `${ARGV}`.
@@ -54,17 +54,17 @@ struct BodyCommand {
 
 /// One `function()` or `macro()` definition.
 #[derive(Debug, Clone)]
-pub(crate) struct Definition {
-    pub(crate) name: String,
-    pub(crate) file: PathBuf,
+pub struct Definition {
+    pub name: String,
+    pub file: PathBuf,
     /// Its index among the definitions in `file`. Tokenised commands carry
     /// no line numbers, so `(file, ordinal)` identifies it.
-    pub(crate) ordinal: usize,
+    pub ordinal: usize,
     params: Vec<String>,
     body: Vec<BodyCommand>,
     /// The body's single fetch or wrapper call, when this is a wrapper.
     call: Option<usize>,
-    pub(crate) shapes: BTreeSet<ForwardingShape>,
+    pub shapes: BTreeSet<ForwardingShape>,
     /// The variable that must name the fetch: `DL_ARGS_PROJ` for
     /// DownloadProject (spec 1540).
     name_var: Option<String>,
@@ -72,19 +72,19 @@ pub(crate) struct Definition {
 
 /// A call bound through its wrappers to a fetch built-in.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Bound {
-    pub(crate) kind: FetchKind,
+pub struct Bound {
+    pub kind: FetchKind,
     /// The built-in's arguments, its name first.
-    pub(crate) args: Vec<String>,
+    pub args: Vec<String>,
     /// Conditions inside the wrapper bodies, outermost wrapper first.
-    pub(crate) conditions: Vec<String>,
+    pub conditions: Vec<String>,
     /// Wrapper names as defined, outermost first.
-    pub(crate) chain: Vec<String>,
+    pub chain: Vec<String>,
 }
 
 /// Why a call to a wrapper names no fetch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Unbound {
+pub enum Unbound {
     NotAWrapper,
     TooFewArguments,
     Recursion,
@@ -108,7 +108,7 @@ const DOWNLOAD_PROJECT_CALL: [&str; 2] = ["${DL_ARGS_PROJ}", "${DL_ARGS_UNPARSED
 /// Every definition of every name, by lowercased name: CMake command names
 /// are case-insensitive.
 #[derive(Debug, Default)]
-pub(crate) struct Definitions {
+pub struct Definitions {
     by_name: BTreeMap<String, Vec<Definition>>,
     templates: BTreeSet<(PathBuf, usize)>,
 }
@@ -203,7 +203,7 @@ impl Definitions {
     /// `has_identity(file, kind, args)` is spec 1538's reading of a
     /// built-in call on its own: a body call that already names a package
     /// is a direct fetch in a function body, never a wrapper.
-    pub(crate) fn collect<'a>(
+    pub fn collect<'a>(
         files: impl IntoIterator<Item = (&'a Path, &'a [(String, Vec<String>)])>,
         has_identity: impl Fn(&Path, FetchKind, &[String]) -> bool,
     ) -> Definitions {
@@ -301,17 +301,17 @@ impl Definitions {
     }
 
     /// A call of `lower` is a wrapper call site.
-    pub(crate) fn is_wrapper(&self, lower: &str) -> bool {
+    pub fn is_wrapper(&self, lower: &str) -> bool {
         self.by_name.get(lower).is_some_and(|ds| ds.iter().any(|d| d.call.is_some()))
     }
 
     /// The body of definition `ordinal` in `file` is a wrapper's template.
-    pub(crate) fn is_template(&self, file: &Path, ordinal: usize) -> bool {
+    pub fn is_template(&self, file: &Path, ordinal: usize) -> bool {
         self.templates.contains(&(file.to_path_buf(), ordinal))
     }
 
     /// Wrapper definitions (C231 `wrappers.definitions`).
-    pub(crate) fn wrapper_count(&self) -> usize {
+    pub fn wrapper_count(&self) -> usize {
         self.templates.len()
     }
 
@@ -319,7 +319,7 @@ impl Definitions {
     /// site's literal `set()`s. A name defined more than once is bound
     /// against every definition, and only agreement on `identity` binds
     /// (FR-002, research R5).
-    pub(crate) fn bind(&self, name: &str, args: &[String], identity: &dyn Fn(&Bound) -> Option<String>) -> Result<Bound, Unbound> {
+    pub fn bind(&self, name: &str, args: &[String], identity: &dyn Fn(&Bound) -> Option<String>) -> Result<Bound, Unbound> {
         self.bind_at(name, args, &[], identity)
     }
 
@@ -670,8 +670,8 @@ mod tests {
     type Cmds = Vec<(String, Vec<String>)>;
 
     fn cmds(text: &str) -> Cmds {
-        crate::scan_fs::package_db::installed_lib::cmake_version::commands(
-            &crate::scan_fs::package_db::installed_lib::cmake_version::strip_comments(text),
+        crate::cmake_version::commands(
+            &crate::cmake_version::strip_comments(text),
         )
         .into_iter()
         .map(|(n, a)| (n.to_ascii_lowercase(), a.into_iter().map(|x| x.text).collect()))

@@ -33,9 +33,9 @@ pub use waybill_jvm::bazel;
 pub use waybill_os_packages::brew;
 // Spec 1713 (US2): a formula's `license` stanza, read by pattern.
 pub mod cargo;
-pub mod cmake;
+pub use waybill_cmake::cmake;
 /// Spec 1535 (#1565): declared downloads and the datasets among them.
-pub(crate) mod cmake_download;
+pub(crate) use waybill_cmake::cmake_download;
 pub mod cocoapods;
 pub mod composer;
 pub mod conan;

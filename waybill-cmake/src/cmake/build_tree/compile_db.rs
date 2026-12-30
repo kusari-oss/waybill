@@ -14,16 +14,16 @@ use std::path::{Component, Path, PathBuf};
 /// One translation unit: its source file and include directories, both
 /// absolute and lexically normalised. Never emitted.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Unit {
-    pub(crate) file: PathBuf,
-    pub(crate) includes: Vec<PathBuf>,
+pub struct Unit {
+    pub file: PathBuf,
+    pub includes: Vec<PathBuf>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Malformed;
+pub struct Malformed;
 
 /// The units of a compilation database. An empty text is no units.
-pub(crate) fn units(json: &str) -> Result<Vec<Unit>, Malformed> {
+pub fn units(json: &str) -> Result<Vec<Unit>, Malformed> {
     if json.trim().is_empty() {
         return Ok(Vec::new());
     }
@@ -48,7 +48,7 @@ pub(crate) fn units(json: &str) -> Result<Vec<Unit>, Malformed> {
 
 /// Every include directory in `units`, deduplicated.
 #[cfg(test)]
-pub(crate) fn include_dirs_of(units: &[Unit]) -> std::collections::BTreeSet<PathBuf> {
+pub fn include_dirs_of(units: &[Unit]) -> std::collections::BTreeSet<PathBuf> {
     units.iter().flat_map(|u| u.includes.iter().cloned()).collect()
 }
 
@@ -69,7 +69,7 @@ fn include_dirs(args: &[String]) -> Vec<String> {
 /// `-isystem`) appear there and NOT in `compileGroups[].includes[]`
 /// (measured, CMake 4.4.5). Split by Windows rules, accepting `/I`, when the
 /// reply's source directory is a Windows path.
-pub(crate) fn fragment_include_dirs<'a>(fragments: impl Iterator<Item = &'a str>, windows: bool) -> Vec<String> {
+pub fn fragment_include_dirs<'a>(fragments: impl Iterator<Item = &'a str>, windows: bool) -> Vec<String> {
     let args: Vec<String> = fragments.flat_map(|f| if windows { split_command_windows(f) } else { split_command(f) }).collect();
     include_flags(args.iter(), windows)
 }
@@ -148,7 +148,7 @@ fn split_command(c: &str) -> Vec<String> {
 
 /// A `directory` that starts with a drive letter: the database was written
 /// on Windows, where CMake quotes `command` by Windows rules (#1717 review).
-pub(crate) fn is_windows_dir(dir: &Path) -> bool {
+pub fn is_windows_dir(dir: &Path) -> bool {
     let b = dir.as_os_str().as_encoded_bytes();
     b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
 }
@@ -203,7 +203,7 @@ fn split_command_windows(c: &str) -> Vec<String> {
     out
 }
 
-pub(crate) fn absolute(dir: &Path, p: &str) -> PathBuf {
+pub fn absolute(dir: &Path, p: &str) -> PathBuf {
     let p = Path::new(p);
     normalise(&if p.is_absolute() { p.to_path_buf() } else { dir.join(p) })
 }
@@ -226,7 +226,7 @@ fn normalise(p: &Path) -> PathBuf {
 /// The canonical form of `p`'s longest existing ancestor, with the rest
 /// appended: a symlinked root (`/var` → `/private/var`) resolves even for a
 /// directory not on disk.
-pub(crate) fn canonical_lenient(p: &Path) -> PathBuf {
+pub fn canonical_lenient(p: &Path) -> PathBuf {
     let mut rest = Vec::new();
     let mut cur = p;
     loop {
@@ -247,7 +247,7 @@ pub(crate) fn canonical_lenient(p: &Path) -> PathBuf {
 /// rules 1–2 look at a fetch's own source tree, rule 3 at a package search's
 /// install prefix.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum RuleKind {
+pub enum RuleKind {
     /// Rule 1 (`_deps/<lc>-src`) or rule 2 (an ExternalProject source directory).
     Fetch,
     /// Rule 3 (`<prefix>/include` of a `<name>_DIR`).
@@ -256,7 +256,7 @@ pub(crate) enum RuleKind {
 
 /// What a path inside a build was resolved to (T029).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Target {
+pub enum Target {
     /// A declaration's name (rules 1–3): `_deps/<lc>-src`, an
     /// ExternalProject source directory, or a `<name>_DIR` install prefix,
     /// with the kind of declaration the matching rule identifies.
@@ -266,16 +266,16 @@ pub(crate) enum Target {
 }
 
 /// Where a build's dependencies live, for [`Resolver::resolve`].
-pub(crate) struct Resolver<'a> {
+pub struct Resolver<'a> {
     /// `<build>/_deps`, canonical.
-    pub(crate) deps: PathBuf,
+    pub deps: PathBuf,
     /// ExternalProject source directory (sibling of its stamp directory) → name.
-    pub(crate) ep_sources: &'a BTreeMap<PathBuf, String>,
+    pub ep_sources: &'a BTreeMap<PathBuf, String>,
     /// Git submodule directories, canonical → PURL.
-    pub(crate) submodules: &'a BTreeMap<PathBuf, String>,
+    pub submodules: &'a BTreeMap<PathBuf, String>,
     /// Spec 1673 US2: every configured build directory (each directory whose
     /// `CMakeCache.txt` was read), canonical. Never an install prefix.
-    pub(crate) build_roots: &'a BTreeSet<PathBuf>,
+    pub build_roots: &'a BTreeSet<PathBuf>,
     /// Rule 3, indexed once (spec 1673 US4, #1734): each candidate
     /// `<prefix>/include` → (package index in `package_dirs` order, its name,
     /// walk position, prefix). Looking up a path's ancestors here costs its depth,
@@ -297,7 +297,7 @@ const PREFIX_LEVELS: usize = 3;
 
 impl<'a> Resolver<'a> {
     /// `package_dirs`: `<name>_DIR` → its value, canonical; indexed here for rule 3.
-    pub(crate) fn new(
+    pub fn new(
         deps: PathBuf,
         ep_sources: &'a BTreeMap<PathBuf, String>,
         package_dirs: &'a BTreeMap<String, PathBuf>,
@@ -315,7 +315,7 @@ impl<'a> Resolver<'a> {
 
     /// T029: the component an include directory (or a unit's source file)
     /// lies in, trying the rules in order. `None`: unresolved.
-    pub(crate) fn resolve(&self, p: &Path) -> Option<Target> {
+    pub fn resolve(&self, p: &Path) -> Option<Target> {
         self.resolve_noting(p).0
     }
 
@@ -323,7 +323,7 @@ impl<'a> Resolver<'a> {
     /// build root (spec 1673 US2, #1734): `Sub_DIR=<build>/lib/cmake/Sub`
     /// walks up to `<build>`, whose `include/` holds the project's own
     /// generated headers, not `Sub`'s.
-    pub(crate) fn resolve_noting(&self, p: &Path) -> (Option<Target>, bool) {
+    pub fn resolve_noting(&self, p: &Path) -> (Option<Target>, bool) {
         // 1. A FetchContent population.
         if let Ok(rel) = p.strip_prefix(&self.deps) {
             if let Some(Component::Normal(first)) = rel.components().next() {

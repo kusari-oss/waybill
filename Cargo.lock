@@ -4601,6 +4601,7 @@ dependencies = [
  "url",
  "uuid",
  "waybill-catalog",
+ "waybill-cmake",
  "waybill-common",
  "waybill-go",
  "waybill-javascript",
@@ -4631,6 +4632,22 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-cmake"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "globset",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
  "waybill-common",
 ]
 

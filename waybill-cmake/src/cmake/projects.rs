@@ -11,14 +11,14 @@ use std::path::{Component, Path, PathBuf};
 
 use waybill_common::resolution::{LifecycleScope, ResolvedComponent};
 
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// C55 `waybill:source-mechanism` of a project component.
-pub(crate) const MECHANISM_CMAKE_PROJECT: waybill_common::types::vocab::SourceMechanism = waybill_common::types::vocab::SourceMechanism::CmakeProject;
+pub const MECHANISM_CMAKE_PROJECT: waybill_common::types::vocab::SourceMechanism = waybill_common::types::vocab::SourceMechanism::CmakeProject;
 
 /// The annotations a CMake project keeps when CycloneDX promotes it to
 /// `metadata.component` (`generate/cyclonedx/metadata.rs`).
-pub(crate) const ROOT_PROPAGATED_KEYS: &[&str] = &[
+pub const ROOT_PROPAGATED_KEYS: &[&str] = &[
     waybill_common::types::vocab::SourceMechanism::KEY,
     "waybill:version-absence",
     ANN_DECLARED_VERSION_EXPRESSION,
@@ -27,63 +27,63 @@ pub(crate) const ROOT_PROPAGATED_KEYS: &[&str] = &[
 ];
 
 /// Whether `c` is an in-tree CMake project component.
-pub(crate) fn is_cmake_project(c: &ResolvedComponent) -> bool {
+pub fn is_cmake_project(c: &ResolvedComponent) -> bool {
     waybill_common::types::vocab::source_mechanism(&c.extra_annotations) == Some(MECHANISM_CMAKE_PROJECT)
 }
 
 /// One literal top-level `project()` in a `CMakeLists.txt` (data model).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ProjectDeclaration {
+pub struct ProjectDeclaration {
     /// Lowercased.
-    pub(crate) name: String,
-    pub(crate) version: DeclaredVersion,
+    pub name: String,
+    pub version: DeclaredVersion,
     /// The declaring `CMakeLists.txt`, relative to the scan root.
-    pub(crate) rel_file: PathBuf,
+    pub rel_file: PathBuf,
     /// The same file as the reader names it in evidence.
-    pub(crate) source_path: String,
+    pub source_path: String,
     /// Whether the scan-root `CMakeLists.txt` reaches the file (research R9);
     /// `None` when there is no scan-root `CMakeLists.txt`.
-    pub(crate) reached: Option<bool>,
+    pub reached: Option<bool>,
 }
 
 /// C238: an unresolved `VERSION` expression, verbatim.
-pub(crate) const ANN_DECLARED_VERSION_EXPRESSION: &str = "waybill:declared-version-expression";
+pub const ANN_DECLARED_VERSION_EXPRESSION: &str = "waybill:declared-version-expression";
 /// C239: `not-reached` when the root build does not reach the project.
-pub(crate) const ANN_CMAKE_BUILD_REACH: &str = "waybill:cmake-build-reach";
+pub const ANN_CMAKE_BUILD_REACH: &str = "waybill:cmake-build-reach";
 /// C241: the candidate vendored signals that hold (research R10).
-pub(crate) const ANN_VENDORED_SIGNALS: &str = "waybill:vendored-signals";
+pub const ANN_VENDORED_SIGNALS: &str = "waybill:vendored-signals";
 const ANN_VERSION_ABSENCE: &str = "waybill:version-absence";
 const ANN_SCOPE_DERIVATION: &str = "waybill:lifecycle-scope-derivation";
 /// C62 for a project under an example, sample, benchmark or documentation
 /// directory (research R8, census (c)).
-pub(crate) const DERIVATION_SOURCE_EXAMPLE_DIRECTORY: &str = "source-example-directory";
+pub const DERIVATION_SOURCE_EXAMPLE_DIRECTORY: &str = "source-example-directory";
 const DERIVATION_SOURCE_TEST_DIRECTORY: &str = "source-test-directory";
 /// Directories whose projects are Development (census (c)).
-pub(crate) const EXAMPLE_DIRS: [&str; 10] =
+pub const EXAMPLE_DIRS: [&str; 10] =
     ["example", "examples", "sample", "samples", "benchmark", "benchmarks", "bench", "doc", "docs", "documentation"];
 /// R10's `path-segment` signal.
-pub(crate) const VENDOR_SEGMENTS: [&str; 8] =
+pub const VENDOR_SEGMENTS: [&str; 8] =
     ["third_party", "third-party", "thirdparty", "3rdparty", "external", "extern", "vendor", "deps"];
-pub(crate) const SIGNAL_PATH_SEGMENT: &str = "path-segment";
-pub(crate) const SIGNAL_SUBMODULE_BOUNDARY: &str = "submodule-boundary";
-pub(crate) const SIGNAL_LICENCE_FILE: &str = "licence-file";
-pub(crate) const SIGNAL_NOT_REACHED: &str = "not-reached";
+pub const SIGNAL_PATH_SEGMENT: &str = "path-segment";
+pub const SIGNAL_SUBMODULE_BOUNDARY: &str = "submodule-boundary";
+pub const SIGNAL_LICENCE_FILE: &str = "licence-file";
+pub const SIGNAL_NOT_REACHED: &str = "not-reached";
 
 /// One component's declarations (research R5).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Group {
-    pub(crate) name: String,
+pub struct Group {
+    pub name: String,
     /// The effective version: a versioned declaration's, or for a group with
     /// none, the first expression, else `NotDeclared`.
-    pub(crate) version: DeclaredVersion,
+    pub version: DeclaredVersion,
     /// Sorted by declaring file.
-    pub(crate) decls: Vec<ProjectDeclaration>,
+    pub decls: Vec<ProjectDeclaration>,
 }
 
 /// Group declarations into components (research R5): one per (name,
 /// version); a declaration with no literal or resolved version joins the
 /// name's lowest versioned group, or with none, one versionless group.
-pub(crate) fn group(decls: &[ProjectDeclaration]) -> Vec<Group> {
+pub fn group(decls: &[ProjectDeclaration]) -> Vec<Group> {
     let mut by_name: BTreeMap<&str, Vec<&ProjectDeclaration>> = BTreeMap::new();
     for d in decls {
         by_name.entry(d.name.as_str()).or_default().push(d);
@@ -123,7 +123,7 @@ pub(crate) fn group(decls: &[ProjectDeclaration]) -> Vec<Group> {
 /// Scope and C62 from the declaring directories (FR-015): runtime when any
 /// declaration is outside a test or example directory; else Development
 /// when any is in an example directory; else Test.
-pub(crate) fn dir_scope(dirs: &[&Path]) -> Option<(LifecycleScope, &'static str)> {
+pub fn dir_scope(dirs: &[&Path]) -> Option<(LifecycleScope, &'static str)> {
     // Test directories compare exactly, as the package-search reader's C62
     // does (`fetches::TEST_DIRS`), so a project and a search in one directory
     // agree; example directories case-insensitively, as the census counted.
@@ -153,7 +153,7 @@ pub(crate) fn dir_scope(dirs: &[&Path]) -> Option<(LifecycleScope, &'static str)
 
 /// Whether a path below the scan root passes through a vendored directory
 /// name (R10 `path-segment`), compared case-insensitively.
-pub(crate) fn has_vendor_segment(dir: &Path) -> bool {
+pub fn has_vendor_segment(dir: &Path) -> bool {
     dir.components().any(|c| match c {
         Component::Normal(s) => s.to_str().is_some_and(|s| VENDOR_SEGMENTS.contains(&s.to_ascii_lowercase().as_str())),
         _ => false,
@@ -180,12 +180,12 @@ fn has_licence_file(dir: &Path) -> bool {
 /// which 7 are first-party dependency super-builds under `deps/`
 /// (`measurements/vendored-rule.md`), so the signals ship and the verdict
 /// waits on a larger sample.
-pub(crate) fn mark_vendored(
+pub fn mark_vendored(
     components: &mut [ResolvedComponent],
     submodule_dirs: &BTreeMap<PathBuf, String>,
     scan_root: &Path,
 ) {
-    use crate::scan_fs::declared_attach::relative;
+    use waybill_catalog::root_path::relative;
     let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
     let subs: Vec<PathBuf> = submodule_dirs
         .keys()
@@ -216,7 +216,7 @@ pub(crate) fn mark_vendored(
 /// One entry per group, with the role, tier, mechanism, evidence, scope and
 /// markers of the data model. `submodule-boundary` and C240 need the
 /// submodule directories and are added in `scan_fs::cmake_search_pair`.
-pub(crate) fn entries(decls: &[ProjectDeclaration], scan_root: &Path) -> Vec<PackageDbEntry> {
+pub fn entries(decls: &[ProjectDeclaration], scan_root: &Path) -> Vec<PackageDbEntry> {
     use waybill_common::types::purl::{encode_purl_segment, Purl};
     let mut out = Vec::new();
     for g in group(decls) {
@@ -227,7 +227,7 @@ pub(crate) fn entries(decls: &[ProjectDeclaration], scan_root: &Path) -> Vec<Pac
             format!("pkg:generic/{}@{}", encode_purl_segment(&g.name), encode_purl_segment(version))
         };
         let Ok(purl) = Purl::new(&purl_str) else {
-            tracing::debug!(name = %g.name, version, "cmake: a project's identity is not a valid PURL; skipped");
+            tracing::debug!(target: "waybill::scan_fs::package_db::cmake::projects", name = %g.name, version, "cmake: a project's identity is not a valid PURL; skipped");
             continue;
         };
         let Some(first) = g.decls.first() else { continue };
@@ -269,7 +269,7 @@ pub(crate) fn entries(decls: &[ProjectDeclaration], scan_root: &Path) -> Vec<Pac
 
 /// A project's `VERSION`, as declared (data model `DeclaredVersion`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum DeclaredVersion {
+pub enum DeclaredVersion {
     /// `VERSION 1.2.3`.
     Literal(String),
     /// `VERSION ${X}`, with a same-file literal `set(X …)`.
@@ -282,7 +282,7 @@ pub(crate) enum DeclaredVersion {
 
 impl DeclaredVersion {
     /// The version a PURL carries, if any.
-    pub(crate) fn value(&self) -> Option<&str> {
+    pub fn value(&self) -> Option<&str> {
         match self {
             DeclaredVersion::Literal(v) | DeclaredVersion::Resolved(v) => Some(v),
             DeclaredVersion::Expression(_) | DeclaredVersion::NotDeclared => None,
@@ -292,7 +292,7 @@ impl DeclaredVersion {
 
 /// The name (lowercased) and version of a `project()` call, or `None` when
 /// the name is built from a variable (it yields nothing, as before).
-pub(crate) fn parse_project(
+pub fn parse_project(
     args: &[String],
     vars: &HashMap<String, Option<String>>,
 ) -> Option<(String, DeclaredVersion)> {

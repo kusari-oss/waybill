@@ -11,7 +11,7 @@
 //!   file components are both available. It drops OS-owned records,
 //!   resolves `Requires`, builds entries and the coverage record (C225).
 
-pub(crate) mod cmake_version;
+pub(crate) use waybill_cmake::cmake_version;
 pub(crate) mod contain;
 pub(crate) mod vendored;
 pub(crate) mod ctest;
@@ -536,7 +536,7 @@ fn read_record_as(path: &Path, scan_root: &Path, kind: RecordKind, name: &str) -
             record.requires_private = pc.requires_private;
             record.link_names = pc.libs;
         }
-        RecordKind::CmakeVersion => record.version = cmake_version::parse(&content),
+        RecordKind::CmakeVersion => record.version = cmake_version::parse(&content).ok_or(SkipReason::ComputedVersion),
         // Never classified from a file name (`classify_name`); spec 1710 makes
         // it in `resolve.rs`.
         RecordKind::CmakeConfig => {}

@@ -126,6 +126,7 @@ oci-registry = [
 [dependencies]
 waybill-common.workspace = true
 waybill-catalog.workspace = true
+waybill-cmake.workspace = true
 waybill-go.workspace = true
 waybill-javascript.workspace = true
 waybill-jvm.workspace = true
