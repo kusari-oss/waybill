@@ -27,6 +27,7 @@ pub mod pants_resolve;
 pub mod produces_binaries;
 pub mod project_roots;
 pub mod root_path;
+pub mod scope_merge;
 pub mod scratch;
 pub mod source_shape;
 pub mod tags;

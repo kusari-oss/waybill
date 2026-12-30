@@ -158,7 +158,7 @@ fn content_hash(purl: &waybill_common::types::purl::Purl) -> Option<String> {
         .map(|(_, rest)| rest.split(['&', '#']).next().unwrap_or(rest).to_string())
 }
 
-pub(crate) use waybill_common::resolution::{merge_lifecycle_scope, merge_scope_for};
+pub(crate) use waybill_catalog::scope_merge::{merge_lifecycle_scope, merge_scope_for};
 
 const UNRESOLVED_REASON: &str = "waybill:unresolved-reason";
 const OPTIONAL_DERIVATION: &str = "waybill:optional-derivation";

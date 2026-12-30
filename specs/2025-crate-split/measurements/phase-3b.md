@@ -2,6 +2,8 @@
 
 `baseline.sh`, on the same 18-core Mac, three runs each, with the one-line edit on the Maven reader: `WAYBILL_BASELINE_EDIT=waybill-jvm/src/maven.rs` on the branch, and `waybill-cli/src/scan_fs/package_db/maven.rs` on main (cc44120), in a worktree. The branch was measured, then main, then the branch again. After that, `interleave.sh` alternated main and the branch for the 3-job clean build only: the same `cargo clean` and `cargo test --workspace --no-run -j 3` under `rss-wrap.sh` that `baseline.sh` runs. The first three pairs came from a first copy of it with the paths written in, which ran the same commands; the fourth from the committed script.
 
+Measured at 3eb53ab. The review fix after it moves the two scope-merge functions, about 55 lines, from `waybill-common` to `waybill-catalog`; it was not measured again.
+
 | | main (cc44120) | phase 3b, first (straight after the pre-PR gate) | phase 3b, second (after main) |
 |---|---|---|---|
 | Clean build, 3 jobs | 78, 76, 79 s | 86, 91, 120 s | 84, 83, 83 s |

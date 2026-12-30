@@ -5254,7 +5254,7 @@ fn resolve_pom_property_value(
 fn merge_declared_scope(into: &mut PackageDbEntry, from: &PackageDbEntry) {
     use waybill_common::resolution::LifecycleScope::Optional;
     const DERIVATION: &str = "waybill:optional-derivation";
-    let merged = waybill_common::resolution::merge_scope_for("maven", into.lifecycle_scope, from.lifecycle_scope);
+    let merged = waybill_catalog::scope_merge::merge_scope_for("maven", into.lifecycle_scope, from.lifecycle_scope);
     if merged == Some(Optional) && into.lifecycle_scope != Some(Optional) {
         if let Some(d) = from.extra_annotations.get(DERIVATION) {
             into.extra_annotations.insert(DERIVATION.to_string(), d.clone());
