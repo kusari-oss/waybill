@@ -27,6 +27,7 @@ Outside the layers:
 | The interface a reader implements | `waybill-catalog/src/catalog/` (layer 6); the scanner's side (dispatch, the built-in list) stays in `waybill-cli/src/scan_fs/catalog/` |
 | A CycloneDX or SPDX field | `waybill-cli/src/generate/` (layer 3, once moved) |
 | A type or property key every layer reads | `waybill-common/src/types/` |
+| A dependency's version or features, or a workspace crate's path | the root `Cargo.toml`'s `[workspace.dependencies]`, for a dependency more than one member declares; a member names it `<dep>.workspace = true` |
 
 ## The table the test reads
 

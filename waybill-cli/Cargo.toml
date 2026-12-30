@@ -124,20 +124,20 @@ oci-registry = [
 ]
 
 [dependencies]
-waybill-common = { path = "../waybill-common", features = ["std"] }
-waybill-catalog = { path = "../waybill-catalog" }
-waybill-go = { path = "../waybill-go" }
-waybill-javascript = { path = "../waybill-javascript" }
-waybill-jvm = { path = "../waybill-jvm" }
-waybill-nix = { path = "../waybill-nix" }
-waybill-os-packages = { path = "../waybill-os-packages" }
-waybill-version = { path = "../waybill-version" }
+waybill-common.workspace = true
+waybill-catalog.workspace = true
+waybill-go.workspace = true
+waybill-javascript.workspace = true
+waybill-jvm.workspace = true
+waybill-nix.workspace = true
+waybill-os-packages.workspace = true
+waybill-version.workspace = true
 
-flate2 = "1"
-serde_yaml = "0.9"
-tar = "0.4"
-tempfile = "3"
-toml = "0.8"
+flate2.workspace = true
+serde_yaml.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+toml.workspace = true
 uuid = { version = "1", features = ["v4"] }
 
 # Milestone 152 (closes issue #481) — per-operand SPDX license id /
@@ -146,15 +146,15 @@ uuid = { version = "1", features = ["v4"] }
 # transitive dep via `waybill-common`'s `std` feature; promoted to a
 # direct dep, not a new runtime crate (already in the lockfile). Pinned
 # to the same version waybill-common uses to avoid lockfile fork.
-spdx = "0.10"
+spdx.workspace = true
 
-base64 = "0.22"
+base64.workspace = true
 # Milestone 010 — RFC 4648 base32 encoding for deterministic SPDX IDs
 # (SPDXRef-Package-<base32(SHA-256(purl))[..16]>) and document
 # namespaces. Already present as a transitive dep via
 # `jsonschema` and `asn1-rs`; promoted here to a direct dep, not a new
 # runtime crate (already in the lockfile).
-data-encoding = "2"
+data-encoding.workspace = true
 
 # Milestone 013 — regex parser for the canonical SBOM-format-mapping
 # datum catalog (`docs/reference/sbom-format-mapping.md`).
@@ -163,18 +163,18 @@ data-encoding = "2"
 # present as a transitive dep via `jsonschema`; promoted here to a
 # direct dep, not a new runtime crate (already in the lockfile).
 # Plan.md / spec Primary Dependencies explicitly names regex.
-regex = "1"
+regex.workspace = true
 # Substring search in binaries: the binary scan here, and the Go
 # build-info marker (`waybill-go/src/go_binary.rs`). Already in the lockfile through
 # `regex`, so promoting it adds no crate.
-memchr = "2"
+memchr.workspace = true
 
 # Milestone 113 — user-supplied directory exclusion for `waybill scan`.
 # `globset` provides `**`-capable glob patterns with no negation
 # (matches the spec assumption); pure Rust per Principle I; all
 # transitives (regex, regex-syntax, regex-automata, aho-corasick)
 # already in the workspace dep closure.
-globset = "0.4"
+globset.workspace = true
 # Milestone 1071 (#1129): keyed pseudonyms for `sbom edit --redact`. Already in
 # Cargo.lock through sigstore; promoted to a direct dependency, adding nothing.
 hmac = "0.12"
@@ -184,9 +184,9 @@ hmac = "0.12"
 # Any feature change here must be cross-checked with
 # `cargo tree -p waybill -e normal | rg -i 'libz|zlib|c-bindings|libsqlite3'`
 # and the `no_c_dependencies_in_tree` regression test.
-object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
-quick-xml = { version = "0.31", default-features = false }
-zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] }
+object.workspace = true
+quick-xml.workspace = true
+zip.workspace = true
 # Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and
 # zstd archive streams. Pure Rust; with these features it has no dependencies
 # of its own (specs/1684-zstd-offload-bundles/research.md R4).
@@ -194,7 +194,7 @@ ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 # Milestone 004 US1 — pure-Rust .rpm v3/v4 header parser. Dependency
 # audit (T002 per research.md R1): transitive tree must be C-clean.
 # Verified with `cargo tree -p rpm` — no libz-sys / bzip2-sys / etc.
-rpm = { version = "0.22", default-features = false, features = [] }
+rpm.workspace = true
 
 # Feature 006 — SBOMit compliance: DSSE envelope signing + Fulcio keyless +
 # Rekor transparency log. Pin to 0.11.x because 0.12+ forces aws-lc-rs via
@@ -253,9 +253,9 @@ url.workspace = true
 oci-spec = { version = "0.9", default-features = false, features = ["distribution", "image"], optional = true }
 
 [dev-dependencies]
-waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }
+waybill-catalog = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
-tempfile = "3"
+tempfile.workspace = true
 # Milestone 010 — pure-Rust JSON Schema validator used in tests to check
 # produced SPDX 2.3 / SPDX 3.0.1 / OpenVEX output against the vendored
 # upstream schemas under `tests/fixtures/schemas/`. Supports both Draft 7
@@ -267,7 +267,7 @@ jsonschema = { version = "0.46", default-features = false }
 # resolver's proxy-fetch path (FR-011 / FR-012). Pure Rust, async,
 # integrates with tokio. Dev-only — never ships in the production
 # binary. See specs/055-go-transitive-edges/research.md R9.
-wiremock = "0.6"
+wiremock.workspace = true
 # Milestone 182 — self-signed CA + server cert generation for OCI
 # registry TLS integration tests (US2 private-CA, US3 skip-verify)
 # plus the `tls_config.rs` multi-cert-bundle unit test. Pure Rust,

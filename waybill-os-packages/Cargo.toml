@@ -9,19 +9,19 @@ publish = false
 
 [dependencies]
 anyhow.workspace = true
-base64 = "0.22"
-flate2 = "1"
-regex = "1"
-rpm = { version = "0.22", default-features = false, features = [] }
+base64.workspace = true
+flate2.workspace = true
+regex.workspace = true
+rpm.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-spdx = "0.10"
-tar = "0.4"
+spdx.workspace = true
+tar.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
-waybill-catalog = { path = "../waybill-catalog" }
-waybill-common = { path = "../waybill-common", features = ["std"] }
+waybill-catalog.workspace = true
+waybill-common.workspace = true
 
 [dev-dependencies]
-tempfile = "3"
-waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }
+tempfile.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }
