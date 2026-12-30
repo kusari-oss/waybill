@@ -76,11 +76,11 @@ use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::Purl;
 
-use super::exclude_path::ExclusionSet;
-use super::PackageDbEntry;
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US1 T031: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder,
     SharedWalker, SharedWalkerContext,
 };
@@ -93,11 +93,11 @@ const MAX_SCALA_WALK_DEPTH: usize = 12;
 /// shared walker's traversal; the post-walker `finalize()` step reads
 /// these vectors and runs the existing parse-and-emit pipeline.
 #[derive(Default, Debug)]
-pub(crate) struct ScalaDiscoveredPaths {
-    pub(crate) lockfile_candidates: Vec<PathBuf>,
-    pub(crate) build_sbt_paths: Vec<PathBuf>,
-    pub(crate) build_properties_paths: Vec<PathBuf>,
-    pub(crate) dependencies_scala_paths: Vec<PathBuf>,
+pub struct ScalaDiscoveredPaths {
+    pub lockfile_candidates: Vec<PathBuf>,
+    pub build_sbt_paths: Vec<PathBuf>,
+    pub build_properties_paths: Vec<PathBuf>,
+    pub dependencies_scala_paths: Vec<PathBuf>,
 }
 
 /// True iff the file's parent-directory basename is `project` — this
@@ -134,16 +134,16 @@ fn on_scala_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct ScalaCataloger;
+pub struct ScalaCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for ScalaCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for ScalaCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("maven"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::SCALA
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::SCALA
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -152,17 +152,17 @@ impl crate::scan_fs::catalog::Cataloger for ScalaCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set)))
     }
 }
 
@@ -207,7 +207,7 @@ fn extract_paths(registration: &ReaderRegistration) -> ScalaDiscoveredPaths {
 /// **Post-T033**: retained as a shortcut; `read_all` uses
 /// `run_shared_walker_pilot`.
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     include_dev: bool,
     exclude_set: &ExclusionSet,
@@ -216,6 +216,7 @@ pub(crate) fn build_and_run(
         Ok(r) => r,
         Err(err) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::scala",
                 error = %err,
                 "scala: registration() failed — falling back to empty output",
             );
@@ -226,6 +227,7 @@ pub(crate) fn build_and_run(
         Ok(r) => r,
         Err(err) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::scala",
                 error = %err,
                 "scala: ReaderRegistryBuilder::build() failed — falling back to empty output",
             );
@@ -429,9 +431,10 @@ fn finalize(
                 // (spec 1654), so nothing of the document's is in it.
                 let msg = err.to_string();
                 if msg.starts_with("read failed") || msg.starts_with("JSON parse failed") {
-                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, path);
+                    waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::SCALA, path);
                 }
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::scala",
                     path = %path.display(),
                     error = %err,
                     "scala: failed to parse *.sbt.lock; skipping (FR-007)",
@@ -468,8 +471,9 @@ fn finalize(
             }
             Err(err) => {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::SCALA, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::scala",
                     path = %path.display(),
                     error = %err,
                     "scala: failed to parse build.sbt; skipping (FR-007)",
@@ -501,7 +505,7 @@ fn finalize(
         for (lock, entry) in entries {
             let Some(component) = build_lockfile_component(entry) else {
                 // Spec 2009 (#2180): dropped, not emitted as `unknown`.
-                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::SCALA, &format!("{}:{}:{}", entry.org, entry.name, entry.version), lock);
+                waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::SCALA, &format!("{}:{}:{}", entry.org, entry.name, entry.version), lock);
                 continue;
             };
             let purl_key = component.purl.as_str().to_string();
@@ -596,7 +600,7 @@ fn finalize(
 
 fn discover_sbt_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_SCALA_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -606,7 +610,7 @@ fn discover_sbt_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf>
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() {
             let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
                 return;
@@ -622,7 +626,7 @@ fn discover_sbt_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf>
 
 fn discover_build_sbts(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_SCALA_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -632,7 +636,7 @@ fn discover_build_sbts(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() && path.file_name().and_then(|s| s.to_str()) == Some("build.sbt") {
             out.push(path.to_path_buf());
         }
@@ -643,7 +647,7 @@ fn discover_build_sbts(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf
 
 fn discover_build_properties(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_SCALA_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -653,7 +657,7 @@ fn discover_build_properties(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<P
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path.file_name().and_then(|s| s.to_str()) == Some("build.properties")
             && path
@@ -671,7 +675,7 @@ fn discover_build_properties(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<P
 
 fn discover_dependencies_scala(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_SCALA_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -681,7 +685,7 @@ fn discover_dependencies_scala(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path.file_name().and_then(|s| s.to_str()) == Some("Dependencies.scala")
             && path
@@ -875,7 +879,7 @@ fn parse_sbt_licenses(text: &str) -> Vec<String> {
     re.captures_iter(text)
         .filter_map(|c| c.get(1))
         .flat_map(|m| {
-            crate::scan_fs::package_db::declared_license::extract_quoted_terms(m.as_str())
+            waybill_catalog::declared_license::extract_quoted_terms(m.as_str())
         })
         .filter(|t| !t.starts_with("http://") && !t.starts_with("https://"))
         .collect()
@@ -938,6 +942,7 @@ fn build_dep_from_captures(caps: &regex::Captures<'_>) -> Option<DeclaredSbtDep>
     };
     if declaration_kind == DeclKind::TriplePercent {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::scala",
             group = %group,
             artifact = %artifact,
             "scala: skipping %%% triple-percent declaration (Scala.js/Native is Out-of-Scope for v1)",
@@ -1041,8 +1046,9 @@ fn parse_dependencies_scala(path: &Path) -> Vec<DeclaredSbtDep> {
         Ok(t) => t,
         Err(err) => {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::SCALA, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::scala",
                 path = %path.display(),
                 error = %err,
                 "scala: failed to read Dependencies.scala; skipping",
@@ -1242,7 +1248,7 @@ fn discover_subprojects(
 
     // Phase C — emit the implicit root project (always).
     // Spec 1993 (#1829): an opened archive's root is named after the archive.
-    let root_name = crate::scan_fs::archive::directory_name(&canonical_root).unwrap_or_else(|| "root".to_string());
+    let root_name = waybill_catalog::archive_members::directory_name(&canonical_root).unwrap_or_else(|| "root".to_string());
     let root_subproj = SbtSubproject {
         name: root_name,
         project_dir: canonical_root.clone(),
@@ -1269,7 +1275,7 @@ fn build_lockfile_component(entry: &SbtLockEntry) -> Option<PackageDbEntry> {
         version = entry.version,
     );
     let Ok(purl) = Purl::new(&purl_str) else {
-        tracing::warn!(purl = %purl_str, "scala: malformed PURL from lockfile entry; skipping");
+        tracing::warn!(target: "waybill::scan_fs::package_db::scala", purl = %purl_str, "scala: malformed PURL from lockfile entry; skipping");
         return None;
     };
 
@@ -1375,8 +1381,9 @@ fn build_main_module_component(
             // Spec 2007 (#2156, D6): the document says so, as composer's
             // project name does (spec 2005).
             let build_sbt = subproj.build_sbt_path.clone().unwrap_or_else(|| subproj.project_dir.join("build.sbt"));
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SCALA, &build_sbt);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::SCALA, &build_sbt);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::scala",
                 purl = %purl_str,
                 error = ?err,
                 "scala: skipping main-module with non-PURL-safe form",
@@ -1427,9 +1434,9 @@ fn build_main_module_component(
             .unwrap_or_else(|| subproj.project_dir.to_string_lossy().into_owned()),
         depends: Vec::new(),
         maintainer: None,
-        licenses: crate::scan_fs::package_db::declared_license::resolve_many(
+        licenses: waybill_catalog::declared_license::resolve_many(
             &main.licenses,
-            crate::scan_fs::package_db::declared_license::LicenseJoin::Conjunction,
+            waybill_catalog::declared_license::LicenseJoin::Conjunction,
             subproj.build_sbt_path.as_deref().unwrap_or(&subproj.project_dir),
         )
         .into_licenses(),
@@ -1475,7 +1482,7 @@ fn build_design_tier_component(
     // Spec 1984 (#2091): only an exact version is the package URL's version;
     // a range (`[1.0,2.0)`) or a dynamic one (`1.+`) gives a versionless
     // package URL, kept as written in `requirement_ranges`.
-    let version = crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &dep.version).map(|v| sanitize_purl_version(&v));
+    let version = waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Maven, &dep.version).map(|v| sanitize_purl_version(&v));
     let purl_str = match &version {
         Some(v) => format!("pkg:maven/{group}/{artifact}@{v}", group = dep.group, artifact = artifactid),
         None => format!("pkg:maven/{group}/{artifact}", group = dep.group, artifact = artifactid),
@@ -1484,13 +1491,14 @@ fn build_design_tier_component(
         Ok(p) => p,
         Err(err) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::scala",
                 name = %dep.artifact,
                 purl = %purl_str,
                 error = ?err,
                 "scala: skipping design-tier entry with non-PURL-safe form",
             );
             // Spec 2009 (#2180): named in the file it was declared in.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::SCALA, &format!("{}:{}:{}", dep.group, dep.artifact, dep.version), &dep.declared_in);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::SCALA, &format!("{}:{}:{}", dep.group, dep.artifact, dep.version), &dep.declared_in);
             return None;
         }
     };

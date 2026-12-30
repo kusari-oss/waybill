@@ -4683,7 +4683,7 @@ version = "0.1.0"
     // ── T007 m205 (#593) — cargo metadata resolver + failure enum ──
     //
     // Env-var-mutating tests use the workspace-shared `EnvGuard` at
-    // `waybill-cli/src/testing/env_guard.rs` — the guard holds a
+    // `waybill-catalog/src/env_guard.rs` — the guard holds a
     // process-global mutex that serializes every env-var-mutating
     // test in the `waybill` bin. Fixes the m205 flake documented by
     // memory `reference_m205_cargo_metadata_env_flake`.

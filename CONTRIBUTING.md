@@ -498,7 +498,7 @@ Apache-2.0 (the project's license — see [`LICENSE`](LICENSE)).
 ## Key code landmarks
 
 ### Maven (most complex)
-- `waybill-cli/src/scan_fs/package_db/maven.rs`
+- `waybill-jvm/src/maven.rs`
   - `parse_pom_xml` — XML traversal; captures self/parent coords, properties, dependencies, dependencyManagement
   - `EffectivePom`, `build_effective_pom` — parent-chain walker with memo + cycle guard
   - `resolve_dep_version`, `resolve_dep_group` — use effective POM for placeholder resolution

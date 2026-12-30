@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3b (`waybill-jvm`, layer 5):
+  - **Crate:** `waybill-jvm/` holds Maven (`maven.rs`, `maven_sidecar.rs`, `maven_requirements.rs`), Gradle (`gradle/`, `kotlin_dsl/`), Scala (`scala.rs`) and Bazel (`bazel.rs`, `maven_install.rs`). `package_db/mod.rs` re-exports the modules other code names.
+  - **Moved down:** the per-scan scratch directory (`scratch_root`, `scratch_dir`, `scratch_subdir`, `ScratchRootGuard`) from `golang::scratch` to `waybill_catalog::scratch`, which Gradle, the git clone and Go use; Go's own directories stay in `golang::scratch`, which re-exports the rest. `EnvGuard` from `waybill::testing` to `waybill_catalog::env_guard` (re-exported), for Gradle's cache-reader test. `merge_lifecycle_scope` and `merge_scope_for` from `resolve::deduplicator` to `waybill_common::resolution` (re-exported).
+  - **Log targets:** the 66 moved calls without one name their old module path (`target: "waybill::scan_fs::package_db::maven"`).
+  - **Tests:** `maven_requirements`'s fixture path points at `waybill-cli/tests/fixtures`; `offline_mode_audit_ecosystem_106` and `unresolved_reason_universal` name the new paths; `cataloger_reachability`'s `in_module` also counts a family crate's `src/<module>`, and its Gradle check reads `waybill-jvm/src/gradle` and fails when that holds no file (on the old path it found none and passed). The walker allow-list and its rationale name `waybill-jvm/src/`.
 - 2025-crate-split, phase 3 preparation (helpers families share, to `waybill-catalog`):
   - **Moved:** `identity_records` and `pants_resolve` (both whole modules), `entry::{ManagementRecord, add_management_records}`, and `go_crypto::relative`, which 15 readers in other families called, as `root_path::portable_relative` (`root_path::relative` already names another function). The old paths re-export them; callers outside `go_crypto` name the new one.
   - **Why:** Principle VI refuses a dependency between two family crates, and these were what the JVM, Cargo, gem, Swift, Helm, conan, pip and Pants readers reached across families for.

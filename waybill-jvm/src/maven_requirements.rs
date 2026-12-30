@@ -17,15 +17,15 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// Set by `sbom scan` when the lookup may run (online, deps.dev not turned off).
-pub(crate) const LOOKUP_ENV: &str = "WAYBILL_MAVEN_PARENT_LOOKUP";
+pub const LOOKUP_ENV: &str = "WAYBILL_MAVEN_PARENT_LOOKUP";
 /// A test seam: the deps.dev v3 base URL, set on the spawned command.
-pub(crate) const BASE_URL_ENV: &str = "WAYBILL_DEPS_DEV_URL";
+pub const BASE_URL_ENV: &str = "WAYBILL_DEPS_DEV_URL";
 const DEFAULT_BASE_URL: &str = "https://api.deps.dev/v3";
 const TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The parts of a `:requirements` answer the effective POM uses.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct RequirementsAnswer {
+pub struct RequirementsAnswer {
     /// `(group, artifact) → (version, scope)`, from `dependencyManagement`
     /// entries with a name and a version; an `import` entry is a BOM, not a
     /// managed dependency.
@@ -36,7 +36,7 @@ pub(crate) struct RequirementsAnswer {
 
 /// What a lookup gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Lookup {
+pub enum Lookup {
     Answer(RequirementsAnswer),
     /// The lookup is off (`--offline`, `--no-deps-dev`, or not a scan).
     NotAsked,
@@ -57,7 +57,7 @@ struct State {
 
 /// The online fallback, one per scan.
 #[derive(Debug, Default)]
-pub(crate) struct ParentLookup {
+pub struct ParentLookup {
     enabled: bool,
     base_url: String,
     state: Mutex<State>,
@@ -65,7 +65,7 @@ pub(crate) struct ParentLookup {
 
 impl ParentLookup {
     /// From the environment the scan set.
-    pub(crate) fn from_env() -> Self {
+    pub fn from_env() -> Self {
         let enabled = std::env::var(LOOKUP_ENV).is_ok_and(|v| !v.is_empty());
         let base_url = std::env::var(BASE_URL_ENV)
             .ok()
@@ -75,7 +75,7 @@ impl ParentLookup {
     }
 
     /// The managed versions of `group:artifact:version`, once per scan.
-    pub(crate) fn lookup(&self, group: &str, artifact: &str, version: &str) -> Lookup {
+    pub fn lookup(&self, group: &str, artifact: &str, version: &str) -> Lookup {
         if !self.enabled {
             return Lookup::NotAsked;
         }
@@ -93,7 +93,7 @@ impl ParentLookup {
                 Ok(Some(body)) => Lookup::Answer(parse_requirements(&body)),
                 Ok(None) => Lookup::Unknown,
                 Err(e) => {
-                    tracing::debug!(group, artifact, version, error = %e, "maven: deps.dev parent lookup failed; not asking again");
+                    tracing::debug!(target: "waybill::scan_fs::package_db::maven_requirements", group, artifact, version, error = %e, "maven: deps.dev parent lookup failed; not asking again");
                     state.tripped = true;
                     Lookup::Failed
                 }
@@ -107,13 +107,13 @@ impl ParentLookup {
     }
 
     /// Absent POMs left unresolved by a failed lookup.
-    pub(crate) fn failures(&self) -> usize {
+    pub fn failures(&self) -> usize {
         self.state.lock().map(|s| s.failures).unwrap_or(0)
     }
 }
 
 /// `{base}/systems/maven/packages/{group}%3A{artifact}/versions/{version}:requirements`.
-pub(crate) fn requirements_url(base: &str, group: &str, artifact: &str, version: &str) -> String {
+pub fn requirements_url(base: &str, group: &str, artifact: &str, version: &str) -> String {
     let enc = |s: &str| s.replace('%', "%25").replace('/', "%2F").replace(' ', "%20").replace(':', "%3A").replace('@', "%40");
     format!(
         "{}/systems/maven/packages/{}%3A{}/versions/{}:requirements",
@@ -125,7 +125,7 @@ pub(crate) fn requirements_url(base: &str, group: &str, artifact: &str, version:
 }
 
 /// The managed dependencies and properties of a `:requirements` answer.
-pub(crate) fn parse_requirements(body: &serde_json::Value) -> RequirementsAnswer {
+pub fn parse_requirements(body: &serde_json::Value) -> RequirementsAnswer {
     let maven = &body["maven"];
     let mut managed = Vec::new();
     for entry in maven["dependencyManagement"].as_array().into_iter().flatten() {
@@ -182,7 +182,7 @@ mod tests {
 
     fn answer() -> serde_json::Value {
         serde_json::from_str(include_str!(
-            "../../../tests/fixtures/maven_resolution_rules/deps-dev/starter-parent-4.0.10.json"
+            "../../waybill-cli/tests/fixtures/maven_resolution_rules/deps-dev/starter-parent-4.0.10.json"
         ))
         .unwrap()
     }

@@ -47,7 +47,7 @@ FR-004 coexistence; their allowlist entries stay for that reason
 
 | File:Entry | Original Task | Status |
 |---|---|---|
-| `package_db/maven.rs:pub(crate) fn walk_rootfs_poms(` | T039 (resolved 2026-08-23) | `find_top_level_poms` and other maven walkers retained under `#[allow(dead_code)]` for FR-004 coexistence. Production path uses shared walker via `descend_into: [target]` + ancestor-path filter in `finalize()`. |
+| `waybill-jvm/src/maven.rs:pub fn walk_rootfs_poms(` | T039 (resolved 2026-08-23) | `find_top_level_poms` and other maven walkers retained under `#[allow(dead_code)]` for FR-004 coexistence. Production path uses shared walker via `descend_into: [target]` + ancestor-path filter in `finalize()`. |
 
 ### C. Non-scan-tree walkers (infrastructure, not package-reader discovery)
 
@@ -58,9 +58,9 @@ mode's post-exit artifact scan — NOT the scan tree. Migrating them to
 | File:Entry | Milestone | Scope |
 |---|---|---|
 | `binary/source_binding/cmake_observer.rs:fn walk_for_cmake_build_dirs(` | 155/156 | Binary source-binding infra; walks compiler build dirs for `.dep-v0` / linker-map sections, not scan tree. |
-| `package_db/gradle/cache_reader.rs:pub(super) fn walk_transitives(` | 235 US2 | Gradle m235 ladder US2 tier (subprocess output cache reader), not scan-tree. |
-| `package_db/maven.rs:fn walk_m2_jars(` | 003/144 | Iterates `~/.m2/` cache (Maven's user-scope local repository), not scan tree. |
-| `package_db/maven_sidecar.rs:fn walk(` | 144 | Walks JAR archive internal content via the `zip` crate, not the filesystem. |
+| `waybill-jvm/src/gradle/cache_reader.rs:pub fn walk_transitives(` | 235 US2 | Gradle m235 ladder US2 tier (subprocess output cache reader), not scan-tree. |
+| `waybill-jvm/src/maven.rs:fn walk_m2_jars(` | 003/144 | Iterates `~/.m2/` cache (Maven's user-scope local repository), not scan tree. |
+| `waybill-jvm/src/maven_sidecar.rs:fn walk(` | 144 | Walks JAR archive internal content via the `zip` crate, not the filesystem. |
 | `file_tier/walker.rs:pub(crate) fn walk_file_tier(` | 133 | m133 file-tier walker — OUT OF SCOPE per FR-013. |
 | `walker.rs:fn walk(` | 001 (trace mode) | Trace-mode post-exit artifact walker (eBPF trace mode's `.deb` / `.crate` / `.whl` / `.jar` / `.tar.gz` etc. hashing). Separate from `sbom scan` package_db readers. |
 | `walker.rs:pub fn walk_and_hash(` | 001 (trace mode) | Trace-mode public entry to the artifact walker. |

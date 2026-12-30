@@ -46,10 +46,16 @@ fn migrated() -> Vec<String> {
 }
 
 /// True when `file` is the reader module `module` itself: `<module>.rs` or
-/// anything under `<module>/`, in `scan_fs/package_db`.
+/// anything under `<module>/`, in `scan_fs/package_db` or at the root of a
+/// family crate's `src/` (spec 2025).
 fn in_module(file: &Path, module: &str) -> bool {
-    let pdb = src().join("scan_fs/package_db");
-    file == pdb.join(format!("{module}.rs")) || file.starts_with(pdb.join(module))
+    static DIRS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
+    let dirs = DIRS.get_or_init(|| {
+        std::iter::once(src().join("scan_fs/package_db"))
+            .chain(crate::common::program_src_dirs().into_iter().filter(|d| *d != src()))
+            .collect()
+    });
+    dirs.iter().any(|dir| file == dir.join(format!("{module}.rs")) || file.starts_with(dir.join(module)))
 }
 
 /// Calls to a migrated reader's own functions from outside its module.
@@ -421,10 +427,11 @@ fn the_vendored_flag_is_read_in_one_place() {
 #[test]
 fn the_gradle_reader_names_no_flag_set_variable() {
     let names = ["\"WAYBILL_GRADLE_", "\"WAYBILL_OFFLINE\""];
-    let gradle = src().join("scan_fs/package_db/gradle");
-    let offenders: Vec<String> = sources()
+    let gradle = crate::common::workspace_root().join("waybill-jvm/src/gradle");
+    let files: Vec<(PathBuf, String)> = sources().into_iter().filter(|(p, _)| p.starts_with(&gradle)).collect();
+    assert!(!files.is_empty(), "no gradle reader source under {}", gradle.display());
+    let offenders: Vec<String> = files
         .into_iter()
-        .filter(|(p, _)| p.starts_with(&gradle))
         .flat_map(|(p, text)| {
             text.lines()
                 .enumerate()

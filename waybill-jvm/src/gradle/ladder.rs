@@ -27,7 +27,7 @@ use super::cache_reader;
 use super::static_parser;
 use super::subprocess::{self, SubprocessOutcome};
 use super::tier::{GradleFallbackReason, GradleResolutionTier};
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use waybill_common::types::purl::Purl;
 
 /// A resolved Gradle dependency graph for ONE project directory.
@@ -43,7 +43,7 @@ pub struct GradleResolvedGraph {
     pub tier: GradleResolutionTier,
     pub fallback_history: Vec<(GradleResolutionTier, GradleFallbackReason)>,
     /// Spec 1978: declarations no rule could name (C341).
-    pub unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    pub unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
 }
 
 /// A single dependency edge: `source dependsOn target`.
@@ -200,7 +200,7 @@ impl GradleLadderConfig {
 /// `Ok(graph)` on success. `Err(reason)` when this tier declined or
 /// failed — the caller records the reason in the fallback history
 /// and moves to the next tier.
-pub(super) fn try_subprocess(
+pub fn try_subprocess(
     project_dir: &Path,
     config: &GradleLadderConfig,
 ) -> Result<GradleResolvedGraph, GradleFallbackReason> {
@@ -231,7 +231,7 @@ pub(super) fn try_subprocess(
 /// The US2 cache tier's root, or the C147 reason it is not read. Spec 1987
 /// (#2120): without `--gradle-host-cache` it is an operator opt-out, as the
 /// subprocess tier is without `--gradle-resolve`.
-pub(super) fn cache_root(config: &GradleLadderConfig) -> Result<std::path::PathBuf, GradleFallbackReason> {
+pub fn cache_root(config: &GradleLadderConfig) -> Result<std::path::PathBuf, GradleFallbackReason> {
     cache_reader::discover_cache(config.gradle_host_cache).map_err(|err| match err {
         cache_reader::GradleCacheError::NotRequested => GradleFallbackReason::OperatorOptOut,
         cache_reader::GradleCacheError::CacheAbsent => GradleFallbackReason::MissingTool,
@@ -296,7 +296,7 @@ pub fn resolve(
 /// `Ok(graph)` when at least one `build.gradle(.kts)` was parsed;
 /// `Err(NoSourceFiles)` when no build files exist in the project
 /// tree (ladder degrades to lockfile-only).
-pub(super) fn try_static(
+pub fn try_static(
     project_dir: &Path,
     scan_root: &Path,
 ) -> Result<GradleResolvedGraph, GradleFallbackReason> {

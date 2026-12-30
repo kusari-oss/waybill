@@ -28,18 +28,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-static SCRATCH_ROOT: OnceLock<PathBuf> = OnceLock::new();
-
-/// The per-scan scratch directory, named on first use.
-fn scratch_root() -> &'static Path {
-    SCRATCH_ROOT.get_or_init(|| {
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.subsec_nanos())
-            .unwrap_or(0);
-        std::env::temp_dir().join(format!("waybill-scratch-{}-{nonce:08x}", std::process::id()))
-    })
-}
+pub(crate) use waybill_catalog::scratch::{scratch_dir, scratch_subdir, ScratchRootGuard};
+use waybill_catalog::scratch::scratch_root;
 
 /// Spec 1990 (#2129, research R3): the scan's own module cache and `GOPATH`,
 /// one of each per scan, shared by every `go` child, so `--warm-go-cache`
@@ -120,42 +110,6 @@ pub(crate) fn go_version() -> std::io::Result<std::process::Output> {
     cmd.arg("version");
     isolate_home(&mut cmd);
     cmd.output()
-}
-
-/// The per-scan scratch directory itself, created: a neutral working
-/// directory for a `go` child that has no tree of its own (spec 1990's `go
-/// env GOMODCACHE`). Removed with the scan, like everything under it.
-pub(crate) fn scratch_dir() -> Option<&'static Path> {
-    let root = scratch_root();
-    std::fs::create_dir_all(root).ok()?;
-    Some(root)
-}
-
-/// A subdirectory of the per-scan scratch directory, removed when dropped.
-/// Gradle's `--project-cache-dir` uses one too (spec 1975).
-pub(crate) fn scratch_subdir(prefix: &str) -> std::io::Result<tempfile::TempDir> {
-    let root = scratch_root();
-    std::fs::create_dir_all(root)?;
-    tempfile::Builder::new().prefix(prefix).tempdir_in(root)
-}
-
-/// Removes the per-scan scratch directory when dropped. `scan_cmd::execute`
-/// holds one for the whole scan.
-#[must_use = "the scratch directory is removed when the guard is dropped"]
-pub(crate) struct ScratchRootGuard(());
-
-impl ScratchRootGuard {
-    pub(crate) fn new() -> ScratchRootGuard {
-        ScratchRootGuard(())
-    }
-}
-
-impl Drop for ScratchRootGuard {
-    fn drop(&mut self) {
-        if let Some(root) = SCRATCH_ROOT.get() {
-            let _ = std::fs::remove_dir_all(root);
-        }
-    }
 }
 
 /// Which file the child is pointed at.

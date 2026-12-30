@@ -61,7 +61,7 @@ fn value_of(c: &regex::Captures<'_>) -> Option<String> {
 }
 
 /// Literal definitions in one build file, the last assignment winning.
-pub(crate) fn definitions(content: &str) -> HashMap<String, String> {
+pub fn definitions(content: &str) -> HashMap<String, String> {
     let stripped = strip_comments(content);
     let content = stripped.as_str();
     // Every assignment, with its byte offset, so the last one wins.
@@ -176,7 +176,7 @@ fn balanced_brackets(after: &str) -> &str {
 }
 
 /// The text up to the `}` closing a block whose `{` was just read.
-pub(crate) fn balanced_body(after_brace: &str) -> &str {
+pub fn balanced_body(after_brace: &str) -> &str {
     let mut depth = 1usize;
     for (i, ch) in after_brace.char_indices() {
         match ch {
@@ -194,7 +194,7 @@ pub(crate) fn balanced_body(after_brace: &str) -> &str {
 }
 
 /// `key=value`, `key: value` and `key value` lines of a properties file.
-pub(crate) fn properties(content: &str) -> HashMap<String, String> {
+pub fn properties(content: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for line in content.lines() {
         let line = line.trim();
@@ -214,7 +214,7 @@ pub(crate) fn properties(content: &str) -> HashMap<String, String> {
 
 /// What one build file's coordinates may refer to, nearest first.
 #[derive(Debug, Default)]
-pub(crate) struct Scope {
+pub struct Scope {
     layers: Vec<HashMap<String, String>>,
 }
 
@@ -223,7 +223,7 @@ impl Scope {
     /// `gradle.properties`, then the root project's `gradle.properties` and
     /// build files (the root is the nearest directory at or above holding
     /// `settings.gradle[.kts]`, within `scan_root`).
-    pub(crate) fn for_build_file(build_file: &Path, scan_root: &Path) -> Scope {
+    pub fn for_build_file(build_file: &Path, scan_root: &Path) -> Scope {
         let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
         let project = build_file.parent().unwrap_or(scan_root);
         let mut layers = vec![definitions(&read(build_file)), properties(&read(&project.join("gradle.properties")))];
@@ -258,7 +258,7 @@ impl Scope {
     /// `boot['web']`, `boot["web"]` or `rootProject.ext.boot.web`, through
     /// the same layers as a variable. `None` when `r` is no map reference or
     /// no map defines that entry.
-    pub(crate) fn map_entry(&self, r: &str) -> Option<&str> {
+    pub fn map_entry(&self, r: &str) -> Option<&str> {
         let r = ["rootProject.ext.", "project.ext.", "rootProject.", "project.", "ext."]
             .iter()
             .find_map(|p| r.strip_prefix(p))
@@ -283,7 +283,7 @@ impl Scope {
 
     /// `s` with every reference replaced, or the first variable no literal
     /// defines.
-    pub(crate) fn expand(&self, s: &str) -> Result<String, String> {
+    pub fn expand(&self, s: &str) -> Result<String, String> {
         if !s.contains('$') {
             return Ok(s.to_string());
         }
@@ -329,7 +329,7 @@ fn referenced_name(r: &str) -> Option<String> {
 
 /// The root project: the nearest directory at or above `project` holding a
 /// settings file, without leaving `scan_root`.
-pub(crate) fn root_project(project: &Path, scan_root: &Path) -> Option<PathBuf> {
+pub fn root_project(project: &Path, scan_root: &Path) -> Option<PathBuf> {
     let root = scan_root.canonicalize().ok()?;
     let mut d = project.canonicalize().ok()?;
     loop {

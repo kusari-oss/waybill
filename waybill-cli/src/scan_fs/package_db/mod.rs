@@ -29,7 +29,7 @@ pub(crate) fn entry_pass_ids() -> Vec<&'static str> {
 pub use waybill_os_packages::apk;
 pub use waybill_catalog::authors;
 pub(crate) mod host_cache_facts;
-pub mod bazel;
+pub use waybill_jvm::bazel;
 pub use waybill_os_packages::brew;
 // Spec 1713 (US2): a formula's `license` stanza, read by pattern.
 pub mod cargo;
@@ -62,17 +62,15 @@ pub mod gem;
 pub mod go_binary;
 pub mod go_crypto;
 pub mod golang;
-pub mod gradle;
+pub use waybill_jvm::gradle;
 pub mod haskell;
 // Milestone 188 (#455) — Helm chart reader. Auto-detects Chart.yaml
 // at scan root; composes with other package-DB readers.
 pub mod helm;
 pub use waybill_os_packages::ipk_file;
-pub mod kotlin_dsl;
-pub mod maven;
-pub mod maven_sidecar;
-pub(crate) mod maven_install;
-pub(crate) mod maven_requirements;
+pub use waybill_jvm::kotlin_dsl;
+pub use waybill_jvm::maven;
+pub(crate) use waybill_jvm::maven_requirements;
 pub(crate) mod name_validation;
 pub use waybill_catalog::identity_records;
 pub(crate) mod templates;
@@ -95,7 +93,7 @@ pub mod pip;
 pub(crate) use waybill_catalog::project_roots;
 pub use waybill_os_packages::rpm;
 pub use waybill_os_packages::rpm_file;
-pub mod scala;
+pub use waybill_jvm::scala;
 pub mod swift;
 pub mod vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
@@ -115,8 +113,6 @@ pub use waybill_catalog::entry::PackageDbEntry;
 pub use waybill_catalog::entry::DEPENDENCIES_UNREAD_KEY;
 
 pub use waybill_catalog::entry::DependenciesUnread;
-
-pub use waybill_catalog::entry::ManagementRecord;
 
 pub use waybill_catalog::entry::add_management_records;
 

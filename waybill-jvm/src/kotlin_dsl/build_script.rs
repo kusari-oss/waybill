@@ -22,24 +22,24 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 use regex::Regex;
 use serde_json::Value as JsonValue;
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use super::version_catalog::{self, VersionCatalog};
 use super::KmpSourceSetTracker;
 
 #[derive(Debug, Clone)]
-pub(super) struct KotlinDslEntry {
+pub struct KotlinDslEntry {
     /// Dep configuration name as written (`implementation`, `api`,
     /// `testImplementation`, etc.).
-    pub(super) config: String,
-    pub(super) raw: KotlinDepRaw,
-    pub(super) source_set: Option<String>,
+    pub config: String,
+    pub raw: KotlinDepRaw,
+    pub source_set: Option<String>,
     /// Spec 1978 (#2036): the variable an emptied version named, when no
     /// literal defines it ([`resolve_variables`]).
-    pub(super) unresolved_version: Option<String>,
+    pub unresolved_version: Option<String>,
 }
 
 #[derive(Debug, Clone)]
-pub(super) enum KotlinDepRaw {
+pub enum KotlinDepRaw {
     Gav { group: String, name: String, version: String },
     PartialGav { group: String, name: String },
     CatalogAlias { alias: String },
@@ -83,7 +83,7 @@ static CALL_RE: LazyLock<Regex> = LazyLock::new(|| {
 /// file or platform argument names no external coordinate and is not one
 /// (`gradle::static_parser::NOT_EXTERNAL`, Groovy's list). Before, each was
 /// dropped with no record, where the Groovy reader records it (spec 1981).
-pub(super) fn unread_declarations(content: &str) -> Vec<String> {
+pub fn unread_declarations(content: &str) -> Vec<String> {
     let lines: Vec<&str> = content.lines().collect();
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
@@ -114,7 +114,7 @@ pub(super) fn unread_declarations(content: &str) -> Vec<String> {
             }
         };
         let arg = arg.unwrap_or(text).split_whitespace().collect::<Vec<_>>().join(" ");
-        if arg.is_empty() || crate::scan_fs::package_db::gradle::static_parser::names_no_external(&arg) {
+        if arg.is_empty() || crate::gradle::static_parser::names_no_external(&arg) {
             continue;
         }
         out.push(arg);
@@ -154,7 +154,7 @@ static SOURCE_SET_RE: LazyLock<Regex> = LazyLock::new(|| {
 /// Source-set tracking via brace-depth counting populates the
 /// `source_set` field on each entry; declarations inside a top-level
 /// `dependencies { ... }` block have `source_set = None`.
-pub(super) fn extract_deps(content: &str) -> Vec<KotlinDslEntry> {
+pub fn extract_deps(content: &str) -> Vec<KotlinDslEntry> {
     let mut out: Vec<KotlinDslEntry> = Vec::new();
     let mut brace_stack: Vec<Option<String>> = Vec::new();
     // Track which depth level corresponds to `dependencies { ... }`
@@ -265,11 +265,11 @@ fn parse_gav_string(s: &str) -> Option<KotlinDepRaw> {
 /// `scope` (`gradle::variables`). An unresolved version empties it and is
 /// named on the entry; an unresolved group or name drops the declaration
 /// into `unnamed` (C341), since no identity can be named.
-pub(super) fn resolve_variables(
+pub fn resolve_variables(
     entries: Vec<KotlinDslEntry>,
-    scope: &crate::scan_fs::package_db::gradle::variables::Scope,
+    scope: &crate::gradle::variables::Scope,
     file_rel: &str,
-    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    unnamed: &mut Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
 ) -> Vec<KotlinDslEntry> {
     let mut out = Vec::with_capacity(entries.len());
     for mut entry in entries {
@@ -283,10 +283,10 @@ pub(super) fn resolve_variables(
                     KotlinDepRaw::Gav { group, name, version } => format!("{group}:{name}:{version}"),
                     _ => format!("{group}:{name}"),
                 };
-                unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                unnamed.push(waybill_catalog::identity_records::UnnamedDeclaration {
                     file: file_rel.to_string(),
                     declaration,
-                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GradleVariableUnresolved,
+                    reason: waybill_catalog::identity_records::UnnamedReason::GradleVariableUnresolved,
                 });
                 continue;
             };
@@ -336,7 +336,7 @@ fn config_to_lifecycle_scope(config: &str) -> Option<LifecycleScope> {
 /// `PackageDbEntry` records. Records source-set hits on the tracker; the
 /// caller stamps the merged JSON-array onto every duplicate after
 /// `tracker.finalize()`.
-pub(super) fn resolve_and_emit(
+pub fn resolve_and_emit(
     entries: Vec<KotlinDslEntry>,
     catalog: Option<&VersionCatalog>,
     source_path: &Path,
@@ -381,8 +381,9 @@ pub(super) fn resolve_and_emit(
                 KotlinDepRaw::CatalogAlias { alias } => format!("libs.{alias}"),
                 KotlinDepRaw::Gav { group, name, version } => format!("{group}:{name}:{version}"),
             };
-            crate::scan_fs::catalog::losses::form_not_read(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, &written, source_path);
+            waybill_catalog::catalog::losses::form_not_read(waybill_catalog::walk_registry::ReaderId::KOTLIN_DSL, &written, source_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::kotlin_dsl::build_script",
                 source = %source_path_str,
                 config = %entry.config,
                 raw = ?entry.raw,
@@ -394,12 +395,13 @@ pub(super) fn resolve_and_emit(
         // version; a range or a dynamic one (`1.+`) gives a versionless
         // package URL, kept as written in `requirement_ranges`. A catalog's
         // version passes the same test.
-        let exact = if dep.version.is_empty() { None } else { crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &dep.version) };
+        let exact = if dep.version.is_empty() { None } else { waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Maven, &dep.version) };
         let ranges: Vec<String> = if exact.is_none() && !dep.version.is_empty() { vec![dep.version.clone()] } else { Vec::new() };
         let Some(purl) = build_maven_purl(&dep.group, &dep.name, exact.as_deref().unwrap_or("")) else {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL, &format!("{}:{}:{}", dep.group, dep.name, dep.version), source_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::KOTLIN_DSL, &format!("{}:{}:{}", dep.group, dep.name, dep.version), source_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::kotlin_dsl::build_script",
                 source = %source_path_str,
                 group = %dep.group,
                 name = %dep.name,

@@ -23,14 +23,14 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use super::maven::parse_pom_xml;
+use crate::maven::parse_pom_xml;
 
 /// Common shape across the per-distro sidecar indexes — exposes
 /// only the operation that [`resolve_coords`] needs from the
 /// caller-supplied index (parent-POM lookup by artifactId during
 /// inheritance fallback). Both [`FedoraSidecarIndex`] and
 /// [`DebianSidecarIndex`] implement it.
-pub(crate) trait SidecarIndex {
+pub trait SidecarIndex {
     fn lookup_by_artifact_id(&self, artifact_id: &str) -> Option<&Path>;
 }
 
@@ -38,7 +38,7 @@ pub(crate) trait SidecarIndex {
 /// directory. Keyed by the canonical basename (JPP- prefix stripped,
 /// `.pom` suffix stripped, ASCII-lowercased).
 #[derive(Debug, Default)]
-pub(crate) struct FedoraSidecarIndex {
+pub struct FedoraSidecarIndex {
     by_basename: HashMap<String, PathBuf>,
 }
 
@@ -47,7 +47,7 @@ impl FedoraSidecarIndex {
     /// basename → absolute-path index. When a basename is available
     /// under both `JPP-<name>.pom` and plain `<name>.pom`, the
     /// non-prefixed form wins (newer Fedora convention).
-    pub(crate) fn build(rootfs: &Path) -> Self {
+    pub fn build(rootfs: &Path) -> Self {
         let dir = rootfs.join("usr/share/maven-poms");
         let mut by_basename: HashMap<String, PathBuf> = HashMap::new();
         // Two-pass walk: first record `JPP-*.pom`, then let plain
@@ -84,7 +84,7 @@ impl FedoraSidecarIndex {
     /// `-<version>` segment from the JAR filename before matching —
     /// Fedora sidecar POMs are version-agnostic because each RPM
     /// installs exactly one version. `guice-5.1.0.jar` → key `"guice"`.
-    pub(crate) fn lookup_for_jar(&self, jar_path: &Path) -> Option<&Path> {
+    pub fn lookup_for_jar(&self, jar_path: &Path) -> Option<&Path> {
         let fname = jar_path.file_name().and_then(|s| s.to_str())?;
         if !fname.ends_with(".jar") {
             return None;
@@ -97,20 +97,19 @@ impl FedoraSidecarIndex {
     /// `true` when the index contains zero entries — used by callers
     /// to skip sidecar resolution entirely when the rootfs isn't
     /// Fedora-shaped.
-    #[cfg(test)]
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.by_basename.is_empty()
     }
 
     /// Number of indexed sidecar POMs. Used for scan-summary logging.
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.by_basename.len()
     }
 
     /// Look up a parent POM by its artifactId only — Fedora's flat
     /// layout keys sidecars by artifact, not by full GAV. Called
     /// during one-level parent inheritance resolution.
-    pub(crate) fn lookup_by_artifact_id(&self, artifact_id: &str) -> Option<&Path> {
+    pub fn lookup_by_artifact_id(&self, artifact_id: &str) -> Option<&Path> {
         self.by_basename
             .get(artifact_id.to_ascii_lowercase().as_str())
             .map(|p| p.as_path())
@@ -135,7 +134,7 @@ impl SidecarIndex for FedoraSidecarIndex {
 /// the lookup-by-jar-basename pattern that already drives the
 /// Fedora sidecar.
 #[derive(Debug, Default)]
-pub(crate) struct DebianSidecarIndex {
+pub struct DebianSidecarIndex {
     by_basename: HashMap<String, PathBuf>,
 }
 
@@ -145,7 +144,7 @@ impl DebianSidecarIndex {
     /// capped to avoid getting stuck in pathological symlink
     /// cycles; a depth of 8 segments comfortably exceeds any
     /// realistic GAV depth (groups rarely exceed 5–6 segments).
-    pub(crate) fn build(rootfs: &Path) -> Self {
+    pub fn build(rootfs: &Path) -> Self {
         let mut by_basename: HashMap<String, PathBuf> = HashMap::new();
         let root = rootfs.join("usr/share/maven-repo");
         if !root.exists() {
@@ -209,7 +208,7 @@ impl DebianSidecarIndex {
     /// Same lookup contract as [`FedoraSidecarIndex::lookup_for_jar`]:
     /// strip the trailing `-<version>` segment from the JAR
     /// filename, match the lowercased basename against the index.
-    pub(crate) fn lookup_for_jar(&self, jar_path: &Path) -> Option<&Path> {
+    pub fn lookup_for_jar(&self, jar_path: &Path) -> Option<&Path> {
         let fname = jar_path.file_name().and_then(|s| s.to_str())?;
         if !fname.ends_with(".jar") {
             return None;
@@ -222,20 +221,19 @@ impl DebianSidecarIndex {
     /// `true` when the index contains zero entries — used by
     /// callers to skip Debian-sidecar resolution entirely when the
     /// rootfs isn't Debian-shaped.
-    #[cfg(test)]
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.by_basename.is_empty()
     }
 
     /// Number of indexed sidecar POMs. Mirrors the Fedora variant.
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.by_basename.len()
     }
 
     /// Look up a parent POM by its artifactId for one-level
     /// inheritance resolution. Same shape as
     /// [`FedoraSidecarIndex::lookup_by_artifact_id`].
-    pub(crate) fn lookup_by_artifact_id(&self, artifact_id: &str) -> Option<&Path> {
+    pub fn lookup_by_artifact_id(&self, artifact_id: &str) -> Option<&Path> {
         self.by_basename
             .get(artifact_id.to_ascii_lowercase().as_str())
             .map(|p| p.as_path())
@@ -276,7 +274,7 @@ fn strip_trailing_version(stem: &str) -> &str {
 /// US2). The parent-inheritance lookup is the only operation
 /// resolve_coords actually performs against the index — both
 /// implementations key by lowercase artifact-id.
-pub(crate) fn resolve_coords(
+pub fn resolve_coords(
     sidecar_path: &Path,
     index: &dyn SidecarIndex,
 ) -> Option<(String, String, String)> {

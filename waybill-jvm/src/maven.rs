@@ -27,12 +27,12 @@ use std::path::{Path, PathBuf};
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
-use super::{add_management_records, ManagementRecord};
-use super::declared_license::{self, LicenseJoin};
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::entry::{add_management_records, ManagementRecord};
+use waybill_catalog::declared_license::{self, LicenseJoin};
 
 // Milestone 664 US2 T039: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, globset_from_patterns_case_insensitive, ReaderId,
     ReaderRegistration, ReaderRegistryBuilder, SharedWalker, SharedWalkerContext,
 };
@@ -45,9 +45,9 @@ use std::sync::{Arc, Mutex};
 /// behavior). Kept as two vectors for API consistency with legacy call
 /// sites in `finalize()`.
 #[derive(Default, Debug)]
-pub(crate) struct MavenDiscoveredPaths {
-    pub(crate) pom_files: Vec<PathBuf>,
-    pub(crate) jar_files: Vec<PathBuf>,
+pub struct MavenDiscoveredPaths {
+    pub pom_files: Vec<PathBuf>,
+    pub jar_files: Vec<PathBuf>,
 }
 
 /// Per-file callback. Dispatches by basename / extension
@@ -74,10 +74,10 @@ fn on_maven_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 
 /// Spec 1696: the coordinate the scan target's own jar was recognised
 /// by, when there is one (`read_all` copies it to its result).
-pub(crate) static SCAN_TARGET_COORD: crate::scan_fs::catalog::facts::FactDecl<ScanTargetCoord> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static SCAN_TARGET_COORD: waybill_catalog::facts::FactDecl<ScanTargetCoord> =
+    waybill_catalog::facts::FactDecl {
         id: "maven-scan-target-coord",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
@@ -86,32 +86,32 @@ pub(crate) static SCAN_TARGET_COORD: crate::scan_fs::catalog::facts::FactDecl<Sc
 /// read it, and `pass:scan-target-coord` removes it when a Maven main
 /// module covers it. It names the scan's subject, so an archive member's is
 /// dropped and counted.
-pub(crate) static SCAN_TARGET_COORD_DOC: crate::scan_fs::catalog::facts::DocumentFact<ScanTargetCoord> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static SCAN_TARGET_COORD_DOC: waybill_catalog::facts::DocumentFact<ScanTargetCoord> =
+    waybill_catalog::facts::DocumentFact {
         id: "maven-scan-target-coord",
         keys: &[],
         rows: |_| Vec::new(),
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
 /// Spec 1985 (FR-010, R7): the module directories the scan root's `pom.xml`
 /// reaches through `<modules>`, for `--project-discovery=root-only`.
-pub(crate) static ROOT_MODULE_DIRS: crate::scan_fs::catalog::facts::FactDecl<Vec<String>> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static ROOT_MODULE_DIRS: waybill_catalog::facts::FactDecl<Vec<String>> =
+    waybill_catalog::facts::FactDecl {
         id: "maven-root-module-dirs",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
 /// Spec 1985 (FR-010): the same, as a document fact. It has no row of its
 /// own; `pass:project-discovery` reads it, beside Haskell's declared packages.
-pub(crate) static ROOT_MODULE_DIRS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<String>> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static ROOT_MODULE_DIRS_DOC: waybill_catalog::facts::DocumentFact<Vec<String>> =
+    waybill_catalog::facts::DocumentFact {
         id: "maven-root-module-dirs",
         keys: &[],
         rows: |_| Vec::new(),
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
@@ -119,7 +119,7 @@ pub(crate) static ROOT_MODULE_DIRS_DOC: crate::scan_fs::catalog::facts::Document
 /// reaches through `<modules>`, modules of modules included: relative to the
 /// root, `/`-separated, each holding the POM its parent names. A module
 /// outside the root is not followed: a scan reads nothing outside its root.
-pub(crate) fn root_module_dirs(root: &Path) -> Vec<String> {
+pub fn root_module_dirs(root: &Path) -> Vec<String> {
     let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     let mut out: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
@@ -154,8 +154,8 @@ pub(crate) fn root_module_dirs(root: &Path) -> Vec<String> {
 
 /// Spec 1985 (FR-011, R8): every JAR an entry cites (its own file, or the
 /// outer archive of a nested one), by path and inode.
-fn jar_claims(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::PathClaims {
-    let mut claims = crate::scan_fs::catalog::PathClaims::default();
+fn jar_claims(entries: &[PackageDbEntry]) -> waybill_catalog::catalog::PathClaims {
+    let mut claims = waybill_catalog::catalog::PathClaims::default();
     for entry in entries {
         for cited in std::iter::once(&entry.source_path).chain(entry.extra_source_paths.iter()) {
             let outer = cited.split('!').next().unwrap_or(cited);
@@ -183,15 +183,15 @@ fn jar_claims(entries: &[PackageDbEntry]) -> crate::scan_fs::catalog::PathClaims
 /// It reads the claimed paths of the catalogers before it: a jar on a
 /// claimed path is still reported, tagged as co-owned, and is not taken
 /// for the scan's own build output.
-pub(crate) struct MavenCataloger;
+pub struct MavenCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for MavenCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("maven"), Tier("analyzed"), Tier("design"), Tier("source"), Evidence("archive"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::MAVEN
     }
 
@@ -206,22 +206,22 @@ impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
     /// Spec 1985 (FR-011, R8): the JARs it identified, so the binary tier does
     /// not list each one again as a file. Measured first: the tier emits
     /// nothing from a JAR's contents (`measurements/jar-contents.md`).
-    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
-        crate::scan_fs::catalog::ClaimKind::Other
+    fn claims(&self) -> waybill_catalog::catalog::ClaimKind {
+        waybill_catalog::catalog::ClaimKind::Other
     }
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         // Spec 1960 (clarification 5): a file an import claims is not
         // reported, so no `co-owned-by` is guessed for it.
         let mut paths = extract_paths(registration);
@@ -240,9 +240,9 @@ impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
             ctx.exclude_set,
         );
         let claims = jar_claims(&entries);
-        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_claims(claims);
+        let mut output = waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_claims(claims);
         if !unread.is_empty() {
-            output = output.with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unread);
+            output = output.with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unread);
         }
         let module_dirs = root_module_dirs(ctx.root);
         if !module_dirs.is_empty() {
@@ -299,22 +299,22 @@ fn extract_paths(registration: &ReaderRegistration) -> MavenDiscoveredPaths {
 }
 
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let reg = match registration() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "maven: registration() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::maven", error = %err, "maven: registration() failed");
             return Vec::new();
         }
     };
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "maven: build() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::maven", error = %err, "maven: build() failed");
             return Vec::new();
         }
     };
@@ -340,7 +340,7 @@ pub(crate) fn build_and_run(
         #[cfg(unix)]
         &claimed_inodes,
         None,
-        crate::scan_fs::ScanMode::Path,
+        waybill_catalog::options::ScanMode::Path,
         exclude_set,
     );
     entries
@@ -411,19 +411,19 @@ impl ScanTargetCoord {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct MavenRepoCache {
+pub struct MavenRepoCache {
     rootfs_roots: Vec<PathBuf>,
     host_roots: Vec<PathBuf>,
     /// Spec 1985 (FR-006): `--maven-host-repository` was given, so the host's
     /// local repository is read (whether or not it exists). C151 says so.
-    pub(crate) host_requested: bool,
+    pub host_requested: bool,
     /// Spec 1985 (FR-008): the online fallback for a parent or BOM absent from
     /// the tree (and the opted-in host repository); one per scan.
-    online: Option<std::sync::Arc<crate::scan_fs::package_db::maven_requirements::ParentLookup>>,
+    online: Option<std::sync::Arc<crate::maven_requirements::ParentLookup>>,
 }
 
 /// Spec 1985 (FR-006): the env var `--maven-host-repository` sets.
-pub(crate) const HOST_REPOSITORY_ENV: &str = "WAYBILL_MAVEN_HOST_REPOSITORY";
+pub const HOST_REPOSITORY_ENV: &str = "WAYBILL_MAVEN_HOST_REPOSITORY";
 
 /// Provenance of fetched POM bytes.
 ///
@@ -443,7 +443,7 @@ pub(crate) const HOST_REPOSITORY_ENV: &str = "WAYBILL_MAVEN_HOST_REPOSITORY";
 /// See docs/reference/sbom-scopes.md for
 /// the broader on-disk-vs-declared framing this supports.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum PomSource {
+pub enum PomSource {
     Rootfs,
     Host,
 }
@@ -465,7 +465,7 @@ impl MavenRepoCache {
     /// still consulted by [`read_pom`](Self::read_pom) and
     /// [`read_artifact_hash`](Self::read_artifact_hash) — the BFS
     /// benefits from them when resolving transitive deps.
-    pub(crate) fn discover(rootfs: &Path) -> Self {
+    pub fn discover(rootfs: &Path) -> Self {
         let mut rootfs_roots: Vec<PathBuf> = Vec::new();
         let mut host_roots: Vec<PathBuf> = Vec::new();
         let mut seen: HashSet<PathBuf> = HashSet::new();
@@ -533,7 +533,7 @@ impl MavenRepoCache {
             host_roots,
             host_requested,
             online: Some(std::sync::Arc::new(
-                crate::scan_fs::package_db::maven_requirements::ParentLookup::from_env(),
+                crate::maven_requirements::ParentLookup::from_env(),
             )),
         }
     }
@@ -543,7 +543,7 @@ impl MavenRepoCache {
     /// rootfs/host split) construct a cache without reaching into
     /// private fields.
     #[cfg(test)]
-    pub(crate) fn for_tests(rootfs_roots: Vec<PathBuf>) -> Self {
+    pub fn for_tests(rootfs_roots: Vec<PathBuf>) -> Self {
         Self {
             rootfs_roots,
             host_roots: Vec::new(),
@@ -556,7 +556,7 @@ impl MavenRepoCache {
     /// root lists. Used by tests that exercise the host-vs-rootfs
     /// provenance distinction ([`PomSource`]).
     #[cfg(test)]
-    pub(crate) fn for_tests_with_host(
+    pub fn for_tests_with_host(
         rootfs_roots: Vec<PathBuf>,
         host_roots: Vec<PathBuf>,
     ) -> Self {
@@ -570,21 +570,21 @@ impl MavenRepoCache {
 
     /// Spec 1985 (FR-008): deps.dev's managed versions for a POM absent from
     /// the tree (and the opted-in host repository).
-    fn lookup_online(&self, g: &str, a: &str, v: &str) -> crate::scan_fs::package_db::maven_requirements::Lookup {
+    fn lookup_online(&self, g: &str, a: &str, v: &str) -> crate::maven_requirements::Lookup {
         match &self.online {
             Some(lookup) => lookup.lookup(g, a, v),
-            None => crate::scan_fs::package_db::maven_requirements::Lookup::NotAsked,
+            None => crate::maven_requirements::Lookup::NotAsked,
         }
     }
 
     /// Absent POMs a failed deps.dev lookup left unresolved.
-    pub(crate) fn online_failures(&self) -> usize {
+    pub fn online_failures(&self) -> usize {
         self.online.as_ref().map_or(0, |l| l.failures())
     }
 
     /// Total number of discovered roots (rootfs + host). Useful for
     /// log messages.
-    pub(crate) fn total_roots(&self) -> usize {
+    pub fn total_roots(&self) -> usize {
         self.rootfs_roots.len() + self.host_roots.len()
     }
 
@@ -593,7 +593,7 @@ impl MavenRepoCache {
     /// `.m2/repository/<g>/<a>/<v>/<a>-<v>.jar` paths (which exceed
     /// the general-purpose [`walk_for_maven`] depth cap and live
     /// under dotdirs the general walker skips).
-    pub(crate) fn rootfs_roots(&self) -> &[PathBuf] {
+    pub fn rootfs_roots(&self) -> &[PathBuf] {
         &self.rootfs_roots
     }
 
@@ -616,7 +616,7 @@ impl MavenRepoCache {
     /// ignore `source`; callers that EMIT components on the fetched
     /// coord MUST gate emission on `source == PomSource::Rootfs` so
     /// host-cache contents don't leak into the scanned-image SBOM.
-    pub(crate) fn read_pom(
+    pub fn read_pom(
         &self,
         group: &str,
         artifact: &str,
@@ -660,7 +660,7 @@ impl MavenRepoCache {
     /// JAR's own SHA-256 come from one root: the first that holds the JAR,
     /// else the first that holds a sidecar. Before, a sidecar in one root
     /// could be paired with another root's JAR.
-    pub(crate) fn read_artifact_hashes(&self, group: &str, artifact: &str, version: &str) -> ArtifactHashes {
+    pub fn read_artifact_hashes(&self, group: &str, artifact: &str, version: &str) -> ArtifactHashes {
         let group_path = group.replace('.', "/");
         let base = format!("{group_path}/{artifact}/{version}/{artifact}-{version}.jar");
         let roots = || {
@@ -716,7 +716,7 @@ impl MavenRepoCache {
     /// truncation happens so users know the output is bounded.
     /// I/O errors on individual directory entries are silently skipped
     /// so a single unreadable subtree doesn't abort the whole walk.
-    pub(crate) fn walk_rootfs_poms(
+    pub fn walk_rootfs_poms(
         &self,
         cap: usize,
     ) -> Vec<(String, String, String)> {
@@ -769,6 +769,7 @@ impl MavenRepoCache {
                     if let Some(coord) = coord_from_m2_path(root, &path) {
                         if seen.insert(coord.clone()) {
                             tracing::debug!(
+                                target: "waybill::scan_fs::package_db::maven",
                                 group = %coord.0,
                                 artifact = %coord.1,
                                 version = %coord.2,
@@ -783,6 +784,7 @@ impl MavenRepoCache {
 
         if truncated {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::maven",
                 cap,
                 visited = files_visited,
                 seeds = out.len(),
@@ -805,12 +807,12 @@ impl MavenRepoCache {
     /// stay excluded per the dual-SBOM principle.
     /// Spec 1985 (FR-011, R8): the JAR of `group:artifact:version` in a local
     /// repository inside the scanned tree, when there is one.
-    pub(crate) fn rootfs_jar_path(&self, group: &str, artifact: &str, version: &str) -> Option<PathBuf> {
+    pub fn rootfs_jar_path(&self, group: &str, artifact: &str, version: &str) -> Option<PathBuf> {
         let relative = format!("{}/{artifact}/{version}/{artifact}-{version}.jar", group.replace('.', "/"));
         self.rootfs_roots.iter().map(|root| root.join(&relative)).find(|p| p.is_file())
     }
 
-    pub(crate) fn has_rootfs_jar(&self, group: &str, artifact: &str, version: &str) -> bool {
+    pub fn has_rootfs_jar(&self, group: &str, artifact: &str, version: &str) -> bool {
         if self.rootfs_roots.is_empty() {
             return false;
         }
@@ -869,7 +871,7 @@ fn coord_from_m2_path(root: &Path, pom_path: &Path) -> Option<(String, String, S
 /// `<jar_base_path>.{sha512,sha256,sha1}`. Returns the first parsed
 /// `ContentHash`. `jar_base_path` is the JAR's full path (NOT the
 /// JAR contents) — sidecars live alongside it.
-pub(crate) fn read_sidecar(
+pub fn read_sidecar(
     jar_base_path: &Path,
 ) -> Option<waybill_common::types::hash::ContentHash> {
     use waybill_common::types::hash::{ContentHash, HashAlgorithm};
@@ -903,7 +905,7 @@ pub(crate) fn read_sidecar(
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct PomXmlDocument {
+pub struct PomXmlDocument {
     pub self_coord: Option<(String, String, String)>, // (groupId, artifactId, version)
     pub parent_coord: Option<(String, String, String)>,
     pub properties: HashMap<String, String>,
@@ -951,7 +953,7 @@ pub(crate) struct PomXmlDocument {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct PomDependency {
+pub struct PomDependency {
     pub group_id: String,
     pub artifact_id: String,
     pub version: Option<String>,
@@ -991,7 +993,7 @@ struct PomProfile {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum MavenVersion {
+pub enum MavenVersion {
     Resolved(String),
     Placeholder(String), // raw `${...}` text
 }
@@ -1090,7 +1092,7 @@ fn extract_pom_plugin_final_name(bytes: &[u8], plugin_artifact_id: &str) -> Opti
 /// Parse `pom.xml` bytes with quick-xml. Event-driven traversal — we
 /// keep a stack of element names and collect textual content inside
 /// the ones we care about.
-pub(crate) fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
+pub fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
     use quick_xml::events::Event;
     use quick_xml::Reader;
 
@@ -1335,7 +1337,7 @@ pub(crate) fn parse_pom_xml(bytes: &[u8]) -> PomXmlDocument {
 /// and `${user.property}` (look up in the POM's `<properties>` block).
 /// Returns `Resolved(...)` when the placeholder is replaced successfully,
 /// `Placeholder(...)` otherwise.
-pub(crate) fn resolve_maven_property(
+pub fn resolve_maven_property(
     raw: &str,
     doc: &PomXmlDocument,
 ) -> MavenVersion {
@@ -1411,7 +1413,7 @@ pub(crate) fn resolve_maven_property(
 /// that inherits its `<groupId>` (or `<version>`) from `<parent>` has none,
 /// and `${project.groupId}` resolved to nothing in the effective-POM paths
 /// while [`resolve_maven_property`] already fell back to the parent.
-pub(crate) fn effective_self_coord(doc: &PomXmlDocument) -> Option<(String, String, String)> {
+pub fn effective_self_coord(doc: &PomXmlDocument) -> Option<(String, String, String)> {
     if let Some(c) = &doc.self_coord {
         return Some(c.clone());
     }
@@ -1429,7 +1431,7 @@ pub(crate) fn effective_self_coord(doc: &PomXmlDocument) -> Option<(String, Stri
 /// rules its version already follows. `None` when either is empty or still
 /// holds a `${…}` placeholder: such a coordinate is recorded as unread
 /// (C341), never emitted or looked up (FR-002).
-pub(crate) fn resolved_dep_coord(dep: &PomDependency, doc: &PomXmlDocument) -> Option<(String, String)> {
+pub fn resolved_dep_coord(dep: &PomDependency, doc: &PomXmlDocument) -> Option<(String, String)> {
     let expand = |raw: &str| match resolve_maven_property(raw, doc) {
         MavenVersion::Resolved(v) if !v.is_empty() && !v.contains("${") => Some(v),
         _ => None,
@@ -1450,7 +1452,7 @@ pub(crate) fn resolved_dep_coord(dep: &PomDependency, doc: &PomXmlDocument) -> O
 /// placeholder defined upstream — produce the right edges.
 /// Spec 1985 (R6): where a managed version or scope came from.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ManagementSource {
+pub enum ManagementSource {
     /// A POM in the scanned tree, or in a local repository inside it.
     Tree,
     /// A POM in the host's local repository (`--maven-host-repository`), by
@@ -1463,7 +1465,7 @@ pub(crate) enum ManagementSource {
 
 /// Spec 1986 (#2117): which kind of repository supplied an artifact's hashes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RootKind {
+pub enum RootKind {
     /// A repository inside the scanned tree.
     Tree,
     /// The host's local repository (`--maven-host-repository`).
@@ -1473,7 +1475,7 @@ pub(crate) enum RootKind {
 /// Spec 1986 (#2117, research R7): an artifact's hashes and where they came
 /// from.
 #[derive(Clone, Debug)]
-pub(crate) struct ArtifactHashes {
+pub struct ArtifactHashes {
     pub hashes: Vec<waybill_common::types::hash::ContentHash>,
     /// `None` when no root holds the JAR or a sidecar.
     pub root: Option<RootKind>,
@@ -1492,7 +1494,7 @@ impl ArtifactHashes {
 
 /// Spec 1985 (FR-013): what became of a parent absent from the tree.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum LookupOutcome {
+pub enum LookupOutcome {
     #[default]
     NotAsked,
     /// deps.dev answered 404.
@@ -1556,7 +1558,7 @@ fn missing_bom_reason(boms: &[((String, String, String), LookupOutcome)], host_r
 /// Spec 1985 (R5): merge deps.dev's answer for an absent POM, which comes
 /// already flattened, beneath what the POM itself and nearer ones manage.
 fn merge_online_answer(
-    answer: crate::scan_fs::package_db::maven_requirements::RequirementsAnswer,
+    answer: crate::maven_requirements::RequirementsAnswer,
     from: String,
     properties: &mut HashMap<String, String>,
     dependency_management: &mut HashMap<(String, String), String>,
@@ -1599,7 +1601,7 @@ fn relabel(source: Option<&ManagementSource>, via: Option<&ManagementSource>) ->
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct EffectivePom {
+pub struct EffectivePom {
     pub doc: PomXmlDocument,
     /// Merged properties. Includes `${project.*}` + any values
     /// contributed by the parent chain.
@@ -1635,12 +1637,12 @@ pub(crate) struct EffectivePom {
 /// re-reading them from disk. The outer `read()` builds it once per
 /// scan from (a) JAR-embedded pom.xml files and (b) on-demand
 /// lookups from the M2 cache.
-pub(crate) type PomStore = HashMap<String, Vec<u8>>;
+pub type PomStore = HashMap<String, Vec<u8>>;
 
 /// Memoization cache for `build_effective_pom` results, keyed on the
 /// POM's self coord `"group:artifact:version"`. A parent referenced
 /// by dozens of siblings is parsed + merged once.
-pub(crate) type EffectivePomMemo = HashMap<String, EffectivePom>;
+pub type EffectivePomMemo = HashMap<String, EffectivePom>;
 
 fn coord_key(g: &str, a: &str, v: &str) -> String {
     format!("{g}:{a}:{v}")
@@ -1729,7 +1731,7 @@ fn resolve_with_properties(
 /// `seen` guards against pathological parent cycles. `memo` short-
 /// circuits revisits of the same coord (parent POMs are typically
 /// referenced by many siblings).
-pub(crate) fn build_effective_pom(
+pub fn build_effective_pom(
     doc: PomXmlDocument,
     cache: &MavenRepoCache,
     store: &PomStore,
@@ -1810,7 +1812,7 @@ pub(crate) fn build_effective_pom(
                 missing_parent_lookup = parent_eff.missing_parent_lookup;
                 missing_boms.extend(parent_eff.missing_boms);
             } else {
-                use crate::scan_fs::package_db::maven_requirements::Lookup;
+                use crate::maven_requirements::Lookup;
                 // Spec 1985 (FR-008, FR-013): online, deps.dev; otherwise, or
                 // when it cannot say, the chain stops here and C151 says why.
                 let outcome = match cache.lookup_online(&pg, &pa, &pv) {
@@ -1832,6 +1834,7 @@ pub(crate) fn build_effective_pom(
                 };
                 if let Some(outcome) = outcome {
                     tracing::debug!(
+                        target: "waybill::scan_fs::package_db::maven",
                         group = %pg,
                         artifact = %pa,
                         version = %pv,
@@ -1903,7 +1906,7 @@ pub(crate) fn build_effective_pom(
             }
             missing_boms.extend(bom_eff.missing_boms);
         } else {
-            use crate::scan_fs::package_db::maven_requirements::Lookup;
+            use crate::maven_requirements::Lookup;
             // Spec 1985 (FR-008): an imported BOM is resolved as a parent is.
             // Spec 1986 (#2116): when it cannot be, it is recorded as a
             // parent is, so C151 can say which BOM and why.
@@ -1926,6 +1929,7 @@ pub(crate) fn build_effective_pom(
             };
             if let Some(outcome) = outcome {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::maven",
                     group = %bom_g,
                     artifact = %entry.artifact_id,
                     version = %bom_v,
@@ -1997,12 +2001,12 @@ fn is_bom_import(dep: &PomDependency) -> bool {
 /// Spec 1981: a dependency's artifactId through the effective POM, as
 /// [`resolve_dep_group`] resolves its group. `None` while a placeholder
 /// remains, so no cache walk, managed lookup or edge uses the raw text.
-pub(crate) fn resolve_dep_artifact(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
+pub fn resolve_dep_artifact(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
     resolve_with_properties(&dep.artifact_id, &eff.properties, effective_self_coord(&eff.doc).as_ref())
         .filter(|s| !s.is_empty())
 }
 
-pub(crate) fn resolve_dep_group(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
+pub fn resolve_dep_group(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
     resolve_with_properties(
         &dep.group_id,
         &eff.properties,
@@ -2017,7 +2021,7 @@ pub(crate) fn resolve_dep_group(dep: &PomDependency, eff: &EffectivePom) -> Opti
 ///      for `(group, artifact)`.
 ///
 /// Returns `None` when both paths fail — caller drops the edge.
-pub(crate) fn resolve_dep_version(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
+pub fn resolve_dep_version(dep: &PomDependency, eff: &EffectivePom) -> Option<String> {
     if let Some(ref raw) = dep.version {
         if let Some(v) = resolve_with_properties(raw, &eff.properties, effective_self_coord(&eff.doc).as_ref())
         {
@@ -2037,7 +2041,7 @@ pub(crate) fn resolve_dep_version(dep: &PomDependency, eff: &EffectivePom) -> Op
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug)]
-pub(crate) struct PomProperties {
+pub struct PomProperties {
     pub group_id: String,
     pub artifact_id: String,
     pub version: String,
@@ -2053,7 +2057,7 @@ pub(crate) struct PomProperties {
 /// `pkg:maven/g/a@${project.version}`. The pom.xml path already guards
 /// placeholders via `resolve_maven_property` (see `pom_dep_to_entry`);
 /// this mirrors that behavior for the pom.properties path.
-pub(crate) fn parse_pom_properties(text: &str) -> Option<PomProperties> {
+pub fn parse_pom_properties(text: &str) -> Option<PomProperties> {
     let mut g = None;
     let mut a = None;
     let mut v = None;
@@ -2074,6 +2078,7 @@ pub(crate) fn parse_pom_properties(text: &str) -> Option<PomProperties> {
     let version = v?;
     if version.is_empty() || version.contains("${") {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::maven",
             version = %version,
             "pom.properties has empty or unresolved placeholder version, skipping"
         );
@@ -2082,7 +2087,7 @@ pub(crate) fn parse_pom_properties(text: &str) -> Option<PomProperties> {
     // Spec 1981 (FR-015): nor a placeholder group or artifact.
     let (group_id, artifact_id) = (g?, a?);
     if group_id.contains("${") || artifact_id.contains("${") {
-        tracing::debug!(%group_id, %artifact_id, "pom.properties has an unresolved placeholder coordinate, skipping");
+        tracing::debug!(target: "waybill::scan_fs::package_db::maven", %group_id, %artifact_id, "pom.properties has an unresolved placeholder coordinate, skipping");
         return None;
     }
     Some(PomProperties { group_id, artifact_id, version })
@@ -2093,7 +2098,7 @@ pub(crate) fn parse_pom_properties(text: &str) -> Option<PomProperties> {
 /// full pom.xml declaring that artefact's own `<dependencies>`. Fat /
 /// shaded JARs yield one of these per vendored artefact.
 #[derive(Clone, Debug)]
-pub(crate) struct EmbeddedMavenMeta {
+pub struct EmbeddedMavenMeta {
     pub coord: PomProperties,
     /// Deps declared in the embedded `META-INF/maven/<g>/<a>/pom.xml`
     /// when present, else empty. Provides the edge topology for the
@@ -2159,7 +2164,7 @@ pub(crate) struct EmbeddedMavenMeta {
 /// build output of a project at the scan root (`<project>/target/
 /// <artifactId>-<version>.jar` is Maven's default). A JAR under a nested
 /// project's `target/` is that project's, not the scan's.
-pub(crate) fn jar_is_root_target_output(jar_path: &Path, root: &Path) -> bool {
+pub fn jar_is_root_target_output(jar_path: &Path, root: &Path) -> bool {
     let Some(dir) = jar_path.parent() else {
         return false;
     };
@@ -2184,7 +2189,7 @@ pub(crate) fn jar_is_root_target_output(jar_path: &Path, root: &Path) -> bool {
 /// JAR placed into a `target/` directory wouldn't match both
 /// predicates at once unless it was literally rebuilt there — which
 /// would make it a legitimate scan subject anyway.
-pub(crate) fn jar_stem_matches_coord(jar_path: &Path, coord: &PomProperties) -> bool {
+pub fn jar_stem_matches_coord(jar_path: &Path, coord: &PomProperties) -> bool {
     let Some(name) = jar_path.file_name().and_then(|n| n.to_str()) else {
         return false;
     };
@@ -2247,7 +2252,7 @@ fn walk_m2_jars(repo_cache: &MavenRepoCache) -> Vec<PathBuf> {
 /// Feature 009: read the bytes of a single named entry inside a JAR
 /// (a zip archive). Returns `None` on open failure, missing entry,
 /// read error, or entries exceeding [`MAX_JAR_ENTRY_BYTES`].
-pub(crate) fn read_jar_entry_bytes(archive_path: &Path, entry_name: &str) -> Option<Vec<u8>> {
+pub fn read_jar_entry_bytes(archive_path: &Path, entry_name: &str) -> Option<Vec<u8>> {
     let file = std::fs::File::open(archive_path).ok()?;
     let mut zip = zip::ZipArchive::new(file).ok()?;
     let mut entry = zip.by_name(entry_name).ok()?;
@@ -2269,7 +2274,7 @@ pub(crate) fn read_jar_entry_bytes(archive_path: &Path, entry_name: &str) -> Opt
 /// format). Represents one ancestor coord whose bytecode was
 /// shade-relocated into the enclosing JAR.
 #[derive(Clone, Debug)]
-pub(crate) struct ShadeAncestor {
+pub struct ShadeAncestor {
     pub group_id: String,
     pub artifact_id: String,
     pub classifier: Option<String>,
@@ -2296,7 +2301,7 @@ pub(crate) struct ShadeAncestor {
 /// failure (unrecognized license, malformed coord, non-UTF-8 bytes,
 /// etc.), degrade silently: skip that entry or its license — never
 /// abort the broader scan.
-pub(crate) fn parse_dependencies_file(bytes: &[u8]) -> Vec<ShadeAncestor> {
+pub fn parse_dependencies_file(bytes: &[u8]) -> Vec<ShadeAncestor> {
     let text = match std::str::from_utf8(bytes) {
         Ok(t) => t,
         Err(_) => return Vec::new(),
@@ -2364,6 +2369,7 @@ pub(crate) fn parse_dependencies_file(bytes: &[u8]) -> Vec<ShadeAncestor> {
                     Ok(expr) => license = Some(expr),
                     Err(_) => {
                         tracing::warn!(
+                            target: "waybill::scan_fs::package_db::maven",
                             raw_license = %candidate,
                             "shade-relocation license not parseable"
                         );
@@ -2412,7 +2418,7 @@ pub(crate) fn parse_dependencies_file(bytes: &[u8]) -> Vec<ShadeAncestor> {
 ///
 /// Returns the filtered subset. DEBUG-logs ancestors that fail the
 /// check so operators can verify.
-pub(crate) fn filter_ancestors_by_bytecode_presence(
+pub fn filter_ancestors_by_bytecode_presence(
     jar_path: &Path,
     primary_group_id: &str,
     ancestors: Vec<ShadeAncestor>,
@@ -2421,6 +2427,7 @@ pub(crate) fn filter_ancestors_by_bytecode_presence(
     if class_paths.is_empty() {
         if !ancestors.is_empty() {
             tracing::debug!(
+                target: "waybill::scan_fs::package_db::maven",
                 jar = %jar_path.display(),
                 ancestor_count = ancestors.len(),
                 "shade-relocation: JAR has no class files; dropping all ancestors"
@@ -2434,6 +2441,7 @@ pub(crate) fn filter_ancestors_by_bytecode_presence(
             kept.push(ancestor);
         } else {
             tracing::debug!(
+                target: "waybill::scan_fs::package_db::maven",
                 jar = %jar_path.display(),
                 group = %ancestor.group_id,
                 artifact = %ancestor.artifact_id,
@@ -2549,7 +2557,7 @@ fn shares_group_namespace(ancestor_group_id: &str, primary_group_id: &str) -> bo
 /// within-JAR dedup guard (FR-006) via `seen_ancestor_keys`. Each
 /// emitted entry carries `shade_relocation = Some(true)` so the CDX
 /// serializer emits the `waybill:shade-relocation = true` property.
-pub(crate) fn emit_shade_relocation_entries(
+pub fn emit_shade_relocation_entries(
     ancestors: Vec<ShadeAncestor>,
     enclosing_primary: &PomProperties,
     enclosing_purl_str: &str,
@@ -2630,7 +2638,7 @@ pub(crate) fn emit_shade_relocation_entries(
             // by its relocated packages; nothing records its dependencies.
             extra_annotations: {
                 let mut a = std::collections::BTreeMap::new();
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut a);
+                waybill_catalog::entry::DependenciesUnread::List.mark(&mut a);
                 a
             },
             binary_role: None,
@@ -2640,7 +2648,7 @@ pub(crate) fn emit_shade_relocation_entries(
 
 
 // walker-audit: false-positive — opens ONE caller-supplied JAR and iterates its zip entries; no directory traversal
-pub(crate) fn walk_jar_maven_meta(archive_path: &Path) -> Vec<EmbeddedMavenMeta> {
+pub fn walk_jar_maven_meta(archive_path: &Path) -> Vec<EmbeddedMavenMeta> {
     let Ok(file) = std::fs::File::open(archive_path) else {
         return Vec::new();
     };
@@ -2833,6 +2841,7 @@ fn walk_nested_archives_in_jar_file(
     use std::io::Read;
     if depth > NESTED_ARCHIVE_MAX_DEPTH {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::maven",
             outer = %archive_path.display(),
             depth = depth,
             "nested-archive depth limit (8) reached; further nesting skipped"
@@ -2864,8 +2873,9 @@ fn walk_nested_archives_in_jar_file(
         }
         if entry.size() > NESTED_ARCHIVE_SIZE_CAP_BYTES {
             // Spec 2007 (#2156): the document says so, naming the JAR.
-            crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::MAVEN, archive_path, crate::scan_fs::catalog::losses::Lost::Limit);
+            waybill_catalog::catalog::losses::lost(waybill_catalog::walk_registry::ReaderId::MAVEN, archive_path, waybill_catalog::catalog::losses::Lost::Limit);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::maven",
                 outer = %archive_path.display(),
                 nested = %name,
                 declared_size = entry.size(),
@@ -2909,8 +2919,9 @@ fn walk_nested_archives_in_bytes(
 ) -> Vec<EmbeddedMavenMeta> {
     if depth > NESTED_ARCHIVE_MAX_DEPTH {
         // Spec 2007 (#2156): the document says so, naming the JAR on disk.
-        crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url), crate::scan_fs::catalog::losses::Lost::Limit);
+        waybill_catalog::catalog::losses::lost(waybill_catalog::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url), waybill_catalog::catalog::losses::Lost::Limit);
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::maven",
             outer = %outer_path_url,
             depth = depth,
             "nested-archive depth limit (8) reached; further nesting skipped"
@@ -2920,8 +2931,9 @@ fn walk_nested_archives_in_bytes(
     let cursor = std::io::Cursor::new(bytes);
     let Ok(mut zip) = zip::ZipArchive::new(cursor) else {
         // Spec 2007 (#2156): the document says so, naming the JAR on disk.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url));
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url));
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::maven",
             outer = %outer_path_url,
             nested = ?nested_stack,
             "nested archive failed to parse as ZIP; skipping"
@@ -2971,8 +2983,9 @@ fn extract_nested_meta<R: std::io::Read + std::io::Seek>(
         if is_nested_archive {
             if entry.size() > NESTED_ARCHIVE_SIZE_CAP_BYTES {
                 // Spec 2007 (#2156): the document says so, naming the JAR on disk.
-                crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url), crate::scan_fs::catalog::losses::Lost::Limit);
+                waybill_catalog::catalog::losses::lost(waybill_catalog::walk_registry::ReaderId::MAVEN, std::path::Path::new(outer_path_url), waybill_catalog::catalog::losses::Lost::Limit);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::maven",
                     outer = %outer_path_url,
                     nested = %name,
                     declared_size = entry.size(),
@@ -3176,7 +3189,7 @@ fn pom_dep_to_entry(
     // Spec 1985 (R6): whether the version came from `<dependencyManagement>`.
     let mut version_from_management = false;
     let (resolved_version, tier, requirement_ranges): (String, waybill_common::types::vocab::SbomTier, Vec<String>) = match interpolated {
-        MavenVersion::Resolved(v) if !v.is_empty() => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &v) {
+        MavenVersion::Resolved(v) if !v.is_empty() => match waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Maven, &v) {
             Some(exact) => (exact, waybill_common::types::vocab::SbomTier::Source, Vec::new()),
             None => {
                 is_range = true;
@@ -3415,7 +3428,7 @@ fn bfs_transitive_poms(
 
 /// Spec 1987 (research R4): where a POM the walk read came from.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum PomFrom {
+pub enum PomFrom {
     /// The scanned tree: a repository inside it, or a JAR's embedded POM.
     Tree,
     /// The host's repository (`--maven-host-repository`), by the POM's path
@@ -3426,7 +3439,7 @@ pub(crate) enum PomFrom {
 /// Spec 1987 (research R4): a coordinate whose POM the walk read, whether or
 /// not the walk emitted it.
 #[derive(Clone, Debug)]
-pub(crate) struct Walked {
+pub struct Walked {
     /// Its POM's dependencies, by package URL at the walked version.
     pub edges: Vec<String>,
     pub from: PomFrom,
@@ -3518,7 +3531,7 @@ fn bfs_transitive_poms_walked(
                     }
                     add_management_records(&mut entry.extra_annotations, managed_record(&group, &artifact));
                     // Spec 1986 (research R2): no POM, so no dependency list.
-                    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+                    waybill_catalog::entry::DependenciesUnread::List.mark(&mut entry.extra_annotations);
                     out.push(entry);
                 }
             }
@@ -3642,6 +3655,7 @@ fn bfs_transitive_poms_walked(
             }
         } else {
             tracing::trace!(
+                target: "waybill::scan_fs::package_db::maven",
                 group = %group,
                 artifact = %artifact,
                 version = %version,
@@ -3787,6 +3801,7 @@ fn jar_pom_to_entry(
             Ok(expr) => licenses.push(expr),
             Err(_) => {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::maven",
                     raw_name = %raw,
                     "nested-JAR <license><name> not canonical SPDX; skipping"
                 );
@@ -3848,7 +3863,7 @@ fn jar_pom_to_entry(
 pub fn read(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let claimed = std::collections::HashSet::new();
     #[cfg(unix)]
@@ -3897,7 +3912,7 @@ pub fn read_with_claims(
     claimed: &std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
     scan_target_name: Option<&str>,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>) {
     // Legacy shim: discover paths via the safe_walk-based walkers, then
     // delegate to finalize().
@@ -3915,7 +3930,7 @@ pub fn read_with_claims(
         #[cfg(unix)]
         claimed_inodes,
         scan_target_name,
-        crate::scan_fs::ScanMode::Path,
+        waybill_catalog::options::ScanMode::Path,
         exclude_set,
     )
 }
@@ -3923,7 +3938,7 @@ pub fn read_with_claims(
 /// [`finalize_with_unread`] without the unread records, for callers that
 /// need only the entries.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn finalize(
+pub fn finalize(
     paths: MavenDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
@@ -3931,8 +3946,8 @@ pub(crate) fn finalize(
     claimed: &std::collections::HashSet<std::path::PathBuf>,
     #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
     scan_target_name: Option<&str>,
-    scan_mode: crate::scan_fs::ScanMode,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    scan_mode: waybill_catalog::options::ScanMode,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>) {
     let (out, coord, _unread) = finalize_with_unread(
         paths,
@@ -3953,7 +3968,7 @@ pub(crate) fn finalize(
 /// `read_with_claims` (legacy path) and from `run_shared_walker_pilot`
 /// (shared-walker path).
 #[allow(clippy::too_many_arguments)] // Legacy signature inherited from read_with_claims.
-pub(crate) fn finalize_with_unread(
+pub fn finalize_with_unread(
     paths: MavenDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
@@ -3962,18 +3977,18 @@ pub(crate) fn finalize_with_unread(
     #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
     scan_target_name: Option<&str>,
     // Spec 1972: an image scan takes no JAR as its subject.
-    scan_mode: crate::scan_fs::ScanMode,
+    scan_mode: waybill_catalog::options::ScanMode,
     // T039 (2026-08-23): `exclude_set` is no longer used inside
     // finalize — main-module pom filtering now derives from the
     // pilot-collected `pom_files` ancestor-path filter instead of
     // calling `find_top_level_poms(rootfs, exclude_set)`. Kept in
     // the signature for callers passing it (backward compat).
-    _exclude_set: &super::exclude_path::ExclusionSet,
-) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>, Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>) {
+    _exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
+) -> (Vec<PackageDbEntry>, Option<ScanTargetCoord>, Vec<waybill_catalog::identity_records::UnnamedDeclaration>) {
     let mut out: Vec<PackageDbEntry> = Vec::new();
     // Spec 1981 (FR-014): declared dependencies whose coordinate kept a
     // `${…}` placeholder, for C341 and the `declarations-unread` count.
-    let mut unread: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
+    let mut unread: Vec<waybill_catalog::identity_records::UnnamedDeclaration> = Vec::new();
     let mut seen_purls: HashSet<String> = HashSet::new();
     // Spec 1987 (research R6): every coordinate whose POM a walk read.
     let mut walked_lists: HashSet<String> = HashSet::new();
@@ -3997,6 +4012,7 @@ pub(crate) fn finalize_with_unread(
     let repo_cache = MavenRepoCache::discover(rootfs);
     if repo_cache.total_roots() > 0 {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::maven",
             rootfs = %rootfs.display(),
             repo_roots = repo_cache.total_roots(),
             "Maven repo cache discovered",
@@ -4035,11 +4051,11 @@ pub(crate) fn finalize_with_unread(
     // reader. Built once per scan; lookups are O(1). On rootfs that
     // isn't Fedora-shaped the index is empty and the sidecar path is
     // a full no-op.
-    let sidecar_index = super::maven_sidecar::FedoraSidecarIndex::build(rootfs);
+    let sidecar_index = crate::maven_sidecar::FedoraSidecarIndex::build(rootfs);
     // Milestone 042 US2: Debian `/usr/share/maven-repo/` GAV-tree
     // sidecar reader. Built once per scan; same shape as the
     // Fedora index. Empty on non-Debian rootfs.
-    let debian_sidecar = super::maven_sidecar::DebianSidecarIndex::build(rootfs);
+    let debian_sidecar = crate::maven_sidecar::DebianSidecarIndex::build(rootfs);
     let mut sidecar_resolved: usize = 0;
     let mut jar_meta: Vec<(String, Vec<EmbeddedMavenMeta>, Option<String>)> = Vec::new();
     // Feature 009: shade-relocation ancestors parsed from each JAR's
@@ -4048,7 +4064,7 @@ pub(crate) fn finalize_with_unread(
     // below (keyed off the same `source_path`).
     let mut shade_ancestors_by_jar: HashMap<String, Vec<ShadeAncestor>> = HashMap::new();
     for jar_path in &jar_files {
-        let co_owned_by = if crate::scan_fs::binary::is_path_claimed(
+        let co_owned_by = if waybill_catalog::catalog::is_path_claimed(
             jar_path,
             claimed,
             #[cfg(unix)]
@@ -4072,6 +4088,7 @@ pub(crate) fn finalize_with_unread(
                 "package-db"
             };
             tracing::debug!(
+                target: "waybill::scan_fs::package_db::maven",
                 path = %jar_path.display(),
                 co_owned_by = ecosystem,
                 "walking claimed JAR for embedded Maven meta (dual-identity)"
@@ -4109,14 +4126,15 @@ pub(crate) fn finalize_with_unread(
             let resolved: Option<(&Path, (String, String, String))> = if let Some(p) =
                 sidecar_index.lookup_for_jar(jar_path)
             {
-                super::maven_sidecar::resolve_coords(p, &sidecar_index).map(|gav| (p, gav))
+                crate::maven_sidecar::resolve_coords(p, &sidecar_index).map(|gav| (p, gav))
             } else if let Some(p) = debian_sidecar.lookup_for_jar(jar_path) {
-                super::maven_sidecar::resolve_coords(p, &debian_sidecar).map(|gav| (p, gav))
+                crate::maven_sidecar::resolve_coords(p, &debian_sidecar).map(|gav| (p, gav))
             } else {
                 None
             };
             if let Some((sidecar_pom_path, (g, a, v))) = resolved {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::maven",
                     jar = %jar_path.display(),
                     sidecar_pom = %sidecar_pom_path.display(),
                     group = %g,
@@ -4156,6 +4174,7 @@ pub(crate) fn finalize_with_unread(
     }
     if sidecar_resolved > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::maven",
             rootfs = %rootfs.display(),
             resolved = sidecar_resolved,
             fedora_indexed = sidecar_index.len(),
@@ -4296,17 +4315,18 @@ pub(crate) fn finalize_with_unread(
             {
                 let declaration = format!("{}:{}", dep.group_id, dep.artifact_id);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::maven",
                     file = %source_path,
                     declaration = %declaration,
                     "maven: dependency coordinate keeps a ${{...}} placeholder after expansion; not emitted"
                 );
-                unread.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                unread.push(waybill_catalog::identity_records::UnnamedDeclaration {
                     file: waybill_catalog::root_path::portable_relative(
                         pom_path,
                         &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
                     ),
                     declaration,
-                    reason: crate::scan_fs::package_db::identity_records::UnnamedReason::MavenPlaceholderUnresolved,
+                    reason: waybill_catalog::identity_records::UnnamedReason::MavenPlaceholderUnresolved,
                 });
                 continue;
             }
@@ -4346,7 +4366,7 @@ pub(crate) fn finalize_with_unread(
                 // Spec 1984 (#2091): only an exact version is a coordinate
                 // to walk (`[1.4.0]` walks `1.4.0`). A range seeds nothing:
                 // unwalked, it was emitted as a source-tier `@[1.0,2.0)`.
-                if let Some(version) = crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Maven, &version) {
+                if let Some(version) = waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Maven, &version) {
                     bfs_seeds.push((group, resolved_artifact.clone(), version));
                 }
             }
@@ -4384,7 +4404,7 @@ pub(crate) fn finalize_with_unread(
             } else if entry.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source) {
                 // Spec 1986 (research R2): no POM read, so no dependency list.
                 // A walked list is decided after emission (`mark_unread_lists`).
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::List.mark(&mut entry.extra_annotations);
             }
             if seen_purls.insert(key.clone()) {
                 out.push(entry);
@@ -4440,6 +4460,7 @@ pub(crate) fn finalize_with_unread(
     let cache_seeds = cached_pom_coords;
     if !cache_seeds.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::maven",
             cache_seeds = cache_seeds.len(),
             "seeding Maven BFS from unconditional .m2 cache walk",
         );
@@ -4555,7 +4576,7 @@ pub(crate) fn finalize_with_unread(
             //
             // Only the first match is the subject and leaves the
             // components; a later one stays a component.
-            if meta.is_primary && scan_mode == crate::scan_fs::ScanMode::Path {
+            if meta.is_primary && scan_mode == waybill_catalog::options::ScanMode::Path {
                 let target_name_matches = scan_target_name
                     .map(|t| meta.coord.artifact_id.eq_ignore_ascii_case(t))
                     .unwrap_or(false);
@@ -4567,6 +4588,7 @@ pub(crate) fn finalize_with_unread(
                     let reason = if target_name_matches { "target-name-match" } else { "root-target-dir" };
                     if scan_target_coord.is_none() {
                         tracing::debug!(
+                            target: "waybill::scan_fs::package_db::maven",
                             artifact_id = %meta.coord.artifact_id,
                             version = %meta.coord.version,
                             reason = reason,
@@ -4580,6 +4602,7 @@ pub(crate) fn finalize_with_unread(
                         continue;
                     }
                     tracing::debug!(
+                        target: "waybill::scan_fs::package_db::maven",
                         artifact_id = %meta.coord.artifact_id,
                         reason = reason,
                         "a second scan-target match stays a component"
@@ -4612,7 +4635,7 @@ pub(crate) fn finalize_with_unread(
                 continue;
             };
             if !list_read {
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::List.mark(&mut entry.extra_annotations);
             }
             // Dedup-key includes parent_purl so the same (name, version)
             // coord vendored in two different fat-jars surfaces twice
@@ -4664,6 +4687,7 @@ pub(crate) fn finalize_with_unread(
                     let emitted = out.len().saturating_sub(before);
                     if emitted > 0 {
                         tracing::info!(
+                            target: "waybill::scan_fs::package_db::maven",
                             jar = %source_path,
                             parent = %primary_purl_str,
                             ancestors_parsed = ancestor_count,
@@ -4674,6 +4698,7 @@ pub(crate) fn finalize_with_unread(
                 }
                 _ => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::maven",
                         jar = %source_path,
                         ancestors = ancestors.len(),
                         "skipping shade-relocation for JAR with no primary coord"
@@ -4710,6 +4735,7 @@ pub(crate) fn finalize_with_unread(
             let meta = walk_jar_maven_meta(&jar_path);
             let Some(primary_meta) = meta.iter().find(|m| m.is_primary) else {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::maven",
                     jar = %jar_path.display(),
                     ancestors = ancestors.len(),
                     "skipping shade-relocation for .m2 JAR with no primary coord"
@@ -4752,6 +4778,7 @@ pub(crate) fn finalize_with_unread(
             let emitted = out.len().saturating_sub(before);
             if emitted > 0 {
                 tracing::info!(
+                    target: "waybill::scan_fs::package_db::maven",
                     jar = %source_path,
                     parent = %primary_purl_str,
                     ancestors_parsed = ancestor_count,
@@ -4822,7 +4849,7 @@ pub(crate) fn finalize_with_unread(
                     .or_insert_with(|| v.clone());
             }
             // Spec 1986 (research R1): the module's own `pom.xml` was read.
-            existing.extra_annotations.remove(crate::scan_fs::package_db::DEPENDENCIES_UNREAD_KEY);
+            existing.extra_annotations.remove(waybill_catalog::entry::DEPENDENCIES_UNREAD_KEY);
             existing.parent_purl = None;
             let existing_deps: HashSet<String> =
                 existing.depends.iter().cloned().collect();
@@ -4855,6 +4882,7 @@ pub(crate) fn finalize_with_unread(
             .map(|d| d.purl.clone())
             .unwrap_or_default();
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::maven",
             count = dedup_drops.len(),
             example_purl = %example_purl,
             kept = %kept_path,
@@ -4864,6 +4892,7 @@ pub(crate) fn finalize_with_unread(
     }
     if main_modules_emitted > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::maven",
             rootfs = %rootfs.display(),
             main_modules_emitted,
             same_purl_duplicates_dropped = dedup_drops.len(),
@@ -4873,6 +4902,7 @@ pub(crate) fn finalize_with_unread(
 
     if !out.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::maven",
             rootfs = %rootfs.display(),
             entries = out.len(),
             "parsed Maven coordinates",
@@ -4892,6 +4922,7 @@ pub(crate) fn finalize_with_unread(
             .collect::<HashSet<_>>()
             .len();
         tracing::info!(
+            target: "waybill::scan_fs::package_db::maven",
             rootfs = %rootfs.display(),
             emitted = shade_count,
             jars = jar_count,
@@ -4926,7 +4957,7 @@ pub(crate) fn finalize_with_unread(
     // failed; the scan says how many POMs it left unresolved, once.
     let failures = repo_cache.online_failures();
     if failures > 0 {
-        tracing::warn!(failures, "maven: {failures} parent or BOM POM(s) left unresolved: the deps.dev lookup failed");
+        tracing::warn!(target: "waybill::scan_fs::package_db::maven", failures, "maven: {failures} parent or BOM POM(s) left unresolved: the deps.dev lookup failed");
     }
     (out, scan_target_coord, unread)
 }
@@ -4941,7 +4972,7 @@ fn mark_unread_lists(out: &mut [PackageDbEntry], walked_lists: &HashSet<String>)
             continue;
         }
         if entry.depends.iter().any(|d| !emitted.contains(d.as_str())) {
-            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations);
+            waybill_catalog::entry::DependenciesUnread::List.mark(&mut entry.extra_annotations);
         }
     }
 }
@@ -4977,11 +5008,11 @@ fn name_unemitted_depends(out: &mut [PackageDbEntry]) {
 #[allow(dead_code)] // T039: kept for the legacy `read_with_claims` code path that's no longer called from read_all.
 fn find_maven_artifacts(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut poms = Vec::new();
     let mut jars = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_PROJECT_ROOT_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
@@ -4996,7 +5027,7 @@ fn find_maven_artifacts(
     // extension. Production path uses `run_shared_walker_pilot` +
     // `maven::finalize()`; this legacy safe_walk fires only for the
     // `#[allow(dead_code)]` `read_with_claims` shim (test callers).
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() {
             if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
                 let name_lower = name.to_ascii_lowercase();
@@ -5032,7 +5063,7 @@ fn should_skip_descent(name: &str) -> bool {
 /// returned in batch from `dedup_maven_main_modules_by_purl` for
 /// caller-side `tracing::warn!` emission.
 #[derive(Debug, Clone)]
-pub(crate) struct MavenDroppedDuplicate {
+pub struct MavenDroppedDuplicate {
     pub purl: String,
     pub kept_path: String,
     pub dropped_path: String,
@@ -5064,10 +5095,10 @@ enum PropertyResolution {
 #[allow(dead_code)]
 fn find_top_level_poms(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_PROJECT_ROOT_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -5078,7 +5109,7 @@ fn find_top_level_poms(
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() && path.file_name().and_then(|s| s.to_str()) == Some("pom.xml") {
             out.push(path.to_path_buf());
         }
@@ -5091,7 +5122,7 @@ fn find_top_level_poms(
 /// lookup) AND by `(groupId, artifactId, version)` self_coord (for
 /// inheritance resolution when a child references its parent's
 /// GAV).
-pub(crate) struct MavenInheritanceContext {
+pub struct MavenInheritanceContext {
     by_path: HashMap<PathBuf, PomXmlDocument>,
     by_coord: HashMap<(String, String, String), PomXmlDocument>,
 }
@@ -5223,7 +5254,7 @@ fn resolve_pom_property_value(
 fn merge_declared_scope(into: &mut PackageDbEntry, from: &PackageDbEntry) {
     use waybill_common::resolution::LifecycleScope::Optional;
     const DERIVATION: &str = "waybill:optional-derivation";
-    let merged = crate::resolve::deduplicator::merge_scope_for("maven", into.lifecycle_scope, from.lifecycle_scope);
+    let merged = waybill_common::resolution::merge_scope_for("maven", into.lifecycle_scope, from.lifecycle_scope);
     if merged == Some(Optional) && into.lifecycle_scope != Some(Optional) {
         if let Some(d) = from.extra_annotations.get(DERIVATION) {
             into.extra_annotations.insert(DERIVATION.to_string(), d.clone());
@@ -5313,6 +5344,7 @@ fn build_maven_main_module_entry(
     let version = resolve(&raw_version);
     if warned_unresolved {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::maven",
             pom = %pom_path.display(),
             "maven: unresolved property in main-module GAV — emitting verbatim placeholder",
         );
@@ -5351,7 +5383,7 @@ fn build_maven_main_module_entry(
                 }
             }
         }
-        crate::scan_fs::produces_binaries::stamp_into_annotations(
+        waybill_catalog::produces_binaries::stamp_into_annotations(
             &mut extra_annotations,
             binary_candidates,
         );
@@ -5404,7 +5436,7 @@ fn build_maven_main_module_entry(
 
 /// Dedup main-module entries by PURL (C40-tag-driven). Mirrors
 /// cargo (064 T010) / npm / pip / gem patterns.
-pub(crate) fn dedup_maven_main_modules_by_purl(
+pub fn dedup_maven_main_modules_by_purl(
     entries: &mut Vec<PackageDbEntry>,
 ) -> Vec<MavenDroppedDuplicate> {
     let mut dropped: Vec<MavenDroppedDuplicate> = Vec::new();
@@ -6428,10 +6460,10 @@ mod tests {
         // beta emitted: alpha's list is read.
         let mut out = vec![a.clone(), b];
         mark_unread_lists(&mut out, &walked);
-        assert!(crate::scan_fs::package_db::DependenciesUnread::of(&out[0].extra_annotations).is_none());
+        assert!(waybill_catalog::entry::DependenciesUnread::of(&out[0].extra_annotations).is_none());
         // beta not emitted: alpha's list is not.
         mark_unread_lists(std::slice::from_mut(&mut a), &walked);
-        assert!(crate::scan_fs::package_db::DependenciesUnread::of(&a.extra_annotations).is_some());
+        assert!(waybill_catalog::entry::DependenciesUnread::of(&a.extra_annotations).is_some());
     }
 
     #[test]
@@ -8024,7 +8056,7 @@ mod tests {
     /// and only the first match leaves the components.
     #[test]
     fn s1972_scan_target_rules_by_scan_mode() {
-        let run = |mode: crate::scan_fs::ScanMode, target: Option<&str>, jars: &[(&str, &str)]| {
+        let run = |mode: waybill_catalog::options::ScanMode, target: Option<&str>, jars: &[(&str, &str)]| {
             let dir = tempfile::tempdir().unwrap();
             let mut jar_files = Vec::new();
             for (rel, artifact) in jars {
@@ -8055,7 +8087,7 @@ mod tests {
             let names: Vec<String> = out.iter().map(|e| e.name.clone()).collect();
             (names, coord.map(|c| c.artifact))
         };
-        use crate::scan_fs::ScanMode::{Image, Path};
+        use waybill_catalog::options::ScanMode::{Image, Path};
         let root_output = [("target/waybill-fixture-app-1.0.jar", "waybill-fixture-app")];
         let (names, coord) = run(Path, None, &root_output);
         assert_eq!(coord.as_deref(), Some("waybill-fixture-app"));
@@ -9283,7 +9315,7 @@ mod m856_managed_version_tests {
         std::fs::create_dir_all(dir.path().join("core")).unwrap();
         std::fs::write(dir.path().join("core/pom.xml"), CHILD_POM).unwrap();
 
-        let excludes = super::super::exclude_path::ExclusionSet::new_empty();
+        let excludes = waybill_catalog::exclude_path::ExclusionSet::new_empty();
         let entries = read(dir.path(), /*include_dev=*/ true, &excludes);
 
         let managed: Vec<_> = entries

@@ -12,7 +12,7 @@
 //! state. There is no reason for production code to reach into these
 //! helpers.
 
-pub mod env_guard;
+pub use waybill_catalog::env_guard;
 
 pub use env_guard::EnvGuard;
 

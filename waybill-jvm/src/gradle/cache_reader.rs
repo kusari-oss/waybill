@@ -42,7 +42,7 @@ use std::path::{Path, PathBuf};
 
 use super::ladder::GradleResolvedGraph;
 use super::tier::GradleResolutionTier;
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 /// Resolved Maven coordinate `<group>:<artifact>:<version>`.
@@ -51,7 +51,7 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 /// exist for MVP simplicity — future refactor may unify. Since spec 1987 a
 /// seed comes from a static-tier component's package URL (`seed_of`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(super) struct MavenCoord {
+pub struct MavenCoord {
     pub group: String,
     pub artifact: String,
     pub version: String,
@@ -85,7 +85,7 @@ pub enum GradleCacheError {
 /// 3. `~/.gradle/caches/modules-2/files-2.1/`
 ///
 /// Returns the first existing directory, or `Err(CacheAbsent)`.
-pub(super) fn discover_cache(requested: bool) -> Result<PathBuf, GradleCacheError> {
+pub fn discover_cache(requested: bool) -> Result<PathBuf, GradleCacheError> {
     if !requested {
         return Err(GradleCacheError::NotRequested);
     }
@@ -122,7 +122,7 @@ pub(super) fn discover_cache(requested: bool) -> Result<PathBuf, GradleCacheErro
 /// subdirs exist under the version dir and pick the first `.pom` file
 /// matching `<artifact>-<version>.pom` (or any `.pom` if no exact
 /// match, defensive against filename variations).
-pub(super) fn resolve_pom_path(
+pub fn resolve_pom_path(
     cache_root: &Path,
     coord: &MavenCoord,
 ) -> Option<PathBuf> {
@@ -171,7 +171,7 @@ pub(super) fn resolve_pom_path(
 /// (they'd need parent-POM traversal which is out of scope for
 /// MVP — those coords silently drop, and the walker records a
 /// warn).
-pub(super) fn parse_pom_deps(pom_path: &Path) -> Vec<MavenCoord> {
+pub fn parse_pom_deps(pom_path: &Path) -> Vec<MavenCoord> {
     use quick_xml::events::Event;
     let Ok(bytes) = std::fs::read(pom_path) else {
         return Vec::new();
@@ -248,7 +248,7 @@ pub(super) fn parse_pom_deps(pom_path: &Path) -> Vec<MavenCoord> {
 /// For each coord popped from the frontier, resolve its POM in the
 /// cache, parse its dependencies, and enqueue newly-seen coords.
 /// Cycle detection via `HashSet<MavenCoord>`.
-pub(super) fn walk_transitives(
+pub fn walk_transitives(
     cache_root: &Path,
     seeds: &[MavenCoord],
 ) -> (Vec<MavenCoord>, Vec<(MavenCoord, MavenCoord)>) {
@@ -285,7 +285,7 @@ pub(super) fn walk_transitives(
 /// at `mod.rs:868` synthesizes the SBOM Relationship edges.
 /// C149 wire enum. Per-component cache freshness signal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum CacheFreshness {
+pub enum CacheFreshness {
     /// Newest resolved cache entry is newer than the project's
     /// build.gradle(.kts) — cache reflects the currently-declared deps.
     Fresh,
@@ -297,7 +297,7 @@ pub(super) enum CacheFreshness {
 }
 
 impl CacheFreshness {
-    pub(super) fn as_annotation_str(&self) -> &'static str {
+    pub fn as_annotation_str(&self) -> &'static str {
         match self {
             Self::Fresh => "fresh",
             Self::Stale => "stale",
@@ -310,7 +310,7 @@ impl CacheFreshness {
 /// entry is strictly newer than the newest build script. Missing
 /// mtimes on either side → `Stale` (conservative default: prefer
 /// false-flagging over silently claiming cache freshness).
-pub(super) fn cache_freshness(
+pub fn cache_freshness(
     cache_root: &Path,
     project_dir: &Path,
     coords: &[MavenCoord],
@@ -425,8 +425,8 @@ fn seed_of(entry: &PackageDbEntry) -> Option<MavenCoord> {
         return None;
     }
     let version = entry.purl.version()?;
-    let exact = crate::scan_fs::package_db::version_requirement::exact(
-        crate::scan_fs::package_db::version_requirement::Grammar::Maven,
+    let exact = waybill_catalog::version_requirement::exact(
+        waybill_catalog::version_requirement::Grammar::Maven,
         version,
     )?;
     let group = entry.purl.namespace()?.to_string();
@@ -435,7 +435,7 @@ fn seed_of(entry: &PackageDbEntry) -> Option<MavenCoord> {
 
 /// Spec 1987 (research R3): the C345 element of a cached POM, its path
 /// relative to the cache root, joined with `/` on every platform.
-fn cache_record(cache_root: &Path, pom: &Path) -> Option<crate::scan_fs::package_db::ManagementRecord> {
+fn cache_record(cache_root: &Path, pom: &Path) -> Option<waybill_catalog::entry::ManagementRecord> {
     let rel = pom.strip_prefix(cache_root).ok()?;
     let from: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
     Some(("gradle-cache".to_string(), from.join("/"), "dependencies"))
@@ -453,7 +453,7 @@ fn cache_record(cache_root: &Path, pom: &Path) -> Option<crate::scan_fs::package
 ///
 /// Returns whether any seed's POM was cached; `false` leaves the graph as it
 /// was.
-pub(super) fn augment(graph: &mut GradleResolvedGraph, cache_root: &Path, project_dir: &Path) -> bool {
+pub fn augment(graph: &mut GradleResolvedGraph, cache_root: &Path, project_dir: &Path) -> bool {
     use std::collections::HashMap;
 
     let seeds: Vec<MavenCoord> = graph.components.iter().filter_map(seed_of).collect();
@@ -480,12 +480,12 @@ pub(super) fn augment(graph: &mut GradleResolvedGraph, cache_root: &Path, projec
             serde_json::Value::String(freshness.as_annotation_str().to_string()),
         );
         match resolve_pom_path(cache_root, coord) {
-            Some(pom) => crate::scan_fs::package_db::add_management_records(
+            Some(pom) => waybill_catalog::entry::add_management_records(
                 &mut entry.extra_annotations,
                 cache_record(cache_root, &pom),
             ),
             // Spec 1986 (research R2): no cached POM, no dependency list.
-            None => crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut entry.extra_annotations),
+            None => waybill_catalog::entry::DependenciesUnread::List.mark(&mut entry.extra_annotations),
         }
     };
 
@@ -600,7 +600,7 @@ mod tests {
     /// mode.
     #[test]
     fn s1987_cache_is_read_only_through_the_gate() {
-        let mut env = crate::testing::EnvGuard::acquire();
+        let mut env = waybill_catalog::env_guard::EnvGuard::acquire();
         let td = TempDir::new().unwrap();
         let files = td.path().join(".gradle/caches/modules-2/files-2.1");
         std::fs::create_dir_all(&files).unwrap();
