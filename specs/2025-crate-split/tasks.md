@@ -22,4 +22,5 @@
 - [ ] T012 The remaining families, one per PR
   - [x] JavaScript (`waybill-javascript`, phase 3a)
   - [x] JVM (`waybill-jvm`, phase 3b)
+  - [x] Go (`waybill-go`, phase 3c; `waybill-version` first)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

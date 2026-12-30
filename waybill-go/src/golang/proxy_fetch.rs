@@ -24,12 +24,12 @@
 
 use reqwest::Url;
 
-use crate::scan_fs::package_db::golang::goprivate::{ProxyChain, ProxyEntry};
-use crate::scan_fs::package_db::golang::graph_resolver::{
+use crate::golang::goprivate::{ProxyChain, ProxyEntry};
+use crate::golang::graph_resolver::{
     ErrorClass, GraphResolverConfig, StepError, StepResult,
 };
-use crate::scan_fs::package_db::golang::module_id::ModuleId;
-use crate::scan_fs::package_db::golang::proxy_bounds::{
+use crate::golang::module_id::ModuleId;
+use crate::golang::proxy_bounds::{
     entry_label, is_network_level, EntryGate, ProxyFetchBounds,
 };
 
@@ -309,7 +309,7 @@ pub fn build_http_client(
         .no_proxy()
         .user_agent(format!(
             "waybill/{} (https://github.com/Kusari-OSS/waybill; +go-transitive-resolver)",
-            crate::version::VERSION
+            waybill_version::VERSION
         ))
         .build()
 }
@@ -320,7 +320,7 @@ mod tests {
     use super::*;
 
     fn test_bounds() -> ProxyFetchBounds {
-        ProxyFetchBounds::new(16, crate::scan_fs::package_db::golang::proxy_bounds::DEFAULT_PROXY_FETCH_BUDGET)
+        ProxyFetchBounds::new(16, crate::golang::proxy_bounds::DEFAULT_PROXY_FETCH_BUDGET)
     }
 
     // --- escape_module_path (T011 / T015) ---

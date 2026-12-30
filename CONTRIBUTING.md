@@ -513,11 +513,11 @@ Apache-2.0 (the project's license — see [`LICENSE`](LICENSE)).
 - `waybill-cli/src/enrich/depsdev_source.rs` — existing license enricher (now using the Maven-aware name format)
 
 ### Go
-- `waybill-cli/src/scan_fs/package_db/golang.rs`
+- `waybill-go/src/golang/`
   - `GoModCache::discover` — cache-root discovery for source scans
   - `build_entries_from_go_module` + `cache_lookup_depends` — walks `<cache>/@v/*.mod` files
   - `escape_module_path` — capital letters → `!x` for cache path lookup
-- `waybill-cli/src/scan_fs/package_db/go_binary.rs`
+- `waybill-go/src/go_binary.rs`
   - `decode_buildinfo` — reads inline-format BuildInfo from Go 1.18+ binaries
   - `detect_is_go` — section lookup via `object` crate, fallback memmem for stripped binaries
 

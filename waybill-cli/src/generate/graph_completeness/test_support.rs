@@ -7,61 +7,12 @@
 #![cfg(test)]
 #![allow(clippy::unwrap_used)]
 
-use waybill_common::resolution::{
-    EnrichmentProvenance, Relationship, RelationshipType, ResolutionEvidence, ResolutionTechnique,
-    ResolvedComponent,
-};
-use waybill_common::types::purl::Purl;
+use waybill_common::resolution::{EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent};
 use serde_json::json;
 
 use crate::generate::root_selector::{ResolvedRootSubject, RootSelectionResult};
 
-pub(crate) fn mk_component(purl_str: &str) -> ResolvedComponent {
-    let purl = Purl::new(purl_str).expect("valid purl");
-    ResolvedComponent {
-        build_inclusion: None,
-        artifact_presence: None,
-        scope_evidence: None,
-        name: purl.name().to_string(),
-        version: purl.version().unwrap_or("0.0.0").to_string(),
-        purl,
-        evidence: ResolutionEvidence {
-            technique: ResolutionTechnique::PackageDatabase,
-            confidence: 0.85,
-            source_connection_ids: vec![],
-            source_file_paths: vec![],
-            deps_dev_match: None,
-            also: Vec::new(),
-        },
-        licenses: vec![],
-        concluded_licenses: Vec::new(),
-        hashes: vec![],
-        supplier: None,
-        cpes: vec![],
-        advisories: vec![],
-        occurrences: vec![],
-        lifecycle_scope: None,
-        requirement_ranges: Vec::new(),
-        source_type: None,
-        sbom_tier: None,
-        buildinfo_status: None,
-        evidence_kind: None,
-        binary_class: None,
-        binary_stripped: None,
-        linkage_kind: None,
-        detected_go: None,
-        confidence: None,
-        binary_packed: None,
-        npm_role: None,
-        raw_version: None,
-        parent_purl: None,
-        co_owned_by: None,
-        shade_relocation: None,
-        external_references: Vec::new(),
-        extra_annotations: Default::default(),
-        binary_role: None,
-    }
-}
+pub(crate) use waybill_catalog::fixtures::mk_component;
 
 pub(crate) fn mk_main_module(purl_str: &str) -> ResolvedComponent {
     let mut c = mk_component(purl_str);

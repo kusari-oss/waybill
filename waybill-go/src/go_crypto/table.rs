@@ -13,25 +13,25 @@ const TABLE: &str = include_str!("packages.tsv");
 
 /// One row of the table.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Row {
+pub struct Row {
     /// The import path, without a trailing `/...`.
-    pub(crate) package: String,
+    pub package: String,
     /// `true` when the row covers the package and every subpackage.
-    pub(crate) subpackages: bool,
+    pub subpackages: bool,
     /// `None` for a package with no algorithm meaning.
-    pub(crate) asset_type: Option<AssetType>,
-    pub(crate) name: String,
-    pub(crate) family: Option<String>,
+    pub asset_type: Option<AssetType>,
+    pub name: String,
+    pub family: Option<String>,
     /// The CycloneDX primitive (algorithm) or protocol type.
-    pub(crate) kind: String,
-    pub(crate) oid: Option<String>,
-    pub(crate) quantum: Option<u8>,
-    pub(crate) source: Option<String>,
+    pub kind: String,
+    pub oid: Option<String>,
+    pub quantum: Option<u8>,
+    pub source: Option<String>,
 }
 
 /// What the table says about a package.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Lookup<'a> {
+pub enum Lookup<'a> {
     Assets(Vec<&'a Row>),
     NoAlgorithm,
     Unmapped,
@@ -42,7 +42,7 @@ fn field(f: &str) -> Option<String> {
 }
 
 /// Parses the table; an error names the line.
-pub(crate) fn parse(text: &str) -> Result<Vec<Row>, String> {
+pub fn parse(text: &str) -> Result<Vec<Row>, String> {
     let mut rows = Vec::new();
     for (n, line) in text.lines().enumerate() {
         if line.trim().is_empty() || line.starts_with('#') {
@@ -82,11 +82,11 @@ pub(crate) fn parse(text: &str) -> Result<Vec<Row>, String> {
 /// The embedded table. A table that does not parse is a programming error
 /// the unit tests catch; at run time it reads as empty, so every crypto
 /// package is counted as unmapped rather than misreported.
-pub(crate) fn rows() -> &'static [Row] {
+pub fn rows() -> &'static [Row] {
     static ROWS: OnceLock<Vec<Row>> = OnceLock::new();
     ROWS.get_or_init(|| {
         parse(TABLE).unwrap_or_else(|e| {
-            tracing::error!(error = e.as_str(), "the Go crypto package table does not parse");
+            tracing::error!(target: "waybill::scan_fs::package_db::go_crypto::table", error = e.as_str(), "the Go crypto package table does not parse");
             Vec::new()
         })
     })
@@ -94,7 +94,7 @@ pub(crate) fn rows() -> &'static [Row] {
 
 /// The import path as the table knows it: the standard library's vendored
 /// copy of x/crypto is x/crypto.
-pub(crate) fn normalise(package: &str) -> &str {
+pub fn normalise(package: &str) -> &str {
     package.strip_prefix("vendor/").unwrap_or(package)
 }
 
@@ -102,7 +102,7 @@ pub(crate) fn normalise(package: &str) -> &str {
 /// with no `internal` path element (research R4: Go's FIPS module and other
 /// internals are linked by any crypto use and say nothing about the
 /// program's).
-pub(crate) fn is_public_crypto(package: &str) -> bool {
+pub fn is_public_crypto(package: &str) -> bool {
     let p = normalise(package);
     let under = p == "crypto"
         || p.starts_with("crypto/")
@@ -113,12 +113,12 @@ pub(crate) fn is_public_crypto(package: &str) -> bool {
 
 /// Whether a public crypto package comes from the standard library (its own
 /// packages and its vendored x/crypto), or from the x/crypto module.
-pub(crate) fn from_stdlib(package: &str) -> bool {
+pub fn from_stdlib(package: &str) -> bool {
     package.starts_with("vendor/") || package == "crypto" || package.starts_with("crypto/")
 }
 
 /// What the table says about `package`.
-pub(crate) fn lookup(package: &str) -> Lookup<'static> {
+pub fn lookup(package: &str) -> Lookup<'static> {
     let p = normalise(package);
     let exact: Vec<&Row> = rows().iter().filter(|r| !r.subpackages && r.package == p).collect();
     let found: Vec<&Row> = if exact.is_empty() {
@@ -155,7 +155,7 @@ fn functions(primitive: &str) -> &'static [&'static str] {
 impl Row {
     /// The asset this row names, with no occurrences or providers yet.
     /// `None` for a row with no algorithm meaning.
-    pub(crate) fn asset(&self) -> Option<CryptoAsset> {
+    pub fn asset(&self) -> Option<CryptoAsset> {
         let asset_type = self.asset_type?;
         let props = match asset_type {
             AssetType::Algorithm => {
@@ -207,7 +207,7 @@ mod tests {
     ];
 
     fn schema(name: &str) -> Value {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas").join(name);
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-cli/tests/fixtures/schemas").join(name);
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
     }
 

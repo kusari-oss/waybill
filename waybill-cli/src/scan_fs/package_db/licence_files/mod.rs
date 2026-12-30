@@ -7,8 +7,7 @@
 //! only from then on (research R2).
 
 pub(crate) mod attach;
-pub(crate) mod known;
-pub(crate) mod text;
+pub(crate) use waybill_catalog::licence_text::text;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -17,18 +16,10 @@ use std::sync::{Arc, Mutex};
 use crate::scan_fs::catalog::facts::{FactDecl, Rule};
 use crate::scan_fs::walk_registry::{globset_from_patterns_case_insensitive, ReaderId, ReaderRegistration, SharedWalkerContext};
 
-/// C263: the licence files that gave a component its declared licences
-/// (component scope, a JSON array of root-relative paths). SPDX 2.3 and
-/// SPDX 3 carry it as an annotation; CycloneDX carries the same paths in
-/// each licence's native `url`.
-pub(crate) const ANN_LICENCE_FILES: &str = "waybill:licence-files";
+pub(crate) use waybill_catalog::licence_text::ANN_LICENCE_FILES;
 /// C264: what was found and not attached, and Homebrew's counts.
 pub(crate) const ANN_LICENCE_COVERAGE: &str = "waybill:licence-coverage";
-/// Internal: each licence this feature added, keyed by its expression:
-/// `{"MIT": {"path": …}, "LicenseRef-…": {"path": …, "text": …}}`. The
-/// emitters read it for CycloneDX `url`/`text` and the SPDX extracted
-/// texts. Never emitted (`root_selector::is_internal_emission_key`).
-pub(crate) const LICENCE_SOURCES_KEY: &str = "waybill:licence-sources";
+pub(crate) use waybill_catalog::licence_text::LICENCE_SOURCES_KEY;
 
 /// Spec 1713 (FR-005): the text of every text licence this feature added,
 /// by reference, over `components`. The SPDX emitters write it where they

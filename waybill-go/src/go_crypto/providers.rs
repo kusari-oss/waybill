@@ -33,7 +33,7 @@ fn encloses(dir: &str, path: &str) -> bool {
 }
 
 /// Sets each asset's providers; returns how many occurrences found none.
-pub(crate) fn resolve(assets: &mut [CryptoAsset], components: &[ResolvedComponent], root: &Path) -> usize {
+pub fn resolve(assets: &mut [CryptoAsset], components: &[ResolvedComponent], root: &Path) -> usize {
     // (purl, relative source paths) of the candidate providers.
     let candidates: Vec<(&str, Vec<String>)> = components
         .iter()
@@ -96,7 +96,7 @@ mod tests {
     use waybill_common::crypto::{AssetType, EvidenceLevel, Occurrence};
 
     fn component(purl: &str, sources: &[&str]) -> ResolvedComponent {
-        let mut c = crate::generate::graph_completeness::test_support::mk_component(purl);
+        let mut c = waybill_catalog::fixtures::mk_component(purl);
         c.evidence.source_file_paths = sources.iter().map(|s| s.to_string()).collect();
         c
     }

@@ -231,7 +231,7 @@ fn the_path_search_finds_every_call_there_was() {
         assert!(calls_by_path(&fake).is_empty(), "{line}");
     }
     // A reader's own module may name its own functions.
-    let own = vec![(src().join("scan_fs/package_db/golang/legacy.rs"), "golang::legacy::registration()".to_string())];
+    let own = vec![(crate::common::workspace_root().join("waybill-go/src/golang/legacy.rs"), "golang::legacy::registration()".to_string())];
     assert!(calls_by_path(&own).is_empty());
 }
 
@@ -378,10 +378,12 @@ fn the_go_reader_reads_no_flag_set_option() {
             .filter(|name| text.contains(&format!("env::var(\"{name}\"")) || text.contains(&format!("env::var_os(\"{name}\"")))
             .collect()
     };
-    let golang = src().join("scan_fs/package_db/golang");
-    let offenders: Vec<String> = sources()
+    let golang = crate::common::workspace_root().join("waybill-go/src/golang");
+    let files: Vec<(PathBuf, String)> = sources().into_iter().filter(|(p, _)| p.starts_with(&golang)).collect();
+    assert!(!files.is_empty(), "no Go reader source under {}", golang.display());
+    let offenders: Vec<String> = files
         .into_iter()
-        .filter(|(p, text)| p.starts_with(&golang) && !reads(text).is_empty())
+        .filter(|(_, text)| !reads(text).is_empty())
         .map(|(p, _)| p.display().to_string())
         .collect();
     assert!(offenders.is_empty(), "the Go reader reads a flag-set variable: {offenders:?}");

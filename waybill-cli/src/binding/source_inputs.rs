@@ -12,8 +12,8 @@
 //! Extraction strategy:
 //!
 //! - **VCS commit**: `git rev-parse HEAD` shell-out from the scan
-//!   root. Mirrors milestone 053's `git describe` pattern at
-//!   `waybill-cli/src/scan_fs/package_db/golang.rs:733`. Returns
+//!   root. Mirrors milestone 053's `git describe` pattern,
+//!   `waybill-go/src/golang/legacy.rs::run_git_describe_with_timeout`. Returns
 //!   `None` when git is absent OR the path isn't inside a git
 //!   working tree (e.g., extracted tarball, container rootfs).
 //! - **Lockfile**: SHA-256 of the on-disk bytes per

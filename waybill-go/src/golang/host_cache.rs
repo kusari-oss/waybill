@@ -10,11 +10,11 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 /// The variable `scan_cmd` writes on every scan.
-pub(crate) const ENV: &str = "WAYBILL_GO_HOST_CACHE";
+pub const ENV: &str = "WAYBILL_GO_HOST_CACHE";
 
 /// Whether this scan may use the host's module cache: the flag, on a
 /// directory scan.
-pub(crate) fn allowed() -> bool {
+pub fn allowed() -> bool {
     std::env::var(ENV).map(|v| v == "1").unwrap_or(false)
 }
 
@@ -22,7 +22,7 @@ pub(crate) fn allowed() -> bool {
 /// GOMODCACHE` when `go` is on PATH, which honours Go's configuration file;
 /// otherwise `$GOMODCACHE` if non-empty, else the first `$GOPATH` entry's
 /// `pkg/mod`, else `$HOME/go/pkg/mod`. `go env` runs once per process.
-pub(crate) fn host_module_cache() -> Option<PathBuf> {
+pub fn host_module_cache() -> Option<PathBuf> {
     // Spec 1991 (#2141, research R5): without the gate the cache is only
     // looked for, for the warning, so no `go` child runs: a child with the
     // user's home would write telemetry there, and one with the scan's would
@@ -38,10 +38,10 @@ pub(crate) fn host_module_cache() -> Option<PathBuf> {
 /// Run in the per-scan scratch directory, not waybill's working directory,
 /// whose `go.mod` or `go.work` the child would otherwise see.
 fn from_go_env() -> Option<PathBuf> {
-    let dir = crate::scan_fs::package_db::golang::scratch::scratch_dir()?;
+    let dir = waybill_catalog::scratch::scratch_dir()?;
     // Only under the gate (`host_module_cache`), with the user's home: `go
     // env` reads the user's configuration file through it.
-    let out = crate::scan_fs::package_db::nix::eval::invoke::run_bounded_program_in(
+    let out = waybill_catalog::bounded::run_bounded_program_in(
         dir,
         "go",
         &["env", "GOMODCACHE"],
@@ -57,7 +57,7 @@ fn from_go_env() -> Option<PathBuf> {
 }
 
 /// The environment variables alone, in `go`'s order.
-pub(crate) fn from_environment() -> Option<PathBuf> {
+pub fn from_environment() -> Option<PathBuf> {
     if let Some(m) = std::env::var_os("GOMODCACHE").filter(|v| !v.is_empty()) {
         return Some(PathBuf::from(m));
     }
@@ -74,12 +74,13 @@ pub(crate) fn from_environment() -> Option<PathBuf> {
 /// FR-009 (research R6): without the gate, after a directory scan that read
 /// Go modules, name the flag on stderr when the host has a module cache.
 /// Nothing reaches the document.
-pub(crate) fn warn_if_unread(read_go_modules: bool, directory_scan: bool) {
+pub fn warn_if_unread(read_go_modules: bool, directory_scan: bool) {
     if allowed() || !read_go_modules || !directory_scan {
         return;
     }
     if let Some(cache) = host_module_cache().filter(|c| c.is_dir()) {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::golang::host_cache",
             cache = %cache.display(),
             "the host's Go module cache was not read; pass --go-host-cache to use it \
              (the document then records what it contributed in waybill:management-source)"
@@ -91,7 +92,7 @@ pub(crate) fn warn_if_unread(read_go_modules: bool, directory_scan: bool) {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::testing::EnvGuard;
+    use waybill_catalog::env_guard::EnvGuard;
 
     /// FR-004: the environment, in `go`'s order.
     #[test]

@@ -1374,7 +1374,7 @@ flows through to CycloneDX `components[].hashes[]`.
 ## deb
 
 **Module:** `waybill-os-packages/src/dpkg.rs`, with DEP-5
-copyright parsing in `scan_fs/package_db/copyright.rs` and per-file deep
+copyright parsing in `waybill-catalog/src/copyright.rs` and per-file deep
 hashing in `scan_fs/package_db/file_hashes.rs`.
 
 **Detection:** stanza parser over `/var/lib/dpkg/status`, plus per-package
@@ -1501,8 +1501,8 @@ work — see the sbomqs-score-lift items in
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Modules:** `waybill-cli/src/scan_fs/package_db/golang.rs` (source scans),
-`waybill-cli/src/scan_fs/package_db/go_binary.rs` (binary scans).
+**Modules:** `waybill-go/src/golang/` (source scans),
+`waybill-go/src/go_binary.rs` (binary scans).
 
 ### Source scans
 

@@ -8,7 +8,7 @@
 //!
 //! ## Subprocess pattern
 //!
-//! Mirrors `waybill-cli/src/scan_fs/package_db/golang/go_mod_graph.rs`'s
+//! Mirrors `waybill-go/src/golang/go_mod_graph.rs`'s
 //! `run_go_mod_graph` verbatim (research §R2): `std::process::Command`
 //! spawned in a worker `std::thread` with `mpsc::channel()` for the
 //! result and `rx.recv_timeout(duration)` to enforce the timeout.
@@ -119,21 +119,21 @@ pub struct CacheWarmingResult {
 /// Present iff Go was scanned. Each format writes the two rows at different
 /// places, each selecting its own (`DocumentFacts::rows_keyed`). It
 /// describes the scan, so an archive member's is dropped and counted.
-pub(crate) const ANN_GO_CACHE_WARMING_FAILED: &str = "waybill:go-cache-warming-failed";
-pub(crate) const ANN_GO_CACHE_WARMING_MODE: &str = "waybill:go-cache-warming-mode";
+pub const ANN_GO_CACHE_WARMING_FAILED: &str = "waybill:go-cache-warming-failed";
+pub const ANN_GO_CACHE_WARMING_MODE: &str = "waybill:go-cache-warming-mode";
 
-pub(crate) static CACHE_WARMING_DOC: crate::scan_fs::catalog::facts::DocumentFact<CacheWarmingResult> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static CACHE_WARMING_DOC: waybill_catalog::facts::DocumentFact<CacheWarmingResult> =
+    waybill_catalog::facts::DocumentFact {
         id: "go-cache-warming",
         keys: &[ANN_GO_CACHE_WARMING_FAILED, ANN_GO_CACHE_WARMING_MODE],
         rows: cache_warming_rows,
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
 /// C119 when a workspace failed (a JSON array in a string), then C118.
-fn cache_warming_rows(cw: &CacheWarmingResult) -> Vec<crate::scan_fs::catalog::facts::Row> {
-    use crate::scan_fs::catalog::facts::Row;
+fn cache_warming_rows(cw: &CacheWarmingResult) -> Vec<waybill_catalog::facts::Row> {
+    use waybill_catalog::facts::Row;
     let mut rows = Vec::new();
     if !cw.failures.is_empty() {
         rows.push(Row::new(ANN_GO_CACHE_WARMING_FAILED, serde_json::json!(serde_json::to_string(&cw.failures).unwrap_or_default())));
@@ -157,6 +157,7 @@ pub fn effective_concurrency(raw: u32) -> usize {
         cpus.min(8)
     } else if raw > 32 {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::golang::warm_cache",
             requested = raw,
             "--warm-go-cache-concurrency clamped to 32 (per FR-014)"
         );
@@ -234,6 +235,7 @@ pub fn warm_workspaces(
         }
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::warm_cache",
                 error = %e,
                 "`go version` probe failed during cache warming; falling back to no-warming"
             );
@@ -337,6 +339,7 @@ pub fn warm_workspaces(
 fn emit_failure_warns(failures: &[WorkspaceFailure]) {
     for f in failures {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::golang::warm_cache",
             workspace = %f.workspace,
             reason = f.reason.as_wire_str(),
             "go mod download failed for workspace"
@@ -423,7 +426,7 @@ mod tests {
     /// Spec 1723: C119 and C118's text, as the three emitters wrote them.
     #[test]
     fn s1723_cache_warming_rows() {
-        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        use waybill_catalog::facts::{DocumentFacts, Row};
         let mut facts = DocumentFacts::default();
         facts.insert(&CACHE_WARMING_DOC, CacheWarmingResult { mode: CacheWarmingMode::Off, failures: Vec::new() });
         assert_eq!(facts.rows(&CACHE_WARMING_DOC), [Row::new(ANN_GO_CACHE_WARMING_MODE, serde_json::json!("off"))]);

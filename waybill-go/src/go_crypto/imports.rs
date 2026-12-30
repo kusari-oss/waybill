@@ -11,7 +11,7 @@
 
 /// The import paths of `source`, in order. Empty when `source` does not
 /// start with a package clause.
-pub(crate) fn imports(source: &[u8]) -> Vec<String> {
+pub fn imports(source: &[u8]) -> Vec<String> {
     let mut s = Scanner { b: source.strip_prefix(b"\xef\xbb\xbf").unwrap_or(source), i: 0 };
     s.trivia();
     if s.ident() != Some("package") {

@@ -32,8 +32,8 @@ pub mod mod_why;
 pub mod proxy_fetch;
 pub mod proxy_bounds;
 // Spec 1975 (#2035): scratch copies that keep `go`'s writes out of the tree.
-pub(crate) mod scratch;
-pub(crate) mod host_cache;
+pub mod scratch;
+pub mod host_cache;
 pub mod goprivate;
 // Milestone 161 (T001): go.work parser + workspace-mode types +
 // Q1 hybrid edge-disposition classifier.
@@ -45,8 +45,8 @@ pub mod warm_cache;
 pub use warm_cache::CacheWarmingMode;
 
 // Preserve the pre-T008 import surface — callers say
-// `crate::scan_fs::package_db::golang::read(...)`,
-// `crate::scan_fs::package_db::golang::build_main_module_entry(...)`,
+// `crate::golang::read(...)`,
+// `crate::golang::build_main_module_entry(...)`,
 // etc. The glob re-export keeps those paths working transparently.
 pub use legacy::*;
 
@@ -63,3 +63,25 @@ pub use graph_resolver::{
 };
 #[allow(unused_imports)]
 pub use module_id::ModuleId;
+
+/// Document-level completeness classification for the Go ecosystem
+/// graph. Per Constitution Principle X (Transparency): when waybill
+/// can't supply every transitive edge for `go.sum` components (typical
+/// in `--offline` + empty cache + `// indirect` requires), the SBOM
+/// MUST signal that limitation so consumers can distinguish "dead dep"
+/// from "couldn't resolve."
+///
+/// Serializes as kebab-case for the document-level annotation values:
+/// `complete` / `partial`.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GraphCompleteness {
+    /// All Go components emitted from `go.sum` have at least one
+    /// incoming `dependsOn` edge. The graph is fully connected from
+    /// the workspace root through transitive components.
+    Complete,
+    /// One or more Go components are orphans (no incoming
+    /// `dependsOn`). Per-orphan reason carried via the milestone 061
+    /// per-component `waybill:orphan-reason` annotation.
+    Partial,
+}

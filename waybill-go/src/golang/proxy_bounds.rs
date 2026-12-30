@@ -13,7 +13,7 @@
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::scan_fs::package_db::golang::graph_resolver::{ErrorClass, GoTransitiveCoverage};
+use crate::golang::graph_resolver::{ErrorClass, GoTransitiveCoverage};
 
 /// Research R3: 60 s covers ~685 cold missing modules at the measured
 /// ~1.4 s per batch of 16, and is over 100x the healthy cost of a
@@ -144,6 +144,7 @@ impl ProxyFetchBounds {
             if !inner.exhausted {
                 inner.exhausted = true;
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::golang::proxy_bounds",
                     budget_ms = self.budget.as_millis() as u64,
                     "Go proxy-fetch budget exhausted"
                 );
@@ -212,7 +213,7 @@ impl ProxyFetchBounds {
             e.consecutive_network_failures += 1;
             if e.consecutive_network_failures >= threshold {
                 e.tripped = Some(class);
-                tracing::debug!(proxy = %e.label, class = class.as_str(), "Go module proxy tripped");
+                tracing::debug!(target: "waybill::scan_fs::package_db::golang::proxy_bounds", proxy = %e.label, class = class.as_str(), "Go module proxy tripped");
             }
         });
     }

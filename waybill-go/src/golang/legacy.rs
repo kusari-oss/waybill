@@ -32,10 +32,10 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 // `super` is now `golang/` (not `package_db/`) post-milestone-055 T008
 // directory promotion. Import via crate-absolute path so the reference
 // is unambiguous regardless of where this module nests in the tree.
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T058: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -53,7 +53,7 @@ const MAX_PROJECT_ROOT_DEPTH: usize = 6;
 /// `github.com/Azure/azure-sdk-for-go` → `github.com/!azure/azure-sdk-for-go`.
 /// Non-ASCII characters and punctuation pass through unchanged (no
 /// module path in the wild uses them outside ASCII identifiers).
-pub(crate) fn escape_module_path(path: &str) -> String {
+pub fn escape_module_path(path: &str) -> String {
     let mut out = String::with_capacity(path.len() + 4);
     for ch in path.chars() {
         if ch.is_ascii_uppercase() {
@@ -70,7 +70,7 @@ pub(crate) fn escape_module_path(path: &str) -> String {
 /// scan to avoid redundant I/O across N module lookups. Each entry is
 /// expected to contain a `cache/download/...` subtree.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GoModCache {
+pub struct GoModCache {
     roots: Vec<PathBuf>,
 }
 
@@ -92,7 +92,7 @@ impl GoModCache {
     /// GOMODCACHE`, `$GOMODCACHE`, `$GOPATH/pkg/mod`, `$HOME/go/pkg/mod`) only
     /// when `host`, which the caller sets for `--go-host-cache` on a
     /// directory scan; the caches inside `rootfs` always.
-    pub(crate) fn discover(rootfs: &Path, host: bool) -> Self {
+    pub fn discover(rootfs: &Path, host: bool) -> Self {
         let mut roots: Vec<PathBuf> = Vec::new();
         let mut seen: HashSet<PathBuf> = HashSet::new();
 
@@ -107,7 +107,7 @@ impl GoModCache {
         };
 
         if host {
-            if let Some(cache) = crate::scan_fs::package_db::golang::host_cache::host_module_cache() {
+            if let Some(cache) = crate::golang::host_cache::host_module_cache() {
                 try_add(cache, &mut roots);
             }
         }
@@ -129,7 +129,7 @@ impl GoModCache {
     /// True when no cache roots were discovered. Used by the
     /// milestone 055 resolver to short-circuit step 2 (cache walk)
     /// when there's no cache to walk.
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.roots.is_empty()
     }
 
@@ -137,7 +137,7 @@ impl GoModCache {
     /// return its contents. Returns `None` when no cache root has the
     /// file. IO errors are swallowed and reported as `None` so a single
     /// unreadable module doesn't abort the broader scan.
-    pub(crate) fn read_mod_file(&self, module: &str, version: &str) -> Option<String> {
+    pub fn read_mod_file(&self, module: &str, version: &str) -> Option<String> {
         if self.roots.is_empty() {
             return None;
         }
@@ -162,7 +162,7 @@ impl GoModCache {
 /// trailing comment Go emits for transitively-needed modules that aren't
 /// imported directly. We keep both so downstream consumers can choose.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct GoModRequire {
+pub struct GoModRequire {
     pub path: String,
     pub version: String,
     pub indirect: bool,
@@ -177,7 +177,7 @@ pub(crate) struct GoModRequire {
 /// resolved transitively via the matching `require` entry that
 /// `go mod tidy` adds alongside the `tool` line.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GoModDocument {
+pub struct GoModDocument {
     pub module_path: Option<String>,
     pub go_version: Option<String>,
     pub requires: Vec<GoModRequire>,
@@ -191,7 +191,7 @@ pub(crate) struct GoModDocument {
 /// malformed lines are skipped rather than rejecting the whole file.
 /// This mirrors `go mod`'s own tolerance for files that were hand-edited
 /// between runs.
-pub(crate) fn parse_go_mod(text: &str) -> GoModDocument {
+pub fn parse_go_mod(text: &str) -> GoModDocument {
     let mut doc = GoModDocument::default();
     let mut lines = text.lines();
 
@@ -477,13 +477,13 @@ fn resolve_tool_to_module<'a>(tool_path: &str, module_paths: &[&'a str]) -> Opti
 /// `<module> <version>` entries (integrity for the module zip). Only
 /// `Module` entries become SBOM components.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum GoSumKind {
+pub enum GoSumKind {
     Module,
     GoMod,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct GoSumEntry {
+pub struct GoSumEntry {
     pub module: String,
     pub version: String,
     pub hash: String,
@@ -492,7 +492,7 @@ pub(crate) struct GoSumEntry {
 
 /// Parse a `go.sum` file body. Malformed lines produce `None` and are
 /// skipped; valid lines return populated entries.
-pub(crate) fn parse_go_sum(text: &str) -> Vec<GoSumEntry> {
+pub fn parse_go_sum(text: &str) -> Vec<GoSumEntry> {
     text.lines().filter_map(parse_go_sum_line).collect()
 }
 
@@ -639,7 +639,7 @@ fn build_golang_purl(module: &str, version: &str) -> Option<Purl> {
 // because rustc's dead-code analysis runs on the production-binary
 // compile (tests excluded) — the function IS used, just only by tests.
 #[allow(dead_code)]
-pub(crate) fn build_entries_from_go_module(
+pub fn build_entries_from_go_module(
     doc: &GoModDocument,
     sums: &[GoSumEntry],
     source_path: &str,
@@ -662,7 +662,7 @@ pub(crate) fn build_entries_from_go_module(
 /// `lookup_depends` receives `(resolved_path, resolved_version)` AFTER
 /// `apply_replace_and_exclude` and returns the ordered list of direct-
 /// require module paths to attach to the entry's `depends` field.
-pub(crate) fn build_entries_from_go_module_with_lookup<F>(
+pub fn build_entries_from_go_module_with_lookup<F>(
     doc: &GoModDocument,
     sums: &[GoSumEntry],
     source_path: &str,
@@ -782,7 +782,7 @@ where
 /// replaced by a local path) and one whose path is a member of an
 /// enclosing workspace (`members`): both are the scan's own modules, not
 /// downloads.
-pub(crate) fn build_entries_from_requires<F>(
+pub fn build_entries_from_requires<F>(
     doc: &GoModDocument,
     go_mod_path: &str,
     lookup_depends: F,
@@ -874,7 +874,7 @@ fn enclosing_workspace_members(project_root: &Path, rootfs: &Path) -> HashSet<St
             let Ok(text) = std::fs::read_to_string(&go_work) else {
                 return members;
             };
-            let Ok(work) = crate::scan_fs::package_db::golang::gowork::parse_go_work_full(&text) else {
+            let Ok(work) = crate::golang::gowork::parse_go_work_full(&text) else {
                 return members;
             };
             for used in &work.use_paths {
@@ -984,20 +984,20 @@ fn cache_lookup_depends(cache: &GoModCache, module: &str, version: &str) -> Vec<
 /// Never panics; never fails the scan. See
 /// `specs/057-go-license-detection/spec.md` FR-001 / FR-002 / FR-003.
 #[cfg(test)]
-pub(crate) fn detect_main_module_license(workspace_root: &Path) -> Vec<SpdxExpression> {
+pub fn detect_main_module_license(workspace_root: &Path) -> Vec<SpdxExpression> {
     module_licence(workspace_root, workspace_root).map(|m| m.licenses).unwrap_or_default()
 }
 
 /// Spec 1979 (FR-008 to FR-010, #2056): what a Go module's own licence file
 /// gives it.
-pub(crate) struct ModuleLicence {
-    pub(crate) licenses: Vec<SpdxExpression>,
+pub struct ModuleLicence {
+    pub licenses: Vec<SpdxExpression>,
     /// The file, relative to the scan root, for C263.
-    pub(crate) file: String,
+    pub file: String,
     /// `{expression: {path, text?}}`, spec 1713's internal
     /// `waybill:licence-sources`, which carries a `LicenseRef`'s text to the
     /// emitters.
-    pub(crate) sources: serde_json::Map<String, serde_json::Value>,
+    pub sources: serde_json::Map<String, serde_json::Value>,
 }
 
 /// A plain-named licence file: its name without one extension, ignoring
@@ -1017,8 +1017,8 @@ fn is_plain_licence_name(name: &str) -> bool {
 /// (spec 1977), otherwise a `LicenseRef-<hash>` carrying the file's text.
 /// None, several, an unreadable or an oversized file give nothing; a
 /// suffixed file beside the plain one changes nothing.
-pub(crate) fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLicence> {
-    use crate::scan_fs::package_db::licence_files::text::{classify, FileLicence, MAX_LICENCE_TEXT_BYTES};
+pub fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLicence> {
+    use waybill_catalog::licence_text::text::{classify, FileLicence, MAX_LICENCE_TEXT_BYTES};
     let mut plain: Vec<PathBuf> = std::fs::read_dir(module_dir)
         .ok()?
         .flatten()
@@ -1028,13 +1028,13 @@ pub(crate) fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLic
         .collect();
     if plain.len() != 1 {
         if plain.len() > 1 {
-            tracing::debug!(module = %module_dir.display(), files = plain.len(), "Go module: several plain-named licence files, so none is its licence");
+            tracing::debug!(target: "waybill::scan_fs::package_db::golang::legacy", module = %module_dir.display(), files = plain.len(), "Go module: several plain-named licence files, so none is its licence");
         }
         return None;
     }
     let path = plain.pop()?;
     if std::fs::metadata(&path).ok()?.len() > MAX_LICENCE_TEXT_BYTES as u64 {
-        tracing::warn!(path = %path.display(), "Go module licence file over the size limit; not read");
+        tracing::warn!(target: "waybill::scan_fs::package_db::golang::legacy", path = %path.display(), "Go module licence file over the size limit; not read");
         return None;
     }
     let bytes = std::fs::read(&path).ok()?;
@@ -1054,7 +1054,7 @@ pub(crate) fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLic
             vec![expr]
         }
         FileLicence::Unread(u) => {
-            tracing::debug!(path = %path.display(), reason = u.as_str(), "Go module licence file not read");
+            tracing::debug!(target: "waybill::scan_fs::package_db::golang::legacy", path = %path.display(), reason = u.as_str(), "Go module licence file not read");
             return None;
         }
     };
@@ -1065,7 +1065,7 @@ pub(crate) fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLic
 /// and the internal licence sources, as spec 1713 attaches to installed
 /// packages.
 fn attach_module_licence(entry: &mut PackageDbEntry, module_dir: &Path, root: &Path) {
-    use crate::scan_fs::package_db::licence_files::{ANN_LICENCE_FILES, LICENCE_SOURCES_KEY};
+    use waybill_catalog::licence_text::{ANN_LICENCE_FILES, LICENCE_SOURCES_KEY};
     let Some(m) = module_licence(module_dir, root) else { return };
     entry.licenses = m.licenses;
     entry.extra_annotations.insert(ANN_LICENCE_FILES.to_string(), serde_json::json!([m.file]));
@@ -1100,7 +1100,7 @@ fn attach_module_licence(entry: &mut PackageDbEntry, module_dir: &Path, root: &P
 ///
 /// `project_root` is used for the `git describe` ladder; `source_path`
 /// is the project's `go.mod` location used for evidence/provenance.
-pub(crate) fn build_main_module_entry(
+pub fn build_main_module_entry(
     doc: &GoModDocument,
     project_root: &Path,
     source_path: &str,
@@ -1170,7 +1170,7 @@ pub(crate) fn build_main_module_entry(
     {
         let binary_candidates =
             extract_go_package_main_directory_names(project_root);
-        crate::scan_fs::produces_binaries::stamp_into_annotations(
+        waybill_catalog::produces_binaries::stamp_into_annotations(
             &mut extra_annotations,
             binary_candidates,
         );
@@ -1220,7 +1220,7 @@ pub(crate) fn build_main_module_entry(
 /// `project_root` and return their basenames as candidate produced
 /// binary names. Per spec FR-010 + research §5:
 ///
-///   - Walks via [`crate::scan_fs::walk::safe_walk`] with `max_depth: 4`
+///   - Walks via [`waybill_catalog::walk::safe_walk`] with `max_depth: 4`
 ///     to cover both `cmd/<name>/main.go` (depth 2) and `cmd/<name>/
 ///     <subcmd>/main.go` (depth 3). The depth-4 ceiling is harmless
 ///     over-coverage.
@@ -1234,8 +1234,8 @@ pub(crate) fn build_main_module_entry(
 ///     itself contains a `package main` `*.go` file, the binary name is
 ///     `project_root.file_name()`.
 fn extract_go_package_main_directory_names(project_root: &Path) -> Vec<String> {
-    let exclude_set = super::super::exclude_path::ExclusionSet::new_empty();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let exclude_set = waybill_catalog::exclude_path::ExclusionSet::new_empty();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 4,
         should_skip: &|p, _root| {
             p.file_name()
@@ -1260,7 +1260,7 @@ fn extract_go_package_main_directory_names(project_root: &Path) -> Vec<String> {
     // `go.mod` dir to enumerate `package main` directories). The
     // shared walker runs once across the scan tree; this walker runs
     // N times, one per project. Milestone 664 US2 T058.
-    crate::scan_fs::walk::safe_walk(project_root, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(project_root, &cfg, |path| {
         if !path.is_file() {
             return;
         }
@@ -1369,7 +1369,7 @@ fn file_declares_package_main(path: &Path) -> bool {
 /// Test fixtures use tarball-style sources (no `.git` dir) so step 3
 /// fires deterministically — preserves cross-host byte identity per
 /// SC-007.
-pub(crate) fn resolve_workspace_version(project_root: &Path) -> String {
+pub fn resolve_workspace_version(project_root: &Path) -> String {
     const PLACEHOLDER: &str = "v0.0.0-unknown";
     const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 
@@ -1410,7 +1410,7 @@ pub(crate) fn resolve_workspace_version(project_root: &Path) -> String {
 /// stays Go-specific (Go's convention is a `v` prefix on the placeholder);
 /// Ruby applications need a bare `0.0.0-unknown` per m216 FR-004, so
 /// gem.rs implements its own thin 3-step ladder over this primitive.
-pub(crate) fn run_git_describe_with_timeout(
+pub fn run_git_describe_with_timeout(
     project_root: &Path,
     args: &[&str],
     timeout: std::time::Duration,
@@ -1653,16 +1653,16 @@ pub use waybill_catalog::options::GO_OPTIONS_OFF;
 /// read from `go.sum` (step 5), as a document row. Present iff Go was
 /// scanned, zero included. It describes the scan, so an archive member's is
 /// dropped and counted.
-pub(crate) const ANN_GO_TRANSITIVE_FALLBACK_COUNT: &str = "waybill:go-transitive-fallback-count";
+pub const ANN_GO_TRANSITIVE_FALLBACK_COUNT: &str = "waybill:go-transitive-fallback-count";
 
-pub(crate) static FALLBACK_COUNT_DOC: crate::scan_fs::catalog::facts::DocumentFact<usize> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static FALLBACK_COUNT_DOC: waybill_catalog::facts::DocumentFact<usize> =
+    waybill_catalog::facts::DocumentFact {
         id: "go-transitive-fallback-count",
         keys: &[ANN_GO_TRANSITIVE_FALLBACK_COUNT],
         rows: |count| {
-            vec![crate::scan_fs::catalog::facts::Row::new(ANN_GO_TRANSITIVE_FALLBACK_COUNT, serde_json::json!(count.to_string()))]
+            vec![waybill_catalog::facts::Row::new(ANN_GO_TRANSITIVE_FALLBACK_COUNT, serde_json::json!(count.to_string()))]
         },
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
@@ -1671,25 +1671,25 @@ pub(crate) static FALLBACK_COUNT_DOC: crate::scan_fs::catalog::facts::DocumentFa
 /// as a document row. Present only when one was observed. An archive
 /// member's roots are moved under the archive's path and unioned, as the
 /// merge did.
-pub(crate) const ANN_GO_TOOLCHAIN_DETECTED: &str = "waybill:go-toolchain-detected";
+pub const ANN_GO_TOOLCHAIN_DETECTED: &str = "waybill:go-toolchain-detected";
 
-pub(crate) static TOOLCHAINS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<std::path::PathBuf>> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static TOOLCHAINS_DOC: waybill_catalog::facts::DocumentFact<Vec<std::path::PathBuf>> =
+    waybill_catalog::facts::DocumentFact {
         id: "go-toolchains-detected",
         keys: &[ANN_GO_TOOLCHAIN_DETECTED],
         rows: toolchains_rows,
-        across: crate::scan_fs::catalog::facts::Across::Union(union_toolchains),
+        across: waybill_catalog::facts::Across::Union(union_toolchains),
         rebase: Some(rebase_toolchains),
     };
 
 /// A JSON array in a string, each root as `Path::display` writes it.
 #[allow(clippy::ptr_arg, reason = "DocumentFact::rows is fn(&T)")]
-fn toolchains_rows(roots: &Vec<std::path::PathBuf>) -> Vec<crate::scan_fs::catalog::facts::Row> {
+fn toolchains_rows(roots: &Vec<std::path::PathBuf>) -> Vec<waybill_catalog::facts::Row> {
     if roots.is_empty() {
         return Vec::new();
     }
     let paths: Vec<String> = roots.iter().map(|p| p.display().to_string()).collect();
-    vec![crate::scan_fs::catalog::facts::Row::new(
+    vec![waybill_catalog::facts::Row::new(
         ANN_GO_TOOLCHAIN_DETECTED,
         serde_json::json!(serde_json::to_string(&paths).unwrap_or_default()),
     )]
@@ -1728,7 +1728,7 @@ pub struct GoScanSignals {
     /// name the why; the doc-level reason summary lives in
     /// `graph_completeness_reasons`).
     pub graph_completeness:
-        Option<crate::scan_fs::package_db::GraphCompleteness>,
+        Option<crate::golang::GraphCompleteness>,
     /// Milestone 160 (T010): document-scope Go-transitive coverage signal
     /// aggregated across every workspace's resolver run. Reason-code
     /// precedence per Q1 caution-first: if ANY workspace produced
@@ -1737,7 +1737,7 @@ pub struct GoScanSignals {
     /// no Go workspace was scanned. Consumed by the CLI to emit the
     /// C110/C111 doc-scope annotations.
     pub go_transitive_coverage: Option<
-        crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage,
+        crate::golang::graph_resolver::GoTransitiveCoverage,
     >,
     /// Milestone 172: workspace-aggregated count of Go modules whose
     /// final resolution step was the m091 step-5 go.sum flat fallback.
@@ -1754,7 +1754,7 @@ pub struct GoScanSignals {
     /// (`waybill:go-cache-warming-mode`) + C119
     /// (`waybill:go-cache-warming-failed`) doc-scope annotations.
     pub cache_warming: Option<
-        crate::scan_fs::package_db::golang::warm_cache::CacheWarmingResult,
+        crate::golang::warm_cache::CacheWarmingResult,
     >,
     /// Milestone 161 (T009): workspace-mode detection outcome from
     /// parsing `<rootfs>/go.work`. `None` iff no `go.work` file was
@@ -1763,7 +1763,7 @@ pub struct GoScanSignals {
     /// `ScanDiagnostics.go_workspace_mode` for the C112 doc-scope
     /// annotation.
     pub workspace_mode: Option<
-        crate::scan_fs::package_db::golang::gowork::WorkspaceMode,
+        crate::golang::gowork::WorkspaceMode,
     >,
     /// Sorted-deduplicated list of `<reason-class>` tokens contributing
     /// to the `Partial` completeness state. Empty when `Complete` /
@@ -1802,10 +1802,10 @@ pub struct GoScanSignals {
 /// Partial; all Complete yields Complete. Reason strings are joined
 /// with `; ` when both sides carry them, per the FR-005 grammar.
 fn merge_coverage(
-    existing: crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage,
-    new: crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage,
-) -> crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage {
-    use crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage as C;
+    existing: crate::golang::graph_resolver::GoTransitiveCoverage,
+    new: crate::golang::graph_resolver::GoTransitiveCoverage,
+) -> crate::golang::graph_resolver::GoTransitiveCoverage {
+    use crate::golang::graph_resolver::GoTransitiveCoverage as C;
     match (existing, new) {
         (C::Unknown(a), C::Unknown(b)) => C::Unknown(join_reasons(&a, &b)),
         (C::Unknown(r), _) | (_, C::Unknown(r)) => C::Unknown(r),
@@ -1842,8 +1842,8 @@ fn join_reasons(a: &str, b: &str) -> String {
 /// semantics via `WorkspaceMode::is_active()`.
 fn detect_go_workspace_mode(
     rootfs: &Path,
-) -> Option<crate::scan_fs::package_db::golang::gowork::WorkspaceMode> {
-    use crate::scan_fs::package_db::golang::gowork::{parse_go_work, WorkspaceMode};
+) -> Option<crate::golang::gowork::WorkspaceMode> {
+    use crate::golang::gowork::{parse_go_work, WorkspaceMode};
 
     // FR-006: `GOWORK=off` disables workspace mode regardless of
     // filesystem contents. Note: we deliberately do NOT emit a C112
@@ -1865,6 +1865,7 @@ fn detect_go_workspace_mode(
         },
     };
     tracing::info!(
+        target: "waybill::scan_fs::package_db::golang::legacy",
         go_work_path = %go_work_path.display(),
         outcome = %mode.as_wire_str(),
         "go.work workspace-mode detected"
@@ -1879,12 +1880,12 @@ fn detect_go_workspace_mode(
 /// `from` is relative to the cache, as Go names the file. Never an in-root
 /// cache, which is the artifact's own.
 fn host_edge_source(
-    step: crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep,
+    step: crate::golang::graph_resolver::ResolutionStep,
     module: &str,
     version: &str,
 ) -> Option<String> {
-    use crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep;
-    use crate::scan_fs::package_db::golang::host_cache;
+    use crate::golang::graph_resolver::ResolutionStep;
+    use crate::golang::host_cache;
     if !host_cache::allowed() {
         return None;
     }
@@ -1906,12 +1907,12 @@ fn module_cache_mod_file(module: &str, version: &str) -> String {
 fn stamp_go_transitive_annotations(
     entry: &mut PackageDbEntry,
     graph_map:
-        &crate::scan_fs::package_db::golang::graph_resolver::ModuleGraphMap,
+        &crate::golang::graph_resolver::ModuleGraphMap,
 ) {
     if !entry.purl.as_str().starts_with("pkg:golang/") {
         return;
     }
-    let id = crate::scan_fs::package_db::golang::module_id::ModuleId::new(
+    let id = crate::golang::module_id::ModuleId::new(
         entry.name.clone(),
         entry.version.clone(),
     );
@@ -1923,13 +1924,13 @@ fn stamp_go_transitive_annotations(
         serde_json::Value::String(graph_entry.source.as_wire_str().to_string()),
     );
     if let Some(from) = host_edge_source(graph_entry.source, &entry.name, &entry.version) {
-        crate::scan_fs::package_db::add_management_records(
+        waybill_catalog::entry::add_management_records(
             &mut entry.extra_annotations,
             [("go-module-cache".to_string(), from, "dependencies")],
         );
     }
     if graph_entry.source
-        == crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep::None
+        == crate::golang::graph_resolver::ResolutionStep::None
     {
         if let Some(reason_class) = graph_map.unresolved_reason(&id) {
             entry.extra_annotations.insert(
@@ -2003,11 +2004,16 @@ fn merge_shared_module_entry(kept: &mut PackageDbEntry, other: PackageDbEntry) {
 pub fn read(
     rootfs: &Path,
     _include_dev: bool,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     precomputed_go_mod_paths: Option<Vec<PathBuf>>,
 ) -> (Vec<PackageDbEntry>, GoScanSignals) {
-    // For this file's tests: the options as a scan would read them.
-    let options = crate::scan_fs::catalog::context::go_options_from_env();
+    // For this file's tests: the options a scan reads when no flag sets the
+    // three variables `catalog/context.rs` reads (spec 1694), which no test
+    // here sets; the host-cache gate is the reader's own (spec 1990).
+    let options = waybill_catalog::options::GoOptions {
+        host_cache: super::host_cache::allowed(),
+        ..waybill_catalog::options::GO_OPTIONS_OFF
+    };
     read_with_options(rootfs, exclude_set, precomputed_go_mod_paths, &options)
 }
 
@@ -2015,7 +2021,7 @@ pub fn read(
 /// not from the environment.
 fn read_with_options(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     precomputed_go_mod_paths: Option<Vec<PathBuf>>,
     options: &GoOptions,
 ) -> (Vec<PackageDbEntry>, GoScanSignals) {
@@ -2037,6 +2043,7 @@ fn read_with_options(
     let cache = GoModCache::discover(rootfs, options.host_cache);
     if !cache.roots.is_empty() {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::golang::legacy",
             rootfs = %rootfs.display(),
             cache_roots = cache.roots.len(),
             "Go module cache discovered",
@@ -2117,7 +2124,7 @@ fn read_with_options(
     // followup — for now we hard-code `false` and let `$GOPROXY=off`
     // be the user's offline knob; T024/T025 leaves a TODO marker in
     // `package_db/mod.rs::read_all` covering the flag-thread.
-    use crate::scan_fs::package_db::golang::graph_resolver::{
+    use crate::golang::graph_resolver::{
         GraphResolver, GraphResolverConfig, WorkspaceContext,
     };
     // Milestone 850 (#850): `--no-go-proxy-fetch`, threaded the same
@@ -2141,7 +2148,7 @@ fn read_with_options(
     // convention as `WAYBILL_INCLUDE_VENDORED` / `WAYBILL_DEEP_HASH`.
     let warm_mode = options.warm_cache_mode;
     if !parsed_roots.is_empty() {
-        use crate::scan_fs::package_db::golang::warm_cache;
+        use crate::golang::warm_cache;
         use std::time::Duration;
 
         let workspace_paths: Vec<PathBuf> =
@@ -2153,6 +2160,7 @@ fn read_with_options(
             let per_workspace_timeout = Duration::from_secs(60); // research §R4
             let overall_budget = Duration::from_secs(300); // research §R4
             tracing::info!(
+                target: "waybill::scan_fs::package_db::golang::legacy",
                 workspaces = workspace_paths.len(),
                 concurrency,
                 "warming Go module cache (--warm-go-cache=per-workspace)"
@@ -2194,6 +2202,7 @@ fn read_with_options(
             Ok(m) => m,
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::golang::legacy",
                     project_root = %project_root.display(),
                     error = %e,
                     "Go transitive-edge resolver failed; falling back to empty edge set"
@@ -2225,7 +2234,7 @@ fn read_with_options(
             graph_map.gosum_fallback_paths().into_iter().collect();
 
         let lookup = |path: &str, version: &str| -> Vec<String> {
-            let id = crate::scan_fs::package_db::golang::module_id::ModuleId::new(
+            let id = crate::golang::module_id::ModuleId::new(
                 path.to_string(),
                 version.to_string(),
             );
@@ -2290,6 +2299,7 @@ fn read_with_options(
             if is_incompatible_residue(&entry, &entry_paths, &required) {
                 filtered_count += 1;
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::golang::legacy",
                     purl = %entry.purl.as_str(),
                     "Issue #256: dropping +incompatible residue (same-base-path /vN sibling present in entries, not required)"
                 );
@@ -2315,6 +2325,7 @@ fn read_with_options(
         }
         if filtered_count > 0 {
             tracing::info!(
+                target: "waybill::scan_fs::package_db::golang::legacy",
                 project_root = %project_root.display(),
                 filtered = filtered_count,
                 "Issue #256: filtered +incompatible legacy-version residue (same-base-path /vN module is present, not required)"
@@ -2505,12 +2516,14 @@ fn read_with_options(
                         }
                     }
                     tracing::info!(
+                        target: "waybill::scan_fs::package_db::golang::legacy",
                         tool_count = tool_module_paths.len(),
                         "Issue #250: linked Go 1.24+ tool-directive entries to main-module + tagged with waybill:component-role: build-tool"
                     );
                 }
                 for tool_path in unresolved_tools {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::golang::legacy",
                         tool_path = %tool_path,
                         "go.mod `tool` directive entry — no enclosing Go module found in scan scope; tool's component (if any) will appear as orphan"
                     );
@@ -2623,6 +2636,7 @@ fn read_with_options(
     let bound_outcome = resolver.bound_outcome();
     for (label, class, modules) in &bound_outcome.breaker {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::golang::legacy",
             proxy = %label,
             class = class.as_str(),
             modules,
@@ -2631,6 +2645,7 @@ fn read_with_options(
     }
     if let Some((budget, modules)) = bound_outcome.budget {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::golang::legacy",
             budget_ms = budget.as_millis() as u64,
             modules,
             "Go proxy-fetch budget exhausted; remaining modules used go.sum"
@@ -2665,7 +2680,7 @@ fn read_with_options(
     // orchestration diagram + `contracts/collect-imports-parallelism.md`
     // for the 11 verifiable contracts.
     let m774_phase_start = std::time::Instant::now();
-    let m774_workers = crate::scan_fs::package_db::golang::mod_why::worker_count(parsed_roots.len());
+    let m774_workers = crate::golang::mod_why::worker_count(parsed_roots.len());
     // Issue #849 — records which arm ran, so the degenerate short-circuit can be
     // asserted directly instead of inferred from wall-clock time.
     #[cfg(test)]
@@ -2751,6 +2766,7 @@ fn read_with_options(
                         }
                         Err(payload) => {
                             tracing::error!(
+                                target: "waybill::scan_fs::package_db::golang::legacy",
                                 workspace_index,
                                 project_root = %project_root_display,
                                 "m774 worker panicked in collect_*_imports; propagating to abort scan"
@@ -2777,6 +2793,7 @@ fn read_with_options(
 
     // FR-014: exactly one summary log line per `pub fn read` invocation.
     tracing::info!(
+        target: "waybill::scan_fs::package_db::golang::legacy",
         workspaces_scanned = parsed_roots.len(),
         parallel_workers_used = m774_workers,
         production_imports_count = signals.production_imports.len(),
@@ -2820,6 +2837,7 @@ fn read_with_options(
 
     if !out.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::golang::legacy",
             rootfs = %rootfs.display(),
             modules = out.len(),
             production_imports = signals.production_imports.len(),
@@ -2882,6 +2900,7 @@ fn read_with_options(
         let orphan_count = incoming_count.values().filter(|&&c| c == 0).count();
         let reachable_count = go_component_count - orphan_count;
         tracing::info!(
+            target: "waybill::scan_fs::package_db::golang::legacy",
             rootfs = %rootfs.display(),
             go_components = go_component_count,
             reachable_via_depends_on = reachable_count,
@@ -2966,7 +2985,7 @@ fn read_with_options(
         // were Go components at all (signal not applicable for
         // non-Go-touching scans).
         if go_component_count > 0 {
-            use crate::scan_fs::package_db::GraphCompleteness;
+            use crate::golang::GraphCompleteness;
             signals.graph_completeness = Some(if orphan_count == 0 {
                 GraphCompleteness::Complete
             } else {
@@ -3072,7 +3091,7 @@ fn read_with_options(
     for root in &signals.toolchain_roots_detected {
         let Some(release) = go_toolchain_version(root)
             .as_deref()
-            .and_then(crate::scan_fs::package_db::go_binary::go_release_version)
+            .and_then(crate::go_binary::go_release_version)
         else {
             continue;
         };
@@ -3205,7 +3224,7 @@ fn collect_imports_filtered(
 /// `"github.com/sirupsen/logrus"`). Hand-rolled byte scanner — Go's
 /// import syntax is simple enough that we don't need a full parser
 /// and an external crate is overkill for "find import strings."
-pub(crate) fn extract_go_imports(bytes: &[u8]) -> Vec<String> {
+pub fn extract_go_imports(bytes: &[u8]) -> Vec<String> {
     let text = match std::str::from_utf8(bytes) {
         Ok(s) => s,
         Err(_) => return Vec::new(),
@@ -3279,8 +3298,8 @@ fn parse_import_line(line: &str) -> Option<String> {
 /// Milestone 664 US2 T058: shared-walker discovery state. Collects
 /// `go.mod` paths passing the legacy-parity ancestor-path filter.
 #[derive(Default, Debug)]
-pub(crate) struct GolangDiscoveredPaths {
-    pub(crate) go_mod_paths: Vec<PathBuf>,
+pub struct GolangDiscoveredPaths {
+    pub go_mod_paths: Vec<PathBuf>,
 }
 
 /// Spec 1974 (FR-002, research R2): the dot-directories the Go reader
@@ -3288,7 +3307,7 @@ pub(crate) struct GolangDiscoveredPaths {
 /// metadata, tool homes and caches, editor state. None holds a module the
 /// repository builds, and tool homes can hold tens of thousands of files.
 /// Matched case-insensitively.
-pub(crate) const HIDDEN_DIRS_NOT_READ: &[&str] = &[
+pub const HIDDEN_DIRS_NOT_READ: &[&str] = &[
     ".git", ".hg", ".svn", ".bzr",
     ".cache", ".cargo", ".rustup", ".npm", ".pnpm-store", ".yarn", ".m2", ".gradle", ".ivy2", ".sbt",
     ".venv", ".tox", ".nox", ".pyenv", ".rbenv", ".nvm", ".local", ".terraform", ".direnv", ".stack",
@@ -3356,23 +3375,23 @@ fn on_go_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// Spec 1694: what the reader learned about the scan beyond its entries.
 /// `read_all` takes it and distributes the fields as it did when it called
 /// the reader itself. Internal: never serialised. Always returned.
-pub(crate) static SIGNALS: crate::scan_fs::catalog::facts::FactDecl<GoScanSignals> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static SIGNALS: waybill_catalog::facts::FactDecl<GoScanSignals> =
+    waybill_catalog::facts::FactDecl {
         id: "golang-scan-signals",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
 /// Spec 1694: this reader as a cataloger. The one way a scan runs it.
-pub(crate) struct GolangCataloger;
+pub struct GolangCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for GolangCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("golang"), Tier("deployed"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::GOLANG
     }
 
@@ -3382,16 +3401,16 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let root = std::fs::canonicalize(ctx.root).unwrap_or_else(|_| ctx.root.to_path_buf());
         let mut paths = extract_paths(registration).go_mod_paths;
         paths.retain(|p| {
@@ -3404,16 +3423,16 @@ impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
         let listed = (!paths.is_empty()).then_some(paths);
         // Spec 1990 (research R1): the host's module cache only on a
         // directory scan, whatever the options say.
-        let options = crate::scan_fs::package_db::golang::GoOptions {
-            host_cache: ctx.go.host_cache && ctx.scan_mode == crate::scan_fs::ScanMode::Path,
+        let options = crate::golang::GoOptions {
+            host_cache: ctx.go.host_cache && ctx.scan_mode == waybill_catalog::options::ScanMode::Path,
             ..*ctx.go
         };
         let (entries, signals) = read_with_options(ctx.root, ctx.exclude_set, listed, &options);
-        crate::scan_fs::package_db::golang::host_cache::warn_if_unread(
+        crate::golang::host_cache::warn_if_unread(
             !entries.is_empty(),
-            ctx.scan_mode == crate::scan_fs::ScanMode::Path,
+            ctx.scan_mode == waybill_catalog::options::ScanMode::Path,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&SIGNALS, signals))
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_fact(&SIGNALS, signals))
     }
 }
 
@@ -3421,9 +3440,9 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/go.mod"])?;
     // Spec 1974 (#2030): every dot-directory but the ones no module the
     // repository builds lives in. `_` directories are walked already.
-    let descend_into = crate::scan_fs::walk_registry::DescendRule {
+    let descend_into = waybill_catalog::walk_registry::DescendRule {
         include: globset_from_patterns(&[".*"])?,
-        exclude: Some(crate::scan_fs::walk_registry::globset_from_patterns_case_insensitive(HIDDEN_DIRS_NOT_READ)?),
+        exclude: Some(waybill_catalog::walk_registry::globset_from_patterns_case_insensitive(HIDDEN_DIRS_NOT_READ)?),
     };
     Ok(ReaderRegistration {
         reader_id: ReaderId::GOLANG,
@@ -3480,17 +3499,17 @@ fn candidate_project_roots_from_paths(
 /// toolchain.
 fn candidate_project_roots(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut dirs = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_PROJECT_ROOT_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             should_skip_descent(candidate)
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_dir() && path.join("go.mod").is_file() {
             dirs.push(path.to_path_buf());
         }
@@ -3531,6 +3550,7 @@ fn classify_go_mod_dirs(dirs: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<PathBuf>) {
         match root {
             Some(root) => {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::golang::legacy",
                     path = %go_mod_path.display(),
                     module = module.as_deref().unwrap_or(""),
                     "Go toolchain go.mod skipped (waybill#631, #1157)"
@@ -3676,11 +3696,11 @@ mod tests {
     /// Spec 1723: C136's text, as the three emitters wrote it.
     #[test]
     fn s1723_toolchains_rows() {
-        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        let mut facts = waybill_catalog::facts::DocumentFacts::default();
         facts.insert(&TOOLCHAINS_DOC, vec![std::path::PathBuf::from("goroot")]);
         assert_eq!(
             facts.rows(&TOOLCHAINS_DOC),
-            [crate::scan_fs::catalog::facts::Row::new(ANN_GO_TOOLCHAIN_DETECTED, serde_json::json!(r#"["goroot"]"#))]
+            [waybill_catalog::facts::Row::new(ANN_GO_TOOLCHAIN_DETECTED, serde_json::json!(r#"["goroot"]"#))]
         );
     }
 
@@ -3688,7 +3708,7 @@ mod tests {
     /// sorted and unioned, whether or not the parent has any.
     #[test]
     fn s1723_a_members_toolchains_are_moved_and_unioned() {
-        use crate::scan_fs::catalog::facts::DocumentFacts;
+        use waybill_catalog::facts::DocumentFacts;
         let under = |p: &std::path::Path| std::path::Path::new("m.tar!").join(p);
         let member = |roots: &[&str]| {
             let mut m = DocumentFacts::default();
@@ -3707,11 +3727,11 @@ mod tests {
     #[test]
     fn s1723_fallback_count_rows() {
         for n in [0usize, 3] {
-            let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+            let mut facts = waybill_catalog::facts::DocumentFacts::default();
             facts.insert(&FALLBACK_COUNT_DOC, n);
             assert_eq!(
                 facts.rows(&FALLBACK_COUNT_DOC),
-                [crate::scan_fs::catalog::facts::Row::new(ANN_GO_TRANSITIVE_FALLBACK_COUNT, serde_json::json!(n.to_string()))]
+                [waybill_catalog::facts::Row::new(ANN_GO_TRANSITIVE_FALLBACK_COUNT, serde_json::json!(n.to_string()))]
             );
         }
     }
@@ -4346,7 +4366,7 @@ tool (
     fn read_records_every_go_sum_that_declares_a_shared_module() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         for m in ["a", "b"] {
             let root = dir.path().join(m);
@@ -4384,7 +4404,7 @@ tool (
     fn read_links_every_main_module_to_a_shared_stdlib() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         for m in ["a", "b"] {
             let root = dir.path().join(m);
@@ -4419,7 +4439,7 @@ tool (
     fn read_links_tool_directive_to_main_module_end_to_end() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         // Issue #250 end-to-end regression: the user's reproducer
         // shape — a Go 1.24+ module with a `tool` directive — should
         // result in the tool's enclosing module appearing in the
@@ -4507,7 +4527,7 @@ tool (
     fn read_finds_nested_go_project() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let svc = dir.path().join("services").join("api");
         std::fs::create_dir_all(&svc).unwrap();
@@ -4592,7 +4612,7 @@ tool (
     fn walker_still_finds_legitimate_project_roots() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         // Control: a real project at `/app/go.mod` + `/app/go.sum`
         // still emits normally after M4.
         let dir = tempfile::tempdir().unwrap();
@@ -4625,7 +4645,7 @@ tool (
     fn walker_skips_testdata_subtree() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         // Per `go help packages`: directories named `testdata` are
         // ignored by the Go tool. A `go.mod` under `testdata/` is a
         // fixture for testing SBOM/build tooling, not a real workspace
@@ -4656,7 +4676,7 @@ tool (
     fn walker_reads_underscore_and_dot_modules_but_not_testdata_caches_or_tool_homes() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         // Spec 1974 (#2030, #2034): the Go tool's `./...` ignores `_`, `.`
         // and `testdata` directories, but a module root under `_` or `.`
         // is still one of the repository's modules. `testdata`, module
@@ -4741,7 +4761,7 @@ tool (
     fn s1974_a_workspace_member_requirement_is_not_an_entry() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join("a")).unwrap();
@@ -5290,7 +5310,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
     fn detect_license_caps_read_at_4kb() {
         // An SPDX header buried >4 KB into the file is not read as a
         // header, so (spec 1979, by design) the file is a `LicenseRef`.
-        use crate::scan_fs::package_db::licence_files::text::LICENSE_READ_LIMIT;
+        use waybill_catalog::licence_text::text::LICENSE_READ_LIMIT;
         let dir = tempfile::tempdir().unwrap();
         let mut content = "x".repeat(LICENSE_READ_LIMIT + 100);
         content.push_str("\nSPDX-License-Identifier: MIT\n");
@@ -5385,12 +5405,12 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
     fn synth_module_graph_with_entry(
         name: &str,
         version: &str,
-        source: crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep,
-    ) -> crate::scan_fs::package_db::golang::graph_resolver::ModuleGraphMap {
-        use crate::scan_fs::package_db::golang::graph_resolver::{
+        source: crate::golang::graph_resolver::ResolutionStep,
+    ) -> crate::golang::graph_resolver::ModuleGraphMap {
+        use crate::golang::graph_resolver::{
             ModuleGraphEntry, ModuleGraphMap,
         };
-        use crate::scan_fs::package_db::golang::module_id::ModuleId;
+        use crate::golang::module_id::ModuleId;
         let mut map = ModuleGraphMap::new();
         let id = ModuleId::new(name.to_string(), version.to_string());
         map.insert(ModuleGraphEntry {
@@ -5404,7 +5424,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
     #[test]
     fn t032b_stamp_emits_go_mod_graph_source() {
         // SC-008 (h): C108 value "go-mod-graph" on step-1-resolved module.
-        use crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep;
+        use crate::golang::graph_resolver::ResolutionStep;
         let mut entry = make_go_entry_for_stamp("example.com/foo", "v1.2.3");
         let map = synth_module_graph_with_entry(
             "example.com/foo",
@@ -5425,7 +5445,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
     #[test]
     fn t032c_stamp_emits_proxy_fetch_source() {
         // SC-008 (i): C108 value "proxy-fetch" on step-3-resolved module.
-        use crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep;
+        use crate::golang::graph_resolver::ResolutionStep;
         let mut entry = make_go_entry_for_stamp("example.com/bar", "v0.1.0");
         let map = synth_module_graph_with_entry(
             "example.com/bar",
@@ -5445,11 +5465,11 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
     #[test]
     fn t032d_stamp_emits_unresolved_with_reason() {
         // SC-008 (j): C108 == "unresolved" AND C109 present with class.
-        use crate::scan_fs::package_db::golang::graph_resolver::{
+        use crate::golang::graph_resolver::{
             ModuleGraphEntry, ModuleGraphMap, ResolutionStep,
             UnresolvedReasonClass,
         };
-        use crate::scan_fs::package_db::golang::module_id::ModuleId;
+        use crate::golang::module_id::ModuleId;
         let mut entry = make_go_entry_for_stamp("example.com/gone", "v9.9.9");
         let mut map = ModuleGraphMap::new();
         let id = ModuleId::new("example.com/gone".to_string(), "v9.9.9".to_string());
@@ -5517,7 +5537,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         let map = synth_module_graph_with_entry(
             "left-pad",
             "1.3.0",
-            crate::scan_fs::package_db::golang::graph_resolver::ResolutionStep::Proxy,
+            crate::golang::graph_resolver::ResolutionStep::Proxy,
         );
         stamp_go_transitive_annotations(&mut entry, &map);
         assert!(!entry
@@ -5535,7 +5555,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         std::fs::create_dir_all(&src).unwrap();
         std::fs::write(src.join("go.mod"), "module std\n\ngo 1.26\n").unwrap();
 
-        let empty = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::default();
         let (candidates, toolchains) = candidate_project_roots(root.path(), &empty);
         assert!(
             candidates.is_empty(),
@@ -5560,7 +5580,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         std::fs::create_dir_all(&cmd_dir).unwrap();
         std::fs::write(cmd_dir.join("go.mod"), "module cmd\n\ngo 1.26\n").unwrap();
 
-        let empty = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::default();
         let (candidates, toolchains) = candidate_project_roots(root.path(), &empty);
         assert!(
             candidates.is_empty(),
@@ -5585,7 +5605,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         )
         .unwrap();
 
-        let empty = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::default();
         let (candidates, toolchains) = candidate_project_roots(root.path(), &empty);
         assert_eq!(
             candidates.len(),
@@ -5607,7 +5627,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
             std::fs::create_dir_all(&src).unwrap();
             std::fs::write(src.join("go.mod"), "module std\n\ngo 1.26\n").unwrap();
         }
-        let empty = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::default();
         let (candidates, toolchains) = candidate_project_roots(root.path(), &empty);
         assert!(candidates.is_empty());
         assert_eq!(toolchains.len(), 2, "expected 2 distinct toolchain roots");
@@ -5628,7 +5648,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
             std::fs::create_dir_all(&src).unwrap();
             std::fs::write(src.join("go.mod"), "module std\n\ngo 1.26\n").unwrap();
         }
-        let empty = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::default();
         let (candidates, toolchains) = candidate_project_roots(root.path(), &empty);
         assert!(candidates.is_empty(), "both non-standard install paths must be skipped");
         assert_eq!(toolchains.len(), 2);
@@ -5659,7 +5679,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         std::fs::create_dir_all(&app).unwrap();
         std::fs::write(app.join("go.mod"), "module example.com/app\n\ngo 1.22\n").unwrap();
 
-        let empty = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::default();
         let walked = candidate_project_roots(root.path(), &empty);
         let go_mods = ["usr/local/go/misc", "usr/local/go/src", "usr/local/go/src/cmd", "app"]
             .iter()
@@ -5712,7 +5732,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod m774_tests {
     use super::*;
-    use crate::scan_fs::package_db::exclude_path::ExclusionSet;
+    use waybill_catalog::exclude_path::ExclusionSet;
 
     /// Build N synthetic workspaces sharing a common set of known
     /// modules. Each workspace has: one `go.mod` declaring its module
@@ -5761,7 +5781,7 @@ func TestX(t *testing.T) { _ = testonly.X() }
     fn m774_multi_workspace_merge_correctness() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
         let (_out, signals) = read(dir.path(), true, &exclude, None);
@@ -5790,7 +5810,7 @@ func TestX(t *testing.T) { _ = testonly.X() }
     fn m774_determinism_across_runs() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
 
@@ -5815,7 +5835,7 @@ func TestX(t *testing.T) { _ = testonly.X() }
     fn m774_worker_panic_fails_fast() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
 
@@ -5848,7 +5868,7 @@ func TestX(t *testing.T) { _ = testonly.X() }
     fn m774_single_workspace_no_thread_spawn() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         // Issue #849 — was a wall-clock assertion (`elapsed < 3s`) and flaked
         // under full-suite parallelism. Its own comment already said the bound
         // was not the tight signal, and its bound history (2s, raised to 8s,
@@ -5892,7 +5912,7 @@ func TestX(t *testing.T) { _ = testonly.X() }
     fn m774_summary_log_fires_once_per_read() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let dir = make_n_workspace_fixture(3);
         let exclude = ExclusionSet::new_empty();
 

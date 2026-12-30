@@ -255,6 +255,19 @@ impl DegradationReason {
     }
 }
 
+/// Spec 2025: the bounded runner's three failures, which it built as these
+/// reasons before it moved to `waybill_catalog::bounded`.
+impl From<waybill_catalog::bounded::RunFailure> for DegradationReason {
+    fn from(f: waybill_catalog::bounded::RunFailure) -> Self {
+        use waybill_catalog::bounded::RunFailure;
+        match f {
+            RunFailure::ToolAbsent => DegradationReason::ToolAbsent,
+            RunFailure::ToolUnusable(detail) => DegradationReason::ToolUnusable(detail),
+            RunFailure::BudgetExceeded { budget_secs } => DegradationReason::BudgetExceeded { budget_secs },
+        }
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

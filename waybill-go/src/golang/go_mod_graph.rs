@@ -24,10 +24,10 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
-use crate::scan_fs::package_db::golang::graph_resolver::{
+use crate::golang::graph_resolver::{
     ErrorClass, StepError, StepResult,
 };
-use crate::scan_fs::package_db::golang::module_id::ModuleId;
+use crate::golang::module_id::ModuleId;
 
 /// Parse `go mod graph` stdout into a parent → children map.
 ///
@@ -43,6 +43,7 @@ pub fn parse_go_mod_graph(stdout: &str) -> HashMap<ModuleId, Vec<ModuleId>> {
         let fields: Vec<&str> = line.split_whitespace().collect();
         if fields.len() != 2 {
             tracing::debug!(
+                target: "waybill::scan_fs::package_db::golang::go_mod_graph",
                 line_no,
                 line,
                 "go mod graph: skipping line with {} fields (expected 2)",

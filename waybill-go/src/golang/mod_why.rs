@@ -238,7 +238,7 @@ pub fn worker_count(workspace_count: usize) -> usize {
 /// -vendor` (fixed 24 bytes + 5 separator NULs = 29 bytes overhead)
 /// plus per-path `strlen + 1` for the separator NUL. Everything the
 /// kernel actually counts. FR-002 + research R2.
-pub(super) fn select_chunks(
+pub fn select_chunks(
     all: &[String],
     max_per_batch: usize,
     max_argv_bytes: usize,
@@ -355,7 +355,7 @@ pub enum PreflightOutcome {
 /// See specs/771-gomodwhy-subprocess-scale/data-model.md §AnalysisJob.
 #[allow(dead_code)] // Wired in by US2 (T021) with Loose only; extended by US3 (T033).
 #[derive(Debug)]
-pub(super) enum AnalysisJob {
+pub enum AnalysisJob {
     /// Non-workspace main-module. Runs its own `go list all` preflight
     /// (per FR-008).
     Loose { main_module: PathBuf },
@@ -536,7 +536,7 @@ const CGROUP_V1_UNLIMITED_FLOOR: u64 = 1 << 60;
 /// near the limit and the cost rounds to nothing. The caps above are
 /// stress points chosen to make the mechanism observable at all, not
 /// the operating range.
-pub(crate) fn go_memory_limit_bytes(cgroup_limit: u64, workers: usize) -> Option<u64> {
+pub fn go_memory_limit_bytes(cgroup_limit: u64, workers: usize) -> Option<u64> {
     let workers = u64::try_from(workers.max(1)).unwrap_or(1);
     let share = cgroup_limit.checked_div(workers)?;
     let limit = share.checked_sub(GO_NON_HEAP_RESERVE_BYTES)?;
@@ -642,7 +642,7 @@ fn detect_cgroup_memory_limit() -> Option<u64> {
 /// An operator-set `GOMEMLIMIT` always wins: it is inherited by the
 /// child through the environment already, and someone who tuned it
 /// knows something about their deployment that a cgroup read does not.
-pub(crate) fn resolve_go_memory_limit(workers: usize) -> Option<u64> {
+pub fn resolve_go_memory_limit(workers: usize) -> Option<u64> {
     resolve_go_memory_limit_with(detect_cgroup_memory_limit(), workers)
 }
 
@@ -652,7 +652,7 @@ pub(crate) fn resolve_go_memory_limit(workers: usize) -> Option<u64> {
 /// folded in, the test passed on macOS with the override check
 /// deleted, because detection returned `None` and the function
 /// returned `None` for the wrong reason (mutation-verified, #1154).
-pub(crate) fn resolve_go_memory_limit_with(
+pub fn resolve_go_memory_limit_with(
     detected: Option<u64>,
     workers: usize,
 ) -> Option<u64> {
@@ -703,7 +703,7 @@ pub struct MainModuleAnalysis {
 /// active — Go rejects the flag with an error). Detection algorithm
 /// lives in `detect_workspace_mode`; consequences in `apply_offline_env`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum WorkspaceMode {
+pub enum WorkspaceMode {
     /// `GOWORK=off` — workspace mode explicitly disabled by operator.
     Off,
     /// `GOWORK=auto` or unset AND no `go.work` on disk.
@@ -734,7 +734,7 @@ impl WorkspaceMode {
 /// Never errors: any filesystem-metadata failure at any level is
 /// treated as "no `go.work` here, keep walking". The actual `go`
 /// invocation is the source of truth on filesystem-actual failures.
-pub(super) fn detect_workspace_mode(main_module_dir: &Path) -> WorkspaceMode {
+pub fn detect_workspace_mode(main_module_dir: &Path) -> WorkspaceMode {
     // (1) GOWORK env-var precedence.
     if let Ok(raw) = std::env::var("GOWORK") {
         let normalized = raw.trim();
@@ -1044,6 +1044,7 @@ fn run_preflight(
         Invocation::Completed(output) if output.status.success() => Ok(()),
         Invocation::Completed(output) if preflight_ran_out_of_memory(&output) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::mod_why",
                 main_module = %preflight_dir.display(),
                 status = %output.status,
                 "go-mod-why analysis skipped (out-of-memory): `go list all` \
@@ -1054,6 +1055,7 @@ fn run_preflight(
         }
         Invocation::Completed(output) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::mod_why",
                 main_module = %preflight_dir.display(),
                 status = %output.status,
                 stderr = %String::from_utf8_lossy(&output.stderr).trim(),
@@ -1066,6 +1068,7 @@ fn run_preflight(
         }
         Invocation::SpawnFailed(detail) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::mod_why",
                 main_module = %preflight_dir.display(),
                 detail = %detail,
                 "go-mod-why analysis skipped (unresolvable-packages): `go \
@@ -1076,6 +1079,7 @@ fn run_preflight(
         }
         Invocation::TimedOut => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::mod_why",
                 main_module = %preflight_dir.display(),
                 "go-mod-why analysis skipped (unresolvable-packages): `go \
                  list all` preflight exceeded the shared time budget; \
@@ -1085,6 +1089,7 @@ fn run_preflight(
         }
         Invocation::ScratchUnavailable(detail) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::mod_why",
                 main_module = %preflight_dir.display(),
                 detail = %detail,
                 "go-mod-why analysis skipped (scratch-unavailable): the scratch \
@@ -1136,6 +1141,7 @@ pub fn analyze_main_module(
     // `go mod why` verdict is trusted for this main module.
     let Some(remaining) = budget.remaining() else {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::golang::mod_why",
             main_module = %main_module_dir.display(),
             "go-mod-why analysis skipped (budget-exhausted): shared time \
              budget consumed before preflight; build-inclusion falls back \
@@ -1190,6 +1196,7 @@ pub fn analyze_main_module(
     for chunk in select_chunks(module_paths, CHUNK_SIZE, ARG_MAX_SAFE) {
         let Some(remaining) = budget.remaining() else {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::golang::mod_why",
                 main_module = %main_module_dir.display(),
                 "go-mod-why analysis cut short (budget-exhausted): shared \
                  time budget consumed; remaining modules fall back to \
@@ -1222,6 +1229,7 @@ pub fn analyze_main_module(
             }
             Invocation::Completed(output) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::golang::mod_why",
                     main_module = %main_module_dir.display(),
                     status = %output.status,
                     stderr = %String::from_utf8_lossy(&output.stderr).trim(),
@@ -1232,6 +1240,7 @@ pub fn analyze_main_module(
             }
             Invocation::SpawnFailed(detail) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::golang::mod_why",
                     main_module = %main_module_dir.display(),
                     detail = %detail,
                     "go-mod-why chunk degraded (subprocess-error): spawn \
@@ -1241,6 +1250,7 @@ pub fn analyze_main_module(
             }
             Invocation::ScratchUnavailable(detail) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::golang::mod_why",
                     main_module = %main_module_dir.display(),
                     detail = %detail,
                     "go-mod-why analysis skipped (scratch-unavailable): the \
@@ -1254,6 +1264,7 @@ pub fn analyze_main_module(
             }
             Invocation::TimedOut => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::golang::mod_why",
                     main_module = %main_module_dir.display(),
                     "go-mod-why analysis cut short (budget-exhausted): chunk \
                      exceeded the shared time budget; remaining modules fall \
@@ -1604,7 +1615,7 @@ mod tests {
         let key = "WAYBILL_GO_MOD_WHY_BUDGET_MS";
 
         // (1) Shared origin + agreed exhaustion.
-        let mut env = crate::testing::EnvGuard::setup(&[(key, Some("50"))]);
+        let mut env = waybill_catalog::env_guard::EnvGuard::setup(&[(key, Some("50"))]);
         let tracker = std::sync::Arc::new(BudgetTracker::from_env());
         // Elapse the budget before either thread exists. Any additional delay
         // makes `remaining()` more certainly `None`, not less.
@@ -1830,7 +1841,7 @@ mod tests {
     // Milestone 231 — WorkspaceMode detection + env-effect tests
     // =========================================================
 
-    use crate::testing::env_guard::EnvGuard;
+    use waybill_catalog::env_guard::EnvGuard;
 
     fn write_gowork(dir: &Path) {
         std::fs::write(dir.join("go.work"), "go 1.22\n").unwrap();
@@ -2408,7 +2419,7 @@ mod m1154_gomemlimit_tests {
     #[test]
     fn m1154_an_operator_set_gomemlimit_is_never_overridden() {
         let detected = Some(4096 * MIB);
-        let mut env = crate::testing::EnvGuard::acquire();
+        let mut env = waybill_catalog::env_guard::EnvGuard::acquire();
 
         // Control first: with the var absent, this detected limit DOES
         // produce one. Without this line the assertion below passes
@@ -2453,7 +2464,7 @@ mod m1154_gomemlimit_tests {
     fn m1154_a_resolved_limit_reaches_the_go_child_env() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let envs = env_of(Some(123 * MIB));
         let found = envs
             .iter()
@@ -2473,7 +2484,7 @@ mod m1154_gomemlimit_tests {
     fn m1154_no_resolved_limit_leaves_the_child_env_untouched() {
         // Spec 1991 (#2140): removes the scratch root this test's `go` or
         // filter children create; only `scan_cmd` holds one otherwise.
-        let _scratch = crate::scan_fs::package_db::golang::scratch::ScratchRootGuard::new();
+        let _scratch = waybill_catalog::scratch::ScratchRootGuard::new();
         let envs = env_of(None);
         assert!(
             !envs.iter().any(|(k, _)| k == "GOMEMLIMIT"),
@@ -2526,7 +2537,7 @@ mod m1154_gomemlimit_tests {
     #[test]
     #[cfg(not(target_os = "linux"))]
     fn m1154_a_host_without_cgroups_sets_nothing() {
-        let mut env = crate::testing::EnvGuard::acquire();
+        let mut env = waybill_catalog::env_guard::EnvGuard::acquire();
         env.remove("GOMEMLIMIT");
         assert_eq!(
             resolve_go_memory_limit(4),

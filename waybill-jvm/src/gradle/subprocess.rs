@@ -142,9 +142,10 @@ pub fn discover_wrapper(project_dir: &Path) -> Option<PathBuf> {
 /// timeout was reported but the process was only reaped at interpreter
 /// shutdown, so a caller waiting on waybill's own exit blocked for the
 /// child's full natural runtime. Mirrors
-/// `nix/eval/invoke.rs::run_bounded`.
+/// `waybill-catalog/src/bounded.rs`, which `nix/eval/invoke.rs::run_bounded`
+/// runs.
 /// Poll interval for the `spawn_with_timeout` deadline loop. Matches
-/// `nix/eval/invoke.rs`'s `POLL`.
+/// `waybill-catalog/src/bounded.rs`'s `POLL`.
 const WAIT_POLL: Duration = Duration::from_millis(50);
 
 pub fn spawn_with_timeout(

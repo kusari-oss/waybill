@@ -72,6 +72,7 @@ pub fn read_copyright(rootfs: &Path, pkg_name: &str) -> Vec<SpdxExpression> {
     }
     let Some(path) = path_opt else {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::copyright",
             pkg = %pkg_name,
             rootfs = %rootfs.display(),
             "no copyright file found for package (tried plain + arch-suffixed paths)"
@@ -82,7 +83,7 @@ pub fn read_copyright(rootfs: &Path, pkg_name: &str) -> Vec<SpdxExpression> {
     let raw = match std::fs::read(&path) {
         Ok(bytes) => bytes,
         Err(e) => {
-            tracing::debug!(path = %path.display(), error = %e, "could not read copyright");
+            tracing::debug!(target: "waybill::scan_fs::package_db::copyright", path = %path.display(), error = %e, "could not read copyright");
             return Vec::new();
         }
     };
@@ -103,6 +104,7 @@ pub fn read_copyright(rootfs: &Path, pkg_name: &str) -> Vec<SpdxExpression> {
     let extracted = extract_licenses(text);
     if extracted.is_empty() {
         tracing::debug!(
+            target: "waybill::scan_fs::package_db::copyright",
             pkg = %pkg_name,
             path = %path.display(),
             "license extraction returned empty — copyright file found but unparseable"
@@ -152,7 +154,7 @@ fn extract_licenses(text: &str) -> Vec<SpdxExpression> {
 /// `None` when `text` is not DEP-5: unlike [`read_copyright`], the free-form
 /// heuristics are never applied, because a licence file outside a Debian
 /// package is carried as text rather than guessed at.
-pub(crate) fn dep5_licenses(text: &str) -> Option<Vec<SpdxExpression>> {
+pub fn dep5_licenses(text: &str) -> Option<Vec<SpdxExpression>> {
     if !is_dep5(text) {
         return None;
     }
