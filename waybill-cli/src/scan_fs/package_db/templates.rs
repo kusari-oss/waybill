@@ -121,7 +121,7 @@ pub(crate) fn set_aside(entries: &mut Vec<PackageDbEntry>, root: &Path) -> Vec<T
     let rel = |p: &Path| {
         let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
         let p = p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
-        crate::scan_fs::package_db::go_crypto::relative(&p, &root)
+        waybill_catalog::root_path::portable_relative(&p, &root)
     };
     let mut out = Vec::new();
     for ((_, _, manifest, marker), locks) in templates.iter().zip(lockfiles) {

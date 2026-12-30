@@ -380,7 +380,7 @@ fn finalize_with(
         // Spec 1978 (#2036): variable references resolved in the build
         // file's scope, nearest first, never above the scan root.
         let scope = crate::scan_fs::package_db::gradle::variables::Scope::for_build_file(build_path, rootfs);
-        let file_rel = crate::scan_fs::package_db::go_crypto::relative(
+        let file_rel = waybill_catalog::root_path::portable_relative(
             &build_path.canonicalize().unwrap_or_else(|_| build_path.to_path_buf()),
             &rootfs.canonicalize().unwrap_or_else(|_| rootfs.to_path_buf()),
         );

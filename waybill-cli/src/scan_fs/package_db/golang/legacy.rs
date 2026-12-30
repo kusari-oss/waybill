@@ -1039,7 +1039,7 @@ pub(crate) fn module_licence(module_dir: &Path, root: &Path) -> Option<ModuleLic
     }
     let bytes = std::fs::read(&path).ok()?;
     let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    let file = crate::scan_fs::package_db::go_crypto::relative(&canonical(&path), &canonical(root));
+    let file = waybill_catalog::root_path::portable_relative(&canonical(&path), &canonical(root));
     let mut sources = serde_json::Map::new();
     let licenses = match classify(&bytes) {
         FileLicence::Stated(exprs) => {

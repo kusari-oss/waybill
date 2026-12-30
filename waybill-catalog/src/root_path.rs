@@ -89,3 +89,11 @@ pub fn relative(p: &str, scan_root: &Path, canonical_root: &Path) -> Option<Path
     }
     Some(out)
 }
+
+/// `path` relative to `root`, `/`-separated; the file name when it is not
+/// under the root.
+pub fn portable_relative(path: &Path, root: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+    parts.join("/")
+}

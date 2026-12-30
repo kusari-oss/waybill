@@ -11,7 +11,7 @@ Constitution Principle VI: the workspace splits by responsibility, never by size
 | 3. sbom | The document writers: CycloneDX, SPDX, OpenVEX. | none yet |
 | 4. scan | Scan orchestration and the reader registry; binaries, archives and image pulls. | none yet |
 | 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | `waybill-os-packages` (dpkg, opkg, ipk, rpm, apk, alpm, Homebrew, Yocto); `waybill-javascript` (npm, Deno) |
-| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog`: the `Cataloger` trait, `CatalogContext`, `CatalogOutput`, facts, losses, documents, inputs, failures, the reader options, `PackageDbEntry`, the walker registry and walker, path exclusion, and the helpers readers share (declared licences, authors, version requirements, workspaces, lockfile scope, archive member names) |
+| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog`: the `Cataloger` trait, `CatalogContext`, `CatalogOutput`, facts, losses, documents, inputs, failures, the reader options, `PackageDbEntry`, the walker registry and walker, path exclusion, and the helpers readers share (declared licences, authors, version requirements, workspaces, lockfile scope, archive member names, identity records, Pants resolves, management records, portable relative paths) |
 | 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common` |
 
 Outside the layers:

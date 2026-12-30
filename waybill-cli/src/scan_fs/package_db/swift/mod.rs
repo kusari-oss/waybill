@@ -218,7 +218,7 @@ fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, V
              No Swift components emitted from this directory."
         );
         // Spec 1986 (US2, research R5): each declaration, as C341.
-        let file = crate::scan_fs::package_db::go_crypto::relative(&manifest_path, root);
+        let file = waybill_catalog::root_path::portable_relative(&manifest_path, root);
         let text = std::fs::read_to_string(&manifest_path).unwrap_or_default();
         unnamed.extend(manifest::package_declarations(&text).into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
             file: file.clone(),

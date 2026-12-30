@@ -117,7 +117,7 @@ pub(super) fn extract_in(project_dir: &Path, scan_root: &Path) -> Extracted {
     };
     let scope = super::variables::Scope::for_build_file(&path, scan_root);
     let root = scan_root.canonicalize().unwrap_or_else(|_| scan_root.to_path_buf());
-    let file = crate::scan_fs::package_db::go_crypto::relative(&path, &root);
+    let file = waybill_catalog::root_path::portable_relative(&path, &root);
     // Spec 1981 (#2072): every argument after a configuration name is read,
     // or recorded as not read; none is silently dropped.
     for cap in groovy_declaration_re().captures_iter(&content) {
