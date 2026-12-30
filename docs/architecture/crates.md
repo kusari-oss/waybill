@@ -10,8 +10,8 @@ Constitution Principle VI: the workspace splits by responsibility, never by size
 | 2. features | Features usable on their own: enrichment, attestation, tracing, editing. One crate each. | none yet |
 | 3. sbom | The document writers: CycloneDX, SPDX, OpenVEX. | none yet |
 | 4. scan | Scan orchestration and the reader registry; binaries, archives and image pulls. | none yet |
-| 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | `waybill-os-packages` (dpkg, opkg, ipk, rpm, apk, alpm, Homebrew, Yocto); `waybill-javascript` (npm, Deno); `waybill-jvm` (Maven, Gradle, Scala's sbt, Bazel); `waybill-go` (Go modules, Go binaries, the crypto they link); `waybill-nix` (Nix, and Haskell, which shares code with Nix's Haskell package set in both directions) |
-| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog`: the `Cataloger` trait, `CatalogContext`, `CatalogOutput`, facts, losses, documents, inputs, failures, the reader options, `PackageDbEntry`, the walker registry and walker, path exclusion, and the helpers readers share (declared licences, authors, version requirements, workspaces, lockfile scope, archive member names, identity records, Pants resolves, management records, portable relative paths, scope merges, the per-scan scratch directory, the bounded subprocess runner, Debian copyright files and licence texts, Python `RECORD` owners, PyPI package names, the Mach-O load-command parser, what the binary tier finds compiled into binaries, the keys readers set for the root selector, the environment guard and fixtures tests share) |
+| 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | `waybill-os-packages` (dpkg, opkg, ipk, rpm, apk, alpm, Homebrew, Yocto); `waybill-javascript` (npm, Deno); `waybill-jvm` (Maven, Gradle, Scala's sbt, Bazel); `waybill-go` (Go modules, Go binaries, the crypto they link); `waybill-nix` (Nix, and Haskell, which shares code with Nix's Haskell package set in both directions); `waybill-python` (pip, and the Pants build system's Python, Go, JVM and shell backends, which read Python lockfiles with pip's parsers) |
+| 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog`: the `Cataloger` trait, `CatalogContext`, `CatalogOutput`, facts, losses, documents, inputs, failures, the reader options, `PackageDbEntry`, the walker registry and walker, path exclusion, and the helpers readers share (declared licences, authors, version requirements, workspaces, lockfile scope, archive member names, identity records, Pants resolves, management records, portable relative paths, scope merges, the per-scan scratch directory, the bounded subprocess runner, Debian copyright files and licence texts, Python `RECORD` owners, PyPI package names, package-name validation, forge URLs, a file's SHA-256 and SHA-512, the Mach-O load-command parser, what the binary tier finds compiled into binaries, the keys readers set for the root selector, the environment guard and fixtures tests share) |
 | 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common`; `waybill-version` (the version a build reports and a document states, decided by its build script) |
 
 Outside the layers:
@@ -23,7 +23,7 @@ Outside the layers:
 | To change | Look in |
 |---|---|
 | A command, a flag, or what the binary prints | layer 1, `waybill-cli/src/cli/` |
-| How an ecosystem's files are read | `waybill-os-packages/src/<ecosystem>` for the OS package databases; `waybill-javascript/src/{npm,deno}` for npm and Deno; `waybill-jvm/src/` for Maven, Gradle (Groovy and Kotlin DSL), Scala and Bazel; `waybill-go/src/` for Go; `waybill-nix/src/{nix,haskell}` for Nix and Haskell; `waybill-cli/src/scan_fs/package_db/<ecosystem>/` for the rest, until they move (layer 5) |
+| How an ecosystem's files are read | `waybill-os-packages/src/<ecosystem>` for the OS package databases; `waybill-javascript/src/{npm,deno}` for npm and Deno; `waybill-jvm/src/` for Maven, Gradle (Groovy and Kotlin DSL), Scala and Bazel; `waybill-go/src/` for Go; `waybill-nix/src/{nix,haskell}` for Nix and Haskell; `waybill-python/src/pip` for pip and `waybill-python/src/pants*` for Pants; `waybill-cli/src/scan_fs/package_db/<ecosystem>/` for the rest, until they move (layer 5) |
 | The interface a reader implements | `waybill-catalog/src/catalog/` (layer 6); the scanner's side (dispatch, the built-in list) stays in `waybill-cli/src/scan_fs/catalog/` |
 | A CycloneDX or SPDX field | `waybill-cli/src/generate/` (layer 3, once moved) |
 | A type or property key every layer reads | `waybill-common/src/types/` |
@@ -43,6 +43,7 @@ waybill-javascript	5
 waybill-jvm	5
 waybill-nix	5
 waybill-os-packages	5
+waybill-python	5
 waybill-version	7
 xtask	-
 ```

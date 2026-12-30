@@ -17,7 +17,7 @@
 use std::path::PathBuf;
 
 const READER_FILES: &[&str] = &[
-    "src/scan_fs/package_db/pip/uv_lock.rs",
+    "../waybill-python/src/pip/uv_lock.rs",
     "../waybill-javascript/src/npm/bun_lock.rs",
     "../waybill-javascript/src/npm/jsonc.rs",
     "../waybill-jvm/src/gradle/mod.rs",

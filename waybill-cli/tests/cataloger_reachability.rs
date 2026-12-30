@@ -1319,7 +1319,7 @@ fn discovery_calls(text: &str) -> Vec<String> {
 
 #[test]
 fn s1717_pants_go_does_not_walk_the_tree_for_build_files() {
-    let text = std::fs::read_to_string(src().join("scan_fs/package_db/pants_go/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(crate::common::workspace_root().join("waybill-python/src/pants_go/mod.rs")).unwrap();
     let calls = discovery_calls(&text);
     assert!(calls.is_empty(), "pants_go walks the tree itself:\n{}", calls.join("\n"));
 }

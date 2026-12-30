@@ -131,6 +131,7 @@ waybill-javascript.workspace = true
 waybill-jvm.workspace = true
 waybill-nix.workspace = true
 waybill-os-packages.workspace = true
+waybill-python.workspace = true
 waybill-version.workspace = true
 
 flate2.workspace = true

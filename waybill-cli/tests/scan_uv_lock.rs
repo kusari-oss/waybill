@@ -1,6 +1,6 @@
 //! Integration test for the uv.lock reader (milestone 106 US1, issue #276).
 //!
-//! Companion to the unit tests in `scan_fs::package_db::pip::uv_lock::tests`
+//! Companion to the unit tests in `waybill_python::pip::uv_lock::tests`
 //! (which exercise `parse_uv_lock` directly). This test invokes the
 //! `waybill sbom scan --path <fixture>` binary against the in-repo
 //! `uv_lock/basic/` fixture to verify the dispatcher integration —

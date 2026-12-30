@@ -50,28 +50,28 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         // Spec 1993 (FR-007): a lockfile beside the pyproject that does not
         // lock the name.
         (
-            "waybill-cli/src/scan_fs/package_db/pip/mod.rs",
+            "waybill-python/src/pip/mod.rs",
             "declared in pyproject.toml; not in uv.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/pip/mod.rs",
+            "waybill-python/src/pip/mod.rs",
             "declared in pyproject.toml; not in poetry.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/pip/mod.rs",
+            "waybill-python/src/pip/mod.rs",
             "declared in pyproject.toml; not in Pipfile.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/pip/requirements_txt.rs",
+            "waybill-python/src/pip/requirements_txt.rs",
             "no version specifier in requirements.txt, and no lockfile in the scan pins it",
         ),
         // Spec 2012 (#2125): a Pipfile declaration.
         (
-            "waybill-cli/src/scan_fs/package_db/pip/pipfile.rs",
+            "waybill-python/src/pip/pipfile.rs",
             "declared in Pipfile; no Pipfile.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/pip/pipfile.rs",
+            "waybill-python/src/pip/pipfile.rs",
             "declared in Pipfile; not in Pipfile.lock",
         ),
         // US2 (PR #704).
@@ -145,11 +145,11 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "declared in cabal.project.freeze as a version range, not a pin",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/pants_shell/component_emit.rs",
+            "waybill-python/src/pants_shell/component_emit.rs",
             "pants shell tool pin without version specifier",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/pants_go/mod.rs",
+            "waybill-python/src/pants_go/mod.rs",
             "pants_go expected_version declared; no matching go corpus component",
         ),
         // #1517.

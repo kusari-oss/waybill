@@ -17,6 +17,7 @@ pub mod entry;
 pub mod env_guard;
 pub mod exclude_path;
 pub mod facts;
+pub mod file_digests;
 #[cfg(any(test, feature = "testing"))]
 pub mod fixtures;
 pub mod forge;
@@ -27,6 +28,7 @@ pub mod licence_text;
 pub mod lock_scope;
 pub mod losses;
 pub mod macho;
+pub mod name_validation;
 pub mod options;
 pub mod os_release;
 pub mod os_source_package;

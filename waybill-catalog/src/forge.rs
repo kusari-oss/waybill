@@ -23,6 +23,34 @@ pub fn lowercases_owner_and_name(purl_type: &str) -> bool {
     matches!(purl_type, "github" | "bitbucket")
 }
 
+/// `(host, owner, repo)` for a URL whose path is exactly `<owner>/<repo>`,
+/// in `scheme://[user@]host[:port]/owner/repo[.git]` or scp form
+/// `[user@]host:owner/repo[.git]`.
+pub fn host_owner_repo(url: &str) -> Option<(String, String, String)> {
+    let (host, path) = if let Some((_, rest)) = url.split_once("://") {
+        let rest = rest.rsplit_once('@').map(|(_, h)| h).unwrap_or(rest);
+        let (hostport, path) = rest.split_once('/')?;
+        (hostport.split(':').next()?.to_string(), path.to_string())
+    } else {
+        // scp form: no `://`, and a `:` before the first `/`.
+        let colon = url.find(':')?;
+        if url[..colon].contains('/') {
+            return None;
+        }
+        let hostpart = &url[..colon];
+        let host = hostpart.rsplit_once('@').map(|(_, h)| h).unwrap_or(hostpart);
+        (host.to_string(), url[colon + 1..].to_string())
+    };
+    let path = path.trim_end_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let mut segs = path.split('/').filter(|s| !s.is_empty());
+    let (owner, repo) = (segs.next()?, segs.next()?);
+    if segs.next().is_some() || host.is_empty() {
+        return None;
+    }
+    Some((host, owner.to_string(), repo.to_string()))
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
