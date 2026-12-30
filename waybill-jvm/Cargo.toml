@@ -9,20 +9,20 @@ publish = false
 
 [dependencies]
 anyhow.workspace = true
-quick-xml = { version = "0.31", default-features = false }
-regex = "1"
+quick-xml.workspace = true
+regex.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
-toml = "0.8"
+toml.workspace = true
 tracing.workspace = true
-waybill-catalog = { path = "../waybill-catalog" }
-waybill-common = { path = "../waybill-common", features = ["std"] }
-zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] }
+waybill-catalog.workspace = true
+waybill-common.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
-tempfile = "3"
+tempfile.workspace = true
 tracing-subscriber.workspace = true
-waybill-catalog = { path = "../waybill-catalog", features = ["testing"] }
+waybill-catalog = { workspace = true, features = ["testing"] }
