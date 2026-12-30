@@ -129,14 +129,33 @@ fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every production source file of the two crates that write annotations, as
+/// The workspace members named `waybill-*`: the program's crates and
+/// `waybill-common`. Spec 2025 moves readers out of `waybill-cli` into these,
+/// and each writes its own keys.
+fn audited_crates() -> Vec<String> {
+    let raw = std::fs::read_to_string(workspace().join("Cargo.toml")).unwrap();
+    let manifest: toml::Value = toml::from_str(&raw).unwrap();
+    let mut crates: Vec<String> = manifest["workspace"]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(toml::Value::as_str)
+        .filter(|m| m.starts_with("waybill-"))
+        .map(String::from)
+        .collect();
+    crates.sort();
+    crates
+}
+
+/// Every production source file of the crates that write annotations, as
 /// (path for messages, contents).
 fn production_sources() -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for krate in ["waybill-cli", "waybill-common"] {
-        let src = workspace().join(krate).join("src");
+    for krate in audited_crates() {
+        let src = workspace().join(&krate).join("src");
         let mut files = Vec::new();
         source_files(&src, &mut files);
+        assert!(!files.is_empty(), "{krate}/src has no source file to read");
         for f in files {
             let rel = f.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
             if EXEMPT_DIRS.iter().any(|d| rel.starts_with(d)) || rel.ends_with("annotation_key_audit.rs") {
@@ -185,6 +204,23 @@ fn s1955_the_source_scan_finds_an_unlisted_literal() {
         .map(|(line, k)| format!("{line}: {k}"))
         .collect();
     assert_eq!(unknown, vec!["2: waybill:waybill-fixture-unlisted".to_string()]);
+}
+
+/// The source scan reads every `waybill-*` member, not only the binary's own
+/// crate: a reader moved to a family crate (spec 2025) stays under it.
+#[test]
+fn s1955_the_source_scan_reads_every_crate() {
+    let crates = audited_crates();
+    for expected in ["waybill-catalog", "waybill-cli", "waybill-cmake", "waybill-common", "waybill-nix"] {
+        assert!(crates.iter().any(|c| c == expected), "{expected} is not audited: {crates:?}");
+    }
+    let sources = production_sources();
+    for krate in &crates {
+        assert!(
+            sources.iter().any(|(path, _)| path.starts_with(&format!("{krate}/src/"))),
+            "no source of {krate} was read"
+        );
+    }
 }
 
 /// Each key outside the component map is still written by production code and
