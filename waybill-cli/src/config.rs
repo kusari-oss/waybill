@@ -27,7 +27,7 @@ pub const TOOL_NAME: &str = "waybill";
 
 /// Tool version from Cargo.toml, honoring the `WAYBILL_VERSION`
 /// build-time env-var override (229 FR-005) when set by
-/// `waybill-cli/build.rs`. See `crate::version::VERSION`.
+/// `waybill-version/build.rs`. See `crate::version::VERSION`.
 pub const TOOL_VERSION: &str = crate::version::VERSION;
 
 /// In-toto statement type URI.

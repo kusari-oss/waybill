@@ -12,7 +12,7 @@ Constitution Principle VI: the workspace splits by responsibility, never by size
 | 4. scan | Scan orchestration and the reader registry; binaries, archives and image pulls. | none yet |
 | 5. ecosystems | One crate per family of ecosystems that share code; each ecosystem is a module. A family may be one ecosystem. A crate that grows too large splits along the responsibilities inside it, within the layer. | `waybill-os-packages` (dpkg, opkg, ipk, rpm, apk, alpm, Homebrew, Yocto); `waybill-javascript` (npm, Deno); `waybill-jvm` (Maven, Gradle, Scala's sbt, Bazel) |
 | 6. catalog | The cataloger interface every reader implements, and the helpers shared across families. | `waybill-catalog`: the `Cataloger` trait, `CatalogContext`, `CatalogOutput`, facts, losses, documents, inputs, failures, the reader options, `PackageDbEntry`, the walker registry and walker, path exclusion, and the helpers readers share (declared licences, authors, version requirements, workspaces, lockfile scope, archive member names, identity records, Pants resolves, management records, portable relative paths, scope merges, the per-scan scratch directory, the environment guard tests share) |
-| 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common` |
+| 7. common | The vocabulary every layer shares, and the kernel's event structs (`no_std`). | `waybill-common`; `waybill-version` (the version a build reports and a document states, decided by its build script) |
 
 Outside the layers:
 - `waybill-ebpf`: the kernel programs, `no_std`, outside the workspace (`exclude` in the root `Cargo.toml`).
@@ -40,5 +40,6 @@ waybill-common	7
 waybill-javascript	5
 waybill-jvm	5
 waybill-os-packages	5
+waybill-version	7
 xtask	-
 ```

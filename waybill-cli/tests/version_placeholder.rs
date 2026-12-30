@@ -4,7 +4,7 @@
 //! - With the placeholder switch, a debug build states `0.0.0-placeholder`
 //!   in the same places and the real version nowhere. (That a release
 //!   build ignores the switch is unit-tested as a pure function in
-//!   `src/version.rs` and checked end to end by the release workflow.)
+//!   `waybill-version/src/lib.rs` and checked end to end by the release workflow.)
 //! - One build states one version: `sbom scan`, `sbom edit` and
 //!   `repo report` agree with `--version`.
 //! - The committed goldens state the placeholder, never the build's

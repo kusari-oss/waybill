@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, `waybill-version` (layer 7; before the Go family, which states the version in its proxy user agent):
+  - **Moved:** `waybill-cli/src/version.rs` → `waybill-version/src/lib.rs` (`VERSION`, `PLACEHOLDER`, `stated()`); `waybill-cli/build_version.rs` → `waybill-version/build_version.rs`; the `WAYBILL_VERSION` step of `waybill-cli/build.rs` (`emit_waybill_version_override`, `decided_version`, `is_own_git_checkout`, `write_version_file`) → `waybill-version/build.rs`, unchanged. `is_own_git_checkout` still reads `<workspace>/.git`: the new crate's parent is the workspace root too.
+  - **Kept:** `main.rs` names it `crate::version` (`use waybill_version as version;`), so the callers are unchanged; `lib.rs` re-exports `VERSION`.
+  - **Checked:** `waybill --version` is `0.22.1-dev` in this checkout; `WAYBILL_VERSION=9.9.9-rc.1` builds a binary reporting it, and unsetting it rebuilds to `0.22.1-dev`; `bogus` and whitespace still fail the build with the same messages.
+  - **Tests and docs:** `version_development` includes and reads `waybill-version/build_version.rs` and `waybill-version/build.rs`; `RELEASING.md` and `docs/development/versioning.md` name the new files.
 - 2025-crate-split, phase 3b (`waybill-jvm`, layer 5):
   - **Crate:** `waybill-jvm/` holds Maven (`maven.rs`, `maven_sidecar.rs`, `maven_requirements.rs`), Gradle (`gradle/`, `kotlin_dsl/`), Scala (`scala.rs`) and Bazel (`bazel.rs`, `maven_install.rs`). `package_db/mod.rs` re-exports the modules other code names.
   - **Moved down:** the per-scan scratch directory (`scratch_root`, `scratch_dir`, `scratch_subdir`, `ScratchRootGuard`) from `golang::scratch` to `waybill_catalog::scratch`, which Gradle, the git clone and Go use; Go's own directories stay in `golang::scratch`, which re-exports the rest. `EnvGuard` from `waybill::testing` to `waybill_catalog::env_guard` (re-exported), for Gradle's cache-reader test. `merge_lifecycle_scope` and `merge_scope_for` from `resolve::deduplicator` to `waybill_catalog::scope_merge` (re-exported); `waybill-common` holds the vocabulary, not rules over it.

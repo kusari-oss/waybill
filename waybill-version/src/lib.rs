@@ -1,7 +1,7 @@
 //! Feature 229 US3: effective waybill version string, honoring the
 //! `WAYBILL_VERSION` build-time env override.
 //!
-//! **Mechanism**: `waybill-cli/build.rs` reads the shell env var,
+//! **Mechanism**: `waybill-version/build.rs` reads the shell env var,
 //! validates SemVer shape (fail-closed on invalid), and writes the
 //! effective value to `$OUT_DIR/waybill_version.rs`. This file is
 //! `include!()`ed here so the const's value comes from cargo's OUT_DIR

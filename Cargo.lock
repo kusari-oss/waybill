@@ -4605,6 +4605,7 @@ dependencies = [
  "waybill-javascript",
  "waybill-jvm",
  "waybill-os-packages",
+ "waybill-version",
  "wiremock",
  "x509-parser",
  "zip",
@@ -4699,6 +4700,10 @@ dependencies = [
  "waybill-catalog",
  "waybill-common",
 ]
+
+[[package]]
+name = "waybill-version"
+version = "0.22.0"
 
 [[package]]
 name = "web-sys"

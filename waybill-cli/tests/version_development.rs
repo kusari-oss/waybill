@@ -1,12 +1,12 @@
 //! Spec 1691 (#1841): the version a build reports when nobody named one.
 //!
-//! The pure rule is `waybill-cli/build_version.rs`, included here by path:
-//! the file under test is the file `build.rs` runs.
+//! The pure rule is `waybill-version/build_version.rs`, included here by
+//! path: the file under test is the file `waybill-version/build.rs` runs.
 #![allow(clippy::unwrap_used)]
 
 use crate::common;
 
-#[path = "../build_version.rs"]
+#[path = "../../waybill-version/build_version.rs"]
 mod build_version;
 
 use std::cmp::Ordering;
@@ -36,7 +36,7 @@ fn without_a_git_checkout_the_build_is_the_manifests_version() {
 /// the nightly after later commits).
 #[test]
 fn the_build_script_reads_no_git_state() {
-    let script = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/build.rs")).unwrap();
+    let script = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../waybill-version/build.rs")).unwrap();
     let start = script.find("fn decided_version()").unwrap();
     let end = start + script[start..].find("fn write_version_file").unwrap();
     let rule = &script[start..end];
@@ -44,7 +44,7 @@ fn the_build_script_reads_no_git_state() {
     for forbidden in ["Command::new", "rev-parse", "--points-at", "packed-refs", "refs/tags", "\"HEAD\""] {
         assert!(!rule.contains(forbidden), "the version rule reads git state again: {forbidden}");
     }
-    let pure = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/build_version.rs")).unwrap();
+    let pure = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../waybill-version/build_version.rs")).unwrap();
     assert!(!pure.contains("tags_at_head") && !pure.contains("GitState"), "the pure rule takes git state again");
 }
 
