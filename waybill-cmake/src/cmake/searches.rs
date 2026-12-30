@@ -23,32 +23,32 @@ use std::sync::OnceLock;
 use regex::Regex;
 use waybill_common::resolution::LifecycleScope;
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use super::blocks::BlockStack;
 
 /// C236 `waybill:cmake-find-conditions`.
-pub(crate) const ANN_CMAKE_FIND_CONDITIONS: &str = "waybill:cmake-find-conditions";
+pub const ANN_CMAKE_FIND_CONDITIONS: &str = "waybill:cmake-find-conditions";
 const ANN_OPTIONAL_DERIVATION: &str = "waybill:optional-derivation";
 const ANN_SCOPE_DERIVATION: &str = "waybill:lifecycle-scope-derivation";
 /// C122 for a package search made only under conditions.
 const DERIVATION_CMAKE_CONDITIONAL: &str = "cmake-conditional";
 
 /// C237 `waybill:cmake-find-coverage`.
-pub(crate) const ANN_CMAKE_FIND_COVERAGE: &str = "waybill:cmake-find-coverage";
+pub const ANN_CMAKE_FIND_COVERAGE: &str = "waybill:cmake-find-coverage";
 
 /// Spec 1723 (C237): the package-search counts, typed, so the pairing pass
 /// edits them before they become their wire value. Present only when a
 /// package search was read.
-pub(crate) static FIND_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<FindCoverage> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static FIND_COVERAGE_DOC: waybill_catalog::facts::DocumentFact<FindCoverage> =
+    waybill_catalog::facts::DocumentFact {
         id: "cmake-find-coverage",
         keys: &[ANN_CMAKE_FIND_COVERAGE],
         rows: |cov| {
             cov.wire()
-                .map(|wire| vec![crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_FIND_COVERAGE, serde_json::json!(wire))])
+                .map(|wire| vec![waybill_catalog::facts::Row::new(ANN_CMAKE_FIND_COVERAGE, serde_json::json!(wire))])
                 .unwrap_or_default()
         },
-        across: crate::scan_fs::catalog::facts::Across::Sum(sum_find_coverage),
+        across: waybill_catalog::facts::Across::Sum(sum_find_coverage),
         rebase: None,
     };
 
@@ -84,35 +84,35 @@ fn sum_find_coverage(parent: &FindCoverage, member: &FindCoverage) -> Option<Fin
 /// `in_tree_declarations`. By component: `components`, `conditional`,
 /// `test`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub(crate) struct FindCoverage {
-    pub(crate) read: usize,
-    pub(crate) unresolved: usize,
-    pub(crate) tools: usize,
-    pub(crate) paired_fetch: usize,
-    pub(crate) paired_installed: usize,
-    pub(crate) paired_submodule: usize,
+pub struct FindCoverage {
+    pub read: usize,
+    pub unresolved: usize,
+    pub tools: usize,
+    pub paired_fetch: usize,
+    pub paired_installed: usize,
+    pub paired_submodule: usize,
     /// Spec 1618: searches answered by an in-tree project component; on the
     /// wire only when non-zero, so C237 is unchanged without one (FR-012).
-    pub(crate) paired_project: usize,
-    pub(crate) in_tree: BTreeSet<String>,
-    pub(crate) in_tree_declarations: usize,
-    pub(crate) components: usize,
-    pub(crate) conditional: usize,
-    pub(crate) test: usize,
+    pub paired_project: usize,
+    pub in_tree: BTreeSet<String>,
+    pub in_tree_declarations: usize,
+    pub components: usize,
+    pub conditional: usize,
+    pub test: usize,
     /// Not on the wire: searches per emitted package name, so the pairing
     /// pass counts declarations, not components.
-    pub(crate) declarations: BTreeMap<String, usize>,
+    pub declarations: BTreeMap<String, usize>,
     /// Not on the wire: names the tree builds itself (research R9), for the
     /// pairing pass, which decides in-tree after installed and submodule
     /// pairing (analysis I2).
-    pub(crate) built_in_tree: BTreeSet<String>,
+    pub built_in_tree: BTreeSet<String>,
     /// Not on the wire: every searched name, paired or not, for C57.
-    pub(crate) searched: BTreeSet<String>,
+    pub searched: BTreeSet<String>,
 }
 
 impl FindCoverage {
     /// Sorted-key JSON, or `None` when no package search was read.
-    pub(crate) fn wire(&self) -> Option<String> {
+    pub fn wire(&self) -> Option<String> {
         (self.read > 0).then(|| {
             let mut paired = serde_json::json!({
                 "fetch": self.paired_fetch,
@@ -140,7 +140,7 @@ impl FindCoverage {
 
 /// The kind of package search.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum SearchKind {
+pub enum SearchKind {
     FindPackage,
     /// `pkg_check_modules` or `pkg_search_module`, one search per module.
     PkgConfig,
@@ -149,35 +149,35 @@ pub(crate) enum SearchKind {
 /// One package search: one `find_package`, or one module of a pkg-config
 /// search (data-model "PackageSearch").
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct PackageSearch {
-    pub(crate) kind: SearchKind,
+pub struct PackageSearch {
+    pub kind: SearchKind,
     /// As declared (C103 keeps it when it differs from the lowercase name).
-    pub(crate) name: String,
+    pub name: String,
     /// `find_package`'s version requirement as a range (#1520).
-    pub(crate) requirement: Option<String>,
+    pub requirement: Option<String>,
     /// `find_package`'s requested components (research R6's Python rule).
-    pub(crate) components: Vec<String>,
-    pub(crate) source_path: String,
+    pub components: Vec<String>,
+    pub source_path: String,
     /// What C236 records: the conditions reaching the file, then the
     /// enclosing blocks.
-    pub(crate) conditions: Vec<String>,
+    pub conditions: Vec<String>,
     /// The `if` conditions alone, as `fallback::build_testing` reads them.
-    pub(crate) if_conditions: Vec<String>,
-    pub(crate) in_test_dir: bool,
+    pub if_conditions: Vec<String>,
+    pub in_test_dir: bool,
     /// Spec 1641 research R3: the file's own enclosing `if` blocks.
-    pub(crate) branches: Vec<super::conditions::Branch>,
+    pub branches: Vec<super::conditions::Branch>,
     /// Spec 1641 (FR-007): whether the search's chain holds by default. Set
     /// by the caller once defaults and reach are known; `Unknown` until then.
-    pub(crate) eval: super::conditions::Eval,
+    pub eval: super::conditions::Eval,
 }
 
 /// What one file's commands hold.
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct FileSearches {
-    pub(crate) searches: Vec<PackageSearch>,
+pub struct FileSearches {
+    pub searches: Vec<PackageSearch>,
     /// Searches whose name could not be read: a `${…}` reference, or
     /// characters the old reader never accepted. C237 `unresolved`.
-    pub(crate) unresolved: usize,
+    pub unresolved: usize,
 }
 
 const PKG_CONFIG_MODIFIERS: [&str; 6] =
@@ -285,7 +285,7 @@ fn parse(name: &str, args: &[String]) -> Option<(Vec<Parsed>, usize)> {
 /// already advanced past every earlier command of the file (one
 /// [`BlockStack`] per file, seeded with the conditions reaching it). A
 /// command that opens or closes a block is not a search.
-pub(crate) fn collect(
+pub fn collect(
     blocks: &BlockStack,
     name: &str,
     args: &[String],
@@ -320,7 +320,7 @@ const TOOLS: [&str; 5] = ["threads", "pkgconfig", "git", "doxygen", "pythoninter
 /// variable is not known to lack one (Principle III): pytorch asks for
 /// `Interpreter OPTIONAL_COMPONENTS ${PYTHON_COMPONENTS}`, set to
 /// `Development.Module`.
-pub(crate) fn is_tool(s: &PackageSearch) -> bool {
+pub fn is_tool(s: &PackageSearch) -> bool {
     let name = s.name.to_lowercase();
     if TOOLS.contains(&name.as_str()) {
         return true;
@@ -337,21 +337,21 @@ pub(crate) fn is_tool(s: &PackageSearch) -> bool {
 /// is unconditional and outside a test context; otherwise Optional only if
 /// every search is conditional and outside one; otherwise Test.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct NameScope {
-    pub(crate) scope: Option<LifecycleScope>,
+pub struct NameScope {
+    pub scope: Option<LifecycleScope>,
     /// C62 for Test: `source-test-directory` when any test-context search
     /// is in a test directory, else `cmake-build-testing`.
-    pub(crate) test_derivation: Option<&'static str>,
+    pub test_derivation: Option<&'static str>,
     /// The sorted union of every search's conditions; C236 when
     /// non-runtime and non-empty.
-    pub(crate) conditions: BTreeSet<String>,
+    pub conditions: BTreeSet<String>,
     /// Spec 1641 (FR-007): in scope only because a conditional search's
     /// chain holds by default; C236 is written without a scope.
-    pub(crate) kept: bool,
+    pub kept: bool,
 }
 
 /// [`NameScope`] for every package name (lowercased) the searches name.
-pub(crate) fn scopes(searches: &[PackageSearch]) -> BTreeMap<String, NameScope> {
+pub fn scopes(searches: &[PackageSearch]) -> BTreeMap<String, NameScope> {
     #[derive(Default)]
     struct Acc {
         runtime: bool,
@@ -399,7 +399,7 @@ pub(crate) fn scopes(searches: &[PackageSearch]) -> BTreeMap<String, NameScope> 
 
 /// Mark each package-search entry with its name's scope (`entry.name` is
 /// the lowercased name). Returns the (Optional, Test) component counts.
-pub(crate) fn mark(entries: &mut [PackageDbEntry], scopes: &BTreeMap<String, NameScope>) -> (usize, usize) {
+pub fn mark(entries: &mut [PackageDbEntry], scopes: &BTreeMap<String, NameScope>) -> (usize, usize) {
     for e in entries.iter_mut() {
         let Some(s) = scopes.get(&e.name) else { continue };
         let Some(scope) = s.scope else {
@@ -429,13 +429,13 @@ pub(crate) fn mark(entries: &mut [PackageDbEntry], scopes: &BTreeMap<String, Nam
 /// The package searches in one file read on its own: no fetches, no
 /// wrappers. For a narrow-set file the shared walker skipped (a `vendor/`
 /// under `cmake/`), which milestone 156 read and FR-009 keeps.
-pub(crate) fn read_file(
+pub fn read_file(
     path: &std::path::Path,
     seed: Vec<String>,
     in_test_dir: bool,
     overlay: Option<&super::conditions::ConfiguredOverlay>,
 ) -> FileSearches {
-    use crate::scan_fs::package_db::installed_lib::cmake_version::{commands_checked, strip_comments};
+    use crate::cmake_version::{commands_checked, strip_comments};
     let mut out = FileSearches::default();
     let Ok(content) = std::fs::read_to_string(path) else { return out };
     let source_path = path.to_string_lossy();
@@ -473,7 +473,7 @@ mod tests {
     /// nothing was read.
     #[test]
     fn s1723_find_coverage_rows() {
-        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        use waybill_catalog::facts::{DocumentFacts, Row};
         let cov = FindCoverage { read: 1, components: 1, ..Default::default() };
         let mut facts = DocumentFacts::default();
         facts.insert(&FIND_COVERAGE_DOC, cov.clone());
@@ -500,7 +500,7 @@ mod tests {
         assert_eq!(sum.in_tree.iter().map(String::as_str).collect::<Vec<_>>(), ["x", "y"]);
         assert_eq!(sum.declarations.get("zlib"), Some(&9));
     }
-    use crate::scan_fs::package_db::installed_lib::cmake_version::{commands_checked, strip_comments};
+    use crate::cmake_version::{commands_checked, strip_comments};
 
     fn read(text: &str, seed: &[&str]) -> FileSearches {
         let mut blocks = BlockStack::seeded(seed.iter().map(|s| s.to_string()).collect());
@@ -528,7 +528,7 @@ mod tests {
     fn i1624_the_strongest_call_site_decides_the_scope() {
         let mut product = one("if(WITH_X)\n  find_package(waybill-fixture-x)\nendif()");
         // Spec 1641: a product search whose chain does not hold by default.
-        product.eval = crate::scan_fs::package_db::cmake::conditions::Eval::DoesNotHold;
+        product.eval = crate::cmake::conditions::Eval::DoesNotHold;
         let mut from_tests = one("find_package(waybill-fixture-x)");
         from_tests.in_test_dir = true;
         let mut under_testing = one("if(BUILD_TESTING)\n  find_package(waybill-fixture-x)\nendif()");

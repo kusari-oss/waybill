@@ -160,19 +160,7 @@ fn sum_coverage(a: &SubmoduleCoverage, b: &SubmoduleCoverage) -> Option<Submodul
     Some(out)
 }
 
-/// The identifier of [`DIRS`], for a cataloger that declares it as an input.
-pub(crate) const DIRS_ID: &str = "git-submodule-dirs";
-
-/// Spec 1693: every emitted submodule's directory. The CMake reader takes
-/// it as an input, and later passes of the scan read it. Internal: the
-/// paths are absolute, so it is never serialised. Always returned, empty
-/// when there is no submodule.
-pub(crate) static DIRS: crate::scan_fs::catalog::facts::FactDecl<SubmoduleDirs> =
-    crate::scan_fs::catalog::facts::FactDecl {
-        id: DIRS_ID,
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
-        to_json: None,
-    };
+pub(crate) use waybill_catalog::submodule_dirs::{SubmoduleDirs, DIRS};
 
 /// Spec 1977 (#2015): the files one checked-out submodule's pinned commit
 /// lists, scan-root relative and `/`-separated.
@@ -298,11 +286,6 @@ struct RepoDecls {
 /// Read every dispatched `.gitmodules`, join with gitlinks, and emit one
 /// entry per gitlink (FR-001 to FR-008, FR-011). Returns the entries and
 /// the C222 coverage, which is `None` when no `.gitmodules` was seen.
-/// Each emitted submodule's directory (canonical, absolute) mapped to its
-/// PURL. Spec 1537 (research R3): the declared-requirements pass uses it to
-/// find the project that owns a file under a submodule. Not a wire field.
-pub(crate) type SubmoduleDirs = BTreeMap<PathBuf, String>;
-
 fn finalize(
     marker: GitSubmoduleMarker,
     scan_root: &Path,

@@ -4,12 +4,14 @@
 //! scanner, the document writers or the command line.
 #![deny(clippy::unwrap_used)]
 
+pub mod also_detected;
 pub mod archive_members;
 pub mod authors;
 pub mod bounded;
 pub mod catalog;
 pub mod census;
 pub mod copyright;
+pub mod counts;
 pub mod declared_license;
 pub mod dependency_hints;
 pub mod embedded_contents;
@@ -41,6 +43,7 @@ pub mod root_path;
 pub mod scope_merge;
 pub mod scratch;
 pub mod source_shape;
+pub mod submodule_dirs;
 pub mod tags;
 pub mod version_requirement;
 pub mod walk;

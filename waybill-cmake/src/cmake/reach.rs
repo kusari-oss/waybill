@@ -35,7 +35,7 @@ use std::rc::Rc;
 use super::blocks::BlockStack;
 use super::conditions::{Atom, Branch, Defaults, Eval, FileDefaults};
 use super::links::{canon, resolve_include, substitute};
-use crate::scan_fs::package_db::installed_lib::cmake_version::{commands_checked, strip_comments};
+use crate::cmake_version::{commands_checked, strip_comments};
 
 /// The deepest `include()` chain followed from one traversal, as
 /// `links.rs` bounds it.
@@ -43,14 +43,14 @@ const MAX_INCLUDE_DEPTH: usize = 8;
 
 /// How a CMake file is reached (data-model "Reach").
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Reach {
+pub enum Reach {
     Unconditional,
     Conditional(BTreeSet<String>),
 }
 
 impl Reach {
     /// The conditions to seed the file's `BlockStack` with.
-    pub(crate) fn seed(&self) -> Vec<String> {
+    pub fn seed(&self) -> Vec<String> {
         match self {
             Reach::Unconditional => Vec::new(),
             Reach::Conditional(c) => c.iter().cloned().collect(),
@@ -61,9 +61,9 @@ impl Reach {
 /// Every file's [`Reach`], by canonical path, and the files `include()`
 /// reached that the walker did not hand the reader (research R2).
 #[derive(Debug, Default)]
-pub(crate) struct ReachMap {
+pub struct ReachMap {
     by_file: BTreeMap<PathBuf, Reach>,
-    pub(crate) extra_files: Vec<PathBuf>,
+    pub extra_files: Vec<PathBuf>,
     scan_root: PathBuf,
     canonical_root: PathBuf,
     /// Spec 1618 (research R9): the files the scan-root `CMakeLists.txt`
@@ -88,13 +88,13 @@ struct Edge {
 
 impl ReachMap {
     /// The conditions reaching `path`, a walked file or an extra file.
-    pub(crate) fn seed(&self, path: &Path) -> Vec<String> {
+    pub fn seed(&self, path: &Path) -> Vec<String> {
         self.by_file.get(&rebase(path, &self.scan_root, &self.canonical_root)).map(Reach::seed).unwrap_or_default()
     }
 
     /// Whether the scan-root `CMakeLists.txt` reaches `path`; `None` when the
     /// scan root has no `CMakeLists.txt`, where the question is undefined.
-    pub(crate) fn reached_from_root(&self, path: &Path) -> Option<bool> {
+    pub fn reached_from_root(&self, path: &Path) -> Option<bool> {
         let set = self.from_root.as_ref()?;
         Some(set.contains(&rebase(path, &self.scan_root, &self.canonical_root)))
     }
@@ -102,7 +102,7 @@ impl ReachMap {
     /// Spec 1641 research R4: the files in `path`'s scope chain. That is
     /// `path`, every file that reaches it by `include()` or
     /// `add_subdirectory()` (transitively), and every file those include.
-    pub(crate) fn scope_files(&self, path: &Path) -> BTreeSet<PathBuf> {
+    pub fn scope_files(&self, path: &Path) -> BTreeSet<PathBuf> {
         let start = rebase(path, &self.scan_root, &self.canonical_root);
         let mut up: BTreeSet<PathBuf> = BTreeSet::new();
         let mut stack = vec![start];
@@ -124,7 +124,7 @@ impl ReachMap {
     }
 
     /// The defaults in reach of `path` (FR-002).
-    pub(crate) fn defaults_for(&self, path: &Path) -> Defaults {
+    pub fn defaults_for(&self, path: &Path) -> Defaults {
         let scope = self.scope_files(path);
         Defaults::merge(scope.iter().filter_map(|f| self.defaults.get(f)))
     }
@@ -132,7 +132,7 @@ impl ReachMap {
     /// Whether `path` is reached by default: the OR, over the edges into
     /// it, of the edge's branches and its source's reach. A file nothing
     /// reaches, or that only a cycle reaches, is reached.
-    pub(crate) fn reach_eval(&self, path: &Path, d: &Defaults, atoms: &mut BTreeSet<Atom>) -> Eval {
+    pub fn reach_eval(&self, path: &Path, d: &Defaults, atoms: &mut BTreeSet<Atom>) -> Eval {
         let start = rebase(path, &self.scan_root, &self.canonical_root);
         self.eval_file(&start, d, atoms, &mut HashSet::new())
     }
@@ -158,7 +158,7 @@ impl ReachMap {
 
 
 /// A file's commands, lowercased names, shared with the fetch reader's parse.
-pub(crate) type Commands = Rc<Vec<(String, Vec<String>)>>;
+pub type Commands = Rc<Vec<(String, Vec<String>)>>;
 
 /// `p` under the canonical scan root, by swapping the root prefix: one
 /// `canonicalize` for the root instead of one per file (6,000+ on TheRock).
@@ -171,7 +171,7 @@ fn rebase(p: &Path, scan_root: &Path, canonical_root: &Path) -> PathBuf {
 }
 
 /// A file read and tokenized as the fetch reader tokenizes it.
-pub(crate) fn parse_commands(file: &Path) -> Option<(Commands, String, bool)> {
+pub fn parse_commands(file: &Path) -> Option<(Commands, String, bool)> {
     let content = std::fs::read_to_string(file).ok()?;
     let (cmds, unterminated) = commands_checked(&strip_comments(&content));
     let cmds = cmds
@@ -304,7 +304,7 @@ impl Graph<'_> {
 /// given their commands as the fetch reader parsed them (spec 1614 research
 /// R12: each file is tokenized once). Files `include()` reaches that are not
 /// walked are parsed here.
-pub(crate) fn compute(scan_root: &Path, walked: &[(PathBuf, Commands)]) -> ReachMap {
+pub fn compute(scan_root: &Path, walked: &[(PathBuf, Commands)]) -> ReachMap {
     let root = canon(scan_root);
     let mut parsed = HashMap::new();
     let mut walked_set = BTreeSet::new();

@@ -24,7 +24,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::scan_fs::package_db::installed_lib::cmake_version::{commands_checked, strip_comments};
+use crate::cmake_version::{commands_checked, strip_comments};
 
 /// The deepest `include()` chain followed from one walked file.
 const MAX_INCLUDE_DEPTH: usize = 8;
@@ -59,7 +59,7 @@ const KEYWORDS: [&str; 10] = [
 
 /// Whether `item` is a plain library name: not a target (`a::b`), path,
 /// generator expression, variable, flag or keyword.
-pub(crate) fn is_plain_name(item: &str) -> bool {
+pub fn is_plain_name(item: &str) -> bool {
     !item.is_empty()
         && !item.contains("::")
         && !item.contains(['/', '\\'])
@@ -89,7 +89,7 @@ struct Ctx<'a> {
 /// A walked file that another walked file includes is read only through
 /// that include, so it is not read a second time without the include
 /// site's conditions.
-pub(crate) fn read_links(scan_root: &Path, files: &[PathBuf]) -> Vec<LinkDeclaration> {
+pub fn read_links(scan_root: &Path, files: &[PathBuf]) -> Vec<LinkDeclaration> {
     let root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
     let mut ctx = Ctx { scan_root: &root, out: Vec::new() };
     let walked: Vec<PathBuf> = files.iter().map(|f| canon(f)).collect();

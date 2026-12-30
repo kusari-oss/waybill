@@ -13,14 +13,14 @@ use std::sync::OnceLock;
 use regex::Regex;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum FetchKind {
+pub enum FetchKind {
     FetchContent,
     ExternalProject,
 }
 
 /// In precedence order: the first that applies is the reason given.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum FallbackShape {
+pub enum FallbackShape {
     FindPackageArgs,
     NotTarget,
     FindPackageFallback,
@@ -31,7 +31,7 @@ pub(crate) enum FallbackShape {
 }
 
 impl FallbackShape {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             FallbackShape::FindPackageArgs => "cmake-find-package-args",
             FallbackShape::NotTarget => "cmake-not-target",
@@ -46,7 +46,7 @@ impl FallbackShape {
 
 /// `FETCHCONTENT_TRY_FIND_PACKAGE_MODE`. `OPT_IN` is CMake's default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum TryMode {
+pub enum TryMode {
     #[default]
     OptIn,
     Always,
@@ -55,11 +55,11 @@ pub(crate) enum TryMode {
 
 /// What is in force for one declaration.
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Context {
-    pub(crate) mode: TryMode,
+pub struct Context {
+    pub mode: TryMode,
     /// The tree defines a provider whose `SUPPORTED_METHODS` include
     /// `FETCHCONTENT_MAKEAVAILABLE_SERIAL`.
-    pub(crate) fetchcontent_provider: bool,
+    pub fetchcontent_provider: bool,
 }
 
 fn re(cell: &'static OnceLock<Option<Regex>>, pattern: &str) -> Option<&'static Regex> {
@@ -79,7 +79,7 @@ fn not_found(c: &str) -> bool {
 /// The shape of one declaration, or `None` when it is unconditional.
 /// An `else:` branch never takes a guard's specific reason: the `else` of
 /// `if(NOT TARGET x)` runs when the target exists.
-pub(crate) fn classify(
+pub fn classify(
     kind: FetchKind,
     args: &[String],
     if_conditions: &[String],
@@ -111,7 +111,7 @@ pub(crate) fn classify(
 
 /// `BUILD_TESTING` in an enclosing `if`, not in an `else:` branch and not
 /// `OR`-combined (spec FR-008, research R7).
-pub(crate) fn build_testing(if_conditions: &[String]) -> bool {
+pub fn build_testing(if_conditions: &[String]) -> bool {
     static BT: OnceLock<Option<Regex>> = OnceLock::new();
     static OR: OnceLock<Option<Regex>> = OnceLock::new();
     if_conditions.iter().any(|c| {
@@ -122,7 +122,7 @@ pub(crate) fn build_testing(if_conditions: &[String]) -> bool {
 }
 
 /// `set(FETCHCONTENT_TRY_FIND_PACKAGE_MODE <mode> …)`.
-pub(crate) fn mode_set(args: &[String]) -> Option<TryMode> {
+pub fn mode_set(args: &[String]) -> Option<TryMode> {
     if args.first().map(String::as_str) != Some("FETCHCONTENT_TRY_FIND_PACKAGE_MODE") {
         return None;
     }
@@ -136,7 +136,7 @@ pub(crate) fn mode_set(args: &[String]) -> Option<TryMode> {
 
 /// `cmake_language(SET_DEPENDENCY_PROVIDER <cmd> SUPPORTED_METHODS …)` that
 /// lists `FETCHCONTENT_MAKEAVAILABLE_SERIAL`.
-pub(crate) fn fetchcontent_provider(args: &[String]) -> bool {
+pub fn fetchcontent_provider(args: &[String]) -> bool {
     args.first().map(String::as_str) == Some("SET_DEPENDENCY_PROVIDER")
         && args.iter().skip_while(|a| *a != "SUPPORTED_METHODS").any(|a| a == "FETCHCONTENT_MAKEAVAILABLE_SERIAL")
 }

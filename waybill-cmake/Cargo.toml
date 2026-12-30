@@ -1,0 +1,23 @@
+[package]
+name = "waybill-cmake"
+description = "waybill's CMake reader: CMakeLists.txt projects, FetchContent and ExternalProject fetches, find_package searches, configured build trees, declared file(DOWNLOAD)s, and the CMake command tokenizer the installed-library reader also uses (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+globset.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+waybill-catalog.workspace = true
+waybill-common.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tracing-subscriber.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }

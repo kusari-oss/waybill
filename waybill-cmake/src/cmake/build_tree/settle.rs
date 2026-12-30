@@ -8,7 +8,7 @@ use super::{BuildDir, BuildEvidence};
 
 /// Precedence is the declaration order reversed: `Taken` wins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum SettlementState {
+pub enum SettlementState {
     NoEvidence,
     Incomplete,
     NotTaken,
@@ -16,7 +16,7 @@ pub(crate) enum SettlementState {
 }
 
 impl SettlementState {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Taken => "taken",
             Self::NotTaken => "not-taken",
@@ -25,13 +25,13 @@ impl SettlementState {
         }
     }
 
-    pub(crate) fn parse(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         [Self::Taken, Self::NotTaken, Self::Incomplete, Self::NoEvidence].into_iter().find(|v| v.as_str() == s)
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum EvidenceKind {
+pub enum EvidenceKind {
     CacheSourceDir,
     FetchContentSourceDirEntry,
     DepsSrcDir,
@@ -44,7 +44,7 @@ pub(crate) enum EvidenceKind {
 }
 
 impl EvidenceKind {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::CacheSourceDir => "cache-source-dir",
             Self::FetchContentSourceDirEntry => "fetchcontent-source-dir-entry",
@@ -60,7 +60,7 @@ impl EvidenceKind {
 
 /// The settlement key a declaration's name gives (research R1, T004):
 /// FetchContent lower-cases, ExternalProject keeps the declared case.
-pub(crate) fn key(kind: FetchKind, name: &str) -> String {
+pub fn key(kind: FetchKind, name: &str) -> String {
     match kind {
         FetchKind::FetchContent => name.to_lowercase(),
         FetchKind::ExternalProject => name.to_string(),
@@ -68,15 +68,15 @@ pub(crate) fn key(kind: FetchKind, name: &str) -> String {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Settlement {
-    pub(crate) state: SettlementState,
-    pub(crate) basis: BTreeSet<EvidenceKind>,
+pub struct Settlement {
+    pub state: SettlementState,
+    pub basis: BTreeSet<EvidenceKind>,
     /// Indices into `BuildEvidence::dirs` that gave evidence.
-    pub(crate) dirs: BTreeSet<usize>,
+    pub dirs: BTreeSet<usize>,
     /// Owning build directories proposed different states.
-    pub(crate) conflict: bool,
+    pub conflict: bool,
     /// FetchContent's R1 signals disagreed in one build directory.
-    pub(crate) signal_disagreement: bool,
+    pub signal_disagreement: bool,
 }
 
 /// One build directory's proposal for a FetchContent declaration.
@@ -130,7 +130,7 @@ fn externalproject(name: &str, d: &BuildDir) -> (SettlementState, BTreeSet<Evide
 }
 
 /// Settle one declaration made in `decl_file` (contracts/settlement.md).
-pub(crate) fn settle(ev: &BuildEvidence, kind: FetchKind, name: &str, decl_file: &Path) -> Settlement {
+pub fn settle(ev: &BuildEvidence, kind: FetchKind, name: &str, decl_file: &Path) -> Settlement {
     let k = key(kind, name);
     let mut out = Settlement {
         state: SettlementState::NoEvidence,

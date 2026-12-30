@@ -17,11 +17,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use waybill_common::types::hash::HashAlgorithm;
 
-use crate::scan_fs::package_db::installed_lib::cmake_version::{commands, strip_comments};
+use crate::cmake_version::{commands, strip_comments};
 
 /// How a download's URL resolves (data-model `DeclaredDownload`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Resolution {
+pub enum Resolution {
     Literal(String),
     /// One element per list entry, in order; `var` is the URL's variable.
     ListLoop { var: String, elements: Vec<String> },
@@ -29,24 +29,24 @@ pub(crate) enum Resolution {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DeclaredDownload {
-    pub(crate) file: String,
-    pub(crate) url_template: String,
-    pub(crate) resolution: Resolution,
+pub struct DeclaredDownload {
+    pub file: String,
+    pub url_template: String,
+    pub resolution: Resolution,
     /// Per-element digests, when a digest list is paired and checked.
-    pub(crate) digests: Option<(HashAlgorithm, Vec<String>)>,
+    pub digests: Option<(HashAlgorithm, Vec<String>)>,
     /// A digest list was paired but its length differs from the elements'.
-    pub(crate) digest_length_mismatch: bool,
+    pub digest_length_mismatch: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Classification {
+pub enum Classification {
     Dataset,
     NotClassified,
     Unresolved,
 }
 
-pub(crate) fn classify(d: &DeclaredDownload) -> Classification {
+pub fn classify(d: &DeclaredDownload) -> Classification {
     match (&d.resolution, &d.digests) {
         (Resolution::Unresolved, _) => Classification::Unresolved,
         (Resolution::ListLoop { .. }, Some(_)) => Classification::Dataset,
@@ -56,22 +56,22 @@ pub(crate) fn classify(d: &DeclaredDownload) -> Classification {
 
 /// One dataset, keyed by its list element (research R3).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DatasetDecl {
-    pub(crate) element: String,
+pub struct DatasetDecl {
+    pub element: String,
     /// The first resolved URL.
-    pub(crate) url: String,
-    pub(crate) digest: Option<(HashAlgorithm, String)>,
-    pub(crate) files: BTreeSet<String>,
+    pub url: String,
+    pub digest: Option<(HashAlgorithm, String)>,
+    pub files: BTreeSet<String>,
 }
 
 /// C229 counts (data-model).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub(crate) struct DownloadCoverage {
-    pub(crate) read: usize,
-    pub(crate) unresolved: usize,
-    pub(crate) not_classified: usize,
-    pub(crate) datasets: usize,
-    pub(crate) digest_mismatches: usize,
+pub struct DownloadCoverage {
+    pub read: usize,
+    pub unresolved: usize,
+    pub not_classified: usize,
+    pub datasets: usize,
+    pub digest_mismatches: usize,
 }
 
 // The declaration's value type is `String`, so the serialiser takes one.
@@ -82,16 +82,16 @@ fn declared_downloads_json(wire: &String) -> serde_json::Value {
 
 /// Spec 1693: row C229's value, as [`DownloadCoverage::wire`] renders it.
 /// Returned only when a download was read.
-pub(crate) static DECLARED_DOWNLOADS: crate::scan_fs::catalog::facts::FactDecl<String> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static DECLARED_DOWNLOADS: waybill_catalog::facts::FactDecl<String> =
+    waybill_catalog::facts::FactDecl {
         id: "cmake-declared-downloads",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: Some(declared_downloads_json),
     };
 
 impl DownloadCoverage {
     /// Sorted-key JSON, or `None` when no download was read.
-    pub(crate) fn wire(&self) -> Option<String> {
+    pub fn wire(&self) -> Option<String> {
         (self.read > 0).then(|| {
             serde_json::json!({
                 "datasets": self.datasets,
@@ -106,29 +106,29 @@ impl DownloadCoverage {
 }
 
 /// C229: the document-scope declared-download record.
-pub(crate) const ANN_DECLARED_DOWNLOADS: &str = "waybill:declared-downloads";
+pub const ANN_DECLARED_DOWNLOADS: &str = "waybill:declared-downloads";
 
 /// Spec 1722: C229 as a document fact. One row; an archive member's counts
 /// are added to the parent's (spec 1683's rule for this row).
-pub(crate) static DECLARED_DOWNLOADS_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static DECLARED_DOWNLOADS_DOC: waybill_catalog::facts::DocumentFact<String> =
+    waybill_catalog::facts::DocumentFact {
         id: "cmake-declared-downloads",
         keys: &[ANN_DECLARED_DOWNLOADS],
         rows: declared_downloads_rows,
-        across: crate::scan_fs::catalog::facts::Across::Sum(sum_declared_downloads),
+        across: waybill_catalog::facts::Across::Sum(sum_declared_downloads),
         rebase: None,
     };
 
 // `&String`: `DocumentFact<String>` fixes the signature.
 #[allow(clippy::ptr_arg)]
-fn declared_downloads_rows(wire: &String) -> Vec<crate::scan_fs::catalog::facts::Row> {
-    vec![crate::scan_fs::catalog::facts::Row::new(ANN_DECLARED_DOWNLOADS, serde_json::json!(wire))]
+fn declared_downloads_rows(wire: &String) -> Vec<waybill_catalog::facts::Row> {
+    vec![waybill_catalog::facts::Row::new(ANN_DECLARED_DOWNLOADS, serde_json::json!(wire))]
 }
 
 // `&String`: `Across::Sum` over `String` fixes the signature.
 #[allow(clippy::ptr_arg)]
 fn sum_declared_downloads(a: &String, b: &String) -> Option<String> {
-    crate::scan_fs::archive::merge::sum_counts(a, b)
+    waybill_catalog::counts::sum_counts(a, b)
 }
 
 fn hash_algorithm(word: &str) -> Option<HashAlgorithm> {
@@ -185,7 +185,7 @@ struct Frame {
 }
 
 /// Every `file(DOWNLOAD …)` in one CMake file.
-pub(crate) fn parse_downloads(content: &str, file: &str) -> Vec<DeclaredDownload> {
+pub fn parse_downloads(content: &str, file: &str) -> Vec<DeclaredDownload> {
     let text = strip_comments(content);
     let cmds: Vec<(String, Vec<String>)> = commands(&text)
         .into_iter()
@@ -349,7 +349,7 @@ fn close_frame(frame: Frame, lists: &HashMap<String, Vec<String>>) -> Vec<Declar
 }
 
 /// Group the datasets by element (research R3) and count everything.
-pub(crate) fn datasets(downloads: &[DeclaredDownload]) -> (Vec<DatasetDecl>, DownloadCoverage) {
+pub fn datasets(downloads: &[DeclaredDownload]) -> (Vec<DatasetDecl>, DownloadCoverage) {
     let mut cov = DownloadCoverage::default();
     let mut by_element: BTreeMap<String, DatasetDecl> = BTreeMap::new();
     let mut disagree: BTreeSet<String> = BTreeSet::new();

@@ -24,91 +24,91 @@ use std::path::{Component, Path, PathBuf};
 use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 use super::fallback::{self, Context, FallbackShape, FetchKind, TryMode};
 use super::wrappers::{Bound, Definitions, Unbound};
 
 /// C231 `waybill:cmake-fetch-coverage`.
-pub(crate) const ANN_CMAKE_FETCH_COVERAGE: &str = "waybill:cmake-fetch-coverage";
+pub const ANN_CMAKE_FETCH_COVERAGE: &str = "waybill:cmake-fetch-coverage";
 
 /// Spec 1723 (C231): the fetch-declaration counts, as their wire value.
 /// Present only when a fetch declaration was read. An archive member's
 /// counts are added to the parent's (`sum_counts`); counts of different
 /// shapes keep the parent's and are counted as not merged.
-pub(crate) static FETCH_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static FETCH_COVERAGE_DOC: waybill_catalog::facts::DocumentFact<String> =
+    waybill_catalog::facts::DocumentFact {
         id: "cmake-fetch-coverage",
         keys: &[ANN_CMAKE_FETCH_COVERAGE],
-        rows: |wire| vec![crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_FETCH_COVERAGE, serde_json::json!(wire))],
-        across: crate::scan_fs::catalog::facts::Across::Sum(sum_wire_counts),
+        rows: |wire| vec![waybill_catalog::facts::Row::new(ANN_CMAKE_FETCH_COVERAGE, serde_json::json!(wire))],
+        across: waybill_catalog::facts::Across::Sum(sum_wire_counts),
         rebase: None,
     };
 
 #[allow(clippy::ptr_arg, reason = "Across::Sum is fn(&T, &T) -> Option<T>")]
-pub(crate) fn sum_wire_counts(a: &String, b: &String) -> Option<String> {
-    crate::scan_fs::archive::merge::sum_counts(a, b)
+pub fn sum_wire_counts(a: &String, b: &String) -> Option<String> {
+    waybill_catalog::counts::sum_counts(a, b)
 }
 /// C232 `waybill:cmake-fetch-conditions`.
-pub(crate) const ANN_CMAKE_FETCH_CONDITIONS: &str = "waybill:cmake-fetch-conditions";
+pub const ANN_CMAKE_FETCH_CONDITIONS: &str = "waybill:cmake-fetch-conditions";
 /// C233 `waybill:superseded-declarations`.
-pub(crate) const ANN_SUPERSEDED: &str = "waybill:superseded-declarations";
+pub const ANN_SUPERSEDED: &str = "waybill:superseded-declarations";
 /// C234 `waybill:cmake-fetch-wrapper` (spec 1539).
-pub(crate) const ANN_CMAKE_FETCH_WRAPPER: &str = "waybill:cmake-fetch-wrapper";
+pub const ANN_CMAKE_FETCH_WRAPPER: &str = "waybill:cmake-fetch-wrapper";
 const ANN_OPTIONAL_DERIVATION: &str = "waybill:optional-derivation";
 const ANN_SCOPE_DERIVATION: &str = "waybill:lifecycle-scope-derivation";
-pub(crate) const TEST_DIRS: [&str; 3] = ["test", "tests", "unittests"];
+pub const TEST_DIRS: [&str; 3] = ["test", "tests", "unittests"];
 
 /// What the fetch pass read (C231), plus what the cross-reader merge
 /// (research R9) needs to keep the accounting exact.
 #[derive(Debug, Default, Clone)]
-pub(crate) struct FetchCoverage {
-    pub(crate) read: usize,
+pub struct FetchCoverage {
+    pub read: usize,
     /// Declarations an emitted component stands for.
-    pub(crate) emitted: usize,
+    pub emitted: usize,
     /// Emitted fetch components.
-    pub(crate) components: usize,
-    pub(crate) conditional: usize,
-    pub(crate) test: usize,
-    pub(crate) merged_first_declaration_wins: usize,
-    pub(crate) merged_existing_component: usize,
+    pub components: usize,
+    pub conditional: usize,
+    pub test: usize,
+    pub merged_first_declaration_wins: usize,
+    pub merged_existing_component: usize,
     /// A name built from a variable, or no `URL` / `GIT_REPOSITORY` at all.
-    pub(crate) unresolved_identity: usize,
-    pub(crate) unparseable_files: usize,
+    pub unresolved_identity: usize,
+    pub unparseable_files: usize,
     /// Declarations each emitted component stands for, by PURL.
-    pub(crate) declarations: BTreeMap<String, usize>,
+    pub declarations: BTreeMap<String, usize>,
     /// Spec 1539 R9, outside V1: wrapper definitions (their body calls are
     /// templates, not declarations), wrapper call sites (each one
     /// declaration in `read`), and calls whose definitions disagree (each
     /// also in `unresolved_identity`).
-    pub(crate) wrapper_definitions: usize,
-    pub(crate) wrapper_calls: usize,
-    pub(crate) wrapper_ambiguous_calls: usize,
+    pub wrapper_definitions: usize,
+    pub wrapper_calls: usize,
+    pub wrapper_ambiguous_calls: usize,
     /// Spec 1543 (#1602): link declarations read from the same files, for
     /// `scan_fs::cmake_link_attach`. Not part of C231.
-    pub(crate) links: Vec<super::links::LinkDeclaration>,
+    pub links: Vec<super::links::LinkDeclaration>,
     /// Spec 1653 US3: (a build's `CMakeLists.txt`, PURL it compiled
     /// against), for `scan_fs::cmake_fetch_attach::attach_compile`.
-    pub(crate) compile_edges: Vec<(std::path::PathBuf, String)>,
+    pub compile_edges: Vec<(std::path::PathBuf, String)>,
     /// Spec 1614 (C237): the package-search accounting, finished by
     /// `scan_fs::cmake_search_pair` once every reader has run.
-    pub(crate) finds: super::searches::FindCoverage,
+    pub finds: super::searches::FindCoverage,
     /// Spec 1614 research R7.1: (fetch PURL, search file, the search's
     /// version requirement) for each search a fetch answers. Added to the
     /// fetch's evidence only after [`merge_into_existing`]: that merge reads
     /// a fetch's source files as where it is declared, and a search file is
     /// not a fetch declaration. Spec 1999 (#1551): the requirement joins the
     /// fetch's ranges.
-    pub(crate) search_evidence: Vec<(String, String, Option<String>)>,
+    pub search_evidence: Vec<(String, String, Option<String>)>,
     /// Spec 1653 (C246): build-tree evidence counts, when `--cmake-build-tree`
     /// named a tree. Not part of C231.
-    pub(crate) build_tree: Option<super::build_tree::BuildTreeCoverage>,
+    pub build_tree: Option<super::build_tree::BuildTreeCoverage>,
 }
 
 impl FetchCoverage {
     /// Sorted-key JSON, or `None` when no declaration was read (I-4).
     /// `wrappers` is present only when a wrapper was defined, so a tree
     /// without one keeps spec 1538's value byte for byte (spec 1539 I-7).
-    pub(crate) fn wire(&self) -> Option<String> {
+    pub fn wire(&self) -> Option<String> {
         (self.read > 0).then(|| {
             let mut v = serde_json::json!({
                 "components": self.components,
@@ -163,35 +163,35 @@ fn mode_for(dir: &Path, modes: &BTreeMap<PathBuf, TryMode>) -> TryMode {
 }
 
 #[cfg(test)]
-pub(crate) fn read_fetches(scan_root: &Path, files: &[PathBuf]) -> (Vec<PackageDbEntry>, FetchCoverage) {
+pub fn read_fetches(scan_root: &Path, files: &[PathBuf]) -> (Vec<PackageDbEntry>, FetchCoverage) {
     let (entries, cov, _) = read_declarations(scan_root, files, None);
     (entries, cov)
 }
 
 /// Spec 1614 (#1591, #1605): what [`read_declarations`] reads besides fetches.
 #[derive(Debug, Default)]
-pub(crate) struct Declarations {
+pub struct Declarations {
     /// Every package search in the files, in file order (`searches.rs`).
-    pub(crate) searches: Vec<super::searches::PackageSearch>,
+    pub searches: Vec<super::searches::PackageSearch>,
     /// Package searches whose name could not be read (C237 `unresolved`).
-    pub(crate) unresolved_searches: usize,
+    pub unresolved_searches: usize,
     /// Each fetch's declared name (lowercased) and the PURL of the component
     /// it is (research R7.1).
-    pub(crate) fetch_purls: BTreeMap<String, String>,
+    pub fetch_purls: BTreeMap<String, String>,
     /// `project()` names, lowercased (research R9).
-    pub(crate) projects: BTreeSet<String>,
+    pub projects: BTreeSet<String>,
     /// Spec 1618 (#1616): each top-level `project()` in a `CMakeLists.txt`,
     /// with its version (research R1).
-    pub(crate) project_decls: Vec<super::projects::ProjectDeclaration>,
+    pub project_decls: Vec<super::projects::ProjectDeclaration>,
     /// Spec 1653 (FR-007): (build directory index, settlement key) of every
     /// declaration a build directory owns, so a population or stamp none of
     /// them accounts for is known to be build-only.
-    pub(crate) build_matched: BTreeSet<(usize, String)>,
+    pub build_matched: BTreeSet<(usize, String)>,
 }
 
 /// [`read_fetches`], plus the package searches in the same files, read from
 /// the same parsed commands under the same blocks.
-pub(crate) fn read_declarations(
+pub fn read_declarations(
     scan_root: &Path,
     files: &[PathBuf],
     build_tree: Option<&super::build_tree::BuildEvidence>,
@@ -209,17 +209,17 @@ pub(crate) fn read_declarations(
     let mut provider = false;
     let mut parse_one = |path: &PathBuf, parsed: &mut Vec<ParsedFile>| {
         let Some((cmds, content, unterminated)) = super::reach::parse_commands(path) else {
-            tracing::warn!(path = %path.display(), "cmake: a CMake file could not be read (spec 1538 C231)");
+            tracing::warn!(target: "waybill::scan_fs::package_db::cmake::fetches", path = %path.display(), "cmake: a CMake file could not be read (spec 1538 C231)");
             cov.unparseable_files += 1;
             // Spec 2009 (#2181): counted in C231, and recorded.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::CMAKE, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::CMAKE, path);
             return;
         };
         if unterminated {
-            tracing::warn!(path = %path.display(), "cmake: a CMake file ends inside an open command (spec 1538 C231)");
+            tracing::warn!(target: "waybill::scan_fs::package_db::cmake::fetches", path = %path.display(), "cmake: a CMake file ends inside an open command (spec 1538 C231)");
             cov.unparseable_files += 1;
             // Spec 2009 (#2181, D2): the open command is not read.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::CMAKE, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::CMAKE, path);
         }
         let rel = relative(path, scan_root, &canonical_root);
         let dir = rel.parent().map(Path::to_path_buf).unwrap_or_default();
@@ -437,6 +437,7 @@ pub(crate) fn read_declarations(
     cov.test = entries.iter().filter(|e| e.lifecycle_scope == Some(LifecycleScope::Test)).count();
     if cov.read > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::cmake::fetches",
             read = cov.read,
             components = cov.components,
             conditional = cov.conditional,
@@ -649,7 +650,7 @@ fn first_declaration_wins(decls: &mut [Declaration], cov: &mut FetchCoverage) {
     for (loser, winner) in moves {
         let (Some(lost), rel) = (decls[loser].entry.take(), decls[loser].rel.clone()) else { continue };
         if let Some(w) = decls[winner].entry.as_mut() {
-            crate::scan_fs::also_detected::record("S4", w.purl.as_str(), &mut w.extra_annotations, &lost.extra_annotations);
+            waybill_catalog::also_detected::record("S4", w.purl.as_str(), &mut w.extra_annotations, &lost.extra_annotations);
             w.extra_source_paths.push(lost.source_path.clone());
             superseded(w, &rel, &lost.version);
         }
@@ -704,7 +705,7 @@ fn one_per_purl(entries: Vec<Counted>, cov: &mut FetchCoverage) -> Vec<PackageDb
                     None => o.clone(),
                 });
             }
-            crate::scan_fs::also_detected::record("S5", first.purl.as_str(), &mut first.extra_annotations, &other.extra_annotations);
+            waybill_catalog::also_detected::record("S5", first.purl.as_str(), &mut first.extra_annotations, &other.extra_annotations);
             conds.extend(conditions_of(&other));
             chains.extend(wrapper_chains(&other));
             first.extra_source_paths.push(other.source_path.clone());
@@ -746,7 +747,7 @@ fn one_per_purl(entries: Vec<Counted>, cov: &mut FetchCoverage) -> Vec<PackageDb
 /// `github.com/<owner>/<repo>`, or the normalised git URL of a
 /// `GIT_REPOSITORY` fetch or a submodule's `vcs_url`. `None` for a URL
 /// tarball, whose version cannot be removed reliably.
-pub(crate) fn repository_identity(e: &PackageDbEntry) -> Option<String> {
+pub fn repository_identity(e: &PackageDbEntry) -> Option<String> {
     let purl = e.purl.as_str();
     if e.purl.ecosystem() == "github" {
         return Some(format!("github.com/{}/{}", e.purl.namespace()?, e.purl.name()).to_ascii_lowercase());
@@ -800,7 +801,7 @@ fn normalise_repository(url: &str) -> String {
 /// unconditional fetch) is recorded on that component, not emitted. The
 /// supplier is the one declared in the nearest ancestor-or-self directory;
 /// a sibling's component is never a supplier.
-pub(crate) fn merge_into_existing(entries: &mut Vec<PackageDbEntry>, cov: &mut FetchCoverage, scan_root: &Path) {
+pub fn merge_into_existing(entries: &mut Vec<PackageDbEntry>, cov: &mut FetchCoverage, scan_root: &Path) {
     let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
     let is_fetch = |e: &PackageDbEntry| {
         matches!(
@@ -877,7 +878,7 @@ pub(crate) fn merge_into_existing(entries: &mut Vec<PackageDbEntry>, cov: &mut F
         let lost = entries[i].clone();
         // Spec 1639 S6: C233 records the declaration below, C56 the mechanism.
         let subject = entries[h].purl.as_str().to_string();
-        crate::scan_fs::also_detected::record("S6", &subject, &mut entries[h].extra_annotations, &lost.extra_annotations);
+        waybill_catalog::also_detected::record("S6", &subject, &mut entries[h].extra_annotations, &lost.extra_annotations);
         let files: Vec<String> = std::iter::once(lost.source_path.clone()).chain(lost.extra_source_paths.iter().cloned()).collect();
         for f in &files {
             let rel = relative(Path::new(f), scan_root, &canonical_root);
@@ -907,11 +908,11 @@ mod tests {
     #[test]
     fn s1723_fetch_coverage_rows() {
         let wire = r#"{"components":1,"read":1}"#.to_string();
-        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        let mut facts = waybill_catalog::facts::DocumentFacts::default();
         facts.insert(&FETCH_COVERAGE_DOC, wire.clone());
         assert_eq!(
             facts.rows(&FETCH_COVERAGE_DOC),
-            [crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_FETCH_COVERAGE, serde_json::json!(wire))]
+            [waybill_catalog::facts::Row::new(ANN_CMAKE_FETCH_COVERAGE, serde_json::json!(wire))]
         );
     }
 

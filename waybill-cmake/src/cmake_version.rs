@@ -3,11 +3,11 @@
 //! Reads only a literal `set(PACKAGE_VERSION <literal>)` at the top level of
 //! the file: outside every `if`/`foreach`/`while`/`function`/`macro` block.
 //! Nothing is evaluated. A version computed from a variable, or set only
-//! inside a block, is `computed-version`.
+//! inside a block, is `computed-version`, which the installed-library reader
+//! records. The tokenizer here is also the CMake reader's.
 
-use super::SkipReason;
-
-pub(crate) fn parse(content: &str) -> Result<String, SkipReason> {
+/// The literal `PACKAGE_VERSION`, or `None` when it is computed or absent.
+pub fn parse(content: &str) -> Option<String> {
     let text = strip_comments(content);
     let mut depth: usize = 0;
     for (command, args) in commands(&text) {
@@ -22,26 +22,26 @@ pub(crate) fn parse(content: &str) -> Result<String, SkipReason> {
                     continue;
                 }
                 return match args.get(1) {
-                    Some(a) if !a.text.contains("${") && !a.text.is_empty() => Ok(a.text.clone()),
-                    _ => Err(SkipReason::ComputedVersion),
+                    Some(a) if !a.text.contains("${") && !a.text.is_empty() => Some(a.text.clone()),
+                    _ => None,
                 };
             }
             _ => {}
         }
     }
-    Err(SkipReason::ComputedVersion)
+    None
 }
 
-pub(crate) struct Arg {
-    pub(crate) text: String,
+pub struct Arg {
+    pub text: String,
     /// Spec 1641: how many unquoted `(` enclose the argument inside the
     /// command's own parentheses, so an `if()` keeps its grouping.
-    pub(crate) depth: usize,
+    pub depth: usize,
 }
 
 /// Remove `#` line comments and `#[[ … ]]` / `#[=[ … ]=]` bracket comments,
 /// leaving quoted strings intact.
-pub(crate) fn strip_comments(content: &str) -> String {
+pub fn strip_comments(content: &str) -> String {
     let mut out = String::with_capacity(content.len());
     let chars: Vec<char> = content.chars().collect();
     let mut i = 0;
@@ -107,13 +107,13 @@ pub(crate) fn strip_comments(content: &str) -> String {
 
 /// `name(args…)` invocations, in order. Arguments are whitespace-separated;
 /// a quoted argument keeps its inner text with the quotes removed.
-pub(crate) fn commands(text: &str) -> Vec<(String, Vec<Arg>)> {
+pub fn commands(text: &str) -> Vec<(String, Vec<Arg>)> {
     commands_checked(text).0
 }
 
 /// [`commands`], and whether the text ends inside a command whose `(` was
 /// never closed (spec 1538: such a file is counted as unparseable, C231).
-pub(crate) fn commands_checked(text: &str) -> (Vec<(String, Vec<Arg>)>, bool) {
+pub fn commands_checked(text: &str) -> (Vec<(String, Vec<Arg>)>, bool) {
     let mut unterminated = false;
     let chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
@@ -226,58 +226,58 @@ mod tests {
 
     #[test]
     fn a_real_generated_file() {
-        assert_eq!(parse(GENERATED), Ok("4.5.6".into()));
+        assert_eq!(parse(GENERATED), Some("4.5.6".into()));
     }
 
     #[test]
     fn quoted_and_bare_literals() {
-        assert_eq!(parse("set(PACKAGE_VERSION \"1.0\")\n"), Ok("1.0".into()));
-        assert_eq!(parse("SET(PACKAGE_VERSION 1.0)\n"), Ok("1.0".into()));
-        assert_eq!(parse("set ( PACKAGE_VERSION   \"2.3.4.60200\" )\n"), Ok("2.3.4.60200".into()));
+        assert_eq!(parse("set(PACKAGE_VERSION \"1.0\")\n"), Some("1.0".into()));
+        assert_eq!(parse("SET(PACKAGE_VERSION 1.0)\n"), Some("1.0".into()));
+        assert_eq!(parse("set ( PACKAGE_VERSION   \"2.3.4.60200\" )\n"), Some("2.3.4.60200".into()));
     }
 
     #[test]
     fn a_computed_version_is_not_read() {
-        assert_eq!(parse("set(PACKAGE_VERSION ${FOO_VERSION})\n"), Err(SkipReason::ComputedVersion));
-        assert_eq!(parse("set(PACKAGE_VERSION \"${FOO_VERSION}\")\n"), Err(SkipReason::ComputedVersion));
-        assert_eq!(parse("set(PACKAGE_VERSION)\n"), Err(SkipReason::ComputedVersion));
+        assert_eq!(parse("set(PACKAGE_VERSION ${FOO_VERSION})\n"), None);
+        assert_eq!(parse("set(PACKAGE_VERSION \"${FOO_VERSION}\")\n"), None);
+        assert_eq!(parse("set(PACKAGE_VERSION)\n"), None);
     }
 
     #[test]
     fn no_package_version_is_computed() {
-        assert_eq!(parse("set(PACKAGE_VERSION_COMPATIBLE TRUE)\n"), Err(SkipReason::ComputedVersion));
-        assert_eq!(parse(""), Err(SkipReason::ComputedVersion));
+        assert_eq!(parse("set(PACKAGE_VERSION_COMPATIBLE TRUE)\n"), None);
+        assert_eq!(parse(""), None);
     }
 
     #[test]
     fn a_version_set_only_inside_a_block_is_computed() {
         assert_eq!(
             parse("if(WIN32)\n  set(PACKAGE_VERSION \"1.0\")\nendif()\n"),
-            Err(SkipReason::ComputedVersion)
+            None
         );
         assert_eq!(
             parse("if(A)\nendif()\nset(PACKAGE_VERSION \"2.0\")\n"),
-            Ok("2.0".into()),
+            Some("2.0".into()),
             "a top-level set after a closed block is read"
         );
     }
 
     #[test]
     fn comments_are_ignored() {
-        assert_eq!(parse("# set(PACKAGE_VERSION \"9\")\nset(PACKAGE_VERSION \"1\")\n"), Ok("1".into()));
+        assert_eq!(parse("# set(PACKAGE_VERSION \"9\")\nset(PACKAGE_VERSION \"1\")\n"), Some("1".into()));
         assert_eq!(
             parse("#[[ set(PACKAGE_VERSION \"9\") ]]\nset(PACKAGE_VERSION \"1\")\n"),
-            Ok("1".into())
+            Some("1".into())
         );
         assert_eq!(
             parse("#[==[ set(PACKAGE_VERSION \"9\") ]] ]==]\nset(PACKAGE_VERSION \"1\")\n"),
-            Ok("1".into())
+            Some("1".into())
         );
     }
 
     #[test]
     fn a_hash_inside_a_quoted_string_is_not_a_comment() {
-        assert_eq!(parse("set(PACKAGE_VERSION \"1#2\")\n"), Ok("1#2".into()));
+        assert_eq!(parse("set(PACKAGE_VERSION \"1#2\")\n"), Some("1#2".into()));
     }
 
     /// Spec 1533 R1: CMake writes test names as bracket arguments, which may

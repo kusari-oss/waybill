@@ -4,7 +4,7 @@
 //! Nothing is evaluated.
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Block {
+pub enum Block {
     /// `if(<condition>)`. `elseif` replaces the condition; `else` prefixes
     /// the last one with `else: `. Spec 1641 research R3: `earlier` keeps
     /// the conditions of the branches before the current one and `current`
@@ -15,25 +15,25 @@ pub(crate) enum Block {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct BlockStack {
+pub struct BlockStack {
     /// Spec 1614 (#1605): the conditions under which the file is reached
     /// through `include()` / `add_subdirectory()`, in [`Self::conditions`]'
     /// form. They enclose every command of the file.
     seed: Vec<String>,
     stack: Vec<Block>,
     /// `end*` commands with no matching opener. Ignored, but counted.
-    pub(crate) unbalanced: usize,
+    pub unbalanced: usize,
 }
 
 impl BlockStack {
     /// A stack for a file reached under `seed` (spec 1614 research R1).
-    pub(crate) fn seeded(seed: Vec<String>) -> Self {
+    pub fn seeded(seed: Vec<String>) -> Self {
         Self { seed, ..Self::default() }
     }
 
     /// Apply one command. Returns `true` when it opened, changed or closed
     /// a block.
-    pub(crate) fn observe(&mut self, name: &str, args: &[String]) -> bool {
+    pub fn observe(&mut self, name: &str, args: &[String]) -> bool {
         let text = super::conditions::without_parens(args).join(" ");
         match name {
             "if" => self.stack.push(Block::If { condition: text, earlier: Vec::new(), current: Some(args.to_vec()) }),
@@ -73,7 +73,7 @@ impl BlockStack {
 
     /// The enclosing `if` conditions, outermost first: the seed's, then the
     /// file's own. A seed's `function: <name>` entry is not an `if`.
-    pub(crate) fn if_conditions(&self) -> Vec<String> {
+    pub fn if_conditions(&self) -> Vec<String> {
         self.seed
             .iter()
             .filter(|c| !c.starts_with("function: "))
@@ -88,7 +88,7 @@ impl BlockStack {
     /// Spec 1641 research R3: each enclosing `if` block in this file (the
     /// seed excluded), outermost first, as the earlier branches' tokens and
     /// the current branch's (`None` in an `else`).
-    pub(crate) fn branches(&self) -> Vec<super::conditions::Branch> {
+    pub fn branches(&self) -> Vec<super::conditions::Branch> {
         self.stack
             .iter()
             .filter_map(|b| match b {
@@ -101,7 +101,7 @@ impl BlockStack {
     }
 
     /// The innermost enclosing `function()`/`macro()`, if any.
-    pub(crate) fn function(&self) -> Option<&str> {
+    pub fn function(&self) -> Option<&str> {
         self.stack.iter().rev().find_map(|b| match b {
             Block::Function { name } => Some(name.as_str()),
             _ => None,
@@ -110,7 +110,7 @@ impl BlockStack {
 
     /// What C232 records: the `if` conditions and `function: <name>` for
     /// a function or macro body, outermost first.
-    pub(crate) fn conditions(&self) -> Vec<String> {
+    pub fn conditions(&self) -> Vec<String> {
         self.seed
             .iter()
             .cloned()
@@ -123,7 +123,7 @@ impl BlockStack {
     }
 
     #[cfg(test)]
-    pub(crate) fn open(&self) -> usize {
+    pub fn open(&self) -> usize {
         self.stack.len()
     }
 }

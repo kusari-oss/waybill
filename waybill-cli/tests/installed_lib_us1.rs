@@ -15,7 +15,7 @@ use common::installed_lib::{
 use serde_json::Value;
 
 const CMAKE_VERSION_FILE: &str =
-    include_str!("../src/scan_fs/package_db/installed_lib/testdata/BasicConfigVersion-SameMajor.cmake.txt");
+    include_str!("../../waybill-cmake/src/testdata/BasicConfigVersion-SameMajor.cmake.txt");
 
 /// The US1 tree (tasks T014): a prefix with three `.pc` files (one
 /// unresolved), two CMake version files (one computed), a library stated by

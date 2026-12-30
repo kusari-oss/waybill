@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CacheKind {
+pub enum CacheKind {
     Bool,
     String,
     Path,
@@ -20,7 +20,7 @@ pub(crate) enum CacheKind {
 }
 
 impl CacheKind {
-    pub(crate) fn parse(s: &str) -> Self {
+    pub fn parse(s: &str) -> Self {
         match s {
             "BOOL" => Self::Bool,
             "STRING" => Self::String,
@@ -35,14 +35,14 @@ impl CacheKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CacheEntry {
-    pub(crate) kind: CacheKind,
-    pub(crate) value: String,
+pub struct CacheEntry {
+    pub kind: CacheKind,
+    pub value: String,
 }
 
 /// A parsed cache. Names are case-sensitive, as CMake stores them.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct CacheView {
+pub struct CacheView {
     entries: HashMap<String, CacheEntry>,
     /// The `//` help comment CMake writes above an entry, lines joined by a
     /// space. #1717 review: a `find_package` package directory is told apart
@@ -51,13 +51,13 @@ pub(crate) struct CacheView {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum CacheError {
+pub enum CacheError {
     /// No line parsed as an entry: not a CMake cache.
     NoEntries,
 }
 
 impl CacheView {
-    pub(crate) fn parse(text: &str) -> Result<Self, CacheError> {
+    pub fn parse(text: &str) -> Result<Self, CacheError> {
         let mut entries = HashMap::new();
         let mut help = HashMap::new();
         let mut pending: Vec<&str> = Vec::new();
@@ -95,7 +95,7 @@ impl CacheView {
     /// `cache-v2` reply lists them (spec 1653 US4). `help` is the entry's
     /// `HELPSTRING` property: the text `CMakeCache.txt` writes as the `//`
     /// comment, which [`Self::help`] needs to tell a package directory apart.
-    pub(crate) fn from_entries(entries: impl IntoIterator<Item = (String, CacheKind, String, Option<String>)>) -> Result<Self, CacheError> {
+    pub fn from_entries(entries: impl IntoIterator<Item = (String, CacheKind, String, Option<String>)>) -> Result<Self, CacheError> {
         let (mut map, mut help) = (HashMap::new(), HashMap::new());
         for (name, kind, value, h) in entries.into_iter().filter(|e| !e.0.is_empty()) {
             if let Some(h) = h.filter(|h| !h.is_empty()) {
@@ -115,7 +115,7 @@ impl CacheView {
     /// successful configure and generate, 0 of 82 shared entries differ;
     /// after a configure whose generate failed, exactly the changed entry
     /// does, because the reply is from the previous run.
-    pub(crate) fn disagreements_with(&self, other: &CacheView) -> Vec<String> {
+    pub fn disagreements_with(&self, other: &CacheView) -> Vec<String> {
         let mut out: Vec<String> = self
             .entries
             .iter()
@@ -126,33 +126,33 @@ impl CacheView {
         out
     }
 
-    pub(crate) fn get(&self, name: &str) -> Option<&CacheEntry> {
+    pub fn get(&self, name: &str) -> Option<&CacheEntry> {
         self.entries.get(name)
     }
 
     /// The help comment CMake wrote above `name`, if any.
-    pub(crate) fn help(&self, name: &str) -> Option<&str> {
+    pub fn help(&self, name: &str) -> Option<&str> {
         self.help.get(name).map(String::as_str)
     }
 
-    pub(crate) fn contains(&self, name: &str) -> bool {
+    pub fn contains(&self, name: &str) -> bool {
         self.entries.contains_key(name)
     }
 
     /// Values of every entry whose name equals `name` ignoring ASCII case:
     /// `find_package(HdrOnly)` writes `HdrOnly_DIR`.
-    pub(crate) fn entries_ci<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+    pub fn entries_ci<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> + 'a {
         self.entries.iter().filter(move |(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, e)| e.value.as_str())
     }
 
     /// Every entry whose name `pick` accepts, as (name, value).
-    pub(crate) fn entries_named<'a>(&'a self, pick: impl Fn(&str) -> bool + 'a) -> impl Iterator<Item = (&'a str, &'a str)> + 'a {
+    pub fn entries_named<'a>(&'a self, pick: impl Fn(&str) -> bool + 'a) -> impl Iterator<Item = (&'a str, &'a str)> + 'a {
         self.entries.iter().filter(move |(k, _)| pick(k)).map(|(k, e)| (k.as_str(), e.value.as_str()))
     }
 
     /// Entries a condition may read (contracts/settlement.md, configured
     /// values): `BOOL`, `STRING`, `UNINITIALIZED` and untyped.
-    pub(crate) fn condition_inputs(&self) -> impl Iterator<Item = (&str, &str)> {
+    pub fn condition_inputs(&self) -> impl Iterator<Item = (&str, &str)> {
         self.entries.iter().filter_map(|(k, e)| {
             matches!(e.kind, CacheKind::Bool | CacheKind::String | CacheKind::Uninitialized | CacheKind::Untyped)
                 .then_some((k.as_str(), e.value.as_str()))
@@ -160,7 +160,7 @@ impl CacheView {
     }
 
     /// `CMAKE_HOME_DIRECTORY`: the source directory this build was configured from.
-    pub(crate) fn home(&self) -> Option<&str> {
+    pub fn home(&self) -> Option<&str> {
         self.get("CMAKE_HOME_DIRECTORY").map(|e| e.value.as_str()).filter(|v| !v.is_empty())
     }
 }

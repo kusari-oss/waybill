@@ -17,13 +17,13 @@ use super::compile_db::{absolute, fragment_include_dirs, is_windows_dir, Unit};
 /// What a reply supplies. Each part is `None` when the index names no
 /// such object, and the caller falls back to the file it replaces.
 #[derive(Debug, Default)]
-pub(crate) struct FileApiReply {
-    pub(crate) cache: Option<CacheView>,
-    pub(crate) units: Option<Vec<Unit>>,
+pub struct FileApiReply {
+    pub cache: Option<CacheView>,
+    pub units: Option<Vec<Unit>>,
 }
 
 #[derive(Debug)]
-pub(crate) enum Loaded {
+pub enum Loaded {
     /// No reply directory, no index, or an index naming neither object.
     Absent,
     Read(FileApiReply),
@@ -31,7 +31,7 @@ pub(crate) enum Loaded {
     Malformed,
 }
 
-pub(crate) fn load(build_root: &Path) -> Loaded {
+pub fn load(build_root: &Path) -> Loaded {
     let dir = build_root.join(".cmake/api/v1/reply");
     // Only a reply directory that isn't there is absent. One that exists but
     // can't be listed is a reply that could not be read (#1735 review).

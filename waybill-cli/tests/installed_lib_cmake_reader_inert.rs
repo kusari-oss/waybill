@@ -9,7 +9,7 @@ use crate::common;
 use common::installed_lib::{components, prop, scan, write};
 
 const FIXTURE: &str =
-    include_str!("../src/scan_fs/package_db/installed_lib/testdata/BasicConfigVersion-SameMajor.cmake.txt");
+    include_str!("../../waybill-cmake/src/testdata/BasicConfigVersion-SameMajor.cmake.txt");
 
 #[test]
 fn the_cmake_reader_emits_nothing_from_a_package_version_file() {
