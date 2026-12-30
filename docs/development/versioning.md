@@ -4,7 +4,7 @@ Contract: [`specs/1691-release-without-churn/contracts/version.md`](../../specs/
 
 ## What a build reports
 
-`waybill-cli/build.rs` decides the version at build time and writes it to `$OUT_DIR/waybill_version.rs`. The rule itself is the pure code in `waybill-cli/build_version.rs`, which `tests/version_development.rs` includes by path.
+`waybill-version/build.rs` decides the version at build time and writes it to `$OUT_DIR/waybill_version.rs`. The rule itself is the pure code in `waybill-version/build_version.rs`, which `tests/version_development.rs` includes by path.
 
 | Build | `waybill --version` |
 |---|---|
@@ -30,7 +30,7 @@ The rule reads no git state: not the commit, not tags, not whether the tree is c
 
 Golden documents state `0.0.0-placeholder`, so a version bump changes no fixture. A harness whose fixtures state the tool version calls `common::normalize::apply_placeholder_version(&mut cmd)`, which sets `WAYBILL_PLACEHOLDER_VERSION`.
 
-- Only a build with debug assertions honours the switch. A release build ignores it, so a released waybill cannot be made to misstate the tool that wrote a document. The gate is a pure function tested for all four combinations (`src/version.rs`), and `release.yml` checks the released binary end to end.
+- Only a build with debug assertions honours the switch. A release build ignores it, so a released waybill cannot be made to misstate the tool that wrote a document. The gate is a pure function tested for all four combinations (`waybill-version/src/lib.rs`), and `release.yml` checks the released binary end to end.
 - The switch carries no value. No setting makes a build state an arbitrary version at run time.
 - A golden harness must therefore run in a debug profile.
 - `tests/version_placeholder.rs` fails if any committed fixture states the build's version. `tests/fixtures/sbom_edit/` is exempt: those documents are test inputs and name the build that once emitted them.

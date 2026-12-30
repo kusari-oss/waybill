@@ -86,7 +86,8 @@ mod supplement;
 #[cfg(test)]
 mod testing;
 mod trace;
-mod version;
+// Spec 2025: the version lives in `waybill-version`, read as `crate::version`.
+use waybill_version as version;
 
 #[derive(Parser)]
 #[command(

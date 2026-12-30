@@ -195,8 +195,8 @@ cargo build -p waybill && target/debug/waybill --version   # → waybill <X>.<Y>
 ### After the release: nothing
 
 There is no second PR. `Cargo.toml` stays at `<X>.<Y>.<Z>` until the next
-release PR, and the build works out what it is (`waybill-cli/build.rs`, rule in
-`waybill-cli/build_version.rs`, contract in
+release PR, and the build works out what it is (`waybill-version/build.rs`, rule in
+`waybill-version/build_version.rs`, contract in
 `specs/1691-release-without-churn/contracts/version.md`):
 
 | Build | Reports |

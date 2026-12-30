@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-catalog", "waybill-common", "waybill-javascript", "waybill-jvm", "waybill-os-packages", "xtask"]
+members = ["waybill-cli", "waybill-catalog", "waybill-common", "waybill-javascript", "waybill-jvm", "waybill-os-packages", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 

@@ -129,6 +129,7 @@ waybill-catalog = { path = "../waybill-catalog" }
 waybill-javascript = { path = "../waybill-javascript" }
 waybill-jvm = { path = "../waybill-jvm" }
 waybill-os-packages = { path = "../waybill-os-packages" }
+waybill-version = { path = "../waybill-version" }
 
 flate2 = "1"
 serde_yaml = "0.9"
