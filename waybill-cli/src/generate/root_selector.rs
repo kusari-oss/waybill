@@ -40,11 +40,9 @@ const MAIN_MODULE_ROLE: &str = "main-module";
 /// complete. Carries a `serde_json::Value::Bool`.
 pub const IS_WORKSPACE_ROOT_KEY: &str = "waybill:is-workspace-root";
 
-/// Milestone 1377 (#1398) — marks the component the evaluated Nix attribute
-/// built: the closure's `graph.root`. Set by the closure tier, read by the
-/// [`ScanTargetKind::NixClosure`] rung, never emitted. Carries
-/// `serde_json::Value::Bool(true)`.
-pub const NIX_EVALUATED_PACKAGE_KEY: &str = "waybill:nix-evaluated-package";
+/// The keys readers set for the root selector (spec 2025: in
+/// `waybill-catalog`, which the readers can depend on).
+pub use waybill_catalog::entry::{MANIFEST_DIR_KEY, NIX_EVALUATED_PACKAGE_KEY};
 
 /// FR-003 ecosystem-priority order. Fixed at compile time per
 /// research R2. Operators wanting a different order use
@@ -829,11 +827,6 @@ fn longest_common_path_prefix(paths: &[PathBuf]) -> PathBuf {
 /// [`mark_uncontained`], read by [`select_root`], never emitted.
 pub const UNCONTAINED_LOSSES_KEY: &str = "waybill:root-uncontained-losses";
 
-/// Spec 1695: a main module's own directory, when its recorded source file
-/// does not locate it. The cargo reader sets it: a crate records its
-/// workspace's `Cargo.lock`, which every member shares. The value is a
-/// `path+file://<absolute directory>` marker. Never emitted.
-pub const MANIFEST_DIR_KEY: &str = "waybill:manifest-dir";
 
 /// Whether [`mark_uncontained`] marked this component: it is a main module
 /// that no rule may infer as the subject of this scan.

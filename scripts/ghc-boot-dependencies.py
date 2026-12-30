@@ -3,7 +3,7 @@
 
 Usage:
     python3 -I -B scripts/ghc-boot-dependencies.py \
-        > waybill-cli/src/scan_fs/package_db/nix/haskell_packages/ghc_boot_dependencies.tsv
+        > waybill-nix/src/nix/haskell_packages/ghc_boot_dependencies.tsv
 
 Spec: specs/1653-boot-library-edges/ (research R1, data-model.md).
 
@@ -128,7 +128,7 @@ def main():
               "package-data.mk (9.0 and 9.2, variable _DEP_NAMES)\n")
     out.write(f"# releases: {len(rels)}; rows: {len(rows)}\n")
     out.write("# regenerate: python3 -I -B scripts/ghc-boot-dependencies.py > "
-              "waybill-cli/src/scan_fs/package_db/nix/haskell_packages/ghc_boot_dependencies.tsv\n")
+              "waybill-nix/src/nix/haskell_packages/ghc_boot_dependencies.tsv\n")
     out.write("ghc\tlibrary\tversion\tdepends\tlayout\n")
     for r in rows:
         out.write("\t".join(r) + "\n")

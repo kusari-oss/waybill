@@ -193,7 +193,7 @@ fn c219(d: &Docs) -> Option<Value> {
 
 /// The committed table's version, read independently of the binary.
 fn table(release: &str, lib: &str) -> String {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv");
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv");
     std::fs::read_to_string(p)
         .unwrap()
         .lines()

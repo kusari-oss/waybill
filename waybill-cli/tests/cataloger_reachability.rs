@@ -739,7 +739,7 @@ fn read_calls(text: &str) -> Vec<String> {
 /// beyond `NIX_STORE_DIR`, which the store-contents join uses.
 #[test]
 fn the_closure_read_is_not_called_around_the_interface() {
-    let closure_dir = src().join("scan_fs/package_db/nix/closure");
+    let closure_dir = crate::common::workspace_root().join("waybill-nix/src/nix/closure");
     let mut found = Vec::new();
     for (path, text) in sources() {
         if path.starts_with(&closure_dir) {

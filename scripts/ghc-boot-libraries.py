@@ -3,7 +3,7 @@
 
 Usage:
     python3 -I -B scripts/ghc-boot-libraries.py \
-        > waybill-cli/src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv
+        > waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv
 
 Contract: specs/966-ghc-boot-versions/contracts/boot-library-table.md
 
@@ -220,7 +220,7 @@ def main():
         )
         out.write(
             "# regenerate: python3 -I -B scripts/ghc-boot-libraries.py > "
-            "waybill-cli/src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv\n"
+            "waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv\n"
         )
         out.write("ghc\tlibrary\tversion\tsource\tplatform\n")
         for r in rows:

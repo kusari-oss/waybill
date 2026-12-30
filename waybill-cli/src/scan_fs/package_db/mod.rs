@@ -48,7 +48,7 @@ pub(crate) mod therock;
 pub use waybill_javascript::deno;
 pub mod dart;
 pub use waybill_catalog::declared_license;
-pub mod nix;
+pub use waybill_nix::nix;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
 // alternative groups and marker-gated requirements.
 pub(crate) use waybill_catalog::dependency_hints;
@@ -63,7 +63,7 @@ pub use waybill_go::go_binary;
 pub use waybill_go::go_crypto;
 pub use waybill_go::golang;
 pub use waybill_jvm::gradle;
-pub mod haskell;
+pub use waybill_nix::haskell;
 // Milestone 188 (#455) — Helm chart reader. Auto-detects Chart.yaml
 // at scan root; composes with other package-DB readers.
 pub mod helm;
@@ -2579,6 +2579,8 @@ pub use waybill_catalog::os_release::rpm_vendor_from_id;
 /// The Go resolver's tests that read the fixtures cache (spec 2025).
 #[cfg(test)]
 mod go_fixture_tests;
+#[cfg(test)]
+mod nix_contents_tests;
 
 /// rpm's tests that read the fixtures cache (spec 2025).
 #[cfg(test)]

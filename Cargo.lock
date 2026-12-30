@@ -4605,6 +4605,7 @@ dependencies = [
  "waybill-go",
  "waybill-javascript",
  "waybill-jvm",
+ "waybill-nix",
  "waybill-os-packages",
  "waybill-version",
  "wiremock",
@@ -4703,6 +4704,29 @@ dependencies = [
  "waybill-catalog",
  "waybill-common",
  "zip",
+]
+
+[[package]]
+name = "waybill-nix"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "data-encoding",
+ "globset",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
+ "wiremock",
 ]
 
 [[package]]

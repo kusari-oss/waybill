@@ -30,7 +30,7 @@ type Table = BTreeMap<String, BTreeMap<String, (String, String)>>;
 
 fn table() -> Table {
     let p = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv");
+        .join("../waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv");
     let mut t: Table = BTreeMap::new();
     for line in std::fs::read_to_string(p).unwrap().lines() {
         if line.starts_with('#') || line.starts_with("ghc\t") || line.is_empty() {

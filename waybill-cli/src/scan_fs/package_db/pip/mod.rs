@@ -93,33 +93,7 @@ pub(crate) mod uv_lock;
 
 pub use dist_info::{collect_record_owners, RecordOwners};
 
-/// Normalise a pypi package name into its PEP 503 form, which the
-/// package-URL `pypi` type definition requires: lowercase, and each run of
-/// `-`, `_` and `.` one `-` (`purl-spec` `types/pypi-definition.json`).
-/// Spec 1993 (#1781) supersedes spec 002's SC-004 here: that followed the
-/// reference implementation, which keeps dots (packageurl-python 0.17.6
-/// measured, `specs/1993-component-names/research.md` R4), so a dotted
-/// declaration and its lock entry were two package URLs.
-///
-/// `component.name` (what we store on `ResolvedComponent` for CycloneDX
-/// display) keeps the declared form from the source (e.g. `Flask`,
-/// `MarkupSafe`); only the PURL goes through this transform.
-pub(crate) fn normalize_pypi_name_for_purl(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    let mut in_separator_run = false;
-    for c in name.chars() {
-        if matches!(c, '-' | '_' | '.') {
-            if !in_separator_run {
-                out.push('-');
-            }
-            in_separator_run = true;
-        } else {
-            out.extend(c.to_lowercase());
-            in_separator_run = false;
-        }
-    }
-    out
-}
+pub(crate) use waybill_catalog::pypi_name::normalize_pypi_name_for_purl;
 
 /// Build a canonical pypi PURL string from (possibly mixed-case, possibly
 /// underscored) name and version. Normalises both name and version per

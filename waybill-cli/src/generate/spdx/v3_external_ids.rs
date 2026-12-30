@@ -75,7 +75,7 @@ pub fn build_external_identifiers_for(component: &ResolvedComponent) -> Vec<Valu
     // where the CPE came from. One source covers all of a component's CPEs:
     // a declared CPE is its only one, and curated candidates all come from
     // the table.
-    let source = crate::scan_fs::package_db::nix::closure::identifiers::cpe_source(component);
+    let source = crate::generate::cpe_source::cpe_source(component);
     for cpe in &component.cpes {
         if is_fully_resolved_cpe23(cpe.as_str()) {
             let mut entry = json!({

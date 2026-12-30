@@ -1404,7 +1404,7 @@ fn closure_merge(s: &mut PreJoinState) -> Result<(), PassError> {
             reason.explanation().map(|e| format!(" {e}")).unwrap_or_default()
         ),
         Some(Ok(classified)) => {
-            let added = scan_fs::package_db::nix::closure::emit::components(classified, s.identity);
+            let added = scan_fs::package_db::nix::closure::emit::components(classified, &|c| crate::generate::cpe::synthesize_cpes(c, s.identity));
             let (merged, appended, appended_identities) = merge_closure_components(&mut s.components, added, s.identity);
             // Milestone 1377 (#1398) — a resolved closure names the subject:
             // the derivation the evaluated attribute built, which

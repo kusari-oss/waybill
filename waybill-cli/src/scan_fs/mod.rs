@@ -26,6 +26,7 @@ pub mod podman_source;
 // alongside the new `--file-inventory` CLI flag, multi-format
 // SBOM emission, and the new C-rows.
 pub(crate) mod declared_attach;
+pub(crate) mod flake_attach;
 pub(crate) mod cmake_fetch_attach;
 pub(crate) mod cmake_link_attach;
 pub(crate) mod cmake_search_pair;

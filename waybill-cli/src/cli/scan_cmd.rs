@@ -4942,7 +4942,7 @@ pub async fn execute(
             use scan_fs::package_db::nix::closure;
             let patched = closure::patches::attribute(&classified.raw);
             let mut summary =
-                closure::summary::NixClosureSummary::build(classified, &patched, identity);
+                closure::summary::NixClosureSummary::build(classified, &patched, &|c| crate::generate::cpe::synthesize_cpes(c, identity));
             // Milestone 1423 — C216, decided by the scope pass above.
             summary.scope_method = closure_scope_method.take();
             tracing::info!(
@@ -6107,7 +6107,13 @@ pub(super) async fn run_closure_contents(
     use crate::enrich::request_key::EnrichmentKey;
     use scan_fs::package_db::nix::closure::contents::{self, IdentityStatus, UncheckedReason};
 
-    let outcome = contents::read(classified, components, store);
+    let outcome = contents::read(
+        classified,
+        components,
+        store,
+        &scan_fs::binary::embedded::embedded_contents,
+        &scan_fs::binary::embedded::component_from_entry,
+    );
 
     // Settle identities. A finding the pass already settled (ambiguous, no
     // version, existing identity, collision) is not asked about.
@@ -10371,7 +10377,7 @@ mod closure_ecosystem_identity_tests {
             ),
             ..classified
         };
-        let added = scan_fs::package_db::nix::closure::emit::components_embedded(&classified);
+        let added = scan_fs::package_db::nix::closure::emit::components(&classified, &|c| crate::generate::cpe::synthesize_cpes(c, crate::scan_fs::binary::identity::embedded()));
         let mut components: Vec<ResolvedComponent> = Vec::new();
         let (_, _, appended) = merge_closure_components(&mut components, added, crate::scan_fs::binary::identity::embedded());
         (classified, components, appended)
@@ -11288,7 +11294,7 @@ mod closure_contents_tests {
             degraded_licenses: None,
             license_coverage: Default::default(),
         };
-        let added = scan_fs::package_db::nix::closure::emit::components_embedded(&classified);
+        let added = scan_fs::package_db::nix::closure::emit::components(&classified, &|c| crate::generate::cpe::synthesize_cpes(c, crate::scan_fs::binary::identity::embedded()));
         let mut components = Vec::new();
         merge_closure_components(&mut components, added, crate::scan_fs::binary::identity::embedded());
         (classified, components)

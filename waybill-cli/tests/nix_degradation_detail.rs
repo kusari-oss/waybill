@@ -269,7 +269,7 @@ fn m1274_us2_both_paths_produce_the_same_detail() {
 /// three milestones precisely because a copy compiles.
 #[test]
 fn m1274_us2_there_is_exactly_one_selection_rule() {
-    let nix = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/package_db/nix");
+    let nix = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-nix/src/nix");
     let mut offenders = Vec::new();
     let mut rules = 0usize;
     let mut stack = vec![nix.clone()];

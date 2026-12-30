@@ -51,7 +51,7 @@ fn read(name: &str) -> String {
 /// read independently of the binary, as milestone 966's tests do.
 fn boot_version(release: &str, lib: &str) -> String {
     let p = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv");
+        .join("../waybill-nix/src/nix/haskell_packages/ghc_boot_libraries.tsv");
     std::fs::read_to_string(p)
         .unwrap()
         .lines()
