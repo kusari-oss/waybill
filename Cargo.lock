@@ -4607,6 +4607,7 @@ dependencies = [
  "waybill-common",
  "waybill-dotnet",
  "waybill-go",
+ "waybill-helm",
  "waybill-javascript",
  "waybill-jvm",
  "waybill-nix",
@@ -4736,6 +4737,25 @@ dependencies = [
  "waybill-catalog",
  "waybill-common",
  "waybill-version",
+]
+
+[[package]]
+name = "waybill-helm"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "url",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

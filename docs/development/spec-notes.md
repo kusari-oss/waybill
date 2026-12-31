@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3k, 1 of 7 (`waybill-helm`, layer 5):
+  - **Crate:** `waybill-helm/` holds `helm.rs`. `package_db/mod.rs` re-exports `helm`. The seven small readers (Helm, Composer, CocoaPods, Dart, Swift, Conan, vcpkg) share no code, so each is its own crate and its own PR.
+  - **Moved into `helm.rs`:** `HelmExtractionMode`, from `package_db/mod.rs`; only Helm uses it, and the scanner's test names it as `helm::HelmExtractionMode`.
+  - **Tests:** the test list is the same as main's by name (10,822); the 24 Helm unit tests are in `waybill-helm`. `unresolved_reason_universal.rs` and `cataloger_reachability.rs` read `helm.rs` at its new path. The 10 moved log calls without a target name their old module path.
+  - **Measured** once for all seven (`specs/2025-crate-split/measurements/phase-3k.md`, all seven moved, against main 0ae13c4): the largest rustc does not get smaller (with 3 jobs, 2.78–2.98 GB against 2.80–3.08 GB, overlapping in the pairs too); clean builds do not get faster (five of six branch runs slower in `baseline.sh`, not separating in the alternating pairs); the one-line Helm edit is 1 to 2 s slower (medians 21 and 22 s against 20 and 20 s), recompiling `waybill-helm` and then the binary.
 - 2025-crate-split, phase 3j (`waybill-beam`, layer 5):
   - **Crate:** `waybill-beam/` holds `erlang.rs` and `elixir.rs`. `package_db/mod.rs` re-exports both. Neither reader names the other, and both use only `waybill-catalog` and `waybill-common`, so nothing moved down first. The four calls to `sanitize_declared_url` now name `waybill_catalog::identifiers::sanitize`, as the other families do.
   - **Tests:** the test list is the same as main's by name (10,822); the 44 Erlang and Elixir unit tests are in `waybill-beam`. `unresolved_reason_universal.rs` reads the two files at their new paths. The 15 moved log calls without a target name their old module path.

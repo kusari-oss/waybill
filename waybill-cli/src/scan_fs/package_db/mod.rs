@@ -66,7 +66,7 @@ pub use waybill_jvm::gradle;
 pub use waybill_nix::haskell;
 // Milestone 188 (#455) — Helm chart reader. Auto-detects Chart.yaml
 // at scan root; composes with other package-DB readers.
-pub mod helm;
+pub use waybill_helm::helm;
 pub use waybill_os_packages::ipk_file;
 pub use waybill_jvm::kotlin_dsl;
 pub use waybill_jvm::maven;
@@ -285,34 +285,6 @@ pub struct ScanDiagnostics {
     // struct. It flows directly onto `ScanResult` instead. See
     // `scan_fs::mod::xeco_report` for the accumulator.
 
-}
-
-/// Milestone 188 (#455) — result-side classification of Helm
-/// image-extraction fidelity for the document-scope
-/// `waybill:image-extraction-completeness` annotation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HelmExtractionMode {
-    /// US2 default — line-based regex over unrendered `templates/*.yaml`.
-    /// Templated image refs (`{{ .Values.image.tag }}`) emit with
-    /// `waybill:image-ref-unresolved = "true"` markers.
-    Unrendered,
-    /// US3 opt-in — `helm template` shell-out succeeded. All Values
-    /// placeholders resolved to concrete image strings. Wired by
-    /// milestone 203 (#553).
-    Rendered,
-}
-
-impl HelmExtractionMode {
-    /// Wire-format string for the `waybill:image-extraction-completeness`
-    /// document-scope annotation across CDX 1.6 / SPDX 2.3 / SPDX 3.
-    /// Milestone 204 (#554). Determinism-critical — MUST match the
-    /// values in the m071 parity catalog row C123 exactly.
-    pub fn as_wire_str(&self) -> &'static str {
-        match self {
-            HelmExtractionMode::Unrendered => "partial",
-            HelmExtractionMode::Rendered => "full",
-        }
-    }
 }
 
 pub use waybill_go::golang::GraphCompleteness;
@@ -4522,7 +4494,7 @@ mod catalog_tests {
             at("maven", by_mechanism("waybill-fixture-free.jar", "maven")),
         ];
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {:?}", purls(&r));
-        assert_eq!(r.document_facts.get(&helm::EXTRACTION_MODE_DOC), Some(&HelmExtractionMode::Unrendered));
+        assert_eq!(r.document_facts.get(&helm::EXTRACTION_MODE_DOC), Some(&helm::HelmExtractionMode::Unrendered));
         assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_some());
     }
 

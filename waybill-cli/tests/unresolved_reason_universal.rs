@@ -89,19 +89,19 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         ),
         // Spec 1993 (FR-010): one reason per kind of helm entry.
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "unrendered Chart.yaml dependency; the dependency chart is not fetched",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "Helm chart read from Chart.yaml; a deployment manifest, not an installed package",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "image reference in an unrendered chart template; --helm-render disabled or unavailable",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "image reference in the rendered chart; the image itself is not read",
         ),
         (
