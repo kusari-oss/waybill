@@ -503,7 +503,7 @@ fn no_cataloger_error_is_built_without_a_kind_and_a_reason() {
     // (npm was the recoverable example until spec 1698, when a version 1
     // lockfile stopped being an error of the whole reader.)
     assert!(text("scan_fs/package_db/helm.rs").contains("CatalogError::recoverable("));
-    assert!(text("scan_fs/package_db/cargo.rs").contains("CatalogError::fatal("));
+    assert!(std::fs::read_to_string(crate::common::workspace_root().join("waybill-cargo/src/cargo.rs")).unwrap().contains("CatalogError::fatal("));
     // And the definition has exactly the two constructors.
     let def = std::fs::read_to_string(catalog_def()).unwrap();
     assert!(def.contains("pub fn recoverable(") && def.contains("pub fn fatal("), "the two constructors moved");

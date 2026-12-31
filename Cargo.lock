@@ -4600,6 +4600,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+ "waybill-cargo",
  "waybill-catalog",
  "waybill-cmake",
  "waybill-common",
@@ -4613,6 +4614,23 @@ dependencies = [
  "wiremock",
  "x509-parser",
  "zip",
+]
+
+[[package]]
+name = "waybill-cargo"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.18",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

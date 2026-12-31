@@ -4275,7 +4275,7 @@ pub fn finalize_with_unread(
         // component — it's the workspace root being scanned, not a
         // dependency consumed by it. This mirrors the cargo workspace
         // filter (`pkg.source.is_none()` skip at
-        // `scan_fs/package_db/cargo.rs`) and the npm workspace-root
+        // `waybill-cargo/src/cargo.rs`) and the npm workspace-root
         // skip: only declared deps of the project surface as
         // components, never the project itself.
         //

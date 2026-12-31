@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 use waybill_common::types::license::SpdxExpression;
 
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// The manifest walk's bounds: depth below the checkout, and manifests read.
 const MAX_DEPTH: usize = 6;
@@ -26,7 +26,7 @@ const MAX_MANIFESTS: usize = 2000;
 
 /// The commit `HEAD` names in the checkout `dir`: a hex object name, or
 /// one `ref:` followed through `.git/<ref>` or `.git/packed-refs`.
-pub(crate) fn resolve_head(dir: &Path) -> Option<String> {
+pub fn resolve_head(dir: &Path) -> Option<String> {
     let git = dir.join(".git");
     let head = std::fs::read_to_string(git.join("HEAD")).ok()?;
     let head = head.trim();
@@ -66,7 +66,7 @@ fn checkouts_at(home: &Path, commit: &str) -> Vec<PathBuf> {
 
 /// Every `Cargo.toml` under `dir`, depth-bounded, not entering `.git` or
 /// `target`, not following symlinks, sorted.
-pub(crate) fn manifests(dir: &Path) -> Vec<PathBuf> {
+pub fn manifests(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut stack = vec![(dir.to_path_buf(), 0usize)];
     while let Some((d, depth)) = stack.pop() {
@@ -126,7 +126,7 @@ fn pinned_commit(entry: &PackageDbEntry) -> Option<String> {
 /// Give each git-sourced entry with no licence the licence its own
 /// manifest declares in the host's checkout cache, marked with C340.
 /// Returns how many entries gained one.
-pub(crate) fn apply(entries: &mut [PackageDbEntry]) -> usize {
+pub fn apply(entries: &mut [PackageDbEntry]) -> usize {
     let Some(home) = super::host_cache::cargo_home() else { return 0 };
     let mut by_commit: std::collections::HashMap<String, Vec<PathBuf>> = std::collections::HashMap::new();
     let mut gained = 0;
@@ -143,11 +143,11 @@ pub(crate) fn apply(entries: &mut [PackageDbEntry]) -> usize {
             continue;
         }
         e.licenses = licences;
-        crate::scan_fs::package_db::host_cache_facts::add(&mut e.extra_annotations, "cargo-git-checkout", &["licenses"], None);
+        waybill_catalog::host_cache_facts::add(&mut e.extra_annotations, "cargo-git-checkout", &["licenses"], None);
         gained += 1;
     }
     if gained > 0 {
-        tracing::info!(gained, "cargo: git crate licences read from the host's checkout cache");
+        tracing::info!(target: "waybill::scan_fs::package_db::cargo::git_checkout", gained, "cargo: git crate licences read from the host's checkout cache");
     }
     gained
 }

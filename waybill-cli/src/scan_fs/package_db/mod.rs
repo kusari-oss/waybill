@@ -28,11 +28,11 @@ pub(crate) fn entry_pass_ids() -> Vec<&'static str> {
 }
 pub use waybill_os_packages::apk;
 pub use waybill_catalog::authors;
-pub(crate) mod host_cache_facts;
+pub(crate) use waybill_catalog::host_cache_facts;
 pub use waybill_jvm::bazel;
 pub use waybill_os_packages::brew;
 // Spec 1713 (US2): a formula's `license` stanza, read by pattern.
-pub mod cargo;
+pub use waybill_cargo::cargo;
 pub use waybill_cmake::cmake;
 /// Spec 1535 (#1565): declared downloads and the datasets among them.
 pub(crate) use waybill_cmake::cmake_download;

@@ -11,13 +11,13 @@ use std::collections::BTreeMap;
 use serde_json::{json, Value};
 
 /// C340's key.
-pub(crate) const KEY: &str = "waybill:host-cache-facts";
+pub const KEY: &str = "waybill:host-cache-facts";
 
 /// Records that `fields` came from `cache`, fetched at `fetched` (RFC 3339)
 /// when the cache records when its answer was fetched. Merges with what the
 /// component already carries: one element per cache, the union of its fields
 /// and the earliest `fetched`.
-pub(crate) fn add(annotations: &mut BTreeMap<String, Value>, cache: &str, fields: &[&str], fetched: Option<String>) {
+pub fn add(annotations: &mut BTreeMap<String, Value>, cache: &str, fields: &[&str], fetched: Option<String>) {
     let mut by: BTreeMap<String, (Vec<String>, Option<String>)> = BTreeMap::new();
     let existing = match annotations.get(KEY) {
         Some(Value::Array(a)) => a.clone(),
