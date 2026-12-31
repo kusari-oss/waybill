@@ -114,7 +114,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "no matching entry in Podfile.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/composer.rs",
+            "waybill-php/src/composer.rs",
             "no matching entry in composer.lock",
         ),
         (

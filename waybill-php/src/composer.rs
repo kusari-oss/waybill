@@ -51,12 +51,12 @@ use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::license::SpdxExpression;
 use waybill_common::types::purl::Purl;
 
-use super::exclude_path::ExclusionSet;
-use super::PackageDbEntry;
-use super::declared_license::{self, LicenseJoin};
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::declared_license::{self, LicenseJoin};
 
 // Milestone 664 US2 T049: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns_case_insensitive, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -180,8 +180,8 @@ struct InstalledJson {
 /// B stays on legacy `safe_walk` because installed.json lives inside
 /// `vendor/`, which the shared walker skips by default.
 #[derive(Default, Debug)]
-pub(crate) struct ComposerDiscoveredPaths {
-    pub(crate) manifests: Vec<PathBuf>,
+pub struct ComposerDiscoveredPaths {
+    pub manifests: Vec<PathBuf>,
 }
 
 /// Per-file callback. Case-insensitive `composer.json` match preserves
@@ -206,16 +206,16 @@ fn on_composer_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct ComposerCataloger;
+pub struct ComposerCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for ComposerCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for ComposerCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("composer"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::COMPOSER
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::COMPOSER
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -224,17 +224,17 @@ impl crate::scan_fs::catalog::Cataloger for ComposerCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.exclude_set)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.exclude_set)))
     }
 }
 
@@ -247,7 +247,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
     // `src/third_party/grpc/dist/composer.json`) place vendored-third-party
     // manifests under `dist/`, which legacy composer visited. Contract C10
     // `descend_into` opens those back up (composer-only per C10 scoping).
-    let descend_into = crate::scan_fs::walk_registry::globset_from_patterns(&[
+    let descend_into = waybill_catalog::walk_registry::globset_from_patterns(&[
         "target", "dist", "build", "out", "coverage", "bower_components",
     ])?;
     Ok(ReaderRegistration {
@@ -318,8 +318,9 @@ fn finalize(
             Err(err) => {
                 warnings_emitted += 1;
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &composer_json_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COMPOSER, &composer_json_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::composer",
                     path = %composer_json_path.display(),
                     error = %err,
                     "composer: failed to parse composer.json; skipping project",
@@ -339,8 +340,9 @@ fn finalize(
                 Err(err) => {
                     warnings_emitted += 1;
                     // Spec 2005 (#2156): the document says so.
-                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &lockfile_path);
+                    waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COMPOSER, &lockfile_path);
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::composer",
                         path = %lockfile_path.display(),
                         error = %err,
                         "composer: failed to parse composer.lock, falling back to design-tier from composer.json",
@@ -373,7 +375,7 @@ fn finalize(
                     // Spec 1676 (#1761): one entry per PURL per lockfile.
                     let purl_key = entry.purl.as_str().to_string();
                     purl_set.insert(purl_key.clone());
-                    if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
+                    if waybill_catalog::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                         out.push(entry);
                     }
                 }
@@ -402,8 +404,9 @@ fn finalize(
             Err(err) => {
                 warnings_emitted += 1;
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &installed_json_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COMPOSER, &installed_json_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::composer",
                     path = %installed_json_path.display(),
                     error = %err,
                     "composer: failed to parse installed.json; skipping file",
@@ -435,6 +438,7 @@ fn finalize(
 
     if !out.is_empty() || warnings_emitted > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::composer",
             rootfs = %rootfs.display(),
             entries = out.len(),
             manifest_projects,
@@ -449,7 +453,7 @@ fn finalize(
 
 fn find_composer_manifests(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_COMPOSER_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -459,7 +463,7 @@ fn find_composer_manifests(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<Pat
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path
                 .file_name()
@@ -476,7 +480,7 @@ fn find_composer_manifests(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<Pat
 
 fn find_installed_jsons(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_COMPOSER_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -492,7 +496,7 @@ fn find_installed_jsons(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBu
     // shared walker skips by default. Wiring Pass B would need a
     // per-registration `descend_into` override (same blocker as
     // deferred T039 maven `target/`). Milestone 664 US2 T049.
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if !path.is_file() {
             return;
         }
@@ -576,8 +580,9 @@ fn emit_main_module(
     let name = manifest.name.as_deref()?;
     if name.is_empty() || !name.contains('/') {
         // Spec 2005 (#2156): the document says so.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COMPOSER, composer_json_path);
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COMPOSER, composer_json_path);
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::composer",
             path = %composer_json_path.display(),
             "composer: composer.json `name:` field missing or malformed; skipping main-module",
         );
@@ -768,8 +773,9 @@ fn build_entry_from_lockfile_package(
         Ok(p) => p,
         Err(err) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &pkg.name, std::path::Path::new(source_path));
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::COMPOSER, &pkg.name, std::path::Path::new(source_path));
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::composer",
                 name = %pkg.name,
                 path = %source_path,
                 error = %err,
@@ -867,7 +873,7 @@ fn emit_design_tier_components(
         // Spec 1984 (#2091): only an exact constraint is a version; a range,
         // `*`, or a branch (`dev-main`) gives a versionless package URL, the
         // constraint kept in `requirement_ranges`.
-        let version = crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Composer, constraint)
+        let version = waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Composer, constraint)
             .map(|v| sanitize_purl_version(&v));
         let purl_str = match &version {
             Some(v) => format!("pkg:composer/{lc_name}@{v}"),
@@ -875,8 +881,9 @@ fn emit_design_tier_components(
         };
         let Ok(purl) = Purl::new(&purl_str) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COMPOSER, &format!("{name} {constraint}"), composer_json_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::COMPOSER, &format!("{name} {constraint}"), composer_json_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::composer",
                 name = %name,
                 constraint = %constraint,
                 path = %composer_json_path.display(),
@@ -968,7 +975,7 @@ fn sanitize_purl_version(raw: &str) -> String {
 fn build_purl_for_package(pkg: &LockfilePackage, manifest: &str) -> Result<Purl, String> {
     // Spec 1640 (#1647, D14): a declared source or dist URL, without
     // userinfo, before its base is taken or it is encoded.
-    let declared = |u: &str| waybill::identifiers::sanitize::sanitize_declared_url(u, manifest).into_owned();
+    let declared = |u: &str| waybill_catalog::identifiers::sanitize::sanitize_declared_url(u, manifest).into_owned();
     if !pkg.name.contains('/') {
         return Err(format!(
             "package name not in <vendor>/<package> form: {}",
