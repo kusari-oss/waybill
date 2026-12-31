@@ -1108,7 +1108,7 @@ version:
 
 **Precedent readers to copy from** (verified 2026-08-05):
 
-- `waybill-cli/src/scan_fs/package_db/gem.rs:385-402` — `build_gem_purl`
+- `waybill-ruby/src/gem.rs:667-684` — `build_gem_purl`
   handles the versionless-when-empty pattern cleanly. Look at how the
   `if version.is_empty()` branch produces `pkg:gem/<name>` vs the else
   branch producing `pkg:gem/<name>@<version>`.
@@ -1441,7 +1441,7 @@ base libs that ship license grants verbatim).
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/gem.rs`
+**Module:** `waybill-ruby/src/gem.rs`
 
 **Detection:** `Gemfile.lock` indent-structure parser + walker over
 `specifications/*.gemspec` files. The gemspec walker catches Ruby stdlib
@@ -1493,7 +1493,7 @@ work — see the sbomqs-score-lift items in
 
 ---
 
-> **Design-tier fallback**: Yes — automatic when a Gemfile declaration has no matching `Gemfile.lock` entry (via `build_gem_purl` at `gem.rs:385`). Also synthetic Ruby built-in gems (allowlist, milestone 162). Versionless `pkg:gem/<name>` emitted. See [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
+> **Design-tier fallback**: Yes — automatic when a Gemfile declaration has no matching `Gemfile.lock` entry (via `build_gem_purl` at `waybill-ruby/src/gem.rs:667`). Also synthetic Ruby built-in gems (allowlist, milestone 162). Versionless `pkg:gem/<name>` emitted. See [SBOM tiers → §2 matrix](#2-per-ecosystem-design-tier-fallback-matrix).
 
 ---
 

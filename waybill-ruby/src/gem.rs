@@ -47,11 +47,11 @@ use std::path::{Path, PathBuf};
 
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
-use super::declared_license::{self, LicenseJoin};
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::declared_license::{self, LicenseJoin};
 
 // Milestone 664 US2 T038: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, globset_from_patterns_case_insensitive, ReaderId,
     ReaderRegistration, ReaderRegistryBuilder, SharedWalker, SharedWalkerContext,
 };
@@ -61,19 +61,19 @@ use std::sync::{Arc, Mutex};
 /// distinct outputs. Callback dispatches by basename + ancestor-path
 /// filtering to route each match to the appropriate bucket.
 #[derive(Default, Debug)]
-pub(crate) struct GemDiscoveredPaths {
+pub struct GemDiscoveredPaths {
     /// From legacy `find_top_level_gemspecs`. `.gemspec` files NOT
     /// under `vendor/gems/specifications/.bundle` ancestors.
-    pub(crate) top_level_gemspecs: Vec<PathBuf>,
+    pub top_level_gemspecs: Vec<PathBuf>,
     /// From legacy `find_top_level_gemfiles`. `Gemfile` files NOT
     /// under legacy skip-ancestors AND with no sibling `.gemspec`
     /// (FR-007 gemspec-wins).
-    pub(crate) top_level_gemfiles: Vec<PathBuf>,
+    pub top_level_gemfiles: Vec<PathBuf>,
     /// From legacy `find_gemfile_locks`. Full path to each `Gemfile.lock`.
-    pub(crate) gemfile_locks: Vec<PathBuf>,
+    pub gemfile_locks: Vec<PathBuf>,
     /// From legacy `find_gemspecs`. `.gemspec` files under a
     /// `specifications/` ancestor (canonical install-tree location).
-    pub(crate) install_gemspecs: Vec<PathBuf>,
+    pub install_gemspecs: Vec<PathBuf>,
 }
 
 /// True if any ancestor directory has the given basename.
@@ -156,16 +156,16 @@ fn on_gem_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct GemCataloger;
+pub struct GemCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for GemCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for GemCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("gem"), Tier("analyzed"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::GEM
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::GEM
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -174,22 +174,22 @@ impl crate::scan_fs::catalog::Cataloger for GemCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let paths = extract_paths(registration);
         let ownership = installed_ownership(&paths.install_gemspecs);
         let (entries, unnamed) = finalize_with_unread(paths, ctx.root, ctx.include_dev, ctx.exclude_set);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_ownership(ownership);
+        let output = waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_ownership(ownership);
         // Spec 1986 (US2): C341, counted by `declarations-unread`.
-        Ok(if unnamed.is_empty() { output } else { output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed) })
+        Ok(if unnamed.is_empty() { output } else { output.with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unnamed) })
     }
 }
 
@@ -197,9 +197,9 @@ impl crate::scan_fs::catalog::Cataloger for GemCataloger {
 /// owns `<home>/gems/<stem>/` and each `<home>/extensions/<platform>/<api>/<stem>/`,
 /// by its PURL (its entry may be folded into a `Gemfile.lock` entry of the
 /// same PURL). The stem keeps a platform gem's suffix. It claims nothing.
-fn installed_ownership(gemspecs: &[PathBuf]) -> crate::scan_fs::catalog::Ownership {
-    use crate::scan_fs::catalog::{Owned, Owner};
-    let mut out = crate::scan_fs::catalog::Ownership::default();
+fn installed_ownership(gemspecs: &[PathBuf]) -> waybill_catalog::catalog::Ownership {
+    use waybill_catalog::catalog::{Owned, Owner};
+    let mut out = waybill_catalog::catalog::Ownership::default();
     for spec in gemspecs {
         let (Some(stem), Some(dir)) = (spec.file_stem(), spec.parent()) else { continue };
         let dir = if dir.file_name().is_some_and(|n| n == "default") { dir.parent() } else { Some(dir) };
@@ -262,22 +262,22 @@ fn extract_paths(registration: &ReaderRegistration) -> GemDiscoveredPaths {
 }
 
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let reg = match registration() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "gem: registration() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::gem", error = %err, "gem: registration() failed");
             return Vec::new();
         }
     };
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "gem: build() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::gem", error = %err, "gem: build() failed");
             return Vec::new();
         }
     };
@@ -330,7 +330,7 @@ const MAX_PROJECT_ROOT_DEPTH: usize = 6;
 ///      Ruby releases (rolling window).
 ///
 /// See FR-006 in specs/162-ruby-built-in-gems/spec.md.
-pub(crate) const RUBY_BUILT_IN_GEMS: &[&str] = &[
+pub const RUBY_BUILT_IN_GEMS: &[&str] = &[
     "base64",
     "bigdecimal",
     "bundler",
@@ -404,7 +404,7 @@ pub(crate) const RUBY_BUILT_IN_GEMS: &[&str] = &[
 /// Milestone 162 (T002): True iff `name` is a Ruby toolchain-provided
 /// built-in gem per the FR-001 allowlist. O(N) linear scan — N=67 as of
 /// 2026-07-04.
-pub(crate) fn is_ruby_built_in_gem(name: &str) -> bool {
+pub fn is_ruby_built_in_gem(name: &str) -> bool {
     RUBY_BUILT_IN_GEMS.contains(&name)
 }
 
@@ -419,12 +419,12 @@ pub(crate) fn is_ruby_built_in_gem(name: &str) -> bool {
 /// future milestones if similar patterns are discovered in other
 /// ecosystems.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum SyntheticGemKind {
+pub enum SyntheticGemKind {
     RubyBuiltIn,
 }
 
 impl SyntheticGemKind {
-    pub(crate) fn as_wire_str(&self) -> &'static str {
+    pub fn as_wire_str(&self) -> &'static str {
         match self {
             Self::RubyBuiltIn => "ruby",
         }
@@ -439,7 +439,7 @@ impl SyntheticGemKind {
 /// had no clause). The constraint is load-bearing for FR-005 (C114
 /// `waybill:built-in-requirement` annotation on synthetic components).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct GemSpec {
+pub struct GemSpec {
     pub name: String,
     pub version: String,
     pub kind: GemSection,
@@ -457,13 +457,13 @@ pub(crate) struct GemSpec {
 ///   For example: `">= 1.2.0"`, `"~> 1.0, >= 1.0.2"`, or `""` when the
 ///   source declared no constraint.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct GemDep {
+pub struct GemDep {
     pub name: String,
     pub requirement: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum GemSection {
+pub enum GemSection {
     Gem,
     Git,
     Path,
@@ -472,12 +472,12 @@ pub(crate) enum GemSection {
 /// A parsed `Gemfile.lock`. `dependencies` holds the gem names declared
 /// in the `DEPENDENCIES` block (top-level / direct deps).
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GemfileLockDocument {
+pub struct GemfileLockDocument {
     pub specs: Vec<GemSpec>,
     pub dependencies: Vec<String>,
 }
 
-pub(crate) fn parse_gemfile_lock(text: &str) -> GemfileLockDocument {
+pub fn parse_gemfile_lock(text: &str) -> GemfileLockDocument {
     let mut doc = GemfileLockDocument::default();
     let mut current_section: Option<GemSection> = None;
     let mut in_specs = false;
@@ -664,7 +664,7 @@ fn parse_spec_line(line: &str) -> Option<(&str, &str, Option<&str>)> {
     }
 }
 
-pub(crate) fn build_gem_purl(name: &str, version: &str) -> Option<Purl> {
+pub fn build_gem_purl(name: &str, version: &str) -> Option<Purl> {
     // purl-spec § Character encoding: `+` and other non-allowed
     // chars must be percent-encoded in both name and version.
     //
@@ -876,7 +876,7 @@ fn spec_to_entry(
 /// Spec 1993 (#1211): `waybill:gem-platforms`, the platforms a lockfile
 /// resolved one gem name and version for, as a JSON array; written only when
 /// one is not `ruby`. The package URL stays unqualified (spec 1970).
-pub(crate) const GEM_PLATFORMS_KEY: &str = "waybill:gem-platforms";
+pub const GEM_PLATFORMS_KEY: &str = "waybill:gem-platforms";
 
 fn gem_platforms_annotation(platforms: &[String]) -> BTreeMap<String, serde_json::Value> {
     let mut out = BTreeMap::new();
@@ -903,8 +903,8 @@ fn gemspec_to_entry(
     // Spec 1989 (#2136): a gemspec's `authors` are the gem's authors, one
     // each, not its supplier; the supplier is RubyGems (`supplier_from_purl`).
     let mut extra_annotations = std::collections::BTreeMap::new();
-    let authors: Vec<_> = authors.iter().filter_map(|a| super::authors::Author::parse(a)).collect();
-    super::authors::set(&mut extra_annotations, &authors);
+    let authors: Vec<_> = authors.iter().filter_map(|a| waybill_catalog::authors::Author::parse(a)).collect();
+    waybill_catalog::authors::set(&mut extra_annotations, &authors);
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -955,7 +955,7 @@ fn gemspec_to_entry(
 /// loading, eval_gemfile). Bundler accepts a wider Ruby DSL surface
 /// than this matches; consumers wanting full coverage rely on the
 /// gemspec source as a fallback.
-pub(crate) fn parse_gemfile(path: &Path) -> HashMap<String, BTreeSet<String>> {
+pub fn parse_gemfile(path: &Path) -> HashMap<String, BTreeSet<String>> {
     let mut out: HashMap<String, BTreeSet<String>> = HashMap::new();
     let Ok(text) = std::fs::read_to_string(path) else {
         return out;
@@ -1105,7 +1105,7 @@ fn extract_inline_groups(after: &str) -> BTreeSet<String> {
 /// `s.add_development_dependency` (dev) calls.
 /// Returns gem name → groups map (empty set for prod, single
 /// `"development"` for dev).
-pub(crate) fn parse_gemspec_groups(path: &Path) -> HashMap<String, BTreeSet<String>> {
+pub fn parse_gemspec_groups(path: &Path) -> HashMap<String, BTreeSet<String>> {
     let mut out: HashMap<String, BTreeSet<String>> = HashMap::new();
     let Ok(text) = std::fs::read_to_string(path) else {
         return out;
@@ -1171,7 +1171,7 @@ fn gemspec_calls(text: &str) -> Vec<(String, BTreeSet<String>, String)> {
 
 /// Compute the prod-reachable gem name set by BFS-walking the lock's
 /// `specs:` indent-6 transitive edges starting from `direct_prod`.
-pub(crate) fn compute_gem_prod_set(
+pub fn compute_gem_prod_set(
     direct_prod: &HashSet<String>,
     lock: &GemfileLockDocument,
 ) -> HashSet<String> {
@@ -1234,7 +1234,7 @@ fn find_grouping_sources(lock_path: &Path) -> (Option<PathBuf>, Vec<PathBuf>) {
 pub fn read(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let paths = GemDiscoveredPaths {
         top_level_gemspecs: find_top_level_gemspecs(rootfs),
@@ -1252,7 +1252,7 @@ fn finalize(
     paths: GemDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     finalize_with_unread(paths, rootfs, include_dev, exclude_set).0
 }
@@ -1263,10 +1263,10 @@ fn finalize_with_unread(
     paths: GemDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
-) -> (Vec<PackageDbEntry>, Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>) {
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
+) -> (Vec<PackageDbEntry>, Vec<waybill_catalog::identity_records::UnnamedDeclaration>) {
     let _ = (rootfs, exclude_set);
-    let mut unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
+    let mut unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration> = Vec::new();
     let GemDiscoveredPaths {
         mut top_level_gemspecs,
         mut top_level_gemfiles,
@@ -1358,7 +1358,7 @@ fn finalize_with_unread(
             }
             // Spec 1676 (#1761): one entry per PURL per lockfile.
             let purl_key = entry.purl.as_str().to_string();
-            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
+            if waybill_catalog::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                 out.push(entry);
             }
         }
@@ -1391,6 +1391,7 @@ fn finalize_with_unread(
         // component was appended.
         if !synthetic_names.is_empty() {
             tracing::info!(
+                target: "waybill::scan_fs::package_db::gem",
                 lockfile_path = %source_path,
                 count = synthetic_names.len(),
                 built_in_names = %synthetic_names.join(","),
@@ -1449,7 +1450,7 @@ fn finalize_with_unread(
             let calls = std::fs::read_to_string(gemspec_path).map(|t| gemspec_calls(&t)).unwrap_or_default();
             let records = lockless_declarations(gemspec_path, calls, rootfs, include_dev);
             if !records.is_empty() {
-                crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut synthesized.extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::Declarations.mark(&mut synthesized.extra_annotations);
                 unnamed.extend(records);
             }
         }
@@ -1498,7 +1499,7 @@ fn finalize_with_unread(
             let calls = std::fs::read_to_string(gemfile_path).map(|t| gemfile_calls(&t)).unwrap_or_default();
             let records = lockless_declarations(gemfile_path, calls, rootfs, include_dev);
             if !records.is_empty() {
-                crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut app_entry.extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::Declarations.mark(&mut app_entry.extra_annotations);
                 unnamed.extend(records);
             }
         }
@@ -1523,6 +1524,7 @@ fn finalize_with_unread(
             .map(|d| d.purl.clone())
             .unwrap_or_default();
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::gem",
             count = dedup_drops.len(),
             example_purl = %example_purl,
             kept = %kept_path,
@@ -1533,6 +1535,7 @@ fn finalize_with_unread(
 
     if !out.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::gem",
             rootfs = %rootfs.display(),
             entries = out.len(),
             main_modules_emitted,
@@ -1555,16 +1558,16 @@ fn lockless_declarations(
     calls: Vec<(String, BTreeSet<String>, String)>,
     rootfs: &Path,
     include_dev: bool,
-) -> Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> {
+) -> Vec<waybill_catalog::identity_records::UnnamedDeclaration> {
     let dev_only = |groups: &BTreeSet<String>| !groups.is_empty() && groups.iter().all(|g| g == "development" || g == "test");
     let file = waybill_catalog::root_path::portable_relative(manifest, rootfs);
     calls
         .into_iter()
         .filter(|(_, groups, _)| include_dev || !dev_only(groups))
-        .map(|(_, _, line)| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+        .map(|(_, _, line)| waybill_catalog::identity_records::UnnamedDeclaration {
             file: file.clone(),
             declaration: line,
-            reason: crate::scan_fs::package_db::identity_records::UnnamedReason::GemLockAbsent,
+            reason: waybill_catalog::identity_records::UnnamedReason::GemLockAbsent,
         })
         .collect()
 }
@@ -1578,7 +1581,7 @@ fn lockless_declarations(
 /// caller-side `tracing::warn!` emission. Mirrors cargo (064) /
 /// npm (066) / pip (068).
 #[derive(Debug, Clone)]
-pub(crate) struct GemDroppedDuplicate {
+pub struct GemDroppedDuplicate {
     pub purl: String,
     pub kept_path: String,
     pub dropped_path: String,
@@ -1602,8 +1605,8 @@ fn find_top_level_gemspecs(rootfs: &Path) -> Vec<PathBuf> {
     // per FR-003). This walker does NOT use the milestone-113 user
     // exclusion set (it's used internally for main-module discovery,
     // not at the user-visible scan boundary).
-    let empty = super::exclude_path::ExclusionSet::default();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let empty = waybill_catalog::exclude_path::ExclusionSet::default();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_GEMSPEC_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -1617,7 +1620,7 @@ fn find_top_level_gemspecs(rootfs: &Path) -> Vec<PathBuf> {
         },
         exclude_set: &empty,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path
                 .extension()
@@ -1693,8 +1696,8 @@ fn build_gem_main_module_entry(gemspec_path: &Path) -> Option<PackageDbEntry> {
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
-    let authors: Vec<_> = authors.iter().filter_map(|a| super::authors::Author::parse(a)).collect();
-    super::authors::set(&mut extra_annotations, &authors);
+    let authors: Vec<_> = authors.iter().filter_map(|a| waybill_catalog::authors::Author::parse(a)).collect();
+    waybill_catalog::authors::set(&mut extra_annotations, &authors);
 
     // Milestone 116 — produces-binaries extraction per FR-008 (gem).
     // The gemspec's `s.executables = [...]` declaration enumerates
@@ -1703,7 +1706,7 @@ fn build_gem_main_module_entry(gemspec_path: &Path) -> Option<PackageDbEntry> {
     // (`s.executables = %w[a b]`).
     {
         let binary_candidates = extract_gemspec_executables(&text);
-        crate::scan_fs::produces_binaries::stamp_into_annotations(
+        waybill_catalog::produces_binaries::stamp_into_annotations(
             &mut extra_annotations,
             binary_candidates,
         );
@@ -1761,7 +1764,7 @@ fn build_gem_main_module_entry(gemspec_path: &Path) -> Option<PackageDbEntry> {
 /// Mirrors cargo's `dedup_main_modules_by_purl` from milestone 064 T010.
 /// Predicate is C40-tag-driven; non-main-module gem entries are
 /// untouched even if their PURLs would collide.
-pub(crate) fn dedup_gem_main_modules_by_purl(
+pub fn dedup_gem_main_modules_by_purl(
     entries: &mut Vec<PackageDbEntry>,
 ) -> Vec<GemDroppedDuplicate> {
     let mut dropped: Vec<GemDroppedDuplicate> = Vec::new();
@@ -1780,7 +1783,7 @@ pub(crate) fn dedup_gem_main_modules_by_purl(
         let purl = entry.purl.as_str().to_string();
         if let Some((at, kept_path)) = seen.get(&purl) {
             // Spec 2010 (#2150): folded into the first, not dropped.
-            super::fold_same_purl_project(&mut keep[*at], &entry);
+            waybill_catalog::entry::fold_same_purl_project(&mut keep[*at], &entry);
             dropped.push(GemDroppedDuplicate {
                 purl: purl.clone(),
                 kept_path: kept_path.clone(),
@@ -1828,7 +1831,7 @@ fn resolve_gem_application_version(
     application_dir: &Path,
     scan_root: &Path,
 ) -> String {
-    use crate::scan_fs::package_db::golang::legacy::run_git_describe_with_timeout;
+    use waybill_catalog::git_describe::run_git_describe_with_timeout;
     const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
     // Step 1 — describe from application dir. Skip if no .git (see
     // the m053 legacy comment on parent-repo cross-host leakage).
@@ -1865,8 +1868,8 @@ fn resolve_gem_application_version(
 /// host-agnostic.
 fn find_top_level_gemfiles(rootfs: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let empty = super::exclude_path::ExclusionSet::default();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let empty = waybill_catalog::exclude_path::ExclusionSet::default();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_GEMSPEC_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -1880,7 +1883,7 @@ fn find_top_level_gemfiles(rootfs: &Path) -> Vec<PathBuf> {
         },
         exclude_set: &empty,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if !path.is_file() {
             return;
         }
@@ -1948,7 +1951,7 @@ fn build_gem_application_main_module_entry(
 ) -> Option<PackageDbEntry> {
     let application_dir = gemfile_path.parent()?;
     // Spec 1993 (#1829): an opened archive's root is named after the archive.
-    let raw_name = crate::scan_fs::archive::directory_name(application_dir)?;
+    let raw_name = waybill_catalog::archive_members::directory_name(application_dir)?;
     // Reuse m215's subject_slug rules for lowercase + unsafe-char
     // stripping + non-ASCII stripping + 100-char truncation. Build a
     // pseudo-PURL just to route through the same helper; we only
@@ -1958,14 +1961,14 @@ fn build_gem_application_main_module_entry(
         encode_purl_segment(&raw_name)
     );
     let pseudo_purl = Purl::new(&pseudo_purl_string).ok()?;
-    let slug = crate::generate::split::subject_slug(&pseudo_purl);
+    let slug = waybill_catalog::subject_slug::subject_slug(&pseudo_purl);
     if slug.is_empty() {
         return None;
     }
     let mut version = resolve_gem_application_version(application_dir, scan_root);
     // Spec 1993 (#1829): a source tarball's version, when nothing else gives one.
     if version == M216_VERSION_PLACEHOLDER {
-        if let Some(v) = crate::scan_fs::archive::member_name(application_dir).and_then(|m| m.version) {
+        if let Some(v) = waybill_catalog::archive_members::member_name(application_dir).and_then(|m| m.version) {
             version = v;
         }
     }
@@ -2077,10 +2080,10 @@ fn merge_groups(
 /// Milestone 114: delegates to `scan_fs::walk::safe_walk`.
 fn find_gemfile_locks(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_PROJECT_ROOT_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
@@ -2091,7 +2094,7 @@ fn find_gemfile_locks(
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_dir() {
             let lock = path.join("Gemfile.lock");
             if lock.is_file() {
@@ -2148,10 +2151,10 @@ const MAX_GEMSPEC_WALK_DEPTH: usize = 10;
 /// `out`, and the natural-descent visits ignore files).
 fn find_gemspecs(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_GEMSPEC_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
@@ -2162,7 +2165,7 @@ fn find_gemspecs(
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_dir()
             && path
                 .file_name()
@@ -2227,13 +2230,13 @@ fn harvest_gemspecs_in_dir(dir: &Path, out: &mut Vec<PathBuf>) {
 /// Production code calls `parse_gemspec_full` directly (richer return).
 /// This name+version-only wrapper stays for unit-test convenience.
 #[allow(dead_code)]
-pub(crate) fn parse_gemspec(text: &str) -> Option<(String, String)> {
+pub fn parse_gemspec(text: &str) -> Option<(String, String)> {
     parse_gemspec_full(text).map(|g| (g.name, g.version))
 }
 
 /// Parsed `.gemspec` fields. `authors` holds each element of `s.authors =
 /// [...]`, or the one string of `s.author = "..."`, in order (spec 1989).
-pub(crate) struct GemspecFields {
+pub struct GemspecFields {
     pub name: String,
     pub version: String,
     pub authors: Vec<String>,
@@ -2285,7 +2288,7 @@ fn extract_gemspec_executables(text: &str) -> Vec<String> {
     out
 }
 
-pub(crate) fn parse_gemspec_full(text: &str) -> Option<GemspecFields> {
+pub fn parse_gemspec_full(text: &str) -> Option<GemspecFields> {
     let mut name: Option<String> = None;
     let mut version: Option<String> = None;
     let mut authors: Vec<String> = Vec::new();
@@ -2729,11 +2732,11 @@ end
         let entry = gemspec_to_entry("rake", "13.0.6", &authors, "/test.gemspec").unwrap();
         assert_eq!(entry.maintainer, None);
         assert_eq!(
-            entry.extra_annotations[super::super::authors::MANIFEST_AUTHORS_KEY],
+            entry.extra_annotations[waybill_catalog::authors::MANIFEST_AUTHORS_KEY],
             serde_json::json!([{"name": "Hiroshi SHIBATA"}, {"name": "Eric Hodel"}])
         );
         let none = gemspec_to_entry("rake", "13.0.6", &[], "/test.gemspec").unwrap();
-        assert!(!none.extra_annotations.contains_key(super::super::authors::MANIFEST_AUTHORS_KEY));
+        assert!(!none.extra_annotations.contains_key(waybill_catalog::authors::MANIFEST_AUTHORS_KEY));
     }
 
     #[test]
@@ -2785,7 +2788,7 @@ end
         )
         .unwrap();
         let found =
-            find_gemspecs(dir.path(), &super::super::exclude_path::ExclusionSet::new_empty());
+            find_gemspecs(dir.path(), &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         assert_eq!(found.len(), 2, "expected two gemspecs, got {found:?}");
     }
 
@@ -2975,7 +2978,7 @@ end
         let loop_dir = tmp.path().join("loop");
         std::fs::create_dir_all(&loop_dir).unwrap();
         std::os::unix::fs::symlink(&loop_dir, loop_dir.join("link")).unwrap();
-        let empty = super::super::exclude_path::ExclusionSet::new_empty();
+        let empty = waybill_catalog::exclude_path::ExclusionSet::new_empty();
         let locks = find_gemfile_locks(tmp.path(), &empty);
         let specs = find_gemspecs(tmp.path(), &empty);
         assert!(locks.is_empty());

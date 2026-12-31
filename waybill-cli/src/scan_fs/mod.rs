@@ -42,7 +42,6 @@ pub(crate) mod passed_over;
 pub mod oci_pull;
 pub use waybill_catalog::os_release;
 pub mod package_db;
-pub use waybill_catalog::produces_binaries;
 pub(crate) use waybill_catalog::registry;
 pub mod repository;
 pub(crate) mod root_writes;

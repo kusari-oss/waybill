@@ -1,0 +1,21 @@
+[package]
+name = "waybill-ruby"
+description = "waybill's RubyGems reader: Gemfile.lock, Gemfile, .gemspec files and installed gem specifications (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+globset.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+waybill-catalog.workspace = true
+waybill-common.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tracing-subscriber.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }

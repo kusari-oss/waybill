@@ -58,7 +58,7 @@ pub mod elixir;
 pub mod erlang;
 pub use waybill_catalog::exclude_path;
 pub mod file_hashes;
-pub mod gem;
+pub use waybill_ruby::gem;
 pub use waybill_go::go_binary;
 pub use waybill_go::go_crypto;
 pub use waybill_go::golang;
@@ -103,8 +103,6 @@ use std::path::{Path, PathBuf};
 
 #[cfg(test)]
 use waybill_common::types::purl::Purl;
-
-pub use waybill_catalog::entry::fold_same_purl_project;
 
 pub use waybill_catalog::entry::PackageDbEntry;
 

@@ -28,4 +28,5 @@
   - [x] CMake (`waybill-cmake`, phase 3f)
   - [x] Cargo (`waybill-cargo`, phase 3g)
   - [x] NuGet (`waybill-dotnet`, phase 3h)
+  - [x] RubyGems (`waybill-ruby`, phase 3i)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

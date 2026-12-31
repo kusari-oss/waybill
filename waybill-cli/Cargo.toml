@@ -129,6 +129,7 @@ waybill-catalog.workspace = true
 waybill-cargo.workspace = true
 waybill-cmake.workspace = true
 waybill-dotnet.workspace = true
+waybill-ruby.workspace = true
 waybill-go.workspace = true
 waybill-javascript.workspace = true
 waybill-jvm.workspace = true

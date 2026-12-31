@@ -24,6 +24,7 @@ pub mod file_digests;
 #[cfg(any(test, feature = "testing"))]
 pub mod fixtures;
 pub mod forge;
+pub mod git_describe;
 pub mod host_cache_facts;
 pub mod identifiers;
 pub mod identity_records;
@@ -47,6 +48,7 @@ pub mod sbom_path;
 pub mod scope_merge;
 pub mod scratch;
 pub mod source_shape;
+pub mod subject_slug;
 pub mod submodule_dirs;
 pub mod tags;
 pub mod vcs_source;

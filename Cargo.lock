@@ -4611,6 +4611,7 @@ dependencies = [
  "waybill-nix",
  "waybill-os-packages",
  "waybill-python",
+ "waybill-ruby",
  "waybill-version",
  "wiremock",
  "x509-parser",
@@ -4816,6 +4817,20 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.18",
  "toml",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-ruby"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "globset",
+ "serde_json",
+ "tempfile",
  "tracing",
  "tracing-subscriber",
  "waybill-catalog",
