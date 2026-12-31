@@ -64,8 +64,9 @@ pub(super) fn parse_properties_file(path: &Path) -> PropertyMap {
         Ok(b) => b,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::msbuild_properties",
                 path = %path.display(),
                 error = %e,
                 "failed to read MSBuild file for property extraction (skipping; FR-015)"
@@ -128,8 +129,9 @@ pub(super) fn parse_properties(bytes: &[u8], path: &Path) -> PropertyMap {
             }
             Err(e) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget::msbuild_properties",
                     path = %path.display(),
                     error = %e,
                     "failed to parse MSBuild file for property extraction (returning partial map; FR-015)"

@@ -1,6 +1,6 @@
 //! Integration test for the NuGet reader (milestone 106 US4, issue #275).
 //!
-//! Companion to the unit tests in `scan_fs::package_db::nuget::*`. This
+//! Companion to the unit tests in `waybill-dotnet`'s `nuget::*`. This
 //! test invokes the `waybill sbom scan --path <fixture>` binary against
 //! four in-repo fixtures and asserts the emitted CDX contains the
 //! expected `pkg:nuget/...` components with correct version resolution,

@@ -27,8 +27,9 @@ pub(super) fn parse_props(path: &Path) -> CpmMap {
         Ok(b) => b,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::directory_packages_props",
                 path = %path.display(),
                 error = %e,
                 "failed to read Directory.Packages.props (skipping; FR-015)"
@@ -73,8 +74,9 @@ fn parse_bytes(bytes: &[u8], path: &Path) -> CpmMap {
             }
             Err(e) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget::directory_packages_props",
                     path = %path.display(),
                     error = %e,
                     "failed to parse Directory.Packages.props (returning partial map; FR-015)"

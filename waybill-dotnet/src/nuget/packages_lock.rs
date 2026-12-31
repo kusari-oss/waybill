@@ -47,8 +47,9 @@ pub(super) fn parse(path: &Path) -> Option<PackagesLockFile> {
         Ok(b) => b,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::packages_lock",
                 path = %path.display(),
                 error = %e,
                 "failed to read packages.lock.json (skipping; FR-015)"
@@ -60,8 +61,9 @@ pub(super) fn parse(path: &Path) -> Option<PackagesLockFile> {
         Ok(f) => Some(f),
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::packages_lock",
                 path = %path.display(),
                 error = %e,
                 "failed to parse packages.lock.json (skipping; FR-015)"

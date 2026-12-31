@@ -4604,6 +4604,7 @@ dependencies = [
  "waybill-catalog",
  "waybill-cmake",
  "waybill-common",
+ "waybill-dotnet",
  "waybill-go",
  "waybill-javascript",
  "waybill-jvm",
@@ -4681,6 +4682,24 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-dotnet"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "object",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

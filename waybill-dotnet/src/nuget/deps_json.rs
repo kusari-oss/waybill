@@ -44,8 +44,8 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use super::super::PackageDbEntry;
-use crate::scan_fs::walk;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::walk;
 
 /// Subset of `.deps.json` we deserialize. Unknown top-level fields
 /// (`compilationOptions`, etc.) are silently ignored —
@@ -125,7 +125,7 @@ struct LibraryEntry {
 #[allow(dead_code)]
 pub fn read(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let deps_files = collect_deps_json_files(rootfs, exclude_set);
     finalize(deps_files, rootfs)
@@ -147,7 +147,7 @@ pub(super) fn finalize(deps_files: Vec<PathBuf>, rootfs: &Path) -> Vec<PackageDb
 /// extension. Skip default-descent skips (e.g. `.git/`, `target/`).
 pub(super) fn collect_deps_json_files(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let cfg = walk::WalkConfig {
@@ -156,7 +156,7 @@ pub(super) fn collect_deps_json_files(
             candidate
                 .file_name()
                 .and_then(|s| s.to_str())
-                .map(super::super::project_roots::should_skip_default_descent)
+                .map(waybill_catalog::project_roots::should_skip_default_descent)
                 .unwrap_or(true)
         },
         exclude_set,
@@ -184,8 +184,9 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
         Ok(b) => b,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::deps_json",
                 path = %path.display(),
                 err = %e,
                 "failed to read .deps.json; skipping"
@@ -197,8 +198,9 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
         Ok(d) => d,
         Err(e) => {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::deps_json",
                 path = %path.display(),
                 err = %e,
                 "failed to parse .deps.json; skipping"
@@ -225,8 +227,9 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             }
             other => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget::deps_json",
                     path = %path.display(),
                     key = %key,
                     ty = %other,
@@ -239,6 +242,7 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             Some(pair) => pair,
             None => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget::deps_json",
                     path = %path.display(),
                     key = %key,
                     "malformed .deps.json library key (expected `name/version`); skipping entry"
@@ -248,8 +252,9 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
         };
         let Some(purl) = super::build_nuget_purl(name, version) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NUGET, &format!("{name}/{version}"), path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::NUGET, &format!("{name}/{version}"), path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget::deps_json",
                 path = %path.display(),
                 name = %name,
                 version = %version,
@@ -262,7 +267,7 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
         // Spec 1986: where the target does not give them, they are unread.
         let depends = target.and_then(|t| target_dependencies(t, key, &doc.libraries));
         if depends.is_none() {
-            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+            waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
         }
         waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetDepsJson);
         if let Some(rt_name) = runtime_target_name.as_ref() {
@@ -381,7 +386,7 @@ fn check_assembly_present(rootfs: &Path, deps_json_path: &Path, declared: &str) 
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::package_db::exclude_path::ExclusionSet;
+    use waybill_catalog::exclude_path::ExclusionSet;
     use tempfile::TempDir;
 
     fn write(path: &Path, contents: &str) {

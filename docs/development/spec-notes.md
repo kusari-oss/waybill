@@ -10,6 +10,10 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3h (`waybill-dotnet`, layer 5):
+  - **Crate:** `waybill-dotnet/` holds `nuget/` (MSBuild project files, `Directory.Build.props`, `Directory.Packages.props`, `packages.lock.json`, `.deps.json`, PE CLR metadata). `package_db/mod.rs` re-exports `nuget`. NuGet used nothing above `waybill-catalog`, so nothing else moved.
+  - **Tests:** the test list is the same as main's by name (10,822); the 113 NuGet tests are in `waybill-dotnet`. `offline_mode_audit_ecosystem_106` and `unresolved_reason_universal` read `waybill-dotnet/src/nuget/`; `docs/ecosystems.md` names the new module and its current line numbers. The 24 moved log calls without a target name their old module path.
+  - **Measured** (`specs/2025-crate-split/measurements/phase-3h.md`, against main 5491236): the largest rustc with 3 jobs is smaller in `baseline.sh` (3.02–3.18 GB against 3.21 GB) but overlaps in the alternating pairs; clean builds and the all-cores peak do not separate; the one-line NuGet edit takes the same time (medians 18 and 20 s against 18 and 19 s), recompiling `waybill-dotnet` and then the binary.
 - 2025-crate-split, phase 3g (`waybill-cargo`, layer 5):
   - **Crate:** `waybill-cargo/` holds `cargo.rs` with `cargo/` (`configured`, `git_checkout`, `host_cache`, `sections`, `source`). `package_db/mod.rs` re-exports `cargo`.
   - **Moved to `waybill-catalog`**, since a family may not depend on the scanner or on another family: `registry` (the spec 1978 public-registry gate, whole, from `scan_fs/`), with `from_crates_io` and its test (from `cargo/source.rs`, which re-exports it; `may_claim_registry` called back into the Cargo reader for it); `sbom_path` (whole, from `scan_fs/`); `host_cache_facts` (whole, from `package_db/`); `cargo_scope::{ConfiguredRoot, PROC_MACRO_KEY}` (from `resolve/cargo_scope.rs`); and `vcs_source::VcsSource` (from `waybill-nix`'s `closure/emit.rs`, which the Cargo reader used for a git source's `vcs_url`). Each is re-exported at its old path.

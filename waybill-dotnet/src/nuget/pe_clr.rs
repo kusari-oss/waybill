@@ -39,8 +39,8 @@ use std::path::{Path, PathBuf};
 
 use object::read::pe::ImageNtHeaders;
 
-use super::super::PackageDbEntry;
-use crate::scan_fs::walk;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::walk;
 
 /// Walk `rootfs` for `*.dll` files. For each: parse as PE; gate on the
 /// CLR header presence; extract metadata; merge resource-assembly
@@ -51,7 +51,7 @@ use crate::scan_fs::walk;
 #[allow(dead_code)]
 pub fn read(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let dll_paths = collect_dll_paths(rootfs, exclude_set);
     finalize(dll_paths, rootfs)
@@ -76,8 +76,9 @@ pub(super) fn finalize(dll_paths: Vec<PathBuf>, _rootfs: &Path) -> Vec<PackageDb
             }
             Err(e) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, &path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, &path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget::pe_clr",
                     path = %path.display(),
                     err = %e,
                     "managed-assembly parse failed; skipping"
@@ -91,7 +92,7 @@ pub(super) fn finalize(dll_paths: Vec<PathBuf>, _rootfs: &Path) -> Vec<PackageDb
 /// Walk via milestone-114's `safe_walk` for `*.dll` extension.
 pub(super) fn collect_dll_paths(
     rootfs: &Path,
-    exclude_set: &super::super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let cfg = walk::WalkConfig {
@@ -100,7 +101,7 @@ pub(super) fn collect_dll_paths(
             candidate
                 .file_name()
                 .and_then(|s| s.to_str())
-                .map(super::super::project_roots::should_skip_default_descent)
+                .map(waybill_catalog::project_roots::should_skip_default_descent)
                 .unwrap_or(true)
         },
         exclude_set,
@@ -124,7 +125,7 @@ pub(super) fn collect_dll_paths(
 // =============================================================
 
 #[derive(Debug, Clone)]
-pub(crate) struct ManagedAssembly {
+pub struct ManagedAssembly {
     pub name: String,
     pub version: Version4Tuple,
     pub culture: Option<String>,
@@ -141,7 +142,7 @@ pub(crate) struct ManagedAssembly {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Version4Tuple {
+pub struct Version4Tuple {
     pub major: u16,
     pub minor: u16,
     pub build: u16,
@@ -155,7 +156,7 @@ impl std::fmt::Display for Version4Tuple {
 }
 
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum ClrParseError {
+pub enum ClrParseError {
     #[error("metadata root signature mismatch (expected BSJB)")]
     BadMetadataSignature,
     #[error("metadata streams missing required #~ or #Strings")]
@@ -169,7 +170,7 @@ pub(crate) enum ClrParseError {
 /// Top-level entry point: parse PE bytes, return `Ok(Some(assembly))`
 /// for a managed PE, `Ok(None)` for a native (non-CLR) DLL, or
 /// `Err(...)` on a CLR header that's present but malformed.
-pub(crate) fn parse_managed_assembly(
+pub fn parse_managed_assembly(
     bytes: &[u8],
 ) -> Result<Option<ManagedAssembly>, ClrParseError> {
     // Try PE64 first; fall back to PE32.
@@ -1170,9 +1171,10 @@ impl AssemblyAccumulator {
             let Some(purl) = super::build_nuget_purl(&name, &purl_version) else {
                 // Spec 2005 (#2156): the document says so.
                 if let Some(path) = acc.source_paths.iter().next() {
-                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::NUGET, path);
+                    waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::NUGET, path);
                 }
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget::pe_clr",
                     name = %name,
                     version = %purl_version,
                     "nuget PURL invalid; skipping"
@@ -1182,7 +1184,7 @@ impl AssemblyAccumulator {
             let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
             // Spec 1986 (research R2): an assembly records no package-level
             // dependency list.
-            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+            waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
             waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetAssemblyMetadata);
             // Always-emit the 4-tuple AssemblyVersion per FR-010.
             extra_annotations.insert(
@@ -1238,6 +1240,7 @@ impl AssemblyAccumulator {
                         Ok(expr) => vec![expr],
                         Err(e) => {
                             tracing::warn!(
+                                target: "waybill::scan_fs::package_db::nuget::pe_clr",
                                 spdx_id = %spdx_id,
                                 err = %e,
                                 "fingerprint-matched SPDX id failed try_canonical; skipping"
@@ -1416,7 +1419,7 @@ mod tests {
 
     #[test]
     fn empty_rootfs_emits_no_entries() {
-        use crate::scan_fs::package_db::exclude_path::ExclusionSet;
+        use waybill_catalog::exclude_path::ExclusionSet;
         let tmp = tempfile::TempDir::new().unwrap();
         let entries = read(tmp.path(), &ExclusionSet::new_empty());
         assert!(entries.is_empty());

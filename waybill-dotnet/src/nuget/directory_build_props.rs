@@ -116,6 +116,7 @@ pub(super) fn discover(start_dir: &Path, scan_root: &Path) -> DirectoryBuildFile
 
         if !refs.is_empty() {
             tracing::info!(
+                target: "waybill::scan_fs::package_db::nuget::directory_build_props",
                 path = %path.display(),
                 count = refs.len(),
                 is_targets,

@@ -1,0 +1,25 @@
+[package]
+name = "waybill-dotnet"
+description = "waybill's NuGet reader: MSBuild project files, Directory.Build.props and Directory.Packages.props, packages.lock.json, .deps.json, and the CLR metadata of .NET assemblies (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+object.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+waybill-catalog.workspace = true
+waybill-common.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tracing-subscriber.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }
