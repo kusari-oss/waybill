@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-common", "waybill-dotnet", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-python", "waybill-ruby", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -59,6 +59,13 @@ zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] 
 # The workspace's own crates. A test that needs the synthetic cataloger adds
 # `features = ["testing"]` to `waybill-catalog` under [dev-dependencies].
 waybill-catalog = { path = "waybill-catalog" }
+waybill-cocoapods = { path = "waybill-cocoapods" }
+waybill-conan = { path = "waybill-conan" }
+waybill-dart = { path = "waybill-dart" }
+waybill-helm = { path = "waybill-helm" }
+waybill-php = { path = "waybill-php" }
+waybill-swift = { path = "waybill-swift" }
+waybill-vcpkg = { path = "waybill-vcpkg" }
 waybill-beam = { path = "waybill-beam" }
 waybill-cargo = { path = "waybill-cargo" }
 waybill-cmake = { path = "waybill-cmake" }

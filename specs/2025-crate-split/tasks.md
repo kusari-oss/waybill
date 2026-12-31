@@ -30,4 +30,5 @@
   - [x] NuGet (`waybill-dotnet`, phase 3h)
   - [x] RubyGems (`waybill-ruby`, phase 3i)
   - [x] Erlang and Elixir (`waybill-beam`, phase 3j)
+  - [x] Helm, Composer, CocoaPods, Dart, Swift, Conan and vcpkg (`waybill-helm`, `waybill-php`, `waybill-cocoapods`, `waybill-dart`, `waybill-swift`, `waybill-conan`, `waybill-vcpkg`, phase 3k, one PR)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

@@ -43,11 +43,11 @@ use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::Purl;
 
-use super::exclude_path::ExclusionSet;
-use super::PackageDbEntry;
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T048: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -116,10 +116,10 @@ struct DeclaredPod {
 /// Milestone 664 US2 T048: shared-walker discovery state — 3 vectors
 /// matching the legacy 3 walker sites' outputs.
 #[derive(Default, Debug)]
-pub(crate) struct CocoapodsDiscoveredPaths {
-    pub(crate) podfile_locks: Vec<PathBuf>,
-    pub(crate) manifest_locks: Vec<PathBuf>,
-    pub(crate) podfiles: Vec<PathBuf>,
+pub struct CocoapodsDiscoveredPaths {
+    pub podfile_locks: Vec<PathBuf>,
+    pub manifest_locks: Vec<PathBuf>,
+    pub podfiles: Vec<PathBuf>,
 }
 
 /// True iff any ancestor of `path` has the given basename. Used to
@@ -183,16 +183,16 @@ fn on_cocoapods_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct CocoapodsCataloger;
+pub struct CocoapodsCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for CocoapodsCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for CocoapodsCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("cocoapods"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::COCOAPODS
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::COCOAPODS
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -201,17 +201,17 @@ impl crate::scan_fs::catalog::Cataloger for CocoapodsCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root)))
     }
 }
 
@@ -230,7 +230,7 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
     // legacy visited. Contract C10 `descend_into` opens those back up.
     // Note: legacy DOES skip `build` (Xcode build output), so we DO NOT
     // put build in descend_into.
-    let descend_into = crate::scan_fs::walk_registry::globset_from_patterns(&[
+    let descend_into = waybill_catalog::walk_registry::globset_from_patterns(&[
         "target", "dist", "out", "coverage", "vendor", "bower_components",
     ])?;
     Ok(ReaderRegistration {
@@ -310,8 +310,9 @@ fn finalize(
             Err(err) => {
                 warned += 1;
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &lockfile_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COCOAPODS, &lockfile_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::cocoapods",
                     path = %lockfile_path.display(),
                     error = %err,
                     "cocoapods: failed to parse Podfile.lock; skipping project",
@@ -351,6 +352,7 @@ fn finalize(
             // graceful-degrade (still emit components, just without
             // hashes) per Principle VIII Completeness.
             tracing::info!(
+                target: "waybill::scan_fs::package_db::cocoapods",
                 path = %lockfile_path.display(),
                 "cocoapods: Podfile.lock lacks SPEC CHECKSUMS section (likely pre-1.0 format); emitting components without SHA-1 hashes",
             );
@@ -366,7 +368,7 @@ fn finalize(
         for entry in entries {
             // Spec 1676 (#1761): one entry per PURL per lockfile.
             let purl_key = entry.purl.as_str().to_string();
-            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
+            if waybill_catalog::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                 out.push(entry);
             }
         }
@@ -391,8 +393,9 @@ fn finalize(
             Err(err) => {
                 warned += 1;
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &manifest_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COCOAPODS, &manifest_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::cocoapods",
                     path = %manifest_path.display(),
                     error = %err,
                     "cocoapods: failed to parse Pods/Manifest.lock; skipping",
@@ -451,8 +454,9 @@ fn finalize(
             Err(err) => {
                 warned += 1;
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &podfile_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COCOAPODS, &podfile_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::cocoapods",
                     path = %podfile_path.display(),
                     error = %err,
                     "cocoapods: failed to parse Podfile; skipping",
@@ -489,6 +493,7 @@ fn finalize(
 
     if !out.is_empty() || warned > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::cocoapods",
             rootfs = %rootfs.display(),
             entries = out.len(),
             emitted_lockfile,
@@ -503,7 +508,7 @@ fn finalize(
 
 fn find_podfile_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_COCOAPODS_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -513,7 +518,7 @@ fn find_podfile_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf>
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path.file_name().and_then(|s| s.to_str()) == Some("Podfile.lock")
         {
@@ -526,7 +531,7 @@ fn find_podfile_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf>
 
 fn find_manifest_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_COCOAPODS_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -536,7 +541,7 @@ fn find_manifest_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if !path.is_file() {
             return;
         }
@@ -559,7 +564,7 @@ fn find_manifest_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf
 
 fn find_podfiles(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_COCOAPODS_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -569,7 +574,7 @@ fn find_podfiles(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path.file_name().and_then(|s| s.to_str()) == Some("Podfile")
         {
@@ -672,9 +677,10 @@ fn emit_main_module(
 ) -> Option<PackageDbEntry> {
     let app_name = podfile_info
         .and_then(|p| p.first_target_name.clone())
-        .or_else(|| crate::scan_fs::archive::directory_name(project_dir))?;
+        .or_else(|| waybill_catalog::archive_members::directory_name(project_dir))?;
     if app_name.is_empty() {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::cocoapods",
             project_dir = %project_dir.display(),
             "cocoapods: could not derive main-module name (no Podfile target + empty parent-dir basename); skipping",
         );
@@ -757,8 +763,9 @@ fn emit_lockfile_components(
     for value in &doc.pods {
         let Some(entry) = parse_pods_entry(value) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, source_path_buf);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::COCOAPODS, source_path_buf);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::cocoapods",
                 path = %source_path_buf.display(),
                 "cocoapods: skipping malformed PODS entry",
             );
@@ -773,8 +780,9 @@ fn emit_lockfile_components(
             Ok(p) => p,
             Err(err) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &entry.name, source_path_buf);
+                waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::COCOAPODS, &entry.name, source_path_buf);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::cocoapods",
                     name = %entry.name,
                     path = %source_path_buf.display(),
                     error = %err,
@@ -869,7 +877,7 @@ fn emit_design_tier_components(
         let version = decl
             .constraint
             .as_deref()
-            .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::CocoaPods, c))
+            .and_then(|c| waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::CocoaPods, c))
             .map(|v| sanitize_purl_version(&v));
         let purl_str = match &version {
             Some(v) => format!("pkg:cocoapods/{}@{v}", decl.name),
@@ -877,8 +885,9 @@ fn emit_design_tier_components(
         };
         let Ok(purl) = Purl::new(&purl_str) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::COCOAPODS, &format!("{} {}", decl.name, constraint), podfile_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::COCOAPODS, &format!("{} {}", decl.name, constraint), podfile_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::cocoapods",
                 name = %decl.name,
                 constraint = %constraint,
                 path = %podfile_path.display(),
@@ -998,7 +1007,7 @@ fn build_purl_for_pods_entry(
                 return Err(format!("empty git url for {}", entry.name));
             }
             // Spec 1640 (#1647, D12).
-            let url = waybill::identifiers::sanitize::sanitize_declared_url(url, manifest);
+            let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, manifest);
             format!(
                 "pkg:cocoapods/{}@{}?vcs_url=git+{}",
                 entry.name,

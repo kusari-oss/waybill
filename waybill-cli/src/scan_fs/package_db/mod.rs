@@ -36,9 +36,9 @@ pub use waybill_cargo::cargo;
 pub use waybill_cmake::cmake;
 /// Spec 1535 (#1565): declared downloads and the datasets among them.
 pub(crate) use waybill_cmake::cmake_download;
-pub mod cocoapods;
-pub mod composer;
-pub mod conan;
+pub use waybill_cocoapods::cocoapods;
+pub use waybill_php::composer;
+pub use waybill_conan::conan;
 pub(crate) use waybill_catalog::forge;
 pub mod git_submodule;
 // Spec 1713 (#1900): `share/doc/<name>/` licence files.
@@ -46,7 +46,7 @@ pub(crate) mod licence_files;
 pub(crate) mod installed_lib;
 pub(crate) mod therock;
 pub use waybill_javascript::deno;
-pub mod dart;
+pub use waybill_dart::dart;
 pub use waybill_catalog::declared_license;
 pub use waybill_nix::nix;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
@@ -66,7 +66,7 @@ pub use waybill_jvm::gradle;
 pub use waybill_nix::haskell;
 // Milestone 188 (#455) — Helm chart reader. Auto-detects Chart.yaml
 // at scan root; composes with other package-DB readers.
-pub mod helm;
+pub use waybill_helm::helm;
 pub use waybill_os_packages::ipk_file;
 pub use waybill_jvm::kotlin_dsl;
 pub use waybill_jvm::maven;
@@ -93,10 +93,9 @@ pub(crate) use waybill_catalog::project_roots;
 pub use waybill_os_packages::rpm;
 pub use waybill_os_packages::rpm_file;
 pub use waybill_jvm::scala;
-pub mod swift;
-pub mod vcpkg;
+pub use waybill_swift::swift;
+pub use waybill_vcpkg::vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
-pub use waybill_catalog::version_requirement;
 pub use waybill_os_packages::yocto;
 
 use std::path::{Path, PathBuf};
@@ -285,34 +284,6 @@ pub struct ScanDiagnostics {
     // struct. It flows directly onto `ScanResult` instead. See
     // `scan_fs::mod::xeco_report` for the accumulator.
 
-}
-
-/// Milestone 188 (#455) — result-side classification of Helm
-/// image-extraction fidelity for the document-scope
-/// `waybill:image-extraction-completeness` annotation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HelmExtractionMode {
-    /// US2 default — line-based regex over unrendered `templates/*.yaml`.
-    /// Templated image refs (`{{ .Values.image.tag }}`) emit with
-    /// `waybill:image-ref-unresolved = "true"` markers.
-    Unrendered,
-    /// US3 opt-in — `helm template` shell-out succeeded. All Values
-    /// placeholders resolved to concrete image strings. Wired by
-    /// milestone 203 (#553).
-    Rendered,
-}
-
-impl HelmExtractionMode {
-    /// Wire-format string for the `waybill:image-extraction-completeness`
-    /// document-scope annotation across CDX 1.6 / SPDX 2.3 / SPDX 3.
-    /// Milestone 204 (#554). Determinism-critical — MUST match the
-    /// values in the m071 parity catalog row C123 exactly.
-    pub fn as_wire_str(&self) -> &'static str {
-        match self {
-            HelmExtractionMode::Unrendered => "partial",
-            HelmExtractionMode::Rendered => "full",
-        }
-    }
 }
 
 pub use waybill_go::golang::GraphCompleteness;
@@ -4522,7 +4493,7 @@ mod catalog_tests {
             at("maven", by_mechanism("waybill-fixture-free.jar", "maven")),
         ];
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {:?}", purls(&r));
-        assert_eq!(r.document_facts.get(&helm::EXTRACTION_MODE_DOC), Some(&HelmExtractionMode::Unrendered));
+        assert_eq!(r.document_facts.get(&helm::EXTRACTION_MODE_DOC), Some(&helm::HelmExtractionMode::Unrendered));
         assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_some());
     }
 

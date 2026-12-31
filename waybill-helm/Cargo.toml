@@ -1,0 +1,26 @@
+[package]
+name = "waybill-helm"
+description = "waybill's Helm reader: Chart.yaml, Chart.lock, packaged subcharts and the images chart templates name (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+flate2.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+url.workspace = true
+waybill-catalog.workspace = true
+waybill-common.workspace = true
+
+[dev-dependencies]
+waybill-catalog = { workspace = true, features = ["testing"] }

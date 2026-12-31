@@ -4604,15 +4604,22 @@ dependencies = [
  "waybill-cargo",
  "waybill-catalog",
  "waybill-cmake",
+ "waybill-cocoapods",
  "waybill-common",
+ "waybill-conan",
+ "waybill-dart",
  "waybill-dotnet",
  "waybill-go",
+ "waybill-helm",
  "waybill-javascript",
  "waybill-jvm",
  "waybill-nix",
  "waybill-os-packages",
+ "waybill-php",
  "waybill-python",
  "waybill-ruby",
+ "waybill-swift",
+ "waybill-vcpkg",
  "waybill-version",
  "wiremock",
  "x509-parser",
@@ -4686,6 +4693,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "waybill-cocoapods"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
 name = "waybill-common"
 version = "0.22.0"
 dependencies = [
@@ -4697,6 +4719,32 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-conan"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-dart"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]
@@ -4736,6 +4784,25 @@ dependencies = [
  "waybill-catalog",
  "waybill-common",
  "waybill-version",
+]
+
+[[package]]
+name = "waybill-helm"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "url",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]
@@ -4820,6 +4887,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "waybill-php"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
 name = "waybill-python"
 version = "0.22.0"
 dependencies = [
@@ -4847,6 +4926,33 @@ dependencies = [
  "tempfile",
  "tracing",
  "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-swift"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-vcpkg"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
  "waybill-catalog",
  "waybill-common",
 ]

@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3k (seven crates, layer 5, one PR):
+  - **Crates:** `waybill-helm` (`helm.rs`), `waybill-php` (`composer.rs`), `waybill-cocoapods`, `waybill-dart`, `waybill-swift` (`swift/`), `waybill-conan` and `waybill-vcpkg`, one per ecosystem since they share no code. `package_db/mod.rs` re-exports each. They landed as one PR because each is 0.6k to 1.8k lines, too small to measure apart.
+  - **Moved into `helm.rs`:** `HelmExtractionMode`, from `package_db/mod.rs`; only Helm uses it. The `sanitize_declared_url` calls in Composer, Dart, CocoaPods and Swift now name `waybill_catalog::identifiers::sanitize`.
+  - **Removed:** three re-exports whose last users moved: `package_db::version_requirement`, `package_db::HelmExtractionMode` and `scan_fs::archive::directory_name`.
+  - **Tests:** the test list is the same as main's by name (10,822); the 129 unit tests are in the seven crates. `unresolved_reason_universal.rs` and `cataloger_reachability.rs` read the files at their new paths. The 45 moved log calls without a target name their old module path.
 - 2025-crate-split, phase 3j (`waybill-beam`, layer 5):
   - **Crate:** `waybill-beam/` holds `erlang.rs` and `elixir.rs`. `package_db/mod.rs` re-exports both. Neither reader names the other, and both use only `waybill-catalog` and `waybill-common`, so nothing moved down first. The four calls to `sanitize_declared_url` now name `waybill_catalog::identifiers::sanitize`, as the other families do.
   - **Tests:** the test list is the same as main's by name (10,822); the 44 Erlang and Elixir unit tests are in `waybill-beam`. `unresolved_reason_universal.rs` reads the two files at their new paths. The 15 moved log calls without a target name their old module path.

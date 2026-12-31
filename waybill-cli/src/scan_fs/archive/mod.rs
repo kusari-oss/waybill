@@ -302,4 +302,4 @@ fn log(findings: &ArchiveFindings) {
     );
 }
 
-pub use waybill_catalog::archive_members::{directory_name, member_name, register_member, MemberName};
+pub use waybill_catalog::archive_members::{member_name, register_member, MemberName};

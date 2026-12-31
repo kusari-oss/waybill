@@ -3592,7 +3592,7 @@ both enrichment columns are `—`.
 
 ## helm
 
-**Module:** `waybill-cli/src/scan_fs/package_db/helm.rs`. Every chart in the scanned tree (`Chart.yaml`, `Chart.lock`, packaged subcharts), and the images its templates name, all design tier.
+**Module:** `waybill-helm/src/helm.rs`. Every chart in the scanned tree (`Chart.yaml`, `Chart.lock`, packaged subcharts), and the images its templates name, all design tier.
 
 **Spec 2013 (#2108):** a chart below the scan root is read as one at the root is, outside the directories every reader skips; a chart's own `charts/` directory is its subcharts. Each chart depends on its declared charts, its subcharts and its images, and the charts no other chart depends on are what the subject depends on (root anchors, as top-level git submodules are), never the subject. A chart below the root that cannot be read is C255 `unreadable-entry` at its `Chart.yaml`, and C123 is `full` only when every chart was rendered. Until then a repository of charts gave no Helm component and could say `complete`, and a chart's dependencies and images were siblings under the subject.
 

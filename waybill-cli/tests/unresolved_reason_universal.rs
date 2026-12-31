@@ -32,11 +32,11 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         // US1 (PR #703).
         // Spec 1981.
         (
-            "waybill-cli/src/scan_fs/package_db/conan.rs",
+            "waybill-conan/src/conan.rs",
             "declared in conanfile; no conan.lock pins it",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/vcpkg.rs",
+            "waybill-vcpkg/src/vcpkg.rs",
             "a version>= floor only; no override pins a version",
         ),
         (
@@ -89,19 +89,19 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         ),
         // Spec 1993 (FR-010): one reason per kind of helm entry.
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "unrendered Chart.yaml dependency; the dependency chart is not fetched",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "Helm chart read from Chart.yaml; a deployment manifest, not an installed package",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "image reference in an unrendered chart template; --helm-render disabled or unavailable",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/helm.rs",
+            "waybill-helm/src/helm.rs",
             "image reference in the rendered chart; the image itself is not read",
         ),
         (
@@ -110,15 +110,15 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         ),
         // US3 (PR #705).
         (
-            "waybill-cli/src/scan_fs/package_db/cocoapods.rs",
+            "waybill-cocoapods/src/cocoapods.rs",
             "no matching entry in Podfile.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/composer.rs",
+            "waybill-php/src/composer.rs",
             "no matching entry in composer.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/dart.rs",
+            "waybill-dart/src/dart.rs",
             "no matching entry in pubspec.lock",
         ),
         (
