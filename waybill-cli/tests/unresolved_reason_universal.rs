@@ -110,7 +110,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         ),
         // US3 (PR #705).
         (
-            "waybill-cli/src/scan_fs/package_db/cocoapods.rs",
+            "waybill-cocoapods/src/cocoapods.rs",
             "no matching entry in Podfile.lock",
         ),
         (

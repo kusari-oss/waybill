@@ -4604,6 +4604,7 @@ dependencies = [
  "waybill-cargo",
  "waybill-catalog",
  "waybill-cmake",
+ "waybill-cocoapods",
  "waybill-common",
  "waybill-dotnet",
  "waybill-go",
@@ -4683,6 +4684,21 @@ dependencies = [
  "tempfile",
  "tracing",
  "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-cocoapods"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "tracing",
  "waybill-catalog",
  "waybill-common",
 ]
