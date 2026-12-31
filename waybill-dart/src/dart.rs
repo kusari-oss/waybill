@@ -36,11 +36,11 @@ use std::sync::{Arc, Mutex};
 use waybill_common::types::hash::ContentHash;
 use waybill_common::types::purl::Purl;
 
-use super::exclude_path::ExclusionSet;
-use super::PackageDbEntry;
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T050: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -146,8 +146,8 @@ struct LockfileDescriptionMap {
 /// since milestone 002).
 /// Milestone 664 US2 T050: shared-walker discovery state.
 #[derive(Default, Debug)]
-pub(crate) struct DartDiscoveredPaths {
-    pub(crate) pubspecs: Vec<PathBuf>,
+pub struct DartDiscoveredPaths {
+    pub pubspecs: Vec<PathBuf>,
 }
 
 fn on_dart_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -165,16 +165,16 @@ fn on_dart_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct DartCataloger;
+pub struct DartCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for DartCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for DartCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("pub"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::DART
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::DART
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -183,17 +183,17 @@ impl crate::scan_fs::catalog::Cataloger for DartCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev)))
     }
 }
 
@@ -259,8 +259,9 @@ fn finalize(
             Ok(y) if !y.name.is_empty() => y,
             Ok(_) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::DART, &pubspec_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::DART, &pubspec_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::dart",
                     path = %pubspec_path.display(),
                     "dart: pubspec.yaml missing required `name:` field; skipping main-module",
                 );
@@ -268,8 +269,9 @@ fn finalize(
             }
             Err(err) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::DART, &pubspec_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::DART, &pubspec_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::dart",
                     path = %pubspec_path.display(),
                     error = %err,
                     "dart: failed to parse pubspec.yaml; skipping project",
@@ -290,8 +292,9 @@ fn finalize(
                 Err(err) => {
                     warned_lockfile_parse_failures += 1;
                     // Spec 2005 (#2156): the document says so.
-                    crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::DART, &lockfile_path);
+                    waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::DART, &lockfile_path);
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::dart",
                         path = %lockfile_path.display(),
                         error = %err,
                         "dart: failed to parse pubspec.lock, falling back to design-tier from pubspec.yaml",
@@ -322,7 +325,7 @@ fn finalize(
                 for entry in entries {
                     // Spec 1676 (#1761): one entry per PURL per lockfile.
                     let purl_key = entry.purl.as_str().to_string();
-                    if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
+                    if waybill_catalog::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                         out.push(entry);
                     }
                 }
@@ -345,6 +348,7 @@ fn finalize(
 
     if !out.is_empty() || warned_lockfile_parse_failures > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::dart",
             rootfs = %rootfs.display(),
             entries = out.len(),
             projects,
@@ -362,7 +366,7 @@ fn finalize(
 /// Output is lex-sorted for cross-platform deterministic discovery.
 fn find_dart_projects(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_DART_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -372,7 +376,7 @@ fn find_dart_projects(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf>
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path
                 .file_name()
@@ -512,8 +516,9 @@ fn emit_lockfile_entries(
             Ok(p) => p,
             Err(err) => {
                 // Spec 2005 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::DART, name, lockfile_path);
+                waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::DART, name, lockfile_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::dart",
                     name = %name,
                     path = %lockfile_path.display(),
                     error = %err,
@@ -552,7 +557,7 @@ fn emit_lockfile_entries(
         let mut extra_annotations = build_extra_annotations(entry, source_type_value);
         // Spec 1986 (research R2): `pubspec.lock` lists packages, not what
         // each depends on.
-        crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+        waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
 
         out.push(PackageDbEntry {
             extra_source_paths: Vec::new(),
@@ -631,7 +636,7 @@ fn emit_design_tier_components(
         let constraint = raw.clone().unwrap_or_default();
         let version = raw
             .as_deref()
-            .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Pub, c))
+            .and_then(|c| waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Pub, c))
             .map(|v| sanitize_purl_version(&v));
         let purl_str = match &version {
             Some(v) => format!("pkg:pub/{name}@{v}"),
@@ -639,8 +644,9 @@ fn emit_design_tier_components(
         };
         let Ok(purl) = Purl::new(&purl_str) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::DART, &format!("{name} {constraint}"), pubspec_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::DART, &format!("{name} {constraint}"), pubspec_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::dart",
                 name = %name,
                 constraint = %constraint,
                 path = %pubspec_path.display(),
@@ -744,7 +750,7 @@ fn build_purl_for_lockfile_entry(
 ) -> Result<Purl, String> {
     // Spec 1640 (#1647, D13): a declared repository or git URL, without
     // userinfo, before it is compared or encoded.
-    let declared = |u: &str| waybill::identifiers::sanitize::sanitize_declared_url(u, manifest).into_owned();
+    let declared = |u: &str| waybill_catalog::identifiers::sanitize::sanitize_declared_url(u, manifest).into_owned();
     let purl_str = match (entry.source.as_str(), &entry.description) {
         ("hosted", LockfileDescription::Map(m)) => {
             let mut s = format!("pkg:pub/{}@{}", name, entry.version);

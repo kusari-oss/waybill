@@ -46,7 +46,7 @@ pub(crate) mod licence_files;
 pub(crate) mod installed_lib;
 pub(crate) mod therock;
 pub use waybill_javascript::deno;
-pub mod dart;
+pub use waybill_dart::dart;
 pub use waybill_catalog::declared_license;
 pub use waybill_nix::nix;
 // Spec 2006 (#2157): what a reader tells the edge loop about provided names,
@@ -96,7 +96,6 @@ pub use waybill_jvm::scala;
 pub mod swift;
 pub mod vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
-pub use waybill_catalog::version_requirement;
 pub use waybill_os_packages::yocto;
 
 use std::path::{Path, PathBuf};
