@@ -520,7 +520,7 @@ The rules:
 - **The boundary.** Deserialising a component refuses any other `waybill:` key, and an internal one, naming it. A key outside the namespace passes with its value.
 - **Adding a key** means its catalog row, with its three parity extractors, and a line on the list. `parity::catalog`'s `s1955_the_component_keys_equal_the_catalog` fails until both agree. An internal key goes on the list only.
 - **Two audits** (`scan_fs/annotation_key_audit.rs`):
-  - the source scan fails on a production `"waybill:…"` literal that is neither listed nor catalogued with document scope;
+  - the source scan fails on a production `"waybill:…"` literal, in any `waybill-*` workspace crate, that is neither listed nor catalogued with document scope;
   - the document check fails on a key in a committed SBOM that is not catalogued at the scope where it sits, or is internal.
 - **Four keys live outside the component map,** in CycloneDX only: `sbom enrich`'s `waybill:enrichment-patch[N]`, `waybill:vex-binding-status` and `waybill:vex-propagation-refusals`, and the VEX output's `waybill:vex-subcomponent`. The audits name each with the place it may sit.
 - **Plugin keys** (spec 1958, `--import-catalogers`): a plugin's own keys live in its namespace, its cataloger id, and a plugin may not write `waybill:` keys; both are checked when a document is imported. A plugin is arbitrary code: see [Trust](../reference/cataloger-documents.md#trust).

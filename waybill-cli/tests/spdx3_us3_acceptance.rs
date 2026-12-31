@@ -52,12 +52,14 @@ fn scenario_1_scan_and_resolve_code_has_no_spdx3_struct_leaks() {
     // Any mention of an SPDX-3-specific identifier outside the
     // SPDX emitter tree means the internal model leaked a
     // format-specific shape — a regression against FR-017.
-    let roots = [
+    let mut roots = vec![
         workspace_root().join("waybill-cli/src/scan_fs"),
         workspace_root().join("waybill-cli/src/resolve"),
         workspace_root().join("waybill-cli/src/enrich"),
         workspace_root().join("waybill-common/src/resolution.rs"),
     ];
+    // Spec 2025: readers moved out of `scan_fs` into family crates.
+    roots.extend(common::program_src_dirs().into_iter().filter(|d| !d.ends_with("waybill-cli/src")));
     // Tokens that would betray SPDX-3 leakage. Chosen so
     // unrelated mentions (e.g. "spdx" in a URL, "Spdx" in a
     // comment about SPDX 2.3) don't trip the check.
@@ -73,9 +75,7 @@ fn scenario_1_scan_and_resolve_code_has_no_spdx3_struct_leaks() {
 }
 
 fn scan_for_leaks(root: &std::path::Path, tokens: &[&str]) {
-    if !root.exists() {
-        return;
-    }
+    assert!(root.exists(), "{} does not exist, so nothing under it was checked", root.display());
     let walk = if root.is_file() {
         vec![root.to_path_buf()]
     } else {
@@ -83,6 +83,7 @@ fn scan_for_leaks(root: &std::path::Path, tokens: &[&str]) {
         collect_rs(root, &mut out);
         out
     };
+    assert!(!walk.is_empty(), "no source file under {}", root.display());
     for path in walk {
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,

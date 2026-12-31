@@ -129,14 +129,33 @@ fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every production source file of the two crates that write annotations, as
+/// The workspace members named `waybill-*`: the program's crates and
+/// `waybill-common`. Spec 2025 moves readers out of `waybill-cli` into these,
+/// and each writes its own keys.
+fn audited_crates() -> Vec<String> {
+    let raw = std::fs::read_to_string(workspace().join("Cargo.toml")).unwrap();
+    let manifest: toml::Value = toml::from_str(&raw).unwrap();
+    let mut crates: Vec<String> = manifest["workspace"]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(toml::Value::as_str)
+        .filter(|m| m.starts_with("waybill-"))
+        .map(String::from)
+        .collect();
+    crates.sort();
+    crates
+}
+
+/// Every production source file of the crates that write annotations, as
 /// (path for messages, contents).
 fn production_sources() -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for krate in ["waybill-cli", "waybill-common"] {
-        let src = workspace().join(krate).join("src");
+    for krate in audited_crates() {
+        let src = workspace().join(&krate).join("src");
         let mut files = Vec::new();
         source_files(&src, &mut files);
+        assert!(!files.is_empty(), "{krate}/src has no source file to read");
         for f in files {
             let rel = f.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
             if EXEMPT_DIRS.iter().any(|d| rel.starts_with(d)) || rel.ends_with("annotation_key_audit.rs") {
@@ -153,7 +172,17 @@ fn s1955_every_waybill_literal_is_listed_or_catalogued() {
     let catalog = catalog();
     let mut found = Vec::new();
     let mut seen = 0usize;
-    for (path, source) in production_sources() {
+    let sources = production_sources();
+    // The scan reads every `waybill-*` member, so a reader moved to a family
+    // crate (spec 2025) stays under it.
+    let crates = audited_crates();
+    for expected in ["waybill-catalog", "waybill-cli", "waybill-cmake", "waybill-common", "waybill-nix"] {
+        assert!(crates.iter().any(|c| c == expected), "{expected} is not audited: {crates:?}");
+    }
+    for krate in &crates {
+        assert!(sources.iter().any(|(path, _)| path.starts_with(&format!("{krate}/src/"))), "no source of {krate} was read");
+    }
+    for (path, source) in sources {
         for (line, key) in literal_keys(&source) {
             seen += 1;
             if !literal_is_known(&key, &catalog) {
