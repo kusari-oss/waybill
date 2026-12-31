@@ -38,26 +38,10 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use waybill_common::resolution::{LifecycleScope, Relationship, RelationshipType, ResolvedComponent};
 
-/// The internal annotation marking a proc-macro crate (research R4).
-pub(crate) const PROC_MACRO_KEY: &str = "waybill:cargo-proc-macro";
+pub(crate) use waybill_catalog::cargo_scope::{ConfiguredRoot, PROC_MACRO_KEY};
 
 const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
 const MAIN_MODULE_ROLE: &str = "main-module";
-
-/// Cargo's own sets for one configured crate, as package URLs (research R1).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct ConfiguredRoot {
-    /// The configured crate itself.
-    pub(crate) purl: String,
-    /// `cargo tree -e normal,no-proc-macro`.
-    pub(crate) image: BTreeSet<String>,
-    /// In `-e normal`, not in the image: proc-macros and what only they use.
-    pub(crate) proc_macro: BTreeSet<String>,
-    /// In `-e normal,build`, not in `-e normal`.
-    pub(crate) build: BTreeSet<String>,
-    /// In `-e normal,build,dev`, not in `-e normal,build`.
-    pub(crate) dev: BTreeSet<String>,
-}
 
 /// The result of one walk, for `pkg:cargo` components only.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -27,8 +27,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
-use crate::resolve::cargo_scope::ConfiguredRoot;
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::cargo_scope::ConfiguredRoot;
+use waybill_catalog::entry::PackageDbEntry;
 
 pub use waybill_catalog::options::CargoBuildConfig;
 
@@ -37,7 +37,7 @@ fn valid_word(s: &str) -> bool {
 }
 
 /// Parses one `--cargo-build-args` value (contract `cargo-build-args.md`).
-pub(crate) fn parse_cargo_build_args(value: &str) -> Result<CargoBuildConfig, String> {
+pub fn parse_cargo_build_args(value: &str) -> Result<CargoBuildConfig, String> {
     let mut words = value.split_whitespace().peekable();
     let mut package: Option<String> = None;
     let mut target: Option<String> = None;
@@ -114,7 +114,7 @@ pub use waybill_catalog::options::CARGO_OPTIONS_OFF;
 
 /// Why a configuration was not applied (data model).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum NotAppliedReason {
+pub enum NotAppliedReason {
     CargoNotFound,
     ToolchainNotInstalled,
     CacheIncomplete,
@@ -124,7 +124,7 @@ pub(crate) enum NotAppliedReason {
 }
 
 impl NotAppliedReason {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             NotAppliedReason::CargoNotFound => "cargo-not-found",
             NotAppliedReason::ToolchainNotInstalled => "toolchain-not-installed",
@@ -151,7 +151,7 @@ impl NotAppliedReason {
 
 /// Where a crate on a `cargo tree` line comes from (research R3).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum LineSource {
+pub enum LineSource {
     Registry,
     Path,
     Git(String),
@@ -159,15 +159,15 @@ pub(crate) enum LineSource {
 
 /// One crate on a `cargo tree --prefix none --format '{p}'` line.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct TreeLine {
-    pub(crate) name: String,
-    pub(crate) version: String,
-    pub(crate) source: LineSource,
+pub struct TreeLine {
+    pub name: String,
+    pub version: String,
+    pub source: LineSource,
 }
 
 /// Parses `name vX.Y.Z[ (proc-macro)][ (<source>)][ (*)]`. Returns the crate
 /// and whether cargo labelled it a proc-macro.
-pub(crate) fn parse_tree_line(line: &str) -> Option<(TreeLine, bool)> {
+pub fn parse_tree_line(line: &str) -> Option<(TreeLine, bool)> {
     let mut rest = line.trim().strip_suffix(" (*)").unwrap_or(line.trim());
     let (name, after) = rest.split_once(' ')?;
     let (version, after) = match after.split_once(' ') {
@@ -193,12 +193,12 @@ pub(crate) fn parse_tree_line(line: &str) -> Option<(TreeLine, bool)> {
 
 /// Cargo's four sets for one crate, and the crates cargo labelled proc-macros.
 #[derive(Debug, Default, Clone)]
-pub(crate) struct CargoReach {
-    pub(crate) image: BTreeSet<TreeLine>,
-    pub(crate) normal: BTreeSet<TreeLine>,
-    pub(crate) build: BTreeSet<TreeLine>,
-    pub(crate) dev: BTreeSet<TreeLine>,
-    pub(crate) proc_macros: BTreeSet<TreeLine>,
+pub struct CargoReach {
+    pub image: BTreeSet<TreeLine>,
+    pub normal: BTreeSet<TreeLine>,
+    pub build: BTreeSet<TreeLine>,
+    pub dev: BTreeSet<TreeLine>,
+    pub proc_macros: BTreeSet<TreeLine>,
 }
 
 /// Environment variables that would change how cargo resolves a build the
@@ -228,7 +228,7 @@ fn tree_args(config: &CargoBuildConfig, edges: &str) -> Vec<String> {
 }
 
 /// Runs the four `cargo tree` commands in `workspace_dir`.
-pub(crate) fn run(workspace_dir: &Path, config: &CargoBuildConfig, timeout: Duration) -> Result<CargoReach, NotAppliedReason> {
+pub fn run(workspace_dir: &Path, config: &CargoBuildConfig, timeout: Duration) -> Result<CargoReach, NotAppliedReason> {
     let mut reach = CargoReach::default();
     for edges in EDGE_SETS {
         let args = tree_args(config, edges);
@@ -263,6 +263,7 @@ pub(crate) fn run(workspace_dir: &Path, config: &CargoBuildConfig, timeout: Dura
             let stderr = String::from_utf8_lossy(&output.stderr);
             let reason = NotAppliedReason::of_stderr(&stderr);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::cargo::configured",
                 package = %config.package,
                 workspace = %workspace_dir.display(),
                 reason = reason.as_str(),
@@ -292,27 +293,27 @@ pub(crate) fn run(workspace_dir: &Path, config: &CargoBuildConfig, timeout: Dura
 
 /// One crate's outcome.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CrateOutcome {
+pub enum CrateOutcome {
     Applied { root: ConfiguredRoot, unmatched: usize },
     NotApplied { purl: String, reason: NotAppliedReason },
 }
 
 /// One configuration's outcome (C338's array entries).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ConfigurationOutcome {
-    pub(crate) config: CargoBuildConfig,
-    pub(crate) results: Vec<CrateOutcome>,
+pub struct ConfigurationOutcome {
+    pub config: CargoBuildConfig,
+    pub results: Vec<CrateOutcome>,
     /// Set when no crate of that name was found.
-    pub(crate) reason: Option<NotAppliedReason>,
+    pub reason: Option<NotAppliedReason>,
 }
 
 /// Every configuration's outcome, in command-line order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct CargoBuildConfigurations(pub(crate) Vec<ConfigurationOutcome>);
+pub struct CargoBuildConfigurations(pub Vec<ConfigurationOutcome>);
 
 impl CargoBuildConfigurations {
     /// The applied configurations' crates and sets, for the scope derivation.
-    pub(crate) fn configured_roots(&self) -> Vec<ConfiguredRoot> {
+    pub fn configured_roots(&self) -> Vec<ConfiguredRoot> {
         self.0
             .iter()
             .flat_map(|o| o.results.iter())
@@ -371,24 +372,24 @@ impl CargoBuildConfigurations {
 }
 
 /// C338 (spec 1976): `waybill:cargo-build-configurations`.
-pub(crate) const CARGO_BUILD_CONFIGURATIONS_KEY: &str = "waybill:cargo-build-configurations";
+pub const CARGO_BUILD_CONFIGURATIONS_KEY: &str = "waybill:cargo-build-configurations";
 
 /// C338 as the cargo reader's fact.
-pub(crate) static CONFIGURATIONS: crate::scan_fs::catalog::facts::FactDecl<CargoBuildConfigurations> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static CONFIGURATIONS: waybill_catalog::facts::FactDecl<CargoBuildConfigurations> =
+    waybill_catalog::facts::FactDecl {
         id: "cargo-build-configurations",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: Some(|v| v.to_json()),
     };
 
 /// C338 as a document fact: the record's row; the sets stay internal.
 /// `ParentOnly`: an archive member's scan applies no configuration.
-pub(crate) static CONFIGURATIONS_DOC: crate::scan_fs::catalog::facts::DocumentFact<CargoBuildConfigurations> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static CONFIGURATIONS_DOC: waybill_catalog::facts::DocumentFact<CargoBuildConfigurations> =
+    waybill_catalog::facts::DocumentFact {
         id: "cargo-build-configurations",
         keys: &[CARGO_BUILD_CONFIGURATIONS_KEY],
-        rows: |v| vec![crate::scan_fs::catalog::facts::Row::new(CARGO_BUILD_CONFIGURATIONS_KEY, v.to_json())],
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rows: |v| vec![waybill_catalog::facts::Row::new(CARGO_BUILD_CONFIGURATIONS_KEY, v.to_json())],
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
@@ -410,7 +411,7 @@ fn entry_source(entry: &PackageDbEntry) -> LineSource {
 /// that name among the cargo main modules, runs cargo in its workspace, and
 /// maps cargo's lines to the entries' package URLs. Marks the crates cargo
 /// labels proc-macros.
-pub(crate) fn apply(entries: &mut [PackageDbEntry], configurations: &[CargoBuildConfig], timeout: Duration) -> CargoBuildConfigurations {
+pub fn apply(entries: &mut [PackageDbEntry], configurations: &[CargoBuildConfig], timeout: Duration) -> CargoBuildConfigurations {
     const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
     let mut index: BTreeMap<(String, String), Vec<(String, LineSource)>> = BTreeMap::new();
     for e in entries.iter() {

@@ -1273,7 +1273,7 @@ hashes Waybill can use.
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/cargo.rs`
+**Module:** `waybill-cargo/src/cargo.rs`
 
 **Detection:** `Cargo.lock` v1-v4 parser, including versionless legacy
 lockfiles. Legacy `[root]` entries, version-qualified dependencies, and

@@ -26,4 +26,5 @@
   - [x] Nix and Haskell (`waybill-nix`, phase 3d)
   - [x] Python and Pants (`waybill-python`, phase 3e)
   - [x] CMake (`waybill-cmake`, phase 3f)
+  - [x] Cargo (`waybill-cargo`, phase 3g)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

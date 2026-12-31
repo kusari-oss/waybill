@@ -29,18 +29,18 @@ use waybill_common::divergence::{
 use waybill_common::types::hash::ContentHash;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
-use super::declared_license::{self, DeclaredLicense};
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::declared_license::{self, DeclaredLicense};
 
 mod source;
-pub(crate) mod sections;
-pub(crate) mod configured;
-pub(crate) mod git_checkout;
-pub(crate) mod host_cache;
-pub(crate) use source::{from_crates_io, LockSource};
+pub mod sections;
+pub mod configured;
+pub mod git_checkout;
+pub mod host_cache;
+pub use source::{from_crates_io, LockSource};
 
 // Milestone 664 US2 T037: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder,
     SharedWalker, SharedWalkerContext,
 };
@@ -442,9 +442,9 @@ const MAX_PROJECT_ROOT_DEPTH: usize = 6;
 /// dispatches by basename and pushes each match into the appropriate
 /// vector. Post-walker: `finalize()` sorts and iterates.
 #[derive(Default, Debug)]
-pub(crate) struct CargoDiscoveredPaths {
-    pub(crate) manifest_paths: Vec<PathBuf>,
-    pub(crate) lockfile_paths: Vec<PathBuf>,
+pub struct CargoDiscoveredPaths {
+    pub manifest_paths: Vec<PathBuf>,
+    pub lockfile_paths: Vec<PathBuf>,
 }
 
 /// Per-file callback invoked by the shared walker.
@@ -474,34 +474,34 @@ fn divergences_json(records: &Vec<DivergenceRecord>) -> serde_json::Value {
 /// scan command builds `waybill:purl-collisions-detected` from them. Present
 /// only when there is at least one; an archive member's are dropped and
 /// counted (spec 1683's rule).
-pub(crate) static DIVERGENCES_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<DivergenceRecord>> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static DIVERGENCES_DOC: waybill_catalog::facts::DocumentFact<Vec<DivergenceRecord>> =
+    waybill_catalog::facts::DocumentFact {
         id: "cargo-divergences",
         keys: &[],
         rows: |_| Vec::new(),
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
 /// Spec 1692: the reader's divergent same-PURL collisions (milestone 134)
 /// as a document fact. Present only when there is at least one.
-pub(crate) static DIVERGENCES: crate::scan_fs::catalog::facts::FactDecl<Vec<DivergenceRecord>> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static DIVERGENCES: waybill_catalog::facts::FactDecl<Vec<DivergenceRecord>> =
+    waybill_catalog::facts::FactDecl {
         id: "cargo-divergences",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: Some(divergences_json),
     };
 
 /// Spec 1692: this reader as a cataloger. The one way it is run.
-pub(crate) struct CargoCataloger;
+pub struct CargoCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for CargoCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("cargo"), Tier("source"), Evidence("lockfile")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
         ReaderId::CARGO
     }
 
@@ -511,7 +511,7 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
     ) -> anyhow::Result<ReaderRegistration> {
         registration()
     }
@@ -520,34 +520,35 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
     /// fatal: the scan stops and writes no document, as it always has.
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        use waybill_catalog::catalog::{CatalogError, CatalogOutput, Reason};
         // Spec 1990 (#2134, research R4): `cargo metadata` resolves against
         // the host's cargo home, so it runs only under `--cargo-host-cache`
         // on a directory scan, as spec 1988's host reads do.
-        let metadata_allowed = ctx.scan_mode == crate::scan_fs::ScanMode::Path && ctx.cargo.host_cache;
+        let metadata_allowed = ctx.scan_mode == waybill_catalog::options::ScanMode::Path && ctx.cargo.host_cache;
         match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set, metadata_allowed) {
             Ok(CargoReadOutput { mut entries, divergences, unnamed }) => {
                 // Spec 1988 (#2130, #2023): the host's cargo home is read
                 // only on a directory scan under `--cargo-host-cache`: a git
                 // crate's licence from its checkout (spec 1977), and a
                 // crates.io crate's authors from its registry sources.
-                if ctx.scan_mode == crate::scan_fs::ScanMode::Path && ctx.cargo.host_cache {
+                if ctx.scan_mode == waybill_catalog::options::ScanMode::Path && ctx.cargo.host_cache {
                     git_checkout::apply(&mut entries);
                     host_cache::registry_src::apply(&mut entries);
                 }
                 // Spec 1990 (research R6): an online directory scan that
                 // skipped `cargo metadata` for want of the flag says so when
                 // there is a cargo home it could have read. Stderr only.
-                if ctx.scan_mode == crate::scan_fs::ScanMode::Path
+                if ctx.scan_mode == waybill_catalog::options::ScanMode::Path
                     && !ctx.cargo.host_cache
                     && std::env::var_os("WAYBILL_OFFLINE").is_none()
                     && !entries.is_empty()
                 {
                     if let Some(home) = host_cache::cargo_home().filter(|h| h.is_dir()) {
                         tracing::warn!(
+                            target: "waybill::scan_fs::package_db::cargo",
                             cargo_home = %home.display(),
                             "cargo metadata was not run against the host's cargo home; pass \
                              --cargo-host-cache to use it (the document then records what it \
@@ -566,7 +567,7 @@ impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
                 let output = if unnamed.is_empty() {
                     output
                 } else {
-                    output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed)
+                    output.with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unnamed)
                 };
                 Ok(match configurations {
                     Some(c) => output.with_fact(&configured::CONFIGURATIONS, c),
@@ -612,22 +613,22 @@ fn extract_paths(registration: &ReaderRegistration) -> CargoDiscoveredPaths {
 /// Coexistence-period entry point — mini-registry per reader.
 /// **Post-T033**: `read_all` uses the consolidated shared-walker pilot.
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Result<CargoReadOutput, CargoError> {
     let reg = match registration() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "cargo: registration() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::cargo", error = %err, "cargo: registration() failed");
             return Ok(CargoReadOutput::default());
         }
     };
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "cargo: build() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::cargo", error = %err, "cargo: build() failed");
             return Ok(CargoReadOutput::default());
         }
     };
@@ -708,7 +709,7 @@ struct CargoPackage {
 // Conversion
 // ---------------------------------------------------------------------------
 
-pub(crate) fn build_cargo_purl(name: &str, version: &str) -> Option<Purl> {
+pub fn build_cargo_purl(name: &str, version: &str) -> Option<Purl> {
     // purl-spec § Character encoding: name + version are
     // percent-encoded strings. `+` in semver build metadata (e.g.
     // `1.0.0+build.123`) MUST encode to `%2B`.
@@ -828,7 +829,7 @@ fn sourced_dependency(raw: &str, packages: &[CargoPackage], lockfile: &str) -> O
 
 /// #1778 — C248 `waybill:membership-source` on a Cargo main module that only a
 /// manifest-less `Cargo.lock` makes first-party.
-pub(crate) const LOCKFILE_WITHOUT_MANIFEST: &str = "cargo-lock-without-manifest";
+pub const LOCKFILE_WITHOUT_MANIFEST: &str = "cargo-lock-without-manifest";
 
 /// #1778 — the roots of a `Cargo.lock` that has no `Cargo.toml` beside it: its
 /// sourceless members (workspace or path crates, so first-party) that no other
@@ -873,7 +874,7 @@ fn mark_lockfile_roots(entries: &mut [PackageDbEntry]) {
 /// Build a `ContentHash` from a `checksum = "..."` hex string. Cargo
 /// always emits SHA-256 so we hard-code the algorithm. Returns `None`
 /// when the value isn't a valid SHA-256 hex.
-pub(crate) fn checksum_to_content_hash(hex: &str) -> Option<ContentHash> {
+pub fn checksum_to_content_hash(hex: &str) -> Option<ContentHash> {
     ContentHash::sha256(hex).ok()
 }
 
@@ -886,7 +887,7 @@ pub(crate) fn checksum_to_content_hash(hex: &str) -> Option<ContentHash> {
 /// resolve `version.workspace = true` in member-crate manifests per
 /// FR-001 + Assumption A2 of milestone 064.
 #[derive(Debug, Default)]
-pub(crate) struct WorkspaceContext {
+pub struct WorkspaceContext {
     versions: HashMap<PathBuf, String>,
     /// Issue #954 — `[workspace.package].license`, for members declaring
     /// `license.workspace = true`. Keyed identically to `versions`, because
@@ -905,7 +906,7 @@ impl WorkspaceContext {
     /// nothing; the resulting map is keyed by the manifest's parent
     /// directory so member-crate lookups via `lookup_for_member` can
     /// walk-up by path-prefix to find the enclosing workspace.
-    pub(crate) fn build_from_manifests(manifests: &[PathBuf]) -> Self {
+    pub fn build_from_manifests(manifests: &[PathBuf]) -> Self {
         let mut versions = HashMap::new();
         let mut licenses = HashMap::new();
         let mut authors = HashMap::new();
@@ -1031,6 +1032,7 @@ fn resolve_cargo_declared_license(
             // FR-011b — an inheritance nothing satisfies is a missing
             // declaration, not a failure.
             tracing::debug!(
+                target: "waybill::scan_fs::package_db::cargo",
                 manifest = %manifest_path.display(),
                 "cargo: `license.workspace = true` but no enclosing                  [workspace.package].license; no license emitted (#954)"
             );
@@ -1057,8 +1059,8 @@ fn resolve_cargo_main_module_authors(
     manifest_dir: &Path,
     package_table: &toml::Value,
     workspace: &WorkspaceContext,
-) -> Vec<crate::scan_fs::package_db::authors::Author> {
-    use crate::scan_fs::package_db::authors::Author;
+) -> Vec<waybill_catalog::authors::Author> {
+    use waybill_catalog::authors::Author;
     let declared = package_table.get("authors");
     let strings = match declared {
         Some(v) if v.get("workspace").and_then(|w| w.as_bool()) == Some(true) => {
@@ -1132,7 +1134,7 @@ fn build_cargo_main_module_entry(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
-    crate::scan_fs::package_db::authors::set(
+    waybill_catalog::authors::set(
         &mut extra_annotations,
         &resolve_cargo_main_module_authors(manifest_dir, package, workspace),
     );
@@ -1159,7 +1161,7 @@ fn build_cargo_main_module_entry(
     // Root selection reads this to tell whether the crate contains a
     // project the scan lost. Never emitted (`is_internal_emission_key`).
     extra_annotations.insert(
-        crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+        waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(),
         serde_json::Value::String(format!("path+file://{}", manifest_dir.display())),
     );
 
@@ -1175,7 +1177,7 @@ fn build_cargo_main_module_entry(
         binary_candidates.push(name.to_string());
     }
     binary_candidates.extend(extract_cargo_src_bin_names(manifest_dir));
-    crate::scan_fs::produces_binaries::stamp_into_annotations(
+    waybill_catalog::produces_binaries::stamp_into_annotations(
         &mut extra_annotations,
         binary_candidates,
     );
@@ -1242,13 +1244,13 @@ fn extract_cargo_src_bin_names(manifest_dir: &Path) -> Vec<String> {
         return Vec::new();
     }
     let mut out: Vec<String> = Vec::new();
-    let exclude_set = super::exclude_path::ExclusionSet::new_empty();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let exclude_set = waybill_catalog::exclude_path::ExclusionSet::new_empty();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 1,
         should_skip: &|_p, _root| false,
         exclude_set: &exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(&src_bin, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(&src_bin, &cfg, |path| {
         if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("rs") {
             if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
                 out.push(stem.to_string());
@@ -1262,7 +1264,7 @@ fn extract_cargo_src_bin_names(manifest_dir: &Path) -> Vec<String> {
 /// returned in batch from `dedup_main_modules_by_purl` for
 /// caller-side `tracing::warn!` emission per spec Clarifications Q1.
 #[derive(Debug, Clone)]
-pub(crate) struct DroppedDuplicate {
+pub struct DroppedDuplicate {
     pub purl: String,
     pub kept_path: String,
     pub dropped_path: String,
@@ -1278,7 +1280,7 @@ pub(crate) struct DroppedDuplicate {
 /// own analogous candidate types and converge on the shared
 /// [`DivergenceRecord`] at the format-emitter boundary.
 #[derive(Debug, Clone)]
-pub(crate) struct CargoManifestCandidate {
+pub struct CargoManifestCandidate {
     /// Matches the deduped [`PackageDbEntry::source_path`] (the
     /// `"path+file://<dir>"` form). Used to look up the surviving
     /// entry in [`dedup_main_modules_by_purl`].
@@ -1316,7 +1318,7 @@ pub(crate) struct CargoManifestCandidate {
 /// files before this function sees `entries` — so the dedup function
 /// rarely observes cargo same-PURL drops, and divergence has to be
 /// detected against the candidates map directly.
-pub(crate) fn dedup_main_modules_by_purl(
+pub fn dedup_main_modules_by_purl(
     entries: &mut Vec<PackageDbEntry>,
 ) -> Vec<DroppedDuplicate> {
     let mut dropped: Vec<DroppedDuplicate> = Vec::new();
@@ -1335,7 +1337,7 @@ pub(crate) fn dedup_main_modules_by_purl(
         let purl = entry.purl.as_str().to_string();
         if let Some((at, kept_path)) = seen.get(&purl) {
             // Spec 2010 (#2150): folded into the first, not dropped.
-            super::fold_same_purl_project(&mut keep[*at], &entry);
+            waybill_catalog::entry::fold_same_purl_project(&mut keep[*at], &entry);
             dropped.push(DroppedDuplicate {
                 purl: purl.clone(),
                 kept_path: kept_path.clone(),
@@ -1363,7 +1365,7 @@ pub(crate) fn dedup_main_modules_by_purl(
 /// `CargoManifestCandidate` by PURL and emit a `DivergenceRecord`
 /// for every group with 2+ candidates whose declared dep sets (or
 /// deep hashes) differ.
-pub(crate) fn detect_divergent_collisions(
+pub fn detect_divergent_collisions(
     entries: &mut [PackageDbEntry],
     candidates: &[CargoManifestCandidate],
 ) -> Vec<DivergenceRecord> {
@@ -1475,7 +1477,7 @@ pub(crate) fn detect_divergent_collisions(
 /// `waybill:dev-dependency = true` after BFS expansion through the
 /// resolved Cargo.lock graph.
 #[derive(Debug, Default, Clone)]
-pub(crate) struct CargoTomlSections {
+pub struct CargoTomlSections {
     pub prod_deps: HashSet<String>,
     pub dev_deps: HashSet<String>,
     pub build_deps: HashSet<String>,
@@ -1537,12 +1539,13 @@ impl CargoTomlSections {
 /// (plus their `target.<cfg>.*` counterparts). Returns `None` on parse
 /// failure (warn-and-skip per plan R3 — a malformed Cargo.toml in some
 /// workspace member shouldn't abort the whole scan).
-pub(crate) fn parse_cargo_toml(path: &Path) -> Option<CargoTomlSections> {
+pub fn parse_cargo_toml(path: &Path) -> Option<CargoTomlSections> {
     let text = std::fs::read_to_string(path).ok()?;
     let parsed: toml::Value = match toml::from_str(&text) {
         Ok(v) => v,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::cargo",
                 path = %path.display(),
                 error = %e,
                 "Cargo.toml parse failed — skipping dev/build classification \
@@ -1836,7 +1839,7 @@ fn collect_section_keys(parsed: &toml::Value, section: &str, out: &mut HashSet<S
 /// Per plan R1 fallback: if a glob escalates beyond simple star
 /// matching, we just include every directory under the matched parent
 /// — same effective semantic for typical layouts.
-pub(crate) fn discover_workspace_manifests(lockfile: &Path) -> Vec<PathBuf> {
+pub fn discover_workspace_manifests(lockfile: &Path) -> Vec<PathBuf> {
     let Some(project_root) = lockfile.parent() else {
         return Vec::new();
     };
@@ -2033,7 +2036,7 @@ fn parse_lockfile(
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(e) => {
-            tracing::warn!(path = %path.display(), error = %e, "Cargo.lock read failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::cargo", path = %path.display(), error = %e, "Cargo.lock read failed");
             return Ok(Vec::new());
         }
     };
@@ -2041,6 +2044,7 @@ fn parse_lockfile(
         Ok(d) => d,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::cargo",
                 path = %path.display(),
                 error = %e,
                 "Cargo.lock parse failed — emitting zero cargo components",
@@ -2209,7 +2213,7 @@ pub struct CargoReadOutput {
     pub divergences: Vec<DivergenceRecord>,
     /// Spec 1986 (US2): the dependencies of manifests no `Cargo.lock` in the
     /// scan root governs, which gave no component (C341).
-    pub(crate) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    pub unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
 }
 
 /// Legacy `pub fn read()` — retained during FR-004 coexistence.
@@ -2219,7 +2223,7 @@ pub struct CargoReadOutput {
 pub fn read(
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Result<CargoReadOutput, CargoError> {
     let paths = CargoDiscoveredPaths {
         manifest_paths: find_cargo_manifests(rootfs, exclude_set),
@@ -2280,7 +2284,7 @@ fn finalize(
     paths: CargoDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
     // Spec 1990: whether an online scan may run `cargo metadata`.
     metadata_allowed: bool,
 ) -> Result<CargoReadOutput, CargoError> {
@@ -2337,7 +2341,7 @@ fn finalize(
     // governs; any other declares dependencies the scan cannot emit.
     let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let mut governed: HashSet<PathBuf> = HashSet::new();
-    let mut unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration> = Vec::new();
+    let mut unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration> = Vec::new();
     for lock_path in lockfile_paths {
         let manifests = discover_workspace_manifests(&lock_path);
         governed.extend(manifests.iter().map(|m| canon(m)));
@@ -2427,6 +2431,7 @@ fn finalize(
             // manifest's feature table needs no network, which makes
             // this the case the manifest resolver helps most.
             tracing::info!(
+                target: "waybill::scan_fs::package_db::cargo",
                 workspace = %workspace_root.display(),
                 activated = workspace_sections.feature_activated_optional.len(),
                 "cargo metadata skipped under {skipped_by}; derived feature activation \
@@ -2438,6 +2443,7 @@ fn finalize(
             ))
         } else if skipped {
             tracing::info!(
+                target: "waybill::scan_fs::package_db::cargo",
                 workspace = %workspace_root.display(),
                 "cargo metadata skipped under {skipped_by}; no feature-activation \
                  evidence, so declared-optional dependencies classify Runtime \
@@ -2458,6 +2464,7 @@ fn finalize(
                     let stale = matches!(e, CargoMetadataResolveFailure::LockfileStale { .. });
                     if stale {
                         tracing::warn!(
+                            target: "waybill::scan_fs::package_db::cargo",
                             workspace = %workspace_root.display(),
                             lock = %lock_path.display(),
                             "Cargo.lock is out of date with its manifests; the scan does not \
@@ -2467,6 +2474,7 @@ fn finalize(
                         );
                     }
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::cargo",
                         workspace = %workspace_root.display(),
                         reason = %e,
                         // "cargo metadata" and "falling back" are both
@@ -2487,6 +2495,7 @@ fn finalize(
                     // fixing behind a successful scan.
                     if manifest_activation_is_complete(manifests.len(), &workspace_sections) {
                         tracing::info!(
+                            target: "waybill::scan_fs::package_db::cargo",
                             workspace = %workspace_root.display(),
                             activated = workspace_sections.feature_activated_optional.len(),
                             "recovered feature activation from the manifest's own \
@@ -2541,7 +2550,7 @@ fn finalize(
                     continue;
                 }
             }
-            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
+            if waybill_catalog::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                 out.push(entry);
             }
         }
@@ -2646,7 +2655,7 @@ fn finalize(
                 })
                 .unwrap_or_default();
         let display_path =
-            crate::scan_fs::sbom_path::normalize_sbom_path_relative(
+            waybill_catalog::sbom_path::normalize_sbom_path_relative(
                 &manifest_path.to_string_lossy(),
                 Some(rootfs),
             );
@@ -2676,7 +2685,7 @@ fn finalize(
             manifest_purls.entry(purl_key.clone()).or_insert(false);
             if let Some(from_manifest) = first {
                 if from_manifest {
-                    crate::scan_fs::package_db::fold_same_purl_project(existing, &synthesized);
+                    waybill_catalog::entry::fold_same_purl_project(existing, &synthesized);
                 } else {
                     for d in &synthesized.depends {
                         if !existing.depends.contains(d) {
@@ -2687,10 +2696,10 @@ fn finalize(
                 if !governed.contains(&canon(manifest_path)) {
                     let declared = declarations_as_written(manifest_path, include_dev);
                     let file = waybill_catalog::root_path::portable_relative(manifest_path, rootfs);
-                    unnamed.extend(declared.into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    unnamed.extend(declared.into_iter().map(|declaration| waybill_catalog::identity_records::UnnamedDeclaration {
                         file: file.clone(),
                         declaration,
-                        reason: crate::scan_fs::package_db::identity_records::UnnamedReason::CargoLockAbsent,
+                        reason: waybill_catalog::identity_records::UnnamedReason::CargoLockAbsent,
                     }));
                 }
             }
@@ -2746,12 +2755,12 @@ fn finalize(
                 let declared = declarations_as_written(manifest_path, include_dev);
                 if !declared.is_empty() {
                     let file = waybill_catalog::root_path::portable_relative(manifest_path, rootfs);
-                    unnamed.extend(declared.into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+                    unnamed.extend(declared.into_iter().map(|declaration| waybill_catalog::identity_records::UnnamedDeclaration {
                         file: file.clone(),
                         declaration,
-                        reason: crate::scan_fs::package_db::identity_records::UnnamedReason::CargoLockAbsent,
+                        reason: waybill_catalog::identity_records::UnnamedReason::CargoLockAbsent,
                     }));
-                    crate::scan_fs::package_db::DependenciesUnread::Declarations.mark(&mut synthesized.extra_annotations);
+                    waybill_catalog::entry::DependenciesUnread::Declarations.mark(&mut synthesized.extra_annotations);
                 }
             }
             out.push(synthesized);
@@ -2784,6 +2793,7 @@ fn finalize(
     // surface.
     for d in &divergences {
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::cargo",
             purl = %d.purl.as_str(),
             reason = ?d.reason,
             paths = ?d.paths,
@@ -2804,6 +2814,7 @@ fn finalize(
             .map(|d| d.purl.clone())
             .unwrap_or_default();
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::cargo",
             count = dedup_drops.len(),
             example_purl = %example_purl,
             kept = %kept_path,
@@ -2813,6 +2824,7 @@ fn finalize(
     }
     if !out.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::cargo",
             rootfs = %rootfs.display(),
             entries = out.len(),
             main_modules_emitted,
@@ -2884,8 +2896,8 @@ fn render_toml_value(v: &toml::Value) -> String {
 fn compute_cargo_crate_deep_hash(crate_dir: &Path) -> Option<String> {
     use sha2::{Digest, Sha256};
     let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
-    let exclude_set = super::exclude_path::ExclusionSet::new_empty();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let exclude_set = waybill_catalog::exclude_path::ExclusionSet::new_empty();
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 16,
         should_skip: &|path, _root| {
             // Skip target/ and any dotfile/dotdir — keeps the hash
@@ -2899,7 +2911,7 @@ fn compute_cargo_crate_deep_hash(crate_dir: &Path) -> Option<String> {
         },
         exclude_set: &exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(crate_dir, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(crate_dir, &cfg, |path| {
         if path.is_file() {
             let rel = path
                 .strip_prefix(crate_dir)
@@ -2963,10 +2975,10 @@ fn parse_lockfile_doc(path: &Path) -> Result<Option<CargoLock>, CargoError> {
 /// ExclusionSet check now all live in the helper.
 fn find_cargo_lockfiles(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_PROJECT_ROOT_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
@@ -2977,7 +2989,7 @@ fn find_cargo_lockfiles(
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_dir() {
             let lock = path.join("Cargo.lock");
             if lock.is_file() {
@@ -3006,10 +3018,10 @@ fn find_cargo_lockfiles(
 /// pre-order DFS sorted-children order).
 fn find_cargo_manifests(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_PROJECT_ROOT_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
@@ -3020,7 +3032,7 @@ fn find_cargo_manifests(
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_dir() {
             let manifest = path.join("Cargo.toml");
             if manifest.is_file() {
@@ -3863,7 +3875,7 @@ foo = { package = "real-name", version = "1" }
         std::fs::create_dir_all(&loop_dir).unwrap();
         std::os::unix::fs::symlink(&loop_dir, loop_dir.join("link")).unwrap();
         let result =
-            find_cargo_lockfiles(tmp.path(), &super::super::exclude_path::ExclusionSet::new_empty());
+            find_cargo_lockfiles(tmp.path(), &waybill_catalog::exclude_path::ExclusionSet::new_empty());
         // No Cargo.lock in the synthesized fixture; the test only
         // asserts the call returned (didn't hang).
         assert!(result.is_empty());
@@ -4163,7 +4175,7 @@ license = 42
         let manifest = write_manifest(tmp.path(), "[package]\nname = \"waybill-fixture-crate\"\nversion = \"0.1.0\"\n");
         let entry = build_cargo_main_module_entry(&manifest, &WorkspaceContext::default()).unwrap();
         assert_eq!(
-            entry.extra_annotations.get(crate::generate::root_selector::MANIFEST_DIR_KEY).and_then(|v| v.as_str()),
+            entry.extra_annotations.get(waybill_catalog::entry::MANIFEST_DIR_KEY).and_then(|v| v.as_str()),
             Some(format!("path+file://{}", manifest.parent().unwrap().display()).as_str())
         );
     }
@@ -4690,35 +4702,35 @@ version = "0.1.0"
 
     #[test]
     fn resolve_cargo_metadata_timeout_default_when_env_var_absent_m205() {
-        let mut g = crate::testing::EnvGuard::acquire();
+        let mut g = waybill_catalog::env_guard::EnvGuard::acquire();
         g.remove("WAYBILL_CARGO_METADATA_TIMEOUT_SECS");
         assert_eq!(resolve_cargo_metadata_timeout(), Duration::from_secs(60));
     }
 
     #[test]
     fn resolve_cargo_metadata_timeout_honors_env_var_m205() {
-        let mut g = crate::testing::EnvGuard::acquire();
+        let mut g = waybill_catalog::env_guard::EnvGuard::acquire();
         g.set("WAYBILL_CARGO_METADATA_TIMEOUT_SECS", "42");
         assert_eq!(resolve_cargo_metadata_timeout(), Duration::from_secs(42));
     }
 
     #[test]
     fn resolve_cargo_metadata_timeout_clamps_below_min_m205() {
-        let mut g = crate::testing::EnvGuard::acquire();
+        let mut g = waybill_catalog::env_guard::EnvGuard::acquire();
         g.set("WAYBILL_CARGO_METADATA_TIMEOUT_SECS", "0");
         assert_eq!(resolve_cargo_metadata_timeout(), Duration::from_secs(1));
     }
 
     #[test]
     fn resolve_cargo_metadata_timeout_clamps_above_max_m205() {
-        let mut g = crate::testing::EnvGuard::acquire();
+        let mut g = waybill_catalog::env_guard::EnvGuard::acquire();
         g.set("WAYBILL_CARGO_METADATA_TIMEOUT_SECS", "99999");
         assert_eq!(resolve_cargo_metadata_timeout(), Duration::from_secs(3600));
     }
 
     #[test]
     fn resolve_cargo_metadata_timeout_ignores_parse_error_m205() {
-        let mut g = crate::testing::EnvGuard::acquire();
+        let mut g = waybill_catalog::env_guard::EnvGuard::acquire();
         g.set("WAYBILL_CARGO_METADATA_TIMEOUT_SECS", "notanumber");
         assert_eq!(resolve_cargo_metadata_timeout(), Duration::from_secs(60));
     }
@@ -5023,7 +5035,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
     /// one gated behind a feature that is not.
     #[test]
     fn read_derives_activation_from_the_manifest_when_offline() {
-        let mut g = crate::testing::EnvGuard::acquire();
+        let mut g = waybill_catalog::env_guard::EnvGuard::acquire();
         g.set("WAYBILL_OFFLINE", "1");
 
         let dir = tempfile::tempdir().unwrap();
@@ -5078,7 +5090,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
         let out = read(
             dir.path(),
             false,
-            &crate::scan_fs::package_db::exclude_path::ExclusionSet::new_empty(),
+            &waybill_catalog::exclude_path::ExclusionSet::new_empty(),
         )
         .unwrap();
         let scope_of = |name: &str| {

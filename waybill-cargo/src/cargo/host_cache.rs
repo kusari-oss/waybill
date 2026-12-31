@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 /// The host's cargo home, found as cargo finds it: `$CARGO_HOME` when set and
 /// non-empty, else `$HOME/.cargo`, else `%USERPROFILE%\.cargo`.
-pub(crate) fn cargo_home() -> Option<PathBuf> {
+pub fn cargo_home() -> Option<PathBuf> {
     if let Some(h) = std::env::var_os("CARGO_HOME").filter(|h| !h.is_empty()) {
         return Some(PathBuf::from(h));
     }
@@ -19,15 +19,15 @@ pub(crate) fn cargo_home() -> Option<PathBuf> {
 
 /// The registry sources: `<cargo home>/registry/src/<index>/<crate>-<version>/`,
 /// unpacked by cargo for each crate a build on this host compiled.
-pub(crate) mod registry_src {
+pub mod registry_src {
     use std::path::{Path, PathBuf};
 
-    use crate::scan_fs::package_db::PackageDbEntry;
+    use waybill_catalog::entry::PackageDbEntry;
 
     /// crates.io's index directories: the sparse index
     /// (`index.crates.io-<hash>`, cargo 1.70 and later) and its git index.
     /// Another registry's directory can hold a crate of the same name.
-    pub(crate) fn is_crates_io_index(dir_name: &str) -> bool {
+    pub fn is_crates_io_index(dir_name: &str) -> bool {
         dir_name.starts_with("index.crates.io-") || dir_name == "github.com-1ecc6299db9ec823"
     }
 
@@ -46,7 +46,7 @@ pub(crate) mod registry_src {
     /// `package.authors` from a manifest's text: each string trimmed, empty
     /// ones dropped, in manifest order. Malformed TOML or no `authors` gives
     /// none.
-    pub(crate) fn authors_in(text: &str) -> Vec<String> {
+    pub fn authors_in(text: &str) -> Vec<String> {
         let Ok(parsed) = toml::from_str::<toml::Value>(text) else { return Vec::new() };
         parsed
             .get("package")
@@ -63,7 +63,7 @@ pub(crate) mod registry_src {
     /// Give each crates.io entry the `authors` of its manifest in the host's
     /// registry sources, as its authors (never its supplier), marked with
     /// C340. Returns how many entries gained them.
-    pub(crate) fn apply(entries: &mut [PackageDbEntry]) -> usize {
+    pub fn apply(entries: &mut [PackageDbEntry]) -> usize {
         let Some(home) = super::cargo_home() else { return 0 };
         let indexes = indexes(&home);
         if indexes.is_empty() {
@@ -82,16 +82,16 @@ pub(crate) mod registry_src {
                 .find(|a| !a.is_empty());
             let Some(authors) = found else { continue };
             let authors: Vec<serde_json::Value> =
-                authors.iter().filter_map(|a| crate::scan_fs::package_db::authors::Author::parse(a)).map(|a| a.to_json()).collect();
+                authors.iter().filter_map(|a| waybill_catalog::authors::Author::parse(a)).map(|a| a.to_json()).collect();
             if authors.is_empty() {
                 continue;
             }
-            e.extra_annotations.insert(crate::scan_fs::package_db::authors::MANIFEST_AUTHORS_KEY.to_string(), serde_json::Value::Array(authors));
-            crate::scan_fs::package_db::host_cache_facts::add(&mut e.extra_annotations, "cargo-registry-src", &["authors"], None);
+            e.extra_annotations.insert(waybill_catalog::authors::MANIFEST_AUTHORS_KEY.to_string(), serde_json::Value::Array(authors));
+            waybill_catalog::host_cache_facts::add(&mut e.extra_annotations, "cargo-registry-src", &["authors"], None);
             gained += 1;
         }
         if gained > 0 {
-            tracing::info!(gained, "cargo: crate authors read from the host's registry sources");
+            tracing::info!(target: "waybill::scan_fs::package_db::cargo::host_cache", gained, "cargo: crate authors read from the host's registry sources");
         }
         gained
     }
@@ -101,7 +101,7 @@ pub(crate) mod registry_src {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::testing::EnvGuard;
+    use waybill_catalog::env_guard::EnvGuard;
 
     /// Spec 1988 (FR-003): `$CARGO_HOME`, else `$HOME/.cargo`, else
     /// `%USERPROFILE%\.cargo`; an empty `CARGO_HOME` counts as unset.

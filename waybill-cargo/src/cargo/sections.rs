@@ -18,19 +18,19 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use super::CargoTomlSections;
-use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Internal: `{"<dependency string>": "build" | "dev"}` on a cargo entry.
-pub(crate) const DEPENDENCY_KINDS_KEY: &str = "waybill:cargo-dependency-kinds";
+pub const DEPENDENCY_KINDS_KEY: &str = "waybill:cargo-dependency-kinds";
 /// Internal: `true` on a cargo entry that is a proc-macro crate.
-pub(crate) const PROC_MACRO_KEY: &str = crate::resolve::cargo_scope::PROC_MACRO_KEY;
+pub const PROC_MACRO_KEY: &str = waybill_catalog::cargo_scope::PROC_MACRO_KEY;
 
-pub(crate) const BUILD: &str = "build";
-pub(crate) const DEV: &str = "dev";
+pub const BUILD: &str = "build";
+pub const DEV: &str = "dev";
 
 /// The package name a `depends` string names: `name`, `name version`, or a
 /// full `pkg:cargo/` URL (spec 1971's disambiguated form).
-pub(crate) fn dependency_name(dep: &str) -> String {
+pub fn dependency_name(dep: &str) -> String {
     if dep.starts_with("pkg:") {
         if let Ok(purl) = waybill_common::types::purl::Purl::new(dep) {
             return purl.name().to_string();
@@ -49,7 +49,7 @@ fn dependency_version(dep: &str) -> Option<String> {
 
 /// Each dependency string's kind from one member's manifest sections:
 /// normal beats build beats dev, and normal is left out.
-pub(crate) fn member_kinds(sections: &CargoTomlSections, depends: &[String]) -> BTreeMap<String, &'static str> {
+pub fn member_kinds(sections: &CargoTomlSections, depends: &[String]) -> BTreeMap<String, &'static str> {
     let mut out = BTreeMap::new();
     for dep in depends {
         let name = dependency_name(dep);
@@ -67,7 +67,7 @@ pub(crate) fn member_kinds(sections: &CargoTomlSections, depends: &[String]) -> 
 
 /// Writes `kinds` into the entry's annotation. Each listed dependency
 /// string replaces an earlier kind for the same string.
-pub(crate) fn set_kinds(entry: &mut PackageDbEntry, kinds: &BTreeMap<String, &'static str>) {
+pub fn set_kinds(entry: &mut PackageDbEntry, kinds: &BTreeMap<String, &'static str>) {
     if kinds.is_empty() {
         return;
     }
@@ -84,7 +84,7 @@ pub(crate) fn set_kinds(entry: &mut PackageDbEntry, kinds: &BTreeMap<String, &'s
 
 /// Whether a manifest declares `[lib] proc-macro = true` (or the old
 /// `proc_macro` spelling).
-pub(crate) fn manifest_is_proc_macro(path: &Path) -> bool {
+pub fn manifest_is_proc_macro(path: &Path) -> bool {
     let Ok(text) = std::fs::read_to_string(path) else { return false };
     let Ok(parsed) = toml::from_str::<toml::Value>(&text) else { return false };
     let lib = parsed.get("lib").and_then(|v| v.as_table());
@@ -93,17 +93,17 @@ pub(crate) fn manifest_is_proc_macro(path: &Path) -> bool {
 
 /// What `cargo metadata`'s output says about edge kinds and proc-macros.
 #[derive(Debug, Default, Clone)]
-pub(crate) struct MetadataFacts {
+pub struct MetadataFacts {
     /// `(name, version)` of a package → `(name, version)` of each dependency
     /// whose `dep_kinds` are all `build`.
-    pub(crate) build_only: HashMap<(String, String), HashSet<(String, String)>>,
+    pub build_only: HashMap<(String, String), HashSet<(String, String)>>,
     /// `(name, version)` of every package with a `proc-macro` target.
-    pub(crate) proc_macros: HashSet<(String, String)>,
+    pub proc_macros: HashSet<(String, String)>,
 }
 
 impl MetadataFacts {
     /// Reads `packages[].targets[].kind` and `resolve.nodes[].deps[].dep_kinds`.
-    pub(crate) fn from_metadata(metadata: &serde_json::Value) -> MetadataFacts {
+    pub fn from_metadata(metadata: &serde_json::Value) -> MetadataFacts {
         let mut identity: HashMap<&str, (String, String)> = HashMap::new();
         let mut facts = MetadataFacts::default();
         for pkg in metadata.get("packages").and_then(|v| v.as_array()).into_iter().flatten() {
@@ -148,7 +148,7 @@ impl MetadataFacts {
 
     /// Marks each entry that is a proc-macro, and lists its build-only
     /// dependencies in its kinds annotation.
-    pub(crate) fn apply(&self, entries: &mut [PackageDbEntry]) {
+    pub fn apply(&self, entries: &mut [PackageDbEntry]) {
         for entry in entries.iter_mut() {
             let key = (entry.name.clone(), entry.version.clone());
             if self.proc_macros.contains(&key) {
@@ -181,11 +181,11 @@ impl MetadataFacts {
 /// decided and record them in C345. Internal, never emitted. A lockfile entry
 /// is a registry or git crate (members and path crates have no `source`), so
 /// its proc-macro mark and build kinds have no other source.
-pub(crate) const METADATA_FACTS_KEY: &str = "waybill:cargo-metadata-facts";
+pub const METADATA_FACTS_KEY: &str = "waybill:cargo-metadata-facts";
 
 /// Adds `fact` (`proc-macro`, `build` or `activation`) to `entry`'s
 /// [`METADATA_FACTS_KEY`].
-pub(crate) fn tag_metadata_fact(entry: &mut PackageDbEntry, fact: &str) {
+pub fn tag_metadata_fact(entry: &mut PackageDbEntry, fact: &str) {
     let value = entry
         .extra_annotations
         .entry(METADATA_FACTS_KEY.to_string())

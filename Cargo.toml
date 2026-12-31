@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-catalog", "waybill-cmake", "waybill-common", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-python", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-common", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-python", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -59,6 +59,7 @@ zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] 
 # The workspace's own crates. A test that needs the synthetic cataloger adds
 # `features = ["testing"]` to `waybill-catalog` under [dev-dependencies].
 waybill-catalog = { path = "waybill-catalog" }
+waybill-cargo = { path = "waybill-cargo" }
 waybill-cmake = { path = "waybill-cmake" }
 waybill-common = { path = "waybill-common", features = ["std"] }
 waybill-go = { path = "waybill-go" }

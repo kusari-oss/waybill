@@ -9,7 +9,9 @@
 
 use waybill_common::types::purl::Purl;
 
-use crate::scan_fs::package_db::nix::closure::emit::VcsSource;
+use waybill_catalog::vcs_source::VcsSource;
+
+pub use waybill_catalog::registry::from_crates_io;
 
 /// crates.io's index as a lockfile records it. cargo 1.98.1, whose default
 /// protocol is sparse, writes this spelling (measured: 513 entries in this
@@ -20,7 +22,7 @@ const CRATES_IO_SPARSE_INDEX: &str = "sparse+https://index.crates.io/";
 
 /// A `Cargo.lock` package entry's `source`, classified once.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum LockSource {
+pub enum LockSource {
     CratesIo,
     /// Another registry, or a scheme cargo does not use: `index` is the
     /// index URL without its `registry+`/`sparse+` prefix, or the source as
@@ -36,7 +38,7 @@ pub(crate) enum LockSource {
 
 impl LockSource {
     /// `manifest` names the lockfile, for the credential-removal warning.
-    pub(crate) fn classify(source: Option<&str>, manifest: &str) -> Self {
+    pub fn classify(source: Option<&str>, manifest: &str) -> Self {
         let Some(s) = source else {
             return Self::Workspace;
         };
@@ -50,18 +52,18 @@ impl LockSource {
                 None => (rest, None),
             };
             let url = location.split_once('?').map_or(location, |(u, _)| u);
-            let url = waybill::identifiers::sanitize::sanitize_declared_url(url, manifest).into_owned();
+            let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, manifest).into_owned();
             return Self::Git { url, commit };
         }
         if s.starts_with("path+") {
             return Self::Path;
         }
         let index = s.strip_prefix("registry+").or_else(|| s.strip_prefix("sparse+")).unwrap_or(s);
-        Self::Registry { index: waybill::identifiers::sanitize::sanitize_declared_url(index, manifest).into_owned() }
+        Self::Registry { index: waybill_catalog::identifiers::sanitize::sanitize_declared_url(index, manifest).into_owned() }
     }
 
     /// C1 `waybill:source-type`, unchanged by spec 1971.
-    pub(crate) fn source_type(&self) -> Option<&'static str> {
+    pub fn source_type(&self) -> Option<&'static str> {
         match self {
             Self::CratesIo | Self::Registry { .. } => None,
             Self::Git { .. } => Some("git"),
@@ -74,7 +76,7 @@ impl LockSource {
     /// for crates.io, path and workspace crates, `vcs_url` for a git crate,
     /// `repository_url` for another registry. Qualifier values are encoded by
     /// the reference serializer (#1046).
-    pub(crate) fn purl(&self, name: &str, version: &str) -> Option<Purl> {
+    pub fn purl(&self, name: &str, version: &str) -> Option<Purl> {
         let qualifier = match self {
             Self::Git { url, commit } => Some((
                 "vcs_url",
@@ -100,18 +102,6 @@ fn qualifier_pair(key: &str, value: &str) -> String {
     let p = Purl::from_parts("generic", "x", None, &[(key, value)]).ok();
     p.and_then(|p| p.as_str().split_once('?').map(|(_, q)| q.to_string()))
         .unwrap_or_else(|| format!("{key}={value}"))
-}
-
-/// Whether a component is a crates.io crate, so may carry crates.io's facts: a
-/// `pkg:cargo` URL with no qualifier, from no git, path or workspace source.
-/// Spec 1978: the qualifier and source checks are the shared registry gate's,
-/// plus "no qualifier at all", which spec 1971's alternate-registry crates rely
-/// on (`?repository_url=` is one of the gate's qualifiers; a crate with any
-/// other qualifier is not a plain crates.io crate either).
-pub(crate) fn from_crates_io(purl: &Purl, source_type: Option<&str>) -> bool {
-    purl.ecosystem() == "cargo"
-        && !purl.has_qualifiers()
-        && crate::scan_fs::registry::from_public_registry(purl, source_type)
 }
 
 #[cfg(test)]
@@ -184,19 +174,5 @@ mod tests {
         // The name and version keep `build_cargo_purl`'s encoding under a qualifier.
         let p = git.purl("waybill-fixture-fork", "1.0.0+build.1").unwrap();
         assert!(p.as_str().starts_with("pkg:cargo/waybill-fixture-fork@1.0.0%2Bbuild.1?vcs_url="), "{p}");
-    }
-
-    #[test]
-    fn s1971_only_crates_io_crates_carry_its_facts() {
-        let p = |s: &str| Purl::new(s).unwrap();
-        assert!(from_crates_io(&p("pkg:cargo/waybill-fixture-dep@1.0.0"), None));
-        assert!(from_crates_io(&p("pkg:cargo/waybill-fixture-dep@1.0.0"), Some("declared-not-cached")));
-        for st in ["workspace", "path", "git"] {
-            assert!(!from_crates_io(&p("pkg:cargo/waybill-fixture-dep@1.0.0"), Some(st)), "{st}");
-        }
-        for q in ["vcs_url=git%2Bhttps://example.invalid/x%40abc", "repository_url=https://example.invalid/i", "source=local", "source=crates.io"] {
-            assert!(!from_crates_io(&p(&format!("pkg:cargo/waybill-fixture-dep@1.0.0?{q}")), None), "{q}");
-        }
-        assert!(!from_crates_io(&p("pkg:npm/waybill-fixture-dep@1.0.0"), None));
     }
 }
