@@ -118,7 +118,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "no matching entry in composer.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/dart.rs",
+            "waybill-dart/src/dart.rs",
             "no matching entry in pubspec.lock",
         ),
         (

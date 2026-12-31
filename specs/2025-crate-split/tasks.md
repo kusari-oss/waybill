@@ -33,4 +33,5 @@
   - [x] Helm (`waybill-helm`, phase 3k, 1 of 7)
   - [x] Composer (`waybill-php`, phase 3k, 2 of 7)
   - [x] CocoaPods (`waybill-cocoapods`, phase 3k, 3 of 7)
+  - [x] Dart (`waybill-dart`, phase 3k, 4 of 7)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

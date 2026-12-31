@@ -4606,6 +4606,7 @@ dependencies = [
  "waybill-cmake",
  "waybill-cocoapods",
  "waybill-common",
+ "waybill-dart",
  "waybill-dotnet",
  "waybill-go",
  "waybill-helm",
@@ -4715,6 +4716,19 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-dart"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

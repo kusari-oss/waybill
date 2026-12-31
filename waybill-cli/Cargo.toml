@@ -129,6 +129,7 @@ waybill-catalog.workspace = true
 waybill-helm.workspace = true
 waybill-php.workspace = true
 waybill-cocoapods.workspace = true
+waybill-dart.workspace = true
 waybill-beam.workspace = true
 waybill-cargo.workspace = true
 waybill-cmake.workspace = true
