@@ -172,7 +172,17 @@ fn s1955_every_waybill_literal_is_listed_or_catalogued() {
     let catalog = catalog();
     let mut found = Vec::new();
     let mut seen = 0usize;
-    for (path, source) in production_sources() {
+    let sources = production_sources();
+    // The scan reads every `waybill-*` member, so a reader moved to a family
+    // crate (spec 2025) stays under it.
+    let crates = audited_crates();
+    for expected in ["waybill-catalog", "waybill-cli", "waybill-cmake", "waybill-common", "waybill-nix"] {
+        assert!(crates.iter().any(|c| c == expected), "{expected} is not audited: {crates:?}");
+    }
+    for krate in &crates {
+        assert!(sources.iter().any(|(path, _)| path.starts_with(&format!("{krate}/src/"))), "no source of {krate} was read");
+    }
+    for (path, source) in sources {
         for (line, key) in literal_keys(&source) {
             seen += 1;
             if !literal_is_known(&key, &catalog) {
@@ -204,23 +214,6 @@ fn s1955_the_source_scan_finds_an_unlisted_literal() {
         .map(|(line, k)| format!("{line}: {k}"))
         .collect();
     assert_eq!(unknown, vec!["2: waybill:waybill-fixture-unlisted".to_string()]);
-}
-
-/// The source scan reads every `waybill-*` member, not only the binary's own
-/// crate: a reader moved to a family crate (spec 2025) stays under it.
-#[test]
-fn s1955_the_source_scan_reads_every_crate() {
-    let crates = audited_crates();
-    for expected in ["waybill-catalog", "waybill-cli", "waybill-cmake", "waybill-common", "waybill-nix"] {
-        assert!(crates.iter().any(|c| c == expected), "{expected} is not audited: {crates:?}");
-    }
-    let sources = production_sources();
-    for krate in &crates {
-        assert!(
-            sources.iter().any(|(path, _)| path.starts_with(&format!("{krate}/src/"))),
-            "no source of {krate} was read"
-        );
-    }
 }
 
 /// Each key outside the component map is still written by production code and
