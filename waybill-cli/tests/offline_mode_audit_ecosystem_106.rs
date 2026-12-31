@@ -22,11 +22,11 @@ const READER_FILES: &[&str] = &[
     "../waybill-javascript/src/npm/jsonc.rs",
     "../waybill-jvm/src/gradle/mod.rs",
     "../waybill-jvm/src/gradle/lockfile.rs",
-    "src/scan_fs/package_db/nuget/mod.rs",
-    "src/scan_fs/package_db/nuget/csproj.rs",
-    "src/scan_fs/package_db/nuget/directory_packages_props.rs",
-    "src/scan_fs/package_db/nuget/private_assets.rs",
-    "src/scan_fs/package_db/nuget/packages_lock.rs",
+    "../waybill-dotnet/src/nuget/mod.rs",
+    "../waybill-dotnet/src/nuget/csproj.rs",
+    "../waybill-dotnet/src/nuget/directory_packages_props.rs",
+    "../waybill-dotnet/src/nuget/private_assets.rs",
+    "../waybill-dotnet/src/nuget/packages_lock.rs",
     "../waybill-catalog/src/workspace.rs",
 ];
 

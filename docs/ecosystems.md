@@ -1112,11 +1112,11 @@ version:
   handles the versionless-when-empty pattern cleanly. Look at how the
   `if version.is_empty()` branch produces `pkg:gem/<name>` vs the else
   branch producing `pkg:gem/<name>@<version>`.
-- `waybill-cli/src/scan_fs/package_db/nuget/mod.rs:113` — `read_one_project`
+- `waybill-dotnet/src/nuget/mod.rs:283` — `read_one_project`
   demonstrates the complete pattern post-[#653](https://github.com/kusari-oss/waybill/pull/656):
   4-step resolution ladder, versionless PURL fallback, `sbom_tier: "design"`
   emission, AND the `waybill:unresolved-reason` annotation.
-- `waybill-cli/src/scan_fs/package_db/nuget/mod.rs:435` — `build_nuget_purl`
+- `waybill-dotnet/src/nuget/mod.rs:690` — `build_nuget_purl`
   is the constructor showing the branching `if version.is_empty()` /
   `format!("pkg:nuget/{}")` vs `format!("pkg:nuget/{}@{}")` shape.
 
@@ -1132,7 +1132,7 @@ convention above is the correct fallback shape.
 
 **Testing your new reader's design-tier path** — add regression tests
 following the pattern in
-`waybill-cli/src/scan_fs/package_db/nuget/mod.rs::tests::unresolved_version_emits_design_tier_versionless_purl`
+`waybill-dotnet/src/nuget/mod.rs::tests::unresolved_version_emits_design_tier_versionless_purl`
 (post-#653): verify the PURL is versionless, verify `sbom_tier` is
 `Some("design")`, and verify the annotation shape.
 
@@ -2536,7 +2536,7 @@ subprocess invocations at build time.
 
 **Path exclusion**: see [Directory exclusion (--exclude-path)](#directory-exclusion---exclude-path).
 
-**Module:** `waybill-cli/src/scan_fs/package_db/nuget/`
+**Module:** `waybill-dotnet/src/nuget/`
 
 **Detection:** walks the scan tree for `.csproj` / `.vbproj` /
 `.fsproj` files (max_depth=8). For each project file, applies a

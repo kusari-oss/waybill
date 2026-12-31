@@ -26,7 +26,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
     vec![
         // NuGet regression guard (FR-006 / SC-003).
         (
-            "waybill-cli/src/scan_fs/package_db/nuget/mod.rs",
+            "waybill-dotnet/src/nuget/mod.rs",
             "no Version= on <PackageReference>, no CPM entry in Directory.Packages.props, no packages.lock.json entry",
         ),
         // US1 (PR #703).

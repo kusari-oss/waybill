@@ -75,7 +75,7 @@ pub(crate) use waybill_catalog::name_validation;
 pub use waybill_catalog::identity_records;
 pub(crate) mod templates;
 pub use waybill_javascript::npm;
-pub mod nuget;
+pub use waybill_dotnet::nuget;
 pub use waybill_os_packages::opkg;
 pub(crate) mod owned_files;
 pub(crate) mod package_archive;

@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-common", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-python", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-common", "waybill-dotnet", "waybill-go", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-python", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -62,6 +62,7 @@ waybill-catalog = { path = "waybill-catalog" }
 waybill-cargo = { path = "waybill-cargo" }
 waybill-cmake = { path = "waybill-cmake" }
 waybill-common = { path = "waybill-common", features = ["std"] }
+waybill-dotnet = { path = "waybill-dotnet" }
 waybill-go = { path = "waybill-go" }
 waybill-javascript = { path = "waybill-javascript" }
 waybill-jvm = { path = "waybill-jvm" }

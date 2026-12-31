@@ -41,11 +41,11 @@ use std::path::{Path, PathBuf};
 
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
-use super::PackageDbEntry;
-use crate::scan_fs::package_db::declared_license;
+use waybill_catalog::entry::PackageDbEntry;
+use waybill_catalog::declared_license;
 
 // Milestone 664 US2 T044: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns_case_insensitive, ReaderId, ReaderRegistration,
     ReaderRegistryBuilder, SharedWalker, SharedWalkerContext,
 };
@@ -56,10 +56,10 @@ const PROJECT_EXTENSIONS: &[&str] = &["csproj", "vbproj", "fsproj"];
 /// Per-scan state — 3 vectors matching the legacy 3 walker sites'
 /// outputs. Callback dispatches by extension.
 #[derive(Default, Debug)]
-pub(crate) struct NugetDiscoveredPaths {
-    pub(crate) project_files: Vec<PathBuf>,
-    pub(crate) deps_files: Vec<PathBuf>,
-    pub(crate) dll_paths: Vec<PathBuf>,
+pub struct NugetDiscoveredPaths {
+    pub project_files: Vec<PathBuf>,
+    pub deps_files: Vec<PathBuf>,
+    pub dll_paths: Vec<PathBuf>,
 }
 
 /// Per-file callback. Case-insensitive extension check preserves legacy
@@ -98,16 +98,16 @@ fn on_nuget_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct NugetCataloger;
+pub struct NugetCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for NugetCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for NugetCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("nuget"), Tier("image"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::NUGET
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::NUGET
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -116,17 +116,17 @@ impl crate::scan_fs::catalog::Cataloger for NugetCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.exclude_set)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.exclude_set)))
     }
 }
 
@@ -164,21 +164,21 @@ fn extract_paths(registration: &ReaderRegistration) -> NugetDiscoveredPaths {
 }
 
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let reg = match registration() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "nuget: registration() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::nuget", error = %err, "nuget: registration() failed");
             return Vec::new();
         }
     };
     let registry = match ReaderRegistryBuilder::new().register(reg).build() {
         Ok(r) => r,
         Err(err) => {
-            tracing::warn!(error = %err, "nuget: build() failed");
+            tracing::warn!(target: "waybill::scan_fs::package_db::nuget", error = %err, "nuget: build() failed");
             return Vec::new();
         }
     };
@@ -204,7 +204,7 @@ pub(crate) fn build_and_run(
 #[allow(dead_code)]
 pub fn read(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let paths = NugetDiscoveredPaths {
         project_files: collect_project_files(rootfs, exclude_set),
@@ -219,7 +219,7 @@ pub fn read(
 fn finalize(
     paths: NugetDiscoveredPaths,
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
     let _ = exclude_set;
     // Defensive sort — shared walker sorts per-dir but cross-dir order
@@ -248,21 +248,21 @@ fn finalize(
 /// Milestone 114: delegates to `scan_fs::walk::safe_walk`.
 fn collect_project_files(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 8,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             candidate
                 .file_name()
                 .and_then(|s| s.to_str())
-                .map(super::project_roots::should_skip_default_descent)
+                .map(waybill_catalog::project_roots::should_skip_default_descent)
                 .unwrap_or(true)
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file()
             && path
                 .extension()
@@ -364,6 +364,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
                 msbuild_properties::substitute_and_check(&v, &property_map);
             if unresolved {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::nuget",
                     project = %project_path.display(),
                     package = %k,
                     raw_version = %v,
@@ -396,8 +397,9 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
     for r in &project_references {
         if r.include.is_empty() {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NUGET, &format!("<PackageReference Version=\"{}\">", r.version.as_deref().unwrap_or("")), project_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::NUGET, &format!("<PackageReference Version=\"{}\">", r.version.as_deref().unwrap_or("")), project_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget",
                 path = %project_path.display(),
                 "<PackageReference> missing Include attribute; skipping"
             );
@@ -429,6 +431,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
                     msbuild_properties::substitute_and_check(&v, &property_map);
                 if unresolved {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::nuget",
                         project = %project_path.display(),
                         package = %r.include,
                         raw_version = %v,
@@ -453,7 +456,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         // lockfile's version is pinned.
         let declared = inline_version.or(cpm_resolved);
         let (declared_exact, declared_range) = match declared {
-            Some(v) => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Nuget, &v) {
+            Some(v) => match waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Nuget, &v) {
                 Some(exact) => (Some(exact), None),
                 None => (None, Some(v)),
             },
@@ -462,6 +465,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         let resolved_version: Option<String> = lock_resolved.or(declared_exact);
         if resolved_version.is_none() && declared_range.is_none() {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget",
                 project = %project_path.display(),
                 package = %r.include,
                 "<PackageReference> version unresolved (no Version=, no CPM, no lockfile entry) — emitting design-tier versionless component"
@@ -536,8 +540,9 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         let version_str = version_opt.as_deref().unwrap_or("");
         let Some(purl) = build_nuget_purl(&name, version_str) else {
             // Spec 2005 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::NUGET, &format!("{name}/{version_str}"), project_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::NUGET, &format!("{name}/{version_str}"), project_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::nuget",
                 package = %name,
                 version = %version_str,
                 "nuget coord produced invalid PURL; skipping"
@@ -570,7 +575,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
             // package's own dependencies; a `<PackageReference>` it does not
             // list leaves them unread.
             if !acc_entry.sources.contains(&lockfile_path) {
-                crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+                waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
             }
             waybill_common::types::vocab::SbomTier::Source
         } else {
@@ -848,8 +853,8 @@ fn build_nuget_main_module_entry(
     // MSBuild property `Authors` (NuGet: a comma-separated list; `;` is the
     // MSBuild list separator). An unresolved `$(...)` is not an author.
     if let Some(raw) = property_map.get("authors").filter(|v| !v.contains("$(")) {
-        let authors = crate::scan_fs::package_db::authors::parse_list(raw, &[',', ';']);
-        crate::scan_fs::package_db::authors::set(&mut extra_annotations, &authors);
+        let authors = waybill_catalog::authors::parse_list(raw, &[',', ';']);
+        waybill_catalog::authors::set(&mut extra_annotations, &authors);
     }
 
     let source_path = format!("path+file://{}", project_path.display());
