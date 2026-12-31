@@ -45,7 +45,7 @@ use serde::Deserialize;
 
 use waybill_common::types::purl::Purl;
 
-use super::{HelmExtractionMode, PackageDbEntry};
+use waybill_catalog::entry::PackageDbEntry;
 
 // -----------------------------------------------------------------
 // Milestone 203 (#553) — `--helm-render` subprocess types + helper.
@@ -179,7 +179,7 @@ pub use waybill_catalog::options::HelmRenderMode;
 /// Deserialized `Chart.yaml`. Follows Helm 3.x chart schema.
 #[allow(dead_code)] // description/keywords/home retained for future annotation emission
 #[derive(Debug, Clone, Deserialize)]
-pub(crate) struct ChartMetadata {
+pub struct ChartMetadata {
     /// Chart name (`name:` field). REQUIRED.
     pub name: String,
     /// SemVer version (`version:` field). REQUIRED.
@@ -212,7 +212,7 @@ fn default_chart_type() -> String {
 impl ChartMetadata {
     /// Spec 1993 (#2107): the dependencies that can be read, and each one
     /// that cannot, as written (for its C341 record).
-    pub(crate) fn read_dependencies(&self) -> (Vec<ChartDep>, Vec<String>) {
+    pub fn read_dependencies(&self) -> (Vec<ChartDep>, Vec<String>) {
         let mut read = Vec::new();
         let mut unreadable = Vec::new();
         for entry in &self.dependencies {
@@ -230,7 +230,7 @@ impl ChartMetadata {
 /// A Chart.yaml `dependencies[]` entry OR a Chart.lock locked-
 /// resolution entry.
 #[derive(Debug, Clone, Deserialize)]
-pub(crate) struct ChartDep {
+pub struct ChartDep {
     /// Dep chart name. REQUIRED.
     pub name: String,
     /// Dep chart version. Spec 1993 (#2107): optional, as Helm reads it
@@ -254,7 +254,7 @@ pub(crate) struct ChartDep {
 /// Deserialized `Chart.lock`. Scoped to locked resolutions.
 #[allow(dead_code)] // digest/generated retained for future integrity-check work
 #[derive(Debug, Clone, Deserialize)]
-pub(crate) struct ChartLock {
+pub struct ChartLock {
     #[serde(default)]
     pub dependencies: Vec<ChartDep>,
     /// SHA-256 digest of the dependencies block (Helm-internal
@@ -272,7 +272,7 @@ pub(crate) struct ChartLock {
 /// An image reference extracted from a template file, before PURL
 /// construction.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) struct ImageRef {
+pub struct ImageRef {
     /// The exact string extracted (post-regex, pre-normalization).
     pub raw: String,
     /// Classification driving PURL type selection per research §R2.
@@ -287,7 +287,7 @@ pub(crate) struct ImageRef {
 
 /// Classification of an image reference for PURL type selection.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) enum ImageRefKind {
+pub enum ImageRefKind {
     /// Ref contains a `sha256:<hex>` digest → `pkg:oci/...`.
     Digested {
         image: String,
@@ -313,7 +313,7 @@ pub(crate) enum ImageRefKind {
 /// `PackageDbEntry`.
 #[allow(dead_code)] // chart_type/app_version/alias/condition retained for future annotation work
 #[derive(Debug)]
-pub(crate) enum HelmComponent {
+pub enum HelmComponent {
     /// The chart itself — Chart.yaml top-level entry.
     Chart {
         name: String,
@@ -344,7 +344,7 @@ pub(crate) enum HelmComponent {
 
 /// Which source file supplied this chart-dep entry.
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum ChartDepSource {
+pub enum ChartDepSource {
     ChartYaml,
     /// Chart.lock authoritative per FR-004.
     ChartLock,
@@ -356,7 +356,7 @@ pub(crate) enum ChartDepSource {
 /// can pattern-match specific failure classes for WARN vs error
 /// dispatch.
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum HelmParseError {
+pub enum HelmParseError {
     #[error("failed to read Chart.yaml at {path}: {source}")]
     ChartYamlRead {
         path: String,
@@ -415,7 +415,7 @@ pub(crate) enum HelmParseError {
 /// unparsable; a lock file or packaged subchart that cannot be read is
 /// logged and skipped, and a failed render falls back to the unrendered
 /// result (`specs/1697-last-four-readers/measurements/helm-errors.md`).
-pub(crate) fn read(
+pub fn read(
     rootfs: &Path,
     options: &HelmOptions,
 ) -> Result<Option<HelmRead>, HelmParseError> {
@@ -460,6 +460,7 @@ fn read_chart(
                 Ok(refs) => (refs, HelmExtractionMode::Rendered),
                 Err(e) => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::helm",
                         error = %e,
                         chart_dir = %rootfs.display(),
                         "helm-render failed; falling back to unrendered extraction"
@@ -482,10 +483,10 @@ fn read_chart(
     // C341 record with its template's path; the rest are components.
     for r in image_refs {
         if matches!(r.kind, ImageRefKind::TemplatePlaceholder) {
-            unnamed.push(crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+            unnamed.push(waybill_catalog::identity_records::UnnamedDeclaration {
                 file: r.source_path.replace('\\', "/"),
                 declaration: r.raw,
-                reason: crate::scan_fs::package_db::identity_records::UnnamedReason::HelmImageTemplated,
+                reason: waybill_catalog::identity_records::UnnamedReason::HelmImageTemplated,
             });
         } else {
             components.push(HelmComponent::Image { image_ref: r });
@@ -545,7 +546,7 @@ fn chart_owners(components: &[HelmComponent], origin: &str, root: &Path) -> Vec<
 
 /// Spec 1994 (#1864): a part of a chart the read lost; the rest is read.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum HelmLoss {
+pub enum HelmLoss {
     /// A `Chart.lock` or packaged subchart that could not be read, by its
     /// scan-root-relative path (`charts/<name>.tgz!/<dir>/Chart.lock` inside
     /// a subchart).
@@ -560,19 +561,47 @@ pub(crate) enum HelmLoss {
 
 /// Spec 1993: what the Helm reader read at a chart: its entries, how its
 /// image references were extracted, and what it could not name (C341).
-pub(crate) struct HelmRead {
-    pub(crate) entries: Vec<PackageDbEntry>,
-    pub(crate) mode: HelmExtractionMode,
-    pub(crate) unnamed: Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
-    pub(crate) lost: Vec<HelmLoss>,
+pub struct HelmRead {
+    pub entries: Vec<PackageDbEntry>,
+    pub mode: HelmExtractionMode,
+    pub unnamed: Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
+    pub lost: Vec<HelmLoss>,
+}
+
+/// Milestone 188 (#455) — result-side classification of Helm
+/// image-extraction fidelity for the document-scope
+/// `waybill:image-extraction-completeness` annotation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HelmExtractionMode {
+    /// US2 default — line-based regex over unrendered `templates/*.yaml`.
+    /// Templated image refs (`{{ .Values.image.tag }}`) emit with
+    /// `waybill:image-ref-unresolved = "true"` markers.
+    Unrendered,
+    /// US3 opt-in — `helm template` shell-out succeeded. All Values
+    /// placeholders resolved to concrete image strings. Wired by
+    /// milestone 203 (#553).
+    Rendered,
+}
+
+impl HelmExtractionMode {
+    /// Wire-format string for the `waybill:image-extraction-completeness`
+    /// document-scope annotation across CDX 1.6 / SPDX 2.3 / SPDX 3.
+    /// Milestone 204 (#554). Determinism-critical — MUST match the
+    /// values in the m071 parity catalog row C123 exactly.
+    pub fn as_wire_str(&self) -> &'static str {
+        match self {
+            HelmExtractionMode::Unrendered => "partial",
+            HelmExtractionMode::Rendered => "full",
+        }
+    }
 }
 
 /// Spec 1697: how the chart's image references were extracted. Internal:
 /// `read_all` copies it into the scan's diagnostics.
-pub(crate) static EXTRACTION_MODE: crate::scan_fs::catalog::facts::FactDecl<HelmExtractionMode> =
-    crate::scan_fs::catalog::facts::FactDecl {
+pub static EXTRACTION_MODE: waybill_catalog::facts::FactDecl<HelmExtractionMode> =
+    waybill_catalog::facts::FactDecl {
         id: "helm-extraction-mode",
-        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        rule: waybill_catalog::facts::Rule::KeepFirst,
         to_json: None,
     };
 
@@ -580,30 +609,30 @@ pub(crate) static EXTRACTION_MODE: crate::scan_fs::catalog::facts::FactDecl<Helm
 /// the document's `partial`/`full` completeness row. Present iff the Helm
 /// reader ran. It describes the scan's chart, so an archive member's is
 /// dropped and counted.
-pub(crate) const ANN_IMAGE_EXTRACTION_COMPLETENESS: &str = "waybill:image-extraction-completeness";
+pub const ANN_IMAGE_EXTRACTION_COMPLETENESS: &str = "waybill:image-extraction-completeness";
 
-pub(crate) static EXTRACTION_MODE_DOC: crate::scan_fs::catalog::facts::DocumentFact<HelmExtractionMode> =
-    crate::scan_fs::catalog::facts::DocumentFact {
+pub static EXTRACTION_MODE_DOC: waybill_catalog::facts::DocumentFact<HelmExtractionMode> =
+    waybill_catalog::facts::DocumentFact {
         id: "helm-extraction-mode",
         keys: &[ANN_IMAGE_EXTRACTION_COMPLETENESS],
         rows: |mode| {
-            vec![crate::scan_fs::catalog::facts::Row::new(ANN_IMAGE_EXTRACTION_COMPLETENESS, serde_json::json!(mode.as_wire_str()))]
+            vec![waybill_catalog::facts::Row::new(ANN_IMAGE_EXTRACTION_COMPLETENESS, serde_json::json!(mode.as_wire_str()))]
         },
-        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        across: waybill_catalog::facts::Across::ParentOnly,
         rebase: None,
     };
 
 /// Spec 1697: this reader as a cataloger. The one way a scan runs it.
-pub(crate) struct HelmCataloger;
+pub struct HelmCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for HelmCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("helm"), Ecosystem("docker"), Ecosystem("oci"), Tier("design"), Evidence("archive"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::HELM
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::HELM
     }
 
     /// Charts, tagged images and digested images.
@@ -613,13 +642,13 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         // Spec 2013 (#2108, D1): every `Chart.yaml` the walker finds, so the
         // charts below the scan root are read too.
-        Ok(crate::scan_fs::walk_registry::ReaderRegistration {
+        Ok(waybill_catalog::walk_registry::ReaderRegistration {
             reader_id: self.id(),
-            patterns: crate::scan_fs::walk_registry::globset_from_patterns(&["**/Chart.yaml"])?,
+            patterns: waybill_catalog::walk_registry::globset_from_patterns(&["**/Chart.yaml"])?,
             state: Some(std::sync::Arc::new(std::sync::Mutex::new(Vec::<std::path::PathBuf>::new()))),
             on_file: Some(on_chart_yaml),
             on_dir: None,
@@ -629,9 +658,9 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let found = registration
             .state
             .as_ref()
@@ -640,10 +669,10 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
             .unwrap_or_default();
         match read(ctx.root, ctx.helm).map(|root_chart| with_repository_charts(root_chart, ctx.root, &found, ctx.helm)) {
             Ok(Some(HelmRead { entries, mode, unnamed, lost })) => {
-                let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode);
+                let mut output = waybill_catalog::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode);
                 // Spec 1994 (#1864): what the read lost, beside what it read.
                 for loss in lost {
-                    use crate::scan_fs::catalog::PartialLoss;
+                    use waybill_catalog::catalog::PartialLoss;
                     output = match loss {
                         HelmLoss::UnreadableEntry(rel) => output.with_partial_loss(PartialLoss::UNREADABLE_ENTRY, ctx.root.join(rel)),
                         HelmLoss::RenderFailed(rel) => output.with_partial_loss(PartialLoss::RENDER_FAILED, ctx.root.join(rel)),
@@ -654,10 +683,10 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
                 Ok(if unnamed.is_empty() {
                     output
                 } else {
-                    output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed)
+                    output.with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unnamed)
                 })
             }
-            Ok(None) => Ok(crate::scan_fs::catalog::CatalogOutput::default()),
+            Ok(None) => Ok(waybill_catalog::catalog::CatalogOutput::default()),
             // The root chart is there and could not be read: recorded in
             // the document (spec 1697, #1865). It was one warning and an
             // empty result.
@@ -669,8 +698,8 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
                     | HelmParseError::SubchartTarballFailed { path, .. }
                     | HelmParseError::HelmChartTarballInvalid { path, .. } => path.clone(),
                 };
-                Err(crate::scan_fs::catalog::CatalogError::recoverable(
-                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                Err(waybill_catalog::catalog::CatalogError::recoverable(
+                    waybill_catalog::catalog::Reason::UnreadableInput,
                     format!("the Helm chart could not be read: {e}"),
                 )
                 .at(path))
@@ -680,11 +709,11 @@ impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
 }
 
 /// Spec 2013 (D1): the walker's `Chart.yaml` files, collected for `finalize`.
-fn on_chart_yaml(path: &Path, ctx: &crate::scan_fs::walk_registry::SharedWalkerContext<'_>) {
+fn on_chart_yaml(path: &Path, ctx: &waybill_catalog::walk_registry::SharedWalkerContext<'_>) {
     if path.file_name().and_then(|n| n.to_str()) != Some("Chart.yaml") {
         return;
     }
-    if let Some(state) = ctx.state::<std::sync::Mutex<Vec<std::path::PathBuf>>>(crate::scan_fs::walk_registry::ReaderId::HELM) {
+    if let Some(state) = ctx.state::<std::sync::Mutex<Vec<std::path::PathBuf>>>(waybill_catalog::walk_registry::ReaderId::HELM) {
         state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(path.to_path_buf());
     }
 }
@@ -727,7 +756,7 @@ fn with_repository_charts(root_chart: Option<HelmRead>, root: &Path, found: &[st
             Ok(Some(chart)) => chart,
             Ok(None) => continue,
             Err(e) => {
-                tracing::warn!(chart = %origin, error = %e, "a Helm chart below the scan root could not be read; the others are read");
+                tracing::warn!(target: "waybill::scan_fs::package_db::helm", chart = %origin, error = %e, "a Helm chart below the scan root could not be read; the others are read");
                 HelmRead { entries: Vec::new(), mode: HelmExtractionMode::Unrendered, unnamed: Vec::new(), lost: vec![HelmLoss::UnreadableEntry(format!("{origin}Chart.yaml"))] }
             }
         };
@@ -782,6 +811,7 @@ fn parse_chart_lock(chart_dir: &Path) -> Result<Option<ChartLock>, ()> {
             Ok(lock) => Ok(Some(lock)),
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::helm",
                     path = %path.display(),
                     error = %e,
                     "failed to parse Chart.lock; falling back to Chart.yaml-only version resolution"
@@ -791,6 +821,7 @@ fn parse_chart_lock(chart_dir: &Path) -> Result<Option<ChartLock>, ()> {
         },
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::helm",
                 path = %path.display(),
                 error = %e,
                 "failed to read Chart.lock; falling back to Chart.yaml-only version resolution"
@@ -834,6 +865,7 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
                 Some(host) => host.to_string(),
                 None => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::helm",
                         %url,
                         %name,
                         "chart dep repository URL has no host; falling back to pkg:generic/"
@@ -849,6 +881,7 @@ fn build_helm_purl(name: &str, version: &str, repo_or_alias: Option<&str>) -> Op
         },
         None => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::helm",
                 %name,
                 %version,
                 "chart dep has no repository or alias; falling back to pkg:generic/"
@@ -872,7 +905,7 @@ fn read_chart_at(
     root: &Path,
     depth: usize,
     origin: &str,
-    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    unnamed: &mut Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
     lost: &mut Vec<HelmLoss>,
     images: &mut Vec<ImageRef>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
@@ -891,10 +924,10 @@ fn read_chart_at(
     }
     let (dependencies, unreadable) = metadata.read_dependencies();
     unnamed.extend(unreadable.into_iter().map(|declaration| {
-        crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+        waybill_catalog::identity_records::UnnamedDeclaration {
             file: format!("{origin}Chart.yaml"),
             declaration,
-            reason: crate::scan_fs::package_db::identity_records::UnnamedReason::HelmDependencyUnreadable,
+            reason: waybill_catalog::identity_records::UnnamedReason::HelmDependencyUnreadable,
         }
     }));
 
@@ -950,6 +983,7 @@ fn read_chart_at(
                             Ok(sub_components) => components.extend(sub_components),
                             Err(e) => {
                                 tracing::warn!(
+                                    target: "waybill::scan_fs::package_db::helm",
                                     path = %path.display(),
                                     error = %e,
                                     "failed to read subchart directory; parent chart continues"
@@ -964,6 +998,7 @@ fn read_chart_at(
                             Ok(sub_components) => components.extend(sub_components),
                             Err(e) => {
                                 tracing::warn!(
+                                    target: "waybill::scan_fs::package_db::helm",
                                     path = %path.display(),
                                     error = %e,
                                     "failed to process subchart tarball; parent chart continues"
@@ -986,6 +1021,7 @@ fn read_chart_at(
             lost.push(HelmLoss::LimitReached(format!("{origin}Chart.yaml")));
         }
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::helm",
             depth = MAX_CHART_RECURSION_DEPTH,
             path = %chart_dir.display(),
             "chart-recursion depth cap reached; deeper subcharts skipped"
@@ -1002,7 +1038,7 @@ fn process_subchart_tgz(
     root: &Path,
     depth: usize,
     origin: &str,
-    unnamed: &mut Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>,
+    unnamed: &mut Vec<waybill_catalog::identity_records::UnnamedDeclaration>,
     lost: &mut Vec<HelmLoss>,
     images: &mut Vec<ImageRef>,
 ) -> Result<Vec<HelmComponent>, HelmParseError> {
@@ -1065,7 +1101,7 @@ fn process_subchart_tgz(
 /// Spec 1683 (research R2a): a subchart tarball the Helm reader opens
 /// itself, `<chart>/charts/*.tgz` beside a `Chart.yaml`. The archive pass
 /// leaves it to this reader.
-pub(crate) fn is_subchart_archive(path: &Path) -> bool {
+pub fn is_subchart_archive(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()) == Some("tgz")
         && path
             .parent()
@@ -1225,6 +1261,7 @@ fn collect_image_refs_recursive(
             Ok(c) => c,
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::helm",
                     path = %path.display(),
                     error = %e,
                     "helm template file unreadable; skipping"
@@ -1303,7 +1340,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>, owners: &[Op
                 // range (not a range of `""`).
                 let (version, ranges) = match (source_kind, version) {
                     (_, None) => (String::new(), Vec::new()),
-                    (ChartDepSource::ChartYaml, Some(version)) => match crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Helm, &version) {
+                    (ChartDepSource::ChartYaml, Some(version)) => match waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Helm, &version) {
                         Some(v) => (v, Vec::new()),
                         None => (String::new(), vec![version]),
                     },
@@ -1471,11 +1508,11 @@ mod tests {
     #[test]
     fn s1723_extraction_mode_rows() {
         for (mode, wire) in [(HelmExtractionMode::Unrendered, "partial"), (HelmExtractionMode::Rendered, "full")] {
-            let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+            let mut facts = waybill_catalog::facts::DocumentFacts::default();
             facts.insert(&EXTRACTION_MODE_DOC, mode);
             assert_eq!(
                 facts.rows(&EXTRACTION_MODE_DOC),
-                [crate::scan_fs::catalog::facts::Row::new(ANN_IMAGE_EXTRACTION_COMPLETENESS, serde_json::json!(wire))]
+                [waybill_catalog::facts::Row::new(ANN_IMAGE_EXTRACTION_COMPLETENESS, serde_json::json!(wire))]
             );
         }
     }
