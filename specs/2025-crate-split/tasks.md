@@ -29,4 +29,5 @@
   - [x] Cargo (`waybill-cargo`, phase 3g)
   - [x] NuGet (`waybill-dotnet`, phase 3h)
   - [x] RubyGems (`waybill-ruby`, phase 3i)
+  - [x] Erlang and Elixir (`waybill-beam`, phase 3j)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

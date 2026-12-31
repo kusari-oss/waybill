@@ -126,6 +126,7 @@ oci-registry = [
 [dependencies]
 waybill-common.workspace = true
 waybill-catalog.workspace = true
+waybill-beam.workspace = true
 waybill-cargo.workspace = true
 waybill-cmake.workspace = true
 waybill-dotnet.workspace = true
