@@ -26,10 +26,10 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T052: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -37,11 +37,11 @@ use crate::scan_fs::walk_registry::{
 /// SwiftPM project roots detected during the single-pass descent via
 /// sibling-lookup on `Package.resolved` / `Package.swift`.
 #[derive(Default, Debug)]
-pub(crate) struct SwiftDiscoveredPaths {
+pub struct SwiftDiscoveredPaths {
     /// Directories containing `Package.resolved` (source-tier).
-    pub(crate) lockfile_dirs: Vec<PathBuf>,
+    pub lockfile_dirs: Vec<PathBuf>,
     /// Directories with only `Package.swift` (design-tier warn-and-skip).
-    pub(crate) manifest_only_dirs: Vec<PathBuf>,
+    pub manifest_only_dirs: Vec<PathBuf>,
 }
 
 /// Per-directory callback. Sibling-lookup on `Package.resolved` +
@@ -69,16 +69,16 @@ fn on_swift_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct SwiftCataloger;
+pub struct SwiftCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for SwiftCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for SwiftCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("swift"), Tier("source"), Evidence("lockfile")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::SWIFT
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::SWIFT
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -87,20 +87,20 @@ impl crate::scan_fs::catalog::Cataloger for SwiftCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let (entries, unnamed) = finalize(extract_paths(registration), ctx.root);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        let output = waybill_catalog::catalog::CatalogOutput::from_entries(entries);
         // Spec 1986 (US2): C341, counted by `declarations-unread`.
-        Ok(if unnamed.is_empty() { output } else { output.with_fact(&crate::scan_fs::package_db::identity_records::UNNAMED_DECLARATIONS, unnamed) })
+        Ok(if unnamed.is_empty() { output } else { output.with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unnamed) })
     }
 }
 
@@ -142,9 +142,9 @@ fn extract_paths(registration: &ReaderRegistration) -> SwiftDiscoveredPaths {
 #[allow(dead_code)]
 pub fn read(
     rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
+    exclude_set: &waybill_catalog::exclude_path::ExclusionSet,
 ) -> Vec<PackageDbEntry> {
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: 6,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -154,12 +154,12 @@ pub fn read(
             if name == ".build" {
                 return true;
             }
-            super::project_roots::should_skip_default_descent(name)
+            waybill_catalog::project_roots::should_skip_default_descent(name)
         },
         exclude_set,
     };
     let mut paths = SwiftDiscoveredPaths::default();
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |project_dir| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |project_dir| {
         if !project_dir.is_dir() {
             return;
         }
@@ -176,7 +176,7 @@ pub fn read(
 
 /// Post-walker entry — takes precomputed dir sets + runs Package.resolved
 /// parse pipeline. Manifest-only dirs emit the warn-and-skip diagnostic.
-fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, Vec<crate::scan_fs::package_db::identity_records::UnnamedDeclaration>) {
+fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, Vec<waybill_catalog::identity_records::UnnamedDeclaration>) {
     let SwiftDiscoveredPaths {
         mut lockfile_dirs,
         mut manifest_only_dirs,
@@ -196,11 +196,12 @@ fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, V
                 // Spec 2007 (#2156, D1): a format version this reader does
                 // not read is a known gap; any other fault, a file not read.
                 let why = match &e {
-                    lockfile::SwiftLockfileError::UnknownVersion { version, .. } if *version >= 0 => crate::scan_fs::catalog::losses::Lost::UnsupportedVersion,
-                    _ => crate::scan_fs::catalog::losses::Lost::Unreadable,
+                    lockfile::SwiftLockfileError::UnknownVersion { version, .. } if *version >= 0 => waybill_catalog::catalog::losses::Lost::UnsupportedVersion,
+                    _ => waybill_catalog::catalog::losses::Lost::Unreadable,
                 };
-                crate::scan_fs::catalog::losses::lost(crate::scan_fs::walk_registry::ReaderId::SWIFT, &lockfile_path, why);
+                waybill_catalog::catalog::losses::lost(waybill_catalog::walk_registry::ReaderId::SWIFT, &lockfile_path, why);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::swift",
                     path = %lockfile_path.display(),
                     error = %e,
                     "swift: Package.resolved parse failed; skipping this file"
@@ -212,6 +213,7 @@ fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, V
     for project_dir in &manifest_only_dirs {
         let manifest_path = project_dir.join("Package.swift");
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::swift",
             path = %manifest_path.display(),
             "swift: Package.swift found without sibling Package.resolved; \
              run `swift package resolve` to lock dependencies. \
@@ -220,10 +222,10 @@ fn finalize(paths: SwiftDiscoveredPaths, root: &Path) -> (Vec<PackageDbEntry>, V
         // Spec 1986 (US2, research R5): each declaration, as C341.
         let file = waybill_catalog::root_path::portable_relative(&manifest_path, root);
         let text = std::fs::read_to_string(&manifest_path).unwrap_or_default();
-        unnamed.extend(manifest::package_declarations(&text).into_iter().map(|declaration| crate::scan_fs::package_db::identity_records::UnnamedDeclaration {
+        unnamed.extend(manifest::package_declarations(&text).into_iter().map(|declaration| waybill_catalog::identity_records::UnnamedDeclaration {
             file: file.clone(),
             declaration,
-            reason: crate::scan_fs::package_db::identity_records::UnnamedReason::SwiftResolvedAbsent,
+            reason: waybill_catalog::identity_records::UnnamedReason::SwiftResolvedAbsent,
         }));
     }
     (out, unnamed)
