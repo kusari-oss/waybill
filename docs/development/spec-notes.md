@@ -10,6 +10,10 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3k, 2 of 7 (`waybill-php`, layer 5):
+  - **Crate:** `waybill-php/` holds `composer.rs`. `package_db/mod.rs` re-exports `composer`. Its `sanitize_declared_url` call names `waybill_catalog::identifiers::sanitize`, as the other families do.
+  - **Tests:** the test list is the same as main's by name (10,822); the 27 Composer unit tests are in `waybill-php`. `unresolved_reason_universal.rs` reads `composer.rs` at its new path. The 7 moved log calls without a target name their old module path.
+  - **Measured** once for all seven small readers (`specs/2025-crate-split/measurements/phase-3k.md`; see phase 3k, 1 of 7).
 - 2025-crate-split, phase 3k, 1 of 7 (`waybill-helm`, layer 5):
   - **Crate:** `waybill-helm/` holds `helm.rs`. `package_db/mod.rs` re-exports `helm`. The seven small readers (Helm, Composer, CocoaPods, Dart, Swift, Conan, vcpkg) share no code, so each is its own crate and its own PR.
   - **Moved into `helm.rs`:** `HelmExtractionMode`, from `package_db/mod.rs`; only Helm uses it, and the scanner's test names it as `helm::HelmExtractionMode`.

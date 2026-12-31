@@ -37,7 +37,7 @@ pub use waybill_cmake::cmake;
 /// Spec 1535 (#1565): declared downloads and the datasets among them.
 pub(crate) use waybill_cmake::cmake_download;
 pub mod cocoapods;
-pub mod composer;
+pub use waybill_php::composer;
 pub mod conan;
 pub(crate) use waybill_catalog::forge;
 pub mod git_submodule;

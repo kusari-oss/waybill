@@ -127,6 +127,7 @@ oci-registry = [
 waybill-common.workspace = true
 waybill-catalog.workspace = true
 waybill-helm.workspace = true
+waybill-php.workspace = true
 waybill-beam.workspace = true
 waybill-cargo.workspace = true
 waybill-cmake.workspace = true
