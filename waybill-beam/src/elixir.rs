@@ -47,11 +47,11 @@ use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::Purl;
 
-use super::exclude_path::ExclusionSet;
-use super::PackageDbEntry;
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T051: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -147,9 +147,9 @@ enum DeclaredDepSource {
 
 /// Milestone 664 US2 T051: shared-walker discovery state.
 #[derive(Default, Debug)]
-pub(crate) struct ElixirDiscoveredPaths {
-    pub(crate) mix_locks: Vec<PathBuf>,
-    pub(crate) mix_exs: Vec<PathBuf>,
+pub struct ElixirDiscoveredPaths {
+    pub mix_locks: Vec<PathBuf>,
+    pub mix_exs: Vec<PathBuf>,
 }
 
 /// True iff any ancestor of `path` has one of the given basenames.
@@ -192,16 +192,16 @@ fn on_elixir_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct ElixirCataloger;
+pub struct ElixirCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for ElixirCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for ElixirCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("hex"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::ELIXIR
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::ELIXIR
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -210,17 +210,17 @@ impl crate::scan_fs::catalog::Cataloger for ElixirCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root)))
     }
 }
 
@@ -296,8 +296,9 @@ fn finalize(
             Err(err) => {
                 warned += 1;
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &lockfile_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::ELIXIR, &lockfile_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::elixir",
                     path = %lockfile_path.display(),
                     error = %err,
                     "elixir: failed to read mix.lock; skipping",
@@ -310,8 +311,9 @@ fn finalize(
         if tokens.is_empty() && !text.trim().is_empty() && !text.trim().starts_with("%{}") {
             warned += 1;
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &lockfile_path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::ELIXIR, &lockfile_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::elixir",
                 path = %lockfile_path.display(),
                 "elixir: mix.lock parse yielded zero entries; falling back to sibling mix.exs design-tier if present",
             );
@@ -327,6 +329,7 @@ fn finalize(
                 entries.push(e);
             } else {
                 tracing::debug!(
+                    target: "waybill::scan_fs::package_db::elixir",
                     path = %lockfile_path.display(),
                     name = %name,
                     "elixir: skipping unparseable lockfile entry",
@@ -368,7 +371,7 @@ fn finalize(
         for entry in lock_entries {
             // Spec 1676 (#1761): one entry per PURL per lockfile.
             let purl_key = entry.purl.as_str().to_string();
-            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
+            if waybill_catalog::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                 out.push(entry);
             }
         }
@@ -386,8 +389,9 @@ fn finalize(
             Err(err) => {
                 warned += 1;
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &mix_exs_path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::ELIXIR, &mix_exs_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::elixir",
                     path = %mix_exs_path.display(),
                     error = %err,
                     "elixir: failed to parse mix.exs; skipping",
@@ -477,6 +481,7 @@ fn finalize(
 
     if !out.is_empty() || warned > 0 {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::elixir",
             rootfs = %rootfs.display(),
             entries = out.len(),
             emitted_lockfile,
@@ -491,7 +496,7 @@ fn finalize(
 
 fn find_mix_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_ELIXIR_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -501,7 +506,7 @@ fn find_mix_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() && path.file_name().and_then(|s| s.to_str()) == Some("mix.lock") {
             out.push(path.to_path_buf());
         }
@@ -512,7 +517,7 @@ fn find_mix_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
 
 fn find_mix_exs(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_ELIXIR_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -522,7 +527,7 @@ fn find_mix_exs(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() && path.file_name().and_then(|s| s.to_str()) == Some("mix.exs") {
             out.push(path.to_path_buf());
         }
@@ -892,7 +897,7 @@ fn parse_mix_exs(path: &Path) -> anyhow::Result<MixExsInfo> {
     let licenses: Vec<String> = licenses_re
         .captures(&text)
         .and_then(|c| c.get(1))
-        .map(|m| crate::scan_fs::package_db::declared_license::extract_quoted_terms(m.as_str()))
+        .map(|m| waybill_catalog::declared_license::extract_quoted_terms(m.as_str()))
         .unwrap_or_default();
     let mut info = MixExsInfo {
         app_name: app_re
@@ -1068,7 +1073,7 @@ fn build_purl_for_lock_entry(entry: &LockEntry, manifest: &str) -> Result<Purl, 
             ..
         } => {
             // Spec 1640 (#1647, D15).
-            let url = waybill::identifiers::sanitize::sanitize_declared_url(url, manifest);
+            let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, manifest);
             format!(
                 "pkg:generic/{name}@{resolved_sha}?vcs_url=git+{url}",
                 url = minimal_qualifier_encode(&url),
@@ -1138,7 +1143,7 @@ fn emit_main_module(
 ) -> Option<PackageDbEntry> {
     let app_name = info
         .and_then(|i| i.app_name.clone())
-        .or_else(|| crate::scan_fs::archive::directory_name(project_dir))?;
+        .or_else(|| waybill_catalog::archive_members::directory_name(project_dir))?;
     if app_name.is_empty() {
         return None;
     }
@@ -1191,9 +1196,9 @@ fn emit_main_module(
         source_path,
         depends: declared_dep_names_for_depends.to_vec(),
         maintainer: None,
-        licenses: crate::scan_fs::package_db::declared_license::resolve_many(
+        licenses: waybill_catalog::declared_license::resolve_many(
             info.map(|i| i.licenses.as_slice()).unwrap_or(&[]),
-            crate::scan_fs::package_db::declared_license::LicenseJoin::Conjunction,
+            waybill_catalog::declared_license::LicenseJoin::Conjunction,
             mix_exs_path.unwrap_or(project_dir),
         )
         .into_licenses(),
@@ -1246,8 +1251,9 @@ fn emit_lockfile_components(
             Ok(p) => p,
             Err(err) => {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ELIXIR, entry.name(), lockfile_path);
+                waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::ELIXIR, entry.name(), lockfile_path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::elixir",
                     name = %entry.name(),
                     path = %lockfile_path.display(),
                     error = %err,
@@ -1361,7 +1367,7 @@ fn emit_design_tier_components(
         let version = decl
             .constraint
             .as_deref()
-            .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Hex, c))
+            .and_then(|c| waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Hex, c))
             .map(|v| sanitize_purl_version(&v));
 
         // Per C2 remediation: dispatch on source_kind to construct
@@ -1377,7 +1383,7 @@ fn emit_design_tier_components(
             }
             DeclaredDepSource::Git { url, declared_ref } => {
                 // Spec 1640 (#1647, D15).
-                let url = waybill::identifiers::sanitize::sanitize_declared_url(url, &source_path);
+                let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, &source_path);
                 let purl = format!(
                     "pkg:generic/{}?vcs_url=git+{}",
                     decl.name,
@@ -1413,8 +1419,9 @@ fn emit_design_tier_components(
 
         let Ok(purl) = Purl::new(&purl_str) else {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ELIXIR, &decl.name, mix_exs_path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::ELIXIR, &decl.name, mix_exs_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::elixir",
                 name = %decl.name,
                 purl = %purl_str,
                 path = %mix_exs_path.display(),

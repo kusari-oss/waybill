@@ -73,11 +73,11 @@ use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::Purl;
 
-use super::exclude_path::ExclusionSet;
-use super::PackageDbEntry;
+use waybill_catalog::exclude_path::ExclusionSet;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US1 T030: shared-walker migration types.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, ReaderRegistryBuilder,
     SharedWalker, SharedWalkerContext,
 };
@@ -90,10 +90,10 @@ const MAX_ERLANG_WALK_DEPTH: usize = 12;
 /// shared walker's traversal; the post-walker `finalize()` step reads
 /// these vectors and runs the existing parse-and-emit pipeline.
 #[derive(Default, Debug)]
-pub(crate) struct ErlangDiscoveredPaths {
-    pub(crate) lockfile_paths: Vec<PathBuf>,
-    pub(crate) config_paths: Vec<PathBuf>,
-    pub(crate) app_src_paths: Vec<PathBuf>,
+pub struct ErlangDiscoveredPaths {
+    pub lockfile_paths: Vec<PathBuf>,
+    pub config_paths: Vec<PathBuf>,
+    pub app_src_paths: Vec<PathBuf>,
 }
 
 /// Per-file callback invoked by the shared walker. Dispatches by basename
@@ -118,16 +118,16 @@ fn on_erlang_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct ErlangCataloger;
+pub struct ErlangCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for ErlangCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for ErlangCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("hex"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::ERLANG
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::ERLANG
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -136,17 +136,17 @@ impl crate::scan_fs::catalog::Cataloger for ErlangCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.include_dev, ctx.exclude_set)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.include_dev, ctx.exclude_set)))
     }
 }
 
@@ -186,7 +186,7 @@ fn extract_paths(registration: &ReaderRegistration) -> ErlangDiscoveredPaths {
 /// **Post-T033**: retained as a shortcut; `read_all` uses the
 /// consolidated `run_shared_walker_pilot`.
 #[allow(dead_code)]
-pub(crate) fn build_and_run(
+pub fn build_and_run(
     rootfs: &Path,
     include_dev: bool,
     exclude_set: &ExclusionSet,
@@ -195,6 +195,7 @@ pub(crate) fn build_and_run(
         Ok(r) => r,
         Err(err) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::erlang",
                 error = %err,
                 "erlang: registration() failed — falling back to empty output",
             );
@@ -205,6 +206,7 @@ pub(crate) fn build_and_run(
         Ok(r) => r,
         Err(err) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::erlang",
                 error = %err,
                 "erlang: ReaderRegistryBuilder::build() failed — falling back to empty output",
             );
@@ -431,8 +433,9 @@ fn finalize(
             }
             Err(err) => {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ERLANG, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::ERLANG, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::erlang",
                     path = %path.display(),
                     error = %err,
                     "erlang: failed to parse rebar.lock; falling back to sibling rebar.config design-tier if present (FR-007)",
@@ -452,8 +455,9 @@ fn finalize(
             }
             Err(err) => {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ERLANG, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::ERLANG, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::erlang",
                     path = %path.display(),
                     error = %err,
                     "erlang: failed to parse rebar.config; skipping (FR-007)",
@@ -469,8 +473,9 @@ fn finalize(
             Ok(manifest) => app_src_data.push((path.clone(), manifest)),
             Err(err) => {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::ERLANG, path);
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::ERLANG, path);
                 tracing::warn!(
+                    target: "waybill::scan_fs::package_db::erlang",
                     path = %path.display(),
                     error = %err,
                     "erlang: failed to parse *.app.src; skipping (FR-007)",
@@ -519,8 +524,9 @@ fn finalize(
                 Ok(p) => p,
                 Err(err) => {
                     // Spec 2007 (#2156): the document says so. The reader keeps the name lower-cased.
-                    crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ERLANG, entry.name(), std::path::Path::new(&lockfile));
+                    waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::ERLANG, entry.name(), std::path::Path::new(&lockfile));
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::erlang",
                         name = %entry.name(),
                         error = %err,
                         "erlang: skipping malformed lockfile entry",
@@ -655,7 +661,7 @@ fn upgrade_kind(map: &mut HashMap<String, AppDepKind>, atom: &str, new_kind: App
 
 fn discover_rebar_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_ERLANG_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -665,7 +671,7 @@ fn discover_rebar_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBu
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() && path.file_name().and_then(|s| s.to_str()) == Some("rebar.lock") {
             out.push(path.to_path_buf());
         }
@@ -676,7 +682,7 @@ fn discover_rebar_locks(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBu
 
 fn discover_rebar_configs(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_ERLANG_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -686,7 +692,7 @@ fn discover_rebar_configs(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<Path
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() && path.file_name().and_then(|s| s.to_str()) == Some("rebar.config") {
             out.push(path.to_path_buf());
         }
@@ -697,7 +703,7 @@ fn discover_rebar_configs(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<Path
 
 fn discover_app_src_files(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let cfg = crate::scan_fs::walk::WalkConfig {
+    let cfg = waybill_catalog::walk::WalkConfig {
         max_depth: MAX_ERLANG_WALK_DEPTH,
         should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
             let Some(name) = candidate.file_name().and_then(|s| s.to_str()) else {
@@ -707,7 +713,7 @@ fn discover_app_src_files(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<Path
         },
         exclude_set,
     };
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |path| {
+    waybill_catalog::walk::safe_walk(rootfs, &cfg, |path| {
         if path.is_file() {
             let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
                 return;
@@ -859,6 +865,7 @@ fn parse_rebar_lock(path: &Path) -> anyhow::Result<Vec<LockEntry>> {
             entries.push(e);
         } else {
             tracing::debug!(
+                target: "waybill::scan_fs::package_db::erlang",
                 path = %path.display(),
                 entry = %entry_text,
                 "erlang: skipping unparseable lockfile entry",
@@ -1413,7 +1420,7 @@ fn parse_app_src(path: &Path) -> anyhow::Result<AppSrcManifest> {
             // grandparent is the app dir).
             path.parent()
                 .and_then(|p| p.parent())
-                .and_then(crate::scan_fs::archive::directory_name)
+                .and_then(waybill_catalog::archive_members::directory_name)
                 .unwrap_or_else(|| "unknown".to_string())
         });
 
@@ -1431,7 +1438,7 @@ fn parse_app_src(path: &Path) -> anyhow::Result<AppSrcManifest> {
     let included_apps = extract_atom_list_for_keyword(&stripped, "included_applications");
     let optional_apps = extract_atom_list_for_keyword(&stripped, "optional_applications");
     let licenses = extract_keyword_list_body(&stripped, "licenses")
-        .map(|body| crate::scan_fs::package_db::declared_license::extract_quoted_terms(&body))
+        .map(|body| waybill_catalog::declared_license::extract_quoted_terms(&body))
         .unwrap_or_default();
 
     Ok(AppSrcManifest {
@@ -1559,7 +1566,7 @@ fn build_main_module_component(
     // (`is_internal_emission_key`).
     if let Some(project) = project_dir_of(app_src_path) {
         extra_annotations.insert(
-            crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+            waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(),
             serde_json::Value::String(format!("path+file://{}", project.display())),
         );
     }
@@ -1587,9 +1594,9 @@ fn build_main_module_component(
         maintainer: None,
         // Hex states no relationship between list entries, so the
         // conjunctive fallback applies, as for elixir.
-        licenses: crate::scan_fs::package_db::declared_license::resolve_many(
+        licenses: waybill_catalog::declared_license::resolve_many(
             &manifest.licenses,
-            crate::scan_fs::package_db::declared_license::LicenseJoin::Conjunction,
+            waybill_catalog::declared_license::LicenseJoin::Conjunction,
             app_src_path,
         )
         .into_licenses(),
@@ -1654,7 +1661,7 @@ fn build_lock_entry_purl(entry: &LockEntry, manifest: &str) -> Result<Purl, Stri
             ..
         } => {
             // Spec 1640 (#1647, D16).
-            let url = waybill::identifiers::sanitize::sanitize_declared_url(url, manifest);
+            let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, manifest);
             format!(
                 "pkg:generic/{name}@{resolved_ref}?vcs_url=git+{}",
                 minimal_qualifier_encode(&url)
@@ -1827,7 +1834,7 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
     let version = decl
         .constraint
         .as_deref()
-        .and_then(|c| crate::scan_fs::package_db::version_requirement::exact(crate::scan_fs::package_db::version_requirement::Grammar::Hex, c))
+        .and_then(|c| waybill_catalog::version_requirement::exact(waybill_catalog::version_requirement::Grammar::Hex, c))
         .map(|v| sanitize_purl_version(&v));
 
     let (purl_str, source_type, source_anns) = match &decl.source_kind {
@@ -1845,7 +1852,7 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
         DeclaredDepSource::Git { url, declared_ref } => {
             // Spec 1640 (#1647, D16).
             let manifest = config_dir.join("rebar.config").to_string_lossy().into_owned();
-            let url = waybill::identifiers::sanitize::sanitize_declared_url(url, &manifest);
+            let url = waybill_catalog::identifiers::sanitize::sanitize_declared_url(url, &manifest);
             let purl_s = format!(
                 "pkg:generic/{}?vcs_url=git+{}",
                 decl.name,
@@ -1877,8 +1884,9 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
         Ok(p) => p,
         Err(err) => {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::ERLANG, &decl.name, &config_dir.join("rebar.config"));
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::ERLANG, &decl.name, &config_dir.join("rebar.config"));
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::erlang",
                 name = %decl.name,
                 purl = %purl_str,
                 error = ?err,
@@ -2357,7 +2365,7 @@ mod tests {
             let entry = build_main_module_component(&path, &manifest, &[], &HashMap::new(), false).unwrap();
             let hint = entry
                 .extra_annotations
-                .get(crate::generate::root_selector::MANIFEST_DIR_KEY)
+                .get(waybill_catalog::entry::MANIFEST_DIR_KEY)
                 .and_then(|v| v.as_str())
                 .map(str::to_string);
             let want = want.map(|d| format!("path+file://{}", dir.path().join(d).display()));

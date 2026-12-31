@@ -122,11 +122,11 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "no matching entry in pubspec.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/elixir.rs",
+            "waybill-beam/src/elixir.rs",
             "no matching entry in mix.lock",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/erlang.rs",
+            "waybill-beam/src/erlang.rs",
             "no matching entry in rebar.lock",
         ),
         // Haskell ships three (#956): one string could not tell a cabal-only

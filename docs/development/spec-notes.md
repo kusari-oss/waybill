@@ -10,6 +10,9 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 3j (`waybill-beam`, layer 5):
+  - **Crate:** `waybill-beam/` holds `erlang.rs` and `elixir.rs`. `package_db/mod.rs` re-exports both. Neither reader names the other, and both use only `waybill-catalog` and `waybill-common`, so nothing moved down first. The four calls to `sanitize_declared_url` now name `waybill_catalog::identifiers::sanitize`, as the other families do.
+  - **Tests:** the test list is the same as main's by name (10,822); the 44 Erlang and Elixir unit tests are in `waybill-beam`. `unresolved_reason_universal.rs` reads the two files at their new paths. The 15 moved log calls without a target name their old module path.
 - 2025-crate-split, phase 3i (`waybill-ruby`, layer 5):
   - **Crate:** `waybill-ruby/` holds `gem.rs`. `package_db/mod.rs` re-exports `gem`.
   - **Moved to `waybill-catalog`**, since a family may depend neither on the document writers nor on another family: `git_describe::run_git_describe_with_timeout` (from `waybill-go`'s `golang/legacy.rs`, which re-exports it; gem's version ladder runs it too) and `subject_slug::subject_slug` with its 4 tests (from `generate/split.rs`, which re-exports it; gem names a Gemfile-only application by the same rules). With this, no reader depends on another family. Gem was the last user of the scanner's `scan_fs::produces_binaries` and `package_db::fold_same_purl_project` re-exports, which are removed.
