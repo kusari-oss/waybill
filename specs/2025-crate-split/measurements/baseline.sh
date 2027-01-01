@@ -8,7 +8,9 @@ OUT=${1:?usage: baseline.sh OUT_DIR}
 mkdir -p "$OUT"
 cd "$(git -C "$HERE" rev-parse --show-toplevel)" || exit 2
 EDIT=${WAYBILL_BASELINE_EDIT:-waybill-cli/src/scan_fs/package_db/dpkg.rs}
-OURS=(-p waybill -p waybill-common -p xtask)
+# Every workspace member, so a clean rebuilds a crate that depends on neither
+# waybill nor waybill-common (waybill-oci, waybill-version) too.
+OURS=($(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(" ".join("-p " + p["name"] for p in json.load(sys.stdin)["packages"]))'))
 res=$OUT/results.tsv; : > "$res"
 
 clean_build() { # name, jobs

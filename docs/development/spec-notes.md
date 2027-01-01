@@ -10,6 +10,11 @@ Run on the trimmed file, it re-creates them there with that run's one entry,
 which then belongs here.
 
 ## Recent Changes
+- 2025-crate-split, phase 4a (`waybill-oci`, layer 4; the first of T013):
+  - **Crate:** `waybill-oci/` holds `oci_pull/` (references, auth, TLS, the blob cache, platforms, referrers, the registry client and the docker-save tarball). `scan_fs/mod.rs` re-exports `oci_pull` under the `oci-registry` feature, as before; the feature now also enables `dep:waybill-oci`. Its user agent reads `waybill_version::VERSION`. `tarball`, `PulledLayer`, `assemble_docker_save_tarball` and `OCI_LAYER_GZIP_MEDIA_TYPE` are public, for the round-trip test.
+  - **Pins:** `oci-spec` and `rcgen`, now declared by two members (`scan_fs/podman_source.rs` reads image manifests with `oci-spec` too), move to `[workspace.dependencies]`. `cargo tree -p waybill` with features is unchanged apart from `waybill-oci`; without default features neither it nor `oci-spec` 0.9 is in the tree.
+  - **Tests:** the test list is the same as main's by name (10,822); 128 are in `waybill-oci`. `assemble_docker_save_tarball_round_trips_via_extract` checks that `docker_image::extract` reads what the tarball writer writes, so it moved to `scan_fs/docker_image.rs` (`oci_tarball_round_trip`, under `oci-registry`). The 22 moved log calls without a target name their old module path.
+  - **Measured** (`specs/2025-crate-split/measurements/phase-4a.md`, against main 310f937; both arms' scripts clean every workspace member): the largest rustc with 3 jobs is 2.93 GB against 2.98 GB in each alternating pair, overlapping in `baseline.sh`; clean builds are no faster (80–89 s against 82–88 s with 3 jobs); the one-line edit to `reference.rs` is 2–3 s slower (medians 18 and 20 s against 16 and 17 s), recompiling `waybill-oci` and then the binary.
 - 2025-crate-split, phase 3k, 7 of 7 (`waybill-vcpkg`, layer 5):
   - **Crate:** `waybill-vcpkg/` holds `vcpkg.rs`. `package_db/mod.rs` re-exports `vcpkg`. It uses only `waybill-catalog` and `waybill-common`.
   - **Tests:** the test list is the same as main's by name; the vcpkg unit tests are in `waybill-vcpkg`. The 4 moved log calls without a target name their old module path. `unresolved_reason_universal` names the new file.

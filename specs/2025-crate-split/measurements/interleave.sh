@@ -19,7 +19,9 @@ for i in $(seq "$runs"); do
     cd "$dir" || exit 1
     export CARGO_TARGET_DIR=$dir/target/baseline-clean CARGO_INCREMENTAL=0 RSS_LOG=$out/rss-$arm-$i.txt
     : > "$RSS_LOG"
-    cargo clean -p waybill -p waybill-common -p xtask > /dev/null 2>&1
+    # Every workspace member, as in baseline.sh.
+    ours=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(" ".join("-p " + p["name"] for p in json.load(sys.stdin)["packages"]))')
+    cargo clean ${=ours} > /dev/null 2>&1
     t0=$(date +%s)
     RUSTC_WRAPPER=$here/rss-wrap.sh cargo test --workspace --no-run -j 3 > "$out/$arm-$i.log" 2>&1 || { echo "$arm run $i failed"; exit 1; }
     t1=$(date +%s)

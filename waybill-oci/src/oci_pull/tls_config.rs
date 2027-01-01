@@ -25,7 +25,7 @@ use anyhow::{bail, Context, Result};
 /// `--insecure-registry docker.io` does NOT match `registry-1.docker.io`
 /// (FR-005).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum HostMatcher {
+pub enum HostMatcher {
     /// `--insecure-registry example.com` — matches any port on that host.
     HostOnly(String),
     /// `--insecure-registry core:8080` — matches only that exact host+port.
@@ -36,7 +36,7 @@ pub(crate) enum HostMatcher {
 /// name the offending value so operators can spot the typo without
 /// re-reading the invocation.
 #[derive(thiserror::Error, Debug, PartialEq, Eq)]
-pub(crate) enum HostMatcherParseError {
+pub enum HostMatcherParseError {
     #[error("--insecure-registry value is empty")]
     Empty,
     #[error("--insecure-registry `{value}` has empty host")]
@@ -50,7 +50,7 @@ pub(crate) enum HostMatcherParseError {
 impl HostMatcher {
     /// Parse a single `--insecure-registry <val>` value. Fail-fast per
     /// FR-014 — actionable error message with the offending value.
-    pub(crate) fn parse(val: &str) -> std::result::Result<Self, HostMatcherParseError> {
+    pub fn parse(val: &str) -> std::result::Result<Self, HostMatcherParseError> {
         if val.is_empty() {
             return Err(HostMatcherParseError::Empty);
         }
@@ -76,7 +76,7 @@ impl HostMatcher {
     /// True iff this matcher matches the given URL host + port.
     ///   * `HostOnly(h)` matches iff `h == host` (any port).
     ///   * `HostPort(h, p)` matches iff `h == host` AND `Some(p) == port`.
-    pub(crate) fn matches(&self, host: &str, port: Option<u16>) -> bool {
+    pub fn matches(&self, host: &str, port: Option<u16>) -> bool {
         match self {
             HostMatcher::HostOnly(h) => h == host,
             HostMatcher::HostPort(h, p) => h == host && Some(*p) == port,
@@ -90,7 +90,7 @@ impl HostMatcher {
 /// zero-cost path when the operator passes no `--insecure-registry`
 /// flags — byte-identity guarantee for SC-004.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct InsecureRegistryMatcher {
+pub struct InsecureRegistryMatcher {
     matchers: Vec<HostMatcher>,
 }
 
@@ -98,14 +98,14 @@ impl InsecureRegistryMatcher {
     /// True iff ANY registered matcher matches `(host, port)`.
     /// Short-circuits on first match. Returns false when the vec is
     /// empty (default state).
-    pub(crate) fn matches(&self, host: &str, port: Option<u16>) -> bool {
+    pub fn matches(&self, host: &str, port: Option<u16>) -> bool {
         self.matchers.iter().any(|m| m.matches(host, port))
     }
 
     /// True iff at least one matcher is registered. Used for debug
     /// logging only.
     #[allow(dead_code)]
-    pub(crate) fn is_configured(&self) -> bool {
+    pub fn is_configured(&self) -> bool {
         !self.matchers.is_empty()
     }
 }
@@ -115,23 +115,23 @@ impl InsecureRegistryMatcher {
 /// pre-m182 behavior (webpki-only trust, https:// for all registries,
 /// full cert validation).
 #[derive(Debug, Clone, Default)]
-pub(crate) struct RegistryTlsConfig {
+pub struct RegistryTlsConfig {
     /// From `--insecure-registry <host[:port]>` flags. Empty vec → all
     /// URLs use `https://`.
-    pub(crate) insecure_matcher: InsecureRegistryMatcher,
+    pub insecure_matcher: InsecureRegistryMatcher,
     /// From `--registry-ca-cert <path>` flags. One entry per PEM cert
     /// block found across all files (a single file may hold a bundle).
     /// Empty vec → webpki-roots only (unchanged).
-    pub(crate) ca_bundle: Vec<reqwest::Certificate>,
+    pub ca_bundle: Vec<reqwest::Certificate>,
     /// From `--insecure-tls-skip-verify`. Default: false.
-    pub(crate) skip_verify: bool,
+    pub skip_verify: bool,
 }
 
 impl RegistryTlsConfig {
     /// Construct from clap-parsed CLI args. Fails at scan startup on
     /// parse or PEM-load errors (FR-014) — no network call happens
     /// until every declaration is validated.
-    pub(crate) fn from_args(
+    pub fn from_args(
         insecure_registries: &[String],
         ca_cert_paths: &[std::path::PathBuf],
         skip_verify: bool,
@@ -155,7 +155,7 @@ impl RegistryTlsConfig {
     /// True iff `(host, port)` should be contacted over `http://`
     /// instead of `https://`. Consulted by `manifest_url` / `blob_url`
     /// in `registry.rs`.
-    pub(crate) fn is_insecure_registry(&self, host: &str, port: Option<u16>) -> bool {
+    pub fn is_insecure_registry(&self, host: &str, port: Option<u16>) -> bool {
         self.insecure_matcher.matches(host, port)
     }
 }
@@ -165,7 +165,7 @@ impl RegistryTlsConfig {
 /// Each file may be a bundle (multiple `-----BEGIN CERTIFICATE-----`
 /// blocks); all are loaded (FR-006). File-level errors surface with
 /// the offending path (FR-014).
-pub(crate) fn load_ca_bundle_from_paths(
+pub fn load_ca_bundle_from_paths(
     paths: &[std::path::PathBuf],
 ) -> Result<Vec<reqwest::Certificate>> {
     let mut out = Vec::new();
