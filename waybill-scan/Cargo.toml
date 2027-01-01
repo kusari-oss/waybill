@@ -1,6 +1,6 @@
 [package]
 name = "waybill-scan"
-description = "waybill's scanner (Constitution Principle VI, layer 4), filled a step at a time: so far the binary tier, the archives' types and extraction, the installed-library reader, TheRock's submodule join, the test-scope rules, the file tier, CPE synthesis and resolution."
+description = "waybill's scanner (Constitution Principle VI, layer 4), filled a step at a time: so far the binary tier, the archives' types and extraction, the installed-library reader, TheRock's submodule join, the test-scope rules, the file tier, CPE synthesis, resolution and the OCI registry image pull."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,9 @@ publish = false
 [features]
 # The binary tier's test fixtures, for other crates' tests.
 testing = []
+# The OCI registry image pull (`oci_pull`), which `waybill-cli`'s own
+# `oci-registry` feature enables.
+oci-registry = ["dep:oci-spec"]
 
 [dependencies]
 anyhow.workspace = true
@@ -21,6 +24,7 @@ globset.workspace = true
 # Substring search in binaries (the binary tier).
 memchr.workspace = true
 object.workspace = true
+oci-spec = { workspace = true, optional = true }
 regex.workspace = true
 reqwest.workspace = true
 # Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and
@@ -50,6 +54,7 @@ waybill-version.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+rcgen.workspace = true
 tracing-subscriber.workspace = true
 waybill-catalog = { workspace = true, features = ["testing"] }
 wiremock.workspace = true

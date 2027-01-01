@@ -83,9 +83,9 @@ ebpf-tracing = [
 # reference (`alpine:3.19`, `gcr.io/foo/bar@sha256:...`, etc.) in
 # addition to the existing docker-save tarball path. The reference
 # is parsed by waybill's own thin parser
-# (waybill-oci/src/oci_pull/reference.rs); the manifest + layer blobs are
+# (waybill-scan/src/oci_pull/reference.rs); the manifest + layer blobs are
 # pulled via waybill's thin HTTP client
-# (waybill-oci/src/oci_pull/registry.rs) on top of workspace reqwest 0.12;
+# (waybill-scan/src/oci_pull/registry.rs) on top of workspace reqwest 0.12;
 # manifest types come from oci-spec (pure-Rust types-only crate);
 # gzipped layers are decompressed and a docker-save-format tarball
 # is written to a tempdir before being routed through the existing
@@ -121,7 +121,7 @@ ebpf-tracing = [
 # cache design.
 oci-registry = [
     "dep:oci-spec",
-    "dep:waybill-oci",
+    "waybill-scan/oci-registry",
 ]
 
 [dependencies]
@@ -135,7 +135,6 @@ waybill-swift.workspace = true
 waybill-conan.workspace = true
 waybill-vcpkg.workspace = true
 # The registry pull (spec 2025, layer 4), with the `oci-registry` feature only.
-waybill-oci = { workspace = true, optional = true }
 waybill-beam.workspace = true
 waybill-cargo.workspace = true
 waybill-cmake.workspace = true
@@ -249,7 +248,7 @@ url.workspace = true
 # Milestone 031 — direct OCI-registry image scan. Activated by the
 # `oci-registry` feature only. Built on oci-spec (types-only,
 # pure-Rust) + workspace reqwest 0.12 + a small thin HTTP client in
-# waybill-oci/src/oci_pull/registry.rs. `scan_fs/podman_source.rs` reads
+# waybill-scan/src/oci_pull/registry.rs. `scan_fs/podman_source.rs` reads
 # image manifests with oci-spec's types too.
 #
 # Milestone 032 (#65) replaced milestone-031's `oci-client = "0.12"`
@@ -281,7 +280,7 @@ jsonschema = { version = "0.46", default-features = false }
 wiremock.workspace = true
 # Milestone 182 — self-signed CA + server cert generation for OCI
 # registry TLS integration tests (US2 private-CA, US3 skip-verify)
-# plus the `tls_config.rs` multi-cert-bundle unit test (in waybill-oci,
+# plus the `tls_config.rs` multi-cert-bundle unit test (in waybill-scan,
 # since spec 2025). Pure Rust,
 # no openssl/C dep. Dev-only. See specs/182-oci-registry-tls-flex/
 # research.md Decision 5.

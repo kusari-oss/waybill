@@ -39,7 +39,7 @@ pub(crate) mod inventory_evidence;
 pub use waybill_catalog::lock_scope;
 pub(crate) mod passed_over;
 #[cfg(feature = "oci-registry")]
-pub use waybill_oci::oci_pull;
+pub use waybill_scan::oci_pull;
 pub use waybill_catalog::os_release;
 pub mod package_db;
 pub(crate) use waybill_catalog::registry;
