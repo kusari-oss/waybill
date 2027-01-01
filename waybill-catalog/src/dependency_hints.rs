@@ -2,7 +2,7 @@
 //! so that C115 names only declared dependencies that are missing.
 //!
 //! Each travels on the entry as an internal annotation, never emitted
-//! (`generate/root_selector.rs` `COMPONENT_KEYS`):
+//! (`waybill-scan/src/root_selector.rs` `COMPONENT_KEYS`):
 //! - [`PROVIDES_KEY`]: the names a deb or opkg package `Provides:`, so a
 //!   dependency on one resolves to its providers;
 //! - [`ALTERNATIVES_KEY`]: dpkg's `a | b` groups, so a group is one

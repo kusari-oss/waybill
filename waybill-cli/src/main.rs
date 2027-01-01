@@ -81,10 +81,27 @@ mod policy;
 mod report;
 use waybill_scan::resolve;
 mod sbom;
-mod scan_fs;
+use waybill_scan::scan_fs;
 mod supplement;
 #[cfg(test)]
 mod testing;
+// Spec 1954 and 1955: source and key audits over the whole program, kept in
+// this crate because they read `parity` and every crate's source.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod source_mechanism_guard;
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod annotation_key_audit;
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod document_fact_audit;
+// The Go resolver's and rpm's tests that read the fixtures cache, whose
+// directory this crate's build script provides (spec 2025).
+#[cfg(test)]
+mod go_fixture_tests;
+#[cfg(test)]
+mod rpm_fixture_tests;
 mod trace;
 // Spec 2025: the version lives in `waybill-version`, read as `crate::version`.
 use waybill_version as version;

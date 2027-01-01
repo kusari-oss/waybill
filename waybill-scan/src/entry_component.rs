@@ -1,7 +1,7 @@
 //! Converting a scanned entry into a component: its technique and
 //! confidence, its supplier and its external references. Spec 2025: moved
-//! from `waybill-cli/src/scan_fs/mod.rs`, which re-exports them, because the
-//! binary tier's embedded-contents reader converts entries too.
+//! from `scan_fs/mod.rs` (then in `waybill-cli`), which re-exports them,
+//! because the binary tier's embedded-contents reader converts entries too.
 
 use waybill_catalog::entry::PackageDbEntry;
 use waybill_catalog::registry;

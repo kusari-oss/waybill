@@ -26,7 +26,7 @@
 //! Run:
 //!
 //! ```sh
-//! grep -rEn 'fn walk[_(]' waybill-cli/src/scan_fs/
+//! bash scripts/check-walker-audit.sh  # every program crate's src/ but waybill-cli's
 //! ```
 //!
 //! Acceptable matches fall into two categories:
@@ -81,7 +81,7 @@
 //!
 //! ## Review policy
 //!
-//! Any `fn walk[_(]` match in `waybill-cli/src/scan_fs/` OUTSIDE the
+//! Any `fn walk[_(]` match in the scan's crates OUTSIDE the
 //! union of categories A and B above is a regression: a contributor
 //! introduced a new hand-rolled filesystem walker bypassing this
 //! helper. Reviewer action: reject the PR or push back to either

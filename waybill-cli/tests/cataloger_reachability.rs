@@ -14,6 +14,11 @@ fn src() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
 }
 
+/// The scanner's crate, which holds `scan_fs` (spec 2025).
+fn scan() -> PathBuf {
+    crate::common::workspace_root().join("waybill-scan/src")
+}
+
 /// Where the cataloger interface (`CatalogError`, `Reason`) is defined.
 fn catalog_def() -> PathBuf {
     crate::common::workspace_root().join("waybill-catalog/src/catalog/mod.rs")
@@ -32,7 +37,7 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// The reader modules named in `BUILTIN_CATALOGERS`, read from the source.
 fn migrated() -> Vec<String> {
-    let text = std::fs::read_to_string(src().join("scan_fs/catalog/builtin.rs")).unwrap();
+    let text = std::fs::read_to_string(scan().join("scan_fs/catalog/builtin.rs")).unwrap();
     let list = text.split("BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[").nth(1).unwrap();
     let list = list.split("];").next().unwrap();
     let mut out: Vec<String> = list
@@ -51,7 +56,7 @@ fn migrated() -> Vec<String> {
 fn in_module(file: &Path, module: &str) -> bool {
     static DIRS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
     let dirs = DIRS.get_or_init(|| {
-        std::iter::once(src().join("scan_fs/package_db"))
+        std::iter::once(scan().join("scan_fs/package_db"))
             .chain(crate::common::program_src_dirs().into_iter().filter(|d| *d != src()))
             .collect()
     });
@@ -218,7 +223,7 @@ fn the_path_search_finds_every_call_there_was() {
         "        .map(yocto::extract_paths)",
     ];
     for line in base {
-        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/package_db/mod.rs"), line.to_string())];
         assert_eq!(calls_by_path(&fake).len(), 1, "not found, or found twice: {line}");
     }
     // A comment naming a path, and the two passes that stay, are not calls.
@@ -227,7 +232,7 @@ fn the_path_search_finds_every_call_there_was() {
         "    crate::scan_fs::package_db::pants_go::enrich(",
         "    out.extend(yocto::manifest::read(rootfs));",
     ] {
-        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/package_db/mod.rs"), line.to_string())];
         assert!(calls_by_path(&fake).is_empty(), "{line}");
     }
     // A reader's own module may name its own functions.
@@ -270,7 +275,7 @@ fn the_1696_path_search_finds_every_call_there_was() {
         "        .map(|reg| go_binary::extract_paths(reg).candidate_paths)",
     ];
     for line in base {
-        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/package_db/mod.rs"), line.to_string())];
         assert_eq!(calls_by(&fake, SPEC_1696_CALL_PATHS).len(), 1, "not found, or found twice: {line}");
     }
     // Not calls: a comment, the readers that stay, and the deep-hash
@@ -284,11 +289,11 @@ fn the_1696_path_search_finds_every_call_there_was() {
         "    let lists = apk::read_file_lists(rootfs);",
         "    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::RPM));",
     ] {
-        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/package_db/mod.rs"), line.to_string())];
         assert!(calls_by(&fake, SPEC_1696_CALL_PATHS).is_empty(), "{line}");
     }
     // A reader's own module may name its own functions.
-    let own = vec![(src().join("scan_fs/package_db/dpkg.rs"), "        let entries = match read(ctx.root, dpkg::read(".to_string())];
+    let own = vec![(scan().join("scan_fs/package_db/dpkg.rs"), "        let entries = match read(ctx.root, dpkg::read(".to_string())];
     assert!(calls_by(&own, SPEC_1696_CALL_PATHS).is_empty());
 }
 
@@ -308,7 +313,7 @@ fn none_of_the_last_four_is_called_around_the_interface() {
     let calls = calls_by(&sources(), SPEC_1697_CALL_PATHS);
     assert!(calls.is_empty(), "called around the Cataloger trait:\n{}", calls.join("\n"));
     // The stub's module is gone, not only its call.
-    assert!(!src().join("scan_fs/package_db/rpmdb_bdb.rs").exists());
+    assert!(!scan().join("scan_fs/package_db/rpmdb_bdb.rs").exists());
     let named: Vec<String> = sources()
         .into_iter()
         .filter(|(_, text)| text.lines().any(|l| !l.trim_start().starts_with("//") && l.contains("rpmdb_bdb")))
@@ -328,7 +333,7 @@ fn the_1697_path_search_finds_every_call_there_was() {
         "    out.extend(rpmdb_bdb::read(rootfs, include_legacy_rpmdb));",
     ];
     for line in base {
-        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/package_db/mod.rs"), line.to_string())];
         assert_eq!(calls_by(&fake, SPEC_1697_CALL_PATHS).len(), 1, "not found, or found twice: {line}");
     }
     for line in [
@@ -338,10 +343,10 @@ fn the_1697_path_search_finds_every_call_there_was() {
         "        shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part),",
         "    out.extend(yocto::recipe_entries(rootfs));",
     ] {
-        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/package_db/mod.rs"), line.to_string())];
         assert!(calls_by(&fake, SPEC_1697_CALL_PATHS).is_empty(), "{line}");
     }
-    let own = vec![(src().join("scan_fs/package_db/helm.rs"), "match helm::read(ctx.root, ctx.helm) {".to_string())];
+    let own = vec![(scan().join("scan_fs/package_db/helm.rs"), "match helm::read(ctx.root, ctx.helm) {".to_string())];
     assert!(calls_by(&own, SPEC_1697_CALL_PATHS).is_empty());
 }
 
@@ -354,12 +359,12 @@ fn the_helm_reader_names_no_variable() {
     let mut namers: Vec<String> = sources()
         .into_iter()
         .filter(|(_, text)| text.contains(name))
-        .map(|(p, _)| p.strip_prefix(src()).unwrap().display().to_string())
+        .map(|(p, _)| p.strip_prefix(crate::common::workspace_root()).unwrap().display().to_string())
         .collect();
     namers.sort();
-    assert_eq!(namers, ["cli/scan_cmd.rs", "scan_fs/catalog/context.rs"], "{namers:?}");
+    assert_eq!(namers, ["waybill-cli/src/cli/scan_cmd.rs", "waybill-scan/src/scan_fs/catalog/context.rs"], "{namers:?}");
     // Control: the builder names both variables.
-    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    let context = std::fs::read_to_string(scan().join("scan_fs/catalog/context.rs")).unwrap();
     for variable in ["\"WAYBILL_HELM_RENDER\"", "\"WAYBILL_HELM_RENDER_TIMEOUT_SECS\""] {
         assert!(context.contains(variable), "{variable} is not read in catalog/context.rs");
     }
@@ -388,7 +393,7 @@ fn the_go_reader_reads_no_flag_set_option() {
         .collect();
     assert!(offenders.is_empty(), "the Go reader reads a flag-set variable: {offenders:?}");
     // Control: the search finds all three where the context is built.
-    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    let context = std::fs::read_to_string(scan().join("scan_fs/catalog/context.rs")).unwrap();
     assert_eq!(reads(&context), moved, "the control found less than the three in catalog/context.rs");
 }
 
@@ -397,7 +402,7 @@ fn the_go_reader_reads_no_flag_set_option() {
 /// spec 1694, 3 before spec 1696).
 #[test]
 fn the_pilot_output_has_one_field() {
-    let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(scan().join("scan_fs/package_db/mod.rs")).unwrap();
     let body = text.split("struct SharedPilotOutput {").nth(1).unwrap().split("\n}\n").next().unwrap();
     let fields: Vec<&str> = body
         .lines()
@@ -417,10 +422,10 @@ fn the_vendored_flag_is_read_in_one_place() {
     let mut readers: Vec<String> = sources()
         .into_iter()
         .filter(|(_, text)| text.contains(name))
-        .map(|(p, _)| p.strip_prefix(src()).unwrap().display().to_string())
+        .map(|(p, _)| p.strip_prefix(crate::common::workspace_root()).unwrap().display().to_string())
         .collect();
     readers.sort();
-    assert_eq!(readers, ["cli/scan_cmd.rs", "scan_fs/catalog/context.rs"], "{readers:?}");
+    assert_eq!(readers, ["waybill-cli/src/cli/scan_cmd.rs", "waybill-scan/src/scan_fs/catalog/context.rs"], "{readers:?}");
 }
 
 /// Spec 1690 (FR-014, SC-007): the gradle reader takes its options from
@@ -444,7 +449,7 @@ fn the_gradle_reader_names_no_flag_set_variable() {
         .collect();
     assert!(offenders.is_empty(), "the gradle reader reads the environment:\n{}", offenders.join("\n"));
     // Control: the search finds them where they are read.
-    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    let context = std::fs::read_to_string(scan().join("scan_fs/catalog/context.rs")).unwrap();
     assert!(names.iter().all(|n| context.contains(n)), "the control found nothing in catalog/context.rs");
 }
 
@@ -458,21 +463,21 @@ fn no_migrated_reader_is_called_outside_its_module() {
 #[test]
 fn the_search_finds_a_direct_call() {
     let fake = vec![(
-        src().join("scan_fs/package_db/mod.rs"),
+        scan().join("scan_fs/package_db/mod.rs"),
         "    let x = erlang::finalize(paths, false, &set);\n    let y = not_erlang::finalize(1);\n".to_string(),
     )];
     let calls = direct_calls(&fake, &["erlang".to_string()]);
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert!(calls[0].contains("erlang::finalize(paths"));
     // The reader's own module may call its own functions.
-    let own = vec![(src().join("scan_fs/package_db/erlang.rs"), "erlang::finalize(x)".to_string())];
+    let own = vec![(scan().join("scan_fs/package_db/erlang.rs"), "erlang::finalize(x)".to_string())];
     assert!(direct_calls(&own, &["erlang".to_string()]).is_empty());
 }
 
 /// SC-003.
 #[test]
 fn read_all_takes_one_parameter() {
-    let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(scan().join("scan_fs/package_db/mod.rs")).unwrap();
     let sig = text.split("pub fn read_all(").nth(1).unwrap();
     let params = sig.split(") -> ").next().unwrap();
     let names: Vec<&str> = params.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
@@ -539,10 +544,10 @@ const SPEC_1699_CALL_PATHS: &[(&str, &str)] = &[("binary", "binary::read(")];
 fn the_binary_tier_is_not_called_around_the_interface() {
     let calls = calls_by(&sources(), SPEC_1699_CALL_PATHS);
     assert!(calls.is_empty(), "called around the Cataloger trait:\n{}", calls.join("\n"));
-    let outer = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let outer = std::fs::read_to_string(scan().join("scan_fs/mod.rs")).unwrap();
     assert!(!outer.contains("\"WAYBILL_INCLUDE_TEST_BINARIES\""), "scan_path reads the binary tier's setting itself");
     // It is read in the one place the context is built.
-    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    let context = std::fs::read_to_string(scan().join("scan_fs/catalog/context.rs")).unwrap();
     assert!(context.contains("\"WAYBILL_INCLUDE_TEST_BINARIES\""));
 }
 
@@ -551,14 +556,14 @@ fn the_binary_tier_is_not_called_around_the_interface() {
 #[test]
 fn the_1699_path_search_finds_the_call_there_was() {
     let line = "        let (binary_entries, owned_binaries, archive_findings) = binary::read(";
-    let fake = vec![(src().join("scan_fs/mod.rs"), line.to_string())];
+    let fake = vec![(scan().join("scan_fs/mod.rs"), line.to_string())];
     assert_eq!(calls_by(&fake, SPEC_1699_CALL_PATHS).len(), 1, "not found, or found twice");
     for line in [
         "        // `binary::read(` used to be called here",
         "        let binary_tier = scan_result.binary_tier;",
         "            None => binary::installed_tree(",
     ] {
-        let fake = vec![(src().join("scan_fs/mod.rs"), line.to_string())];
+        let fake = vec![(scan().join("scan_fs/mod.rs"), line.to_string())];
         assert!(calls_by(&fake, SPEC_1699_CALL_PATHS).is_empty(), "{line}");
     }
     let base = "        let include_test_binaries = std::env::var(\"WAYBILL_INCLUDE_TEST_BINARIES\")";
@@ -595,7 +600,7 @@ fn the_file_tier_and_the_descent_are_not_called_around_the_interface() {
     assert!(calls.is_empty(), "the scan command calls around the interface:\n{}", calls.join("\n"));
     let mut descend = Vec::new();
     for (path, text) in sources() {
-        if path.starts_with(src().join("scan_fs/archive")) {
+        if path.starts_with(scan().join("scan_fs/archive")) {
             continue;
         }
         for line in code_lines(production(&text), "archive::descend(") {
@@ -604,10 +609,9 @@ fn the_file_tier_and_the_descent_are_not_called_around_the_interface() {
     }
     assert_eq!(descend.len(), 1, "{descend:?}");
     assert!(descend[0].contains("scan_fs/mod.rs"), "{descend:?}");
-    // Spec 2025: the file tier and the archives' extraction are in
-    // waybill-scan; the descent stays in waybill-cli's `scan_fs/archive`.
-    let scan = crate::common::workspace_root().join("waybill-scan/src");
-    for dir in [scan.join("file_tier"), scan.join("archive"), src().join("scan_fs/archive")] {
+    // Spec 2025: the file tier, the archives' extraction and the descent are
+    // in waybill-scan.
+    for dir in [scan().join("file_tier"), scan().join("archive"), scan().join("scan_fs/archive")] {
         let mut files = Vec::new();
         rust_files(&dir, &mut files);
         for f in files {
@@ -690,7 +694,7 @@ fn the_resolved_phase_runs_after_the_marking_and_before_the_status() {
     let phase = passes.split("fn resolved_phase(").nth(1).unwrap().split("\n}\n").next().unwrap();
     assert!(phase.contains("s.failures.extend(outputs.take_failures());"), "the scan site's resolved-phase failures are not recorded before the status");
     assert!(passes.contains("    run: |s| resolved_phase(s, scan_fs::catalog::builtin::RESOLVED_CATALOGERS),"), "pass:resolved-phase does not run the built-in resolved phase");
-    let outer = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let outer = std::fs::read_to_string(scan().join("scan_fs/mod.rs")).unwrap();
     let member = outer.split("fn scan_member(").nth(1).unwrap().split("\n}\n").next().unwrap();
     assert!(member.contains("result.cataloger_failures.extend(outputs.take_failures());"), "a member's resolved-phase failures are dropped");
 }
@@ -1053,7 +1057,7 @@ fn pass_calls(body: &str) -> Vec<String> {
 /// passes by name; they run through `run_passes`.
 #[test]
 fn s1704_read_all_calls_no_pass_by_name() {
-    let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(scan().join("scan_fs/package_db/mod.rs")).unwrap();
     let calls = pass_calls(function_body(&text, "read_all_with"));
     assert!(calls.is_empty(), "read_all_with calls a pass by name:\n{}", calls.join("\n"));
 }
@@ -1112,7 +1116,7 @@ fn component_pass_calls(body: &str) -> Vec<String> {
 /// stage's passes by name; they run through `run_passes`.
 #[test]
 fn s1717_scan_path_with_calls_no_component_pass_by_name() {
-    let text = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(scan().join("scan_fs/mod.rs")).unwrap();
     let calls = component_pass_calls(function_body(&text, "scan_path_with"));
     assert!(calls.is_empty(), "scan_path_with calls a component pass by name:\n{}", calls.join("\n"));
 }
@@ -1177,7 +1181,7 @@ fn entries_stage_calls(body: &str) -> Vec<String> {
 /// stage's passes by name; they run through `run_passes`.
 #[test]
 fn s1718_scan_path_with_calls_no_entries_stage_pass_by_name() {
-    let text = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(scan().join("scan_fs/mod.rs")).unwrap();
     let calls = entries_stage_calls(function_body(&text, "scan_path_with"));
     assert!(calls.is_empty(), "scan_path_with calls an entries-stage pass by name:\n{}", calls.join("\n"));
 }

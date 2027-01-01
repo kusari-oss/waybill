@@ -43,3 +43,4 @@
   - [x] The scanner's crate, `waybill-scan`, started with the binary tier and what it names (phase 4c); it is filled a step at a time, and each step's measurement decides whether a part becomes a crate of its own
   - [x] Resolution joins `waybill-scan` (phase 4d)
   - [x] `waybill-oci` folds into `waybill-scan`, behind its `oci-registry` feature (phase 4e)
+  - [x] The scan itself joins `waybill-scan`, with root selection and cross-ecosystem edges, which it runs (phase 4f)

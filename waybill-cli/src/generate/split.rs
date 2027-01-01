@@ -529,7 +529,7 @@ fn is_manifest_basename(name: &str) -> bool {
             | "Package.resolved"
             // Lockfiles — cargo m064 augment-in-place populates
             // evidence.source_file_paths with the workspace-shared
-            // Cargo.lock path (see waybill-cli/src/scan_fs/mod.rs:960+
+            // Cargo.lock path (see waybill-scan/src/scan_fs/mod.rs:960+
             // for the rationale), and npm's file: local-dep resolver
             // similarly records the consumer's package-lock.json. In
             // both cases the file IS a manifest artifact whose parent

@@ -445,7 +445,7 @@ fn assemble_graph(
     // (group, artifact, version) → index into `components` for the
     // first emission of that coord. Used to populate `depends` on the
     // parent when a child edge is discovered — the scan_fs pipeline at
-    // `waybill-cli/src/scan_fs/mod.rs:868` resolves `entry.depends`
+    // `waybill-scan/src/scan_fs/mod.rs:868` resolves `entry.depends`
     // (Vec<String> of `group:artifact` names) against a per-scan
     // name→purl index into concrete SBOM Relationship edges.
     let mut seen: HashMap<(String, String, String), Purl> = HashMap::new();
@@ -485,7 +485,7 @@ fn assemble_graph(
                 }
                 // ALSO populate the parent component's `depends` field
                 // with this child's `group:artifact` name. The scan_fs
-                // dispatcher at `waybill-cli/src/scan_fs/mod.rs:868`
+                // dispatcher at `waybill-scan/src/scan_fs/mod.rs:868`
                 // walks `entry.depends` and resolves each name against
                 // the per-scan name→purl index to synthesize a
                 // Relationship in the emitted SBOM. Without this line

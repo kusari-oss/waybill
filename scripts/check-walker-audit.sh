@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Walker-audit allow-list check (milestones 115 / 117 / 664; issue #378).
 #
-# Every `fn walk_*` under waybill-cli/src/scan_fs/ must be listed in
-# waybill-cli/src/scan_fs/walk.audit-allowlist.txt, so new filesystem walkers
+# Every `fn walk_*` in the scan's crates must be listed in
+# waybill-scan/src/scan_fs/walk.audit-allowlist.txt, so new filesystem walkers
 # go through review (see that file's rationale doc). Run by CI
 # (.github/workflows/ci.yml) and by scripts/pre-pr.sh: one script, so the
 # local gate and CI cannot drift. Before this was shared, the check lived
@@ -11,7 +11,7 @@
 # Run from the repository root. Exits non-zero on mismatch.
 
 set -u
-ALLOWLIST="waybill-cli/src/scan_fs/walk.audit-allowlist.txt"
+ALLOWLIST="waybill-scan/src/scan_fs/walk.audit-allowlist.txt"
 # Milestone 117 (#347): strip the absolute line-number column from
 # both the live grep output AND the committed allow-list before
 # diffing, so unrelated insertions above an allow-listed walker
@@ -31,7 +31,7 @@ FAIL_POINTER_BAD="If your PR did NOT intend to add a walker, remove the new fn w
 # `walk_registry` — direct `safe_walk` callers or new
 # `fn walk_*` functions are only allowed in the 4
 # categories documented in the T064 rationale doc.
-FAIL_POINTER_M664="New safe_walk caller detected outside shared registry. See specs/664-single-pass-walker/spec.md FR-008 for the migration policy. Per-entry classification lives at waybill-cli/src/scan_fs/walk.audit-allowlist.rationale.md — new entries MUST fall into (A) FR-005 permanent escape hatch, (B) deferred-reader retention, (C) non-scan-tree walker, or (D) shared-walker infrastructure. If your new walker is a scan-tree package_db reader, migrate to walk_registry per specs/664-single-pass-walker/quickstart.md."
+FAIL_POINTER_M664="New safe_walk caller detected outside shared registry. See specs/664-single-pass-walker/spec.md FR-008 for the migration policy. Per-entry classification lives at waybill-scan/src/scan_fs/walk.audit-allowlist.rationale.md — new entries MUST fall into (A) FR-005 permanent escape hatch, (B) deferred-reader retention, (C) non-scan-tree walker, or (D) shared-walker infrastructure. If your new walker is a scan-tree package_db reader, migrate to walk_registry per specs/664-single-pass-walker/quickstart.md."
 
 # Precheck: missing or empty allow-list → fail closed per
 # FR-010 strict-enforcement bootstrap. A future PR that
@@ -80,10 +80,11 @@ fi
 # acceptance criteria); the prefix matches whole-token
 # so `// walker-audit-elsewhere:` does NOT opt out.
 # Spec 2025: the scan's code is spread over several crates, so the audit
-# searches waybill-cli's scan_fs and every other program crate's src
-# (all waybill-* crates but waybill-common and waybill-ebpf). No `case` in a
+# searches every program crate's src but waybill-cli's, which held only
+# scan_fs's walkers until scan_fs moved to waybill-scan (all waybill-* crates
+# but waybill-cli, waybill-common and waybill-ebpf). No `case` in a
 # command substitution here: /bin/bash 3.2 cannot parse one (#2231).
-SEARCH="waybill-cli/src/scan_fs/"
+SEARCH=""
 for d in waybill-*/; do
   if [ "$d" = waybill-cli/ ] || [ "$d" = waybill-common/ ] || [ "$d" = waybill-ebpf/ ]; then continue; fi
   if [ -d "${d}src" ]; then SEARCH="$SEARCH ${d}src/"; fi
@@ -111,7 +112,7 @@ if DIFF_OUT=$(diff -u <(printf '%s\n' "$EXPECTED") <(printf '%s\n' "$LIVE")); th
 else
   echo "$FAIL_HEADLINE" >&2
   echo "" >&2
-  echo "--- waybill-cli/src/scan_fs/walk.audit-allowlist.txt (expected)" >&2
+  echo "--- $ALLOWLIST (expected)" >&2
   echo "+++ live: grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH | sed -e 's/^\([^:]*\):[0-9]*:/\1:/' | sort -u (actual)" >&2
   printf '%s\n' "$DIFF_OUT" | tail -n +3 >&2
   echo "" >&2

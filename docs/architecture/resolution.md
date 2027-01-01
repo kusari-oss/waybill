@@ -9,7 +9,7 @@ into deduplicated `ResolvedComponent[]`. Two entry points, one deduplicator.
   `waybill-scan/src/resolve/pipeline.rs::ResolutionPipeline::resolve`. Reads
   the in-toto attestation's `network_trace.connections` and
   `file_access.operations` and produces candidate components.
-- **Scan mode** (`sbom scan`): `waybill-cli/src/scan_fs/mod.rs::scan_path`.
+- **Scan mode** (`sbom scan`): `waybill-scan/src/scan_fs/mod.rs::scan_path`.
   Each per-ecosystem module (`scan_fs/package_db/*.rs`) emits candidates
   directly; no `ResolutionPipeline` is invoked because the evidence is
   already ecosystem-typed.

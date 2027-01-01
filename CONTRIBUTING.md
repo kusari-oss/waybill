@@ -182,8 +182,8 @@ this implements.
 
 ## Walker-audit CI gate
 
-If your PR adds code under `waybill-cli/src/scan_fs/`, or under the `src/` of
-any other crate of the program (`waybill-catalog`, `waybill-os-packages` and
+If your PR adds code under the `src/` of a crate of the program other than
+`waybill-cli` (`waybill-scan`, `waybill-catalog`, `waybill-os-packages` and
 every crate spec 2025 adds, not `waybill-common` or `waybill-ebpf`), read this section
 **before** writing the new filesystem-walking logic. The walker-audit gate
 fails fast (under one second) when an unauthorized `fn walk_*` shows up
@@ -192,8 +192,8 @@ outside the shared helper or the documented exception list.
 ### What the gate enforces
 
 The post-milestone-114 invariant is that every ecosystem-discovery
-filesystem walker in the scan's code (`waybill-cli/src/scan_fs/` and every
-other program crate's `src/`) goes through the shared
+filesystem walker in the scan's code (every program crate's `src/` but
+`waybill-cli`'s) goes through the shared
 `waybill_catalog::walk::safe_walk` helper (`scan_fs::walk::safe_walk`). Hand-rolled `read_dir`
 recursion bypasses the canonicalize-keyed visited-set + depth-bound +
 exclusion-set + skip-debug-log machinery that lives in one place for
@@ -201,8 +201,7 @@ auditability.
 
 The CI step (in `.github/workflows/ci.yml`'s `Lint (linux-x86_64)`
 job, between `actions/checkout` and `Install stable Rust`) runs, over
-`waybill-cli/src/scan_fs/` and every other program crate's `src/` (`$SEARCH`
-in the script):
+every program crate's `src/` but `waybill-cli`'s (`$SEARCH` in the script):
 
 ```bash
 grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH \
@@ -210,7 +209,7 @@ grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH \
 ```
 
 and `diff`s the result against the committed allow-list at
-`waybill-cli/src/scan_fs/walk.audit-allowlist.txt`. Either-direction
+`waybill-scan/src/scan_fs/walk.audit-allowlist.txt`. Either-direction
 drift (new walker without an allow-list entry, OR stale entry pointing
 at deleted code) fails the build.
 
@@ -285,11 +284,11 @@ but possible (per-descent stateful pruning, parent-name-aware recursion,
 …). In the SAME PR, do two edits:
 
 1. Append the new grep-output line to
-   `waybill-cli/src/scan_fs/walk.audit-allowlist.txt`, sorted with
+   `waybill-scan/src/scan_fs/walk.audit-allowlist.txt`, sorted with
    `LC_ALL=C sort -u`. The easiest path is to regenerate the whole
    file:
    ```bash
-   SEARCH="waybill-cli/src/scan_fs/"
+   SEARCH=""
    for d in waybill-*/; do
      if [ "$d" = waybill-cli/ ] || [ "$d" = waybill-common/ ] || [ "$d" = waybill-ebpf/ ]; then continue; fi
      if [ -d "${d}src" ]; then SEARCH="$SEARCH ${d}src/"; fi
@@ -297,7 +296,7 @@ but possible (per-descent stateful pruning, parent-name-aware recursion,
    grep -rEn --include='*.rs' 'fn walk[_(]' $SEARCH \
      | sed 's/^\([^:]*\):[0-9]*:/\1:/' \
      | LC_ALL=C sort -u \
-     > waybill-cli/src/scan_fs/walk.audit-allowlist.txt
+     > waybill-scan/src/scan_fs/walk.audit-allowlist.txt
    ```
    (The `sed` step strips the absolute line-number column so position
    drift from unrelated code insertions doesn't perturb the allow-list.
@@ -322,9 +321,8 @@ time as the code change.
 - Adding a function named `fn walker_*` or `fn walking_*`: the regex
   `'fn walk[_(]'` only matches `fn walk_` or `fn walk(` exactly; longer
   prefixes don't match.
-- Working in `waybill-common/` or `waybill-ebpf/`, or in `waybill-cli/src/`
-  outside `scan_fs/`: the gate searches `waybill-cli/src/scan_fs/` and every
-  other program crate's `src/` only.
+- Working in `waybill-common/`, `waybill-ebpf/` or `waybill-cli/`: the gate
+  searches every other program crate's `src/` only.
 
 ### Why this is a CI gate and not a clippy lint
 
@@ -529,7 +527,7 @@ Apache-2.0 (the project's license — see [`LICENSE`](LICENSE)).
 
 ### Orchestration
 - `waybill-cli/src/cli/scan_cmd.rs` — wires scan_fs → enrichment → SBOM serialization
-- `waybill-cli/src/scan_fs/mod.rs` — `scan_path` entry, relationship resolution + dangling-target filter
+- `waybill-scan/src/scan_fs/mod.rs` — `scan_path` entry, relationship resolution + dangling-target filter
 
 ---
 

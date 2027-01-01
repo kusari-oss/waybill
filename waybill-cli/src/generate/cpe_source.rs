@@ -16,10 +16,8 @@ use waybill_common::types::cpe::Cpe;
 
 use crate::scan_fs::package_db::nix::closure::identifiers as ids;
 
-/// Internal: this component's CPEs were set by an operator surface, and no
-/// later pass may replace them. The value is [`OperatorSurface::wire`].
-/// Never emitted (`root_selector::is_internal_emission_key`).
-pub(crate) const ANN_OPERATOR_CPE: &str = "waybill:operator-cpe";
+/// The key the operator's CPEs are marked with (spec 2025: in `waybill-catalog`).
+pub(crate) use waybill_catalog::entry::ANN_OPERATOR_CPE;
 
 /// The operator surface that supplied a CPE (contracts/cli.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

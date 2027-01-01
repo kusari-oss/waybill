@@ -54,11 +54,11 @@ fn scenario_1_scan_and_resolve_code_has_no_spdx3_struct_leaks() {
     // SPDX emitter tree means the internal model leaked a
     // format-specific shape — a regression against FR-017.
     let mut roots = vec![
-        workspace_root().join("waybill-cli/src/scan_fs"),
         workspace_root().join("waybill-cli/src/enrich"),
         workspace_root().join("waybill-common/src/resolution.rs"),
     ];
-    // Spec 2025: readers moved out of `scan_fs` into family crates.
+    // Spec 2025: the scanner (`waybill-scan`) and the readers moved out of
+    // `waybill-cli` into their own crates.
     roots.extend(common::program_src_dirs().into_iter().filter(|d| !d.ends_with("waybill-cli/src")));
     // Tokens that would betray SPDX-3 leakage. Chosen so
     // unrelated mentions (e.g. "spdx" in a URL, "Spdx" in a

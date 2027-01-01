@@ -1,6 +1,6 @@
 //! Spec 1993 (#1829): the archive each opened archive's extraction directory
 //! came from, so a reader can name a module after the archive rather than the
-//! numbered directory. Archive extraction (`waybill-cli`'s `scan_fs::archive`)
+//! numbered directory. Archive extraction (`waybill-scan`'s `scan_fs::archive`)
 //! writes the table; readers read it (spec 2025: shared by both, so it sits in
 //! layer 6).
 

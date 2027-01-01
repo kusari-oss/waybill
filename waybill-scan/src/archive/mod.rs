@@ -2,8 +2,8 @@
 //!
 //! Every archive the binary tier's walk finds is a file component
 //! (`binary::entry::make_archive_component`). A tar the scan can read is
-//! extracted into scratch and scanned as if extracted (`waybill-cli`'s
-//! `scan_fs::archive::descend`, which calls the scanner); every
+//! extracted into scratch and scanned as if extracted
+//! (`scan_fs::archive::descend`, which calls the scanner); every
 //! other archive is listed, with its reason, in C252
 //! `waybill:archives-not-opened`. See `specs/1683-nested-archives/`.
 
