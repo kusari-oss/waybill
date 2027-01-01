@@ -4619,6 +4619,7 @@ dependencies = [
  "waybill-python",
  "waybill-ruby",
  "waybill-swift",
+ "waybill-vcpkg",
  "waybill-version",
  "wiremock",
  "x509-parser",
@@ -4938,6 +4939,19 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.18",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-vcpkg"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "tempfile",
  "tracing",
  "waybill-catalog",
  "waybill-common",

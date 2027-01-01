@@ -36,4 +36,5 @@
   - [x] Dart (`waybill-dart`, phase 3k, 4 of 7)
   - [x] Swift Package Manager (`waybill-swift`, phase 3k, 5 of 7)
   - [x] Conan (`waybill-conan`, phase 3k, 6 of 7)
+  - [x] vcpkg (`waybill-vcpkg`, phase 3k, 7 of 7)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only

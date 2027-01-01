@@ -94,7 +94,7 @@ pub use waybill_os_packages::rpm;
 pub use waybill_os_packages::rpm_file;
 pub use waybill_jvm::scala;
 pub use waybill_swift::swift;
-pub mod vcpkg;
+pub use waybill_vcpkg::vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
 pub use waybill_os_packages::yocto;
 
