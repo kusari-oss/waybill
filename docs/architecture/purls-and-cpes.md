@@ -103,7 +103,7 @@ NVD's CPE dictionary is the target. waybill synthesizes CPEs locally using
 CPE candidates per component, not just one, because no single heuristic wins
 across all ecosystems.
 
-**Key file:** `waybill-cli/src/generate/cpe.rs::synthesize_cpes`.
+**Key file:** `waybill-scan/src/cpe.rs::synthesize_cpes`.
 
 ### Why multiple candidates
 
@@ -154,7 +154,7 @@ Per CPE 2.3 §6.2 formatted-string binding:
   `}`, `~` all escape with a leading `\`.
 - Preserve: ASCII alphanumerics, `-`, `.`, `_` pass through.
 
-`cpe_escape` in `generate/cpe.rs` implements this. Vendor and product
+`cpe_escape` in `waybill-scan/src/cpe.rs` implements this. Vendor and product
 segments lowercase before escaping; version preserves case.
 
 ## Why the two rule-sets differ

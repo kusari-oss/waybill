@@ -1,7 +1,6 @@
 waybill-catalog/src/walk.rs://! `fn walk_*` recursion implementing the same canonicalize-keyed
 waybill-catalog/src/walk.rs:fn walk_inner<F: FnMut(&Path)>(
 waybill-catalog/src/walk_registry/walker.rs:    fn walk_inner(
-waybill-cli/src/scan_fs/file_tier/walker.rs:pub(crate) fn walk_file_tier(
 waybill-cli/src/scan_fs/walker.rs:fn walk(root: &Path, dir: &Path, exclude: &ExclusionSet, out: &mut Vec<PathBuf>) {
 waybill-cli/src/scan_fs/walker.rs:pub fn walk_and_hash(
 waybill-javascript/src/npm/walk.rs:fn walk_node_modules(
@@ -9,3 +8,4 @@ waybill-jvm/src/gradle/cache_reader.rs:pub fn walk_transitives(
 waybill-jvm/src/maven.rs:    pub fn walk_rootfs_poms(
 waybill-jvm/src/maven.rs:fn walk_m2_jars(repo_cache: &MavenRepoCache) -> Vec<PathBuf> {
 waybill-jvm/src/maven_sidecar.rs:    fn walk(dir: &Path, depth: usize, out: &mut HashMap<String, PathBuf>) {
+waybill-scan/src/file_tier/walker.rs:pub fn walk_file_tier(

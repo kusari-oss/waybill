@@ -4,7 +4,7 @@
 #
 #   scripts/refresh-identity-snapshot.sh <40-hex commit>
 #
-# Replaces waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/,
+# Replaces waybill-scan/src/binary/identity/snapshot/libraries/,
 # symbols/ (spec 1965) and cpe/ (spec 1967), each absent at commits that
 # have none, with the repository's at that commit, and writes snapshot.json with the commit and
 # its date. Refreshing is a data change: no code changes and,
@@ -19,7 +19,7 @@ if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
 fi
 repo="kusari-sandbox/waybill-fingerprints"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-snap="$root/waybill-cli/src/scan_fs/binary/identity/snapshot"
+snap="$root/waybill-scan/src/binary/identity/snapshot"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

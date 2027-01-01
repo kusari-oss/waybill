@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-oci", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-oci", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-scan", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -55,6 +55,7 @@ spdx = "0.10"
 tar = "0.4"
 tempfile = "3"
 toml = "0.8"
+uuid = { version = "1", features = ["v4"] }
 wiremock = "0.6"
 zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] }
 
@@ -81,6 +82,7 @@ waybill-jvm = { path = "waybill-jvm" }
 waybill-nix = { path = "waybill-nix" }
 waybill-os-packages = { path = "waybill-os-packages" }
 waybill-python = { path = "waybill-python" }
+waybill-scan = { path = "waybill-scan" }
 waybill-version = { path = "waybill-version" }
 
 # Milestone 222 (US2b keyless signing) — sigstore-rs 0.11.0 patch

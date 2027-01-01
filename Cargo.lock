@@ -4573,7 +4573,6 @@ dependencies = [
  "json-patch",
  "jsonschema",
  "libc",
- "memchr",
  "object",
  "oci-spec 0.9.0",
  "pem",
@@ -4583,7 +4582,6 @@ dependencies = [
  "regex",
  "reqwest",
  "rpm",
- "ruzstd",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -4619,6 +4617,7 @@ dependencies = [
  "waybill-php",
  "waybill-python",
  "waybill-ruby",
+ "waybill-scan",
  "waybill-swift",
  "waybill-vcpkg",
  "waybill-version",
@@ -4950,6 +4949,44 @@ dependencies = [
  "tracing-subscriber",
  "waybill-catalog",
  "waybill-common",
+]
+
+[[package]]
+name = "waybill-scan"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "data-encoding",
+ "flate2",
+ "globset",
+ "memchr",
+ "object",
+ "regex",
+ "reqwest",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "waybill-cargo",
+ "waybill-catalog",
+ "waybill-cmake",
+ "waybill-common",
+ "waybill-go",
+ "waybill-helm",
+ "waybill-os-packages",
+ "waybill-python",
+ "waybill-version",
+ "wiremock",
+ "zip",
 ]
 
 [[package]]

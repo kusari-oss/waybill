@@ -393,7 +393,7 @@ fn s1706_an_os_owned_test_program_is_not_scoped(run: &Run) {
 /// directory, project or vendor. The module that finds it reads no path.
 #[test]
 fn s1706_the_evidence_reads_no_path_or_name() {
-    let src = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/test_runner.rs")).unwrap();
+    let src = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/test_runner.rs")).unwrap();
     let code: String = src.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
     for banned in ["Path", "file_name", "extension(", "parent(", "\"/", "source_path", "rocm", "therock", "/bin", "/lib"] {
         assert!(!code.contains(banned), "test_runner.rs uses {banned:?}");

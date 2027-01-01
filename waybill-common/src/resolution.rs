@@ -254,7 +254,7 @@ pub struct ResolvedComponent {
     pub extra_annotations: std::collections::BTreeMap<String, serde_json::Value>,
     /// Milestone 104 — role classification for binary-reader-discovered
     /// components. `Some(role)` when this component came from
-    /// `waybill-cli/src/scan_fs/binary/`; `None` for manifest- and
+    /// `waybill-scan/src/binary/`; `None` for manifest- and
     /// lockfile-driven readers. Emitters map this to the format-native
     /// component-type field (CDX `Component.type`, SPDX 2.3
     /// `Package.primaryPackagePurpose`, SPDX 3

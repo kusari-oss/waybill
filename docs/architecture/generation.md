@@ -21,11 +21,11 @@ blocks, and serializes.
 - `waybill-cli/src/generate/cyclonedx/evidence.rs` — `evidence.identity[]`
   construction, technique mapping, occurrences.
 - `waybill-cli/src/generate/cyclonedx/serializer.rs` — final JSON write.
-- `waybill-cli/src/generate/cpe.rs` — CPE 2.3 multi-candidate synthesizer
+- `waybill-scan/src/cpe.rs` — CPE 2.3 multi-candidate synthesizer
   (see [purls-and-cpes.md](purls-and-cpes.md)).
 - The curated CPE pairs for `pkg:generic` components are the identity
   corpus's `cpe/` (spec 1967), read with the corpus by
-  `scan_fs/binary/identity/cpe.rs`. `generate/cpe_table.rs` parses an
+  `waybill-scan/src/binary/identity/cpe.rs`. `waybill-scan/src/cpe_table.rs` parses an
   operator's `--cpe-map` file.
 
 ## Output format

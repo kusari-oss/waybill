@@ -210,7 +210,7 @@ pub struct PackageDbEntry {
     pub extra_annotations: std::collections::BTreeMap<String, serde_json::Value>,
     /// Milestone 104 — role classification for binary-reader-discovered
     /// components (Application / SharedLibrary / Object / Other).
-    /// `Some(_)` for components from `scan_fs/binary/`; `None` for
+    /// `Some(_)` for components from `waybill-scan/src/binary/`; `None` for
     /// every manifest- and lockfile-driven reader. Propagates verbatim
     /// to `ResolvedComponent.binary_role` and drives the format-native
     /// component-type field at emission time.

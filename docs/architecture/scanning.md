@@ -151,7 +151,7 @@ unscoped in every format.
 
 ### Shipped binaries: present, linked and listed once (spec 1709)
 
-Three rules in the binary tier (`scan_fs/binary/`), each recognised by content, never by name:
+Three rules in the binary tier (`waybill-scan/src/binary/`), each recognised by content, never by name:
 
 - **Static libraries** (#1916). A file beginning `!<arch>\n` or `!<thin>\n` that holds no `debian-binary` member (`static_lib.rs`; a `.deb` or `.ipk` is an `ar` holding one, and keeps its reader's handling) is a file component:
   - its SHA-256 and path;
@@ -171,7 +171,7 @@ The binary tier's INFO line counts `sonames_resolved_soname`, `sonames_ambiguous
 
 ### LLVM's runtimes, owned by what ships them (spec 1710)
 
-Two rules in the installed-library reader (`package_db/installed_lib/`), and one in the binary tier:
+Two rules in the installed-library reader (`waybill-scan/src/installed_lib/`), and one in the binary tier:
 
 - **Versionless CMake packages** (#1807). Some CMake package directories have an export set or package config that names shipped files, but no version record. These get a versionless package (`resolve.rs::Versionless`):
   - **What it is:** `pkg:generic/<directory name, lowercased>`, C197 `not-declared`, C55 `cmake-package-config`, `RecordKind::CmakeConfig`.
@@ -189,7 +189,7 @@ Measured on the ROCm SDK in `specs/1710-llvm-runtime-ownership/measurements/`.
 
 ### Test and benchmark programs, by what is inside them (spec 1706)
 
-Spec 1533's test-scope pass (`scan_fs/test_scope.rs`) scopes declared test payload. Spec 1706 adds one rule there, from evidence inside the file, so it applies to any project's programs, wherever they sit (not only in a recognised installed tree):
+Spec 1533's test-scope pass (`waybill-scan/src/test_scope.rs`) scopes declared test payload. Spec 1706 adds one rule there, from evidence inside the file, so it applies to any project's programs, wherever they sit (not only in a recognised installed tree):
 
 - **The binary tier** (`binary/scan.rs`) keeps the runner symbols an ELF file imports or defines, from the table in `binary/test_runner.rs` (googletest, Google Benchmark, Catch2, doctest, Boost.Test, cmocka, Unity, GLib's test framework, Check, CppUnit). `.symtab` is walked only when its string table holds a runner's name.
 - **`test_runner::Evidence`** adds the framework's own strings (googletest's flag help, Benchmark's `benchmark_list_tests`, Catch2's banner) and googletest's `main` string, from the read-only strings. These survive stripping. The result travels to the pass as an internal annotation.

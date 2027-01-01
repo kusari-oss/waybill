@@ -1,145 +1,11 @@
-//! Spec 1683 (#1530): archives inside a scanned tree.
-//!
-//! Every archive the binary tier's walk finds is a file component
-//! (`binary::entry::make_archive_component`). A tar the scan can read is
-//! extracted into scratch and scanned as if extracted ([`descend`]); every
-//! other archive is listed, with its reason, in C252
-//! `waybill:archives-not-opened`. See `specs/1683-nested-archives/`.
+//! Spec 1683 (#1530): opening the archives a scan found, and scanning each as
+//! if extracted. Spec 2025: the archives' types, detection and extraction
+//! are in `waybill-scan`'s `archive`, re-exported here; `descend` and the
+//! merge stay with the scanner they call.
 
-pub(crate) mod detect;
-pub(crate) mod documents;
-pub(crate) mod extract;
+pub use waybill_scan::archive::*;
+
 pub(crate) mod merge;
-
-use std::path::PathBuf;
-
-pub(crate) use detect::{ArchiveKind, Compression};
-
-/// C252's key.
-pub(crate) const NOT_OPENED_KEY: &str = "waybill:archives-not-opened";
-
-/// The separator between an archive's path and a member's path in an
-/// occurrence path (FR-006).
-pub(crate) const MEMBER_SEPARATOR: &str = "!/";
-
-/// One archive found by discovery (data-model.md).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ArchiveCandidate {
-    /// Absolute path, as discovery reports it.
-    pub(crate) path: PathBuf,
-    /// Root-relative, `/`-separated.
-    pub(crate) rel: String,
-    pub(crate) kind: ArchiveKind,
-    pub(crate) size: u64,
-}
-
-/// Why an archive was not descended into (FR-003). A closed set.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum NotOpenedReason {
-    UnsupportedCompression,
-    NotSupportedFormat,
-    OverBudget,
-    NestingDepth,
-    Unreadable,
-}
-
-impl NotOpenedReason {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::UnsupportedCompression => "unsupported-compression",
-            Self::NotSupportedFormat => "not-supported-format",
-            Self::OverBudget => "over-budget",
-            Self::NestingDepth => "nesting-depth",
-            Self::Unreadable => "unreadable",
-        }
-    }
-}
-
-/// One archive the scan declined (a C252 entry).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NotOpened {
-    /// The occurrence-path form: `rel` at depth 1, `<a>!/<b>` inside one.
-    pub(crate) path: String,
-    pub(crate) reason: NotOpenedReason,
-    pub(crate) kind: ArchiveKind,
-}
-
-impl NotOpened {
-    fn wire(&self) -> serde_json::Value {
-        let mut entry = serde_json::Map::new();
-        if let Some(c) = self.kind.compression() {
-            entry.insert("compression".into(), c.as_str().into());
-        }
-        entry.insert("format".into(), self.kind.format().into());
-        entry.insert("path".into(), self.path.clone().into());
-        entry.insert("reason".into(), self.reason.as_str().into());
-        serde_json::Value::Object(entry)
-    }
-}
-
-/// The C252 value: entries sorted by path, then reason. `None` when empty,
-/// so a document with nothing declined carries no C252 (FR-012).
-pub(crate) fn not_opened_wire(not_opened: &[NotOpened]) -> Option<String> {
-    if not_opened.is_empty() {
-        return None;
-    }
-    let mut sorted: Vec<&NotOpened> = not_opened.iter().collect();
-    sorted.sort_by(|a, b| a.path.cmp(&b.path).then(a.reason.cmp(&b.reason)));
-    let values: Vec<serde_json::Value> = sorted.iter().map(|n| n.wire()).collect();
-    Some(serde_json::Value::Array(values).to_string())
-}
-
-/// The limits on descent for one scan (data-model.md, research R4/R5).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Budget {
-    /// Member bytes, summed over every archive the scan opens.
-    pub max_bytes: u64,
-    /// Members (files and links), summed over every archive the scan opens.
-    pub max_members: u64,
-    /// The deepest archive opened; depth 1 is an archive in the tree.
-    pub max_depth: u8,
-}
-
-impl Default for Budget {
-    /// Research R4: each limit is the smallest power of two at least twice
-    /// the measured maximum (the ROCm devel wheel's `_devel.tar`: 3,089,222,884
-    /// member bytes, 19,104 members). R5: depth 3, reasoned from the
-    /// `docker save` layout (no nesting was measured).
-    fn default() -> Self {
-        Self { max_bytes: 8 << 30, max_members: 65_536, max_depth: 3 }
-    }
-}
-
-/// Counts for the FR-014 line.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Counters {
-    pub(crate) seen: usize,
-    pub(crate) opened: usize,
-    pub(crate) members_scanned: u64,
-    pub(crate) bytes_read: u64,
-    pub(crate) unsafe_name: u64,
-    pub(crate) special: u64,
-    pub(crate) link_outside: u64,
-    pub(crate) test_input_skipped: usize,
-    pub(crate) summaries_not_merged: usize,
-}
-
-/// What a scan found about archives: carried on `ScanResult`.
-#[derive(Debug, Clone, Default)]
-pub struct ArchiveFindings {
-    /// Archives in this scan's tree, sorted by `rel`; [`descend`] consumes them.
-    pub(crate) candidates: Vec<ArchiveCandidate>,
-    pub(crate) not_opened: Vec<NotOpened>,
-    pub(crate) counters: Counters,
-    /// The archives' own file components, kept out of the binary entries
-    /// so that passes over those (the installed-library resolver's
-    /// embedded-path count) do not see them; `scan_path` adds them after.
-    pub(crate) components: Vec<crate::scan_fs::package_db::PackageDbEntry>,
-    /// Spec 2003 (#1880): what the file tier skipped inside the opened
-    /// archives (their members' file-inventory counters), summed over every
-    /// level. The scan's own walk is counted separately.
-    pub(crate) member_file_inventory: crate::scan_fs::file_tier::walker::WalkerStats,
-}
 
 /// A scan of one directory with the parent scan's flags (research R8):
 /// `scan_fs::scan_path` with no scan-target name and no exclusions.
@@ -301,5 +167,3 @@ fn log(findings: &ArchiveFindings) {
         "archives (spec 1683)"
     );
 }
-
-pub use waybill_catalog::archive_members::{member_name, register_member, MemberName};

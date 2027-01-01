@@ -1,6 +1,6 @@
 //! Milestone 108's FR-014 offline-mode audit, carried over by spec 1965
 //! (#1999) to the identity corpus, which replaced the fingerprint corpus:
-//! `identity/fetch.rs` is the only file of `scan_fs/binary/identity/`
+//! `identity/fetch.rs` is the only file of `waybill-scan/src/binary/identity/`
 //! allowed a network primitive. Every other file is filesystem and parsing
 //! only, so the corpus's network surface stays one auditable file
 //! (`waybill corpus update`, and `--corpus-rev` at an uncached commit).
@@ -27,7 +27,7 @@ const FORBIDDEN_SUBSTRINGS: &[&str] = &[
 ];
 
 fn identity_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity")
 }
 
 /// Every `.rs` file of the module, recursively, sorted.

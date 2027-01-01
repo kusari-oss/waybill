@@ -1,6 +1,6 @@
 //! Milestone 104 US3 — edge-case disambiguation integration tests.
 //!
-//! Covers cases that the unit tests in `scan_fs/binary/role.rs`
+//! Covers cases that the unit tests in `waybill-scan/src/binary/role.rs`
 //! can't reach (because they require the full scan pipeline rather
 //! than a direct `classify` call):
 //!

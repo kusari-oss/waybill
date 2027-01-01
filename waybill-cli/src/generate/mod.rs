@@ -23,8 +23,8 @@
 pub mod bsi;
 pub mod compiler_pipeline_annotation;
 pub mod cpe_source;
-pub mod cpe;
-pub(crate) mod cpe_table;
+pub use waybill_scan::cpe;
+pub(crate) use waybill_scan::cpe_table;
 pub mod cross_ecosystem_edges;
 pub mod cyclonedx;
 pub mod divergence_annotation;

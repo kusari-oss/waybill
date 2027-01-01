@@ -17,7 +17,7 @@ use common::installed_lib::{components, elf_shared_lib_with_dynsym, prop, scan_w
 use serde_json::Value;
 
 fn snapshot_symbols() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/symbols")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity/snapshot/symbols")
 }
 
 /// The set of `slug` whose library file is `file`.
