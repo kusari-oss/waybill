@@ -156,3 +156,48 @@ fn preflight_check_ignores_docs_only_changes() {
         outcome.diff_output
     );
 }
+
+/// #2271: spec 2025 moved the scanner and the readers out of `waybill-cli`
+/// into other `waybill-*` crates. A change to one of them alone marks the
+/// baseline stale; the scope named only `waybill-cli`, `waybill-common` and
+/// `waybill-ebpf` before.
+#[test]
+fn preflight_check_flags_a_change_in_a_split_out_crate() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    git(&["init", "--initial-branch=main"], root);
+    git(&["config", "user.email", "test@waybill.dev"], root);
+    git(&["config", "user.name", "Test"], root);
+    git(&["config", "commit.gpgsign", "false"], root);
+    write(&root.join("waybill-cli/src/main.rs"), "// baseline\n");
+    write(&root.join("waybill-scan/src/lib.rs"), "// v1\n");
+    git(&["add", "-A"], root);
+    git(&["commit", "-m", "baseline"], root);
+    let baseline_sha = git_stdout(&["rev-parse", "HEAD"], root);
+
+    write(&root.join("waybill-scan/src/lib.rs"), "// v2 — CHANGED\n");
+    git(&["add", "-A"], root);
+    git(&["commit", "-m", "scanner-only change"], root);
+
+    let baseline_path = root.join("baseline.json");
+    let baseline_json = format!(
+        r#"{{
+            "schema_version": 1,
+            "metadata": {{
+                "waybill_commit_sha": "{baseline_sha}",
+                "fixture_sha": "1111111111111111111111111111111111111111",
+                "runner_uname": "test",
+                "noise_class": "reference",
+                "started_at": "2026-08-29T00:00:00Z",
+                "finished_at": "2026-08-29T00:00:00Z",
+                "total_duration_sec": 0
+            }},
+            "results": []
+        }}"#
+    );
+    std::fs::write(&baseline_path, &baseline_json).unwrap();
+
+    let outcome = preflight::check(&baseline_path, root).unwrap();
+    assert!(outcome.is_stale, "a waybill-scan change should mark the baseline stale; diff: {:?}", outcome.diff_output);
+    assert!(outcome.diff_output.contains("waybill-scan/src/lib.rs"), "{:?}", outcome.diff_output);
+}
