@@ -619,6 +619,7 @@ fn pre_pr_skips_the_static_checks_only_for_this_trees_fingerprint() {
     assert!(!stale.contains("not run again"), "{stale}");
     for out in [&skipped, &stale] {
         assert!(out.contains("stand-in cargo clippy --workspace --all-targets"), "clippy still runs: {out}");
+        assert!(out.contains("stand-in cargo clippy -p waybill --no-default-features"), "and the build without default features (#2265): {out}");
         assert!(out.contains("stand-in cargo nextest run --workspace"), "the tests still run: {out}");
         assert!(out.contains(">>> all pre-PR checks passed."), "{out}");
     }

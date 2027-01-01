@@ -364,6 +364,13 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # #2265: the build without default features (no registry pull) did not
+      # compile, and no lane built it. Lib and binary only: 8-12 s locally
+      # after the step above. scripts/pre-pr.sh runs the same command
+      # (constitution 5.1.0, Pre-PR Verification step 2).
+      - name: Clippy (no default features)
+        run: cargo clippy -p waybill --no-default-features -- -D warnings
+
       # Milestone 089 — production-deps vuln gate. Re-uses the trivy
       # 0.69.3 install above. Excludes test fixtures (intentionally
       # vulnerable) via path-skip. Fails the lane on any HIGH-severity
