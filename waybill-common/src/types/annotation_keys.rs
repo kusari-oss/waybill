@@ -311,6 +311,34 @@ pub fn key_kind(key: &str) -> Option<KeyKind> {
         .map(|i| COMPONENT_KEYS[i].1)
 }
 
+/// Annotation keys that drive internal selection logic and MUST NOT
+/// appear in serialized SBOM output. Filtered at every per-format
+/// `extra_annotations` iteration site (CDX builder, SPDX 2.3 + 3
+/// annotations). Spec 1955: they are the keys the component key list
+/// (`waybill_common::types::annotation_keys`) marks internal, the same list
+/// that refuses them at deserialisation; each module that writes one keeps
+/// its own constant, and a test holds the constants to the list.
+/// Spec 2025: moved from `waybill-cli/src/generate/root_selector.rs`.
+pub fn is_internal_emission_key(key: &str) -> bool {
+    key_kind(key) == Some(KeyKind::Internal)
+}
+
+/// Milestone 145 US3 (FR-009 + research §C/§C.1): annotation keys that
+/// are emitted from a field-derived source (typically
+/// `c.evidence.*`) and MUST NOT be re-emitted from the
+/// `extra_annotations` bag — doing so produces double-emission +
+/// per-emitter value-drift like the 2026-06-26 audit flagged for
+/// `waybill:source-files` on Maven nested-JAR components.
+///
+/// Defense-in-depth: callers that intend to carry per-reader source
+/// provenance MUST use a DISTINCT annotation key (e.g.,
+/// `waybill:<reader>-source-url`) to avoid colliding with the
+/// field-derived emission.
+/// Spec 2025: moved from `waybill-cli/src/generate/root_selector.rs`.
+pub fn is_field_owned_annotation_key(key: &str) -> bool {
+    matches!(key, "waybill:source-files")
+}
+
 /// A `waybill:` key a deserialised component may not carry.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{} annotation key `{key}`: the waybill: namespace holds only the keys `docs/reference/sbom-format-mapping.md` lists with component scope", if *internal { "internal" } else { "unknown" })]

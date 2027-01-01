@@ -91,7 +91,7 @@ pub struct CycloneDxBuilder {
     /// signal for the C-row `waybill:binary-scan-suppressed=<mode>`
     /// annotation. `None` ⇒ flag unset ⇒ annotation absent per FR-003.
     no_binary_scan_mode:
-        Option<crate::cli::scan_cmd::BinaryScanMode>,
+        Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     /// Milestone 206 (#440): doc-scope image-source signal for the
     /// C124 `waybill:image-source` annotation. Conditional emission
     /// (podman-only) preserves FR-005 byte-identity for docker/remote
@@ -696,7 +696,7 @@ impl CycloneDxBuilder {
     /// annotation absent per FR-003 (byte-identity default path).
     pub fn with_no_binary_scan_mode(
         mut self,
-        mode: Option<crate::cli::scan_cmd::BinaryScanMode>,
+        mode: Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     ) -> Self {
         self.no_binary_scan_mode = mode;
         self

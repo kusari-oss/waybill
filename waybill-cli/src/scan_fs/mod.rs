@@ -154,7 +154,7 @@ pub struct ScanResult {
     /// document-scope `waybill:binary-scan-suppressed=<mode>`
     /// annotation. `None` when the flag was absent — the annotation
     /// is elided per FR-003 (byte-identity default path).
-    pub no_binary_scan_mode: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    pub no_binary_scan_mode: Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     /// #1524: root-relative paths of the binaries the binary scan did not
     /// read because they sit under a test-input directory. Empty on image
     /// scans and under `--include-test-binaries`. Its length is the C223
@@ -279,7 +279,7 @@ pub struct ScanRequest<'a> {
     /// operator's patterns, without the root-relative literals
     /// (`ExclusionSet::patterns_only`).
     pub member_exclude_set: &'a package_db::exclude_path::ExclusionSet,
-    pub no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    pub no_binary_scan: Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     /// Spec 1718: the scan's flags, for what they keep out.
     pub(crate) flags: catalog::selection::FlagState,
     pub archive_budget: archive::Budget,
@@ -431,14 +431,14 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 /// (`scan_path_with`); this keeps the positional form for unit tests.
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
-pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
+pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<waybill_catalog::catalog::flags::BinaryScanMode>) -> Result<ScanResult, ScanError> {
     scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::flag_state(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::closure_options_off(), &catalog::NONE_DESELECTED, None, &[], binary::identity::embedded(), &package_db::cargo::configured::CARGO_OPTIONS_OFF)
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
 /// [`ScanRequest`] sets.
 #[allow(clippy::too_many_arguments)]
-fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument], identity: &'static binary::identity::IdentityCatalog, cargo_options: &package_db::cargo::configured::CargoOptions) -> Result<ScanResult, ScanError> {
+fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<waybill_catalog::catalog::flags::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument], identity: &'static binary::identity::IdentityCatalog, cargo_options: &package_db::cargo::configured::CargoOptions) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -572,7 +572,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // Spec 1712 (research R14): the artifact file is this package's
             // deployable form; the BSI profile places its hash. Internal.
             extra_annotations: std::collections::BTreeMap::from([(
-                crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY.to_string(),
+                waybill_catalog::entry::DEPLOYABLE_ARTIFACT_KEY.to_string(),
                 serde_json::Value::Bool(true),
             )]),
             binary_role: None,
@@ -1970,7 +1970,7 @@ fn tag_main_modules_with_workspace_root(
         };
 
         c.extra_annotations.insert(
-            crate::generate::root_selector::IS_WORKSPACE_ROOT_KEY.to_string(),
+            waybill_catalog::entry::IS_WORKSPACE_ROOT_KEY.to_string(),
             serde_json::Value::Bool(is_workspace_root),
         );
     }
@@ -2117,7 +2117,7 @@ pub fn tag_components_with_workspace_member(
 /// - the file exceeds the 256 MB size cap (large binaries; we emit the
 ///   occurrence sans SHA in this case rather than blowing the scan).
 ///
-/// The 256 MB cap matches `crate::trace::hasher::sha256_file_hex`'s
+/// The 256 MB cap matches `waybill_catalog::hasher::sha256_file_hex`'s
 /// recommended cap. Cargo.lock / package.json / .gemspec / etc. are all
 /// well under 1 MB; binaries on this codepath (cargo-auditable, Go
 /// binaries) are typically 5-80 MB. The cap exists to keep an
@@ -2154,7 +2154,7 @@ fn manifest_occurrence(
     } else {
         const MAX_BYTES: u64 = 256 * 1024 * 1024;
         let computed =
-            crate::trace::hasher::sha256_file_hex(std::path::Path::new(source_path), MAX_BYTES)
+            waybill_catalog::hasher::sha256_file_hex(std::path::Path::new(source_path), MAX_BYTES)
                 .ok();
         sha256_cache.insert(source_path.to_string(), computed.clone());
         computed
@@ -2437,9 +2437,9 @@ pub(crate) fn apply_lifecycle_scope_to_edges(
         .iter()
         .filter(|c| {
             c.extra_annotations
-                .get(crate::resolve::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY)
+                .get(waybill_catalog::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY)
                 .and_then(|v| v.as_str())
-                == Some(crate::resolve::cargo_scope::DERIVATION_CARGO_CONFIGURATION)
+                == Some(waybill_catalog::cargo_scope::DERIVATION_CARGO_CONFIGURATION)
         })
         .map(|c| c.purl.as_str())
         .collect();
@@ -2844,7 +2844,7 @@ pub(crate) fn external_refs_from_purl(
     // #1119: shared with deps.dev enrichment, so the two cannot drift. A
     // private list here once missed `0.0.0-unknown`, the form twelve
     // readers synthesise.
-    let version_is_placeholder = crate::enrich::request_key::is_placeholder_version(version);
+    let version_is_placeholder = waybill_catalog::placeholder_version::is_placeholder_version(version);
     // A derived distribution URL asserts "this artifact is published at
     // this public registry path". Two cases make that assertion false
     // no matter how well-formed the URL is, and both were caught by
@@ -3495,8 +3495,8 @@ mod m179_dispatch_tests {
         let mut b = mk_component("pkg:cargo/waybill-fixture-winonly@0.1.0", "waybill-fixture-winonly", "0.1.0");
         b.build_inclusion = Some(BuildInclusion::NotNeeded);
         b.extra_annotations.insert(
-            crate::resolve::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY.to_string(),
-            crate::resolve::cargo_scope::DERIVATION_CARGO_CONFIGURATION.into(),
+            waybill_catalog::cargo_scope::BUILD_INCLUSION_DERIVATION_KEY.to_string(),
+            waybill_catalog::cargo_scope::DERIVATION_CARGO_CONFIGURATION.into(),
         );
         let mut rels = vec![mk_rel(a.purl.as_str(), b.purl.as_str())];
         apply_lifecycle_scope_to_edges(&[a, b], &mut rels);
@@ -3569,7 +3569,7 @@ mod tests {
         // Spec 1712 (research R14): the artifact's SHA-256 and SHA-512.
         let algs: Vec<_> = c.hashes.iter().map(|h| h.algorithm).collect();
         assert_eq!(algs, [waybill_common::types::hash::HashAlgorithm::Sha256, waybill_common::types::hash::HashAlgorithm::Sha512], "scan-sourced component must carry its file hashes");
-        assert!(c.extra_annotations.contains_key(crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY));
+        assert!(c.extra_annotations.contains_key(waybill_catalog::entry::DEPLOYABLE_ARTIFACT_KEY));
         assert_eq!(c.evidence.source_file_paths.len(), 1);
     }
 
@@ -4272,7 +4272,7 @@ mod m776_distribution_tests {
         // catalog row plus three parity extractors to be legal, which
         // is the cost this design exists to avoid.
         assert!(
-            crate::generate::root_selector::is_internal_emission_key(
+            waybill_common::types::annotation_keys::is_internal_emission_key(
                 crate::scan_fs::package_db::pip::uv_lock::ARTIFACT_URL_KEY
             ),
             "the artifact-URL carrier must be stripped before emission"

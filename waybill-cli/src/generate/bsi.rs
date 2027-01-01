@@ -14,9 +14,8 @@
 use waybill_common::resolution::ResolvedComponent;
 use waybill_common::types::hash::HashAlgorithm;
 
-/// Internal: set on a component identified from an artifact file the scan
-/// hashed. Never emitted (`root_selector::is_internal_emission_key`).
-pub const DEPLOYABLE_ARTIFACT_KEY: &str = "waybill:deployable-artifact";
+/// The keys the scanner sets for this module (spec 2025: in `waybill-catalog`).
+pub use waybill_catalog::entry::{DEPLOYABLE_ARTIFACT_KEY, INTERPRETED_KEY};
 
 /// `sbom scan --profile` (spec 1712, FR-010): output a standard asks for
 /// that waybill does not write by default. One profile so far.
@@ -94,10 +93,6 @@ pub const VERSION_DERIVATION_KEY: &str = "waybill:version-derivation";
 /// C350's value for a version that is the file's modification time (TR
 /// Table 3, "Component version", rule 3).
 pub const VERSION_FROM_FILE_MTIME: &str = "file-mtime";
-
-/// Internal (spec 2017, research R4): set by the file tier on a file whose
-/// first line is `#!`. Never emitted (`root_selector::is_internal_emission_key`).
-pub const INTERPRETED_KEY: &str = "waybill:interpreted-code";
 
 /// Spec 2017 (#1924, D2, D3): a versionless component's file modification
 /// time, as RFC 3339 §5.6 `date-time` in UTC to the second. `None` when the

@@ -88,12 +88,12 @@ pub(crate) fn for_resolved_phase<'a>(
 /// `--no-binary-scan` mode becomes the catalogers it removes (spec 1718,
 /// spec 1956).
 pub(crate) fn flag_state(
-    no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    no_binary_scan: Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     package_db_off: bool,
     file_tier_off: bool,
     closure_requested: bool,
 ) -> FlagState {
-    use crate::cli::scan_cmd::BinaryScanMode;
+    use waybill_catalog::catalog::flags::BinaryScanMode;
     FlagState {
         go_binary_off: matches!(no_binary_scan, Some(BinaryScanMode::Go | BinaryScanMode::All)),
         binary_tier_off: matches!(no_binary_scan, Some(BinaryScanMode::All)),

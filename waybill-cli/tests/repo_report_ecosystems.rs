@@ -34,7 +34,7 @@ fn run_report(root: &Path) -> serde_json::Value {
 
 /// Every marker the shipped table claims is unsupported.
 fn table_entries() -> Vec<(String, String)> {
-    include_str!("../src/report/ecosystems.data")
+    include_str!("../../waybill-catalog/src/unsupported_ecosystems.data")
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
@@ -83,7 +83,7 @@ fn no_table_entry_names_a_marker_a_reader_already_claims_m924() {
     }
     assert!(
         stale.is_empty(),
-        "ecosystems.data is STALE — a reader now claims these markers, so the \
+        "unsupported_ecosystems.data is STALE — a reader now claims these markers, so the \
          table is telling maintainers a closed gap is still open. Delete the \
          offending lines:\n  {}",
         stale.join("\n  "),

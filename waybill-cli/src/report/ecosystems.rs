@@ -6,31 +6,11 @@
 //! exactly the layouts this report exists to explain. Extension histograms are
 //! recorded as observation only.
 
-use std::collections::BTreeMap;
-use std::sync::OnceLock;
-
 use super::schema::{EcosystemAttribution, EcosystemSupport};
 
-const TABLE: &str = include_str!("ecosystems.data");
 
-/// marker filename → ecosystem name, for ecosystems with no reader.
-pub(crate) fn unsupported_markers() -> &'static BTreeMap<String, String> {
-    static T: OnceLock<BTreeMap<String, String>> = OnceLock::new();
-    T.get_or_init(|| {
-        TABLE
-            .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-            .filter_map(|l| {
-                let mut parts = l.split('\t');
-                let marker = parts.next()?.trim();
-                let eco = parts.next()?.trim();
-                (!marker.is_empty() && !eco.is_empty())
-                    .then(|| (marker.to_string(), eco.to_string()))
-            })
-            .collect()
-    })
-}
+/// Spec 2025: in `waybill-catalog`, which the scanner reads too.
+pub(crate) use waybill_catalog::unsupported_ecosystems::unsupported_markers;
 
 /// Attribute a directory from the marker files it holds.
 ///

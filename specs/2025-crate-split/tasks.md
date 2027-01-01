@@ -39,3 +39,4 @@
   - [x] vcpkg (`waybill-vcpkg`, phase 3k, 7 of 7)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only
   - [x] The OCI registry image pull (`waybill-oci`, phase 4a)
+  - [x] The definitions the scanner named in the layers above it, moved down (phase 4b); the stages it runs from `generate` move with it

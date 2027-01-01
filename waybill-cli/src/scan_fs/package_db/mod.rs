@@ -4210,7 +4210,7 @@ mod catalog_tests {
         // scan command passes it, so it is not registered and returns
         // nothing.
         let flags =
-            crate::scan_fs::catalog::flag_state(Some(crate::cli::scan_cmd::BinaryScanMode::All), false, false, false);
+            crate::scan_fs::catalog::flag_state(Some(waybill_catalog::catalog::flags::BinaryScanMode::All), false, false, false);
         let deselected = crate::scan_fs::catalog::selection::Selection::default_for(&flags).deselected();
         assert!(deselected.contains(&ReaderId::BINARY_TIER), "control: the flag deselects the tier");
         let all = crate::scan_fs::catalog::CatalogContext { flags, deselected: &deselected, ..ctx };
@@ -4358,7 +4358,7 @@ mod catalog_tests {
         // command passes it: recorded as deselected, not as having lost an
         // input, because it did not run.
         let flags =
-            crate::scan_fs::catalog::flag_state(Some(crate::cli::scan_cmd::BinaryScanMode::Go), false, false, false);
+            crate::scan_fs::catalog::flag_state(Some(waybill_catalog::catalog::flags::BinaryScanMode::Go), false, false, false);
         let deselected = crate::scan_fs::catalog::selection::Selection::default_for(&flags).deselected();
         let no_go = CatalogContext { flags, deselected: &deselected, ..ctx };
         let got = records(&read_all_with(&no_go, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap());

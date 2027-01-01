@@ -371,7 +371,7 @@ fn assign_modules(
 fn is_evaluated_package(component: &ResolvedComponent) -> bool {
     component
         .extra_annotations
-        .get(crate::generate::root_selector::NIX_EVALUATED_PACKAGE_KEY)
+        .get(waybill_catalog::entry::NIX_EVALUATED_PACKAGE_KEY)
         .and_then(serde_json::Value::as_bool)
         == Some(true)
 }
@@ -595,7 +595,7 @@ mod tests {
         );
         c
     }
-    use crate::generate::graph_completeness::test_support::mk_component;
+    use waybill_catalog::fixtures::mk_component;
 
     /// A component carrying `role`, or no role at all when `role` is `None`.
     ///
@@ -653,7 +653,7 @@ mod tests {
     fn m1377_the_evaluated_package_is_never_classified_not_in_the_artifact() {
         let mut root = component("pkg:generic/waybill-fixture-app@2.1", Some("unreferenced"));
         root.extra_annotations.insert(
-            crate::generate::root_selector::NIX_EVALUATED_PACKAGE_KEY.to_string(),
+            waybill_catalog::entry::NIX_EVALUATED_PACKAGE_KEY.to_string(),
             serde_json::Value::Bool(true),
         );
         // CONTROL: the same role without the tag is still classified.
@@ -996,7 +996,7 @@ mod tests {
     fn m1423_exemptions_win_under_the_runtime_closure() {
         let mut root = component("pkg:generic/waybill-fixture-app@1.0", Some("unreferenced"));
         root.extra_annotations.insert(
-            crate::generate::root_selector::NIX_EVALUATED_PACKAGE_KEY.to_string(),
+            waybill_catalog::entry::NIX_EVALUATED_PACKAGE_KEY.to_string(),
             serde_json::Value::Bool(true),
         );
         let mut c = vec![
@@ -1173,7 +1173,7 @@ mod tests {
     }
 
     fn dev_edge(from: &str, to: &str) -> Relationship {
-        let mut r = crate::generate::graph_completeness::test_support::mk_rel(from, to);
+        let mut r = waybill_catalog::fixtures::mk_rel(from, to);
         r.relationship_type = waybill_common::resolution::RelationshipType::DevDependsOn;
         r
     }

@@ -366,9 +366,8 @@ fn record_cargo_metadata(
 }
 
 /// C61's key, and its value for a crate an applied configuration leaves out
-/// (research R7).
-pub(crate) const BUILD_INCLUSION_DERIVATION_KEY: &str = "waybill:build-inclusion-derivation";
-pub(crate) const DERIVATION_CARGO_CONFIGURATION: &str = "cargo-configuration";
+/// (spec 2025: in `waybill-catalog`, which the scanner reads too).
+pub(crate) use waybill_catalog::cargo_scope::{BUILD_INCLUSION_DERIVATION_KEY, DERIVATION_CARGO_CONFIGURATION};
 
 /// C62's value for a cargo component that is Build only because of a
 /// proc-macro (research R7).
@@ -466,7 +465,7 @@ mod tests {
     }
 
     fn comp(name: &str, main: bool, proc_macro: bool) -> ResolvedComponent {
-        let mut c = crate::generate::graph_completeness::test_support::mk_component(&p(name));
+        let mut c = waybill_catalog::fixtures::mk_component(&p(name));
         if main {
             c.extra_annotations.insert(COMPONENT_ROLE_KEY.into(), MAIN_MODULE_ROLE.into());
         }

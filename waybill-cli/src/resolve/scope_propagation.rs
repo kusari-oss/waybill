@@ -39,16 +39,9 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use waybill_common::resolution::{LifecycleScope, Relationship, ResolvedComponent};
 
-/// The annotation key recording that a scope was inferred by this pass
-/// rather than read from a declaration. Catalog row C62.
-/// Catalog row **C62**, not a new row. The key has carried
-/// `test-only-closure` and `go-mod-why` since the Go test-closure work;
-/// `transitive` is a third value on the same open enum, which is what
-/// that enum was documented as open for. See
-/// `specs/1269-transitive-dev-scope/contracts/scope-derivation-annotation.md`,
-/// including why the first draft of this feature wrongly specified a new
-/// row for an already-live key.
-pub(crate) const ANN_SCOPE_DERIVATION: &str = "waybill:lifecycle-scope-derivation";
+/// C62's key (spec 2025: in `waybill-catalog`, which the scanner's scope
+/// passes read too).
+pub(crate) use waybill_catalog::entry::ANN_SCOPE_DERIVATION;
 
 /// Spec 1705 FR-012 (#1893): C62's value for a scope taken from the
 /// component a component is nested in.
@@ -822,7 +815,7 @@ mod tests {
         );
         c
     }
-    use crate::generate::graph_completeness::test_support::{mk_component, mk_rel};
+    use waybill_catalog::fixtures::{mk_component, mk_rel};
     use waybill_common::resolution::{EnrichmentProvenance, RelationshipType};
 
     fn scoped(purl: &str, scope: LifecycleScope) -> ResolvedComponent {

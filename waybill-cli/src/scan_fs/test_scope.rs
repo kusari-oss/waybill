@@ -446,7 +446,7 @@ pub(crate) fn apply(
         let Some(rule) = rule else { continue };
         c.lifecycle_scope = Some(LifecycleScope::Test);
         c.extra_annotations.insert(
-            crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+            waybill_catalog::entry::ANN_SCOPE_DERIVATION.to_string(),
             serde_json::Value::String(rule.c62().to_string()),
         );
         *scoped.entry(rule).or_default() += 1;
@@ -539,7 +539,7 @@ fn naming_step(
         if let Some(c) = components.get_mut(t) {
             c.lifecycle_scope = Some(rule.scope());
             c.extra_annotations.insert(
-                crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+                waybill_catalog::entry::ANN_SCOPE_DERIVATION.to_string(),
                 serde_json::Value::String(rule.c62().to_string()),
             );
         }
@@ -638,7 +638,7 @@ fn framework_library_step(
         if let Some(c) = components.get_mut(t) {
             c.lifecycle_scope = Some(rule.scope());
             c.extra_annotations.insert(
-                crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+                waybill_catalog::entry::ANN_SCOPE_DERIVATION.to_string(),
                 serde_json::Value::String(rule.c62().to_string()),
             );
         }
@@ -711,7 +711,7 @@ fn example_step(
         if let Some(c) = components.get_mut(t) {
             c.lifecycle_scope = Some(rule.scope());
             c.extra_annotations.insert(
-                crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+                waybill_catalog::entry::ANN_SCOPE_DERIVATION.to_string(),
                 serde_json::Value::String(rule.c62().to_string()),
             );
         }
@@ -769,7 +769,7 @@ pub(crate) fn scoped_by_this_feature(c: &ResolvedComponent) -> bool {
     c.lifecycle_scope == Some(LifecycleScope::Test)
         && c
             .extra_annotations
-            .get(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION)
+            .get(waybill_catalog::entry::ANN_SCOPE_DERIVATION)
             .and_then(|v| v.as_str())
             .is_some_and(|v| {
                 TestRule::ALL.iter().any(|r| r.c62() == v)
@@ -782,7 +782,7 @@ pub(crate) fn scoped_by_this_feature(c: &ResolvedComponent) -> bool {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::openvex::tests::mk_component;
+    use waybill_catalog::fixtures::mk_component;
     use waybill_common::resolution::BinaryRole;
 
     const ROOT: &str = "/scan-root";
@@ -1074,7 +1074,7 @@ mod tests {
     fn s1716_a_scoped_library_keeps_its_derivation_and_output_is_deterministic() {
         let mut lib = framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest");
         lib.lifecycle_scope = Some(LifecycleScope::Test);
-        lib.extra_annotations.insert(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.into(), serde_json::json!("test-directory"));
+        lib.extra_annotations.insert(waybill_catalog::entry::ANN_SCOPE_DERIVATION.into(), serde_json::json!("test-directory"));
         let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), lib];
         assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).1.as_deref(), Some("test-directory"));
         let build = || vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest")];
@@ -1086,7 +1086,7 @@ mod tests {
     }
 
     fn c62(c: &ResolvedComponent) -> Option<&str> {
-        c.extra_annotations.get(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION).and_then(|v| v.as_str())
+        c.extra_annotations.get(waybill_catalog::entry::ANN_SCOPE_DERIVATION).and_then(|v| v.as_str())
     }
 
     #[test]

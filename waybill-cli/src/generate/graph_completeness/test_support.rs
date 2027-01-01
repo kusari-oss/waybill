@@ -7,12 +7,12 @@
 #![cfg(test)]
 #![allow(clippy::unwrap_used)]
 
-use waybill_common::resolution::{EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent};
+use waybill_common::resolution::ResolvedComponent;
 use serde_json::json;
 
 use crate::generate::root_selector::{ResolvedRootSubject, RootSelectionResult};
 
-pub(crate) use waybill_catalog::fixtures::mk_component;
+pub(crate) use waybill_catalog::fixtures::{mk_component, mk_rel};
 
 pub(crate) fn mk_main_module(purl_str: &str) -> ResolvedComponent {
     let mut c = mk_component(purl_str);
@@ -28,18 +28,6 @@ pub(crate) fn mk_workspace_root(purl_str: &str) -> ResolvedComponent {
     c.extra_annotations
         .insert("waybill:is-workspace-root".to_string(), json!(true));
     c
-}
-
-pub(crate) fn mk_rel(from: &str, to: &str) -> Relationship {
-    Relationship {
-        from: from.to_string(),
-        to: to.to_string(),
-        relationship_type: RelationshipType::DependsOn,
-        provenance: EnrichmentProvenance {
-            source: "test-support".to_string(),
-            data_type: "dependency-graph".to_string(),
-        },
-    }
 }
 
 pub(crate) fn selection_with_main_module(idx: usize) -> RootSelectionResult {

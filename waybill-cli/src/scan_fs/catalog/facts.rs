@@ -86,7 +86,7 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::repository::REPOSITORY_SUBJECT_DOC,
     &crate::scan_fs::package_db::licence_files::ROOT_LICENCES_DOC,
     &crate::scan_fs::package_db::git_submodule::TRACKED_DOC,
-    &crate::supplement::READER_ROOT_ANCHORS_DOC,
+    &waybill_catalog::root_anchors::READER_ROOT_ANCHORS_DOC,
     &crate::scan_fs::package_db::cargo::DIVERGENCES_DOC,
     &crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC,
     &crate::scan_fs::package_db::git_submodule::COVERAGE_DOC,

@@ -90,7 +90,7 @@ mod tests {
     }
 
     fn boot(name: &str, version: &str, label: Option<&str>) -> ResolvedComponent {
-        let mut c = crate::generate::graph_completeness::test_support::mk_component(&format!("pkg:hackage/{name}@{version}"));
+        let mut c = waybill_catalog::fixtures::mk_component(&format!("pkg:hackage/{name}@{version}"));
         if let Some(l) = label {
             c.extra_annotations.insert(ANN_BOOT_LIBRARY_COMPILER.to_string(), serde_json::json!(l));
         }

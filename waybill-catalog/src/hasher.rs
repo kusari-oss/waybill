@@ -1,4 +1,5 @@
-//! SHA-256 content hashing utilities.
+//! SHA-256 content hashing utilities (spec 2025: moved from
+//! `waybill-cli/src/trace/hasher.rs`, since the scanner uses them too).
 //!
 //! Provides userspace SHA-256 hashing for content verification and
 //! attestation. Used to compute content hashes for downloaded artifacts

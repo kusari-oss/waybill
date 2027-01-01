@@ -98,7 +98,7 @@ pub(crate) fn project_dir(c: &ResolvedComponent, roots: &[&Path], mode: crate::s
     };
     let archived = paths.first().is_some_and(|p| p.contains("!/"));
     if !archived {
-        if let Some(hint) = c.extra_annotations.get(crate::generate::root_selector::MANIFEST_DIR_KEY).and_then(|v| v.as_str()) {
+        if let Some(hint) = c.extra_annotations.get(waybill_catalog::entry::MANIFEST_DIR_KEY).and_then(|v| v.as_str()) {
             return derive(hint);
         }
     }
@@ -478,7 +478,7 @@ pub(crate) fn attach(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::graph_completeness::test_support::mk_component;
+    use waybill_catalog::fixtures::mk_component;
 
     fn declared(purl: &str, files: &[&str]) -> ResolvedComponent {
         let mut c = mk_component(purl);
@@ -700,7 +700,7 @@ mod tests {
         let tools = "pkg:npm/waybill-fixture-tools@1.0.0";
         let comps = [main_module(tools, "tools/package.json"), declared(A, &["tools/requirements.txt"])];
         let index = OwnerIndex::build(&comps, &BTreeMap::new(), Path::new(ROOT), crate::scan_fs::ScanMode::Path);
-        let existing = vec![crate::generate::graph_completeness::test_support::mk_rel(tools, A)];
+        let existing = vec![waybill_catalog::fixtures::mk_rel(tools, A)];
         assert!(attach(&comps, &existing, &index, Path::new(ROOT)).edges.is_empty());
     }
 
@@ -710,7 +710,7 @@ mod tests {
 
     /// An edge the pip reader records from `file`'s own `# via` lines.
     fn via(from: &str, to: &str, file: &str) -> Relationship {
-        let mut r = crate::generate::graph_completeness::test_support::mk_rel(from, to);
+        let mut r = waybill_catalog::fixtures::mk_rel(from, to);
         r.provenance.source = file.to_string();
         r
     }
@@ -751,7 +751,7 @@ mod tests {
 
     #[test]
     fn a_pin_in_a_sibling_only_cycle_is_still_attached() {
-        use crate::generate::graph_completeness::test_support::mk_rel;
+        use waybill_catalog::fixtures::mk_rel;
         let comps = [
             main_module(APP, "pyproject.toml"),
             declared(A, &["requirements.txt"]),
@@ -767,7 +767,7 @@ mod tests {
     /// direct.
     #[test]
     fn an_edge_from_outside_the_file_does_not_demote_a_pin() {
-        use crate::generate::graph_completeness::test_support::mk_rel;
+        use waybill_catalog::fixtures::mk_rel;
         let comps = [
             main_module(APP, "pyproject.toml"),
             declared(A, &["requirements.txt"]),
@@ -870,7 +870,7 @@ mod tests {
     fn hinted(c: ResolvedComponent, hint: &str) -> ResolvedComponent {
         let mut c = c;
         c.extra_annotations.insert(
-            crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+            waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(),
             serde_json::json!(format!("path+file://{ROOT}/{hint}")),
         );
         c

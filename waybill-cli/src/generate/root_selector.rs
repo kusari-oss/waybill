@@ -36,13 +36,9 @@ use crate::scan_fs::package_db::maven::ScanTargetCoord;
 pub(crate) const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
 const MAIN_MODULE_ROLE: &str = "main-module";
 
-/// Annotation key set by [`crate::scan_fs::scan_path`] after readers
-/// complete. Carries a `serde_json::Value::Bool`.
-pub const IS_WORKSPACE_ROOT_KEY: &str = "waybill:is-workspace-root";
-
-/// The keys readers set for the root selector (spec 2025: in
+/// The keys readers and the scanner set for the root selector (spec 2025: in
 /// `waybill-catalog`, which the readers can depend on).
-pub use waybill_catalog::entry::{MANIFEST_DIR_KEY, NIX_EVALUATED_PACKAGE_KEY};
+pub use waybill_catalog::entry::{IS_WORKSPACE_ROOT_KEY, NIX_EVALUATED_PACKAGE_KEY};
 
 /// FR-003 ecosystem-priority order. Fixed at compile time per
 /// research R2. Operators wanting a different order use
@@ -936,32 +932,9 @@ pub(crate) fn mark_uncontained(
     }
 }
 
-/// Annotation keys that drive internal selection logic and MUST NOT
-/// appear in serialized SBOM output. Filtered at every per-format
-/// `extra_annotations` iteration site (CDX builder, SPDX 2.3 + 3
-/// annotations). Spec 1955: they are the keys the component key list
-/// (`waybill_common::types::annotation_keys`) marks internal, the same list
-/// that refuses them at deserialisation; each module that writes one keeps
-/// its own constant, and a test holds the constants to the list.
-pub fn is_internal_emission_key(key: &str) -> bool {
-    use waybill_common::types::annotation_keys::{key_kind, KeyKind};
-    key_kind(key) == Some(KeyKind::Internal)
-}
-
-/// Milestone 145 US3 (FR-009 + research §C/§C.1): annotation keys that
-/// are emitted from a field-derived source (typically
-/// `c.evidence.*`) and MUST NOT be re-emitted from the
-/// `extra_annotations` bag — doing so produces double-emission +
-/// per-emitter value-drift like the 2026-06-26 audit flagged for
-/// `waybill:source-files` on Maven nested-JAR components.
-///
-/// Defense-in-depth: callers that intend to carry per-reader source
-/// provenance MUST use a DISTINCT annotation key (e.g.,
-/// `waybill:<reader>-source-url`) to avoid colliding with the
-/// field-derived emission.
-pub fn is_field_owned_annotation_key(key: &str) -> bool {
-    matches!(key, "waybill:source-files")
-}
+/// Which keys are never emitted, and which a field emits (spec 2025: in
+/// `waybill-common`, which the scanner and the readers can depend on).
+pub use waybill_common::types::annotation_keys::{is_field_owned_annotation_key, is_internal_emission_key};
 
 // ============================================================
 // Milestone 149: apply_main_module_drop_or_demote
@@ -1219,7 +1192,7 @@ mod tests {
         crate::scan_fs::binary::file_names::NAMES_FILES_KEY,
         crate::scan_fs::binary::file_names::COMPILED_SOURCE_DIRS_KEY,
         UNCONTAINED_LOSSES_KEY,
-        MANIFEST_DIR_KEY,
+        waybill_catalog::entry::MANIFEST_DIR_KEY,
     ];
 
     #[test]
@@ -2383,13 +2356,13 @@ mod tests {
         #[test]
         fn the_cargo_hint_locates_a_crate_except_inside_an_archive() {
             let mut member = module("crate", "Cargo.lock");
-            member.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}/crates/a")));
+            member.extra_annotations.insert(waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}/crates/a")));
             assert_eq!(dir_of(&member).as_deref(), Some("crates/a"), "not the lockfile's directory");
             let mut single = module("crate", "Cargo.lock");
-            single.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
+            single.extra_annotations.insert(waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
             assert_eq!(dir_of(&single).as_deref(), Some(""));
             let mut archived = module("crate", "pkgs/x.tar!/inner/Cargo.lock");
-            archived.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
+            archived.extra_annotations.insert(waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
             assert_eq!(dir_of(&archived).as_deref(), Some("pkgs/x.tar!/inner"), "the hint is ignored");
         }
 
@@ -2580,7 +2553,7 @@ mod tests {
         #[test]
         fn the_two_keys_are_never_emitted() {
             assert!(is_internal_emission_key(UNCONTAINED_LOSSES_KEY));
-            assert!(is_internal_emission_key(MANIFEST_DIR_KEY));
+            assert!(is_internal_emission_key(waybill_catalog::entry::MANIFEST_DIR_KEY));
         }
     }
 }

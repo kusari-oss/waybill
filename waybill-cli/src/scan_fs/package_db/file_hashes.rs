@@ -22,7 +22,7 @@ use waybill_common::resolution::FileOccurrence;
 use waybill_common::types::hash::ContentHash;
 use sha2::{Digest, Sha256};
 
-use crate::trace::hasher::{sha256_file_hex, sha256_hex};
+use waybill_catalog::hasher::{sha256_file_hex, sha256_hex};
 
 /// Maximum bytes to hash per individual installed file. Mirrors the
 /// scan-mode artefact-walker cap. Files larger than this are skipped

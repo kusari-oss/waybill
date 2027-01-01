@@ -1,10 +1,12 @@
 //! Test fixtures other crates' tests share (spec 2025): the smallest files
 //! the Go binary reader accepts, a minimal ELF with one section, and a
-//! [`ResolvedComponent`] with every field empty. Synthetic by policy: names
+//! [`ResolvedComponent`] with every field empty, and a dependency edge. Synthetic by policy: names
 //! are `waybill-fixture-*` or `example.test/*`, never real coordinates.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use waybill_common::resolution::{ResolutionEvidence, ResolutionTechnique, ResolvedComponent};
+use waybill_common::resolution::{
+    EnrichmentProvenance, Relationship, RelationshipType, ResolutionEvidence, ResolutionTechnique, ResolvedComponent,
+};
 use waybill_common::types::purl::Purl;
 
 fn uvarint(mut v: u64) -> Vec<u8> {
@@ -138,5 +140,19 @@ pub fn mk_component(purl_str: &str) -> ResolvedComponent {
         external_references: Vec::new(),
         extra_annotations: Default::default(),
         binary_role: None,
+    }
+}
+
+/// A `depends-on` edge from `from` to `to` (spec 2025: moved from
+/// `waybill-cli/src/generate/graph_completeness/test_support.rs`).
+pub fn mk_rel(from: &str, to: &str) -> Relationship {
+    Relationship {
+        from: from.to_string(),
+        to: to.to_string(),
+        relationship_type: RelationshipType::DependsOn,
+        provenance: EnrichmentProvenance {
+            source: "test-support".to_string(),
+            data_type: "dependency-graph".to_string(),
+        },
     }
 }

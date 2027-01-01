@@ -5,6 +5,31 @@
 use crate::walk_registry::ReaderId;
 use super::Cataloger;
 
+/// Milestone 665: what `--no-binary-scan=<MODE>` names. The command line's
+/// `BinaryScanMode` (`waybill-cli/src/cli/scan_cmd.rs`), which clap parses,
+/// converts into it (spec 2025: clap stays in the command line).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinaryScanMode {
+    /// `--no-binary-scan=go`.
+    Go,
+    /// `--no-binary-scan=all`.
+    All,
+}
+
+impl BinaryScanMode {
+    /// The canonical string used in `waybill:binary-scan-suppressed`
+    /// annotation values AND in `--help` output AND in FR-009
+    /// error messages. Kept in sync with the command line's
+    /// `#[clap(name = ...)]` attributes — single source of truth per
+    /// data-model.md V1.
+    pub fn as_annotation_value(&self) -> &'static str {
+        match self {
+            Self::Go => "go",
+            Self::All => "all",
+        }
+    }
+}
+
 /// What the scan's other flags say about catalogers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FlagState {

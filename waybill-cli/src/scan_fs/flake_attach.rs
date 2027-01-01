@@ -253,8 +253,8 @@ mod tests {
 
     #[test]
     fn the_marker_is_never_emitted() {
-        assert!(crate::generate::root_selector::is_internal_emission_key(ROOT_INPUT_KEY));
-        assert!(crate::generate::root_selector::is_internal_emission_key(LOCK_REFERENCED_KEY));
+        assert!(waybill_common::types::annotation_keys::is_internal_emission_key(ROOT_INPUT_KEY));
+        assert!(waybill_common::types::annotation_keys::is_internal_emission_key(LOCK_REFERENCED_KEY));
     }
 
     /// FR-011 — a flake in one directory does not attach to another directory's
@@ -349,10 +349,10 @@ mod tests {
     fn a_crate_owns_the_flake_in_its_own_directory() {
         let mut a = rc("pkg:cargo/a@0.1.0", "x", "/r/Cargo.lock");
         a.extra_annotations.insert("waybill:component-role".to_string(), json!("main-module"));
-        a.extra_annotations.insert(crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(), json!("path+file:///r/tools/a"));
+        a.extra_annotations.insert(waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(), json!("path+file:///r/tools/a"));
         let mut b = rc("pkg:cargo/b@0.1.0", "x", "/r/Cargo.lock");
         b.extra_annotations.insert("waybill:component-role".to_string(), json!("main-module"));
-        b.extra_annotations.insert(crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(), json!("path+file:///r/tools/b"));
+        b.extra_annotations.insert(waybill_catalog::entry::MANIFEST_DIR_KEY.to_string(), json!("path+file:///r/tools/b"));
         let components = vec![a, b, root_input(rc("pkg:github/o/nixpkgs@abc", "nix-flake-input", "/r/tools/a/flake.lock"))];
         let mut rels = Vec::new();
         let anchors = attach(&components, &mut rels);

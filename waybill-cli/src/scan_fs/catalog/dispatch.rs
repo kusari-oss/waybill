@@ -1509,7 +1509,7 @@ mod tests {
         /// longer keeps them out.
         #[test]
         fn s1718_a_deselected_producer_still_reads_unavailable() {
-            use crate::cli::scan_cmd::BinaryScanMode::{All, Go};
+            use waybill_catalog::catalog::flags::BinaryScanMode::{All, Go};
             use crate::scan_fs::walk_registry::ReaderId;
             let binary_flag = [
                 (crate::scan_fs::catalog::flag_state(Some(Go), false, false, false), ReaderId::GO_BINARY),

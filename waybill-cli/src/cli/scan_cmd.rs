@@ -158,12 +158,19 @@ pub enum BinaryScanMode {
 impl BinaryScanMode {
     /// The canonical string used in `waybill:binary-scan-suppressed`
     /// annotation values AND in `--help` output AND in FR-009
-    /// error messages. Kept in sync with the `#[clap(name = ...)]`
-    /// attributes above — single source of truth per data-model.md V1.
+    /// error messages: the scanner's own mode's, kept in sync with the
+    /// `#[clap(name = ...)]` attributes above.
     pub fn as_annotation_value(&self) -> &'static str {
-        match self {
-            Self::Go => "go",
-            Self::All => "all",
+        waybill_catalog::catalog::flags::BinaryScanMode::from(*self).as_annotation_value()
+    }
+}
+
+/// Spec 2025: the scanner and the document writers read the mode without clap.
+impl From<BinaryScanMode> for waybill_catalog::catalog::flags::BinaryScanMode {
+    fn from(mode: BinaryScanMode) -> Self {
+        match mode {
+            BinaryScanMode::Go => Self::Go,
+            BinaryScanMode::All => Self::All,
         }
     }
 }
@@ -3597,7 +3604,7 @@ pub async fn execute(
     // Spec 1718: one value for the selection and for the scan, which reads
     // what a flag keeps out from it.
     let flags = crate::scan_fs::catalog::flag_state(
-        args.no_binary_scan,
+        args.no_binary_scan.map(Into::into),
         args.no_package_db,
         scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
             == Some(scan_fs::file_tier::FileInventoryMode::Off),
@@ -4408,7 +4415,7 @@ pub async fn execute(
         rpm_distro: args.rpm_distro.as_deref(),
         exclude_set: &exclude_set,
         member_exclude_set: &member_exclude_set,
-        no_binary_scan: args.no_binary_scan,
+        no_binary_scan: args.no_binary_scan.map(Into::into),
         flags,
         dump: dump_sink.as_deref(),
         imports: &imports,
