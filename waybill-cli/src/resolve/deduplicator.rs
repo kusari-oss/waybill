@@ -2229,7 +2229,7 @@ mod tests {
     /// CI even when T008 + T009 are deferred.
     #[test]
     fn source_files_single_source_of_truth_invariant_md148() {
-        use crate::generate::root_selector::is_field_owned_annotation_key;
+        use waybill_common::types::annotation_keys::is_field_owned_annotation_key;
         // FR-008 + milestone-145 US3 invariant: `waybill:source-files`
         // is field-owned. All three SBOM emitters consume it from
         // `c.evidence.source_file_paths` exclusively; the

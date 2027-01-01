@@ -16,24 +16,8 @@
 
 use super::deps_dev_system::{deps_dev_package_name, deps_dev_system_for};
 
-/// Milestone 1067 (#1058, US2) — a version string waybill synthesises when
-/// it has none, which no registry publishes.
-///
-/// Used both to skip deps.dev lookups and, since #1119, by the
-/// distribution-URL guard in `scan_fs`. `0.0.0` is excluded because it is
-/// a real published version of some packages (npm).
-pub(crate) fn is_placeholder_version(v: &str) -> bool {
-    const PLACEHOLDERS: [&str; 7] = [
-        "",
-        "unknown",
-        "0.0.0-unknown",
-        "v0.0.0-unknown",
-        "noassertion",
-        "none",
-        "latest",
-    ];
-    PLACEHOLDERS.iter().any(|p| p.eq_ignore_ascii_case(v))
-}
+/// Spec 2025: in `waybill-catalog`, which the scanner uses too.
+pub(crate) use waybill_catalog::placeholder_version::is_placeholder_version;
 
 /// One package version to look up: the deps.dev system, the package
 /// name as deps.dev expects it for that ecosystem, and the version.

@@ -157,7 +157,7 @@ pub(crate) fn attach_compile(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::graph_completeness::test_support::mk_component;
+    use waybill_catalog::fixtures::mk_component;
     use std::collections::BTreeMap;
     use std::path::PathBuf;
 

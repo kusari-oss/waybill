@@ -315,7 +315,7 @@ pub struct ScanArtifacts<'a> {
     /// FR-003 (byte-identity default path). `Some(_)` triggers
     /// emission in every format.
     pub no_binary_scan_mode:
-        Option<crate::cli::scan_cmd::BinaryScanMode>,
+        Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     /// Milestone 206 (#440): document-scope image-source signal
     /// driving the C124 `waybill:image-source` annotation. `None`
     /// when scanning `--path` (not an image); `Some(ImageSource::

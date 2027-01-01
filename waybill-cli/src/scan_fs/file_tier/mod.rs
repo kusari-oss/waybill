@@ -239,7 +239,7 @@ impl FileTierEntry {
         // Spec 2017 (research R4): a `#!` script is interpreted code, for the
         // BSI profile's executable property. Internal, never emitted.
         if matches!(self.shape, ContentShape::ExecScript) {
-            extra_annotations.insert(crate::generate::bsi::INTERPRETED_KEY.to_string(), serde_json::Value::Bool(true));
+            extra_annotations.insert(waybill_catalog::entry::INTERPRETED_KEY.to_string(), serde_json::Value::Bool(true));
         }
         extra_annotations.insert(
             COMPONENT_TIER_KEY.to_string(),

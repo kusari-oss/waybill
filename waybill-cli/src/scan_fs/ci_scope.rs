@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 
 use waybill_common::resolution::{LifecycleScope, ResolvedComponent};
 
-use crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION;
+use waybill_catalog::entry::ANN_SCOPE_DERIVATION;
 use crate::scan_fs::package_db::project_roots::{listed_ancestor_class, DotDirClass};
 
 /// C155, emitted by the pip requirements reader.
@@ -143,7 +143,7 @@ pub(crate) fn apply(components: &mut [ResolvedComponent], roots: &[PathBuf]) -> 
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::openvex::tests::mk_component;
+    use waybill_catalog::fixtures::mk_component;
 
     const ROOT: &str = "/scan-root";
 

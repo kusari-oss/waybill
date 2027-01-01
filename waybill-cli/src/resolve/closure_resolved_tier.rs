@@ -87,7 +87,7 @@ pub(crate) fn retier(components: &mut [ResolvedComponent]) -> RetierSummary {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::graph_completeness::test_support::mk_component;
+    use waybill_catalog::fixtures::mk_component;
 
     fn comp(purl: &str, tier: &str) -> ResolvedComponent {
         let mut c = mk_component(purl);

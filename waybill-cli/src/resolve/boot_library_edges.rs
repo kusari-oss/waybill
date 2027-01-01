@@ -366,7 +366,7 @@ fn apply_with(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::graph_completeness::test_support::{mk_component, mk_rel};
+    use waybill_catalog::fixtures::{mk_component, mk_rel};
 
     fn boot(purl: &str, compiler: &str) -> ResolvedComponent {
         let mut c = mk_component(purl);

@@ -257,6 +257,34 @@ pub const NIX_EVALUATED_PACKAGE_KEY: &str = "waybill:nix-evaluated-package";
 /// `path+file://<absolute directory>` marker. Never emitted.
 pub const MANIFEST_DIR_KEY: &str = "waybill:manifest-dir";
 
+/// Annotation key set by the scanner (`scan_fs::scan_path`) after readers
+/// complete, read by the root selector. Carries a `serde_json::Value::Bool`.
+/// Spec 2025: moved from `waybill-cli/src/generate/root_selector.rs`.
+pub const IS_WORKSPACE_ROOT_KEY: &str = "waybill:is-workspace-root";
+
+/// Internal: set on a component identified from an artifact file the scan
+/// hashed. Never emitted (`root_selector::is_internal_emission_key`).
+/// Spec 2025: moved from `waybill-cli/src/generate/bsi.rs`.
+pub const DEPLOYABLE_ARTIFACT_KEY: &str = "waybill:deployable-artifact";
+
+/// Internal (spec 2017, research R4): set by the file tier on a file whose
+/// first line is `#!`. Never emitted (`root_selector::is_internal_emission_key`).
+/// Spec 2025: moved from `waybill-cli/src/generate/bsi.rs`.
+pub const INTERPRETED_KEY: &str = "waybill:interpreted-code";
+
+/// The annotation key recording that a scope was inferred (by
+/// `resolve::scope_propagation` and the scanner's scope passes) rather than
+/// read from a declaration. Catalog row C62.
+/// Catalog row **C62**, not a new row. The key has carried
+/// `test-only-closure` and `go-mod-why` since the Go test-closure work;
+/// `transitive` is a third value on the same open enum, which is what
+/// that enum was documented as open for. See
+/// `specs/1269-transitive-dev-scope/contracts/scope-derivation-annotation.md`,
+/// including why the first draft of this feature wrongly specified a new
+/// row for an already-live key.
+/// Spec 2025: moved from `waybill-cli/src/resolve/scope_propagation.rs`.
+pub const ANN_SCOPE_DERIVATION: &str = "waybill:lifecycle-scope-derivation";
+
 /// Spec 1986 (research R1): the internal mark of a component whose dependency
 /// claim cannot be `complete`. Never emitted (`KeyKind::Internal`); read by
 /// CycloneDX `compositions` and the completeness classifier.

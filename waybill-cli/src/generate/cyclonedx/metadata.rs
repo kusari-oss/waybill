@@ -98,7 +98,7 @@ pub struct MetadataExtras<'a> {
     // Drives the doc-scope `waybill:binary-scan-suppressed=<mode>`
     // annotation. `None` iff the flag was absent (annotation absent
     // per FR-003 byte-identity default path).
-    pub no_binary_scan_mode: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    pub no_binary_scan_mode: Option<waybill_catalog::catalog::flags::BinaryScanMode>,
     // Milestone 206 (#440) — doc-scope image-source signal for the
     // C124 `waybill:image-source` annotation. Conditional emission
     // (podman-only in MVP) preserves FR-005 byte-identity for

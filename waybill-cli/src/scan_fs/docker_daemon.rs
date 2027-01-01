@@ -3,7 +3,7 @@
 //! Trivy and syft both default to checking the local docker daemon
 //! before reaching for a registry pull. waybill adopts the same
 //! convention via the `--image-src docker,remote` flag (see
-//! [`crate::cli::scan_cmd::ImageSource`]).
+//! `cli::scan_cmd::ImageSource`).
 //!
 //! Implementation: shell out to the `docker` CLI. We could talk to
 //! `/var/run/docker.sock` directly, but `docker save` / `docker image

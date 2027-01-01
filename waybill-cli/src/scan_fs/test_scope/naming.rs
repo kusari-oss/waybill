@@ -322,7 +322,7 @@ fn non_runtime(components: &[ResolvedComponent], i: usize) -> bool {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::generate::openvex::tests::mk_component;
+    use waybill_catalog::fixtures::mk_component;
     use waybill_common::resolution::{BinaryRole, EnrichmentProvenance, LifecycleScope};
 
     const ROOT: &str = "/scan-root";

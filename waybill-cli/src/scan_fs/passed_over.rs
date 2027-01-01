@@ -130,7 +130,7 @@ fn reader_of(name: &str) -> Option<&'static str> {
 /// The kind of an input no reader reads, from its name and, for two names
 /// that are also used for other things, its contents (D3).
 fn kind_of(dir: &Path, name: &str) -> Option<String> {
-    if let Some(eco) = crate::report::ecosystems::unsupported_markers().get(name) {
+    if let Some(eco) = waybill_catalog::unsupported_ecosystems::unsupported_markers().get(name) {
         // Nix has readers (declarations, `--nix-closure`).
         if eco == "nix" {
             return None;
@@ -219,7 +219,7 @@ fn on_file(path: &Path, ctx: &crate::scan_fs::walk_registry::SharedWalkerContext
 pub(crate) fn registration() -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
     use crate::scan_fs::walk_registry::{globset_from_patterns, globset_from_patterns_case_insensitive, DescendRule};
     let mut patterns: Vec<String> = COLLECTED.iter().map(|s| s.to_string()).collect();
-    patterns.extend(crate::report::ecosystems::unsupported_markers().keys().map(|m| format!("**/{m}")));
+    patterns.extend(waybill_catalog::unsupported_ecosystems::unsupported_markers().keys().map(|m| format!("**/{m}")));
     let refs: Vec<&str> = patterns.iter().map(String::as_str).collect();
     let mut opened: Vec<&str> = AMBIGUOUS_SKIPPED.to_vec();
     opened.extend(LISTED_DOT_DIRECTORIES);

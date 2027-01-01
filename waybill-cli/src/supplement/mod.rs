@@ -77,30 +77,9 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-/// Spec 1530 (#1515), research R5 — PURLs a *reader* needs anchored to the
-/// chosen root whatever other edges it has: top-level git submodules, and
-/// requirements declared at the scan root. Spec 1722: a document fact,
-/// written by `pass:reader-root-anchors`, where it was a thread-local cell.
-/// No row of its own; the emitters and graph completeness read it through
-/// [`root_anchors`]. Separate from the supplement's cell, so either can be
-/// present without the other.
-pub(crate) static READER_ROOT_ANCHORS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<String>> =
-    crate::scan_fs::catalog::facts::DocumentFact {
-        id: "reader-root-anchors",
-        keys: &[],
-        rows: |_| Vec::new(),
-        across: crate::scan_fs::catalog::facts::Across::Union(union_anchors),
-        rebase: None,
-    };
-
-// `&Vec`: `Across::Union` over `Vec<String>` fixes the signature.
-#[allow(clippy::ptr_arg)]
-fn union_anchors(a: &Vec<String>, b: &Vec<String>) -> Vec<String> {
-    let mut out: Vec<String> = a.iter().chain(b).cloned().collect();
-    out.sort();
-    out.dedup();
-    out
-}
+/// Spec 1530: the reader root anchors (spec 2025: in `waybill-catalog`, which
+/// the scanner's audit of document facts names).
+pub(crate) use waybill_catalog::root_anchors::READER_ROOT_ANCHORS_DOC;
 
 pub(crate) struct InstalledSupplementGuard;
 

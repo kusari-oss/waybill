@@ -14,7 +14,8 @@ pub mod close_time;
 pub mod compiler_pipeline;
 pub mod counters;
 pub mod cwd;
-pub mod hasher;
+/// Spec 2025: in `waybill-catalog`, which the scanner uses too.
+pub use waybill_catalog::hasher;
 pub mod http_parser;
 pub mod loader;
 pub mod observed;

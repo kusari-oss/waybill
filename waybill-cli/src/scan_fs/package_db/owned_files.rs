@@ -335,7 +335,7 @@ fn component(
     if kind != Executable::Binary {
         // The profile's executable property for interpreted code (spec 2017).
         extra_annotations
-            .insert(crate::generate::bsi::INTERPRETED_KEY.to_string(), serde_json::Value::Bool(true));
+            .insert(waybill_catalog::entry::INTERPRETED_KEY.to_string(), serde_json::Value::Bool(true));
     }
     ResolvedComponent {
         purl,
