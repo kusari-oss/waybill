@@ -36,7 +36,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
             "declared in conanfile; no conan.lock pins it",
         ),
         (
-            "waybill-cli/src/scan_fs/package_db/vcpkg.rs",
+            "waybill-vcpkg/src/vcpkg.rs",
             "a version>= floor only; no override pins a version",
         ),
         (

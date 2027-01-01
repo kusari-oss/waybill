@@ -18,10 +18,10 @@ use std::sync::{Arc, Mutex};
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 use serde::Deserialize;
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T053: shared-walker marker-detect registration.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -62,7 +62,7 @@ struct VcpkgConfiguration {
 }
 
 /// Spec 1979 (FR-012a): C344, an overlay port's non-zero `port-version`.
-pub(crate) const PORT_VERSION_KEY: &str = "waybill:vcpkg-port-version";
+pub const PORT_VERSION_KEY: &str = "waybill:vcpkg-port-version";
 
 /// An overlay port, read from its own manifest (spec 1979, research R7).
 #[derive(Debug, Clone)]
@@ -109,9 +109,9 @@ struct Override {
 /// `vcpkg.json` the shared walker dispatched. Until #1521 only the flag
 /// was kept and only the scan root's manifest was read.
 #[derive(Default, Debug)]
-pub(crate) struct VcpkgMarkerState {
-    pub(crate) seen: bool,
-    pub(crate) paths: std::collections::BTreeSet<std::path::PathBuf>,
+pub struct VcpkgMarkerState {
+    pub seen: bool,
+    pub paths: std::collections::BTreeSet<std::path::PathBuf>,
 }
 
 fn on_vcpkg_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -130,16 +130,16 @@ fn on_vcpkg_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct VcpkgCataloger;
+pub struct VcpkgCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for VcpkgCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for VcpkgCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("vcpkg"), Tier("design"), Tier("source"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::VCPKG
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::VCPKG
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -148,17 +148,17 @@ impl crate::scan_fs::catalog::Cataloger for VcpkgCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
+        Ok(waybill_catalog::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
     }
 }
 
@@ -222,6 +222,7 @@ fn finalize(
         unique.into_iter().filter(|p| !port_manifests.contains(p)).partition(|p| is_registry_port(p));
     if !ports.is_empty() {
         tracing::info!(
+            target: "waybill::scan_fs::package_db::vcpkg",
             skipped = ports.len(),
             "vcpkg: skipping port manifests (ports/<name>/vcpkg.json) in a vcpkg registry tree",
         );
@@ -273,8 +274,8 @@ fn overlay_ports(manifest: &Path, root: &Path) -> std::collections::BTreeMap<Str
             let Some(text) = read_json(&manifest_path) else { continue };
             let Ok(m) = serde_json::from_str::<VcpkgManifest>(&text) else {
                 // Spec 2007 (#2156): the document says so.
-                crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::VCPKG, &manifest_path);
-                tracing::warn!(path = %manifest_path.display(), "vcpkg: an overlay port's manifest does not parse; skipped");
+                waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::VCPKG, &manifest_path);
+                tracing::warn!(target: "waybill::scan_fs::package_db::vcpkg", path = %manifest_path.display(), "vcpkg: an overlay port's manifest does not parse; skipped");
                 continue;
             };
             let name = m.name.clone().or_else(|| port_dir.file_name().map(|n| n.to_string_lossy().into_owned()));
@@ -335,8 +336,9 @@ fn read_manifest_with(
         Ok(s) => s,
         Err(e) => {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::VCPKG, manifest_path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::VCPKG, manifest_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::vcpkg",
                 path = %manifest_path.display(),
                 error = %e,
                 "failed to read vcpkg.json"
@@ -348,8 +350,9 @@ fn read_manifest_with(
         Ok(m) => m,
         Err(e) => {
             // Spec 2007 (#2156): the document says so.
-            crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::VCPKG, manifest_path);
+            waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::VCPKG, manifest_path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::vcpkg",
                 path = %manifest_path.display(),
                 error = %e,
                 "failed to parse vcpkg.json (skipping; FR-015)"
@@ -449,7 +452,7 @@ fn port_entries(
 fn port_licence(port: &OverlayPort) -> Vec<waybill_common::types::license::SpdxExpression> {
     port.license
         .as_deref()
-        .map(|raw| crate::scan_fs::package_db::declared_license::resolve(raw, &port.manifest).into_licenses())
+        .map(|raw| waybill_catalog::declared_license::resolve(raw, &port.manifest).into_licenses())
         .unwrap_or_default()
 }
 
