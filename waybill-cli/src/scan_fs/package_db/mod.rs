@@ -38,7 +38,7 @@ pub use waybill_cmake::cmake;
 pub(crate) use waybill_cmake::cmake_download;
 pub use waybill_cocoapods::cocoapods;
 pub use waybill_php::composer;
-pub mod conan;
+pub use waybill_conan::conan;
 pub(crate) use waybill_catalog::forge;
 pub mod git_submodule;
 // Spec 1713 (#1900): `share/doc/<name>/` licence files.

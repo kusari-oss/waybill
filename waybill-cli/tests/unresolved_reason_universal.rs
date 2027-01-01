@@ -32,7 +32,7 @@ fn locked_reason_strings() -> Vec<(&'static str, &'static str)> {
         // US1 (PR #703).
         // Spec 1981.
         (
-            "waybill-cli/src/scan_fs/package_db/conan.rs",
+            "waybill-conan/src/conan.rs",
             "declared in conanfile; no conan.lock pins it",
         ),
         (
