@@ -16,7 +16,7 @@
 
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-snap="$root/waybill-cli/src/scan_fs/binary/identity/snapshot"
+snap="$root/waybill-scan/src/binary/identity/snapshot"
 against=""
 while [ $# -gt 0 ]; do
   case "$1" in

@@ -1,5 +1,5 @@
 //! What the binary tier's embedded-contents reader
-//! (`waybill-cli/src/scan_fs/binary/embedded.rs`, milestone 1378) finds under
+//! (`waybill-scan/src/binary/embedded.rs`, milestone 1378) finds under
 //! one path: the modules compiled into its binaries, and what each binary says
 //! it is. The types are here so the Nix closure tier, which asks it of each
 //! closure member's output, can take the reader as an argument.

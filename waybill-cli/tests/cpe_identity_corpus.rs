@@ -76,7 +76,7 @@ fn us1_a_pc_record_under_another_name() {
 #[test]
 fn us1_a_joined_record_takes_its_librarys_cpe() {
     let set: Value = serde_json::from_slice(
-        &std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/symbols/sqlite.json"))
+        &std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity/snapshot/symbols/sqlite.json"))
             .unwrap(),
     )
     .unwrap();

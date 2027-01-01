@@ -3,7 +3,7 @@
 //! waybill's code.
 //!
 //! Binaries are built at test time from the pinned snapshot's own sets
-//! (`waybill-cli/src/scan_fs/binary/identity/snapshot/symbols/`), so the
+//! (`waybill-scan/src/binary/identity/snapshot/symbols/`), so the
 //! tests follow the data. File names are synthetic.
 #![allow(clippy::unwrap_used)]
 
@@ -25,7 +25,7 @@ const RETIRED_OPENSSL_SEVEN: [&str; 7] =
     ["OPENSSL_init_ssl", "OPENSSL_init_crypto", "SSL_CTX_new", "SSL_library_init", "EVP_DigestInit_ex", "EVP_EncryptInit_ex", "RSA_new"];
 
 fn snapshot_symbols() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/symbols")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity/snapshot/symbols")
 }
 
 /// One set from the snapshot: its symbols, `min_share`, and whether it was

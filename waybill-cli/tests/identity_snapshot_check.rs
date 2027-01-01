@@ -13,7 +13,7 @@ fn repo() -> PathBuf {
 }
 
 fn snapshot() -> PathBuf {
-    repo().join("waybill-cli/src/scan_fs/binary/identity/snapshot")
+    repo().join("waybill-scan/src/binary/identity/snapshot")
 }
 
 /// The snapshot's directories of corpus files (spec 1965 adds `symbols/`,

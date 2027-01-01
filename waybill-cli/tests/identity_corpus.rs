@@ -426,7 +426,7 @@ fn corpus(args: &[&str], env: &[(&str, &str)], offline: bool) -> std::process::O
 
 /// The embedded snapshot's commit, from the file the build embeds.
 fn embedded_commit() -> String {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/snapshot.json");
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity/snapshot/snapshot.json");
     let v: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
     v["commit"].as_str().unwrap().to_string()
 }
@@ -809,7 +809,7 @@ fn errors(v: &jsonschema::Validator, doc: &Value) -> Vec<String> {
 /// against the corpus repository's schemas; each control fails.
 #[test]
 fn s1962_us6_the_snapshot_is_valid_against_the_schemas() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/libraries");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity/snapshot/libraries");
     let (entry_schema, index_schema) = (schema("library-entry.v1.json"), schema("library-index.v1.json"));
     let index: Value = serde_json::from_slice(&std::fs::read(dir.join("index.json")).unwrap()).unwrap();
     assert_eq!(errors(&index_schema, &index), Vec::<String>::new());

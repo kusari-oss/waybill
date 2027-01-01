@@ -14,7 +14,7 @@ use common::installed_lib::elf_shared_lib_with_dynsym;
 use serde_json::{json, Value};
 
 fn snapshot() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../waybill-scan/src/binary/identity/snapshot")
 }
 
 fn pinned_commit() -> String {

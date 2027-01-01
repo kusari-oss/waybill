@@ -43,8 +43,8 @@ pub(crate) use waybill_catalog::forge;
 pub mod git_submodule;
 // Spec 1713 (#1900): `share/doc/<name>/` licence files.
 pub(crate) mod licence_files;
-pub(crate) mod installed_lib;
-pub(crate) mod therock;
+pub(crate) use waybill_scan::installed_lib;
+pub(crate) use waybill_scan::therock;
 pub use waybill_javascript::deno;
 pub use waybill_dart::dart;
 pub use waybill_catalog::declared_license;
@@ -287,48 +287,6 @@ pub struct ScanDiagnostics {
 }
 
 pub use waybill_go::golang::GraphCompleteness;
-
-/// Insert a claimed path into the set in BOTH raw and parent-canonical
-/// forms AND (on unix) record the file's (device, inode) tuple.
-///
-/// The raw path form matches walker paths on plain (non-usrmerge)
-/// rootfs. The parent-canonical form handles directory-level symlinks
-/// (`/bin → usr/bin`). The (dev, inode) tuple handles final-component
-/// symlinks and hard links — any two paths pointing to the same
-/// physical file share the same tuple, bypassing path-form quirks
-/// entirely.
-///
-/// Parent canonicalization rather than full-path canonicalization
-/// because the file itself might not exist at claim time (some
-/// `.list` entries reference files removed post-install), but the
-/// parent directory's symlink resolution is stable and cheap.
-// Retained for `#[cfg(test)]` regression tests in binary/mod.rs that
-// exercise the claim-set / walker-path canonicalization behavior. All
-// production callers moved to `insert_claim_with_canonical_cached`
-// after the perf-follow-up profiling (measured 91ms → 27ms on
-// dpkg::collect_claimed_paths).
-//
-// `#[allow(dead_code)]` (unconditional) — the test callers in
-// binary/mod.rs are `#[cfg(unix)]`-gated too, so under
-// `--all-targets` on Windows/CI the function otherwise trips
-// `-D dead-code`. Keeping the wrapper documented + available.
-#[allow(dead_code)]
-pub(crate) fn insert_claim_with_canonical(
-    claimed: &mut std::collections::HashSet<std::path::PathBuf>,
-    #[cfg(unix)] claimed_inodes: &mut std::collections::HashSet<(u64, u64)>,
-    abs_path: std::path::PathBuf,
-) {
-    let mut ephemeral_cache = std::collections::HashMap::new();
-    insert_claim_with_canonical_cached(
-        claimed,
-        #[cfg(unix)]
-        claimed_inodes,
-        abs_path,
-        &mut ephemeral_cache,
-    );
-}
-
-pub use waybill_catalog::catalog::insert_claim_with_canonical_cached;
 
 /// G3 — filter `pkg:golang` source-tier emissions (from
 /// `golang.rs`'s go.sum parsing) against the analyzed-tier set
@@ -2541,7 +2499,9 @@ fn is_archive_file_evidence_kind(kind: Option<waybill_common::types::vocab::Evid
     kind.is_some_and(waybill_common::types::vocab::EvidenceKind::is_archive_file)
 }
 
-pub use waybill_catalog::os_release::rpm_vendor_from_id;
+// The tests below call it; the binary tier, its other caller, is in `waybill-scan`.
+#[cfg(test)]
+use waybill_catalog::os_release::rpm_vendor_from_id;
 
 /// The Go resolver's tests that read the fixtures cache (spec 2025).
 #[cfg(test)]

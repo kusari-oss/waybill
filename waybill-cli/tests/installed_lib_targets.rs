@@ -36,9 +36,9 @@ fn a_binary_components_file_sha256_is_the_whole_file_digest() {
 use common::installed_lib::{component, coverage, dpkg_owning, prop, row_all_formats, source_files, write, Docs};
 use serde_json::Value;
 
-const MAIN_P: &str = include_str!("../src/scan_fs/package_db/installed_lib/testdata/WaybillFixturePTargets.cmake.txt");
+const MAIN_P: &str = include_str!("../../waybill-scan/src/installed_lib/testdata/WaybillFixturePTargets.cmake.txt");
 const RELEASE_P: &str =
-    include_str!("../src/scan_fs/package_db/installed_lib/testdata/WaybillFixturePTargets-release.cmake.txt");
+    include_str!("../../waybill-scan/src/installed_lib/testdata/WaybillFixturePTargets-release.cmake.txt");
 
 /// A main targets file for a package directory `depth` levels below the
 /// install prefix: `_IMPORT_PREFIX` is the directory raised `depth` times.

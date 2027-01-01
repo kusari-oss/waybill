@@ -1,0 +1,53 @@
+[package]
+name = "waybill-scan"
+description = "waybill's scanner (Constitution Principle VI, layer 4), filled a step at a time: so far the binary tier, the archives' types and extraction, the installed-library reader, TheRock's submodule join, the test-scope rules, the file tier and CPE synthesis."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+# The binary tier's test fixtures, for other crates' tests.
+testing = []
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+data-encoding.workspace = true
+flate2.workspace = true
+globset.workspace = true
+# Substring search in binaries (the binary tier).
+memchr.workspace = true
+object.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+# Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and
+# zstd archive streams. Pure Rust; with these features it has no dependencies
+# of its own (specs/1684-zstd-offload-bundles/research.md R4).
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+waybill-cargo.workspace = true
+waybill-catalog.workspace = true
+waybill-cmake.workspace = true
+waybill-common.workspace = true
+waybill-go.workspace = true
+waybill-helm.workspace = true
+waybill-os-packages.workspace = true
+waybill-python.workspace = true
+waybill-version.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+tracing-subscriber.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }
+wiremock.workspace = true

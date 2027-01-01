@@ -604,9 +604,12 @@ fn the_file_tier_and_the_descent_are_not_called_around_the_interface() {
     }
     assert_eq!(descend.len(), 1, "{descend:?}");
     assert!(descend[0].contains("scan_fs/mod.rs"), "{descend:?}");
-    for dir in ["scan_fs/file_tier", "scan_fs/archive"] {
+    // Spec 2025: the file tier and the archives' extraction are in
+    // waybill-scan; the descent stays in waybill-cli's `scan_fs/archive`.
+    let scan = crate::common::workspace_root().join("waybill-scan/src");
+    for dir in [scan.join("file_tier"), scan.join("archive"), src().join("scan_fs/archive")] {
         let mut files = Vec::new();
-        rust_files(&src().join(dir), &mut files);
+        rust_files(&dir, &mut files);
         for f in files {
             let text = std::fs::read_to_string(&f).unwrap();
             let reads = code_lines(production(&text), "env::var");

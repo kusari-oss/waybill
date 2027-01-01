@@ -40,7 +40,7 @@ fn alias_fixture(rel: &str) -> PathBuf {
 
 /// Minimal parseable ELF64 little-endian header (no program/section
 /// headers), padded past the walker's minimum-size gate. Identical
-/// recipe to `scan_fs/binary/mod.rs::tests::minimal_elf64_bytes` —
+/// recipe to `waybill-scan/src/binary/mod.rs::tests::minimal_elf64_bytes` —
 /// fixed bytes so the emitted `file-sha256` PURL qualifier is
 /// deterministic across hosts.
 fn minimal_elf64_bytes() -> Vec<u8> {

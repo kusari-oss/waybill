@@ -142,6 +142,7 @@ waybill-cmake.workspace = true
 waybill-dotnet.workspace = true
 waybill-ruby.workspace = true
 waybill-go.workspace = true
+waybill-scan.workspace = true
 waybill-javascript.workspace = true
 waybill-jvm.workspace = true
 waybill-nix.workspace = true
@@ -154,7 +155,7 @@ serde_yaml.workspace = true
 tar.workspace = true
 tempfile.workspace = true
 toml.workspace = true
-uuid = { version = "1", features = ["v4"] }
+uuid.workspace = true
 
 # Milestone 152 (closes issue #481) — per-operand SPDX license id /
 # exception id / imprecise-synonym lookups for the new LicenseRef
@@ -180,10 +181,6 @@ data-encoding.workspace = true
 # direct dep, not a new runtime crate (already in the lockfile).
 # Plan.md / spec Primary Dependencies explicitly names regex.
 regex.workspace = true
-# Substring search in binaries: the binary scan here, and the Go
-# build-info marker (`waybill-go/src/go_binary.rs`). Already in the lockfile through
-# `regex`, so promoting it adds no crate.
-memchr.workspace = true
 
 # Milestone 113 — user-supplied directory exclusion for `waybill scan`.
 # `globset` provides `**`-capable glob patterns with no negation
@@ -203,10 +200,6 @@ hmac = "0.12"
 object.workspace = true
 quick-xml.workspace = true
 zip.workspace = true
-# Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and
-# zstd archive streams. Pure Rust; with these features it has no dependencies
-# of its own (specs/1684-zstd-offload-bundles/research.md R4).
-ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 # Milestone 004 US1 — pure-Rust .rpm v3/v4 header parser. Dependency
 # audit (T002 per research.md R1): transitive tree must be C-clean.
 # Verified with `cargo tree -p rpm` — no libz-sys / bzip2-sys / etc.
@@ -271,6 +264,7 @@ oci-spec = { workspace = true, optional = true }
 
 [dev-dependencies]
 waybill-catalog = { workspace = true, features = ["testing"] }
+waybill-scan = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
 tempfile.workspace = true
 # Milestone 010 — pure-Rust JSON Schema validator used in tests to check

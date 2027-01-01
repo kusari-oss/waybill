@@ -25,6 +25,7 @@ pub mod file_digests;
 pub mod fixtures;
 pub mod forge;
 pub mod git_describe;
+pub mod git_submodule_identity;
 pub mod hasher;
 pub mod host_cache_facts;
 pub mod identifiers;

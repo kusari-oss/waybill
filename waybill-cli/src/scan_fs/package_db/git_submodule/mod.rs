@@ -13,7 +13,7 @@
 
 pub(crate) mod gitlinks;
 pub(crate) mod gitmodules;
-pub(crate) mod identity;
+pub(crate) use waybill_catalog::git_submodule_identity as identity;
 pub(crate) mod contain;
 
 use std::collections::{BTreeMap, BTreeSet};
