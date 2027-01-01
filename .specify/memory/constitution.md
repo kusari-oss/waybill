@@ -2,6 +2,29 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
+  Version change: 5.0.0 → 5.1.0
+  Bump rationale: MINOR — Pre-PR Verification gains a fourth
+  mandatory command. No principle changes.
+
+  Why (#2265): `cargo check -p waybill --no-default-features` had not
+  compiled since #624, and no CI lane or pre-PR step built it. The fix
+  (#2270) adds the build to CI's Linux lint job, and the table says
+  its commands are the exact commands that lane executes, so the
+  table and `scripts/pre-pr.sh` carry it too. Measured: 12, 8 and 8 s
+  locally, rebuilding `waybill` and `waybill-scan` each time.
+
+  Changes:
+    - Pre-PR Verification: new step 2, `cargo clippy -p waybill
+      --no-default-features -- -D warnings`; nextest and the
+      doctests become steps 3 and 4; "all three" → "all four".
+    - Last Amended field: 2026-12-29 → 2027-01-01.
+  Templates: none affected. CLAUDE.md, CONTRIBUTING.md and
+  `scripts/pre-pr.sh` list the step.
+  ============================================================
+  Previous report (4.3.0 → 5.0.0) follows.
+  ============================================================
+  SYNC IMPACT REPORT
+  ============================================================
   Version change: 4.3.0 → 5.0.0
   Bump rationale: MAJOR — Principle VI is redefined. "Exactly three
   crates" becomes crates by responsibility, in layers whose
@@ -1111,18 +1134,19 @@ the boundary, not an exemption from it:
 ### Pre-PR Verification (MANDATORY)
 
 Before opening or updating ANY pull request, the author MUST run all
-three of the following commands locally and confirm each passes clean —
-not one, not a subset, ALL THREE:
+four of the following commands locally and confirm each passes clean —
+not one, not a subset, ALL FOUR:
 
 | Step | Command | Passing condition |
 |------|---------|-------------------|
 | 1 | `cargo clippy --workspace --all-targets -- -D warnings` | Zero errors and zero warnings |
-| 2 | `cargo nextest run --workspace --no-fail-fast --color never` | The run ends with `Summary [ … ] N tests run: N passed[ (S slow)][, K skipped]`, N ≥ 1, naming no failed, timed-out or leaky test |
-| 3 | `cargo test --workspace --doc` | Every doctest suite reports `ok. N passed; 0 failed` |
+| 2 | `cargo clippy -p waybill --no-default-features -- -D warnings` | Zero errors and zero warnings: the build without default features (no registry pull) compiles (#2265) |
+| 3 | `cargo nextest run --workspace --no-fail-fast --color never` | The run ends with `Summary [ … ] N tests run: N passed[ (S slow)][, K skipped]`, N ≥ 1, naming no failed, timed-out or leaky test |
+| 4 | `cargo test --workspace --doc` | Every doctest suite reports `ok. N passed; 0 failed` |
 
 These are the exact commands CI's Linux lane executes
 (`.github/workflows/ci.yml`), on the exact compiler. The macOS test
-parts run step 2 as `--lib --test '*'`, all but the waybill binary's
+parts run step 3 as `--lib --test '*'`, all but the waybill binary's
 unit tests (spec 2024), and the Windows lane runs clippy and
 `scan_windows_smoke`. **No row names a toolchain**, so all
 resolve through `rust-toolchain.toml`. They carried `+stable` until
@@ -1133,7 +1157,7 @@ doctest targets failed with `error[E0514]: found crate ... compiled by
 an incompatible version of rustc`, and the tree had to be cleaned and
 rebuilt. A `+toolchain` argument in any row MUST NOT be
 reintroduced; it is the one edit that can make the first sentence of
-this paragraph false again. Step 2 carries `--no-fail-fast` because
+this paragraph false again. Step 3 carries `--no-fail-fast` because
 without it nextest stops at the first failing test, and the
 row's passing condition cannot be observed for suites that never ran.
 Note that the Build & Test Commands quick-reference immediately above
@@ -1152,7 +1176,7 @@ module using `.unwrap()` MUST be guarded with
 `#[cfg_attr(test, allow(clippy::unwrap_used))]` on the `mod tests`
 item, matching the convention used throughout `waybill-cli/src/trace/`.
 
-A PR that has not passed all three commands locally MUST NOT be opened or
+A PR that has not passed all four commands locally MUST NOT be opened or
 pushed for review. A passing per-crate `cargo test` is not evidence of
 CI-readiness and MUST NOT be cited as such in the PR description.
 
@@ -1198,4 +1222,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 5.0.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-29
+**Version**: 5.1.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-01

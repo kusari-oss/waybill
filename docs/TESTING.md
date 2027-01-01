@@ -11,7 +11,9 @@ mandatory pre-PR gate runs both clippy and the full test suite:
 
 # Equivalent manual invocation:
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --no-fail-fast
+cargo clippy -p waybill --no-default-features -- -D warnings
+cargo nextest run --workspace --no-fail-fast --color never
+cargo test --workspace --doc
 ```
 
 For SBOM-spec-touching changes, also opt-in to the SPDX-3

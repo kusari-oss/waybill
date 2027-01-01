@@ -86,18 +86,21 @@ This single script runs, in order:
    in `waybill-cli/tests/test-hygiene.allowlist`, each with its reason).
 5. `cargo clippy --workspace --all-targets -- -D warnings` — zero
    clippy warnings (warnings become errors).
-6. `cargo nextest run --workspace --no-fail-fast --color never` — the
+6. `cargo clippy -p waybill --no-default-features -- -D warnings` — the
+   build without default features (no registry pull) compiles, with zero
+   warnings (#2265).
+7. `cargo nextest run --workspace --no-fail-fast --color never` — the
    `Summary` line names no failure.
-7. `cargo test --workspace --doc` — every doctest suite reports
+8. `cargo test --workspace --doc` — every doctest suite reports
    `0 failed`.
 
 One exception: `make verify-local` runs steps 1 to 4 itself before it calls
 the script. It passes `WAYBILL_PREPR_STATIC_CHECKED`, a fingerprint of the
 tree they passed on (`scripts/verify/tree-fingerprint.sh`). The script skips
 them only while the tree still has that fingerprint, and its log says
-`not run again`. Run any other way, it runs all seven.
+`not run again`. Run any other way, it runs all eight.
 
-These are what CI's Linux lane enforces. The macOS test parts run step 6 as
+These are what CI's Linux lane enforces. The macOS test parts run step 7 as
 `--lib --test '*'`, all but the waybill binary's unit tests (spec 2024), and
 the Windows lane runs clippy and `scan_windows_smoke`. Running the script
 locally first saves a CI round-trip.

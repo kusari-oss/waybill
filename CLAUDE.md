@@ -90,17 +90,19 @@ tests/
 
 ### Pre-PR verification (MANDATORY)
 
-Before opening any PR, ALL THREE of these MUST pass locally — not one,
-not a subset, ALL THREE (constitution 4.1.0, spec 1658):
+Before opening any PR, ALL FOUR of these MUST pass locally — not one,
+not a subset, ALL FOUR (constitution 5.1.0, spec 1658, #2265):
 
 1. `cargo clippy --workspace --all-targets` — zero errors
-2. `cargo nextest run --workspace --no-fail-fast --color never` — the
+2. `cargo clippy -p waybill --no-default-features -- -D warnings` — the
+   build without default features (no registry pull) compiles, zero warnings
+3. `cargo nextest run --workspace --no-fail-fast --color never` — the
    `Summary [ … ] N tests run: N passed[ (S slow)][, K skipped]` line, naming no failure
-3. `cargo test --workspace --doc` — every doctest suite `ok. N passed; 0 failed`
+4. `cargo test --workspace --doc` — every doctest suite `ok. N passed; 0 failed`
 
 Nextest runs test binaries in parallel; `cargo test` ran them one at a
 time (measured 124 s against 352 s, median of 3, same machine). Nextest
-does not run doctests, hence step 3. `--color never` is load-bearing: CI
+does not run doctests, hence step 4. `--color never` is load-bearing: CI
 sets `CARGO_TERM_COLOR=always`, which would put escape codes inside the
 summary line the gate matches. Install with `brew install cargo-nextest`
 or `cargo install cargo-nextest --locked`; `pre-pr.sh` refuses to run

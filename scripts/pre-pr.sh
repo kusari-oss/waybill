@@ -61,10 +61,14 @@ static_steps=(
 )
 steps=(
     "cargo clippy --workspace --all-targets ${feature_args[*]:-} -- -D warnings"
+    "cargo clippy -p waybill --no-default-features -- -D warnings"
     "cargo nextest run --workspace --no-fail-fast --color never ${feature_args[*]:-}"
     "cargo test --workspace --doc ${feature_args[*]:-}"
 )
 
+# The second clippy builds waybill without default features, without the
+# registry pull, which no step built until #2265 found it did not compile.
+# Library and binary only; CI's Linux lint job runs the same command.
 # Tests run under cargo-nextest (spec 1658, constitution 4.1.0): it runs test
 # binaries in parallel, where `cargo test` ran them one at a time. Nextest does
 # not run doctests, hence the separate `--doc` step. `--color never` keeps the
