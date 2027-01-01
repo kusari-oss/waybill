@@ -1,7 +1,7 @@
 //! OCI registry image pull (milestone 031, restructured into a
 //! submodule directory by milestone 032).
 //!
-//! This module is gated behind the `oci-registry` Cargo feature
+//! waybill-cli depends on this crate with the `oci-registry` Cargo feature only
 //! (on by default as of milestone 033; users who want a
 //! minimal-deps build can opt out via `--no-default-features`).
 //! When enabled, the `--image <ref>` CLI argument accepts an OCI
@@ -57,13 +57,13 @@ mod registry;
 // discovery. Media-type filter + priority-ordering picker for
 // `try_fetch_referrer_sbom`.
 mod referrers;
-mod tarball;
+pub mod tarball;
 // Milestone 182 — TLS/transport configuration surfaced by the three
 // `--insecure-registry`, `--registry-ca-cert`, `--insecure-tls-skip-verify`
 // flags. Threaded through `pull_to_tarball` into `RegistryClient::new`.
 mod tls_config;
 
-pub(crate) use tls_config::RegistryTlsConfig;
+pub use tls_config::RegistryTlsConfig;
 
 use std::path::Path;
 
@@ -134,6 +134,7 @@ pub async fn pull_to_tarball(
         ),
     };
     tracing::info!(
+        target: "waybill::scan_fs::oci_pull",
         registry = %reference.registry,
         repository = %reference.repository,
         tag = ?reference.tag,
@@ -214,7 +215,7 @@ pub async fn pull_to_tarball(
     let mut layers: Vec<PulledLayer> = Vec::with_capacity(manifest.layers().len());
     for (idx, layer_desc) in manifest.layers().iter().enumerate() {
         let digest = layer_desc.digest().to_string();
-        tracing::debug!(layer = idx, %digest, "fetching layer blob");
+        tracing::debug!(target: "waybill::scan_fs::oci_pull", layer = idx, %digest, "fetching layer blob");
         let bytes = client
             .fetch_blob(&reference, &digest)
             .await

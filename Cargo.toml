@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-oci", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -44,8 +44,10 @@ data-encoding = "2"
 flate2 = "1"
 globset = "0.4"
 memchr = "2"
+oci-spec = { version = "0.9", default-features = false, features = ["distribution", "image"] }
 object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
 quick-xml = { version = "0.31", default-features = false }
+rcgen = "0.13"
 regex = "1"
 rpm = { version = "0.22", default-features = false, features = [] }
 serde_yaml = "0.9"
@@ -66,6 +68,7 @@ waybill-dart = { path = "waybill-dart" }
 waybill-swift = { path = "waybill-swift" }
 waybill-conan = { path = "waybill-conan" }
 waybill-vcpkg = { path = "waybill-vcpkg" }
+waybill-oci = { path = "waybill-oci" }
 waybill-beam = { path = "waybill-beam" }
 waybill-cargo = { path = "waybill-cargo" }
 waybill-cmake = { path = "waybill-cmake" }

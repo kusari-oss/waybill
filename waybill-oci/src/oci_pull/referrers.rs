@@ -68,6 +68,7 @@ pub(super) fn pick_sbom_descriptor<'a>(
         .filter(|d| {
             if d.size() > max_bytes {
                 tracing::warn!(
+                    target: "waybill::scan_fs::oci_pull::referrers",
                     digest = %d.digest(),
                     declared_size = d.size(),
                     cap = max_bytes,

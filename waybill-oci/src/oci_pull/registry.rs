@@ -94,7 +94,7 @@ impl RegistryClient {
         tls_config: &RegistryTlsConfig,
     ) -> Result<Self> {
         let mut builder = reqwest::Client::builder()
-            .user_agent(format!("waybill/{}", crate::version::VERSION));
+            .user_agent(format!("waybill/{}", waybill_version::VERSION));
 
         // m182 CA bundle: additive to webpki-roots — nothing removed.
         for cert in &tls_config.ca_bundle {
@@ -106,6 +106,7 @@ impl RegistryClient {
         if tls_config.skip_verify {
             builder = builder.danger_accept_invalid_certs(true);
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::registry",
                 registry = %reference.registry,
                 "TLS verification DISABLED via --insecure-tls-skip-verify — \
                  cert chain, hostname, and expiry checks are skipped for this scan. \
@@ -123,6 +124,7 @@ impl RegistryClient {
         );
         if credentials.is_some() {
             tracing::debug!(
+                target: "waybill::scan_fs::oci_pull::registry",
                 registry = %reference.registry,
                 "resolved registry credentials (layered resolver)"
             );
@@ -229,6 +231,7 @@ impl RegistryClient {
         };
         if probe.status().as_u16() == 404 {
             tracing::info!(
+                target: "waybill::scan_fs::oci_pull::registry",
                 registry = %reference.registry,
                 repository = %reference.repository,
                 %url,
@@ -278,6 +281,7 @@ impl RegistryClient {
         if let Some(cache) = self.cache.as_ref() {
             if let Err(e) = cache.insert(digest, &body.bytes) {
                 tracing::warn!(
+                    target: "waybill::scan_fs::oci_pull::registry",
                     %digest,
                     error = %e,
                     "OCI blob cache insert failed; scan continues without caching this blob"
@@ -341,6 +345,7 @@ impl RegistryClient {
                 }
                 AuthChallenge::Basic { realm } => {
                     tracing::debug!(
+                        target: "waybill::scan_fs::oci_pull::registry",
                         url,
                         %realm,
                         "registry sent Basic auth challenge; applying cached docker credentials"

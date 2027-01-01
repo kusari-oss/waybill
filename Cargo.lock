@@ -4614,6 +4614,7 @@ dependencies = [
  "waybill-javascript",
  "waybill-jvm",
  "waybill-nix",
+ "waybill-oci",
  "waybill-os-packages",
  "waybill-php",
  "waybill-python",
@@ -4864,6 +4865,27 @@ dependencies = [
  "waybill-catalog",
  "waybill-common",
  "wiremock",
+]
+
+[[package]]
+name = "waybill-oci"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "flate2",
+ "oci-spec 0.9.0",
+ "rcgen",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "waybill-version",
 ]
 
 [[package]]

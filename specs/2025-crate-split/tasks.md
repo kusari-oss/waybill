@@ -38,3 +38,4 @@
   - [x] Conan (`waybill-conan`, phase 3k, 6 of 7)
   - [x] vcpkg (`waybill-vcpkg`, phase 3k, 7 of 7)
 - [ ] T013 The scanner, the document writers, the features; `waybill-cli` keeps the command line only
+  - [x] The OCI registry image pull (`waybill-oci`, phase 4a)

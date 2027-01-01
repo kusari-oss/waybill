@@ -85,6 +85,7 @@ pub(super) fn load_default_docker_config() -> Option<DockerConfig> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::auth",
                 config_path = %path.display(),
                 error = %e,
                 "could not read Docker config; proceeding without registry credentials"
@@ -96,6 +97,7 @@ pub(super) fn load_default_docker_config() -> Option<DockerConfig> {
         Ok(cfg) => Some(cfg),
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::auth",
                 config_path = %path.display(),
                 error = %e,
                 "could not parse Docker config; proceeding without registry credentials"
@@ -229,6 +231,7 @@ fn load_docker_config_from_dir(dir: &Path) -> Option<DockerConfig> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::oci_pull::auth",
                     path = %path.display(),
                     error = %e,
                     "could not read credentials file from --registry-credentials-dir; trying next filename"
@@ -240,6 +243,7 @@ fn load_docker_config_from_dir(dir: &Path) -> Option<DockerConfig> {
             Ok(cfg) => return Some(cfg),
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::oci_pull::auth",
                     path = %path.display(),
                     error = %e,
                     "could not parse credentials file from --registry-credentials-dir; trying next filename"
@@ -374,6 +378,7 @@ fn run_credential_helper_program(program: &str, registry: &str) -> Option<Creden
         Ok(c) => c,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::auth",
                 helper = %program,
                 error = %e,
                 "could not invoke credential helper; falling back to anonymous"
@@ -390,6 +395,7 @@ fn run_credential_helper_program(program: &str, registry: &str) -> Option<Creden
         Ok(o) => o,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::auth",
                 helper = %program,
                 error = %e,
                 "credential helper subprocess failed; falling back to anonymous"

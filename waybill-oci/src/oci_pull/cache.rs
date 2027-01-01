@@ -67,6 +67,7 @@ impl Cache {
         let blob_dir = dir.join("sha256");
         if let Err(e) = fs::create_dir_all(&blob_dir) {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::cache",
                 cache_dir = %dir.display(),
                 error = %e,
                 "could not create OCI cache directory; cache disabled"
@@ -83,6 +84,7 @@ impl Cache {
             }
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::oci_pull::cache",
                     cache_dir = %dir.display(),
                     error = %e,
                     "OCI cache directory is not writable; cache disabled"
@@ -103,6 +105,7 @@ impl Cache {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
             Err(e) => {
                 tracing::warn!(
+                    target: "waybill::scan_fs::oci_pull::cache",
                     digest = %digest,
                     error = %e,
                     "could not read OCI cache entry; falling through to network"
@@ -116,6 +119,7 @@ impl Cache {
         let actual_hex = format!("{:x}", hasher.finalize());
         if !actual_hex.eq_ignore_ascii_case(expected_hex) {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::cache",
                 digest = %digest,
                 "OCI cache entry corrupted (sha256 mismatch); evicting and re-fetching"
             );
@@ -127,7 +131,7 @@ impl Cache {
         if let Ok(file) = File::open(&path) {
             let _ = file.set_modified(SystemTime::now());
         }
-        tracing::debug!(digest = %digest, bytes = bytes.len(), "OCI blob cache hit");
+        tracing::debug!(target: "waybill::scan_fs::oci_pull::cache", digest = %digest, bytes = bytes.len(), "OCI blob cache hit");
         Some(bytes)
     }
 
@@ -193,6 +197,7 @@ impl Cache {
         // propagate.
         if let Err(e) = self.evict_to_cap() {
             tracing::warn!(
+                target: "waybill::scan_fs::oci_pull::cache",
                 cache_dir = %self.dir.display(),
                 error = %e,
                 "OCI cache eviction failed; cap may be exceeded until next insert"
@@ -258,7 +263,7 @@ impl Cache {
             // beat us to this file, which is fine.
             match fs::remove_file(path) {
                 Ok(_) => {
-                    tracing::debug!(path = %path.display(), bytes = *size, "evicted OCI cache entry");
+                    tracing::debug!(target: "waybill::scan_fs::oci_pull::cache", path = %path.display(), bytes = *size, "evicted OCI cache entry");
                     current = current.saturating_sub(*size);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -266,6 +271,7 @@ impl Cache {
                 }
                 Err(e) => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::oci_pull::cache",
                         path = %path.display(),
                         error = %e,
                         "could not evict OCI cache entry"

@@ -1729,3 +1729,75 @@ mod tests {
     }
 
 }
+
+/// What `waybill-oci` assembles from pulled layers, `extract` reads
+/// (spec 2025: the test moved here with `oci_pull`, which now sits below
+/// the scanner).
+#[cfg(all(test, feature = "oci-registry"))]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod oci_tarball_round_trip {
+    use std::io::Write;
+
+    use waybill_oci::oci_pull::tarball::{
+        assemble_docker_save_tarball, PulledLayer, OCI_LAYER_GZIP_MEDIA_TYPE,
+    };
+
+    /// Hand-build fake layers + config, run the assembly, verify
+    /// `docker_image::extract` round-trips and the rootfs has the
+    /// expected file. Preserved from milestone-031 oci_pull.rs;
+    /// updated to use the new primitive `PulledLayer` shape.
+    #[test]
+    fn assemble_docker_save_tarball_round_trips_via_extract() {
+        use crate::scan_fs::docker_image;
+
+        let layer_uncompressed = {
+            let mut builder = tar::Builder::new(Vec::<u8>::new());
+            let body = b"ID=waybill-test\nVERSION=0\n";
+            let mut header = tar::Header::new_gnu();
+            header.set_path("etc/os-release").unwrap();
+            header.set_size(body.len() as u64);
+            header.set_mode(0o644);
+            header.set_cksum();
+            builder.append(&header, body.as_ref()).unwrap();
+            builder.into_inner().unwrap()
+        };
+
+        let layer_compressed = {
+            let mut encoder = flate2::write::GzEncoder::new(
+                Vec::<u8>::new(),
+                flate2::Compression::default(),
+            );
+            encoder.write_all(&layer_uncompressed).unwrap();
+            encoder.finish().unwrap()
+        };
+
+        let config_bytes = b"{\"architecture\":\"amd64\",\"os\":\"linux\"}".to_vec();
+
+        let layers = vec![PulledLayer {
+            bytes: layer_compressed,
+            media_type: OCI_LAYER_GZIP_MEDIA_TYPE.to_string(),
+        }];
+
+        let tempdir = tempfile::tempdir().unwrap();
+        let tarball = tempdir.path().join("image.tar");
+        assemble_docker_save_tarball(&config_bytes, &layers, "test/sample:latest", &tarball)
+            .expect("tarball assembly should succeed");
+        assert!(tarball.exists(), "tarball file was not created");
+
+        let extracted = docker_image::extract(&tarball, docker_image::ExtractMode::Full)
+            .expect("extract should accept the assembled tarball");
+
+        let os_release = extracted.rootfs.join("etc/os-release");
+        assert!(
+            os_release.exists(),
+            "etc/os-release missing from extracted rootfs"
+        );
+        let body = std::fs::read_to_string(&os_release).unwrap();
+        assert!(
+            body.contains("ID=waybill-test"),
+            "os-release body unexpected: {body:?}"
+        );
+
+        assert_eq!(extracted.repo_tag.as_deref(), Some("test/sample:latest"));
+    }
+}
