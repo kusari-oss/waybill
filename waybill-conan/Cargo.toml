@@ -1,0 +1,20 @@
+[package]
+name = "waybill-conan"
+description = "waybill's Conan reader: conanfile.txt, conanfile.py and conan.lock (Constitution Principle VI, layer 5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+regex.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+waybill-catalog.workspace = true
+waybill-common.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }

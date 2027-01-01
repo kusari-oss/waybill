@@ -131,6 +131,7 @@ waybill-php.workspace = true
 waybill-cocoapods.workspace = true
 waybill-dart.workspace = true
 waybill-swift.workspace = true
+waybill-conan.workspace = true
 waybill-beam.workspace = true
 waybill-cargo.workspace = true
 waybill-cmake.workspace = true

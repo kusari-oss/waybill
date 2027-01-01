@@ -4606,6 +4606,7 @@ dependencies = [
  "waybill-cmake",
  "waybill-cocoapods",
  "waybill-common",
+ "waybill-conan",
  "waybill-dart",
  "waybill-dotnet",
  "waybill-go",
@@ -4717,6 +4718,19 @@ dependencies = [
  "serde_json",
  "spdx",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "waybill-conan"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "waybill-catalog",
+ "waybill-common",
 ]
 
 [[package]]

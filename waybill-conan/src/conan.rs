@@ -21,10 +21,10 @@ use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 use regex::Regex;
 
-use super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 // Milestone 664 US2 T054: shared-walker marker-detect registration.
-use crate::scan_fs::walk_registry::{
+use waybill_catalog::walk_registry::{
     globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 
@@ -39,9 +39,9 @@ const UNPINNED_REASON: &str = "declared in conanfile; no conan.lock pins it";
 /// `conanfile.txt` / `conanfile.py` the shared walker dispatched. Until
 /// #1521 only the flag was kept and only the scan root's files were read.
 #[derive(Default, Debug)]
-pub(crate) struct ConanMarkerState {
-    pub(crate) seen: bool,
-    pub(crate) paths: BTreeSet<PathBuf>,
+pub struct ConanMarkerState {
+    pub seen: bool,
+    pub paths: BTreeSet<PathBuf>,
 }
 
 fn on_conan_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -63,16 +63,16 @@ fn on_conan_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
-pub(crate) struct ConanCataloger;
+pub struct ConanCataloger;
 
-impl crate::scan_fs::catalog::Cataloger for ConanCataloger {
-    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
-        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+impl waybill_catalog::catalog::Cataloger for ConanCataloger {
+    fn tags(&self) -> &'static [waybill_catalog::catalog::Tag] {
+        use waybill_catalog::catalog::Tag::{Ecosystem, Evidence, Tier};
         &[Ecosystem("conan"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
     }
 
-    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
-        crate::scan_fs::walk_registry::ReaderId::CONAN
+    fn id(&self) -> waybill_catalog::catalog::CatalogerId {
+        waybill_catalog::walk_registry::ReaderId::CONAN
     }
 
     fn covers(&self) -> &'static [&'static str] {
@@ -81,22 +81,22 @@ impl crate::scan_fs::catalog::Cataloger for ConanCataloger {
 
     fn registration(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        _ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<waybill_catalog::walk_registry::ReaderRegistration> {
         registration()
     }
 
     fn finalize(
         &self,
-        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
-        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
-    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        ctx: &waybill_catalog::catalog::CatalogContext<'_>,
+        registration: &waybill_catalog::walk_registry::ReaderRegistration,
+    ) -> Result<waybill_catalog::catalog::CatalogOutput, waybill_catalog::catalog::CatalogError> {
         let (entries, unread) = finalize(extract_marker(registration), ctx.root);
-        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        let output = waybill_catalog::catalog::CatalogOutput::from_entries(entries);
         Ok(if unread.is_empty() {
             output
         } else {
-            output.with_fact(&super::identity_records::UNNAMED_DECLARATIONS, unread)
+            output.with_fact(&waybill_catalog::identity_records::UNNAMED_DECLARATIONS, unread)
         })
     }
 }
@@ -134,7 +134,7 @@ fn extract_marker(registration: &ReaderRegistration) -> ConanMarkerState {
 fn finalize(
     marker: ConanMarkerState,
     scan_root: &Path,
-) -> (Vec<PackageDbEntry>, Vec<super::identity_records::UnnamedDeclaration>) {
+) -> (Vec<PackageDbEntry>, Vec<waybill_catalog::identity_records::UnnamedDeclaration>) {
     let mut paths = marker.paths;
     paths.extend(root_conanfiles(scan_root));
     read_project_dirs(paths, scan_root)
@@ -163,7 +163,7 @@ fn root_conanfiles(scan_root: &Path) -> Vec<PathBuf> {
 fn read_project_dirs(
     paths: impl IntoIterator<Item = PathBuf>,
     scan_root: &Path,
-) -> (Vec<PackageDbEntry>, Vec<super::identity_records::UnnamedDeclaration>) {
+) -> (Vec<PackageDbEntry>, Vec<waybill_catalog::identity_records::UnnamedDeclaration>) {
     let unique: BTreeSet<PathBuf> = paths
         .into_iter()
         .map(|p| std::fs::canonicalize(&p).unwrap_or(p))
@@ -186,11 +186,11 @@ fn read_project_dirs(
         let locked = match lock.as_deref().map(|l| (l, read_lock(l))) {
             Some((_, Lock::Read(refs))) => Some((lock.clone().unwrap_or_default(), refs)),
             Some((path, Lock::Unread(what))) => {
-                tracing::warn!(path = %path.display(), %what, "conan: lock not read; reading the recipe alone");
-                unread.push(super::identity_records::UnnamedDeclaration {
+                tracing::warn!(target: "waybill::scan_fs::package_db::conan", path = %path.display(), %what, "conan: lock not read; reading the recipe alone");
+                unread.push(waybill_catalog::identity_records::UnnamedDeclaration {
                     file: waybill_catalog::root_path::portable_relative(path, &root),
                     declaration: format!("conan.lock {what}"),
-                    reason: super::identity_records::UnnamedReason::ConanLockUnsupported,
+                    reason: waybill_catalog::identity_records::UnnamedReason::ConanLockUnsupported,
                 });
                 None
             }
@@ -206,7 +206,7 @@ fn read_project_dirs(
         // Spec 1986 (research R2): Conan 2's `conan.lock` lists references,
         // not what each depends on.
         for e in &mut from_lock {
-            crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut e.extra_annotations);
+            waybill_catalog::entry::DependenciesUnread::List.mark(&mut e.extra_annotations);
         }
         for recipe in recipe_entries {
             match from_lock.iter_mut().find(|e| e.name == recipe.name) {
@@ -221,6 +221,7 @@ fn read_project_dirs(
                 }
                 None => {
                     tracing::warn!(
+                        target: "waybill::scan_fs::package_db::conan",
                         name = %recipe.name,
                         lock = %lock_source,
                         "conan: a recipe requirement is absent from conan.lock (stale lock); kept as the recipe declares it"
@@ -370,6 +371,7 @@ fn parse_conanfile_txt(path: &Path) -> Vec<PackageDbEntry> {
         Ok(s) => s,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::conan",
                 path = %path.display(),
                 error = %e,
                 "failed to read conanfile.txt (FR-015)"
@@ -453,6 +455,7 @@ fn parse_conanfile_py(path: &Path) -> Vec<PackageDbEntry> {
         Ok(s) => s,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::conan",
                 path = %path.display(),
                 error = %e,
                 "failed to read conanfile.py (FR-015)"
@@ -474,7 +477,7 @@ fn parse_conanfile_py(path: &Path) -> Vec<PackageDbEntry> {
     ) {
         Ok(r) => r,
         Err(e) => {
-            tracing::warn!(error = %e, "failed to compile conanfile.py regex");
+            tracing::warn!(target: "waybill::scan_fs::package_db::conan", error = %e, "failed to compile conanfile.py regex");
             return Vec::new();
         }
     };
