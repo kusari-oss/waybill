@@ -93,7 +93,7 @@ pub(crate) use waybill_catalog::project_roots;
 pub use waybill_os_packages::rpm;
 pub use waybill_os_packages::rpm_file;
 pub use waybill_jvm::scala;
-pub mod swift;
+pub use waybill_swift::swift;
 pub mod vcpkg;
 /// Spec 1984: whether a declared version requirement names one version.
 pub use waybill_os_packages::yocto;

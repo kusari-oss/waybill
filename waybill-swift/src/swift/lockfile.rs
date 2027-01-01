@@ -22,7 +22,7 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 use regex::Regex;
 use thiserror::Error;
 
-use super::super::PackageDbEntry;
+use waybill_catalog::entry::PackageDbEntry;
 
 /// Parsed `pins[]` entry from a `Package.resolved` lockfile. The schema-
 /// version dispatcher collapses v1/v2/v3 shape differences into this
@@ -175,12 +175,13 @@ fn project_to_package_db_entry(
 ) -> Option<PackageDbEntry> {
     // Spec 1640 (#1647, D22): the pin's location, without userinfo, before
     // it becomes the PURL or is logged.
-    let location = waybill::identifiers::sanitize::sanitize_declared_url(&entry.location, &path.display().to_string()).into_owned();
+    let location = waybill_catalog::identifiers::sanitize::sanitize_declared_url(&entry.location, &path.display().to_string()).into_owned();
     let entry = SwiftLockfileEntry { location, ..entry };
     if !REVISION_RE.is_match(&entry.revision) {
         // Spec 2007 (#2156): the document says so.
-        crate::scan_fs::catalog::losses::unreadable(crate::scan_fs::walk_registry::ReaderId::SWIFT, path);
+        waybill_catalog::catalog::losses::unreadable(waybill_catalog::walk_registry::ReaderId::SWIFT, path);
         tracing::warn!(
+            target: "waybill::scan_fs::package_db::swift::lockfile",
             path = %path.display(),
             identity = %entry.identity,
             revision = %entry.revision,
@@ -197,8 +198,9 @@ fn project_to_package_db_entry(
         Err(e) => {
             // Spec 2007 (#2156): the document says so, with the location
             // as sanitized above.
-            crate::scan_fs::catalog::losses::unnamed(crate::scan_fs::walk_registry::ReaderId::SWIFT, &entry.location, path);
+            waybill_catalog::catalog::losses::unnamed(waybill_catalog::walk_registry::ReaderId::SWIFT, &entry.location, path);
             tracing::warn!(
+                target: "waybill::scan_fs::package_db::swift::lockfile",
                 path = %path.display(),
                 identity = %entry.identity,
                 location = %entry.location,
@@ -216,7 +218,7 @@ fn project_to_package_db_entry(
     );
     // Spec 1986 (research R2): `Package.resolved` lists pins, not what each
     // depends on.
-    crate::scan_fs::package_db::DependenciesUnread::List.mark(&mut extra_annotations);
+    waybill_catalog::entry::DependenciesUnread::List.mark(&mut extra_annotations);
     let source_type = if entry.version.is_none() {
         extra_annotations.insert(
             "waybill:source-revision".to_string(),

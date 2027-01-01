@@ -4617,6 +4617,7 @@ dependencies = [
  "waybill-php",
  "waybill-python",
  "waybill-ruby",
+ "waybill-swift",
  "waybill-version",
  "wiremock",
  "x509-parser",
@@ -4910,6 +4911,20 @@ dependencies = [
  "tempfile",
  "tracing",
  "tracing-subscriber",
+ "waybill-catalog",
+ "waybill-common",
+]
+
+[[package]]
+name = "waybill-swift"
+version = "0.22.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
  "waybill-catalog",
  "waybill-common",
 ]
