@@ -56,7 +56,7 @@ path = "src/lib.rs"
 # `oci-registry` is on by default as of milestone 033 — direct
 # registry pulls (`waybill sbom scan --image alpine:3.19`) are now
 # part of the standard install. Users who want a minimal-deps
-# build can `--no-default-features` to drop the oci-spec dep.
+# build can `--no-default-features` to drop the registry client.
 default = ["oci-registry"]
 
 # Enable user-space eBPF tracing for the `waybill trace` subcommand.
@@ -120,7 +120,6 @@ ebpf-tracing = [
 # cross-arch design, and `specs/036-oci-layer-cache/spec.md` for the
 # cache design.
 oci-registry = [
-    "dep:oci-spec",
     "waybill-scan/oci-registry",
 ]
 
@@ -245,11 +244,12 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 url.workspace = true
 
-# Milestone 031 — direct OCI-registry image scan. Activated by the
-# `oci-registry` feature only. Built on oci-spec (types-only,
-# pure-Rust) + workspace reqwest 0.12 + a small thin HTTP client in
-# waybill-scan/src/oci_pull/registry.rs. `scan_fs/podman_source.rs` reads
-# image manifests with oci-spec's types too.
+# OCI image types (types-only, pure Rust). `scan_fs/podman_source.rs`
+# reads local podman images' manifests and configs with them, with or
+# without `oci-registry`, so this is not optional (#2265: the
+# `--no-default-features` build did not compile). Milestone 031's registry
+# pull, in waybill-scan/src/oci_pull/ behind `oci-registry`, is built on
+# them too, with workspace reqwest 0.12 and a small HTTP client.
 #
 # Milestone 032 (#65) replaced milestone-031's `oci-client = "0.12"`
 # pin with this oci-spec substrate to escape the version-pin trap
@@ -259,7 +259,7 @@ url.workspace = true
 # `no_c_dependencies_in_oci_registry_feature_tree` regression test
 # remains as the durability guardrail (still includes aws-lc-sys
 # in the blacklist).
-oci-spec = { workspace = true, optional = true }
+oci-spec.workspace = true
 
 [dev-dependencies]
 waybill-catalog = { workspace = true, features = ["testing"] }

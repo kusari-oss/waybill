@@ -280,6 +280,7 @@ fn sbom_source_mode_wire_str(mode: SbomSourceMode) -> &'static str {
 /// reachable from `cli`. Keeping the two in-sync is a static invariant —
 /// any new mapping added in one must be added in the other (small enough
 /// surface that duplication is cheaper than exposing an entire helper API).
+#[cfg(feature = "oci-registry")]
 fn referrer_media_type_for_format(fmt: &str) -> Option<&'static str> {
     match fmt {
         "cyclonedx-json" => Some("application/vnd.cyclonedx+json"),
