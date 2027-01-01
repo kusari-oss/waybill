@@ -6,7 +6,7 @@ into deduplicated `ResolvedComponent[]`. Two entry points, one deduplicator.
 ## The two entry points
 
 - **Trace mode** (`sbom generate`, `trace run`):
-  `waybill-cli/src/resolve/pipeline.rs::ResolutionPipeline::resolve`. Reads
+  `waybill-scan/src/resolve/pipeline.rs::ResolutionPipeline::resolve`. Reads
   the in-toto attestation's `network_trace.connections` and
   `file_access.operations` and produces candidate components.
 - **Scan mode** (`sbom scan`): `waybill-cli/src/scan_fs/mod.rs::scan_path`.
@@ -15,7 +15,7 @@ into deduplicated `ResolvedComponent[]`. Two entry points, one deduplicator.
   already ecosystem-typed.
 
 Both paths feed into the same deduplicator
-(`waybill-cli/src/resolve/deduplicator.rs::deduplicate`) and produce the same
+(`waybill-scan/src/resolve/deduplicator.rs::deduplicate`) and produce the same
 `ResolvedComponent` shape, so the downstream enrichment and generation stages
 don't need to know which mode produced the input.
 

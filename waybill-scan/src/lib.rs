@@ -5,16 +5,19 @@
 //! submodule join (`therock`), the test-scope rules (`test_scope`), the
 //! file tier (`file_tier`), CPE synthesis (`cpe`, `cpe_table`) and the
 //! conversion of a scanned entry into a component (`entry_component`),
-//! which name each other. `waybill-cli` re-exports each at its old path.
+//! which name each other, and resolution (`resolve`, with `ci_scope`).
+//! `waybill-cli` re-exports each at its old path.
 
 #![deny(clippy::unwrap_used)]
 
 pub mod archive;
 pub mod binary;
+pub mod ci_scope;
 pub mod cpe;
 pub mod cpe_table;
 pub mod entry_component;
 pub mod file_tier;
 pub mod installed_lib;
+pub mod resolve;
 pub mod test_scope;
 pub mod therock;

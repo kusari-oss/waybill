@@ -4956,6 +4956,7 @@ name = "waybill-scan"
 version = "0.22.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "data-encoding",
  "flate2",
@@ -4982,6 +4983,7 @@ dependencies = [
  "waybill-common",
  "waybill-go",
  "waybill-helm",
+ "waybill-nix",
  "waybill-os-packages",
  "waybill-python",
  "waybill-version",

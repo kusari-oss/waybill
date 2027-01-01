@@ -30,6 +30,7 @@ pub mod hasher;
 pub mod host_cache_facts;
 pub mod identifiers;
 pub mod identity_records;
+pub mod imported_by;
 pub mod licence_coverage;
 pub mod licence_text;
 pub mod lock_scope;

@@ -45,7 +45,7 @@ pub mod package_db;
 pub(crate) use waybill_catalog::registry;
 pub mod repository;
 pub(crate) mod root_writes;
-pub(crate) mod ci_scope;
+pub(crate) use waybill_scan::ci_scope;
 pub(crate) use waybill_scan::test_scope;
 pub use waybill_catalog::sbom_path;
 pub(crate) use waybill_catalog::walk;

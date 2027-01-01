@@ -22,8 +22,8 @@ and the rules for combining them have to be explicit.
 
 | Stage | Input | Output | Key entry points |
 |---|---|---|---|
-| **Scan** | An attestation (for trace mode) **or** a directory / container image (for scan mode). | Raw, un-deduplicated candidate components + raw relationships. | `waybill-cli/src/scan_fs/mod.rs` (scan-mode root), `waybill-cli/src/resolve/pipeline.rs::ResolutionPipeline::resolve` (trace-mode root — resolves attestation events into components). |
-| **Resolve** | Candidate components from multiple sources (URL match, hash match, file path match, package DB). | Deduplicated `ResolvedComponent[]`. | `waybill-cli/src/resolve/deduplicator.rs`, `waybill-cli/src/resolve/pipeline.rs` |
+| **Scan** | An attestation (for trace mode) **or** a directory / container image (for scan mode). | Raw, un-deduplicated candidate components + raw relationships. | `waybill-cli/src/scan_fs/mod.rs` (scan-mode root), `waybill-scan/src/resolve/pipeline.rs::ResolutionPipeline::resolve` (trace-mode root — resolves attestation events into components). |
+| **Resolve** | Candidate components from multiple sources (URL match, hash match, file path match, package DB). | Deduplicated `ResolvedComponent[]`. | `waybill-scan/src/resolve/deduplicator.rs`, `waybill-scan/src/resolve/pipeline.rs` |
 | **Enrich** | Resolved components. | Components with licenses / supplier / external references filled in, plus additional dependency relationships. | `waybill-cli/src/enrich/pipeline.rs::EnrichmentPipeline` (for `sbom generate`), plus inline calls in `waybill-cli/src/cli/scan_cmd.rs` (for `sbom scan`). |
 | **Generate** | `ResolvedComponent[]` + `Relationship[]` + trace integrity counters. | CycloneDX 1.6 JSON. | `waybill-cli/src/generate/cyclonedx/builder.rs::CycloneDxBuilder::build` |
 

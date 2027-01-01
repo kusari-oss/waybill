@@ -229,7 +229,7 @@ fn formula_and_cask_coexistence_with_distinct_purls() {
 fn same_name_formula_and_cask_collapse_via_deduplicator() {
     // U4 (analysis remediation) — when a formula and a cask share
     // (ecosystem, name, version), the post-emission deduplicator at
-    // `waybill-cli/src/resolve/deduplicator.rs::deduplicate` groups
+    // `waybill-scan/src/resolve/deduplicator.rs::deduplicate` groups
     // by `(ecosystem, name, version, parent_purl)` — the `?type=cask`
     // qualifier does NOT participate in the dedup key. The two
     // entries collapse to one survivor (highest-confidence wins).

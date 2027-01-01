@@ -152,7 +152,7 @@ fn us1_reconciled_component_marked_source_tier(doc: &Value) {
     // The reconciliation semantics (annotation transfer, edge rewriting,
     // multi-declaration handling) are exhaustively covered by the
     // reconciler's own unit tests at
-    // `waybill-cli/src/resolve/reconciler.rs::tests`. This integration
+    // `waybill-scan/src/resolve/reconciler.rs::tests`. This integration
     // test focuses on end-to-end wire-shape assertions the unit tests
     // cannot make.
     //

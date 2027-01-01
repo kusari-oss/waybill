@@ -79,7 +79,7 @@ mod error;
 mod generate;
 mod policy;
 mod report;
-mod resolve;
+use waybill_scan::resolve;
 mod sbom;
 mod scan_fs;
 mod supplement;
