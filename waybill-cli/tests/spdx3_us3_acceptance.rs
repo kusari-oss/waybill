@@ -7,7 +7,8 @@
 //!    has no SPDX-3-specific struct — the emitter consumes the
 //!    same `ScanArtifacts` / `ResolvedComponent` / `Relationship`
 //!    types the CycloneDX and SPDX 2.3 emitters consume. Asserted
-//!    as a grep against `src/scan_fs/`, `src/resolve/`,
+//!    as a grep against `src/scan_fs/`, `src/enrich/`, every other
+//!    program crate's `src/` (`resolve` is in `waybill-scan`'s), and
 //!    `waybill-common/src/resolution.rs`.
 //!
 //! 2. **Data-placement map carries populated SPDX 3 column.**
@@ -54,7 +55,6 @@ fn scenario_1_scan_and_resolve_code_has_no_spdx3_struct_leaks() {
     // format-specific shape — a regression against FR-017.
     let mut roots = vec![
         workspace_root().join("waybill-cli/src/scan_fs"),
-        workspace_root().join("waybill-cli/src/resolve"),
         workspace_root().join("waybill-cli/src/enrich"),
         workspace_root().join("waybill-common/src/resolution.rs"),
     ];

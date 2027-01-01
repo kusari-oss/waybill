@@ -28,9 +28,11 @@ use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistration};
 /// named by mistake, before it is read into memory.
 pub(crate) const SIZE_LIMIT: u64 = 64 * 1024 * 1024;
 
-/// C325: on every component an import contributed, the documents it came
-/// from (FR-014). Unioned when de-duplication merges components.
-pub(crate) const IMPORTED_BY_KEY: &str = "waybill:imported-by";
+// Spec 2025: C325's key and its merge are in `waybill-catalog`, for the
+// de-duplicator in `waybill-scan`; the tests below call the merge.
+pub(crate) use waybill_catalog::imported_by::IMPORTED_BY_KEY;
+#[cfg(test)]
+use waybill_catalog::imported_by::union_imported_by;
 
 /// C326: on the document, every imported document (FR-015).
 pub(crate) const IMPORTED_DOCUMENTS_KEY: &str = "waybill:imported-documents";
@@ -151,16 +153,6 @@ impl ImportedDocument {
         }
         item
     }
-}
-
-/// C325's value after merging two components' values: every document
-/// either names, sorted, once each.
-pub(crate) fn union_imported_by(a: &serde_json::Value, b: &serde_json::Value) -> serde_json::Value {
-    let mut all: Vec<serde_json::Value> =
-        [a, b].iter().filter_map(|v| v.as_array()).flatten().cloned().collect();
-    all.sort_by_key(|v| v.to_string());
-    all.dedup();
-    serde_json::Value::Array(all)
 }
 
 /// C326, a document fact (spec 1722): the imported documents of the scan,

@@ -1,16 +1,16 @@
 # Resolver Trait + Chain (m209)
 
 The trace-mode resolution pipeline
-(`waybill-cli/src/resolve/pipeline.rs::ResolutionPipeline::resolve`) is
+(`waybill-scan/src/resolve/pipeline.rs::ResolutionPipeline::resolve`) is
 composed of a **chain of resolvers**, each an implementation of the
-`Resolver` trait at `waybill-cli/src/resolve/resolver_trait.rs`. This
+`Resolver` trait at `waybill-scan/src/resolve/resolver_trait.rs`. This
 document is the contributor's reference for adding a new resolver.
 
 For the broader resolution flow, see `docs/architecture/resolution.md`.
 
 ## Chain composition
 
-Locked in `waybill-cli/src/resolve/resolver_chain.rs::RESOLVER_REGISTRY`:
+Locked in `waybill-scan/src/resolve/resolver_chain.rs::RESOLVER_REGISTRY`:
 
 | Resolver | Priority | Technique | Confidence |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Two file edits + one line addition to the registry.
 
 ### Step 1 — create the resolver file
 
-`waybill-cli/src/resolve/resolvers/<name>.rs`. Use `cargo.rs` as the
+`waybill-scan/src/resolve/resolvers/<name>.rs`. Use `cargo.rs` as the
 template:
 
 ```rust
@@ -97,14 +97,14 @@ fn extract_nuget_purl(hostname: &str, path: &str) -> Option<Purl> {
 
 ### Step 2 — register the module + priority
 
-Add one line to `waybill-cli/src/resolve/resolvers/mod.rs`:
+Add one line to `waybill-scan/src/resolve/resolvers/mod.rs`:
 
 ```rust
 pub(crate) mod nuget;
 ```
 
 Add one line to `RESOLVER_REGISTRY` at
-`waybill-cli/src/resolve/resolver_chain.rs` (in priority-descending
+`waybill-scan/src/resolve/resolver_chain.rs` (in priority-descending
 order):
 
 ```rust
