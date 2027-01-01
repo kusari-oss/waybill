@@ -51,7 +51,7 @@ rcgen = "0.13"
 regex = "1"
 rpm = { version = "0.22", default-features = false, features = [] }
 serde_yaml = "0.9"
-spdx = "0.10"
+spdx = "0.13"
 tar = "0.4"
 tempfile = "3"
 toml = "0.8"
