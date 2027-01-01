@@ -1730,15 +1730,15 @@ mod tests {
 
 }
 
-/// What `waybill-oci` assembles from pulled layers, `extract` reads
-/// (spec 2025: the test moved here with `oci_pull`, which now sits below
-/// the scanner).
+/// What `oci_pull` assembles from pulled layers, `extract` reads
+/// (spec 2025: the test moved here with `oci_pull`, which is now in
+/// `waybill-scan`).
 #[cfg(all(test, feature = "oci-registry"))]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod oci_tarball_round_trip {
     use std::io::Write;
 
-    use waybill_oci::oci_pull::tarball::{
+    use waybill_scan::oci_pull::tarball::{
         assemble_docker_save_tarball, PulledLayer, OCI_LAYER_GZIP_MEDIA_TYPE,
     };
 
