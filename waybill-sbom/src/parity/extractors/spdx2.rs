@@ -62,7 +62,7 @@ pub(super) fn spdx23_purl(doc: &Value) -> BTreeSet<String> {
                 .filter(|r| {
                     r.get("comment").and_then(|v| v.as_str())
                         != Some(
-                            crate::os_source_package::SOURCE_PACKAGE_COMMENT,
+                            waybill_catalog::os_source_package::SOURCE_PACKAGE_COMMENT,
                         )
                 })
                 .filter_map(|r| {
@@ -926,7 +926,7 @@ pub(super) fn c198_spdx23(doc: &Value) -> BTreeSet<String> {
                 .filter(|r| {
                     r.get("comment").and_then(|v| v.as_str())
                         == Some(
-                            crate::os_source_package::SOURCE_PACKAGE_COMMENT,
+                            waybill_catalog::os_source_package::SOURCE_PACKAGE_COMMENT,
                         )
                 })
                 .filter_map(|r| r.get("referenceLocator"))

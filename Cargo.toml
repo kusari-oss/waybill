@@ -1,5 +1,5 @@
 [workspace]
-members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-scan", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
+members = ["waybill-cli", "waybill-beam", "waybill-cargo", "waybill-catalog", "waybill-cmake", "waybill-cocoapods", "waybill-common", "waybill-conan", "waybill-dart", "waybill-dotnet", "waybill-go", "waybill-helm", "waybill-javascript", "waybill-jvm", "waybill-nix", "waybill-os-packages", "waybill-php", "waybill-python", "waybill-ruby", "waybill-sbom", "waybill-scan", "waybill-swift", "waybill-vcpkg", "waybill-version", "xtask"]
 exclude = ["waybill-ebpf"]
 resolver = "2"
 
@@ -81,6 +81,7 @@ waybill-jvm = { path = "waybill-jvm" }
 waybill-nix = { path = "waybill-nix" }
 waybill-os-packages = { path = "waybill-os-packages" }
 waybill-python = { path = "waybill-python" }
+waybill-sbom = { path = "waybill-sbom" }
 waybill-scan = { path = "waybill-scan" }
 waybill-version = { path = "waybill-version" }
 

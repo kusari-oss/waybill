@@ -95,7 +95,7 @@ Every `waybill:*` key appears as an `Annotation` element in `@graph[]` whose `su
 2. Decode the `statement` field as the same JSON envelope (`schema`, `field`, `value`).
 3. **Important**: distinguish component-level vs. document-level annotations by the `subject` field. If `subject` points at the `SpdxDocument` element's IRI, it's a document-level annotation (e.g., `waybill:trace-integrity-*`). Otherwise it's component-level (e.g., `waybill:sbom-tier`).
 
-waybill's reference reader for this format is `extract_spdx3_annotation_values` at `waybill-cli/src/parity/extractors/common.rs:147`.
+waybill's reference reader for this format is `extract_spdx3_annotation_values` at `waybill-sbom/src/parity/extractors/common.rs:147`.
 
 ### Document-level annotations
 
@@ -130,7 +130,7 @@ waybill uses a `Directionality` enum to classify what each row asserts:
 - `PresenceOnly` — all three formats carry the datum but in shapes that legitimately differ. Assert non-empty in all three; do not assert value equality.
 - `CdxOnly` — CDX is the only format expressing this signal because SPDX has a native standards-side construct that supersedes the `waybill:*` annotation.
 
-Source of truth: `waybill-cli/src/parity/extractors/common.rs:41`.
+Source of truth: `waybill-sbom/src/parity/extractors/common.rs:41`.
 
 ### The 7 non-`SymmetricEqual` rows
 
@@ -269,7 +269,7 @@ For a harness that wants to consume waybill SBOMs cleanly:
 
 ### 6.1 Implement the `MikebomAnnotationCommentV1` envelope decoder
 
-Reference Rust implementation: `extract_mikebom_annotation_values` at `waybill-cli/src/parity/extractors/common.rs:96`. The decoder walks the appropriate annotation pool (component-level vs. document-level), parses each `comment` as JSON, matches `field` against the target key, and extracts `value`.
+Reference Rust implementation: `extract_mikebom_annotation_values` at `waybill-sbom/src/parity/extractors/common.rs:96`. The decoder walks the appropriate annotation pool (component-level vs. document-level), parses each `comment` as JSON, matches `field` against the target key, and extracts `value`.
 
 A Python equivalent might be:
 
@@ -328,7 +328,7 @@ The 7 document-level keys named in §1 should be checked at the document level o
 
 - **Catalog table** (per-row metadata, including directionality): `docs/reference/sbom-format-mapping.md` "Cross-format datum × per-format mapping" section.
 - **Envelope schema**: `waybill-cli/src/generate/spdx/contracts/waybill-annotation.schema.json` (JSON Schema).
-- **Directionality enum** (Rust): `waybill-cli/src/parity/extractors/common.rs:41`.
+- **Directionality enum** (Rust): `waybill-sbom/src/parity/extractors/common.rs:41`.
 - **Holistic parity assertion** (Rust integration test, the canonical assertion): `waybill-cli/tests/holistic_parity.rs`.
 - **Synthetic drift regression test**: `waybill-cli/tests/parity_synthetic_drift.rs`.
 - **CLI subcommand** (post-071, value-equality): `waybill sbom parity-check --scan-dir <dir>`.

@@ -273,6 +273,7 @@ impl Identifier {
                 Ok(()) => IdentifierKind::Builtin(b),
                 Err(err) => {
                     tracing::warn!(
+                        target: "waybill::binding::identifiers",
                         scheme = scheme.as_str(),
                         value = value.as_str(),
                         reason = %err,
@@ -392,6 +393,7 @@ pub fn resolve_identifiers(
             }
             if let Some(ai) = matched_auto_idx {
                 tracing::info!(
+                    target: "waybill::binding::identifiers",
                     scheme = m.scheme.as_str(),
                     value = m.value.as_str(),
                     "manual identifier flag matches auto-detected identifier; \
@@ -401,6 +403,7 @@ pub fn resolve_identifiers(
                 auto_active[ai] = false;
             } else {
                 tracing::info!(
+                    target: "waybill::binding::identifiers",
                     scheme = m.scheme.as_str(),
                     value = m.value.as_str(),
                     "manual identifier flag duplicates an earlier manual \
@@ -425,6 +428,7 @@ pub fn resolve_identifiers(
                 .position(|e| e.scheme == ad.scheme && e.value == ad.value)
             {
                 tracing::info!(
+                    target: "waybill::binding::identifiers",
                     scheme = m.scheme.as_str(),
                     auto_detected_value = ad.value.as_str(),
                     manual_value = m.value.as_str(),

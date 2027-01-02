@@ -56,7 +56,7 @@ is `REGISTRY` in
 `waybill-cli/tests/corpus_harness_195/invariants/mod.rs`. A hermetic
 `cargo test` gate asserts that neither side holds a row the other lacks,
 mirroring `every_catalog_row_has_an_extractor` for the format-mapping
-catalog (`waybill-cli/src/parity/extractors/mod.rs:922`).
+catalog (`waybill-sbom/src/parity/extractors/mod.rs:922`).
 
 The distinction this catalog rests on:
 

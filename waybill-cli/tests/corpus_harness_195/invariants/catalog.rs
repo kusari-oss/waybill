@@ -2,7 +2,7 @@
 //! `REGISTRY`, both directions.
 //!
 //! Mirrors `every_catalog_row_has_an_extractor`
-//! (`waybill-cli/src/parity/extractors/mod.rs:922`), which already
+//! (`waybill-sbom/src/parity/extractors/mod.rs:922`), which already
 //! asserts both directions. FR-008 requires rows-without-checkers; the
 //! other direction is adopted because a checker with no catalog row is
 //! an invariant nobody can discover or review.

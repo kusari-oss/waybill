@@ -24,7 +24,7 @@ use std::path::Path;
 use std::process::Command;
 
 use super::{Identifier, IdentifierKind, IdentifierValue, SchemeName};
-use crate::identifiers::sanitize::{redact_userinfo_for_log, sanitize_userinfo};
+use waybill_catalog::identifiers::sanitize::{redact_userinfo_for_log, sanitize_userinfo};
 use waybill_common::attestation::statement::ResourceDescriptor;
 
 /// Auto-detect a `repo:` identifier from a git checkout. Returns `None`
@@ -54,6 +54,7 @@ pub fn auto_detect_repo_identifier(
 ) -> Option<Identifier> {
     if keep_credentials {
         tracing::info!(
+            target: "waybill::binding::identifiers::auto_detect",
             "--keep-credentials-in-identifiers set; userinfo in auto-detected identifiers will be preserved verbatim"
         );
     }
@@ -66,6 +67,7 @@ pub fn auto_detect_repo_identifier(
     let was_sanitized = matches!(sanitized_cow, Cow::Owned(_));
     if was_sanitized {
         tracing::warn!(
+            target: "waybill::binding::identifiers::auto_detect",
             scheme = "repo",
             url_safe = %redact_userinfo_for_log(&url),
             "sanitized userinfo from auto-detected identifier"
@@ -167,6 +169,7 @@ fn discover_repo_url(scan_root: &Path) -> Option<(String, String, bool)> {
         Some(r) if !r.is_empty() => r,
         Some(_) => {
             tracing::info!(
+                target: "waybill::binding::identifiers::auto_detect",
                 scan_root = %scan_root.display(),
                 "git checkout has no remotes; identifier auto-detection skipped"
             );
@@ -174,6 +177,7 @@ fn discover_repo_url(scan_root: &Path) -> Option<(String, String, bool)> {
         }
         None => {
             tracing::info!(
+                target: "waybill::binding::identifiers::auto_detect",
                 scan_root = %scan_root.display(),
                 "git remote list failed; identifier auto-detection skipped"
             );
@@ -221,6 +225,7 @@ fn build_repo_identifier_with_label(
             Ok(()) => IdentifierKind::Builtin(b),
             Err(err) => {
                 tracing::warn!(
+                    target: "waybill::binding::identifiers::auto_detect",
                     remote = remote_name,
                     url = %url,
                     reason = %err,
@@ -284,6 +289,7 @@ pub fn auto_detect_build_tier_identifiers(
 ) -> Vec<Identifier> {
     if keep_credentials {
         tracing::info!(
+            target: "waybill::binding::identifiers::auto_detect",
             "--keep-credentials-in-identifiers set; userinfo in auto-detected identifiers will be preserved verbatim"
         );
     }
@@ -308,6 +314,7 @@ pub fn auto_detect_build_tier_identifiers(
     let sanitized_str: String = sanitized_cow.into_owned();
     if was_sanitized {
         tracing::warn!(
+            target: "waybill::binding::identifiers::auto_detect",
             scheme = "repo",
             url_safe = %redact_userinfo_for_log(&url),
             "sanitized userinfo from auto-detected identifier"
@@ -325,6 +332,7 @@ pub fn auto_detect_build_tier_identifiers(
             }
         };
     tracing::info!(
+        target: "waybill::binding::identifiers::auto_detect",
         scheme = repo_id.scheme.as_str(),
         value = repo_id.value.as_str(),
         remote = %remote_name,
@@ -341,6 +349,7 @@ pub fn auto_detect_build_tier_identifiers(
         Some(s) => s,
         None => {
             tracing::info!(
+                target: "waybill::binding::identifiers::auto_detect",
                 scan_root = %invocation_cwd.display(),
                 "`git rev-parse HEAD` failed; build-tier `git:` identifier skipped"
             );
@@ -354,6 +363,7 @@ pub fn auto_detect_build_tier_identifiers(
         // from the `repo:` log so operators can see both
         // sanitizations in the audit trail (FR-006 per-identifier).
         tracing::warn!(
+            target: "waybill::binding::identifiers::auto_detect",
             scheme = "git",
             url_safe = %format!("{}#{sha}", redact_userinfo_for_log(&url)),
             "sanitized userinfo from auto-detected identifier"
@@ -372,6 +382,7 @@ pub fn auto_detect_build_tier_identifiers(
             Ok(()) => IdentifierKind::Builtin(b),
             Err(err) => {
                 tracing::warn!(
+                    target: "waybill::binding::identifiers::auto_detect",
                     value = %git_value_str,
                     reason = %err,
                     "auto-detected build-tier `git:` value failed validation; \
@@ -395,6 +406,7 @@ pub fn auto_detect_build_tier_identifiers(
         Some(git_label.to_string()),
     );
     tracing::info!(
+        target: "waybill::binding::identifiers::auto_detect",
         value = %git_value_str,
         "build-tier auto-detected `git:{}` from `git rev-parse HEAD`",
         git_value_str,
@@ -542,6 +554,7 @@ pub fn image_reference_to_identifier(
             Ok(()) => IdentifierKind::Builtin(b),
             Err(err) => {
                 tracing::warn!(
+                    target: "waybill::binding::identifiers::auto_detect",
                     value = value.as_str(),
                     reason = %err,
                     "auto-synthesized `image:` value failed validation; \
@@ -606,6 +619,7 @@ pub fn subject_identifiers_from_attestation_subjects(
             let available: Vec<&str> =
                 subject.digest.keys().map(String::as_str).collect();
             tracing::info!(
+                target: "waybill::binding::identifiers::auto_detect",
                 subject = %subject.name,
                 available_algos = ?available,
                 "subject `{}` has no sha256 digest (available algos: {:?}); \
@@ -632,6 +646,7 @@ pub fn subject_identifiers_from_attestation_subjects(
                 Ok(()) => IdentifierKind::Builtin(b),
                 Err(err) => {
                     tracing::warn!(
+                        target: "waybill::binding::identifiers::auto_detect",
                         subject = %subject.name,
                         value = %value_str,
                         reason = %err,
@@ -649,6 +664,7 @@ pub fn subject_identifiers_from_attestation_subjects(
             subject.name
         );
         tracing::info!(
+            target: "waybill::binding::identifiers::auto_detect",
             value = %value_str,
             subject = %subject.name,
             "build-tier auto-detected `subject:{}` from in-toto subject `{}`",
