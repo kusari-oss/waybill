@@ -8,17 +8,17 @@ events.
 
 **Key files:**
 
-- `waybill-cli/src/scan_fs/mod.rs` — scan entry point (`scan_path`), ecosystem
+- `waybill-scan/src/scan_fs/mod.rs` — scan entry point (`scan_path`), ecosystem
   orchestration, relationship resolution, generation-context selection.
-- `waybill-cli/src/scan_fs/walker.rs` — generic directory walker, per-file
+- `waybill-scan/src/scan_fs/walker.rs` — generic directory walker, per-file
   streaming SHA-256, artifact-suffix filtering, size cap.
-- `waybill-cli/src/scan_fs/docker_image.rs` — `docker save` tarball extractor:
+- `waybill-scan/src/scan_fs/docker_image.rs` — `docker save` tarball extractor:
   layer merging, OCI whiteout handling, os-release reader.
 - `waybill-catalog/src/os_release.rs` — `/etc/os-release` + fallback
   `/usr/lib/os-release` parser. Reads `ID` + `VERSION_ID` and populates the
   `distro=<namespace>-<VERSION_ID>` PURL qualifier shared by deb, rpm, and
   apk (e.g., `distro=debian-12`, `distro=ubuntu-24.04`, `distro=alpine-3.19`).
-- `waybill-cli/src/scan_fs/package_db/*.rs` — one module per ecosystem.
+- `waybill-scan/src/scan_fs/package_db/*.rs` — one module per ecosystem.
 
 ## The three evidence sources
 
@@ -311,7 +311,7 @@ Full walkthrough at `specs/664-single-pass-walker/quickstart.md`. Short form:
 3. **Write the `on_file` (or `on_dir`) callback** that filters + pushes into state.
 4. **Write `registration()` + `extract_paths()` + `finalize(paths, ...)` helpers**.
 5. **Refactor `pub fn read()` → `#[allow(dead_code)]` shim** that calls `pants_common::discover_build_files`-style safe_walk then delegates to `finalize` (retained per FR-004 coexistence for test paths).
-6. **Wire into `SharedPilotOutput` + `run_shared_walker_pilot`** in `waybill-cli/src/scan_fs/package_db/mod.rs`.
+6. **Wire into `SharedPilotOutput` + `run_shared_walker_pilot`** in `waybill-scan/src/scan_fs/package_db/mod.rs`.
 7. **Swap `read_all`** — `<reader>::read(...)` becomes `std::mem::take(&mut shared_pilot.<reader>)`.
 8. **Verify FR-006 byte-identity**: 5017/0 test suite + walker-audit diff empty + goldens byte-identical.
 
@@ -519,7 +519,7 @@ Eight values a component carries have a fixed vocabulary, and each is a type in 
 The rules:
 - **The boundary.** Deserialising a component refuses any other `waybill:` key, and an internal one, naming it. A key outside the namespace passes with its value.
 - **Adding a key** means its catalog row, with its three parity extractors, and a line on the list. `parity::catalog`'s `s1955_the_component_keys_equal_the_catalog` fails until both agree. An internal key goes on the list only.
-- **Two audits** (`scan_fs/annotation_key_audit.rs`):
+- **Two audits** (`waybill-cli/src/annotation_key_audit.rs`):
   - the source scan fails on a production `"waybill:…"` literal, in any `waybill-*` workspace crate, that is neither listed nor catalogued with document scope;
   - the document check fails on a key in a committed SBOM that is not catalogued at the scope where it sits, or is internal.
 - **Four keys live outside the component map,** in CycloneDX only: `sbom enrich`'s `waybill:enrichment-patch[N]`, `waybill:vex-binding-status` and `waybill:vex-propagation-refusals`, and the VEX output's `waybill:vex-subcomponent`. The audits name each with the place it may sit.
@@ -527,7 +527,7 @@ The rules:
 
 ### Root selection when a reader was lost (spec 1695)
 
-The document's root is chosen by a ladder of rules (`generate/root_selector.rs::select_root`). Some are told the subject: an operator override, an explicitly named image, the evaluated Nix package, a workspace root at the scan root. The others infer it from which projects (main modules) the scan found, and so assume the scan saw every project.
+The document's root is chosen by a ladder of rules (`waybill-scan/src/root_selector.rs::select_root`). Some are told the subject: an operator override, an explicitly named image, the evaluated Nix package, a workspace root at the scan root. The others infer it from which projects (main modules) the scan found, and so assume the scan saw every project.
 
 A scan that records a lost cataloger (C255) did not. Each record stands for a project the scan did not see:
 
@@ -554,7 +554,7 @@ A walker CANNOT migrate to the shared registry when it's one of:
 
 The `descend_into` API (contract C10 in `contracts/registry-api.md`) adds a `Option<globset::GlobSet>` field to `ReaderRegistration`. When set, the walker descends into normally-skipped dirs whose basename matches. **Byte-identity guarantee**: dispatch under a descended-only subtree is scoped to the reader(s) whose `descend_into` opened the door — non-requesting readers never see files under that subtree. This preserves the 21 already-migrated readers' skip semantics without any code change on their side.
 
-Every escape-hatch site carries an inline `// FR-005 permanent escape hatch — <reason>` annotation citing its milestone number. The CI walker-audit gate (T065) points contributors to the T064 rationale doc at `waybill-cli/src/scan_fs/walk.audit-allowlist.rationale.md` which classifies every retained allowlist entry into (A) FR-005 escape hatch / (B) deferred reader / (C) non-scan-tree walker / (D) shared-walker infrastructure.
+Every escape-hatch site carries an inline `// FR-005 permanent escape hatch — <reason>` annotation citing its milestone number. The CI walker-audit gate (T065) points contributors to the T064 rationale doc at `waybill-scan/src/scan_fs/walk.audit-allowlist.rationale.md` which classifies every retained allowlist entry into (A) FR-005 escape hatch / (B) deferred reader / (C) non-scan-tree walker / (D) shared-walker infrastructure.
 
 ### Reference
 
@@ -562,7 +562,7 @@ Every escape-hatch site carries an inline `// FR-005 permanent escape hatch — 
 - Migration guide: `specs/664-single-pass-walker/quickstart.md`
 - API contracts (C1–C9): `specs/664-single-pass-walker/contracts/registry-api.md`
 - Data model: `specs/664-single-pass-walker/data-model.md`
-- Rationale for retained walker-audit entries: `waybill-cli/src/scan_fs/walk.audit-allowlist.rationale.md`
+- Rationale for retained walker-audit entries: `waybill-scan/src/scan_fs/walk.audit-allowlist.rationale.md`
 - SC-005 microbenchmark: `waybill-cli/tests/perf_walk_dispatch.rs::sc005_synthetic_10k_file_tree_p95_dispatch_overhead`
 
 ### Operator-controlled reader gating (milestone 665)

@@ -1,6 +1,6 @@
 [package]
 name = "waybill-scan"
-description = "waybill's scanner (Constitution Principle VI, layer 4), filled a step at a time: so far the binary tier, the archives' types and extraction, the installed-library reader, TheRock's submodule join, the test-scope rules, the file tier, CPE synthesis, resolution and the OCI registry image pull."
+description = "waybill's scanner (Constitution Principle VI, layer 4), filled a step at a time: so far the binary tier, the archives' types and extraction, the installed-library reader, TheRock's submodule join, the test-scope rules, the file tier, CPE synthesis, resolution, the OCI registry image pull, and the scan itself with root selection and cross-ecosystem edges."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,7 +12,7 @@ publish = false
 testing = []
 # The OCI registry image pull (`oci_pull`), which `waybill-cli`'s own
 # `oci-registry` feature enables.
-oci-registry = ["dep:oci-spec"]
+oci-registry = []
 
 [dependencies]
 anyhow.workspace = true
@@ -24,7 +24,23 @@ globset.workspace = true
 # Substring search in binaries (the binary tier).
 memchr.workspace = true
 object.workspace = true
-oci-spec = { workspace = true, optional = true }
+# OCI image types (types-only, pure Rust). `scan_fs/podman_source.rs`
+# reads local podman images' manifests and configs with them, with or
+# without `oci-registry`, so this is not optional (#2265: the
+# `--no-default-features` build did not compile). Milestone 031's registry
+# pull, `oci_pull/` behind `oci-registry`, is built on them too, with
+# workspace reqwest 0.12 and a small HTTP client.
+#
+# Milestone 032 (#65) replaced milestone-031's `oci-client = "0.12"`
+# pin with this oci-spec substrate to escape the version-pin trap
+# that locked us out of future oci-client security updates
+# (newer oci-client transitively pulled aws-lc-sys via rustls 0.23+,
+# violating Constitution Principle I). The
+# `no_c_dependencies_in_oci_registry_feature_tree` regression test
+# remains as the durability guardrail (still includes aws-lc-sys
+# in the blacklist).
+oci-spec.workspace = true
+rayon.workspace = true
 regex.workspace = true
 reqwest.workspace = true
 # Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and
@@ -33,6 +49,7 @@ reqwest.workspace = true
 ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true
+serde_yaml.workspace = true
 sha2.workspace = true
 tar.workspace = true
 tempfile.workspace = true
@@ -41,15 +58,26 @@ tokio.workspace = true
 toml.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+waybill-beam.workspace = true
 waybill-cargo.workspace = true
 waybill-catalog.workspace = true
 waybill-cmake.workspace = true
+waybill-cocoapods.workspace = true
 waybill-common.workspace = true
+waybill-conan.workspace = true
+waybill-dart.workspace = true
+waybill-dotnet.workspace = true
 waybill-go.workspace = true
 waybill-helm.workspace = true
+waybill-javascript.workspace = true
+waybill-jvm.workspace = true
 waybill-nix.workspace = true
 waybill-os-packages.workspace = true
+waybill-php.workspace = true
 waybill-python.workspace = true
+waybill-ruby.workspace = true
+waybill-swift.workspace = true
+waybill-vcpkg.workspace = true
 waybill-version.workspace = true
 zip.workspace = true
 

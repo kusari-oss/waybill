@@ -29,7 +29,7 @@
 //!
 //! Note (milestone 055): the Go transitive-edges resolver lives in
 //! `scan_fs::package_db::golang::graph_resolver`, which the binary
-//! consumes via `mod scan_fs` in main.rs. Wiremock-backed integration
+//! consumes through `scan_fs` (spec 2025: `waybill_scan::scan_fs`). Wiremock-backed integration
 //! tests for the resolver live alongside the resolver
 //! (`graph_resolver::wiremock_integration`), NOT under
 //! `waybill-cli/tests/`, because exposing scan_fs here would

@@ -1207,6 +1207,37 @@ pub fn anchor_retained_mainmod_edges(
 mod tests {
     use super::*;
 
+    /// Spec 1717 research R5: a lost `pants_go` already makes the verdict
+    /// `unknown`; the pass's `input-unavailable` entry adds its reason code and
+    /// does not move the verdict. (Spec 2025 moved it here from
+    /// `scan_fs/component_passes.rs`, which is in `waybill-scan`.)
+    #[test]
+    fn s1717_a_lost_pants_go_adds_a_reason_code_and_keeps_the_verdict() {
+        use super::{apply_cataloger_failures, join_reason_codes, GraphCompletenessResult};
+        use crate::scan_fs::catalog::failures::CatalogFailure;
+        use crate::scan_fs::catalog::Reason;
+        let lost = CatalogFailure {
+            cataloger: crate::scan_fs::walk_registry::ReaderId::PANTS_GO.as_str(),
+            reason: Reason::RegistrationFailed,
+            file: None,
+            input: None,
+            ecosystems: vec!["generic"],
+        };
+        let pass = CatalogFailure {
+            cataloger: "pass:pants-go-enrich",
+            reason: Reason::InputUnavailable,
+            file: None,
+            input: Some(crate::scan_fs::walk_registry::ReaderId::PANTS_GO.as_str()),
+            ecosystems: Vec::new(),
+        };
+        let without = apply_cataloger_failures(GraphCompletenessResult::trivially_complete(), std::slice::from_ref(&lost));
+        let with = apply_cataloger_failures(GraphCompletenessResult::trivially_complete(), &[lost, pass]);
+        assert_eq!(with.value, without.value, "the verdict does not move");
+        let rendered = join_reason_codes(&with.reason_codes);
+        assert!(rendered.contains("cataloger-input-unavailable: pass:pants-go-enrich"), "{rendered}");
+        assert!(!join_reason_codes(&without.reason_codes).contains("cataloger-input-unavailable"), "control");
+    }
+
     /// Spec 1994 (#1339): a partly read manifest lowers `complete` to
     /// `partial` and says how many; zero counts add nothing.
     #[test]

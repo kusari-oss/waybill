@@ -302,7 +302,7 @@ fn referrer_media_type_for_format(fmt: &str) -> Option<&'static str> {
 /// (`WAYBILL_GRADLE_*`) so we don't have to plumb through the
 /// 75-callsite `scan_path` -> `read_all` signature chain (matches the
 /// m102 `WAYBILL_INCLUDE_VENDORED` precedent at
-/// `waybill-cli/src/scan_fs/package_db/mod.rs:1315`).
+/// `waybill-scan/src/scan_fs/package_db/mod.rs:1315`).
 #[derive(Args, Debug, Default)]
 pub struct GradleCliFlags {
     /// Opt-in: resolve Gradle transitive dependencies via `./gradlew

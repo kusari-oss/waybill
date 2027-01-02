@@ -272,6 +272,12 @@ pub const DEPLOYABLE_ARTIFACT_KEY: &str = "waybill:deployable-artifact";
 /// Spec 2025: moved from `waybill-cli/src/generate/bsi.rs`.
 pub const INTERPRETED_KEY: &str = "waybill:interpreted-code";
 
+/// Internal: this component's CPEs were set by an operator surface, and no
+/// later pass may replace them. The value is `cpe_source::OperatorSurface::wire`.
+/// Never emitted (`root_selector::is_internal_emission_key`).
+/// Spec 2025: moved from `waybill-cli/src/generate/cpe_source.rs`.
+pub const ANN_OPERATOR_CPE: &str = "waybill:operator-cpe";
+
 /// The annotation key recording that a scope was inferred (by
 /// `resolve::scope_propagation` and the scanner's scope passes) rather than
 /// read from a declaration. Catalog row C62.

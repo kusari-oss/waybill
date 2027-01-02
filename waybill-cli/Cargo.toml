@@ -126,24 +126,7 @@ oci-registry = [
 [dependencies]
 waybill-common.workspace = true
 waybill-catalog.workspace = true
-waybill-helm.workspace = true
-waybill-php.workspace = true
-waybill-cocoapods.workspace = true
-waybill-dart.workspace = true
-waybill-swift.workspace = true
-waybill-conan.workspace = true
-waybill-vcpkg.workspace = true
-# The registry pull (spec 2025, layer 4), with the `oci-registry` feature only.
-waybill-beam.workspace = true
-waybill-cargo.workspace = true
-waybill-cmake.workspace = true
-waybill-dotnet.workspace = true
-waybill-ruby.workspace = true
-waybill-go.workspace = true
 waybill-scan.workspace = true
-waybill-javascript.workspace = true
-waybill-jvm.workspace = true
-waybill-nix.workspace = true
 waybill-os-packages.workspace = true
 waybill-python.workspace = true
 waybill-version.workspace = true
@@ -196,7 +179,6 @@ hmac = "0.12"
 # `cargo tree -p waybill -e normal | rg -i 'libz|zlib|c-bindings|libsqlite3'`
 # and the `no_c_dependencies_in_tree` regression test.
 object.workspace = true
-quick-xml.workspace = true
 zip.workspace = true
 # Milestone 004 US1 — pure-Rust .rpm v3/v4 header parser. Dependency
 # audit (T002 per research.md R1): transitive tree must be C-clean.
@@ -235,31 +217,11 @@ reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-# Perf-parallel-deep-hash — parallel per-file SHA-256 across walker
-# candidates + dpkg/apk/rpm .list manifests.
-rayon.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 url.workspace = true
-
-# OCI image types (types-only, pure Rust). `scan_fs/podman_source.rs`
-# reads local podman images' manifests and configs with them, with or
-# without `oci-registry`, so this is not optional (#2265: the
-# `--no-default-features` build did not compile). Milestone 031's registry
-# pull, in waybill-scan/src/oci_pull/ behind `oci-registry`, is built on
-# them too, with workspace reqwest 0.12 and a small HTTP client.
-#
-# Milestone 032 (#65) replaced milestone-031's `oci-client = "0.12"`
-# pin with this oci-spec substrate to escape the version-pin trap
-# that locked us out of future oci-client security updates
-# (newer oci-client transitively pulled aws-lc-sys via rustls 0.23+,
-# violating Constitution Principle I). The
-# `no_c_dependencies_in_oci_registry_feature_tree` regression test
-# remains as the durability guardrail (still includes aws-lc-sys
-# in the blacklist).
-oci-spec.workspace = true
 
 [dev-dependencies]
 waybill-catalog = { workspace = true, features = ["testing"] }

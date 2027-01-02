@@ -168,8 +168,8 @@ jobs:
       # Milestone 115 — walker-audit allow-list gate (closes #342).
       # Codifies the milestone-114 `safe_walk` no-hand-rolled-walker
       # invariant as a CI check. The audit grep enumerates every
-      # `fn walk[_(]` match under `waybill-cli/src/scan_fs/`; the
-      # committed allow-list at `waybill-cli/src/scan_fs/walk.audit-allowlist.txt`
+      # `fn walk[_(]` match in the scan's crates; the
+      # committed allow-list at `waybill-scan/src/scan_fs/walk.audit-allowlist.txt`
       # is the single source of truth for "intentional matches."
       # Drift in either direction (new walker without intent, or
       # stale exception left behind) fails the build.
