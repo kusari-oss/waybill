@@ -2,6 +2,37 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
+  Version change: 5.2.0 → 5.3.0
+  Bump rationale: MINOR — Principle VI's document-writer layer is
+  materially expanded: a rule replaces the list of the code it
+  holds besides the writers.
+
+  Why (spec 2025, phase 4h): the writers also use the operator
+  supplement, which merges into the document, two enrichment
+  modules (the deps.dev outcome annotation they emit and the
+  ecosystem-to-system table it reads), and the image source they
+  record, which the command line selects. Dependencies point down the
+  layers, so that code sits in the writers' layer or below it,
+  though layers above (enrichment, the command line) use it too. The layer named
+  only the binding and the parity extractors, so each such move
+  would have needed an amendment.
+
+  Changes:
+    - Principle VI: "with the document code they use: the
+      cross-tier binding and the format-parity extractors" becomes
+      "with the code they use that no lower layer needs, even when a
+      feature above also uses it (the cross-tier binding, the
+      format-parity extractors, the operator supplement, the
+      deps.dev outcome annotation, and the image source they
+      record)".
+    - Last Amended field: 2027-01-02.
+  Templates: none affected. `docs/architecture/crates.md`'s layer-3
+  row says the same.
+  ============================================================
+  Previous report (5.1.0 → 5.2.0) follows.
+  ============================================================
+  SYNC IMPACT REPORT
+  ============================================================
   Version change: 5.1.0 → 5.2.0
   Bump rationale: MINOR — Principle VI's document-writer layer is
   materially expanded: it now also holds the document code the
@@ -887,8 +918,10 @@ crates MUST fit on one screen. Top to bottom:
 - Features usable on their own (enrichment, attestation,
   tracing, editing): one crate each.
 - The document writers (CycloneDX, SPDX, OpenVEX), with the
-  document code they use: the cross-tier binding and the
-  format-parity extractors.
+  code they use that no lower layer needs, even when a feature
+  above also uses it (the cross-tier binding, the format-parity
+  extractors, the operator supplement, the deps.dev outcome
+  annotation, and the image source they record).
 - Scan orchestration and the reader registry.
 - Ecosystem families: one crate per family of ecosystems that
   share code, with each ecosystem a module of it. A family may
@@ -1248,4 +1281,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 5.2.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-01
+**Version**: 5.3.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-02

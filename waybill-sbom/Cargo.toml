@@ -1,11 +1,15 @@
 [package]
 name = "waybill-sbom"
-description = "waybill's document layer (Constitution Principle VI, layer 3), filled a step at a time: so far the cross-tier document binding and the format-parity extractors."
+description = "waybill's document layer (Constitution Principle VI, layer 3): the CycloneDX, SPDX and OpenVEX writers, with the document code they use."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+
+[features]
+# The test builders (`testing`), for other crates' tests.
+testing = []
 
 [dependencies]
 anyhow.workspace = true
@@ -18,11 +22,20 @@ regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+spdx.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 url.workspace = true
+uuid.workspace = true
 waybill-catalog.workspace = true
 waybill-common.workspace = true
+waybill-scan.workspace = true
+waybill-version.workspace = true
 
 [dev-dependencies]
+# The writers' tests check their output against the vendored schemas; the
+# same version as `waybill-cli`'s.
+jsonschema = { version = "0.46", default-features = false }
 tempfile.workspace = true
+waybill-catalog = { workspace = true, features = ["testing"] }
+waybill-scan = { workspace = true, features = ["testing"] }

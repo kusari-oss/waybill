@@ -268,7 +268,7 @@ reader path above:
    goldens when the field is absent (scan-mode + traces without any
    compiler exec).
 4. **Per-component annotation** — at SBOM emission time,
-   `waybill-cli/src/generate/compiler_pipeline_annotation.rs::map_component_to_source_read_set`
+   `waybill-sbom/src/generate/compiler_pipeline_annotation.rs::map_component_to_source_read_set`
    walks each `ResolvedComponent`'s known file paths (m133 evidence +
    `occurrences[].location`) and intersects them against every
    invocation's write-set. Matches produce C130

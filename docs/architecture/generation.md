@@ -9,18 +9,18 @@ blocks, and serializes.
 
 **Key files:**
 
-- `waybill-cli/src/generate/cyclonedx/builder.rs::CycloneDxBuilder` —
+- `waybill-sbom/src/generate/cyclonedx/builder.rs::CycloneDxBuilder` —
   entry point. Takes a `CycloneDxConfig` and the scanner output, returns a
   BOM struct.
-- `waybill-cli/src/generate/cyclonedx/metadata.rs` — `metadata.component`,
+- `waybill-sbom/src/generate/cyclonedx/metadata.rs` — `metadata.component`,
   `metadata.authors`, `metadata.supplier`, trace-integrity properties.
-- `waybill-cli/src/generate/cyclonedx/compositions.rs` — per-ecosystem
+- `waybill-sbom/src/generate/cyclonedx/compositions.rs` — per-ecosystem
   compositions (`aggregate: complete`).
-- `waybill-cli/src/generate/cyclonedx/dependencies.rs` — dependency graph
+- `waybill-sbom/src/generate/cyclonedx/dependencies.rs` — dependency graph
   emission, primary-dependency fallback.
-- `waybill-cli/src/generate/cyclonedx/evidence.rs` — `evidence.identity[]`
+- `waybill-sbom/src/generate/cyclonedx/evidence.rs` — `evidence.identity[]`
   construction, technique mapping, occurrences.
-- `waybill-cli/src/generate/cyclonedx/serializer.rs` — final JSON write.
+- `waybill-sbom/src/generate/cyclonedx/serializer.rs` — final JSON write.
 - `waybill-scan/src/cpe.rs` — CPE 2.3 multi-candidate synthesizer
   (see [purls-and-cpes.md](purls-and-cpes.md)).
 - The curated CPE pairs for `pkg:generic` components are the identity

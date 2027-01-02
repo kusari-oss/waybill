@@ -31,34 +31,42 @@
 //! `image-postgres16`'s golden, with `license.id` `SMAIL-GPL`, pass every
 //! suite (#1928, spec 1968). Each validator is now given its own version's
 //! list, the same files the CycloneDX writer gates on
-//! (`src/generate/cyclonedx/spdx-<version>.schema.json`).
+//! (`waybill-sbom/src/generate/cyclonedx/spdx-<version>.schema.json`).
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+// `waybill-sbom`'s unit tests include this file too (spec 2025 phase 4h), so
+// paths start at the workspace root, not at the including crate.
+fn workspace() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root")
+        .to_path_buf()
+}
+
 pub fn cdx_schema_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/cyclonedx-1.6.json")
+    workspace().join("waybill-cli/tests/fixtures/schemas/cyclonedx-1.6.json")
 }
 
 /// Spec 1708: the vendored CycloneDX 1.7 schema (`specs/1708-cyclonedx-1-7/
 /// measurements/schemas.md` records its source and checksum).
 pub fn cdx17_schema_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/cyclonedx-1.7.json")
+    workspace().join("waybill-cli/tests/fixtures/schemas/cyclonedx-1.7.json")
 }
 
 pub fn cryptography_defs_schema_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/cryptography-defs.schema.json")
+    workspace().join("waybill-cli/tests/fixtures/schemas/cryptography-defs.schema.json")
 }
 
 pub fn jsf_schema_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/jsf-0.82.schema.json")
+    workspace().join("waybill-cli/tests/fixtures/schemas/jsf-0.82.schema.json")
 }
 
 /// Spec 1968: a CycloneDX version's own `spdx.schema.json`, the list its
 /// `license.id` enumeration takes. One copy, shared with the writer.
 pub fn spdx_list_schema_path(version: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join(format!("src/generate/cyclonedx/spdx-{version}.schema.json"))
+    workspace().join(format!("waybill-sbom/src/generate/cyclonedx/spdx-{version}.schema.json"))
 }
 
 /// Resolves a CycloneDX schema's external references.

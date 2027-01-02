@@ -246,7 +246,7 @@ had no target to apply to."
 Adding a new mode variant (e.g., `explicit=<paths>` or `depth=<N>`)
 touches only these five files:
 
-1. `waybill-cli/src/generate/project_discovery/mod.rs` — add the enum variant.
+1. `waybill-sbom/src/generate/project_discovery/mod.rs` — add the enum variant.
 2. Its `is_root_in_scope` / `follows_workspace_members` match arms.
 3. This docs page's mode table.
 4. `waybill-cli/tests/project_discovery_scope.rs` — a new integration test.

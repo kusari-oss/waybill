@@ -1,4 +1,4 @@
-//! Spec 2025: moved from `waybill-cli/src/supplement/mod.rs`.
+//! Spec 2025: moved from `waybill-sbom/src/supplement/mod.rs`.
 
 use crate::facts::{Across, DocumentFact};
 

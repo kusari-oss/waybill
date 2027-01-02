@@ -55,6 +55,10 @@ fn scenario_1_scan_and_resolve_code_has_no_spdx3_struct_leaks() {
     // format-specific shape — a regression against FR-017.
     let mut roots = vec![
         workspace_root().join("waybill-cli/src/enrich"),
+        // Enrichment code the writers read, in `waybill-sbom` since spec 2025
+        // phase 4h; still enrichment, so still searched.
+        workspace_root().join("waybill-sbom/src/deps_dev_outcome.rs"),
+        workspace_root().join("waybill-sbom/src/deps_dev_system.rs"),
         workspace_root().join("waybill-common/src/resolution.rs"),
     ];
     // Spec 2025: the scanner (`waybill-scan`) and the readers moved out of
@@ -179,6 +183,8 @@ fn scenario_3_stub_touches_only_expected_files() {
     let mut offenders: BTreeSet<PathBuf> = BTreeSet::new();
     let mut all_rs: Vec<PathBuf> = Vec::new();
     collect_rs(&workspace_root().join("waybill-cli/src"), &mut all_rs);
+    // The writers are in `waybill-sbom` since spec 2025 phase 4h.
+    collect_rs(&workspace_root().join("waybill-sbom/src"), &mut all_rs);
     for path in all_rs {
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
