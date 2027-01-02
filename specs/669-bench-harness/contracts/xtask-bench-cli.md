@@ -77,7 +77,7 @@ Assert at Result-construction time — refuses to emit a Result whose `waybill_c
 The pre-flight check MUST:
 1. Refuse to run if `docs/perf/baseline.json` is missing (initial-baseline bootstrap case is handled by `--update-baseline`, not pre-flight).
 2. Extract `metadata.waybill_commit_sha` from the baseline JSON.
-3. Run `git diff --stat <baseline-sha>..HEAD -- 'waybill-cli/**' 'waybill-common/**' 'waybill-ebpf/**' Cargo.lock` — SC-006-scoped exactly.
+3. Run `git diff --stat <baseline-sha>..HEAD -- 'waybill-*/**' Cargo.lock` — every crate of the program. Amended by #2271: this step named `waybill-cli/**`, `waybill-common/**` and `waybill-ebpf/**`, and spec 2025 moved the scanner and readers into other `waybill-*` crates, whose changes it then missed.
 4. If the diff is non-empty: exit 1, print the diagnostic:
    ```text
    Perf baseline is stale.

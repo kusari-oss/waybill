@@ -4,8 +4,10 @@
 // Contract xtask-bench-cli.md C-5:
 //   1. Refuse to run if `docs/perf/baseline.json` is missing.
 //   2. Extract `metadata.waybill_commit_sha` from the baseline JSON.
-//   3. Run `git diff --stat <baseline-sha>..HEAD -- 'waybill-cli/**'
-//      'waybill-common/**' 'waybill-ebpf/**' Cargo.lock` — SC-006 scope.
+//   3. Run `git diff --stat <baseline-sha>..HEAD -- 'waybill-*/**'
+//      Cargo.lock` — every crate of the program. Amended by #2271: it
+//      named `waybill-cli/**`, `waybill-common/**` and `waybill-ebpf/**`,
+//      and spec 2025 split the program into more `waybill-*` crates.
 //   4. If non-empty: exit 1 + print the C-5 diagnostic with the
 //      recovery command.
 //   5. If empty: exit 0 silently.
@@ -58,9 +60,9 @@ pub fn check(baseline_path: &Path, workspace_root: &Path) -> Result<PreflightOut
             "--stat",
             &range,
             "--",
-            "waybill-cli/**",
-            "waybill-common/**",
-            "waybill-ebpf/**",
+            // Every crate of the program, and the kernel programs: spec
+            // 2025 moved the scanner and readers out of `waybill-cli` (#2271).
+            "waybill-*/**",
             "Cargo.lock",
         ],
         workspace_root,

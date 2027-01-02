@@ -94,7 +94,7 @@ xtask reads this manifest at bench-time to enumerate the matrix. Adding a new fi
 **Decision**: xtask exposes a `bench --preflight-check` mode that:
 1. Reads `docs/perf/baseline.json`
 2. Extracts `waybill_commit_sha` from the baseline metadata
-3. Runs `git diff --stat <baseline-sha>..HEAD -- 'waybill-cli/**' 'waybill-common/**' 'waybill-ebpf/**' Cargo.lock` (matches SC-006 scope)
+3. Runs `git diff --stat <baseline-sha>..HEAD -- 'waybill-cli/**' 'waybill-common/**' 'waybill-ebpf/**' Cargo.lock` (matches SC-006 scope; since #2271, `'waybill-*/**' Cargo.lock`: contract C-5)
 4. Exits **non-zero with a diagnostic** if the diff is non-empty (baseline is stale relative to HEAD's waybill-runtime scope)
 5. Exits zero if the diff is empty (baseline still matches HEAD; safe to release)
 
