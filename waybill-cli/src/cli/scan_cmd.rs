@@ -49,23 +49,9 @@ pub enum EnrichSource {
     DepsDevGraph,
 }
 
-/// Image source for `--image <ref>` resolution. Selected via
-/// `--image-src` (comma-separated, in order of preference).
-#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ImageSource {
-    /// Local docker daemon: shell out to `docker image inspect` to
-    /// probe, then `docker save` to materialize a tarball.
-    Docker,
-    /// Milestone 206 (#440) — local podman image cache. Filesystem-only
-    /// (no daemon/REST API). Requires the target image be pre-pulled
-    /// via `podman pull` or `podman build`. Rootless preferred;
-    /// rootful supported when waybill has read access to
-    /// `/var/lib/containers/storage/`. Linux-only per spec Assumption 1.
-    Podman,
-    /// OCI distribution-spec registry pull (the milestone-031+
-    /// `oci_pull` path).
-    Remote,
-}
+// `ImageSource` is in `waybill-sbom` (spec 2025 phase 4h): the document
+// writers record it.
+pub use waybill_sbom::image_source::ImageSource;
 
 /// Milestone 186 (#442) — where waybill should get the SBOM: scan the image
 /// bytes or fetch a pre-existing SBOM via the OCI Distribution Spec v1.1

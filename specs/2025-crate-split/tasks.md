@@ -45,4 +45,5 @@
   - [x] `waybill-oci` folds into `waybill-scan`, behind its `oci-registry` feature (phase 4e)
   - [x] The scan itself joins `waybill-scan`, with root selection and cross-ecosystem edges, which it runs (phase 4f)
   - [x] The document layer's crate, `waybill-sbom`, started with the cross-tier binding and the format-parity extractors, which the writers use (phase 4g)
-  - [ ] The document writers (`generate`) join `waybill-sbom`, with what they read from the layers above (phase 4h)
+  - [x] The document writers (`generate`) join `waybill-sbom`, with what they read from the layers above: the operator supplement, the deps.dev outcome annotation and the image source (phase 4h)
+  - [ ] The features (enrichment, attestation, tracing, editing) leave `waybill-cli`, one PR each, each grouping asked first

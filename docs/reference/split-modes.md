@@ -172,7 +172,7 @@ The `members: [{purl, source_dir}]` field is **additive-optional** (per m219 Q1 
 
 Adding a future grouping strategy (e.g., `--split=ecosystem`, `--split=owner`) requires touching only 4 surfaces:
 
-1. **The enum variant list** in `waybill-cli/src/generate/split.rs`:
+1. **The enum variant list** in `waybill-sbom/src/generate/split.rs`:
    ```rust
    pub enum SplitMode {
        Workspace, Directory,

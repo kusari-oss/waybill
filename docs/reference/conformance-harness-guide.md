@@ -67,7 +67,7 @@ Every `waybill:*` key appears as one entry in a `Package.annotations[]` array, w
 4. Match `parsed.field` against the key you're looking for (e.g., `"waybill:source-files"`).
 5. Extract `parsed.value`. Unlike CDX, this can be any JSON shape — string, array, object, etc.
 
-The canonical envelope schema lives in waybill source at `waybill-cli/src/generate/spdx/contracts/waybill-annotation.schema.json` and is round-trip-tested by `annotation_envelope_schema_matches_json_file`.
+The canonical envelope schema lives in waybill source at `waybill-sbom/src/generate/spdx/contracts/waybill-annotation.schema.json` and is round-trip-tested by `annotation_envelope_schema_matches_json_file`.
 
 **Common harness mistake**: greping the document for the literal `"waybill:source-files"` will match (the field name is in the JSON-encoded `comment` string), but you have to parse the `comment` to recover the actual `value`.
 
@@ -327,7 +327,7 @@ The 7 document-level keys named in §1 should be checked at the document level o
 ## Section 7 — Where to read the canonical specs
 
 - **Catalog table** (per-row metadata, including directionality): `docs/reference/sbom-format-mapping.md` "Cross-format datum × per-format mapping" section.
-- **Envelope schema**: `waybill-cli/src/generate/spdx/contracts/waybill-annotation.schema.json` (JSON Schema).
+- **Envelope schema**: `waybill-sbom/src/generate/spdx/contracts/waybill-annotation.schema.json` (JSON Schema).
 - **Directionality enum** (Rust): `waybill-sbom/src/parity/extractors/common.rs:41`.
 - **Holistic parity assertion** (Rust integration test, the canonical assertion): `waybill-cli/tests/holistic_parity.rs`.
 - **Synthetic drift regression test**: `waybill-cli/tests/parity_synthetic_drift.rs`.

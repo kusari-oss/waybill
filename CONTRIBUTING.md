@@ -509,7 +509,7 @@ Apache-2.0 (the project's license — see [`LICENSE`](LICENSE)).
 
 ### deps.dev enrichment
 - `waybill-cli/src/enrich/deps_dev_client.rs` — HTTP client; `get_dependency_graph` hits `:dependencies` endpoint
-- `waybill-cli/src/enrich/deps_dev_system.rs` — PURL-ecosystem→system mapping + Maven-aware `deps_dev_package_name`
+- `waybill-sbom/src/deps_dev_system.rs` — PURL-ecosystem→system mapping + Maven-aware `deps_dev_package_name`
 - `waybill-cli/src/enrich/deps_dev_graph.rs` — post-scan enricher; substitutes local versions, tags declared-not-cached
 - `waybill-cli/src/enrich/depsdev_source.rs` — existing license enricher (now using the Maven-aware name format)
 

@@ -223,7 +223,7 @@ fn pulls_distroless_static_and_emits_dpkg_status_d_components() {
     // post-038 the .md5sums-derived path-list synthesis populates
     // evidence.occurrences[] for each component.
     //
-    // CDX shape per waybill-cli/src/generate/cyclonedx/evidence.rs:
+    // CDX shape per waybill-sbom/src/generate/cyclonedx/evidence.rs:
     //   evidence.occurrences[] = [{ location, additionalContext }]
     // where additionalContext is a JSON-string-encoded map carrying
     // sha256 + optionally md5. We parse it back to verify the

@@ -76,13 +76,14 @@ mod config;
 mod edit;
 mod enrich;
 mod error;
-mod generate;
+// Spec 2025 phase 4h: the writers and the supplement are in `waybill-sbom`.
+use waybill_sbom::generate;
 mod policy;
 mod report;
 use waybill_scan::resolve;
 mod sbom;
 use waybill_scan::scan_fs;
-mod supplement;
+use waybill_sbom::supplement;
 #[cfg(test)]
 mod testing;
 // Spec 1954 and 1955: source and key audits over the whole program, kept in

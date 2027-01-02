@@ -1,7 +1,7 @@
 //! The operator's overrides of the root component's identity (milestone
 //! 077): `--root-name`, `--root-version`, `--root-purl-type`, `--no-root-purl`,
 //! `--root-purl` and `--root-cpe`. Spec 2025 moved it here from
-//! `waybill-cli/src/generate/mod.rs`, which re-exports it, because the root
+//! `waybill-sbom/src/generate/mod.rs`, which re-exports it, because the root
 //! selector reads it.
 
 /// Milestone 077 — operator-supplied overrides for the root component

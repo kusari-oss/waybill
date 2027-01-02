@@ -4919,16 +4919,21 @@ dependencies = [
  "chrono",
  "clap",
  "data-encoding",
+ "jsonschema",
  "regex",
  "serde",
  "serde_json",
  "sha2",
+ "spdx",
  "tempfile",
  "thiserror 2.0.18",
  "tracing",
  "url",
+ "uuid",
  "waybill-catalog",
  "waybill-common",
+ "waybill-scan",
+ "waybill-version",
 ]
 
 [[package]]

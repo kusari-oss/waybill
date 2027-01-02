@@ -81,7 +81,7 @@ Couplings across families are few:
 - **The layers, top to bottom:**
   1. `waybill-cli`: the command line only;
   2. features usable on their own (enrichment, attestation, tracing, editing);
-  3. `waybill-sbom`: the document writers (since phase 4g, with the document code they use: the cross-tier binding and the format-parity extractors; constitution 5.2.0);
+  3. `waybill-sbom`: the document writers (since phase 4g, with the code they use that no lower layer needs, even when a feature above also uses it; constitution 5.3.0);
   4. `waybill-scan`: orchestration, the reader registry, binaries, archives and image pulls;
   5. the ecosystem families;
   6. the cataloger interface every reader implements, with the cross-family helpers;

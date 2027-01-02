@@ -144,7 +144,7 @@ pub fn mk_component(purl_str: &str) -> ResolvedComponent {
 }
 
 /// A `depends-on` edge from `from` to `to` (spec 2025: moved from
-/// `waybill-cli/src/generate/graph_completeness/test_support.rs`).
+/// `waybill-sbom/src/generate/graph_completeness/test_support.rs`).
 pub fn mk_rel(from: &str, to: &str) -> Relationship {
     Relationship {
         from: from.to_string(),

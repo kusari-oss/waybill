@@ -318,7 +318,7 @@ pub fn key_kind(key: &str) -> Option<KeyKind> {
 /// (`waybill_common::types::annotation_keys`) marks internal, the same list
 /// that refuses them at deserialisation; each module that writes one keeps
 /// its own constant, and a test holds the constants to the list.
-/// Spec 2025: moved from `waybill-cli/src/generate/root_selector.rs`.
+/// Spec 2025: moved from `waybill-sbom/src/generate/root_selector.rs`.
 pub fn is_internal_emission_key(key: &str) -> bool {
     key_kind(key) == Some(KeyKind::Internal)
 }
@@ -334,7 +334,7 @@ pub fn is_internal_emission_key(key: &str) -> bool {
 /// provenance MUST use a DISTINCT annotation key (e.g.,
 /// `waybill:<reader>-source-url`) to avoid colliding with the
 /// field-derived emission.
-/// Spec 2025: moved from `waybill-cli/src/generate/root_selector.rs`.
+/// Spec 2025: moved from `waybill-sbom/src/generate/root_selector.rs`.
 pub fn is_field_owned_annotation_key(key: &str) -> bool {
     matches!(key, "waybill:source-files")
 }

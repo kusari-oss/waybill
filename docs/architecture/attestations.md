@@ -297,7 +297,7 @@ Per-scan aggregate signals ride alongside the invocations:
   not annotated in the SBOM yet.
 
 The per-component attribution the SBOMs emit is derived post-trace by
-`waybill-cli/src/generate/compiler_pipeline_annotation.rs::map_component_to_source_read_set`:
+`waybill-sbom/src/generate/compiler_pipeline_annotation.rs::map_component_to_source_read_set`:
 for each `ResolvedComponent` with known file paths (from m133 evidence or
 `occurrences[]`), the classifier finds every invocation whose `write_set`
 intersects those paths, walks each match's ancestor chain via

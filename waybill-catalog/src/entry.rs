@@ -259,23 +259,23 @@ pub const MANIFEST_DIR_KEY: &str = "waybill:manifest-dir";
 
 /// Annotation key set by the scanner (`scan_fs::scan_path`) after readers
 /// complete, read by the root selector. Carries a `serde_json::Value::Bool`.
-/// Spec 2025: moved from `waybill-cli/src/generate/root_selector.rs`.
+/// Spec 2025: moved from `waybill-sbom/src/generate/root_selector.rs`.
 pub const IS_WORKSPACE_ROOT_KEY: &str = "waybill:is-workspace-root";
 
 /// Internal: set on a component identified from an artifact file the scan
 /// hashed. Never emitted (`root_selector::is_internal_emission_key`).
-/// Spec 2025: moved from `waybill-cli/src/generate/bsi.rs`.
+/// Spec 2025: moved from `waybill-sbom/src/generate/bsi.rs`.
 pub const DEPLOYABLE_ARTIFACT_KEY: &str = "waybill:deployable-artifact";
 
 /// Internal (spec 2017, research R4): set by the file tier on a file whose
 /// first line is `#!`. Never emitted (`root_selector::is_internal_emission_key`).
-/// Spec 2025: moved from `waybill-cli/src/generate/bsi.rs`.
+/// Spec 2025: moved from `waybill-sbom/src/generate/bsi.rs`.
 pub const INTERPRETED_KEY: &str = "waybill:interpreted-code";
 
 /// Internal: this component's CPEs were set by an operator surface, and no
 /// later pass may replace them. The value is `cpe_source::OperatorSurface::wire`.
 /// Never emitted (`root_selector::is_internal_emission_key`).
-/// Spec 2025: moved from `waybill-cli/src/generate/cpe_source.rs`.
+/// Spec 2025: moved from `waybill-sbom/src/generate/cpe_source.rs`.
 pub const ANN_OPERATOR_CPE: &str = "waybill:operator-cpe";
 
 /// The annotation key recording that a scope was inferred (by
