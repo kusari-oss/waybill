@@ -108,7 +108,7 @@ recomputation).
 This vector is pinned at `docs/reference/binding-fixtures/cargo-verified/`
 and `docs/reference/binding-fixtures/golang-verified/`; it is also
 the `pinned_vec_all_three_sides` test in
-`waybill-cli/src/binding/hash.rs::tests`.
+`waybill-sbom/src/binding/hash.rs::tests`.
 
 #### `weak` (two sides populated — Maven case, no lockfile)
 
@@ -978,7 +978,7 @@ outcomes:
 
 | Fixture | Strength | Notes |
 |---|---|---|
-| `cargo-verified/` | `verified` | All three input sides populated (vcs + lockfile + manifest). Pinned input substrate matches the `pinned_vec_all_three_sides` test in `waybill-cli/src/binding/hash.rs::tests`. |
+| `cargo-verified/` | `verified` | All three input sides populated (vcs + lockfile + manifest). Pinned input substrate matches the `pinned_vec_all_three_sides` test in `waybill-sbom/src/binding/hash.rs::tests`. |
 | `golang-verified/` | `verified` | Same canonical input substrate as cargo-verified — the binding hash is ecosystem-agnostic at the algorithm level; only the per-ecosystem extraction sites differ per Section 2. |
 | `maven-weak/` | `weak` | Maven case — no canonical lockfile, so `lockfile: null` in the envelope. Hash differs from the verified vector (different envelope bytes). |
 
@@ -996,7 +996,7 @@ Each fixture directory contains:
   manifest)` + the expected SHA-256 hex output.
 
 The pinned hex values match the `pinned_vec_*` unit tests in
-`waybill-cli/src/binding/hash.rs::tests` — single source of
+`waybill-sbom/src/binding/hash.rs::tests` — single source of
 truth. Future v2-bumps add fixtures under
 `docs/reference/binding-fixtures-v2/` in parallel with v1.
 
@@ -1037,11 +1037,11 @@ waybill repo with the specific ambiguity.
 - **Spec + acceptance criteria**: `specs/072-cross-tier-sbom-binding/spec.md`.
 - **Reference Rust implementation** (entry points):
   - `waybill::binding::compute_binding_hash` —
-    `waybill-cli/src/binding/hash.rs`.
+    `waybill-sbom/src/binding/hash.rs`.
   - `waybill::binding::extract_source_inputs` —
-    `waybill-cli/src/binding/source_inputs.rs`.
+    `waybill-sbom/src/binding/source_inputs.rs`.
   - `waybill::binding::verify_binding` —
-    `waybill-cli/src/binding/verify.rs`.
+    `waybill-sbom/src/binding/verify.rs`.
 - **CLI commands**:
   - `waybill sbom verify-binding --image-sbom <p> --source-sbom <p>` —
     consumer-side recompute + report (exits non-zero on failure).

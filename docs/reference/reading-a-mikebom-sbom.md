@@ -1191,7 +1191,7 @@ The envelope schema string `waybill-annotation/v1` is the stability anchor — f
 
 **Canonical Rust source references**:
 - Encoder: [`waybill-cli/src/generate/spdx/annotations.rs`](../../waybill-cli/src/generate/spdx/annotations.rs) — defines `ENVELOPE_SCHEMA_V1` constant + `MikebomAnnotationCommentV1` struct (lines ~31–67).
-- Decoder: [`waybill-cli/src/parity/extractors/common.rs`](../../waybill-cli/src/parity/extractors/common.rs) — verifies envelope `schema` + extracts `field` + `value` payload (line ~185).
+- Decoder: [`waybill-sbom/src/parity/extractors/common.rs`](../../waybill-sbom/src/parity/extractors/common.rs) — verifies envelope `schema` + extracts `field` + `value` payload (line ~185).
 
 For SPDX 3 annotations: the `statement` field carries the envelope JSON-as-string. The `subject` field points at the SPDX 3 IRI of the element the annotation applies to — for most signals this is the relevant `software_Package` element; for document-scope signals it's the `SpdxDocument` element. **SPDX 3 subject-routing quirk**: a few annotations (notably `waybill:demoted-from-main-module`) route to the synth-root IRI rather than the demoted entry's own IRI due to `package_iri_by_purl` aliasing serving milestone-084 relationship re-anchoring. The annotation VALUE remains byte-identical across formats; only the SPDX 3 SUBJECT differs. Consumers querying by annotation `field` key find the annotation regardless. See [C102](sbom-format-mapping.md) for the documented divergence.
 

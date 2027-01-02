@@ -266,6 +266,7 @@ struct ImageComponent {
 }
 
 /// Walk image-tier SBOM components across CDX / SPDX 2.3 / SPDX 3.
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 fn walk_image_components(doc: &Value) -> Vec<ImageComponent> {
     if doc.get("@graph").is_some() {
         walk_spdx3_components(doc)
@@ -276,12 +277,14 @@ fn walk_image_components(doc: &Value) -> Vec<ImageComponent> {
     }
 }
 
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 fn walk_cdx_image_components(doc: &Value) -> Vec<ImageComponent> {
     let mut out = Vec::new();
     walk_cdx_recursive(doc, &mut out);
     out
 }
 
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 fn walk_cdx_recursive(node: &Value, out: &mut Vec<ImageComponent>) {
     if let Some(arr) = node.get("components").and_then(|v| v.as_array()) {
         for c in arr {
@@ -333,6 +336,7 @@ fn parse_produces_binaries_value(s: &str) -> Vec<String> {
         Ok(v) => v,
         Err(e) => {
             tracing::warn!(
+                target: "waybill::binding::verify",
                 error = %e,
                 "waybill:produces-binaries property value failed to parse as JSON; ignoring"
             );
@@ -341,6 +345,7 @@ fn parse_produces_binaries_value(s: &str) -> Vec<String> {
     };
     let Some(arr) = v.as_array() else {
         tracing::warn!(
+            target: "waybill::binding::verify",
             "waybill:produces-binaries value is not a JSON array; ignoring"
         );
         return Vec::new();
@@ -350,6 +355,7 @@ fn parse_produces_binaries_value(s: &str) -> Vec<String> {
         .collect()
 }
 
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 fn walk_spdx23_components(doc: &Value) -> Vec<ImageComponent> {
     let mut out = Vec::new();
     let Some(packages) = doc.get("packages").and_then(|v| v.as_array()) else {
@@ -446,6 +452,7 @@ fn decode_envelope_produces_binaries(serialized: &str) -> Option<Vec<String>> {
     )
 }
 
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 fn walk_spdx3_components(doc: &Value) -> Vec<ImageComponent> {
     let mut out = Vec::new();
     let Some(graph) = doc.get("@graph").and_then(|v| v.as_array()) else {

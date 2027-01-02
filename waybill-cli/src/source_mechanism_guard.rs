@@ -11,8 +11,8 @@
 use std::path::{Path, PathBuf};
 
 /// The parity extractors read the key from emitted documents; they write
-/// nothing.
-const EXEMPT_DIRS: &[&str] = &["parity/extractors"];
+/// nothing. They are in `waybill-sbom` (spec 2025), so the path names it.
+const EXEMPT_DIRS: &[&str] = &["waybill-sbom/src/parity/extractors"];
 
 /// Modules that are test-only by their declaration in `main.rs`, so
 /// nothing inside them marks them as tests: this guard, and spec 1955's

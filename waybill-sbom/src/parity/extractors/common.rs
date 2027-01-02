@@ -256,6 +256,7 @@ pub(super) fn canonicalize_atomic_values(value: &Value) -> Vec<String> {
 /// Walk every CycloneDX component (top-level + recursively
 /// nested under `components[].components[]`), yielding each
 /// component object. Used by Section A / B / C extractors.
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 pub fn walk_cdx_components(doc: &Value) -> Vec<&Value> {
     fn recur<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
         if let Some(arr) = node.get("components").and_then(|v| v.as_array()) {
@@ -285,6 +286,7 @@ pub fn walk_cdx_components(doc: &Value) -> Vec<&Value> {
 /// promoted entry, or a synthetic placeholder's PURL) and don't
 /// round-trip to the SPDX side identically. (A synthetic subject
 /// carried a `cpe:2.3:a:waybill:…` placeholder until #1402.)
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 pub fn walk_cdx_components_and_main_module(doc: &Value) -> Vec<&Value> {
     let mut out = walk_cdx_components(doc);
     if let Some(metadata_component) = doc.get("metadata").and_then(|m| m.get("component")) {
@@ -322,6 +324,7 @@ pub fn walk_cdx_components_and_main_module(doc: &Value) -> Vec<&Value> {
 /// component-count parity. The dep-edge bucket is different: those
 /// edges are now load-bearing in all three formats post-issue-#236
 /// fix, so the synth subject must appear in the lookup.
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 pub fn walk_cdx_components_main_module_and_synth_subject(doc: &Value) -> Vec<&Value> {
     let mut out = walk_cdx_components(doc);
     if let Some(metadata_component) = doc.get("metadata").and_then(|m| m.get("component")) {
@@ -332,6 +335,7 @@ pub fn walk_cdx_components_main_module_and_synth_subject(doc: &Value) -> Vec<&Va
 
 /// Iterate SPDX 2.3 `packages[]`, skipping the synthetic root
 /// (SPDXID begins with `SPDXRef-DocumentRoot-`).
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 pub fn walk_spdx23_packages(doc: &Value) -> Vec<&Value> {
     let Some(arr) = doc.get("packages").and_then(|v| v.as_array()) else {
         return Vec::new();
@@ -352,6 +356,7 @@ pub fn walk_spdx23_packages(doc: &Value) -> Vec<&Value> {
 /// A3 version, A6 hashes) alongside the regular `software_Package`
 /// elements. The PURL-shaped rows (A1) remain on Package-only since
 /// file-tier elements have no PURL per FR-009.
+// walker-audit: false-positive — walks an emitted document's JSON, no filesystem traversal
 pub fn walk_spdx3_packages(doc: &Value) -> Vec<&Value> {
     let Some(graph) = doc.get("@graph").and_then(|v| v.as_array()) else {
         return Vec::new();

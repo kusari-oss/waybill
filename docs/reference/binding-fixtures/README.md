@@ -28,7 +28,7 @@ Each fixture directory contains:
   + the expected SHA-256 hex output.
 
 The pinned hex values match the `pinned_vec_*` unit tests in
-`waybill-cli/src/binding/hash.rs::tests` — single source of truth.
+`waybill-sbom/src/binding/hash.rs::tests` — single source of truth.
 External verifier authors writing a compatibility implementation use
 these to validate against waybill's emission per SC-004.
 

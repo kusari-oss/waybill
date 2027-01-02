@@ -19,6 +19,9 @@
 //!     * `waybill-cli/tests/mapping_doc_bidirectional.rs` (US2
 //!       auto-discovery + reverse check) via `waybill::parity::*`
 //!
+//!   It lives in `waybill-sbom` (spec 2025), as does `binding`; the
+//!   library re-exports both at their old paths.
+//!
 //! Every other module (`cli`, `generate`, `resolve`, `enrich`,
 //! `scan_fs`, `trace`, `attestation`, `policy`, `sbom`, `error`,
 //! `config`) is intentionally NOT exposed here — they remain
@@ -37,7 +40,7 @@
 //! (`trace`, `generate`, `resolve`, ...). See
 //! `waybill-cli/tests/go_transitive_edges.rs` for the pointer.
 
-pub mod parity;
+pub use waybill_sbom::parity;
 
 // Feature 229 US3: the effective waybill version, for integration tests.
 // `waybill-version` computes it (spec 2025; feature 229 FR-005, FR-012).
@@ -48,10 +51,10 @@ pub use waybill_version::VERSION;
 /// `waybill:source-document-binding` annotation. Exposed at lib root so
 /// integration tests under `tests/` can call `compute_binding_hash` and
 /// `verify_binding` directly. Only pure-data + pure-function code lives
-/// here; the CLI subcommand wiring
+/// there (`waybill-sbom`, spec 2025); the CLI subcommand wiring
 /// (`verify-binding`, `--bind-to-source`) stays binary-internal in
 /// `cli/`.
-pub mod binding;
+pub use waybill_sbom::binding;
 
 /// Milestone 105 (originally milestone 075): shared identifier-handling
 /// utilities. Currently exposes `sanitize::sanitize_userinfo` and

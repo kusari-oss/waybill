@@ -1043,7 +1043,7 @@ pub(super) fn c198_spdx3(doc: &Value) -> BTreeSet<String> {
                 .filter(|e| {
                     e.get("comment").and_then(|v| v.as_str())
                         == Some(
-                            crate::os_source_package::SOURCE_PACKAGE_COMMENT,
+                            waybill_catalog::os_source_package::SOURCE_PACKAGE_COMMENT,
                         )
                 })
                 .filter_map(|e| e.get("identifier"))

@@ -2,6 +2,30 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
+  Version change: 5.1.0 → 5.2.0
+  Bump rationale: MINOR — Principle VI's document-writer layer is
+  materially expanded: it now also holds the document code the
+  writers use, which it did not name.
+
+  Why (spec 2025, phase 4g): the document writers name the
+  cross-tier binding outside their tests and the format-parity
+  extractors in them. Dependencies point down the layers, so that
+  code sits in the writers' layer or below it; it is document code,
+  so it sits with them, in `waybill-sbom`. The layer said only
+  "the document writers".
+
+  Changes:
+    - Principle VI: "The document writers (CycloneDX, SPDX,
+      OpenVEX)" gains "with the document code they use: the
+      cross-tier binding and the format-parity extractors".
+    - Last Amended field: 2027-01-01 (unchanged date, new version).
+  Templates: none affected. `docs/architecture/crates.md`'s layer-3
+  row says the same.
+  ============================================================
+  Previous report (5.0.0 → 5.1.0) follows.
+  ============================================================
+  SYNC IMPACT REPORT
+  ============================================================
   Version change: 5.0.0 → 5.1.0
   Bump rationale: MINOR — Pre-PR Verification gains a fourth
   mandatory command. No principle changes.
@@ -862,7 +886,9 @@ crates MUST fit on one screen. Top to bottom:
   dispatch and top-level diagnostics.
 - Features usable on their own (enrichment, attestation,
   tracing, editing): one crate each.
-- The document writers (CycloneDX, SPDX, OpenVEX).
+- The document writers (CycloneDX, SPDX, OpenVEX), with the
+  document code they use: the cross-tier binding and the
+  format-parity extractors.
 - Scan orchestration and the reader registry.
 - Ecosystem families: one crate per family of ecosystems that
   share code, with each ecosystem a module of it. A family may
@@ -1222,4 +1248,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 5.1.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-01
+**Version**: 5.2.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-01

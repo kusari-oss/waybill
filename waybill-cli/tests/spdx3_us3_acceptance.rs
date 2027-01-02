@@ -58,8 +58,13 @@ fn scenario_1_scan_and_resolve_code_has_no_spdx3_struct_leaks() {
         workspace_root().join("waybill-common/src/resolution.rs"),
     ];
     // Spec 2025: the scanner (`waybill-scan`) and the readers moved out of
-    // `waybill-cli` into their own crates.
-    roots.extend(common::program_src_dirs().into_iter().filter(|d| !d.ends_with("waybill-cli/src")));
+    // `waybill-cli` into their own crates. The document layer
+    // (`waybill-sbom`) is the writers' side, where SPDX 3's names belong.
+    roots.extend(
+        common::program_src_dirs()
+            .into_iter()
+            .filter(|d| !d.ends_with("waybill-cli/src") && !d.ends_with("waybill-sbom/src")),
+    );
     // Tokens that would betray SPDX-3 leakage. Chosen so
     // unrelated mentions (e.g. "spdx" in a URL, "Spdx" in a
     // comment about SPDX 2.3) don't trip the check.
