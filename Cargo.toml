@@ -45,7 +45,7 @@ flate2 = "1"
 globset = "0.4"
 memchr = "2"
 oci-spec = { version = "0.9", default-features = false, features = ["distribution", "image"] }
-object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
+object = { version = "0.41", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
 quick-xml = { version = "0.31", default-features = false }
 rcgen = "0.13"
 regex = "1"

@@ -224,7 +224,7 @@ dependencies = [
  "bytes",
  "libc",
  "log",
- "object",
+ "object 0.36.7",
  "once_cell",
  "thiserror 1.0.69",
  "tokio",
@@ -263,7 +263,7 @@ dependencies = [
  "core-error",
  "hashbrown 0.15.5",
  "log",
- "object",
+ "object 0.36.7",
  "thiserror 1.0.69",
 ]
 
@@ -2347,6 +2347,15 @@ dependencies = [
  "crc32fast",
  "hashbrown 0.15.5",
  "indexmap 2.14.0",
+ "memchr",
+]
+
+[[package]]
+name = "object"
+version = "0.41.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "61d294bc254b94d6535104c15fed6c315463ff2fd097f2c8ee4786c70431001b"
+dependencies = [
  "memchr",
 ]
 
@@ -4573,7 +4582,7 @@ dependencies = [
  "json-patch",
  "jsonschema",
  "libc",
- "object",
+ "object 0.41.1",
  "pem",
  "rcgen",
  "regex",
@@ -4732,7 +4741,7 @@ name = "waybill-dotnet"
 version = "0.22.0"
 dependencies = [
  "anyhow",
- "object",
+ "object 0.41.1",
  "quick-xml",
  "serde",
  "serde_json",
@@ -4752,7 +4761,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "memchr",
- "object",
+ "object 0.41.1",
  "reqwest",
  "serde",
  "serde_json",
@@ -4921,7 +4930,7 @@ dependencies = [
  "flate2",
  "globset",
  "memchr",
- "object",
+ "object 0.41.1",
  "oci-spec 0.9.0",
  "rayon",
  "rcgen",
@@ -5531,7 +5540,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "clap",
- "object",
+ "object 0.41.1",
  "serde",
  "serde_json",
  "sysinfo",
