@@ -2,9 +2,10 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
-  Version change: 5.1.0 → 5.1.1
-  Bump rationale: PATCH — Principle VI's document-writer layer is
-  worded to say what it holds. No rule changes.
+  Version change: 5.1.0 → 5.2.0
+  Bump rationale: MINOR — Principle VI's document-writer layer is
+  materially expanded: it now also holds the document code the
+  writers use, which it did not name.
 
   Why (spec 2025, phase 4g): the document writers name the
   cross-tier binding outside their tests and the format-parity
@@ -1247,4 +1248,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 5.1.1 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-01
+**Version**: 5.2.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2027-01-01
