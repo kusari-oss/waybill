@@ -8,11 +8,12 @@
   holds besides the writers.
 
   Why (spec 2025, phase 4h): the writers also use the operator
-  supplement, which merges into the document, and two enrichment
-  modules: the deps.dev outcome annotation they emit and the
-  ecosystem-to-system table it reads. Dependencies point down the
+  supplement, which merges into the document, two enrichment
+  modules (the deps.dev outcome annotation they emit and the
+  ecosystem-to-system table it reads), and the image source they
+  record, which the command line selects. Dependencies point down the
   layers, so that code sits in the writers' layer or below it,
-  though enrichment, a feature above, uses it too. The layer named
+  though layers above (enrichment, the command line) use it too. The layer named
   only the binding and the parity extractors, so each such move
   would have needed an amendment.
 
@@ -22,7 +23,8 @@
       "with the code they use that no lower layer needs, even when a
       feature above also uses it (the cross-tier binding, the
       format-parity extractors, the operator supplement, the
-      deps.dev outcome annotation)".
+      deps.dev outcome annotation, and the image source they
+      record)".
     - Last Amended field: 2027-01-02.
   Templates: none affected. `docs/architecture/crates.md`'s layer-3
   row says the same.
@@ -919,7 +921,7 @@ crates MUST fit on one screen. Top to bottom:
   code they use that no lower layer needs, even when a feature
   above also uses it (the cross-tier binding, the format-parity
   extractors, the operator supplement, the deps.dev outcome
-  annotation).
+  annotation, and the image source they record).
 - Scan orchestration and the reader registry.
 - Ecosystem families: one crate per family of ecosystems that
   share code, with each ecosystem a module of it. A family may
